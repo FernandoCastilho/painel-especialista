@@ -90,8 +90,10 @@ const assert = require('node:assert/strict')
       const sim = detail.locator('.fx-sim')
       const amount = sim.getByRole('textbox', { name: 'Valor em USD' })
       assert.match(await amount.inputValue(), /^100\.000(?:,00)?$/)
-      const simBox = await sim.boundingBox()
-      assert.ok(simBox.y >= box.y + box.height - 1, 'simulador abaixo do gráfico')
+      assert.ok(await sim.evaluate(el => {
+        const svg = el.closest('.plot').querySelector('svg[role="img"]')
+        return el.getBoundingClientRect().top >= svg.getBoundingClientRect().bottom - 1
+      }), 'simulador abaixo do gráfico, conferido no mesmo instante')
       const labelSize = await grafico.locator('.sel-label').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize))
       assert.ok(labelSize >= 9 && labelSize <= 10, 'tamanho menor do número no meio do gráfico')
       const extremes = await grafico.locator('.vlabel').evaluateAll(nodes => nodes.map(el => parseFloat(getComputedStyle(el).fontSize)))
