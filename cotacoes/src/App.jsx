@@ -391,7 +391,7 @@ export default function App() {
             <ParityChart color={COLORS.PAR} start={range.start} end={range.end} day={preset === 'day' ? day : null} />
           ) : (
             openCurrency && (
-              <HistoryChart onDay={onDay} key={openCurrency.code} currency={openCurrency} color={COLORS[openCurrency.code]} start={range.start} end={range.end} day={preset === 'day' ? day : null} />
+              <HistoryChart onDay={onDay} dolarNaPrincipal={tab === 'resumo' && openCurrency.code === 'USD'} key={openCurrency.code} currency={openCurrency} color={COLORS[openCurrency.code]} start={range.start} end={range.end} day={preset === 'day' ? day : null} />
             )
           )}
         </Sheet>
