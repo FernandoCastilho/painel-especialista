@@ -780,3 +780,11 @@ section[aria-labelledby="r-moedas"] .img-share, .img-share { width:44px; height:
 .pregao-fixado-btn { min-height:36px; }
 .pregao-fixado-btn[aria-pressed="true"] { background:var(--surface-3); font-weight:600; }
 .pregao-fixado-nota { font-weight:600; }
+
+/* Supervisão cambial do BCB: rolagens e resultados são informativos. */
+.swap-aviso { margin:0 0 12px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:8px; color:var(--fg); font-size:.85rem; }
+.swap-aviso--extra { border-inline-start:4px solid var(--warn); }
+.swap-aviso summary { margin-top:4px; cursor:pointer; min-height:28px; width:fit-content; }
+.swap-aviso ul { margin:0; padding-inline-start:20px; }
+.swap-aviso li { padding:4px 0; }
+.swap-aviso small { display:block; color:var(--mut); margin-top:4px; }
