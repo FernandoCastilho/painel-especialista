@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { MARKET_CODES, MARKET_GROUPS, MARKET_INDICATORS, fmtMonths, fmtPp, marketStat, monthName, parseMarket } from '../src/mediaMercado.js'
 
 test('séries do SGS: lê mês e valor, ordena, guarda só os últimos 13 meses e recusa linha inválida', () => {
@@ -32,13 +33,33 @@ test('linhas da média do mercado: códigos únicos, empresas começam pelo tota
   assert.deepEqual(MARKET_INDICATORS, { pj: { spread: 20784, npl: 21083 }, pf: { spread: 20785, npl: 21084 } })
 })
 
-test('base publicada traz todas as séries até outubro de 2026, com valores do Banco Central', async () => {
-  const { market } = JSON.parse(await readFile(new URL('../public/taxas-juros.json', import.meta.url), 'utf8'))
+// Na publicação, public/ recebe a base já publicada antes dos testes; a semente com os valores conferidos fica no git.
+const seedFile = () => {
+  try {
+    return execFileSync('git', ['show', 'HEAD:cotacoes/public/taxas-juros.json'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', maxBuffer: 64 << 20 })
+  } catch {
+    return readFile(new URL('../public/taxas-juros.json', import.meta.url), 'utf8')
+  }
+}
+
+test('semente da base traz todas as séries até outubro de 2026, com valores do Banco Central', async () => {
+  const { market } = JSON.parse(await seedFile())
   assert.ok(market.checkedAt > 0)
   for (const code of MARKET_CODES) assert.equal(market.series[code]?.at(-1)?.[0], '2026-10', String(code))
   assert.deepEqual(market.series[20715].at(-1), ['2026-10', 21.29]) // taxa média PJ
   assert.deepEqual(market.series[20736].at(-1), ['2026-10', 6.08]) // ACC
   assert.deepEqual(market.series[20784].at(-1), ['2026-10', 9.13]) // spread PJ
+})
+
+test('base em public/: a média do mercado, quando já existe, tem meses e taxas válidos', async () => {
+  const { market } = JSON.parse(await readFile(new URL('../public/taxas-juros.json', import.meta.url), 'utf8'))
+  if (!market) return // base publicada antes da primeira coleta da média do mercado; a tela mostra o aviso de sem dados
+  assert.ok(market.checkedAt > 0)
+  for (const [code, points] of Object.entries(market.series)) {
+    assert.ok(MARKET_CODES.includes(Number(code)), code)
+    assert.ok(points.length > 0 && points.length <= 13, code)
+    for (const [month, value] of points) assert.ok(/^\d{4}-\d{2}$/.test(month) && Number.isFinite(value) && value >= 0 && value <= 1000, code)
+  }
 })
 
 test('coletor da média do mercado: tenta de novo, não volta mês e guarda a série anterior quando falha', async () => {
