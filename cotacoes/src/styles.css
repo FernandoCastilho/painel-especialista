@@ -55,6 +55,11 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px s
 .gridline { stroke:var(--line); stroke-width:1; opacity:.6; }
 .tick { fill:var(--mut); font-size:12px; font-variant-numeric:tabular-nums; }
 .plot-fx .tick { font-size:9px; }
+.fx-quote-rail { min-height:32px; display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:0 10px; font-size:.78rem; font-variant-numeric:tabular-nums; pointer-events:none; }
+.fx-quote-rail span, .fx-quote-rail time { color:var(--mut); }
+.fx-quote-rail strong { color:var(--fg); }
+.fx-compact-alerts:empty { display:none; }
+
 .cross { stroke:var(--mut); stroke-width:1; }
 .ring { stroke:var(--card); stroke-width:2; }
 .tip { position:absolute; top:4px; transform:translateX(-50%); background:var(--pop-bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:.78rem; display:flex; flex-direction:column; gap:2px; pointer-events:none; white-space:nowrap; font-variant-numeric:tabular-nums; }

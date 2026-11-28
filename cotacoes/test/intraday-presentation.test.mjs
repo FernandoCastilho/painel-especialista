@@ -25,7 +25,7 @@ const first = { t: Date.parse('2026-11-09T10:00:16Z'), bid: 5.5031 }
 const code = (await transform(await readFile(new URL('../src/HistoryChart.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })).code
 const require = createRequire(import.meta.url)
 const numeroBr = await import('../src/numeroBr.js')
-function render(points, overrides = {}) {
+function render(points, overrides = {}, chartProps = {}) {
   const state = { status: points.length ? 'ok' : 'empty', generatedAt: now, data: points.length ? { source: 'USD', points, generatedAt: now, resolution: '5 min' } : null, ...overrides }
   const module = { exports: {} }
   const stubs = { './ChartFullscreen.jsx': ({ children }) => children,
@@ -37,7 +37,7 @@ function render(points, overrides = {}) {
     './rangeCompare.js': {}, './chartNavigation.js': {}, './chartToque.js': chartToque, './chartEixo.js': chartEixo, './chartMarcas.js': chartMarcas, './Explain.jsx': () => null, './ChartAccess.css': {},
   }
   runInNewContext(code, { module, exports: module.exports, require: path => path in stubs ? stubs[path] : require(path) })
-  return renderToStaticMarkup(createElement(module.exports.default, { currency: { code: 'USD' }, day: new Date(now), color: '#123456' }))
+  return renderToStaticMarkup(createElement(module.exports.default, { currency: { code: 'USD' }, day: new Date(now), color: '#123456', ...chartProps }))
 }
 
 test('detalhe com uma amostra mostra o ponto real, sem 0,00% nem barras fictícias', () => {
@@ -89,4 +89,17 @@ test('série envelhece com arquivo recém-gerado e se recupera com observação 
   observation = clock.now
   await clock.advance(60000)
   assert.equal((await r.settle()).warning, '')
+})
+
+test('Dólar do dia na principal tem cotação acima do desenho e não renderiza informações abaixo', () => {
+  const html = render([first, { t: first.t + 300000, bid: 5.4999 }], {}, { dolarNaPrincipal: true })
+  assert.match(html, /class="fx-quote-rail"[\s\S]*5,4999[\s\S]*<svg/)
+  assert.doesNotMatch(html, /fx-sim|Ver tabela|fx-perto|fx-legend|Arquivo gerado em|Da primeira amostra/)
+})
+
+test('modo compacto do dólar preserva avisos essenciais mesmo sem a tabela', () => {
+  const html = render([first], { warning: 'Cotação com atraso' }, { dolarNaPrincipal: true })
+  assert.match(html, /Cotação com atraso[\s\S]*<svg/)
+  assert.match(html, /Uma única amostra disponível/)
+  assert.doesNotMatch(html, /Ver tabela/)
 })
