@@ -30,11 +30,11 @@ export function Respostas({ items }) {
 // já formatado e kind 'total' ou 'muted'.
 // Centavos: cada parte é arredondada sozinha ao aparecer. Quando as partes, como aparecem, não somam o total como aparece,
 // uma linha discreta explica a diferença. Nenhum valor é ajustado.
-export function ComposicaoDoCusto({ title = 'Do que é feito o custo', parts, total, rows = [], format }) {
+export function ComposicaoDoCusto({ title = 'Do que é feito o custo', parts, total, rows = [], format, showRounding = true }) {
   const drawn = parts.map((part, index) => ({ ...part, tone: `rt-tone-${index + 1}` }))
   const filled = drawn.filter(part => part.value > 0)
   const complete = Number.isFinite(total?.value) && parts.every(part => Number.isFinite(part.value))
-  const gap = complete ? sobraDeCentavos(parts.map(part => part.value), total.value) : null
+  const gap = showRounding && complete ? sobraDeCentavos(parts.map(part => part.value), total.value) : null
   return <>
     <h4 className="rt-group">{title}</h4>
     {filled.length > 0 && <div className="rt-bar" aria-hidden="true">{filled.map(part =>
