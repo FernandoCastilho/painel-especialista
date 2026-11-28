@@ -3,7 +3,7 @@ import { freightBase, freightContext } from './freight.js'
 import IndicatorHistory from './IndicatorHistory.jsx'
 import { normalizeIndicatorHistory } from './indicatorHistory.js'
 import { useEffect, useState } from 'react'
-import { MARKET_IDS, COMMODITY_IDS, BRL_IDS, FUEL_IDS, contextItems, contextDate, contextValue, brentContext, coffeeNyContext, activityNeedsReview, unidadeEmDolar, filterCommodities } from './marketContext.js'
+import { MARKET_IDS, COMMODITY_IDS, BRL_IDS, FUEL_IDS, contextItems, commodityContext, contextDate, contextValue, brentContext, coffeeNyContext, activityNeedsReview, unidadeEmDolar, filterCommodities } from './marketContext.js'
 import './MarketContext.css'
 import RefreshButton from './RefreshButton.jsx'
 import IndicatorTable from './IndicatorTable.jsx'
@@ -41,7 +41,7 @@ function useContextFile(file, parse) {
   return state
 }
 const parseMarket = data => contextItems(data, 'indicators', MARKET_IDS)
-const parseCommodities = data => contextItems(data, 'commodities', COMMODITY_IDS)
+const parseCommodities = commodityContext
 const parseBrl = data => contextItems(data, 'commodities', BRL_IDS)
 const parseFuels = data => contextItems(data, 'commodities', FUEL_IDS)
 const parseBrent = data => { const item = brentContext(data); if (!item) throw new Error('Brent inválido'); return item }
