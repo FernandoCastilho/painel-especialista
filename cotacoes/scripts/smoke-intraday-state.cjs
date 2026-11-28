@@ -128,6 +128,15 @@ const assert = require('node:assert/strict')
       assert.equal(await detail.locator('.fx-ponto-5min').count(), 4, 'sem pontos fabricados na lacuna')
       assert.equal((await ligacaoLacuna.getAttribute('d')).match(/M/g)?.length, 1, 'uma única ponte para a lacuna')
       await detail.getByText(/Linha fina: sem cotações coletadas/).waitFor()
+      const cabecalhoSemSobreposicao = await detail.locator('.fx-lacunas-nota').evaluate(note => {
+        const chart = note.closest('.chart-fullscreen')
+        const button = chart.querySelector('.btn-expand').getBoundingClientRect()
+        return [note, note.previousElementSibling].every(el => {
+          const box = el.getBoundingClientRect()
+          return box.right <= button.left || box.top >= button.bottom
+        })
+      })
+      assert.equal(cabecalhoSemSobreposicao, true, 'a legenda e a cotação não ficam sob o botão de maximizar')
       await detail.screenshot({ animations: 'disabled', path: `${out}/${width}-continuous-line.png` })
       await page.keyboard.press('Escape')
       await detail.waitFor({ state: 'hidden' })
