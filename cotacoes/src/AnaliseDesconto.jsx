@@ -1,4 +1,3 @@
-import ExpandablePanel from './ExpandablePanel.jsx'
 import './CalculatorStandard.css'
 import { useState } from 'react'
 import { nbr5891 } from './format.js'
@@ -6,7 +5,7 @@ import MoneyInput from './MoneyInput.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
 import CalculatorHelp from './CalculatorHelp.jsx'
-import { DISCOUNT_INITIAL_FORM, DISCOUNT_TERMS, TITLE_FEE_MODES, parseDiscountForm } from './analiseDesconto.js'
+import { DISCOUNT_INITIAL_FORM, DISCOUNT_TERMS, TITLE_FEE_MODES, discountGiro, parseDiscountForm } from './analiseDesconto.js'
 import './AnaliseDesconto.css'
 import './CalcPattern-analise-desconto.css'
 import { IOF_SOURCE } from './iofRules.js'
@@ -37,14 +36,19 @@ const CET_HELP = 'CET (Resolução CMN 4.881/2020, arts. 4º e 6º, texto oficia
 // comparação com o giro. Tela limpa (21/11/2026): explicações ficam nos "?".
 // Só ordem, nomes e apresentação: os números são os mesmos que parseDiscountForm já devolvia.
 export default function AnaliseDesconto({ onBack, apresentacao }) {
-  // Linha mestra comum (19/11/2026): data da operação e praça vêm dela; o valor pode ser o principal do giro comparado.
+  // A linha mestra fornece apenas a data e a praça.
   const [lm, setLm, clearLm] = useLinhaMestra(cgToday())
   // O exemplo de títulos vence 30 dias depois da data da operação, como no exemplo de referência (05/11 → 05/12).
   const [form, setForm] = useState(() => ({ ...DISCOUNT_INITIAL_FORM, titleRows: DISCOUNT_INITIAL_FORM.titleRows.map(row => ({ ...row, dueDate: cgAddDays(lmLoad(cgToday()).start, 30) ?? row.dueDate })) }))
   const [visited, setVisited] = useState({})
-  const fromLine = form.giroPrincipalMode === 'linha'
-  const filled = { ...form, date: lm.start, praca: lm.praca, giroPrincipalMode: fromLine ? 'manual' : form.giroPrincipalMode, giroPrincipal: fromLine ? lm.value : form.giroPrincipal }
-  const { errors: found, parsed, operation, hypothetical, singleTitleIof, result: calculated } = parseDiscountForm(filled)
+  const [giroManual, setGiroManual] = useState(null)
+  const filled = { ...form, date: lm.start, praca: lm.praca, taxProfile: 'pj', eligible: false, giroTaxProfile: 'pj', giroEligible: false,
+    giroPrincipalMode: giroManual === null ? 'monthly' : 'manual', giroPrincipal: giroManual ?? '' }
+  const { errors: found, parsed, params, operation, hypothetical, singleTitleIof, result: calculated } = parseDiscountForm(filled, { projectionFromDemand: true })
+  const nominal = parsed.averageValue
+  const giroDemanda = nominal > 0 && parsed.giroRate !== undefined && parsed.giroTac !== undefined && !found.date && !found.praca
+    ? discountGiro({ ...params.giro, principal: nominal, months: DISCOUNT_TERMS[0] }) : null
+  const baseMensal = nominal > 0 && parsed.operations ? plain(nominal * parsed.operations) : ''
   const average = form.titleMode === 'average'
   const result = calculated?.ok ? calculated : null
   // A tela abre sem vermelho: o erro de um campo só aparece depois que a pessoa passa por ele e sai.
@@ -58,7 +62,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
   const pending = Object.keys(found).length > 0, flagged = Object.keys(errors).length > 0
   const guide = (what) => unseen.length === 1 && unseen[0] === 'titleFeeMode' ? `Escolha como a tarifa dos títulos é cobrada para ver ${what}.` : `Preencha os campos que faltam para ver ${what}.`
   const set = (key, value) => setForm((old) => ({ ...old, [key]: value }))
-  const changeLm = (key, value) => { setLm(key, value); visit(key === 'start' ? 'date' : key === 'value' ? 'giroPrincipal' : key) }
+  const changeLm = (key, value) => { setLm(key, value); visit(key === 'start' ? 'date' : key) }
   const props = (key) => ({ id: `ad-${key}`, 'aria-invalid': !!errors[key], 'aria-describedby': `ad-${key}-err ad-${key}-hint`, onBlur: () => visit(key) })
   const field = (key, label, control, hint = '') => <div className="cx-field" key={key}>
     <div className="cx-field-label"><label htmlFor={`ad-${key}`}>{label}</label>{hint && <CalculatorHelp title={label}><p>{hint}</p></CalculatorHelp>}</div>{control}
@@ -68,10 +72,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
   const textField = (key, label, hint, inputMode = 'decimal') => field(key, label, <input {...props(key)} inputMode={inputMode} autoComplete="off" value={form[key]} onChange={(event) => set(key, event.target.value)} onFocus={(event) => event.target.select()}
     onBlur={(event) => { visit(key); if (inputMode === 'decimal') formatarAoSair(parseDecimal, (value) => set(key, value))(event) }} />, hint)
   const moneyField = (key, label, hint) => field(key, label, <MoneyInput {...props(key)} value={form[key]} onChange={(value) => set(key, value)} />, hint)
-  const taxFields = (key, eligibleKey) => <>
-    {field(key, 'Enquadramento tributário', <select {...props(key)} value={form[key]} onChange={event => set(key, event.target.value)}><option value="pj">Pessoa jurídica: regra geral</option><option value="simples">Optante do Simples Nacional / MEI</option></select>, 'Alíquotas automáticas. Simples confirmado: diária reduzida apenas para operação total até R$ 30 mil; acima, regra geral.')}
-    {form[key] === 'simples' && <label><input type="checkbox" checked={form[eligibleKey]} onChange={event => set(eligibleKey, event.target.checked)} /> Confirmo opção pelo Simples Nacional/MEI para esta operação.</label>}
-  </>
+  const outputField = (key, label, value) => field(key, label, <output id={`ad-${key}`} className="dsc-readonly">{value}</output>)
   // Campos da demanda (quadro da linha mestra): mesmo desenho dos campos comuns, com o erro logo abaixo.
   const demandField = (key, label, control, hint, title = label) => <div className="lm-field" key={key}>
     <span className="lm-label"><label htmlFor={`ad-${key}`}>{label}</label>{hint && <CalculatorHelp title={title}><p>{hint}</p></CalculatorHelp>}</span>
@@ -91,28 +92,19 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
     : form.titleFeeMode === 'unit' ? moneyField('titleFeeUnit', 'Custo unitário por título', 'Multiplicado pela quantidade de títulos em cada operação.')
       : form.titleFeeMode === 'percent' ? textField('titleFeePercent', 'Tarifa sobre o valor bruto (%)', '0,25% reproduz os centavos da tabela de referência; é uma hipótese, não uma tarifa contratual confirmada.') : null
   const summaryRows = [
-    ['Quantidade de operações', result?.operations, result?.annualOperations, true],
-    ['Volume bruto de operações', result?.monthly.value, result?.annual.value],
-    ['Tarifa de títulos', result?.monthly.titleFee, result?.annual.titleFee],
-    ['Tarifa de contratação (TAC)', result?.monthly.tac, result?.annual.tac],
-    ['Juros pagos', result?.monthly.interest, result?.annual.interest],
-    ['IOF pago', result?.monthly.iof, result?.annual.iof],
-    ['Custo total do desconto', result?.monthly.cost, result?.annual.cost],
+    ['Quantidade de operações', result?.operations, true],
+    ['Volume bruto de operações', result?.monthly.value],
+    ['Tarifa de títulos', result?.monthly.titleFee],
+    ['Tarifa de contratação (TAC)', result?.monthly.tac],
+    ['Juros pagos', result?.monthly.interest],
+    ['IOF pago', result?.monthly.iof],
+    ['Custo total do desconto', result?.monthly.cost],
   ]
   const first = result?.comparisons[0]
-  const comparisonRows = [
-    { label: 'CET do desconto', month: result?.projected.cet, value: () => result.projected.cet, format: cetText },
-    { label: 'CET do giro', month: first?.giro.cet, value: (row) => row.giro.cet, format: cetText },
-    { label: 'Desconto: juros + TAC + títulos + IOF', month: result?.monthly.cost, value: (row) => row.discountCost },
-    { label: 'Giro: juros + TAC + IOF', month: first ? first.giro.cost / 12 : null, value: (row) => row.giro.cost },
-    { label: 'Economia estimada com giro', month: first ? first.savings / 12 : null, value: (row) => row.savings, savings: true },
-    { label: 'Parcela Price, sem TAC e IOF', month: first?.giro.installment, value: (row) => row.giro.installment },
-    { label: 'Média mensal all-in', month: first?.giro.averageMonthlyOutflow, value: (row) => row.giro.averageMonthlyOutflow },
-  ]
   // Sem a operação completa, o resultado do desconto avisa o que falta (o aviso da comparação fica no bloco dela).
   const resultAlert = operation ? null : { warning: flagged, text: flagged ? 'Preencha ou corrija os campos sinalizados para ver o resultado.' : guide('o resultado') }
   return <section className="cx cx-desconto bw calc-standard calc-workspace" aria-labelledby="ad-heading">
-    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ad-heading" className="cx-title"><span>Análise de desconto</span></h2></div><CalculatorHelp title="Análise de desconto"><p>Compare o custo recorrente de antecipar títulos com um capital de giro Price em 12, 24, 36 e 48 meses.</p><p>Exemplo editável. Informe o valor total, o prazo médio e o ticket médio (ou os títulos, um a um), a convenção contratual e o enquadramento. Juros, IOF e CET são calculados automaticamente. A quantidade de operações informada abaixo controla todos os resultados.</p><p>Simulação estimada, com CET pela Resolução CMN 4.881. Não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
+    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ad-heading" className="cx-title"><span>Análise de desconto</span></h2></div><CalculatorHelp title="Análise de desconto"><p>Compare o custo recorrente de antecipar títulos com um capital de giro Price em 12, 24, 36 e 48 meses.</p><p>Exemplo editável. Informe o valor total, o prazo médio e o ticket médio (ou os títulos, um a um) e a convenção contratual. O IOF usa a regra geral de pessoa jurídica. Juros, IOF e CET são calculados automaticamente. A quantidade de operações vale apenas para a comparação mensal.</p><p>Simulação estimada, com CET pela Resolução CMN 4.881. Não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
 
     {/* Roteiro de 21/11/2026: primeiro o custo do desconto (blocos 1 a 4); a comparação com o giro vem depois. Só apresentação. */}
     <div className="dsc-flow">
@@ -167,10 +159,6 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
             {moneyField('tac', 'TAC', 'Tarifa de contratação, cobrada a cada operação de desconto.')}
             <div className="cx-field"><div className="cx-field-label"><label htmlFor="ad-iof">IOF <small>calculado</small></label></div><output id="ad-iof" className="dsc-readonly">{brl(operation?.iof)}</output></div>
           </div>
-          <details className="dsc-drawer" open={!!apresentacao}>
-            <summary>Enquadramento do IOF<small> · {form.taxProfile === 'simples' ? `Simples Nacional / MEI${form.eligible ? ', opção confirmada' : ', opção a confirmar'}` : 'pessoa jurídica, regra geral'}</small></summary>
-            <div className="cx-form">{taxFields('taxProfile', 'eligible')}</div>
-          </details>
         </article>
       </div>
 
@@ -199,34 +187,45 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
       </div>
     </div>
 
-    {/* Depois do custo do desconto: a comparação com o capital de giro. Blocos sem número, para não confundir com o roteiro. */}
-    <div className="dsc-compare-head"><h3>Comparação com o capital de giro</h3><CalculatorHelp title="Comparação com o capital de giro"><p>O desconto se repete todo mês; o giro Price é pago em 12, 24, 36 ou 48 meses.</p></CalculatorHelp></div>
+    <section className="dsc-giro-demanda" aria-labelledby="ad-giro-demanda-title">
+      <h3 id="ad-giro-demanda-title">Simulação de capital de giro para esta demanda</h3>
+      <div className="dsc-equiv">
+        <div><label htmlFor="ad-giroIndividual">Valor financiado</label><b><output id="ad-giroIndividual">{brl(nominal)}</output></b></div>
+        <div><span>Parcela Price · 12 meses</span><b>{giroDemanda?.ok ? brl(giroDemanda.installment) : '—'}</b></div>
+        <div><span>CET · 12 meses</span><b>{giroDemanda?.ok ? cetText(giroDemanda.cet) : '—'}</b></div>
+      </div>
+      <p className="desconto-result-caption">Usa o valor bruto da demanda, a taxa e a tarifa do giro abaixo. Não usa a quantidade mensal.</p>
+    </section>
+    <section className="dsc-comparison" aria-labelledby="ad-comparison-title">
+    <div className="dsc-compare-head"><h3 id="ad-comparison-title">Comparação com o capital de giro</h3><CalculatorHelp title="Comparação com o capital de giro"><p>O desconto se repete todo mês; o giro Price é pago em 12, 24, 36 ou 48 meses. São fluxos diferentes: compare custos e CET sem tratar a diferença como economia garantida.</p></CalculatorHelp></div>
     <div className="dsc-workspace">
     <div className="dsc-inputs">
     <article className="desk-panel cx-panel desconto-input-panel">
-      <header className="cx-heading"><h3>Projeção mensal do desconto</h3><CalculatorHelp title="Projeção mensal do desconto"><p>A projeção mantém vencimentos e quantidade dos títulos (reais ou do borderô hipotético), escalona proporcionalmente seus valores nominais para o valor médio e recalcula juros e IOF com a taxa projetada. A TAC e tarifas fixas permanecem por operação. O limite do Simples é conferido novamente para cada operação projetada.</p></CalculatorHelp></header>
+      <header className="cx-heading"><h3>Projeção mensal do desconto</h3><CalculatorHelp title="Projeção mensal do desconto"><p>A projeção repete a operação informada acima, com os mesmos títulos, vencimentos, taxa, TAC e forma de cobrança da tarifa de títulos.</p></CalculatorHelp></header>
       <div className="cx-form">
-        {textField('operations', 'Quantidade de operações por mês', 'A primeira referência tem 6 e a comparação tem 7. Vale exclusivamente o número deste campo.', 'numeric')}
-        {moneyField('averageValue', 'Valor médio bruto por operação', 'Volume mensal = valor médio × quantidade de operações.')}
-        {textField('discountRate', 'Taxa de desconto de referência (% a.m.)', 'Recalcula juros e base do IOF sobre os grupos escalonados, mantendo seus vencimentos.')}
+        {textField('operations', 'Operações por mês', 'Quantidade de vezes que a operação de desconto se repete no mês.', 'numeric')}
+        {outputField('averageValue', 'Valor médio bruto por operação', brl(nominal))}
+        {outputField('discountRate', 'Taxa de desconto (% a.m.)', parsed.discountRate === undefined ? '—' : pct(parsed.discountRate / 100))}
+        {outputField('projectionTac', 'TAC do desconto por operação', brl(parsed.tac))}
+        {outputField('projectionTitleFee', 'Tarifa dos títulos por operação', brl(operation?.titleFee))}
       </div>
     </article>
 
     <article className="desk-panel cx-panel desconto-input-panel">
-      <header className="cx-heading"><h3>Premissas do capital de giro</h3><CalculatorHelp title="Premissas do capital de giro"><p>Mesmo cálculo do Capital de Giro. Juros pelos dias corridos entre vencimentos: (1 + taxa a.m.) elevado a dias/30. Vencimento em fim de semana, feriado nacional, feriado da praça do contrato ou 31/12 (sem expediente bancário) passa para o próximo dia útil. TAC e IOF são descontados na liberação: o principal é financiado inteiro e o líquido recebido é menor. Alíquotas legais automáticas por enquadramento e valor total da operação.</p><p>Liberação do giro na data da operação ({dateBr(lm.start) || '—'}), na mesma praça do contrato.</p></CalculatorHelp></header>
+      <header className="cx-heading"><h3>Premissas do capital de giro</h3><CalculatorHelp title="Premissas do capital de giro"><p>Mesmo cálculo do Capital de Giro. Juros pelos dias corridos entre vencimentos: (1 + taxa a.m.) elevado a dias/30. Vencimento em fim de semana, feriado nacional, feriado da praça do contrato ou 31/12 (sem expediente bancário) passa para o próximo dia útil. TAC e IOF são descontados na liberação: o principal é financiado inteiro e o líquido recebido é menor. O IOF usa a regra geral de pessoa jurídica.</p><p>Liberação do giro na data da operação ({dateBr(lm.start) || '—'}), na mesma praça do contrato.</p></CalculatorHelp></header>
       <div className="cx-form">
-        {field('giroPrincipalMode', 'Principal usado no giro', <select {...props('giroPrincipalMode')} value={form.giroPrincipalMode} onChange={(event) => set('giroPrincipalMode', event.target.value)}><option value="monthly">Igual ao volume bruto mensal do desconto</option><option value="linha">Valor da linha mestra (R$ {lm.value})</option><option value="manual">Informar outro valor</option></select>, 'Usar o volume mensal é uma hipótese de comparação, não uma necessidade de capital de giro (NCG) apurada.')}
-        {fromLine && field('giroPrincipal', 'Valor para o giro comparado', <MoneyInput {...props('giroPrincipal')} value={lm.value} onChange={(value) => changeLm('value', value)} />, 'É o valor da linha mestra: vale também nas outras calculadoras de empréstimo, até você fechar esta aba.')}
-        {form.giroPrincipalMode === 'manual' && moneyField('giroPrincipal', 'Valor financiado no giro', 'Ao informar outro principal, os montantes comparados também ficam diferentes.')}
-        {textField('giroRate', 'Taxa do giro Price (% a.m.)', 'Taxa mensal efetiva, com parcelas mensais. Se o primeiro vencimento passar de 30 dias, os dias extras de juros entram no saldo.')}
-        {moneyField('giroTac', 'TAC do giro, uma única vez', 'R$ 3.150,00 é o valor inferido para reconciliar a referência. Confirme a proposta; não é uma tarifa padrão.')}
-        {taxFields('giroTaxProfile', 'giroEligible')}
+        {field('giroPrincipal', 'Valor financiado no giro', <>
+          <MoneyInput {...props('giroPrincipal')} value={giroManual ?? baseMensal} onChange={setGiroManual} />
+          {giroManual !== null && <button className="dsc-restore" type="button" onClick={() => setGiroManual(null)}>Voltar ao valor calculado</button>}
+        </>, 'O padrão é valor médio bruto × operações por mês. Altere só se quiser comparar com outro principal. O giro individual acima não muda.')}
+        {outputField('giroRate', 'Taxa do giro Price (% a.m.)', parsed.giroRate === undefined ? '—' : pct(parsed.giroRate / 100))}
+        {moneyField('giroTac', 'TAC do giro, uma única vez', 'Informe a tarifa do capital de giro. Ela entra uma vez, na liberação.')}
       </div>
     </article>
     </div>
     <aside className="dsc-result-col" aria-label="Resultado da comparação">
     <article className="desk-panel cx-panel dsc-result-box">
-      {!result && <header className="dsc-result-head"><h3>Desconto × giro: resultado</h3></header>}
+      <header className="dsc-result-head"><h3>Desconto × giro: resultado</h3></header>
       {/* Falta de dados: faixa no topo do quadro do resultado. */}
       <div aria-live="polite" className="desconto-result-status">
         {pending && (flagged
@@ -234,7 +233,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
           : <p className="desconto-notice desconto-guide">{guide('a comparação')}</p>)}
         {calculated && !calculated.ok && <p role="alert" className="cx-error">{calculated.error}</p>}
       </div>
-      {result && <ExpandablePanel title="Desconto × giro: resultado">
+      {result && <div className="dsc-result-content">
         {/* a. Resposta principal: quanto o giro custa a menos (ou a mais) que o desconto em 12 meses. Só reorganiza números já calculados. */}
         <div className="dsc-answer">
           <div className="dsc-answer-main" data-direction={first.savings > 0 ? 'giro' : first.savings < 0 ? 'desconto' : 'igual'}>
@@ -252,7 +251,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         {/* c. Valores em reais, agrupados, terminando no total */}
         <div className="dsc-values" role="group" aria-label="Valores em reais">
           <h4 className="dsc-grp">Desconto · por mês</h4>
-          {summaryRows.map(([label, monthly, , count]) => <div key={label} className={label === 'Custo total do desconto' ? 'dsc-sub' : undefined}><span>{label}</span><b>{count ? number(monthly) : brl(monthly)}</b></div>)}
+          {summaryRows.map(([label, monthly, count]) => <div key={label} className={label === 'Custo total do desconto' ? 'dsc-sub' : undefined}><span>{label}</span><b>{count ? number(monthly) : brl(monthly)}</b></div>)}
           <h4 className="dsc-grp">Economia estimada com giro · por prazo</h4>
           {DISCOUNT_TERMS.map((months, index) => <div key={months}><span>{months} meses</span><b><span aria-hidden="true">{arrow(result.comparisons[index].savings)}</span> {brl(result.comparisons[index].savings)}</b></div>)}
           <h4 className="dsc-grp">Em 12 meses</h4>
@@ -261,37 +260,13 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
           <div className="dsc-total"><span>Economia estimada com giro</span><b>{brl(first.savings)}</b></div>
         </div>
         {/* Notas depois dos números */}
-        <p className="desconto-result-caption">Principal do giro: <b>{brl(result.principal)}</b> · {number(result.operations)} operações de desconto por mês · Price a {form.giroRate}% a.m.</p>
+        <p className="desconto-result-caption">Principal do giro: <b>{brl(result.principal)}</b> · {number(result.operations)} operações de desconto por mês · Price a {pct(parsed.giroRate / 100)} a.m.</p>
         <div className="calc-panel-context dsc-note"><span>Como ler a economia</span><CalculatorHelp title="Economia estimada com giro"><p>Economia = custo do desconto − custo do giro. ▲ positivo: giro com menor custo; ▼ negativo: maior custo. Não comprova economia efetiva.</p></CalculatorHelp></div>
-      </ExpandablePanel>}
+      </div>}
     </article>
     </aside>
     </div>
-
-    {/* d. Tabelas completas em largura total, recolhidas: nada foi apagado. */}
-    <details className="dsc-tables"><summary>Tabelas: custos do desconto, desconto × giro por prazo e composição do giro</summary>
-      <article className="desk-panel cx-panel desconto-summary-panel calc-result-shell">
-        <ExpandablePanel title="Resumo dos custos do desconto">
-        <div className="cx-wrap" role="region" aria-label="Resumo mensal e anual do desconto" tabIndex={0}>
-          <table className="cx-matrix desconto-table"><caption className="sr-only">Volume e custos de desconto no mês e em doze meses</caption><thead><tr><th scope="col">Item</th><th scope="col">Mês</th><th scope="col">Ano</th></tr></thead><tbody>{summaryRows.map(([label, monthly, annual, count]) => <tr key={label}><th scope="row">{label}</th><td>{count ? number(monthly) : brl(monthly)}</td><td>{count ? number(annual) : brl(annual)}</td></tr>)}</tbody></table>
-        </div>
-      </ExpandablePanel></article>
-
-      <article className="desk-panel cx-panel desconto-comparison-panel calc-result-shell">
-        <ExpandablePanel title="Desconto × giro: CET e custo financeiro"><div className="calc-panel-context"><CalculatorHelp title="Como comparar desconto e giro"><p>{CET_HELP} O CET do desconto usa a projeção mensal e vale para qualquer prazo, pois a operação se repete. No giro, o líquido é o principal menos TAC e IOF.</p><p>Economia = custo do desconto − custo do giro. Positivo: giro tem menor custo no cenário; negativo: maior custo. Na coluna Mês, os custos são a média do cenário de 12 meses; as duas linhas de parcela/desembolso já são mensais.</p><p>A média mensal all-in não é a parcela contratual. Ela distribui principal, juros, TAC e IOF pelo prazo. A parcela Price aparece separadamente, sem TAC e IOF.</p><p>Os fluxos não são equivalentes: o desconto é repetido todo mês e o giro é amortizado. A diferença de custos não comprova economia efetiva nem substitui a análise do ciclo de caixa. Esta simulação não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
-        <div className="cx-wrap" role="region" aria-label="Comparação de desconto e giro em 12, 24, 36 e 48 meses; role para ver todas as colunas" tabIndex={0}>
-          <table className="cx-matrix desconto-table"><caption className="sr-only">CET, custo acumulado por prazo, economia estimada e desembolso mensal</caption><thead><tr><th scope="col">Item</th><th scope="col">Mês<small>base: giro de 12 meses</small></th>{DISCOUNT_TERMS.map((months) => <th scope="col" key={months}>{months} meses</th>)}</tr></thead><tbody>{comparisonRows.map((row) => <tr key={row.label} className={row.savings ? 'desconto-savings' : undefined}><th scope="row">{row.label}</th><td data-negative={row.savings && row.month < 0 ? 'true' : undefined}>{(row.format || brl)(row.month)}</td>{DISCOUNT_TERMS.map((months, index) => { const value = result ? row.value(result.comparisons[index]) : null; return <td key={months} data-negative={row.savings && value < 0 ? 'true' : undefined}>{(row.format || brl)(value)}</td> })}</tr>)}</tbody></table>
-        </div>
-        <p className="desconto-notice desconto-inset"><b>A média mensal all-in não é a parcela contratual.</b> Os fluxos não são equivalentes; compare também o CET. A diferença de custos não comprova economia efetiva.</p>
-      </ExpandablePanel></article>
-
-      <article className="desk-panel cx-panel desconto-comparison-panel calc-result-shell">
-        <ExpandablePanel title="Composição do custo do giro">
-        <div className="cx-wrap" role="region" aria-label="Juros, TAC e IOF do giro por prazo; role para ver todas as colunas" tabIndex={0}>
-          <table className="cx-matrix desconto-table"><caption className="sr-only">Encargos totais do giro e separação do IOF diário e adicional</caption><thead><tr><th scope="col">Item</th>{DISCOUNT_TERMS.map((months) => <th scope="col" key={months}>{months} meses</th>)}</tr></thead><tbody>{[['Juros totais', 'interest'], ['TAC única', 'tac'], ['IOF diário', 'dailyIof'], ['IOF adicional', 'additionalIof'], ['IOF total', 'iof'], ['Custo financeiro total', 'cost']].map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{DISCOUNT_TERMS.map((months, index) => <td key={months}>{brl(result?.comparisons[index].giro[key])}</td>)}</tr>)}</tbody></table>
-        </div>
-      </ExpandablePanel></article>
-    </details>
+    </section>
 
     <div className="desconto-method cx-heading"><h3>Premissas e fórmulas</h3><CalculatorHelp title="Premissas, fórmulas e pontos de atenção">
       <ul>
@@ -304,8 +279,8 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         <li>CET (Resolução CMN 4.881/2020, texto oficial): taxa anual que iguala o líquido liberado aos pagamentos, em dias corridos/365. Desconto (art. 6º): prazo de 30 dias sobre o limite (aqui, o nominal): nominal − juros e IOF de 30 dias − TAC − tarifa de títulos, contra o nominal em 30 dias; o custo pelo prazo real usa o nominal de cada título na data de pagamento e não é CET. Giro (art. 4º): principal − TAC − IOF, contra as parcelas.</li>
         <li>Custo do giro = soma das parcelas − principal + TAC + IOF. Média mensal all-in = (principal + custo do giro) / meses.</li>
         <li>Não inclui juros de mora por títulos vencidos, despesas de baixa de duplicatas, seguros, outros encargos, renegociações nem reinvestimento dos fluxos.</li>
-        <li>Feriados considerados: nacionais e, se escolhida, os da praça do contrato. Confirme convenção de juros, tarifas, enquadramento e calendário na proposta. IOF segue o regime suportado a partir de 17/07/2025; datas anteriores são bloqueadas. Os dados iniciais são um exemplo, não condições comerciais vigentes.</li>
-        <li><a href={IOF_SOURCE} target="_blank" rel="noreferrer">Decreto 6.306/2007: art. 7º, II, VI e §§ 1º, 4º e 15</a>. PJ: 0,0082% ao dia + 0,38%; Simples/MEI confirmado até R$ 30 mil: 0,00274% ao dia + 0,38%. IOF diário limitado a 365 dias por título.</li>
+        <li>Feriados considerados: nacionais e, se escolhida, os da praça do contrato. Confirme convenção de juros, tarifas e calendário na proposta. IOF segue o regime suportado a partir de 17/07/2025; datas anteriores são bloqueadas. Os dados iniciais são um exemplo, não condições comerciais vigentes.</li>
+        <li><a href={IOF_SOURCE} target="_blank" rel="noreferrer">Decreto 6.306/2007: art. 7º, II, VI e §§ 1º, 4º e 15</a>. PJ: 0,0082% ao dia + 0,38%. IOF diário limitado a 365 dias por título.</li>
       </ul>
     </CalculatorHelp></div>
     {/* Desconto com taxa prefixada: a referência é a curva DI x pré da B3. Sempre o último bloco da tela. */}
