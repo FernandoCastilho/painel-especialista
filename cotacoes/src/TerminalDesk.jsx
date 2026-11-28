@@ -76,8 +76,9 @@ function useDaySeries() {
 // "Mapa de variação – dia" e, por último, os avisos (`aviso`: feriados). A linha da última consulta (`status`)
 // fica abaixo da tabela do Mercado hoje; aqui só aparece se for passada. Clique num quadro abre o gráfico da moeda ou a aba de juros.
 // Enquanto as cotações não chegam (`loading`), os quadros aparecem como formas vazias no lugar de um texto de espera.
-export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading }) {
+export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading, conceitoRecolhido, onFecharConceito }) {
   const series = useDaySeries()
+  const titulo = useRef(null)
   const items = kpiItems(quotes, rates, ipca, ibov)
   const sparks = { ...kpiSparks({ macro, ipca }), IBOV: ibovSpark(ibov) }
   if (!items.length) {
@@ -94,8 +95,8 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
   return (
     <section className="kpi-block" aria-labelledby="kpi-title">
       {/* Faixa "Aprender" com o Conceito do dia acima do Mapa de variação (pedido de Fernando, 28/11/2026). */}
-      <InsightAprender goto={goto} />
-      <h2 id="kpi-title" className="kpi-title">Mapa de variação – dia</h2>
+      {!conceitoRecolhido && <InsightAprender goto={goto} onClose={onFecharConceito && (() => { onFecharConceito(); titulo.current?.focus() })} />}
+      <h2 ref={titulo} id="kpi-title" className="kpi-title" tabIndex={-1}>Mapa de variação – dia</h2>
     <div className="kpis" role="group" aria-label="Indicadores principais">
       {items.map((i, ordem) => {
         const pair = KPI_CURRENCY_PAIRS[i.code]

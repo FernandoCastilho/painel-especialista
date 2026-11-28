@@ -607,6 +607,10 @@ main.app .idx-table .idx-rel small { display: block; color: var(--muted, #8a8a8a
 .insight-aprender i { font-style: normal; color: var(--mut); }
 .insight-aprender > span:nth-child(2) { flex: 1 1 260px; }
 .insight-aprender .linklike { min-height: 32px; white-space: nowrap; }
+.insight-aprender--fechavel { position: relative; padding-right: 52px; }
+.insight-aprender-fechar { position: absolute; top: 1px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.insight-aprender-fechar:hover { background: color-mix(in srgb, var(--amber) 12%, transparent); }
+.insight-aprender-fechar:focus-visible { outline: 2px solid var(--fg); outline-offset: -4px; }
 @media (max-width: 999px) { .insight-aprender .linklike { min-height: 44px; } }
 
 /* Ponto discreto de "conteúdo novo" (Panorama do dia e Conceito do dia). Só sinaliza: nada abre sozinho. */

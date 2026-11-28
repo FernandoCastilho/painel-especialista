@@ -9,7 +9,7 @@ const KEY = 'insight-aprender-ultimo'
 const ultimo = () => { try { return sessionStorage.getItem(KEY) ?? '' } catch { return '' } }
 const novo = () => { const i = sortearInsight(Math.random, ultimo()); try { sessionStorage.setItem(KEY, chaveInsight(i)) } catch { /* sem armazenamento */ } return i }
 
-export default function InsightAprender({ goto }) {
+export default function InsightAprender({ goto, onClose }) {
   const [i, setI] = useState(novo)
   const [conceitoAberto, setConceitoAberto] = useState(false)
   const [lido, setLido] = useState(() => conceitoVisto(conceitoDoDia().dia))
@@ -22,11 +22,12 @@ export default function InsightAprender({ goto }) {
   const abrirConceito = () => { marcarConceito(conceitoDoDia().dia); setLido(true); setConceitoAberto(true) }
   return (
     <>
-      <p className="insight-aprender" aria-live="polite">
+      <p className={onClose ? 'insight-aprender insight-aprender--fechavel' : 'insight-aprender'} aria-live="polite">
         <span aria-hidden="true">💡</span>
         <span><b>{i.nome}</b> · <i>{i.tipo}:</i> {i.texto}</span>
         {goto && <button type="button" className="linklike" onClick={() => goto('aprender', i.id)}>Ver em Aprender ›</button>}
         {goto && <button type="button" className="linklike sinal-novo-host" aria-haspopup="dialog" title={lido ? undefined : 'Conceito de hoje ainda não aberto'} onClick={abrirConceito}>Conceito do dia{!lido && <><span className="sinal-novo" aria-hidden="true" /><span className="sr-only"> (novo hoje)</span></>}</button>}
+        {onClose && <button type="button" className="insight-aprender-fechar" aria-label="Fechar Conceito do Dia" onClick={onClose}><span aria-hidden="true">×</span></button>}
       </p>
       {goto && <ConceitoDiario open={conceitoAberto} onClose={() => setConceitoAberto(false)} goto={goto} />}
     </>
