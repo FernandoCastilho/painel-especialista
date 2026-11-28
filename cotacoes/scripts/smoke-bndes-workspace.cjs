@@ -81,6 +81,8 @@ async function proveLastColumn(region, file) {
         if (width >= 1101) assert.ok(singleLayout.costsLeft >= singleLayout.operationRight && Math.abs(singleLayout.costsTop - singleLayout.operationTop) <= 1, 'Custos à direita de Operação no desktop')
         else assert.ok(singleLayout.costsTop >= singleLayout.operationBottom && Math.abs(singleLayout.costsLeft - singleLayout.operationLeft) <= 1, 'Operação e Custos empilhados')
         assert.equal(await page.locator('.bw-heading .bndes-official-logo').count(), 1, 'logo permanece no cabeçalho principal')
+        assert.doesNotMatch(await page.locator('#bw-title').innerText(), /Finame Materiais/i, 'não repete a linha padrão no título')
+        assert.equal(await page.locator('#bw-profile').inputValue(), 'finame-materiais', 'linha padrão permanece disponível')
         assert.equal(await page.locator('.fm-result-workspace .bndes-official-logo').count(), 0, 'sem logo duplicado na cotação')
         for (const name of ['Apresentar simulação', 'Imprimir PDF']) assert.equal(await page.getByRole('button', { name, exact: true }).count(), 0)
         const enlarge = page.getByRole('button', { name: 'Modo apresentação', exact: true })

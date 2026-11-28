@@ -146,7 +146,7 @@ export default function Cdc({ onBack }) {
       </span>
     </div>
 
-    <div className="giro-flow">
+    <div className="giro-flow cdc-flow">
       <form className="giro-form" noValidate onSubmit={e => { e.preventDefault(); simular() }}>
         <section className="lm" aria-labelledby="cdc-op">
           <header className="lm-head"><h3 id="cdc-op">{step(1, 'Entrada')}</h3>
