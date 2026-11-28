@@ -29,11 +29,17 @@ test('o campo USD abre editável com cem mil na notação do painel', () => {
   assert.match(chart, /value=\{valorTxt\} onChange=\{\(e\) => setValorTxt\(e\.target\.value\)\}/)
 })
 
-test('a escala de 5 minutos marca cada observação e não liga intervalos vazios', async () => {
-  const { caminhoCincoMinutos } = await import('../src/chartLinePath.js')
+test('a escala de 5 minutos mantém pontos reais e destaca lacunas com ligação tracejada', async () => {
+  const { caminhoCincoMinutos, lacunasCincoMinutos } = await import('../src/chartLinePath.js')
   const p = [{t: 60000, bid: 5}, {t: 340000, bid: 6}, {t: 920000, bid: 4}, {t: 1220000, bid: 4}]
   assert.equal(caminhoCincoMinutos(p, t => t / 60000, v => v), 'M1.0,5.0L5.7,6.0M15.3,4.0L20.3,4.0')
+  assert.equal(typeof lacunasCincoMinutos, 'function')
+  assert.equal(lacunasCincoMinutos(p, t => t / 60000, v => v), 'M5.7,6.0L15.3,4.0')
+  assert.equal(lacunasCincoMinutos(p.slice(0, 2), t => t / 60000, v => v), '')
+  assert.equal(lacunasCincoMinutos(p.slice(0, 1), t => t / 60000, v => v), '')
   assert.match(chart, /className="fx-ponto-5min"/)
+  assert.match(chart, /className="fx-lacuna-5min"/)
+  assert.match(chart, /Tracejado: sem cotações coletadas no intervalo/)
 })
 
 test('balão fica a 8 px abaixo da bandeira ou acima se faltar espaço', async () => {
