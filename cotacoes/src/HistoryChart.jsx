@@ -286,7 +286,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         <strong>{brl((hp ?? last).bid)}</strong>
         <time dateTime={new Date((hp ?? last).t).toISOString()}>{when((hp ?? last).t)}</time>
       </div>}
-      {g.lacunas && <p className="fx-lacunas-nota"><span aria-hidden="true" />Tracejado: sem cotações coletadas no intervalo.</p>}
+      {g.lacunas && <p className="fx-lacunas-nota"><span aria-hidden="true" />Linha fina: sem cotações coletadas no intervalo.</p>}
       <svg
         ref={svgRef}
         tabIndex={0}
@@ -335,8 +335,8 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         ))}
         {!escalaCinco && <path d={g.area} fill={`url(#${gid})`} />}
         <path className="line" style={{ color }} d={g.line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
-        {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.6" strokeDasharray="4 4" opacity=".7" aria-hidden="true" pointerEvents="none" />}
-        {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="1.6" fill={color} pointerEvents="none" />)}
+        {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.2" strokeLinecap="round" opacity=".65" aria-hidden="true" pointerEvents="none" />}
+        {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="0.9" fill={color} pointerEvents="none" />)}
         <circle cx={g.x(last.t)} cy={g.y(last.bid)} r="4" fill={color} className="ring" />
         {labels && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
           const p = points[i]
