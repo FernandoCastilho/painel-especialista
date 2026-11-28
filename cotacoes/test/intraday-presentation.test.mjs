@@ -91,10 +91,11 @@ test('série envelhece com arquivo recém-gerado e se recupera com observação 
   assert.equal((await r.settle()).warning, '')
 })
 
-test('Dólar do dia na principal tem cotação acima do desenho e não renderiza informações abaixo', () => {
+test('Dólar do dia na principal tem cotação acima e restaura só o simulador abaixo', () => {
   const html = render([first, { t: first.t + 300000, bid: 5.4999 }], {}, { dolarNaPrincipal: true })
   assert.match(html, /class="fx-quote-rail"[\s\S]*5,4999[\s\S]*<svg/)
-  assert.doesNotMatch(html, /fx-sim|Ver tabela|fx-perto|fx-legend|Arquivo gerado em|Da primeira amostra/)
+  assert.match(html, /<\/svg>[\s\S]*class="fx-sim"[\s\S]*Valor em USD[\s\S]*100\.000/)
+  assert.doesNotMatch(html, /Ver tabela|fx-perto|fx-legend|Arquivo gerado em|Da primeira amostra/)
 })
 
 test('modo compacto do dólar preserva avisos essenciais mesmo sem a tabela', () => {

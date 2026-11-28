@@ -277,7 +277,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
   const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : 'flat')
 
   return (
-    <ChartFullscreen><div ref={plotRef} className={`plot${light ? ' light' : ''}${simular || cambio ? ' plot-fx' : ''}`} onPointerLeave={(e) => { if (!saidaDeToque(e)) setHover(null) }}>
+    <ChartFullscreen><div ref={plotRef} className={`plot${light ? ' light' : ''}${simular || cambio ? ' plot-fx' : ''}`} data-fx-usd-dia={somenteGrafico && code === 'USD' ? true : undefined} onPointerLeave={(e) => { if (!saidaDeToque(e)) setHover(null) }}>
       <span id={`${plotId}-hint`} className="chart-access-text">Use as setas para percorrer os pontos; Home e End vão ao primeiro e ao último. Shift com as setas seleciona um trecho; Escape limpa. Com o mouse ou o dedo, arraste sobre o gráfico para selecionar um trecho.</span>
       <span className="chart-access-text" role="status" aria-live="polite">{announcement}</span>
       {cotacaoNoTopo && <div className="fx-quote-rail" aria-hidden="true">
@@ -626,7 +626,7 @@ export default function HistoryChart({ currency, color, start, end, day, onDay, 
             <small>{h.error}</small>
           </div>
         )}
-        {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={compacto ? undefined : currency.code} cambio somenteGrafico={compacto} cotacaoNoTopo={dolarNaPrincipal} />}
+        {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={currency.code} cambio somenteGrafico={compacto} cotacaoNoTopo={dolarNaPrincipal} />}
         {!compacto && perto.length > 0 && (
           <section className="fx-perto" aria-label="Notícias perto da máxima do dia">
             <p className="fx-perto-head"><b>Notícias perto da máxima</b> ({brl(maxima.bid)} às {fmtTime(maxima.t)})</p>

@@ -55,6 +55,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px s
 .gridline { stroke:var(--line); stroke-width:1; opacity:.6; }
 .tick { fill:var(--mut); font-size:12px; font-variant-numeric:tabular-nums; }
 .plot-fx .tick { font-size:9px; }
+.plot[data-fx-usd-dia] .vlabel { font-size:10px; stroke-width:2px; }
+.plot[data-fx-usd-dia] .sel-label { font-size:9px; stroke-width:2px; }
 .fx-quote-rail { min-height:32px; display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:0 10px; font-size:.78rem; font-variant-numeric:tabular-nums; pointer-events:none; }
 .fx-quote-rail span, .fx-quote-rail time { color:var(--mut); }
 .fx-quote-rail strong { color:var(--fg); }

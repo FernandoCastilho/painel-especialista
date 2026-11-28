@@ -6,7 +6,7 @@ export const NOVIDADES_RECENTES = [
     date: '28/11/2026',
     destaques: ['Cenários: Juros bancários, com a taxa de cada banco por linha de crédito', 'TV ao vivo: CNN Brasil e Bloomberg numa telinha', 'Números digitados ficam no formato brasileiro ao sair do campo', 'Juros: NTN-B, o juro real do Tesouro, com histórico e curva por vencimento'],
     items: [
-      'Na tela inicial, o gráfico Dólar do dia fica sem simulador, tabela ou notícias avulsas. As manchetes abrem na bandeira, e a cotação fica na faixa superior ao arrastar.',
+      'Na tela inicial, o gráfico Dólar do dia tem simulador abaixo, com US$ 100 mil preenchidos e opções de pagar ou receber. Arraste para escolher o trecho. A cotação fica no topo, os números dentro do gráfico estão menores e as notícias só abrem na bandeira.',
       'Em Investimentos, a comparação de ativos abre diretamente. Busca, gráfico, retorno e risco permanecem na mesma tela.',
       'No CDC, Entrada e Resultado ficam lado a lado no computador. Em telas menores, o resultado continua abaixo da entrada.',
       'Operação x DI foi retirada da lista de calculadoras e da busca. O comparador CDI x Dólar permanece disponível.',
