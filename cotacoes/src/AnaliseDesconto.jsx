@@ -5,7 +5,7 @@ import MoneyInput from './MoneyInput.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
 import CalculatorHelp from './CalculatorHelp.jsx'
-import { DISCOUNT_INITIAL_FORM, DISCOUNT_TERMS, TITLE_FEE_MODES, discountGiro, parseDiscountForm } from './analiseDesconto.js'
+import { DISCOUNT_INITIAL_FORM, DISCOUNT_TERMS, TITLE_FEE_MODES, parseDiscountForm } from './analiseDesconto.js'
 import './AnaliseDesconto.css'
 import './CalcPattern-analise-desconto.css'
 import { IOF_SOURCE } from './iofRules.js'
@@ -33,7 +33,7 @@ const FOOT = 'A data e a praça valem também nas outras calculadoras de emprés
 const CET_HELP = 'CET (Resolução CMN 4.881/2020, arts. 4º e 6º, texto oficial): nas operações de desconto, o CET usa o prazo de 30 dias e o valor do limite pactuado — aqui, o valor nominal da operação. Líquido = nominal − juros de 30 dias − IOF de 30 dias − TAC − tarifa de títulos; o nominal volta em 30 dias corridos; taxa anual em dias corridos/365. O custo pelo prazo real usa a data de pagamento de cada título e não é o CET da norma.'
 
 // Roteiro da tela (21/11/2026): 1 Demanda, 2 Encargos, 3 Resultado do desconto (a linha do tempo saiu em 21/11/2026); depois, a
-// comparação com o giro. Tela limpa (21/11/2026): explicações ficam nos "?".
+// comparação com o parcelado. Tela limpa (21/11/2026): explicações ficam nos "?".
 // Só ordem, nomes e apresentação: os números são os mesmos que parseDiscountForm já devolvia.
 export default function AnaliseDesconto({ onBack, apresentacao }) {
   // A linha mestra fornece apenas a data e a praça.
@@ -44,10 +44,8 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
   const [giroManual, setGiroManual] = useState(null)
   const filled = { ...form, date: lm.start, praca: lm.praca, taxProfile: 'pj', eligible: false, giroTaxProfile: 'pj', giroEligible: false,
     giroPrincipalMode: giroManual === null ? 'monthly' : 'manual', giroPrincipal: giroManual ?? '' }
-  const { errors: found, parsed, params, operation, hypothetical, singleTitleIof, result: calculated } = parseDiscountForm(filled, { projectionFromDemand: true })
+  const { errors: found, parsed, operation, hypothetical, singleTitleIof, result: calculated } = parseDiscountForm(filled, { projectionFromDemand: true })
   const nominal = parsed.averageValue
-  const giroDemanda = nominal > 0 && parsed.giroRate !== undefined && parsed.giroTac !== undefined && !found.date && !found.praca
-    ? discountGiro({ ...params.giro, principal: nominal, months: DISCOUNT_TERMS[0] }) : null
   const baseMensal = nominal > 0 && parsed.operations ? plain(nominal * parsed.operations) : ''
   const average = form.titleMode === 'average'
   const result = calculated?.ok ? calculated : null
@@ -104,9 +102,9 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
   // Sem a operação completa, o resultado do desconto avisa o que falta (o aviso da comparação fica no bloco dela).
   const resultAlert = operation ? null : { warning: flagged, text: flagged ? 'Preencha ou corrija os campos sinalizados para ver o resultado.' : guide('o resultado') }
   return <section className="cx cx-desconto bw calc-standard calc-workspace" aria-labelledby="ad-heading">
-    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ad-heading" className="cx-title"><span>Análise de desconto</span></h2></div><CalculatorHelp title="Análise de desconto"><p>Compare o custo recorrente de antecipar títulos com um capital de giro Price em 12, 24, 36 e 48 meses.</p><p>Exemplo editável. Informe o valor total, o prazo médio e o ticket médio (ou os títulos, um a um). O IOF usa a regra geral de pessoa jurídica. Juros, IOF e CET são calculados automaticamente. A quantidade de operações vale apenas para a comparação mensal.</p><p>Simulação estimada, com CET pela Resolução CMN 4.881. Não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
+    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ad-heading" className="cx-title"><span>Análise de desconto</span></h2></div><CalculatorHelp title="Análise de desconto"><p>Compare o custo recorrente de antecipar títulos com uma operação parcelada pela tabela Price em 12, 24, 36 e 48 meses.</p><p>Exemplo editável. Informe o valor total, o prazo médio e o ticket médio (ou os títulos, um a um). O IOF usa a regra geral de pessoa jurídica. Juros, IOF e CET são calculados automaticamente. A quantidade de operações vale apenas para a comparação mensal.</p><p>Simulação estimada, com CET pela Resolução CMN 4.881. Não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
 
-    {/* Roteiro de 21/11/2026: primeiro o custo do desconto (blocos 1 a 4); a comparação com o giro vem depois. Só apresentação. */}
+    {/* Roteiro de 21/11/2026: primeiro o custo do desconto (blocos 1 a 4); a comparação com o parcelado vem depois. Só apresentação. */}
     <div className="dsc-flow">
       <div className="dsc-form">
         <LinhaMestra prefix="ad-lm" title={step(1, 'Demanda do cliente')} values={lm} onChange={changeLm} onClear={clearLm} foot={null} help={{ title: 'Demanda do cliente', children: <p>{FOOT}</p> }}
@@ -182,17 +180,8 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
       </div>
     </div>
 
-    <section className="dsc-giro-demanda" aria-labelledby="ad-giro-demanda-title">
-      <h3 id="ad-giro-demanda-title">Simulação de capital de giro para esta demanda</h3>
-      <div className="dsc-equiv">
-        <div><label htmlFor="ad-giroIndividual">Valor financiado</label><b><output id="ad-giroIndividual">{brl(nominal)}</output></b></div>
-        <div><span>Parcela Price · 12 meses</span><b>{giroDemanda?.ok ? brl(giroDemanda.installment) : '—'}</b></div>
-        <div><span>CET · 12 meses</span><b>{giroDemanda?.ok ? cetText(giroDemanda.cet) : '—'}</b></div>
-      </div>
-      <p className="desconto-result-caption">Usa o valor bruto da demanda, a taxa e a tarifa do giro abaixo. Não usa a quantidade mensal.</p>
-    </section>
     <section className="dsc-comparison" aria-labelledby="ad-comparison-title">
-    <div className="dsc-compare-head"><h3 id="ad-comparison-title">Comparação com o capital de giro</h3><CalculatorHelp title="Comparação com o capital de giro"><p>O desconto se repete todo mês; o giro Price é pago em 12, 24, 36 ou 48 meses. São fluxos diferentes: compare custos e CET sem tratar a diferença como economia garantida.</p></CalculatorHelp></div>
+    <div className="dsc-compare-head"><h3 id="ad-comparison-title">Comparação com o parcelado</h3><CalculatorHelp title="Comparação com o parcelado"><p>O desconto se repete todo mês; o parcelado pela tabela Price é pago em 12, 24, 36 ou 48 meses. São fluxos diferentes: compare custos e CET sem tratar a diferença como economia garantida.</p></CalculatorHelp></div>
     <div className="dsc-workspace">
     <div className="dsc-inputs">
     <article className="desk-panel cx-panel desconto-input-panel">
@@ -207,20 +196,20 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
     </article>
 
     <article className="desk-panel cx-panel desconto-input-panel">
-      <header className="cx-heading"><h3>Premissas do capital de giro</h3><CalculatorHelp title="Premissas do capital de giro"><p>Mesmo cálculo do Capital de Giro. Juros pelos dias corridos entre vencimentos: (1 + taxa a.m.) elevado a dias/30. Vencimento em fim de semana, feriado nacional, feriado da praça do contrato ou 31/12 (sem expediente bancário) passa para o próximo dia útil. TAC e IOF são descontados na liberação: o principal é financiado inteiro e o líquido recebido é menor. O IOF usa a regra geral de pessoa jurídica.</p><p>Liberação do giro na data da operação ({dateBr(lm.start) || '—'}), na mesma praça do contrato.</p></CalculatorHelp></header>
+      <header className="cx-heading"><h3>Premissas do parcelado</h3><CalculatorHelp title="Premissas do parcelado"><p>Juros pelos dias corridos entre vencimentos: (1 + taxa a.m.) elevado a dias/30. Vencimento em fim de semana, feriado nacional, feriado da praça do contrato ou 31/12 (sem expediente bancário) passa para o próximo dia útil. TAC e IOF são descontados na liberação: o principal é financiado inteiro e o líquido recebido é menor. O IOF usa a regra geral de pessoa jurídica.</p><p>Liberação do parcelado na data da operação ({dateBr(lm.start) || '—'}), na mesma praça do contrato.</p></CalculatorHelp></header>
       <div className="cx-form">
-        {field('giroPrincipal', 'Valor financiado no giro', <>
+        {field('giroPrincipal', 'Valor financiado no parcelado', <>
           <MoneyInput {...props('giroPrincipal')} value={giroManual ?? baseMensal} onChange={setGiroManual} />
           {giroManual !== null && <button className="dsc-restore" type="button" onClick={() => setGiroManual(null)}>Voltar ao valor calculado</button>}
-        </>, 'O padrão é valor médio bruto × operações por mês. Altere só se quiser comparar com outro principal. O giro individual acima não muda.')}
-        {outputField('giroRate', 'Taxa do giro Price (% a.m.)', parsed.giroRate === undefined ? '—' : pct(parsed.giroRate / 100))}
-        {moneyField('giroTac', 'TAC do giro, uma única vez', 'Informe a tarifa do capital de giro. Ela entra uma vez, na liberação.')}
+        </>, 'O padrão é valor médio bruto × operações por mês. Altere só se quiser comparar com outro principal.')}
+        {outputField('giroRate', 'Taxa do parcelado Price (% a.m.)', parsed.giroRate === undefined ? '—' : pct(parsed.giroRate / 100))}
+        {moneyField('giroTac', 'TAC do parcelado, uma única vez', 'Informe a tarifa do parcelado. Ela entra uma vez, na liberação.')}
       </div>
     </article>
     </div>
     <aside className="dsc-result-col" aria-label="Resultado da comparação">
     <article className="desk-panel cx-panel dsc-result-box">
-      <header className="dsc-result-head"><h3>Desconto × giro: resultado</h3></header>
+      <header className="dsc-result-head"><h3>Desconto × parcelado: resultado</h3></header>
       {/* Falta de dados: faixa no topo do quadro do resultado. */}
       <div aria-live="polite" className="desconto-result-status">
         {pending && (flagged
@@ -232,31 +221,31 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         {/* a. Resposta principal: quanto o giro custa a menos (ou a mais) que o desconto em 12 meses. Só reorganiza números já calculados. */}
         <div className="dsc-answer">
           <div className="dsc-answer-main" data-direction={first.savings > 0 ? 'giro' : first.savings < 0 ? 'desconto' : 'igual'}>
-            <small>Economia estimada com giro · 12 meses</small>
+            <small>Economia estimada com o parcelado · 12 meses</small>
             <b><span aria-hidden="true">{arrow(first.savings)}</span> {brl(first.savings)}</b>
-            <span>{first.savings > 0 ? 'O giro custa menos que o desconto neste cenário.' : first.savings < 0 ? 'O giro custa mais: neste cenário o desconto sai mais barato.' : 'Os dois caminhos custam o mesmo neste cenário.'}</span>
+            <span>{first.savings > 0 ? 'O parcelado custa menos que o desconto neste cenário.' : first.savings < 0 ? 'O parcelado custa mais: neste cenário o desconto sai mais barato.' : 'Os dois caminhos custam o mesmo neste cenário.'}</span>
           </div>
           <div className="dsc-answer-side"><small>Por mês</small><b>{brl(first.savings / 12)}</b><span>Média do cenário de 12 meses</span></div>
         </div>
         {/* b. Equivalências: taxa efetiva (CET) dos dois caminhos */}
         <div className="dsc-equiv">
           <div><span>CET do desconto</span><b>{cetText(result.projected.cet)}</b><small>Projeção mensal · art. 6º</small></div>
-          <div><span>CET do giro · 12 meses</span><b>{cetText(first.giro.cet)}</b><small>Price · art. 4º</small></div>
+          <div><span>CET do parcelado · 12 meses</span><b>{cetText(first.giro.cet)}</b><small>Price · art. 4º</small></div>
         </div>
         {/* c. Valores em reais, agrupados, terminando no total */}
         <div className="dsc-values" role="group" aria-label="Valores em reais">
           <h4 className="dsc-grp">Desconto · por mês</h4>
           {summaryRows.map(([label, monthly, count]) => <div key={label} className={label === 'Custo total do desconto' ? 'dsc-sub' : undefined}><span>{label}</span><b>{count ? number(monthly) : brl(monthly)}</b></div>)}
-          <h4 className="dsc-grp">Economia estimada com giro · por prazo</h4>
+          <h4 className="dsc-grp">Economia estimada com o parcelado · por prazo</h4>
           {DISCOUNT_TERMS.map((months, index) => <div key={months}><span>{months} meses</span><b><span aria-hidden="true">{arrow(result.comparisons[index].savings)}</span> {brl(result.comparisons[index].savings)}</b></div>)}
           <h4 className="dsc-grp">Em 12 meses</h4>
           <div><span>Desconto: juros + TAC + títulos + IOF</span><b>{brl(first.discountCost)}</b></div>
-          <div><span>Giro: juros + TAC + IOF</span><b>{brl(first.giro.cost)}</b></div>
-          <div className="dsc-total"><span>Economia estimada com giro</span><b>{brl(first.savings)}</b></div>
+          <div><span>Parcelado: juros + TAC + IOF</span><b>{brl(first.giro.cost)}</b></div>
+          <div className="dsc-total"><span>Economia estimada com o parcelado</span><b>{brl(first.savings)}</b></div>
         </div>
         {/* Notas depois dos números */}
-        <p className="desconto-result-caption">Principal do giro: <b>{brl(result.principal)}</b> · {number(result.operations)} operações de desconto por mês · Price a {pct(parsed.giroRate / 100)} a.m.</p>
-        <div className="calc-panel-context dsc-note"><span>Como ler a economia</span><CalculatorHelp title="Economia estimada com giro"><p>Economia = custo do desconto − custo do giro. ▲ positivo: giro com menor custo; ▼ negativo: maior custo. Não comprova economia efetiva.</p></CalculatorHelp></div>
+        <p className="desconto-result-caption">Principal do parcelado: <b>{brl(result.principal)}</b> · {number(result.operations)} operações de desconto por mês · Price a {pct(parsed.giroRate / 100)} a.m.</p>
+        <div className="calc-panel-context dsc-note"><span>Como ler a economia</span><CalculatorHelp title="Economia estimada com o parcelado"><p>Economia = custo do desconto − custo do parcelado. ▲ positivo: parcelado com menor custo; ▼ negativo: maior custo. Não comprova economia efetiva.</p></CalculatorHelp></div>
       </div>}
     </article>
     </aside>
@@ -269,10 +258,10 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         <li>Desconto mensal = operações × (tarifa de títulos + TAC + juros pagos + IOF pago). Custo do prazo = custo mensal × meses.</li>
         <li>Desconto: juros e IOF de cada título contam da operação até a data de pagamento (vencimento ou próximo dia útil, se cair em fim de semana, feriado nacional, feriado da praça do contrato ou 31/12, sem expediente bancário).</li>
         <li>Por prazo médio, a conta usa um borderô hipotético: quantidade de boletos = valor total ÷ ticket médio; vencimentos espalhados por igual entre a metade e uma vez e meia do prazo médio; valores diferentes, de metade a uma vez e meia do ticket, em sequência fixa (cada valor aparece em dois boletos, um antes e outro depois do prazo médio). Valor total e prazo médio fecham no que foi digitado; o ticket fecha quando o total divide certo pela quantidade. O ajuste de dia útil pode alongar um pouco o prazo. É estimativa: o IOF real depende da data de cada boleto.</li>
-        <li>Giro Price: juros de cada parcela = saldo × ((1 + i) elevado a dias/30 − 1), pelos dias corridos entre vencimentos; parcela fixa que quita o saldo nessas datas. Vencimentos no próximo dia útil.</li>
-        <li>IOF do giro = adicional × principal + diária × soma de cada amortização multiplicada por seus dias corridos, limitados a 365. Percentuais são divididos por 100.</li>
-        <li>CET (Resolução CMN 4.881/2020, texto oficial): taxa anual que iguala o líquido liberado aos pagamentos, em dias corridos/365. Desconto (art. 6º): prazo de 30 dias sobre o limite (aqui, o nominal): nominal − juros e IOF de 30 dias − TAC − tarifa de títulos, contra o nominal em 30 dias; o custo pelo prazo real usa o nominal de cada título na data de pagamento e não é CET. Giro (art. 4º): principal − TAC − IOF, contra as parcelas.</li>
-        <li>Custo do giro = soma das parcelas − principal + TAC + IOF. Média mensal all-in = (principal + custo do giro) / meses.</li>
+        <li>Parcelado Price: juros de cada parcela = saldo × ((1 + i) elevado a dias/30 − 1), pelos dias corridos entre vencimentos; parcela fixa que quita o saldo nessas datas. Vencimentos no próximo dia útil.</li>
+        <li>IOF do parcelado = adicional × principal + diária × soma de cada amortização multiplicada por seus dias corridos, limitados a 365. Percentuais são divididos por 100.</li>
+        <li>CET (Resolução CMN 4.881/2020, texto oficial): taxa anual que iguala o líquido liberado aos pagamentos, em dias corridos/365. Desconto (art. 6º): prazo de 30 dias sobre o limite (aqui, o nominal): nominal − juros e IOF de 30 dias − TAC − tarifa de títulos, contra o nominal em 30 dias; o custo pelo prazo real usa o nominal de cada título na data de pagamento e não é CET. Parcelado (art. 4º): principal − TAC − IOF, contra as parcelas.</li>
+        <li>Custo do parcelado = soma das parcelas − principal + TAC + IOF. Média mensal all-in = (principal + custo do parcelado) / meses.</li>
         <li>Não inclui juros de mora por títulos vencidos, despesas de baixa de duplicatas, seguros, outros encargos, renegociações nem reinvestimento dos fluxos.</li>
         <li>Feriados considerados: nacionais e, se escolhida, os da praça do contrato. Confirme os juros, as tarifas e o calendário na proposta. IOF segue o regime suportado a partir de 17/07/2025; datas anteriores são bloqueadas. Os dados iniciais são um exemplo, não condições comerciais vigentes.</li>
         <li><a href={IOF_SOURCE} target="_blank" rel="noreferrer">Decreto 6.306/2007: art. 7º, II, VI e §§ 1º, 4º e 15</a>. PJ: 0,0082% ao dia + 0,38%. IOF diário limitado a 365 dias por título.</li>

@@ -75,15 +75,15 @@ test('editar taxa de origem atualiza a projeção; erro no número de operaçõe
 })
 test('adicionar e remover títulos preserva um grupo e volta navegação',async t=>{const h=await setup(t);const buttons=()=>nodes(h.render.value).filter(n=>n.type==='button');buttons().find(n=>textOf(n)==='Adicionar grupo de títulos').props.onClick();await h.render.settle();assert.match(h.html(),/Grupo 2/);buttons().find(n=>textOf(n)==='Remover grupo 2').props.onClick();await h.render.settle();assert.doesNotMatch(h.html(),/Grupo 2/);assert.equal(buttons().some(n=>n.props.className==='cx-back'),false);assert.equal(h.back.length,0)})
 test('a comparação não renderiza as antigas tabelas de custos',async t=>{const h=await setup(t);await h.ready();assert.equal(nodes(h.render.value).filter(n=>n.type==='table').length,0);assert.doesNotMatch(h.html(),/class="ad-table|class="ad-notice/)})
-test('tela mostra CET dos dois lados sem expor a convenção e não diz mais "não é CET"',async t=>{const h=await setup(t);await h.ready();const html=h.html();assert.match(html,/CET do desconto/);assert.match(html,/CET do giro/);assert.doesNotMatch(html,/Convenção contratual de desconto|class="desconto-paydate"/);assert.ok((html.match(/\d+,\d{2}% a\.a\./g)||[]).length>=4);assert.doesNotMatch(html,/[Nn]ão é CET/)})
+test('tela mostra CET dos dois lados sem expor a convenção e não diz mais "não é CET"',async t=>{const h=await setup(t);await h.ready();const html=h.html();assert.match(html,/CET do desconto/);assert.match(html,/CET do parcelado/);assert.doesNotMatch(html,/Convenção contratual de desconto|class="desconto-paydate"/);assert.ok((html.match(/\d+,\d{2}% a\.a\./g)||[]).length>=4);assert.doesNotMatch(html,/[Nn]ão é CET/)})
 test('abre sem erro em vermelho; o erro da tarifa só aparece depois de passar pelo campo',async t=>{const h=await setup(t);assert.doesNotMatch(h.html(),/role="alert"|aria-invalid="true"/);assert.doesNotMatch(h.html(),/Preencha ou corrija/);assert.match(h.html(),/Escolha como a tarifa dos títulos é cobrada para ver a comparação\./);await h.blur('titleFeeMode');assert.equal(h.find('titleFeeMode').props['aria-invalid'],true);assert.match(h.html(),/role="alert">Escolha como a tarifa dos títulos é cobrada\.</);assert.match(h.html(),/Preencha ou corrija os campos sinalizados/);await h.set('titleFeeMode','percent');assert.doesNotMatch(h.html(),/role="alert"|aria-invalid="true"|Preencha/)})
 // Roteiro de 21/11/2026: primeiro o custo do desconto (1 a 3; a linha do tempo saiu), depois a comparação com o giro. Os números são os de antes.
-test('roteiro: blocos na ordem e os seis valores de antes dentro do resultado do desconto',async t=>{const h=await setup(t);await h.set('titleFeeMode','total');const html=h.html().replace(/\u00a0/g,' ');const at=['Demanda do cliente','Encargos','Resultado · custo final para o cliente','Comparação com o capital de giro','Projeção mensal do desconto','Premissas do capital de giro','Desconto × giro: resultado'].map(text=>html.indexOf(text));assert.ok(at.every((n,k)=>n>0&&(k===0||n>at[k-1])),JSON.stringify(at));assert.doesNotMatch(html,/Linha do tempo/);const result=html.slice(at[2],at[3]);for(const value of ['R$ 218.951,74','R$ 6.648,69','41,45% a.a.','2,93% a.m.','prazo real: 40,66% a.a.','R$ 4.403,72','R$ 1.420,97','R$ 564,00','R$ 260,00'])assert.ok(result.includes(value),value)})
-test('roteiro: sem a tarifa escolhida, o resultado do desconto avisa o que falta e não mostra número',async t=>{const h=await setup(t);const html=h.html();assert.match(html,/Escolha como a tarifa dos títulos é cobrada para ver o resultado\./);assert.doesNotMatch(html.match(/class="rt-result[^"]*"[\s\S]*?dsc-giro-demanda/)?.[0] ?? '', /% a\.a\./)})
+test('roteiro: blocos na ordem e os seis valores de antes dentro do resultado do desconto',async t=>{const h=await setup(t);await h.set('titleFeeMode','total');const html=h.html().replace(/\u00a0/g,' ');const at=['Demanda do cliente','Encargos','Resultado · custo final para o cliente','Comparação com o parcelado','Projeção mensal do desconto','Premissas do parcelado','Desconto × parcelado: resultado'].map(text=>html.indexOf(text));assert.ok(at.every((n,k)=>n>0&&(k===0||n>at[k-1])),JSON.stringify(at));assert.doesNotMatch(html,/Linha do tempo|capital de giro|dsc-giro-demanda/i);const result=html.slice(at[2],at[3]);for(const value of ['R$ 218.951,74','R$ 6.648,69','41,45% a.a.','2,93% a.m.','prazo real: 40,66% a.a.','R$ 4.403,72','R$ 1.420,97','R$ 564,00','R$ 260,00'])assert.ok(result.includes(value),value)})
+test('roteiro: sem a tarifa escolhida, o resultado do desconto avisa o que falta e não mostra número',async t=>{const h=await setup(t);const html=h.html();assert.match(html,/Escolha como a tarifa dos títulos é cobrada para ver o resultado\./);assert.doesNotMatch(html.match(/class="rt-result[^"]*"[\s\S]*?dsc-comparison/)?.[0] ?? '', /% a\.a\./)})
 test('o valor de grupos de títulos também abastece os dois quadros, sem usar a linha mestra', async t => {
   const h = await setup(t)
   await h.ready()
-  assert.match(textOf(h.find('giroIndividual')), /225\.600,43/)
+  assert.equal(h.find('giroIndividual'), undefined)
   assert.equal(h.find('giroPrincipal').props.value, '1.579.203,01')
   assert.equal(h.find('giroPrincipalMode'), undefined)
 })
@@ -157,7 +157,7 @@ test('trocar para título a título mostra os grupos e guarda o que foi digitado
   assert.equal(h.find('averageDays').props.value, '45')
 })
 
-test('demanda alimenta giro individual, projeção mensal, taxa e tarifas, sem enquadramento ou tabela de custos', async t => {
+test('demanda alimenta a projeção mensal, taxa e tarifas, sem enquadramento ou tabela de custos', async t => {
   const h = await setup(t, 'average')
   await h.set('totalValue', '500.000,00')
   await h.set('operationRate', '1,75')
@@ -166,7 +166,7 @@ test('demanda alimenta giro individual, projeção mensal, taxa e tarifas, sem e
   await h.set('tac', '250,00')
   await h.set('operations', '3')
   const out = id => textOf(h.find(id))
-  assert.match(out('giroIndividual'), /500\.000,00/)
+  assert.equal(h.find('giroIndividual'), undefined)
   assert.match(out('averageValue'), /500\.000,00/)
   assert.match(out('discountRate'), /1,75/)
   assert.match(out('giroRate'), /1,85/)
@@ -179,7 +179,7 @@ test('demanda alimenta giro individual, projeção mensal, taxa e tarifas, sem e
   await h.set('giroPrincipal', '900.000,00')
   await h.set('operations', '4')
   assert.equal(h.find('giroPrincipal').props.value, '900.000,00')
-  assert.match(out('giroIndividual'), /500\.000,00/)
+  assert.equal(h.find('giroIndividual'), undefined)
   const restore = nodes(h.render.value).find(n => n.type === 'button' && textOf(n) === 'Voltar ao valor calculado')
   restore.props.onClick()
   await h.render.settle()

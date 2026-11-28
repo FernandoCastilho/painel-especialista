@@ -302,7 +302,7 @@ async function fillScenario(page, section, route) {
     await nominal.fill('225.600,43')
     assert.equal(await nominal.inputValue(), '225.600,43')
     await page.locator('#ad-operationRate').fill('1,83')
-    await page.locator('#ad-convention').selectOption('commercial30')
+    assert.equal(await page.locator('#ad-convention').count(), 0)
     await page.locator('#ad-titleFeeTotal').fill('564,00')
     await page.locator('#ad-tac').fill('260,00')
     await page.locator('#ad-operations').fill('6')
@@ -321,7 +321,7 @@ async function fillScenario(page, section, route) {
     const cet30 = (rate, fees) => { const i = gross * rate; const net = gross - i - (gross - i) * (0.0038 + 30 * 0.000082) - fees; return (gross / net) ** (365 / 30) - 1 }
     assert.ok(normalize(await kpis.innerText()).includes(pct(cet30(0.0183, 824))), 'CET do desconto (art. 6º)')
     assert.ok(normalize(await kpis.innerText()).includes(`prazo real: ${pct((gross / (gross - cost)) ** (365 / days) - 1)}`), 'custo pelo prazo real')
-    assert.match(await section.locator('.desconto-paydate').innerText(), /07\/12\/2026/)
+    assert.equal(await section.locator('.desconto-paydate, #ad-giroIndividual, .dsc-giro-demanda').count(), 0)
     const monthlyCost = 6 * cost
     assert.equal(await section.locator('.dsc-tables, .dsc-result-box .expandable-toggle').count(), 0)
     const row = section.locator('.dsc-values > div', { has: page.getByText('Custo total do desconto', { exact: true }) })
@@ -329,7 +329,7 @@ async function fillScenario(page, section, route) {
     assert.ok(normalize(await section.locator('.dsc-comparison .dsc-equiv').innerText()).includes(pct(cet30(0.0183, 824))))
     assert.match(await section.locator('#ad-giroRate').innerText(), /1,93/)
     assert.equal(await section.locator('#ad-giroPrincipal').inputValue(), '1.353.602,58')
-    assert.match(normalize(await section.locator('.dsc-answer-main').innerText()), /Economia estimada com giro/)
+    assert.match(normalize(await section.locator('.dsc-answer-main').innerText()), /Economia estimada com o parcelado/)
     // Roteiro de 21/11/2026 (substitui o resultado fixo ao lado, de 18/11/2026): a tela conta a operação de cima para baixo.
     // Dados e resultado do desconto (a linha do tempo saiu em 21/11/2026); só depois, a comparação com o giro, com a resposta abaixo das premissas.
     await page.evaluate(() => window.scrollTo(0, 0))
