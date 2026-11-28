@@ -35,7 +35,7 @@ const assert = require('node:assert/strict')
         await offer.waitFor()
         assert.equal(await offer.getAttribute('href'), 'https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Comunicado&numero=46380')
         await banner.getByText(/18:30.*Brasília/).waitFor()
-        await banner.getByText(/pode haver comunicados não capturados/).waitFor()
+        await banner.getByText(/Pode haver comunicados não capturados/).waitFor()
         assert.equal(await banner.evaluate(el => el.scrollWidth <= el.clientWidth), true)
         offline = true
         await p.clock.fastForward(61000)
