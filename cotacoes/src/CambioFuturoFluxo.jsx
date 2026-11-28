@@ -112,49 +112,50 @@ export default function CambioFuturoFluxo({ onBack }) {
       </div>
     </div>
 
-    <article className="desk-panel cx-panel cf-input cf-j-azul" aria-labelledby="cf-f-op">
-      <header className="cx-heading"><h3 id="cf-f-op">1. Dados da operação</h3></header>
-      <div className="cx-field cf-f-colar">
-        <label htmlFor="cf-f-colar">Colar a tabela da mesa (opcional): do Prazo até a Parcela USD, ex.: A10 até H13</label>
-        <textarea id="cf-f-colar" rows={3} value={colado.texto} onChange={e => colar(e.target.value)} spellCheck={false}
-          placeholder={'91\t22/02/2027\t25.000,00\t100.000,00\t1.553,77\t517,92\t497,31\t27.569,01'}
-          aria-describedby="cf-f-colar-status" aria-invalid={erroColar ? true : undefined} />
-        <div id="cf-f-colar-status" role="status">
-          {erroColar && <small className="cf-j-error">{erroColar}</small>}
-          {lidoOk && <small className="cx-hint">Tabela colada: {lidoOk.parcelas.length} {lidoOk.parcelas.length === 1 ? 'parcela' : 'parcelas'}, início {dataBrasil(lidoOk.inicio)}, comissão externa {taxaTexto(lidoOk.taxas.externa)}%, IR {taxaTexto(lidoOk.taxas.ir)}% e local {taxaTexto(lidoOk.taxas.local)}% a.a.{r.falta ? ' Falta o spot e o câmbio futuro de cada parcela.' : ''}</small>}
-          {lidoOk?.avisos.length > 0 && <ul className="cf-f-avisos">{lidoOk.avisos.map(a => <li key={a}>{a}</li>)}</ul>}
+    <article className="desk-panel cf-f-entrada" aria-label="Dados e cotação da operação">
+      <section className="cx-panel cf-f-operacao" aria-labelledby="cf-f-op">
+        <header className="cx-heading"><h3 id="cf-f-op">1. Dados da operação</h3></header>
+        <div className="cx-field cf-f-colar">
+          <label htmlFor="cf-f-colar">Colar a tabela da mesa (opcional): do Prazo até a Parcela USD, ex.: A10 até H13</label>
+          <textarea id="cf-f-colar" rows={3} value={colado.texto} onChange={e => colar(e.target.value)} spellCheck={false}
+            placeholder={'91\t22/02/2027\t25.000,00\t100.000,00\t1.553,77\t517,92\t497,31\t27.569,01'}
+            aria-describedby="cf-f-colar-status" aria-invalid={erroColar ? true : undefined} />
+          <div id="cf-f-colar-status" role="status">
+            {erroColar && <small className="cf-j-error">{erroColar}</small>}
+            {lidoOk && <small className="cx-hint">Tabela colada: {lidoOk.parcelas.length} {lidoOk.parcelas.length === 1 ? 'parcela' : 'parcelas'}, início {dataBrasil(lidoOk.inicio)}, comissão externa {taxaTexto(lidoOk.taxas.externa)}%, IR {taxaTexto(lidoOk.taxas.ir)}% e local {taxaTexto(lidoOk.taxas.local)}% a.a.{r.falta ? ' Falta o spot e o câmbio futuro de cada parcela.' : ''}</small>}
+            {lidoOk?.avisos.length > 0 && <ul className="cf-f-avisos">{lidoOk.avisos.map(a => <li key={a}>{a}</li>)}</ul>}
+          </div>
         </div>
-      </div>
-      <div className="cf-j-grid">
-        <Campo id="cf-f-valor" label="Valor em USD" value={op.valor} change={mudar('valor')} formatar={formatMoneyText} placeholder="ex.: 100.000,00"
-          error={op.valor && !(valorUsd > 0) ? 'Informe um valor maior que zero.' : null} />
-        <div className="cx-field"><label htmlFor="cf-f-parcelas">Parcelas</label>
-          <select id="cf-f-parcelas" value={quantidade} onChange={e => setQuantidade(Number(e.target.value))}>
-            {Array.from({ length: MAX_PARCELAS_FLUXO }, (_, i) => <option key={i} value={i + 1}>{i + 1 === 1 ? '1 (bullet)' : i + 1}</option>)}
-          </select></div>
-        <Campo id="cf-f-allin" label="Taxa all-in da empresa (% a.a.)" value={op.allIn} change={mudar('allIn')} formatar={formatarDecimal} placeholder="ex.: 11,20" />
-        <Campo id="cf-f-tac" label="TAC (R$)" value={op.tac} change={mudar('tac')} formatar={formatMoneyText} placeholder="0"
-          error={Number.isNaN(tacBrl) ? 'Informe a TAC em reais, ex.: 1.500,00.' : null} />
-      </div>
-      <div className="cf-j-grid cf-f-taxas">
-        <Campo id="cf-f-externa" label="Comissão externa (% a.a.)" value={op.externa} change={mudar('externa')} formatar={formatarDecimal} placeholder="ex.: 6,6581" />
-        <Campo id="cf-f-ir" label="IR juros remissível (% a.a.)" value={irTexto} change={mudar('ir')} formatar={irEditado ? formatarDecimal : undefined} placeholder="1/3 da comissão externa"
-          hint={irEditado ? 'Valor seu. Apague para voltar a 1/3 da externa.' : '1/3 da comissão externa; pode editar.'} />
-        <Campo id="cf-f-local" label="Comissão local (% a.a.)" value={op.local} change={mudar('local')} formatar={formatarDecimal} placeholder="ex.: 2,3204" />
-      </div>
-      <p className="cf-notice" id="cf-f-soma">Soma das três taxas: {pct(r.somaTaxas)} a.a.{Number.isFinite(allIn) ? ` · all-in informado: ${pct(allIn)} a.a.` : ''}
-        {somaDifere && <strong> A soma não bate com o all-in; confira as taxas.</strong>}</p>
-    </article>
+        <div className="cf-j-grid cf-f-campos">
+          <Campo id="cf-f-valor" label="Valor em USD" value={op.valor} change={mudar('valor')} formatar={formatMoneyText} placeholder="ex.: 100.000,00"
+            error={op.valor && !(valorUsd > 0) ? 'Informe um valor maior que zero.' : null} />
+          <div className="cx-field"><label htmlFor="cf-f-parcelas">Parcelas</label>
+            <select id="cf-f-parcelas" value={quantidade} onChange={e => setQuantidade(Number(e.target.value))}>
+              {Array.from({ length: MAX_PARCELAS_FLUXO }, (_, i) => <option key={i} value={i + 1}>{i + 1 === 1 ? '1 (bullet)' : i + 1}</option>)}
+            </select></div>
+          <Campo id="cf-f-allin" label="Taxa all-in da empresa (% a.a.)" value={op.allIn} change={mudar('allIn')} formatar={formatarDecimal} placeholder="ex.: 11,20" />
+          <Campo id="cf-f-tac" label="TAC (R$)" value={op.tac} change={mudar('tac')} formatar={formatMoneyText} placeholder="0"
+            error={Number.isNaN(tacBrl) ? 'Informe a TAC em reais, ex.: 1.500,00.' : null} />
 
-    <article className="desk-panel cx-panel cf-input cf-j-amarelo" aria-labelledby="cf-f-mesa">
-      <header className="cx-heading"><h3 id="cf-f-mesa">2. Cotação da mesa</h3></header>
-      <p className="cf-notice">O spot vale para a operação toda. O câmbio futuro de cada vencimento vai na tabela abaixo.</p>
-      <div className="cf-j-grid"><Campo id="cf-f-spot" label="Spot (R$/USD)" value={op.spot} change={mudar('spot')} formatar={formatarDecimal} placeholder="ex.: 5,916"
-        error={op.spot && !(numero(op.spot) > 0) ? 'Cotação inválida.' : null} /></div>
-      <dl className="cf-j-grid cf-j-totais cf-f-mesa">
-        <div><dt>Valor em R$</dt><dd id="cf-f-valor-brl">{fmt(r.valorBrl, brl)}</dd></div>
-        <div><dt>Valor recebido (menos a TAC)</dt><dd id="cf-f-liquido">{fmt(r.liquidoBrl, brl)}</dd></div>
-      </dl>
+          <Campo id="cf-f-externa" label="Comissão externa (% a.a.)" value={op.externa} change={mudar('externa')} formatar={formatarDecimal} placeholder="ex.: 6,6581" />
+          <Campo id="cf-f-ir" label="IR juros remissível (% a.a.)" value={irTexto} change={mudar('ir')} formatar={irEditado ? formatarDecimal : undefined} placeholder="1/3 da comissão externa"
+            hint={irEditado ? 'Valor seu. Apague para voltar a 1/3 da externa.' : '1/3 da comissão externa; pode editar.'} />
+          <Campo id="cf-f-local" label="Comissão local (% a.a.)" value={op.local} change={mudar('local')} formatar={formatarDecimal} placeholder="ex.: 2,3204" />
+        </div>
+        <p className="cf-notice" id="cf-f-soma">Soma das três taxas: {pct(r.somaTaxas)} a.a.{Number.isFinite(allIn) ? ` · all-in informado: ${pct(allIn)} a.a.` : ''}
+          {somaDifere && <strong> A soma não bate com o all-in; confira as taxas.</strong>}</p>
+      </section>
+
+      <section className="cx-panel cf-f-cotacao" aria-labelledby="cf-f-mesa">
+        <header className="cx-heading"><h3 id="cf-f-mesa">2. Cotação da mesa</h3></header>
+        <div className="cf-j-grid"><Campo id="cf-f-spot" label="Spot (R$/USD)" value={op.spot} change={mudar('spot')} formatar={formatarDecimal} placeholder="ex.: 5,916"
+          error={op.spot && !(numero(op.spot) > 0) ? 'Cotação inválida.' : null} /></div>
+        <p className="cf-notice">O spot vale para a operação toda. O câmbio futuro de cada vencimento vai na tabela abaixo.</p>
+        <dl className="cf-j-grid cf-j-totais cf-f-mesa">
+          <div><dt>Valor em R$</dt><dd id="cf-f-valor-brl">{fmt(r.valorBrl, brl)}</dd></div>
+          <div><dt>Valor recebido (menos a TAC)</dt><dd id="cf-f-liquido">{fmt(r.liquidoBrl, brl)}</dd></div>
+        </dl>
+      </section>
     </article>
 
     <article className="desk-panel cx-panel cf-quote" aria-labelledby="cf-f-tabela">

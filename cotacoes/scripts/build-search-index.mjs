@@ -9,7 +9,6 @@ export const SEARCH_PAGES = {
   'BndesCreditoTfb.jsx':['calculadora/bndes-credito-tfb','BNDES Crédito TFB: conferência do exemplo de 34 parcelas'],
   'FinameMateriais.jsx':['calculadora/finame-materiais','BNDES Finame Materiais: taxas, carência e parcelas'],
   'ContaGarantida.jsx':['calculadora/conta-garantida','Conta Garantida: utilização, amortização, juros e IOF'],
-  'OperacaoDi.jsx':['calculadora/operacao-di','Operação x DI: pré, % do CDI ou CDI + spread contra a curva DI'],
   'Emprestimo4131.jsx':['calculadora/emprestimo-4131','Empréstimo externo (4131): custo em dólar, swap para CDI e NDF'],
   'CambioFuturoFluxo.jsx':['calculadora/cambio-futuro','Câmbio futuro: parcelas, comissões, fluxo em reais e TIR base 252'],
   'CambioFuturoJornada.jsx':['calculadora/cambio-futuro/euro-yuan','Câmbio futuro: cotação via euro ou yuan'],
