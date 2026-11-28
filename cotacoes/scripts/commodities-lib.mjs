@@ -20,6 +20,7 @@ export const COMMODITIES = [
   { id: 'aluminum', label: 'Alumínio', unit: 'USD/tonelada', nature: 'média mensal', sourceName: 'Banco Mundial • Pink Sheet', sourceUrl: PINK_PAGE_URL, benchmark: 'LME • 99,5% de pureza' },
   { id: 'sugar', label: 'Açúcar', unit: 'US¢/libra-peso', nature: 'média mensal', sourceName: 'Banco Mundial • Pink Sheet', sourceUrl: PINK_PAGE_URL, benchmark: 'Preço mundial do açúcar bruto', decimals: 2 },
   { id: 'coffee', label: 'Café arábica', unit: 'US¢/libra-peso', nature: 'média mensal', sourceName: 'Banco Mundial • Pink Sheet', sourceUrl: PINK_PAGE_URL, benchmark: 'Arábica • indicador da ICO', decimals: 2 },
+  { id: 'orange', label: 'Laranja', unit: 'USD/kg', nature: 'média mensal', sourceName: 'Banco Mundial • Pink Sheet', sourceUrl: PINK_PAGE_URL, benchmark: 'Laranja navel • importação CIF Paris • exportadores do Mediterrâneo', decimals: 2 },
   { id: 'urea', label: 'Ureia', unit: 'USD/tonelada', nature: 'média mensal', sourceName: 'Banco Mundial • Pink Sheet', sourceUrl: PINK_PAGE_URL, benchmark: 'Fertilizante nitrogenado • spot' },
   { id: 'dap', label: 'DAP (fosfato)', unit: 'USD/tonelada', nature: 'média mensal', sourceName: 'Banco Mundial • Pink Sheet', sourceUrl: PINK_PAGE_URL, benchmark: 'Fosfato diamônico • spot' },
   // Itens da apresentação ao cliente (alimentos, confecção, proteína animal, siderurgia).
@@ -116,6 +117,7 @@ export function parsePinkRows(rows, sourceUrl, now = new Date()) {
   const definitions = [
     ['iron-ore', 'Iron ore, cfr spot', ['($/dmtu)', '($/dmt)'], 1, true], ['soybeans', 'Soybeans', ['($/mt)'], 1, true], ['corn', 'Maize', ['($/mt)'], 1, true], ['gold', 'Gold', ['($/troy oz)'], 1, true],
     ['copper', 'Copper', ['($/mt)'], 1, false], ['aluminum', 'Aluminum', ['($/mt)'], 1, false], ['sugar', 'Sugar, world', ['($/kg)'], CENTS_PER_LB, false], ['coffee', 'Coffee, Arabica', ['($/kg)'], CENTS_PER_LB, false],
+    ['orange', /^Oranges?(?:\s*\*+)?$/i, ['($/kg)'], 1, false],
     ['urea', 'Urea', ['($/mt)'], 1, false], ['dap', 'DAP', ['($/mt)'], 1, false],
     ['wheat', 'Wheat, US HRW', ['($/mt)'], 1, false], ['beef', /^Beef(?:\s*\*+)?$/, ['($/kg)'], 1, false], ['cotton', 'Cotton, A Index', ['($/kg)'], CENTS_PER_LB, false], ['coal', 'Coal, Australian', ['($/mt)'], 1, false], ['cocoa', 'Cocoa', ['($/kg)'], 1, false],
   ]

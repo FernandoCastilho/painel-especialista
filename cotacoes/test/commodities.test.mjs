@@ -91,3 +91,20 @@ test('commodities: série histórica acompanha cada referência (mensal do Banco
   assert.deepEqual(gold.history, [{ period: '2026-08', value: 4300 }, { period: '2026-09', value: 4319 }]) // julho sem valor fica de fora
   assert.equal(items.find(i => i.id === 'corn').history.length, 3)
 })
+
+test('laranja usa média mensal em dólares por kg e ignora unidade diferente', () => {
+  const data = rows()
+  data[3].F = 'Oranges'
+  data[4].F = '($/kg)'
+  data[5].F = '0.79'
+  data[6].F = '0.75'
+  const orange = parsePinkRows(data, url, now).find(item => item.id === 'orange')
+  assert.equal(orange.value, 0.75)
+  assert.equal(orange.previousValue, 0.79)
+  assert.equal(orange.unit, 'USD/kg')
+  assert.equal(orange.nature, 'média mensal')
+  assert.equal(orange.history.length, 2)
+  assert.ok(validCommodity(orange, 'orange'))
+  data[4].F = '($/mt)'
+  assert.equal(parsePinkRows(data, url, now).some(item => item.id === 'orange'), false)
+})
