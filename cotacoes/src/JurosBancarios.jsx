@@ -2,6 +2,7 @@ import './JurosBancarios.css'
 import { useEffect, useState } from 'react'
 import { useDataFile } from './useDataFile.js'
 import RefreshButton from './RefreshButton.jsx'
+import MediaMercado from './MediaMercado.jsx'
 import { TAXAS_METHOD_PAGE, TAXAS_SEGMENTS, TAXAS_SOURCE_PAGE, bankBrand, brDate, matchesBank, matchesText, median, modalityLabel, pct, rankRows } from './taxasJuros.js'
 
 // Logotipo oficial (decorativo: o nome vem ao lado) ou as iniciais da instituição.
@@ -60,15 +61,19 @@ function ListaBusca({ id, label, value, options, onChange, all }) {
   </div>
 }
 
+const VIEWS = [['banco', 'Por banco'], ['mercado', 'Média do mercado']]
+
 export default function JurosBancarios({ searchTarget }) {
   const file = useDataFile('taxas-juros.json')
   const segments = file.data?.segments || []
   const [segId, setSegId] = useState('pj'), [choice, setChoice] = useState({}), [bank, setBank] = useState(''), [onlyMajor, setOnlyMajor] = useState(true)
+  const [view, setView] = useState('banco')
   // Resultado da busca do painel: abre no público e na modalidade encontrados.
   useEffect(() => {
     const ctx = searchTarget?.context
     if (!ctx?.segment) return
     setSegId(ctx.segment)
+    setView('banco')
     if (ctx.modality) setChoice(c => ({ ...c, [ctx.segment]: ctx.modality }))
   }, [searchTarget])
   const seg = segments.find(s => s.id === segId) || segments[0]
@@ -90,6 +95,19 @@ export default function JurosBancarios({ searchTarget }) {
   const first = rows[0], last = rows.at(-1)
   return <section className="jb-panel" aria-labelledby="jb-title">
     <div className="history-head"><h2 id="jb-title">Juros bancários</h2><RefreshButton files={['taxas-juros.json']} label="Juros bancários" /></div>
+    <div className="jb-tabs" role="tablist" aria-label="Visão dos juros">
+      {VIEWS.map(([id, text], i) => <button key={id} id={`jb-tab-${id}`} type="button" role="tab" aria-selected={view === id} aria-controls="jb-view" tabIndex={view === id ? 0 : -1}
+        onClick={() => setView(id)} onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const next = VIEWS[(i + 1) % VIEWS.length][0]; setView(next); document.getElementById(`jb-tab-${next}`)?.focus() } }}>{text}</button>)}
+    </div>
+    <div id="jb-view" role="tabpanel" aria-labelledby={`jb-tab-${view}`}>
+    {view === 'mercado' ? <>
+      {file.status === 'loading' && <p role="status">Carregando a média do mercado…</p>}
+      {file.status === 'error' && <p role="alert">Não foi possível carregar a média do mercado. Use o botão de atualizar para tentar de novo.</p>}
+      {seg && <div className="jb-controls"><div className="seg" role="group" aria-label="Público">
+        {segments.map(s => <button key={s.id} type="button" aria-pressed={s.id === seg.id} onClick={() => setSegId(s.id)}>{s.label}</button>)}
+      </div></div>}
+      {file.status === 'ok' && seg && <MediaMercado market={file.data.market} segId={seg.id} label={seg.label} />}
+    </> : <>
     <p className="jb-sub">Taxa média que cada banco cobrou por linha de crédito · Banco Central · {seg?.period ? `operações de ${brDate(seg.period.inicio)} a ${brDate(seg.period.fim)}` : 'período indisponível'}</p>
     {file.status === 'loading' && <p role="status">Carregando os juros dos bancos…</p>}
     {file.status === 'error' && <p role="alert">Não foi possível carregar os juros dos bancos. Use o botão de atualizar para tentar de novo.</p>}
@@ -135,5 +153,7 @@ export default function JurosBancarios({ searchTarget }) {
       </ul>
       <p><a href={TAXAS_SOURCE_PAGE} target="_blank" rel="noreferrer">Taxas de juros por instituição · Banco Central</a> · <a href={TAXAS_METHOD_PAGE} target="_blank" rel="noreferrer">Metodologia</a></p>
     </details>
+    </>}
+    </div>
   </section>
 }
