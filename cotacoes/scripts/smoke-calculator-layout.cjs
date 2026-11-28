@@ -327,7 +327,7 @@ async function fillScenario(page, section, route) {
     const row = section.locator('.dsc-values > div', { has: page.getByText('Custo total do desconto', { exact: true }) })
     assert.equal(normalize(await row.locator('b').innerText()), brl(monthlyCost))
     assert.ok(normalize(await section.locator('.dsc-comparison .dsc-equiv').innerText()).includes(pct(cet30(0.0183, 824))))
-    assert.match(await section.locator('#ad-giroRate').innerText(), /1,93/)
+    assert.match(await section.locator('#ad-giroRate').inputValue(), /1,93/)
     assert.equal(await section.locator('#ad-giroPrincipal').inputValue(), '1.353.602,58')
     assert.match(normalize(await section.locator('.dsc-answer-main').innerText()), /Economia estimada com o parcelado/)
     // Roteiro de 21/11/2026 (substitui o resultado fixo ao lado, de 18/11/2026): a tela conta a operação de cima para baixo.

@@ -187,7 +187,7 @@ export function compareDiscount({ operation, averageValue, projectionRate, opera
 }
 
 // Parser único compartilhado pela tela e pelos testes de edição. Vazio não vira zero.
-export function parseDiscountForm(form, { projectionFromDemand = false } = {}) {
+export function parseDiscountForm(form, { projectionFromDemand = false, giroRateOverride = null } = {}) {
   const errors = {}, parsed = {}
   const average = form.titleMode === 'average'
   for (const key of [...(!projectionFromDemand ? ['averageValue'] : []), 'tac', 'giroTac', ...(average ? ['totalValue', 'averageTicket'] : [])]) {
@@ -245,7 +245,11 @@ export function parseDiscountForm(form, { projectionFromDemand = false } = {}) {
     parsed.averageValue = average ? parsed.totalValue : titleRows.length && titleRows.every((row, index) => !errors['titleRow' + index])
       ? titleRows.reduce((sum, row) => sum + row.value, 0) : undefined
     parsed.discountRate = parsed.operationRate
-    if (parsed.operationRate !== undefined) parsed.giroRate = Number((parsed.operationRate + 0.10).toFixed(12))
+    if (giroRateOverride !== null) {
+      const manual = parseDecimal(giroRateOverride)
+      if (!percent(manual, 1000)) errors.giroRate = 'Informe uma taxa de 0 a 1000%.'
+      else parsed.giroRate = manual
+    } else if (parsed.operationRate !== undefined) parsed.giroRate = Number((parsed.operationRate + 0.10).toFixed(12))
   }
   // Sem borderô hipotético, o aviso já está no campo que falta.
   if (!actual.ok && (!average || hypothetical?.ok)) errors.operation = actual.error

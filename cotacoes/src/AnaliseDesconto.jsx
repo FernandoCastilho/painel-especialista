@@ -42,9 +42,10 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
   const [form, setForm] = useState(() => ({ ...DISCOUNT_INITIAL_FORM, titleRows: DISCOUNT_INITIAL_FORM.titleRows.map(row => ({ ...row, dueDate: cgAddDays(lmLoad(cgToday()).start, 30) ?? row.dueDate })) }))
   const [visited, setVisited] = useState({})
   const [giroManual, setGiroManual] = useState(null)
+  const [taxaParceladoManual, setTaxaParceladoManual] = useState(null)
   const filled = { ...form, date: lm.start, praca: lm.praca, taxProfile: 'pj', eligible: false, giroTaxProfile: 'pj', giroEligible: false,
     giroPrincipalMode: giroManual === null ? 'monthly' : 'manual', giroPrincipal: giroManual ?? '' }
-  const { errors: found, parsed, operation, hypothetical, singleTitleIof, result: calculated } = parseDiscountForm(filled, { projectionFromDemand: true })
+  const { errors: found, parsed, operation, hypothetical, singleTitleIof, result: calculated } = parseDiscountForm(filled, { projectionFromDemand: true, giroRateOverride: taxaParceladoManual })
   const nominal = parsed.averageValue
   const baseMensal = nominal > 0 && parsed.operations ? plain(nominal * parsed.operations) : ''
   const average = form.titleMode === 'average'
@@ -202,7 +203,12 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
           <MoneyInput {...props('giroPrincipal')} value={giroManual ?? baseMensal} onChange={setGiroManual} />
           {giroManual !== null && <button className="dsc-restore" type="button" onClick={() => setGiroManual(null)}>Voltar ao valor calculado</button>}
         </>, 'O padrão é valor médio bruto × operações por mês. Altere só se quiser comparar com outro principal.')}
-        {outputField('giroRate', 'Taxa do parcelado Price (% a.m.)', parsed.giroRate === undefined ? '—' : pct(parsed.giroRate / 100))}
+        {field('giroRate', 'Taxa do parcelado Price (% a.m.)', <>
+          <input {...props('giroRate')} inputMode="decimal" autoComplete="off" value={taxaParceladoManual ?? (parsed.giroRate === undefined ? '' : plain(parsed.giroRate))}
+            onChange={event => setTaxaParceladoManual(event.target.value)} onFocus={event => event.target.select()}
+            onBlur={event => { visit('giroRate'); if (taxaParceladoManual !== null) formatarAoSair(parseDecimal, setTaxaParceladoManual)(event) }} />
+          {taxaParceladoManual !== null && <button className="dsc-restore" type="button" onClick={() => setTaxaParceladoManual(null)}>Usar taxa sugerida</button>}
+        </>, 'Começa com a taxa de desconto mais 0,10 ponto percentual ao mês. Pode ser alterada. A edição só afeta a comparação com o parcelado.')}
         {moneyField('giroTac', 'TAC do parcelado, uma única vez', 'Informe a tarifa do parcelado. Ela entra uma vez, na liberação.')}
       </div>
     </article>
