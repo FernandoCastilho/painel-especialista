@@ -10,7 +10,7 @@ const assert = require('node:assert/strict')
     generatedAt: '2026-11-27T22:59:00Z',
     janelaNaoConciliadaEm: '2026-11-27T18:31:00-03:00',
     eventos: [
-      { id: '46380', fase: 'anuncio', finalidade: 'rolagem', publicadoEm: '2026-11-27T18:30:08-03:00', titulo: 'Rolagem de swap para 04/01/2027' },
+      { id: '46380', fase: 'anuncio', finalidade: 'rolagem', publicadoEm: '2026-11-27T18:30:08-03:00', titulo: 'Rolagem de swap para 04/01/2027', janelaPropostas: { inicio: '2026-11-30T11:30:00-03:00', fim: '2026-11-30T11:40:00-03:00' } },
       { id: '46377', fase: 'resultado', finalidade: 'nao-informada', publicadoEm: '2026-11-27T11:50:17-03:00', titulo: 'Resultado de dois leilões de swap' },
     ],
   }
@@ -35,6 +35,10 @@ const assert = require('node:assert/strict')
         await offer.waitFor()
         assert.equal(await offer.getAttribute('href'), 'https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Comunicado&numero=46380')
         await banner.getByText(/18:30.*Brasília/).waitFor()
+        const window = banner.getByText(/Propostas:/)
+        await window.waitFor()
+        assert.match(await window.innerText(), /30\/11\/(?:20)?26.*11:30.*11:40.*Brasília/)
+        assert.equal(await banner.getByText(/Propostas:/).count(), 1)
         await banner.getByText(/Pode haver comunicados não capturados/).waitFor()
         assert.equal(await banner.evaluate(el => el.scrollWidth <= el.clientWidth), true)
         offline = true

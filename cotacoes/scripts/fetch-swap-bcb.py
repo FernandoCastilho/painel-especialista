@@ -8,12 +8,17 @@ from pathlib import Path
 import re
 import sys
 import unicodedata
+from urllib.error import URLError
 from urllib.request import urlopen
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 
 FEED = "https://www.bcb.gov.br/api/feed/app/demaisnormativos/atosecomunicados"
 DETAIL = "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Comunicado&numero="
+DETAIL_JSON = "https://www.bcb.gov.br/api/conteudo/app/normativos/exibeoutrasnormas?p1=Comunicado&p2="
+DETAIL_BATCH = 4
+DETAIL_TIMEOUT = 10
+DETAIL_RETRY = timedelta(minutes=30)
 NS = {"atom": "http://www.w3.org/2005/Atom"}
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 LIMIT = 512 * 1024
@@ -89,6 +94,101 @@ def parse_feed(blob, return_cursor=False):
     return latest
 
 
+def html_key(value):
+    txt = HTMLText()
+    txt.feed(value)
+    return normalized(" ".join(" ".join(txt.parts).split()))
+
+
+MONTHS = "janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro".split()
+HOUR = r"(\d{1,2})[:h](\d{2})(?::00)?(?![:0-9])"
+OFFER_WINDOW = re.compile(
+    rf"\bdas {HOUR} as {HOUR}(?: horas)? do dia (\d{{1,2}}) de ([a-z]+) de (\d{{4}})"
+    r"[,; ]{1,4}acolhera propostas\b")
+OPEN_WINDOW = re.compile(rf"\bperiodo de acolhimento de propostas *: *{HOUR} +a +{HOUR}\b")
+
+
+def parse_detail(payload, event):
+    phase = event["fase"]
+    if phase not in ("anuncio", "abertura"):
+        return None
+    docs = payload.get("conteudo") if isinstance(payload, dict) else None
+    if not isinstance(docs, list) or len(docs) != 1 or not isinstance(docs[0], dict):
+        raise ValueError("Comunicado não individualizado")
+    doc = docs[0]
+    if (doc.get("Tipo") != "Comunicado" or type(doc.get("Numero")) not in (int, float)
+            or doc["Numero"] != int(event["id"]) or doc.get("Cancelado") is not False
+            or doc.get("Revogado") is not False or not isinstance(doc.get("Assunto"), str)
+            or not isinstance(doc.get("Texto"), str)):
+        raise ValueError("Identidade ou situação do comunicado não verificada")
+    subject = html_key(doc["Assunto"])
+    if subject != normalized(event["titulo"]) or not re.search(r"\bswap\b", subject):
+        raise ValueError("Assunto divergente do feed")
+    content = html_key(doc["Texto"])
+    published = datetime.fromisoformat(event["publicadoEm"]).astimezone(BRASILIA)
+    document_date = datetime.fromisoformat(doc["Data"])
+    if document_date.tzinfo is None or document_date.astimezone(BRASILIA).date() != published.date():
+        raise ValueError("Data do comunicado divergente do feed")
+    matches = (OFFER_WINDOW if phase == "anuncio" else OPEN_WINDOW).findall(content)
+    if len(matches) != 1:
+        return None
+    a, b, c, d, *date = matches[0]
+    if phase == "anuncio":
+        day, month, year = date
+        if month not in MONTHS:
+            return None
+        dates = int(year), MONTHS.index(month) + 1, int(day)
+    else:
+        if not re.search(r"\binforma a realizacao, nesta data, do leilao\b", content):
+            return None
+        dates = published.year, published.month, published.day
+    start = datetime(*dates, int(a), int(b), tzinfo=BRASILIA)
+    end = datetime(*dates, int(c), int(d), tzinfo=BRASILIA)
+    if end <= start or start.date() < published.date():
+        return None
+    return {"inicio": start.isoformat(), "fim": end.isoformat()}
+
+
+def enrich_snapshot(snapshot, old, now):
+    # Só persiste cache para comunicados ainda retidos; republicação invalida a janela.
+    cache = old.get("detalhesConsultados", {})
+    next_cache = {}
+    calls = 0
+    for event in snapshot["eventos"]:
+        if event["fase"] not in ("anuncio", "abertura"):
+            continue
+        number = event["id"]
+        identity = [event["publicadoEm"], event["fase"], event["titulo"]]
+        before = cache.get(number, {})
+        if before.get("identidade") != identity:
+            before = {}
+        event.pop("janelaPropostas", None)
+        if "janela" in before or (
+            before.get("tentativa") and now - datetime.fromisoformat(before["tentativa"]) < DETAIL_RETRY
+        ):
+            next_cache[number] = before
+        elif calls < DETAIL_BATCH:
+            calls += 1
+            record = {"identidade": identity, "tentativa": now.isoformat()}
+            try:
+                url = DETAIL_JSON + number
+                with urlopen(url, timeout=DETAIL_TIMEOUT) as response:
+                    if response.geturl() != url or response.headers.get_content_type() != "application/json":
+                        raise ValueError("Fonte não retornou o detalhe JSON oficial")
+                    blob = response.read(LIMIT + 1)
+                    if len(blob) > LIMIT:
+                        raise ValueError("Detalhe acima do tamanho permitido")
+                record["janela"] = parse_detail(json.loads(blob), event)
+            except (OSError, URLError, ValueError, TypeError, KeyError) as exc:
+                print(f"Detalhe do comunicado {number} indisponível: {exc}", file=sys.stderr)
+            next_cache[number] = record
+        elif before:
+            next_cache[number] = before
+        if window := next_cache.get(number, {}).get("janela"):
+            event["janelaPropostas"] = window
+    snapshot["detalhesConsultados"] = next_cache
+
+
 def merge_snapshot(old, live, cursor, now):
     old_cursor = old.get("cursor", [])
     # A fonte é curta. Sem sobreposição, não é possível comprovar cobertura integral.
@@ -122,6 +222,7 @@ def main():
         live, cursor = parse_feed(response.read(LIMIT + 1), return_cursor=True)
     old = json.loads(args.snapshot.read_text()) if args.snapshot.exists() else {"eventos": []}
     snapshot = merge_snapshot(old, live, cursor, now)
+    enrich_snapshot(snapshot, old, now)
     tmp = args.snapshot.with_suffix(".tmp")
     tmp.write_text(json.dumps(snapshot, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(args.snapshot)

@@ -15,6 +15,16 @@ function emHorarioDeColeta(agora) {
   return !['Sat', 'Sun'].includes(partes.weekday) && minuto >= 480 && minuto <= 1245
 }
 
+const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', timeStyle: 'short' })
+function propostas(e) {
+  if (!['anuncio', 'abertura'].includes(e.fase)) return null
+  const { inicio, fim } = e.janelaPropostas ?? {}
+  const a = Date.parse(inicio)
+  const b = Date.parse(fim)
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return null
+  return <small>Propostas: <time dateTime={inicio}>{fmt.format(a)}</time> a <time dateTime={fim}>{hora.format(b)}</time> (Brasília)</small>
+}
+
 export default function AlertaSwap() {
   const [snapshot, setSnapshot] = useState(null)
   const [falhou, setFalhou] = useState(false)
@@ -63,8 +73,9 @@ export default function AlertaSwap() {
         <summary>Ver avisos oficiais</summary>
         <ul>{eventos.map(e => (
           <li key={e.id}>
-            <strong>{fases[e.fase]}</strong> · {finalidades[e.finalidade]} · <time dateTime={e.publicadoEm}>{fmt.format(new Date(e.publicadoEm))} (Brasília)</time><br />
+            <strong>{fases[e.fase]}</strong> · {finalidades[e.finalidade]} · Publicado em <time dateTime={e.publicadoEm}>{fmt.format(new Date(e.publicadoEm))} (Brasília)</time><br />
             <a href={`https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Comunicado&numero=${e.id}`}>{e.titulo}</a>
+            {propostas(e)}
           </li>
         ))}</ul>
       </details>

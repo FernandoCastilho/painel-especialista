@@ -83,9 +83,10 @@ test('modo --snapshot sai com sucesso após baixar, mesclar e gravar o arquivo',
     'class Response(io.BytesIO): pass',
     'class Headers:',
     '    def get_content_type(self): return "application/atom+xml"',
+    'def io_not_available(): raise OSError("detail unavailable")',
     'r = Response(data)',
     'r.headers = Headers()',
-    'm["main"].__globals__["urlopen"] = lambda *a, **k: r',
+    'm["main"].__globals__["urlopen"] = lambda url, **k: r if "?ano=" in url else io_not_available()',
     'sys.argv = ["collector", "--snapshot", sys.argv[3]]',
     'm["main"]()',
   ].join('\n')
@@ -108,4 +109,61 @@ test('não confunde ausência de rolagem com indicação oficial de operação n
   const entries = JSON.parse(got.stdout)
   assert.equal(entries.find(x => x.id === '46380').finalidade, 'nao-informada')
   assert.equal(entries.find(x => x.id === '46375').finalidade, 'mista')
+})
+
+test('enriquece só anúncio e abertura verificados; conserva o alerta se o detalhe falhar', () => {
+  const fixtures = fileURLToPath(new URL('./fixtures/bcb-swap-detail.json', import.meta.url))
+  const script = fileURLToPath(new URL('../scripts/fetch-swap-bcb.py', import.meta.url))
+  const program = [
+    'import copy, io, json, pathlib, runpy, sys',
+    'from datetime import datetime, timedelta',
+    'm = runpy.run_path(sys.argv[1])',
+    'docs = json.loads(pathlib.Path(sys.argv[2]).read_text())',
+    'def event(n, phase):',
+    '    d = docs[n]["conteudo"][0]',
+    '    return dict(id=n, fase=phase, titulo=d["Assunto"], publicadoEm=d["Data"])',
+    'anuncio, abertura1, abertura2, resultado, conjugado = [event(n, p) for n, p in zip(docs, ("anuncio","abertura","abertura","resultado","anuncio"))]',
+    'assert m["parse_detail"](docs["46377"], resultado) is None',
+    'for change in ({"Cancelado":True}, {"Numero":46381}, {"Tipo":"Resolução"}, {"Revogado":None}):',
+    '    wrong = copy.deepcopy(docs["46380"])',
+    '    wrong["conteudo"][0].update(change)',
+    '    try: m["parse_detail"](wrong, anuncio)',
+    '    except ValueError: pass',
+    '    else: raise AssertionError(change)',
+    'try: m["parse_detail"](docs["46382"], conjugado)',
+    'except ValueError: pass',
+    'else: raise AssertionError("conjugado não é swap")',
+    'calls = []',
+    'class Headers:',
+    '    def get_content_type(self): return "application/json"',
+    'class Response(io.BytesIO):',
+    '    headers = Headers()',
+    '    def geturl(self): return self.url',
+    'def get(url, timeout):',
+    '    n = url.rsplit("=", 1)[-1]',
+    '    calls.append(n)',
+    '    assert timeout == 10',
+    '    if n == "46376" and calls.count(n) == 1: raise TimeoutError("fixture")',
+    '    r = Response(json.dumps(docs[n]).encode())',
+    '    r.url = url',
+    '    return r',
+    'm["enrich_snapshot"].__globals__["urlopen"] = get',
+    'base = {"eventos":[anuncio, abertura1, abertura2, resultado]}',
+    'now = datetime.fromisoformat("2026-11-28T00:00:00Z")',
+    'a = copy.deepcopy(base); m["enrich_snapshot"](a, {}, now)',
+    'assert calls == ["46380","46375","46376"]',
+    'b = copy.deepcopy(base); m["enrich_snapshot"](b, a, now + timedelta(minutes=15))',
+    'assert b["eventos"] == a["eventos"] and len(calls) == 3',
+    'c = copy.deepcopy(base); m["enrich_snapshot"](c, b, now + timedelta(minutes=30))',
+    'assert calls == ["46380","46375","46376","46376"]',
+    'print(json.dumps([a["eventos"], c["eventos"]]))',
+  ].join('\n')
+  const got = spawnSync('python3', ['-B', '-c', program, script, fixtures], { encoding: 'utf8' })
+  assert.equal(got.status, 0, got.stderr)
+  const [first, retry] = JSON.parse(got.stdout)
+  assert.deepEqual(first[0].janelaPropostas, { inicio: '2026-11-30T11:30:00-03:00', fim: '2026-11-30T11:40:00-03:00' })
+  assert.deepEqual(first[1].janelaPropostas, { inicio: '2026-11-27T11:30:00-03:00', fim: '2026-11-27T11:40:00-03:00' })
+  assert.equal(first[2].janelaPropostas, undefined)
+  assert.deepEqual(retry[2].janelaPropostas, first[1].janelaPropostas)
+  assert.equal(retry[3].janelaPropostas, undefined)
 })
