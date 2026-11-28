@@ -59,6 +59,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px s
 .fx-quote-rail span, .fx-quote-rail time { color:var(--mut); }
 .fx-quote-rail strong { color:var(--fg); }
 .fx-compact-alerts:empty { display:none; }
+.fx-lacunas-nota { display:flex; align-items:center; gap:6px; margin:0 8px 4px; color:var(--mut); font-size:.72rem; line-height:1.35; }
+.fx-lacunas-nota > span { width:16px; border-top:2px dashed currentColor; }
 
 .cross { stroke:var(--mut); stroke-width:1; }
 .ring { stroke:var(--card); stroke-width:2; }

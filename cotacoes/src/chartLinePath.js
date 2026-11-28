@@ -7,11 +7,22 @@ export function chartLinePath(points, x, y, key = 'v', stepped = false) {
   }).join('')
 }
 
-// Desenha somente observações reais. Abre outro segmento quando um bloco ficou vazio.
+const blocoCinco = t => Math.floor(t / 300000)
+const temLacuna = (anterior, atual) => blocoCinco(atual.t) - blocoCinco(anterior.t) > 1
+
+// A linha sólida só une observações de blocos consecutivos.
 export function caminhoCincoMinutos(points, x, y) {
-  const bloco = (t) => Math.floor(t / 300000)
   return points.map((p, i) => {
-    const semAmostra = i > 0 && bloco(p.t) - bloco(points[i - 1].t) > 1
+    const semAmostra = i > 0 && temLacuna(points[i - 1], p)
     return `${i === 0 || semAmostra ? 'M' : 'L'}${x(p.t).toFixed(1)},${y(p.bid).toFixed(1)}`
+  }).join('')
+}
+
+// A ponte tracejada é só visual. Não cria cotações, marcadores nem pontos para seleção.
+export function lacunasCincoMinutos(points, x, y) {
+  return points.slice(1).map((p, i) => {
+    const anterior = points[i]
+    if (!temLacuna(anterior, p)) return ''
+    return 'M' + x(anterior.t).toFixed(1) + ',' + y(anterior.bid).toFixed(1) + 'L' + x(p.t).toFixed(1) + ',' + y(p.bid).toFixed(1)
   }).join('')
 }

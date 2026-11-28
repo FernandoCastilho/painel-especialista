@@ -15,12 +15,13 @@ const assert = require('node:assert/strict')
       const page = await context.newPage(), errors = []
       page.on('pageerror', e => errors.push(e.message))
       await page.clock.install({ time: now })
-      let fresh = false, failed = false
+      let fresh = false, failed = false, testarLacunas = false
       await context.route('**/*', route => {
         const u = new URL(route.request().url()), name = u.pathname.split('/').pop()
         if (name === 'intraday.json') {
           if (failed) return route.fulfill({ status: 503, body: 'offline fixture' })
-          const points = fresh ? [[first, 5.5031], [now, 5.4931]] : [[first, 5.5031]]
+          const points = testarLacunas ? [[now-25*60000, 5.5031], [now-20*60000, 5.5030], [now-5*60000, 5.4930], [now, 5.4931]]
+            : fresh ? [[first, 5.5031], [now, 5.4931]] : [[first, 5.5031]]
           return route.fulfill({ json: { generatedAt: fresh ? now : generatedAt, source: 'Fixture sintética', series: Object.fromEntries(['USD', 'EUR', 'JPY', 'CNH'].map(c => [c, { points }])) } })
         }
         if (name === 'fx-noticias.json') return route.fulfill({ json: { moedas: { USD: { dias: {
@@ -114,6 +115,19 @@ const assert = require('node:assert/strict')
       assert.match(await compare.locator('.terminal-chart-source').innerText(), /última amostra em.*arquivo gerado em/)
       await page.keyboard.press('Escape')
       await compare.waitFor({ state: 'hidden' })
+      testarLacunas = true
+      await table.locator('tbody').first().locator('.market-price').click()
+      await detail.waitFor()
+      await page.clock.runFor(121000)
+      await detail.getByRole('button', { name: 'Escala por 5 min', exact: true }).click()
+      const pontilhado = detail.locator('path.fx-lacuna-5min')
+      await pontilhado.waitFor()
+      assert.equal(await pontilhado.getAttribute('stroke-dasharray'), '4 4')
+      assert.equal(await detail.locator('.fx-ponto-5min').count(), 4, 'sem pontos fabricados na lacuna')
+      assert.equal((await pontilhado.getAttribute('d')).match(/M/g)?.length, 1, 'uma única ponte para a lacuna')
+      await detail.getByText(/Tracejado: sem cotações coletadas/).waitFor()
+      await page.keyboard.press('Escape')
+      await detail.waitFor({ state: 'hidden' })
       assert.deepEqual(errors, [])
       results.push({ width, timezone: width === 390 ? 'Asia/Tokyo' : 'UTC', passed: true, syntheticFixtures: true, errors, checks: ['single sample without zero return', 'sample vs file timestamp', 'source and collection age', 'recovery', 'network failure retention', 'Escape and repeated dialogs', 'comparison timestamps', 'no dialog overflow', 'only selected flag shows news', 'quote rail above drag area', 'compact USD detail without table or simulator'] })
       await context.close()

@@ -1,7 +1,7 @@
 import ChartFullscreen from './ChartFullscreen.jsx'
 import { dataTimestamp } from './dataTimestamp.js'
 import { periodChange } from './stats.js'
-import { caminhoCincoMinutos, chartLinePath } from './chartLinePath.js'
+import { caminhoCincoMinutos, chartLinePath, lacunasCincoMinutos } from './chartLinePath.js'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFilterSlot } from './ChartFilters.jsx'
@@ -163,9 +163,10 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
     const nx = width < 420 ? 3 : 5
     const xTicks = t0 === t1 ? [t0] : Array.from({ length: nx }, (_, i) => t0 + ((t1 - t0) * i) / (nx - 1))
     const line = escalaCinco ? caminhoCincoMinutos(points, x, y) : chartLinePath(points, x, y, 'bid', steppedLine)
+    const lacunas = escalaCinco ? lacunasCincoMinutos(points, x, y) : ''
     const base = H - M.b
     const area = `${line}L${x(t1).toFixed(1)},${base}L${x(t0).toFixed(1)},${base}Z`
-    return { t0, t1, l, x, y, dec, casas, yTicks, xTicks, line, area, base }
+    return { t0, t1, l, x, y, dec, casas, yTicks, xTicks, line, lacunas, area, base }
   }, [points, width, steppedLine, nice, escalaCinco])
 
   const pointAt = (e) => {
@@ -285,6 +286,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         <strong>{brl((hp ?? last).bid)}</strong>
         <time dateTime={new Date((hp ?? last).t).toISOString()}>{when((hp ?? last).t)}</time>
       </div>}
+      {g.lacunas && <p className="fx-lacunas-nota"><span aria-hidden="true" />Tracejado: sem cotações coletadas no intervalo.</p>}
       <svg
         ref={svgRef}
         tabIndex={0}
@@ -333,6 +335,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         ))}
         {!escalaCinco && <path d={g.area} fill={`url(#${gid})`} />}
         <path className="line" style={{ color }} d={g.line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.6" strokeDasharray="4 4" opacity=".7" aria-hidden="true" pointerEvents="none" />}
         {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="1.6" fill={color} pointerEvents="none" />)}
         <circle cx={g.x(last.t)} cy={g.y(last.bid)} r="4" fill={color} className="ring" />
         {labels && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
@@ -442,7 +445,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
           </div>
         </div>
       )}
-      {escalaCinco && !somenteGrafico && <p className="fx-legend">Cada ponto é uma cotação observada no bloco de 5 minutos. Trechos sem coleta ficam sem linha.</p>}
+      {escalaCinco && !somenteGrafico && <p className="fx-legend">Cada ponto é uma cotação observada no bloco de 5 minutos.</p>}
       {simular && (() => {
         const valor = lerValor(valorTxt)
         const sim = range && valor ? simularTrecho({ valor, v0: range.v0, v1: range.v1, lado }) : null
