@@ -204,7 +204,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
           {giroManual !== null && <button className="dsc-restore" type="button" onClick={() => setGiroManual(null)}>Voltar ao valor calculado</button>}
         </>, 'O padrão é valor médio bruto × operações por mês. Altere só se quiser comparar com outro principal.')}
         {field('giroRate', 'Taxa do parcelado Price (% a.m.)', <>
-          <input {...props('giroRate')} inputMode="decimal" autoComplete="off" value={taxaParceladoManual ?? (parsed.giroRate === undefined ? '' : plain(parsed.giroRate))}
+          <input {...props('giroRate')} inputMode="decimal" autoComplete="off" value={taxaParceladoManual ?? (parsed.giroRate === undefined ? '' : parsed.giroRate.toLocaleString('pt-BR', { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 12 }))}
             onChange={event => setTaxaParceladoManual(event.target.value)} onFocus={event => event.target.select()}
             onBlur={event => { visit('giroRate'); if (taxaParceladoManual !== null) formatarAoSair(parseDecimal, setTaxaParceladoManual)(event) }} />
           {taxaParceladoManual !== null && <button className="dsc-restore" type="button" onClick={() => setTaxaParceladoManual(null)}>Usar taxa sugerida</button>}
@@ -274,8 +274,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
       </ul>
     </CalculatorHelp></div>
     {/* Desconto com taxa prefixada: a referência é a curva DI x pré da B3. Sempre o último bloco da tela. */}
-    {/* O gráfico termina no prazo digitado (regra de 23/11/2026), em meses arredondados para cima: por prazo médio, o próprio */}
-    {/* prazo médio (o boleto mais longo é hipotético); título a título, o título mais longo. */}
-    <ReferenciaMercado tipos={['pre']} prazoMeses={mesesDoPrazoEmDias(average ? parsed.averageDays ?? 0 : Math.max(0, ...(operation?.rows ?? []).map(row => row.days)))} />
+    {/* Exibe pelo menos 36 meses; prazos maiores da operação estendem a referência. */}
+    <ReferenciaMercado tipos={['pre']} horizonteMinimoMeses={36} prazoMeses={mesesDoPrazoEmDias(average ? parsed.averageDays ?? 0 : Math.max(0, ...(operation?.rows ?? []).map(row => row.days)))} />
   </section>
 }

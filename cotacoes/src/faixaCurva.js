@@ -3,8 +3,11 @@
 // Regra do Fernando (23/11/2026): em todas as calculadoras, o gráfico termina no prazo da operação digitado ("se é 48, é 48;
 // se é 12, é 12"). Com `prazoMeses`, o fim do gráfico é esse prazo; o começo segue em 12 meses,
 // ou no início da curva quando o prazo é de até 12 meses.
-export function faixaDaCurva(prazoMeses) {
+export function faixaDaCurva(prazoMeses, horizonteMinimoMeses) {
   const propria = Number.isInteger(prazoMeses) && prazoMeses > 0
+  if (Number.isInteger(horizonteMinimoMeses) && horizonteMinimoMeses > 0) {
+    return { de: 0, ate: Math.max(horizonteMinimoMeses, propria ? prazoMeses : 0), propria, horizonteMinimo: true }
+  }
   const ate = propria ? prazoMeses : 48
   return { de: ate > 12 ? 12 : 0, ate, propria }
 }

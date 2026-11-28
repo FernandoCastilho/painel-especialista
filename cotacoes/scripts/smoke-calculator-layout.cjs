@@ -322,6 +322,8 @@ async function fillScenario(page, section, route) {
     assert.ok(normalize(await kpis.innerText()).includes(pct(cet30(0.0183, 824))), 'CET do desconto (art. 6º)')
     assert.ok(normalize(await kpis.innerText()).includes(`prazo real: ${pct((gross / (gross - cost)) ** (365 / days) - 1)}`), 'custo pelo prazo real')
     assert.equal(await section.locator('.desconto-paydate, #ad-giroIndividual, .dsc-giro-demanda').count(), 0)
+    assert.match(await section.locator('.rm h4').innerText(), /Curva DI x pré \(B3\) · até 36 meses/)
+    assert.match(await section.locator('.rm').innerText(), /Horizonte: próximos 36 meses/)
     const monthlyCost = 6 * cost
     assert.equal(await section.locator('.dsc-tables, .dsc-result-box .expandable-toggle').count(), 0)
     const row = section.locator('.dsc-values > div', { has: page.getByText('Custo total do desconto', { exact: true }) })
