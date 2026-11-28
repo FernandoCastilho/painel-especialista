@@ -226,7 +226,7 @@ const out = process.env.SMOKE_OUT || '/tmp'
         assert.deepEqual(await item.locator('.rj-card:visible h3').allInnerTexts(), [titulo], `slide ${nome}: um cartão só`)
         await semCorte(item, `Recuperação judicial · ${nome}`)
       }
-      // commodities em dólar: 21 referências em dois slides complementares, todas as linhas dentro do slide
+      // commodities em dólar: 22 referências em dois slides complementares, todas as linhas dentro do slide
       await marcar(cenarios, 'Commodities em dólar · primeira parte')
       await marcar(cenarios, 'Commodities em dólar · segunda parte')
       const linhas = []
@@ -237,8 +237,9 @@ const out = process.env.SMOKE_OUT || '/tmp'
         await semCorte(item, `Commodities em dólar · ${parte}`)
       }
       assert.equal(linhas[0].length, 11)
-      assert.equal(linhas[0].length + linhas[1].length, 21, 'nenhuma referência fica de fora')
-      assert.equal(new Set([...linhas[0], ...linhas[1]]).size, 21, 'nenhuma referência repetida')
+      assert.equal(linhas[0].length + linhas[1].length, 22, 'nenhuma referência fica de fora')
+      assert.equal(new Set([...linhas[0], ...linhas[1]]).size, 22, 'nenhuma referência repetida')
+      assert.ok(linhas.flat().some(t => /laranja|orange/i.test(t)), 'a laranja aparece na apresentação')
       assert.ok(linhas[1].some((t) => /pulp-br/.test(t)), 'a celulose aparece na segunda parte')
       // notícias de madeira: tema só da busca na imprensa, dentro de Indústria e transformação
       if ((await noticias.getAttribute('open')) === null) await noticias.locator('summary').first().click()
