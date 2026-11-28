@@ -81,15 +81,16 @@ html:root[data-theme] body .term-head, html:root[data-theme] body .topbar, html:
 html:root[data-theme] body .topbar-brand { background:var(--p-accent); color:var(--p-on-accent); }
 
 /* Largura: até 1440 px, centralizado; no notebook o Painel ocupa a tela toda com margem de 16 px.
-   Cabeçalho e conteúdo param nas mesmas bordas. TV e Apresentar seguem em tela cheia (não usam main.app). */
+   Cabeçalho e conteúdo param nas mesmas bordas. TV e Apresentar seguem em tela cheia (não usam main.app).
+   As calculadoras mantêm a regra de 27/11/2026 (1366 px, centralizadas), em CalculatorLayout.css. */
 @media (min-width:1000px) {
-  html:root[data-theme] body main.app, html:root[data-theme] body main.app:has(.market-workspace) {
+  html:root[data-theme] body main.app:not(.app-calculators), html:root[data-theme] body main.app:not(.app-calculators):has(.market-workspace) {
     max-width:1440px; margin-inline:auto; padding:8px 16px 32px;
   }
   html:root[data-theme] body .term-head :is(.topbar,.tape) { padding-inline:16px; box-sizing:border-box; }
 }
 @media (min-width:1440px) {
-  html:root[data-theme] body main.app, html:root[data-theme] body main.app:has(.market-workspace) { padding-inline:24px; }
+  html:root[data-theme] body main.app:not(.app-calculators), html:root[data-theme] body main.app:not(.app-calculators):has(.market-workspace) { padding-inline:24px; }
   /* Fundo do cabeçalho de ponta a ponta; o conteúdo dele alinha com as bordas do Painel. */
   html:root[data-theme] body .term-head :is(.topbar,.tape) { padding-inline:max(24px, calc((100% - 1392px) / 2)); }
 }
