@@ -6,12 +6,12 @@ import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import React from 'react'
 import { CALCULATOR_GROUPS } from '../src/calculatorGroups.js'
-test('catálogo agrupa os 15 destinos uma vez, com BNDES primeiro e sem expor árvore', async () => {
+test('catálogo agrupa os 14 destinos uma vez, com BNDES primeiro e sem expor árvore', async () => {
   const source = await readFile(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
   const original = [...source.slice(source.indexOf('const CALCS'),source.indexOf('// Aba Calculadoras')).matchAll(/id: '([^']+)'/g)].map(m=>m[1])
   const grouped = CALCULATOR_GROUPS.flatMap(g=>g.calculators)
-  assert.equal(grouped.length,15)
-  assert.equal(new Set(grouped).size,15)
+  assert.equal(grouped.length,14)
+  assert.equal(new Set(grouped).size,14)
   assert.deepEqual([...grouped].sort(),original.sort())
   assert.equal(grouped[0],'finame-materiais')
   assert.ok(!grouped.includes('arvore-credito'))
@@ -42,7 +42,7 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   }
   const buttons=all.filter(n=>n.type==='button')
   for(const button of buttons){assert.match(button.props['aria-label'],/: abrir calculadora$/);button.props.onClick()}
-  assert.equal(clicks.length,15)
+  assert.equal(clicks.length,14)
   assert.deepEqual([...clicks].sort(),CALCULATOR_GROUPS.flatMap(g=>g.calculators).sort())
   assert.deepEqual(clicks.slice(0,3),[...MAIS_USADAS])
   const busca = query => expand(CatalogoLista({query,onView(){}})).filter(n=>n.type==='button').map(n=>n.props['aria-label'])
@@ -82,4 +82,24 @@ test('catálogo e endereços diretos carregam somente o formulário escolhido', 
     await form.props.children.type.load()
     assert.deepEqual(imported.splice(0), [`./${component}.jsx`])
   }
+})
+
+test('Operação x DI não é oferecida nas rotas, no catálogo, no índice ou na apresentação', async () => {
+  assert.equal(CALCULATOR_GROUPS.flatMap(g => g.calculators).includes('operacao-di'), false)
+  for (const file of ['../src/Calculadora.jsx', '../src/apresentarBlocos.jsx', '../src/terminal.js', '../scripts/build-search-index.mjs', '../worker/fredix-core.mjs']) {
+    assert.doesNotMatch(await readFile(new URL(file, import.meta.url), 'utf8'), /['"](?:calculadora\/)?operacao-di['"]/, file)
+  }
+})
+
+test('CDC abre espaço em desktop para Entrada e Resultado sem mudar a ordem do formulário', async () => {
+  const [css, jsx] = await Promise.all(['Cdc.css', 'Cdc.jsx'].map(file => readFile(new URL('../src/' + file, import.meta.url), 'utf8')))
+  assert.match(jsx, /className="giro-flow cdc-flow"[\s\S]*?<form[\s\S]*?<\/form>[\s\S]*?id="cdc-result-title"/)
+  assert.match(css, /@media \(min-width: 1000px\)\s*\{[\s\S]*?\.cdc-flow\s*\{[\s\S]*?grid-template-columns: minmax\(0, [\d.]+fr\) minmax\(0, [\d.]+fr\)/)
+})
+
+test('Investimentos abre só a comparação e não oferece o atalho de carteira nessa tela', async () => {
+  const [page, comparison] = await Promise.all(['Investimentos.jsx','InvestmentWorkspace.jsx'].map(file => readFile(new URL('../src/' + file, import.meta.url), 'utf8')))
+  assert.match(page, /<InvestmentWorkspace[^>]*mode="comparar"/)
+  assert.doesNotMatch(page, /className="inv-modos|showPortfolio|Consultar fundos/)
+  assert.match(comparison, /\{showPortfolio && <button[^>]*onClick=\{showPortfolio\}/)
 })
