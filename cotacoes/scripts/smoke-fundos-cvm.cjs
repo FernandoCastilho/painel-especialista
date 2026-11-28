@@ -52,15 +52,14 @@ async function redeQueBarraGz(browser) {
   })
   await page.goto(base.replace(/\/$/, '') + '/#calculadora/investimentos')
   const region = page.getByRole('region', { name: 'Investimentos', exact: true })
-  await region.getByRole('button', { name: 'Consultar fundos', exact: true }).click()
-  const busca = region.getByRole('searchbox', { name: 'Nome do fundo, classe ou CNPJ' })
+  const busca = region.getByRole('searchbox', { name: 'Buscar ativo' })
   await busca.fill('credito privado')
   const tentar = region.getByRole('button', { name: 'Tentar novamente', exact: true })
   const fundo = region.getByRole('button', { name: /00\.017\.024\/0001-53$/ })
   await Promise.race([tentar.waitFor(), fundo.waitFor()])
   if (await tentar.count()) await tentar.click()
   await fundo.click()
-  await region.getByRole('region', { name: 'Ficha do fundo', exact: true }).getByRole('cell', { name: '1,01%', exact: true }).waitFor()
+  await region.getByRole('region', { name: 'Ativos em comparação' }).getByRole('button', { name: /^Remover .*00\.017\.024\/0001-53$/ }).waitFor()
   assert.deepEqual(pedidosGz, [], 'a base vem em JSON comum, sem pedir .gz')
 
   // Nem JSON comum nem .gz: mensagem clara em vez de lista vazia.
@@ -70,14 +69,13 @@ async function redeQueBarraGz(browser) {
     version: 1, first: rows[0][0], last: rows.at(-1)[0], files: { catalogo, [grupo]: arquivo },
   } }))
   await page.reload()
-  await region.getByRole('button', { name: 'Consultar fundos', exact: true }).click()
   await busca.fill('credito privado')
   await region.getByText(/Não foi possível baixar a base de fundos da CVM neste aparelho/).waitFor()
   await page.close()
 }
 
 async function selecionarFundo(region) {
-  const busca = region.getByRole('searchbox', { name: 'Nome do fundo, classe ou CNPJ' })
+  const busca = region.getByRole('searchbox', { name: 'Buscar ativo' })
   await busca.waitFor()
   await busca.fill('Itaú Of Funds Orion Mult CP IE FIF DA CIC RL')
   await region.getByRole('button', { name: /23\.731\.495\/0001-24$/ }).waitFor()
@@ -95,7 +93,6 @@ async function selecionarFundo(region) {
 }
 
 async function verificarComparador(region, page, width) {
-  await region.getByRole('button', { name: 'Comparar ativos', exact: true, pressed: true }).waitFor()
   const busca = region.getByRole('searchbox', { name: 'Buscar ativo' })
   const ativos = region.getByRole('region', { name: 'Ativos em comparação' })
   await ativos.getByRole('button', { name: 'Remover CDI', exact: true }).waitFor()
@@ -185,8 +182,7 @@ async function buscaSemSegundoPlano(browser) {
   await Promise.race([tentar.waitFor(), region.getByRole('list', { name: 'Ativos encontrados' }).waitFor()])
   if (await tentar.count()) await tentar.click()
   await region.getByRole('button', { name: /00\.017\.024\/0001-53$/ }).waitFor()
-  await region.getByRole('button', { name: 'Consultar fundos', exact: true }).click()
-  await region.getByRole('searchbox', { name: 'Nome do fundo, classe ou CNPJ' }).fill('Atlantico FIC')
+  await region.getByRole('searchbox', { name: 'Buscar ativo' }).fill('Atlantico FIC')
   await region.getByRole('button', { name: /10\.000\.000\/0001-00$/ }).waitFor()
   await page.close()
 }
@@ -208,45 +204,15 @@ async function main() {
       await page.goto(base.replace(/\/$/, '') + '/#calculadora/investimentos')
       const region = page.getByRole('region', { name: 'Investimentos', exact: true })
       await verificarComparador(region, page, width)
-      await region.getByRole('button', { name: 'Consultar fundos', exact: true }).click()
-      await region.getByRole('button', { name: 'Consultar fundos', exact: true, pressed: true }).waitFor()
       await selecionarFundo(region)
       assert.ok(page.workers().some(worker => worker.url().includes('buscaFundosCvm.worker')), 'a busca roda em segundo plano')
       const ativos = region.getByRole('region', { name: 'Ativos em comparação' })
-      const ficha = region.getByRole('region', { name: 'Ficha do fundo', exact: true })
-      assert.equal(await ativos.count(), 0, 'a ficha abre em Consultar fundos')
-      const umMes = ficha.getByRole('row', { name: /^1 mês/ })
-      await umMes.waitFor()
-      if (real) {
-        await umMes.getByRole('cell', { name: /%$/ }).nth(1).waitFor()
-      } else {
-        await umMes.getByRole('cell', { name: '1,01%', exact: true }).waitFor()
-        assert.match(normalizar(await umMes.innerText()), /28\/10\/2025 a 28\/11\/2025.*7,84%.*1,01%/)
-      }
-      const remover = ativos.getByRole('button', { name: /^Remover .*00\.017\.024\/0001-53$/ })
-      assert.equal(await remover.count(), 0)
-      await ficha.getByRole('button', { name: 'Adicionar à comparação', exact: true }).click()
-      await remover.waitFor()
+      await ativos.getByRole('button', { name: /^Remover .*00\.017\.024\/0001-53$/ }).waitFor()
       const tabela = region.getByRole('region', { name: 'Retorno e risco' })
       await tabela.getByText(/00\.017\.024\/0001-53$/).waitFor()
       if (!real) assert.match(normalizar(await tabela.innerText()), /10,00%/)
-      await region.getByRole('button', { name: 'Consultar fundos', exact: true }).click()
-      await ficha.getByRole('button', { name: 'Simular carteira', exact: true }).click()
-      const aplicacao = region.getByRole('textbox', { name: /00\.017\.024\/0001-53$/ })
-      await aplicacao.fill('2000')
-      assert.match(normalizar(await region.innerText()), /Valor inicial R\$ 2\.000,00/)
-      if (!real) assert.match(normalizar(await region.innerText()), /Valor final R\$ 2\.200,00/)
-      await region.getByRole('button', { name: 'CDB, fundos e ações', exact: true }).click()
-      await region.getByRole('button', { name: 'Fundos', exact: true }).click()
-      await region.locator('summary:visible').filter({ hasText: /^Buscar fundos na CVM$/ }).click()
-      await region.getByRole('searchbox', { name: 'Nome do fundo, classe ou CNPJ' }).fill(cnpj)
-      await region.getByRole('button', { name: /00\.017\.024\/0001-53$/ }).click()
-      await region.getByRole('textbox', { name: 'Valor aplicado (R$)' }).fill('1000')
-      const saida = region.getByRole('region', { name: 'Variação da cota' })
-      await saida.waitFor()
-      if (!real) {
-        await region.getByLabel('Data da cota inicial', { exact: true }).selectOption('2025-10-31')
-        assert.match(normalizar(await saida.innerText()), /Valor final R\$ 1\.047,62/)
+      for (const name of ['Comparar ativos', 'Consultar fundos', 'Simular carteira', 'CDB, fundos e ações']) {
+        assert.equal(await region.getByRole('button', { name, exact: true }).count(), 0)
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'sem rolagem lateral')
       await page.goto('about:blank')
@@ -256,7 +222,7 @@ async function main() {
     }
     if (!real) await buscaSemSegundoPlano(browser)
     if (!real) await redeQueBarraGz(browser)
-    console.log('Fundos CVM: busca, ordem dos blocos, gráfico por mouse, toque e teclado, ficha e carteira aprovados em 390 e 1280 px, também sem .gz.')
+    console.log('Fundos CVM: busca, ordem dos blocos, gráfico por mouse, toque e teclado, e fundos na comparação aprovados em 390 e 1280 px, também sem .gz.')
   } finally {
     await browser.close()
   }

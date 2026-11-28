@@ -1,4 +1,4 @@
-// Teste de tela do CDC (pedido de Fernando, 25/11/2026): campos na horizontal e ocupando a largura no computador, empilhados
+// Teste de tela do CDC (pedido de Fernando, 25/11/2026): entrada e resultado lado a lado no computador, empilhados
 // no celular; sem categoria e sem coeficiente; caminhão ao lado do título; vencimento no dia do contrato, sem praça.
 // Gera as capturas que vão como artefato da conferência.
 const { chromium } = require('playwright')
@@ -13,7 +13,7 @@ const out = process.env.CDC_QA_OUTPUT || 'workspace-qa/cdc'
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox'] })
   const erros = []
   try {
-    for (const [nome, viewport, colunas] of [['computador', { width: 1440, height: 1000 }, 4], ['tablet', { width: 820, height: 1100 }, 2], ['celular', { width: 390, height: 900 }, 1]]) {
+    for (const [nome, viewport, colunas] of [['computador', { width: 1440, height: 1000 }, 2], ['tablet', { width: 820, height: 1100 }, 2], ['celular', { width: 390, height: 900 }, 1]]) {
       for (const tema of nome === 'tablet' ? ['light'] : ['light', 'dark']) {
         const page = await browser.newPage({ viewport, colorScheme: tema })
         page.on('pageerror', (e) => erros.push(e.message))
@@ -23,12 +23,18 @@ const out = process.env.CDC_QA_OUTPUT || 'workspace-qa/cdc'
         assert.equal(await page.locator('.cdc-screen .cdc-icon svg').count(), 1, 'caminhão ao lado do título')
         assert.equal(await page.locator('#cdc-categoria').count(), 0, 'sem o campo categoria')
         assert.equal(await page.getByText('Para ver o spread').count(), 0, 'sem o aviso do spread embaixo da taxa')
-        // Grade: colunas conforme a largura da tela, e o quadro de entrada ocupa a largura toda.
+        // Grade: colunas conforme a largura da tela, com os dois blocos na ordem correta.
         const grade = page.locator('.cdc-screen .giro-form .lm > .lm-grid')
         const n = await grade.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length)
         assert.equal(n, colunas, `colunas em ${nome}: ${n}`)
-        const [quadro, fluxo] = await Promise.all([page.locator('.cdc-screen .giro-form .lm').boundingBox(), page.locator('.cdc-screen .giro-flow').boundingBox()])
-        assert.ok(quadro.width >= fluxo.width * 0.95, `quadro estreito em ${nome}: ${quadro.width} de ${fluxo.width}`)
+        const [entrada, resultadoBox] = await Promise.all([page.locator('.cdc-screen .giro-form').boundingBox(), page.locator('.cdc-screen .giro-outcome').boundingBox()])
+        if (nome === 'computador') {
+          assert.ok(resultadoBox.x >= entrada.x + entrada.width, 'resultado à direita')
+          assert.ok(Math.abs(resultadoBox.y - entrada.y) <= 1, 'entrada e resultado alinhados no topo')
+        } else {
+          assert.ok(resultadoBox.y >= entrada.y + entrada.height, 'resultado empilhado abaixo da entrada')
+          assert.ok(Math.abs(resultadoBox.x - entrada.x) <= 1, 'mesma margem nos dois blocos')
+        }
         // Sem praça do contrato: o vencimento fica no dia do contrato (decisão de Fernando, 26/11/2026).
         assert.equal(await page.locator('#cdc-praca').count(), 0, 'sem o campo de praça no CDC')
         // Custo digitado no "!" (um ou outro com a tabela colada): 48 meses a 15,58% a.a. vira o funding do prazo de 48.
