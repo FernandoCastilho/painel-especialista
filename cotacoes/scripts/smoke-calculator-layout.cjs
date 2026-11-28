@@ -302,13 +302,9 @@ async function fillScenario(page, section, route) {
     await nominal.fill('225.600,43')
     assert.equal(await nominal.inputValue(), '225.600,43')
     await page.locator('#ad-operationRate').fill('1,83')
-    await section.locator('details.dsc-drawer > summary').click() // o enquadramento fica na gaveta "Enquadramento do IOF" (21/11/2026)
-    await page.locator('#ad-taxProfile').selectOption('pj')
     await page.locator('#ad-convention').selectOption('commercial30')
     await page.locator('#ad-titleFeeTotal').fill('564,00')
     await page.locator('#ad-tac').fill('260,00')
-    await page.locator('#ad-averageValue').fill('225.600,43')
-    await page.locator('#ad-discountRate').fill('1,75')
     await page.locator('#ad-operations').fill('6')
     // Regra de 11/11/2026: 05/12/2026 é sábado, pago em 07/12 (32 dias corridos). Desconto comercial; IOF sobre nominal menos juros.
     const gross = 225600.43, days = 32, interest = gross * 0.0183 * days / 30
@@ -326,27 +322,14 @@ async function fillScenario(page, section, route) {
     assert.ok(normalize(await kpis.innerText()).includes(pct(cet30(0.0183, 824))), 'CET do desconto (art. 6º)')
     assert.ok(normalize(await kpis.innerText()).includes(`prazo real: ${pct((gross / (gross - cost)) ** (365 / days) - 1)}`), 'custo pelo prazo real')
     assert.match(await section.locator('.desconto-paydate').innerText(), /07\/12\/2026/)
-    const monthlyInterest = gross * 0.0175 * days / 30
-    const monthlyNet = gross - monthlyInterest - (gross - monthlyInterest) * (0.0038 + days * 0.000082) - 564 - 260
-    const monthlyCost = 6 * (gross - monthlyNet)
-    // Padrão de 18/11/2026: as tabelas completas ficam recolhidas abaixo do resultado; a pessoa abre para conferir.
-    assert.equal(await section.locator('details.dsc-tables').evaluate(element => element.open), false, 'tabelas começam recolhidas')
-    await section.locator('details.dsc-tables > summary').click()
-    const row = section.locator('.desconto-summary-panel tbody tr', { has: page.getByRole('rowheader', { name: 'Custo total do desconto', exact: true }) })
-    assert.equal(normalize(await row.locator('td').first().innerText()), brl(monthlyCost))
-    assert.equal(normalize(await row.locator('td').nth(1).innerText()), brl(monthlyCost * 12))
-    const cetRow = section.locator('.desconto-comparison-panel tbody tr', { has: page.getByRole('rowheader', { name: 'CET do desconto', exact: true }) })
-    assert.equal(normalize(await cetRow.locator('td').first().innerText()), pct(cet30(0.0175, 824))) // art. 6º: 30 dias; monthlyNet é do prazo real
-    const giroCet = section.locator('.desconto-comparison-panel tbody tr', { has: page.getByRole('rowheader', { name: 'CET do giro', exact: true }) })
-    assert.equal(await giroCet.locator('td').count(), 5)
-    for (const cell of await giroCet.locator('td').allInnerTexts()) assert.match(normalize(cell), /^\d+,\d{2}% a\.a\.$/)
-    assert.doesNotMatch(await section.innerText(), /[Nn]ão é CET/)
-    // Padrão de 18/11/2026: a resposta principal repete a economia de 12 meses da tabela, com direção em palavras e símbolo.
-    const savingsRow = section.locator('.desconto-comparison-panel tbody tr', { has: page.getByRole('rowheader', { name: 'Economia estimada com giro', exact: true }) })
-    const savings12 = normalize(await savingsRow.locator('td').nth(1).innerText())
-    const answer = normalize(await section.locator('.dsc-answer-main').innerText())
-    assert.ok(answer.includes(savings12), `resposta principal traz a economia de 12 meses (${savings12})`)
-    assert.match(answer, savings12.startsWith('-') ? /▼.*O giro custa mais/ : /▲.*O giro custa menos/)
+    const monthlyCost = 6 * cost
+    assert.equal(await section.locator('.dsc-tables, .dsc-result-box .expandable-toggle').count(), 0)
+    const row = section.locator('.dsc-values > div', { has: page.getByText('Custo total do desconto', { exact: true }) })
+    assert.equal(normalize(await row.locator('b').innerText()), brl(monthlyCost))
+    assert.ok(normalize(await section.locator('.dsc-comparison .dsc-equiv').innerText()).includes(pct(cet30(0.0183, 824))))
+    assert.match(await section.locator('#ad-giroRate').innerText(), /1,93/)
+    assert.equal(await section.locator('#ad-giroPrincipal').inputValue(), '1.353.602,58')
+    assert.match(normalize(await section.locator('.dsc-answer-main').innerText()), /Economia estimada com giro/)
     // Roteiro de 21/11/2026 (substitui o resultado fixo ao lado, de 18/11/2026): a tela conta a operação de cima para baixo.
     // Dados e resultado do desconto (a linha do tempo saiu em 21/11/2026); só depois, a comparação com o giro, com a resposta abaixo das premissas.
     await page.evaluate(() => window.scrollTo(0, 0))

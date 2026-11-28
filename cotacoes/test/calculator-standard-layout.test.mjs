@@ -13,7 +13,8 @@ test('calculators and BNDES profiles use the compact standard and expansion shel
     const text = await source(name+'.jsx')
     assert.match(text, /import '\.\/CalculatorStandard.css'/, name)
     assert.match(text, /className="cx[^"]*calc-standard/, name)
-    assert.match(text, /ExpandablePanel/, name)
+    if (name === 'AnaliseDesconto') assert.doesNotMatch(text, /ExpandablePanel/, 'sem atalho para maximizar a comparação')
+    else assert.match(text, /ExpandablePanel/, name)
   }
   const css = await source('CalculatorStandard.css')
   assert.match(css, /repeat\(auto-fit,minmax\(min\(100%,220px\),1fr\)\)/)
@@ -43,7 +44,7 @@ test('secondary explanations move to help without hiding essential simulation li
   assert.match(cbs, /<p className="cbs-assumptions">Simulação educativa/)
   assert.match(cbs, /<p className="cbs-critical">Lucro Real:/)
   const desconto = await source('AnaliseDesconto.jsx')
-  assert.match(desconto, /A média mensal all-in não é a parcela contratual/)
+  assert.match(desconto, /São fluxos diferentes: compare custos e CET/)
   const conta = await source('ContaGarantida.jsx')
   assert.match(conta, /<CalculatorHelp title="Como calculamos o CET"><p>Fluxo do CET:/)
   assert.match(conta, /Alíquotas consultadas em 05\/11\/2026; sem atualização automática/)
