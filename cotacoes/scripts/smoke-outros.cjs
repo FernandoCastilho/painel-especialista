@@ -294,7 +294,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.equal(await painel.locator('.sector-news-list > li').count(), 1, 'somente publicação industrial dentro de 120h')
       assert.doesNotMatch(await painel.locator('.sector-news').innerText(), /Produção industrial expirada/)
       const central = p.locator('.central-setorial')
-      await central.getByRole('heading', { name: 'Explore por setor', exact: true }).waitFor()
+      await central.getByText('Entenda como cada negócio funciona e onde estão as oportunidades.', { exact: true }).waitFor({ state: 'attached' }) // com o subsetor aberto, a frase fica oculta
       assert.equal(await central.locator('.central-catalog').count(), 0, 'conteúdo setorial usa a largura sem catálogo lateral')
       assert.equal(await central.getByLabel('Trocar subsetor', { exact: true }).count(), 1)
       assert.equal(await central.getByRole('button', { name: 'Referência B3', exact: true }).count(), 0)
