@@ -15,6 +15,14 @@ const TELAS = [
   ['celular-390', { width: 390, height: 844 }, 'dark'],
   ['celular-360', { width: 360, height: 740 }, 'light'],
 ]
+const API_FALSA = `window.YT = { Player: function (iframe, { events }) {
+  this.removeEventListener = () => {};
+  queueMicrotask(() => {
+    if (iframe.src.includes('/embed/QB5BNdBFujE') && location.search.includes('falha-tv')) events.onError({ data: 100 });
+    else if (iframe.src.includes('/embed/live_stream')) events.onError({ data: 100 });
+    else { events.onReady(); events.onStateChange({ data: 1 }); }
+  });
+}}; window.onYouTubeIframeAPIReady?.();`
 const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;height:100vh;background:#111;color:#eee;font:16px sans-serif">Vídeo do YouTube (simulado no teste)</body>'
 
 ;(async () => {
@@ -30,7 +38,8 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       await page.route('**/*', route => {
         const url = route.request().url()
         if (url.startsWith(base + '/')) return route.continue()
-        if (url.startsWith('https://www.youtube.com/embed/live_stream')) { pedidos.push(url); return route.fulfill({ contentType: 'text/html', body: VIDEO_FALSO }) }
+        if (url === 'https://www.youtube.com/iframe_api') return route.fulfill({ contentType: 'application/javascript', body: API_FALSA })
+        if (url.startsWith('https://www.youtube.com/embed/')) { pedidos.push(url); return route.fulfill({ contentType: 'text/html', body: VIDEO_FALSO }) }
         return route.abort()
       })
       await page.goto(`${base}/#resumo`)
@@ -65,14 +74,16 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
 
       await tv.getByRole('button', { name: /CNN Brasil/ }).click()
       await tv.locator('iframe').waitFor()
-      assert.match(await tv.locator('iframe').getAttribute('src'), /channel=UCvdwhh_fDyWccR42-rReZLw.*mute=1/)
+      assert.match(await tv.locator('iframe').getAttribute('src'), /\/embed\/uqU21SbzK0M\?.*mute=1/)
       const tela = await tv.locator('iframe').boundingBox()
       assert.ok(tela.width >= 200 && tela.height >= 200, `${nome}: player menor que o mínimo ${JSON.stringify(tela)}`)
-      assert.equal(await tv.getByRole('link', { name: 'Assistir no site da CNN Brasil' }).getAttribute('href'), 'https://www.cnnbrasil.com.br/ao-vivo/')
+      assert.equal(await tv.getByRole('link').count(), 0)
+      await tv.getByText('O som pode ser ligado no próprio vídeo.').waitFor()
       await page.screenshot({ path: path.join(out, `${nome}-cnn-pequena.png`) })
 
       await tv.getByRole('button', { name: /Bloomberg TV/ }).click()
-      assert.equal(await tv.getByRole('link', { name: 'Assistir no site da Bloomberg TV' }).getAttribute('href'), 'https://www.bloomberg.com/live/us')
+      await tv.getByText('O som pode ser ligado no próprio vídeo.').waitFor()
+      assert.match(await tv.locator('iframe').getAttribute('src'), /QB5BNdBFujE/)
       await tv.getByRole('button', { name: 'TV grande' }).click()
       await page.waitForTimeout(300)
       const caixa = await tv.boundingBox()
@@ -94,10 +105,21 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       await tv.getByRole('button', { name: 'Fechar TV' }).click()
       assert.equal(await page.getByRole('dialog', { name: 'TV ao vivo' }).count(), 0, `${nome}: TV não fechou`)
       assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-tv-trigger')), true, `${nome}: foco volta para TV ou Mais`)
+      if (nome === 'notebook-1366') {
+        await page.evaluate(() => history.replaceState(null, '', '?falha-tv#juros'))
+        await page.locator('.nav-tv:visible').click()
+        await tv.getByRole('button', { name: /Bloomberg TV/ }).click()
+        await tv.getByText('Sem sinal disponível para Bloomberg TV no momento.').waitFor()
+        assert.equal(await tv.getByRole('link').count(), 0)
+        assert.equal(await tv.locator('iframe').count(), 0)
+        await page.evaluate(() => history.replaceState(null, '', location.pathname + '#juros'))
+        await tv.getByRole('button', { name: 'Tentar novamente' }).click()
+        await tv.getByText('O som pode ser ligado no próprio vídeo.').waitFor()
+      }
       await context.close()
     }
     assert.deepEqual(erros, [])
-    assert.ok(pedidos.some(u => u.includes('UCIALMKvObZNtJ6AmdCLP7Lg')), 'Bloomberg pedida pelo canal')
+    assert.ok(pedidos.some(u => u.includes('QB5BNdBFujE')), 'Bloomberg solicita o vídeo oficial direto')
     console.log(`TV ao vivo: ${TELAS.length} telas conferidas, capturas em ${out}`)
   } finally {
     await browser.close()

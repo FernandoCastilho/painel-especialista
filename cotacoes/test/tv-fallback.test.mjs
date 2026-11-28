@@ -4,12 +4,10 @@ import { readFileSync } from 'node:fs'
 import { TV_CANAIS } from '../src/tvCanais.js'
 const read = name => readFileSync(new URL('../src/'+name, import.meta.url), 'utf8')
 
-test('oferece páginas oficiais que abrem sem depender do embed genérico', () => {
-  assert.deepEqual(TV_CANAIS.map(c => c.oficial), [
-    'https://www.cnnbrasil.com.br/ao-vivo/',
-    'https://www.bloomberg.com/live/us',
-  ])
-  assert.ok(read('TvDock.jsx').includes('href={canal.oficial}'))
+test('a tentativa continua na TV sem mandar o usuário para um site externo', () => {
+  assert.ok(TV_CANAIS.every(c => /^[\w-]{11}$/.test(c.videoId)))
+  assert.doesNotMatch(read('TvDock.jsx'), /<a\s|abra o site oficial/)
+  assert.match(read('TvDock.jsx'), /Tentar novamente/)
 })
 
 test('player pequeno mantém a altura mínima de 200px exigida pelo YouTube', () => {

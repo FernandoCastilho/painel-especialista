@@ -1,8 +1,7 @@
-// TV ao vivo: fontes oficiais. O atalho por canal do YouTube nem sempre resolve a transmissão atual;
-// os sites das emissoras são independentes desse endereço e continuam acessíveis pelo menu.
+// IDs de transmissões verificadas nos canais oficiais. Atualize o ID se a emissora trocar de transmissão.
 export const TV_CANAIS = [
-  { id: 'cnn-brasil', nome: 'CNN Brasil', idioma: 'Português', canal: 'UCvdwhh_fDyWccR42-rReZLw', youtube: 'https://www.youtube.com/@CNNbrasil/streams', oficial: 'https://www.cnnbrasil.com.br/ao-vivo/' },
-  { id: 'bloomberg', nome: 'Bloomberg TV', idioma: 'Inglês', canal: 'UCIALMKvObZNtJ6AmdCLP7Lg', youtube: 'https://www.youtube.com/@markets/streams', oficial: 'https://www.bloomberg.com/live/us' },
+  { id: 'cnn-brasil', nome: 'CNN Brasil', idioma: 'Português', canal: 'UCvdwhh_fDyWccR42-rReZLw', videoId: 'uqU21SbzK0M' },
+  { id: 'bloomberg', nome: 'Bloomberg TV', idioma: 'Inglês', canal: 'UCIALMKvObZNtJ6AmdCLP7Lg', videoId: 'QB5BNdBFujE' },
 ]
 
 export const TV_TAMANHOS = [
@@ -14,10 +13,12 @@ export const TV_TAMANHOS = [
 export const TV_EVENTO = 'painel:tv'
 const CHAVE = 'painel-tv'
 
-// Começa sem som; o som liga no próprio player do YouTube.
-export function tvEmbedUrl(canal) {
-  const params = new URLSearchParams({ channel: canal.canal, autoplay: '1', mute: '1', playsinline: '1', rel: '0' })
-  return `https://www.youtube.com/embed/live_stream?${params}`
+// Primeiro usa um vídeo oficial específico; o endereço de canal fica como segunda tentativa.
+export function tvEmbedUrl(canal, { alternativa = false, origem } = {}) {
+  const params = new URLSearchParams({ autoplay: '1', mute: '1', playsinline: '1', rel: '0', enablejsapi: '1' })
+  if (origem) params.set('origin', origem)
+  if (alternativa) params.set('channel', canal.canal)
+  return `https://www.youtube.com/embed/${alternativa ? 'live_stream' : canal.videoId}?${params}`
 }
 
 export function lerPreferencia(storage = globalThis.localStorage) {

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TV_CANAIS, TV_EVENTO, TV_TAMANHOS, gravarPreferencia, lerPreferencia, tvEmbedUrl } from './tvCanais.js'
+import { observarPlayer } from './tvPlayer.js'
 import './TvDock.css'
 
 // Telinha de TV ao vivo, aberta pelo botão TV do menu. Continua aberta ao trocar de seção, até a pessoa fechar.
@@ -8,6 +9,9 @@ import './TvDock.css'
 export default function TvDock() {
   const [aberta, setAberta] = useState(false)
   const [canalId, setCanalId] = useState(null)
+  const [tentativa, setTentativa] = useState(0)
+  const [alternativa, setAlternativa] = useState(false)
+  const [estado, setEstado] = useState('carregando')
   const [pref, setPref] = useState(lerPreferencia)
   const painel = useRef(null), video = useRef(null)
 
@@ -37,7 +41,21 @@ export default function TvDock() {
   }, [aberta])
 
   const salvar = mudanca => setPref(atual => { const nova = { ...atual, ...mudanca }; gravarPreferencia(nova); return nova })
-  const escolher = id => { setCanalId(id); salvar({ canal: id }) }
+  const escolher = id => {
+    setEstado('carregando'); setAlternativa(false); setTentativa(v => v + 1)
+    setCanalId(id); salvar({ canal: id })
+  }
+  useEffect(() => {
+    if (!aberta || !canalId || !video.current) return undefined
+    return observarPlayer(video.current, {
+      aoReproduzir: () => setEstado('reproduzindo'),
+      aoAguardar: () => setEstado('aguardando'),
+      aoFalhar: () => {
+        if (!alternativa) { setEstado('carregando'); setAlternativa(true) }
+        else setEstado('indisponivel')
+      },
+    })
+  }, [aberta, alternativa, canalId, tentativa])
   const fechar = () => {
     setAberta(false)
     ;[...document.querySelectorAll('[data-tv-trigger]')].find(b => b.offsetParent)?.focus()
@@ -68,16 +86,19 @@ export default function TvDock() {
         </button>)}
       </div>
       {canal ? <>
-        <div className="tv-dock-links" aria-label="Opções para assistir">
-          <a href={canal.oficial} target="_blank" rel="noopener noreferrer">Assistir no site da {canal.nome}</a>
-          <a href={canal.youtube} target="_blank" rel="noopener noreferrer">Transmissões no YouTube</a>
-        </div>
         <div className="tv-dock-screen">
-          <iframe ref={video} key={canal.id} src={tvEmbedUrl(canal)} title={`${canal.nome} ao vivo no YouTube`}
+          {estado !== 'indisponivel' && <iframe ref={video} key={`${canal.id}-${tentativa}-${alternativa}`}
+            src={tvEmbedUrl(canal, { alternativa, origem: window.location?.origin })} title={`Player oficial de ${canal.nome}`}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox" />
+            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox" />}
+          {estado === 'indisponivel' && <div className="tv-dock-retry" role="status">
+            <p>Sem sinal disponível para {canal.nome} no momento.</p>
+            <button type="button" onClick={() => escolher(canal.id)}>Tentar novamente</button>
+          </div>}
         </div>
-        <p className="tv-dock-note">Se o YouTube mostrar “Vídeo indisponível” aqui, abra o site oficial acima. O player começa sem som quando disponível.</p>
+        <p className="tv-dock-note" role="status">{estado === 'carregando' ? 'Conectando ao sinal selecionado…'
+          : estado === 'aguardando' ? 'Se a reprodução não começar, toque no play do próprio vídeo.'
+          : estado === 'reproduzindo' ? 'O som pode ser ligado no próprio vídeo.' : 'A nova tentativa acontece aqui no Painel.'}</p>
       </> : <p className="tv-dock-note">Escolha o canal para começar. O vídeo só carrega depois da escolha.</p>}
     </section>, document.body)
 }
