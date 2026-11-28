@@ -104,7 +104,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
   // Sem a operação completa, o resultado do desconto avisa o que falta (o aviso da comparação fica no bloco dela).
   const resultAlert = operation ? null : { warning: flagged, text: flagged ? 'Preencha ou corrija os campos sinalizados para ver o resultado.' : guide('o resultado') }
   return <section className="cx cx-desconto bw calc-standard calc-workspace" aria-labelledby="ad-heading">
-    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ad-heading" className="cx-title"><span>Análise de desconto</span></h2></div><CalculatorHelp title="Análise de desconto"><p>Compare o custo recorrente de antecipar títulos com um capital de giro Price em 12, 24, 36 e 48 meses.</p><p>Exemplo editável. Informe o valor total, o prazo médio e o ticket médio (ou os títulos, um a um) e a convenção contratual. O IOF usa a regra geral de pessoa jurídica. Juros, IOF e CET são calculados automaticamente. A quantidade de operações vale apenas para a comparação mensal.</p><p>Simulação estimada, com CET pela Resolução CMN 4.881. Não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
+    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ad-heading" className="cx-title"><span>Análise de desconto</span></h2></div><CalculatorHelp title="Análise de desconto"><p>Compare o custo recorrente de antecipar títulos com um capital de giro Price em 12, 24, 36 e 48 meses.</p><p>Exemplo editável. Informe o valor total, o prazo médio e o ticket médio (ou os títulos, um a um). O IOF usa a regra geral de pessoa jurídica. Juros, IOF e CET são calculados automaticamente. A quantidade de operações vale apenas para a comparação mensal.</p><p>Simulação estimada, com CET pela Resolução CMN 4.881. Não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
 
     {/* Roteiro de 21/11/2026: primeiro o custo do desconto (blocos 1 a 4); a comparação com o giro vem depois. Só apresentação. */}
     <div className="dsc-flow">
@@ -121,7 +121,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
             {demandField('averageTicket', 'Ticket médio', demandMoney('averageTicket'),
               'Define a quantidade de boletos (valor total ÷ ticket médio, arredondada). Pesa na tarifa cobrada por título. Em juros e IOF o efeito é pequeno: muda quais vencimentos caem em fim de semana ou feriado.', 'Ticket médio por boleto')}
             {hypothetical && operation && <div className="dsc-bordero lm-wide">
-              <p><b>Estimativa:</b> {boletos} de {hypothetical.maxValue - hypothetical.minValue < 0.005 ? brl(hypothetical.ticket) : `${brl(hypothetical.minValue)} a ${brl(hypothetical.maxValue)}`}, vencendo em {hypothetical.firstDays === hypothetical.lastDays ? '' : `${hypothetical.firstDays} a `}{daysText(hypothetical.lastDays)}. Prazo médio até o pagamento, já no dia útil: <b>{daysText(operation.averageDays)}</b>.{Math.abs(hypothetical.ticket - parsed.averageTicket) > parsed.averageTicket / 1000 && <> Ticket médio efetivo: {brl(hypothetical.ticket)}.</>}{operation.rows.some(row => row.days > 365) && <> Há boletos com mais de 365 dias: neles, o IOF diário para no teto de 365 dias.{singleTitleIof - operation.iof >= 0.005 && <> Com isso e com os vencimentos espalhados, o IOF estimado fica <b>{brl(singleTitleIof - operation.iof)} abaixo</b> do de um título único em {daysText(parsed.averageDays)}.</>}</>}</p>
+              <p><b>Estimativa:</b> {boletos} de {hypothetical.maxValue - hypothetical.minValue < 0.005 ? brl(hypothetical.ticket) : `${brl(hypothetical.minValue)} a ${brl(hypothetical.maxValue)}`}, vencendo em {hypothetical.firstDays === hypothetical.lastDays ? '' : `${hypothetical.firstDays} a `}{daysText(hypothetical.lastDays)}. Prazo médio até o pagamento: <b>{daysText(operation.averageDays)}</b>.{Math.abs(hypothetical.ticket - parsed.averageTicket) > parsed.averageTicket / 1000 && <> Ticket médio efetivo: {brl(hypothetical.ticket)}.</>}{operation.rows.some(row => row.days > 365) && <> Há boletos com mais de 365 dias: neles, o IOF diário para no teto de 365 dias.{singleTitleIof - operation.iof >= 0.005 && <> Com isso e com os vencimentos espalhados, o IOF estimado fica <b>{brl(singleTitleIof - operation.iof)} abaixo</b> do de um título único em {daysText(parsed.averageDays)}.</>}</>}</p>
               <details className="dsc-drawer"><summary>Ver o borderô hipotético<small> · {boletos}</small></summary>
                 <div className="cx-wrap" role="region" aria-label="Borderô hipotético por data de pagamento; role para ver todas as colunas" tabIndex={0}>
                   <table className="cx-matrix desconto-table"><caption className="sr-only">Boletos hipotéticos por data de pagamento, com dias, quantidade, valor, juros e IOF</caption><thead><tr><th scope="col">Pagamento</th><th scope="col">Dias</th><th scope="col">Boletos</th><th scope="col">Valor (R$)</th><th scope="col">Juros (R$)</th><th scope="col">IOF (R$)</th></tr></thead>
@@ -139,7 +139,6 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
               <label>Valor nominal total do grupo<MoneyInput value={row.value} onChange={value => setRow(index, 'value', value)} /></label>
               <label>Quantidade de títulos<input inputMode="numeric" value={row.count} onChange={event => setRow(index, 'count', event.target.value)} /></label>
               <label>Vencimento contratual<input type="date" value={row.dueDate} onChange={event => setRow(index, 'dueDate', event.target.value)} /></label>
-              {operation?.rows[index]?.adjusted && <p className="desconto-paydate">Pago em {dateBr(operation.rows[index].paymentDate)}, próximo dia útil.</p>}
               <button type="button" disabled={form.titleRows.length === 1} onClick={() => { set('titleRows', form.titleRows.filter((_, i) => i !== index)); setVisited((old) => Object.fromEntries(Object.entries(old).filter(([key]) => !key.startsWith('titleRow')))) }}>Remover grupo {index + 1}</button>
               {errors['titleRow' + index] && <p role="alert">{errors['titleRow' + index]}</p>}
             </fieldset>)}
@@ -152,8 +151,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         <article className="desk-panel cx-panel desconto-input-panel">
           <header className="cx-heading"><h3>{step(2, 'Encargos')}</h3><CalculatorHelp title="Encargos do desconto"><p>O custo completo inclui juros, IOF, TAC e tarifa dos títulos. Os valores iniciais são um exemplo ilustrativo: substitua pelos títulos e condições do contrato.</p></CalculatorHelp></header>
           <div className="cx-form">
-            {textField('operationRate', 'Taxa de juros (% a.m.)', 'Aplicada a cada grupo de títulos pelos dias corridos até o vencimento informado, conforme a convenção selecionada.')}
-            {field('convention', 'Convenção contratual de desconto', <select {...props('convention')} value={form.convention} onChange={event => set('convention', event.target.value)}><option value="commercial30">Comercial simples (por fora), mês de 30 dias</option><option value="rational30">Racional simples (por dentro), mês de 30 dias</option></select>, 'Selecione a convenção efetiva do contrato. Vencimento em fim de semana, feriado nacional ou feriado da praça do contrato passa para o próximo dia útil; juros e IOF contam até essa data.')}
+            {textField('operationRate', 'Taxa de juros (% a.m.)', 'Aplicada por grupo de títulos, pelos dias corridos até a data de pagamento.')}
             {field('titleFeeMode', 'Tarifa dos títulos: como é cobrada', <select {...props('titleFeeMode')} value={form.titleFeeMode} onChange={(event) => set('titleFeeMode', event.target.value)}><option value="">Selecione a forma de cobrança</option>{TITLE_FEE_MODES.map((mode) => <option key={mode.id} value={mode.id}>{mode.label}</option>)}</select>, 'A referência mostra R$ 564,00 como “unitário”, mas os totais o tratam como tarifa da operação. Escolha a interpretação correta.')}
             {feeField}
             {moneyField('tac', 'TAC', 'Tarifa de contratação, cobrada a cada operação de desconto.')}
@@ -178,11 +176,8 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
             { label: 'TAC', value: operation?.tac },
           ].map(part => operation?.cost > 0
             ? { ...part, label: `${part.label} · ${pct(part.value / operation.cost)}` }
-            : part)} total={{ label: 'Custo total completo', value: operation?.cost }} rows={[
-            { label: 'Subtotal sem tarifa de títulos', value: brl(operation?.costWithoutTitles), kind: 'muted' },
-            { label: 'Base do IOF', value: brl(operation?.base), kind: 'muted' },
-          ]} />
-          <div className="dsc-result-foot"><span>Como o CET do desconto é calculado</span><CalculatorHelp title="CET do desconto"><p>{CET_HELP}</p><p>O líquido é o valor bruto menos todos os custos. O subtotal sem a tarifa de títulos soma TAC, juros e IOF. A base do IOF é o nominal menos os juros antecipados.</p></CalculatorHelp></div>
+            : part)} total={{ label: 'Custo total completo', value: operation?.cost }} showRounding={false} />
+          <div className="dsc-result-foot"><span>Como o CET do desconto é calculado</span><CalculatorHelp title="CET do desconto"><p>{CET_HELP}</p><p>O líquido é o valor bruto menos todos os custos.</p></CalculatorHelp></div>
         </Resultado>
       </div>
     </div>
@@ -270,7 +265,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
 
     <div className="desconto-method cx-heading"><h3>Premissas e fórmulas</h3><CalculatorHelp title="Premissas, fórmulas e pontos de atenção">
       <ul>
-        <li>Tarifa por operação: total informado, custo unitário × títulos ou valor bruto × percentual. Sem arredondamento intermediário; os valores exibidos são arredondados para centavos.</li>
+        <li>Tarifa por operação: total informado, custo unitário × títulos ou valor bruto × percentual.</li>
         <li>Desconto mensal = operações × (tarifa de títulos + TAC + juros pagos + IOF pago). Custo do prazo = custo mensal × meses.</li>
         <li>Desconto: juros e IOF de cada título contam da operação até a data de pagamento (vencimento ou próximo dia útil, se cair em fim de semana, feriado nacional, feriado da praça do contrato ou 31/12, sem expediente bancário).</li>
         <li>Por prazo médio, a conta usa um borderô hipotético: quantidade de boletos = valor total ÷ ticket médio; vencimentos espalhados por igual entre a metade e uma vez e meia do prazo médio; valores diferentes, de metade a uma vez e meia do ticket, em sequência fixa (cada valor aparece em dois boletos, um antes e outro depois do prazo médio). Valor total e prazo médio fecham no que foi digitado; o ticket fecha quando o total divide certo pela quantidade. O ajuste de dia útil pode alongar um pouco o prazo. É estimativa: o IOF real depende da data de cada boleto.</li>
@@ -279,7 +274,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         <li>CET (Resolução CMN 4.881/2020, texto oficial): taxa anual que iguala o líquido liberado aos pagamentos, em dias corridos/365. Desconto (art. 6º): prazo de 30 dias sobre o limite (aqui, o nominal): nominal − juros e IOF de 30 dias − TAC − tarifa de títulos, contra o nominal em 30 dias; o custo pelo prazo real usa o nominal de cada título na data de pagamento e não é CET. Giro (art. 4º): principal − TAC − IOF, contra as parcelas.</li>
         <li>Custo do giro = soma das parcelas − principal + TAC + IOF. Média mensal all-in = (principal + custo do giro) / meses.</li>
         <li>Não inclui juros de mora por títulos vencidos, despesas de baixa de duplicatas, seguros, outros encargos, renegociações nem reinvestimento dos fluxos.</li>
-        <li>Feriados considerados: nacionais e, se escolhida, os da praça do contrato. Confirme convenção de juros, tarifas e calendário na proposta. IOF segue o regime suportado a partir de 17/07/2025; datas anteriores são bloqueadas. Os dados iniciais são um exemplo, não condições comerciais vigentes.</li>
+        <li>Feriados considerados: nacionais e, se escolhida, os da praça do contrato. Confirme os juros, as tarifas e o calendário na proposta. IOF segue o regime suportado a partir de 17/07/2025; datas anteriores são bloqueadas. Os dados iniciais são um exemplo, não condições comerciais vigentes.</li>
         <li><a href={IOF_SOURCE} target="_blank" rel="noreferrer">Decreto 6.306/2007: art. 7º, II, VI e §§ 1º, 4º e 15</a>. PJ: 0,0082% ao dia + 0,38%. IOF diário limitado a 365 dias por título.</li>
       </ul>
     </CalculatorHelp></div>
