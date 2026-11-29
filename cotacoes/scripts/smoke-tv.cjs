@@ -22,6 +22,7 @@ const tvDados = nome => {
   const agora = new Date().toISOString()
   return { atualizado: agora, canais: {
     bloomberg: { estado: 'ao-vivo', videoId: 'bLoOmBeRg01', titulo: 'Bloomberg Business News Live', conferido: agora },
+    'bmc-news': { estado: 'sem-live', conferido: agora },
     ...(nome === TELA_SEM_LIVE ? { 'cnn-brasil': { estado: 'sem-live', conferido: agora } } : {}),
   } }
 }
@@ -42,7 +43,7 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
         const url = route.request().url()
         if (url.startsWith(base + '/tv.json')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(tvDados(nome)) })
         if (url.startsWith(base + '/')) return route.continue()
-        if (url.startsWith('https://www.youtube.com/embed/')) { pedidos.push(url); return route.fulfill({ contentType: 'text/html', body: VIDEO_FALSO }) }
+        if (url.startsWith('https://www.youtube.com/embed/') || url.startsWith('https://www.youtube-nocookie.com/embed/')) { pedidos.push(url); return route.fulfill({ contentType: 'text/html', body: VIDEO_FALSO }) }
         return route.abort()
       })
       await page.goto(`${base}/#resumo`)
@@ -98,6 +99,9 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
         await page.screenshot({ path: path.join(out, `${nome}-cnn-pequena.png`) })
       }
 
+      await tv.getByRole('button', { name: /^BM&C News/ }).click()
+      await tv.locator('iframe[title="BM&C News ao vivo no YouTube"]').waitFor()
+      assert.match(await tv.locator('iframe').getAttribute('src'), /^https:\/\/www\.youtube-nocookie\.com\/embed\/ekyHmosOuYM\?/)
       await tv.getByRole('button', { name: /Bloomberg TV/ }).click()
       await tv.getByRole('button', { name: 'TV grande' }).click()
       await tv.locator('iframe').waitFor()
