@@ -59,6 +59,20 @@ const out = process.env.JUROS_BANCARIOS_QA_OUTPUT || 'workspace-qa/juros-bancari
         assert.match(await caption(), /^Pessoas · Crédito pessoal não consignado · pré · \d+ instituições/)
         assert.equal(await noOverflow(), true, 'sem rolagem lateral em pessoas')
         await page.screenshot({ path: path.join(out, `${width}-${theme}-pessoas.png`), fullPage: false })
+        // Média do mercado: duas unidades, sem deslocar a página no celular.
+        await panel.getByRole('tab', { name: 'Média do mercado' }).click()
+        const market = panel.locator('.jb-market')
+        await market.waitFor({ timeout: 30000 })
+        assert.deepEqual((await market.locator('thead th').allTextContents()).slice(1, 3), ['% a.a.', '% a.m.'])
+        for (const segment of ['Pessoas', 'Empresas']) {
+          await panel.getByRole('button', { name: segment }).click()
+          const [annual, monthly] = await market.getByRole('row', { name: /^Todas as linhas/ }).getByRole('cell').allTextContents()
+          assert.match(annual, /^\d+,\d{2}%$/)
+          const annualPercentage = Number(annual.replace('%', '').replace(',', '.'))
+          const value = ((1 + annualPercentage / 100) ** (1 / 12) - 1) * 100
+          assert.equal(monthly, value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%')
+          assert.equal(await noOverflow(), true, 'sem rolagem lateral fora da tabela de mercado')
+        }
         assert.deepEqual(errors, [])
         console.log(`PASS ${width} ${theme}`)
       } finally { await context.close() }
