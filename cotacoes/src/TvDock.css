@@ -34,9 +34,6 @@
 .tv-dock-channels button b { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
 .tv-dock-channels small { color: var(--mut); font-size: .75rem; }
 .tv-dock-channels button[aria-pressed="true"] { border-color: #c62828; box-shadow: inset 0 0 0 1px #c62828; }
-.tv-dock-links { display:flex; flex-wrap:wrap; gap:3px 12px; align-items:center; margin: 0 2px 6px; font-size:.8rem; }
-.tv-dock-links a { display:inline-flex; align-items:center; min-block-size:36px; color:var(--fg); text-decoration:underline; text-underline-offset:2px; }
-.tv-dock-links a:first-child { font-weight:700; }
 .tv-dock-screen { position:relative; aspect-ratio: 16 / 9; min-block-size: 200px; border-radius: 8px; overflow: hidden; background: #000; }
 .tv-dock-screen iframe { position:absolute; inset:0; display: block; inline-size: 100%; block-size: 100%; border: 0; }
 .tv-dock-aviso { position:absolute; inset:0; display: grid; place-items: center; margin: 0; padding: 12px 16px; color: #eee; font-size: 0.9rem; line-height: 1.4; text-align: center; }
@@ -62,3 +59,28 @@
 }
 .tv-dock-grip:hover, .tv-dock-grip:focus-visible { background: var(--bg); color: var(--fg); }
 .tv-dock-bar .tv-dock-title { flex: 1 1 auto; }
+
+/* Redimensionar pelas bordas e cantos (pedido de Fernando, 29/11/2026): faixas finas nas bordas, quadrados nos cantos.
+   No canto de baixo à direita, três riscos mostram que dá para puxar; ele também aceita as setas do teclado. */
+.tv-dock-resize { position: absolute; z-index: 2; touch-action: none; padding: 0; border: 0; background: transparent; }
+.tv-dock-resize-n, .tv-dock-resize-s { inset-inline: 16px; block-size: 8px; cursor: ns-resize; }
+.tv-dock-resize-e, .tv-dock-resize-w { inset-block: 16px; inline-size: 8px; cursor: ew-resize; }
+.tv-dock-resize-n { inset-block-start: 0; }
+.tv-dock-resize-s { inset-block-end: 0; }
+.tv-dock-resize-e { inset-inline-end: 0; }
+.tv-dock-resize-w { inset-inline-start: 0; }
+.tv-dock-resize-ne, .tv-dock-resize-nw, .tv-dock-resize-se, .tv-dock-resize-sw { inline-size: 18px; block-size: 18px; }
+.tv-dock-resize-ne { inset-block-start: 0; inset-inline-end: 0; cursor: nesw-resize; }
+.tv-dock-resize-sw { inset-block-end: 0; inset-inline-start: 0; cursor: nesw-resize; }
+.tv-dock-resize-nw { inset-block-start: 0; inset-inline-start: 0; cursor: nwse-resize; }
+.tv-dock-resize-se {
+  inset-block-end: 0; inset-inline-end: 0; cursor: nwse-resize; border-end-end-radius: 12px;
+  background: linear-gradient(135deg, transparent 55%, var(--mut) 55% 60%, transparent 60% 70%, var(--mut) 70% 75%, transparent 75%);
+}
+.tv-dock-resize-se:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+/* No celular os cantos ficam maiores para o dedo. */
+@media (pointer: coarse) {
+  .tv-dock-resize-ne, .tv-dock-resize-nw, .tv-dock-resize-se, .tv-dock-resize-sw { inline-size: 26px; block-size: 26px; }
+  .tv-dock-resize-n, .tv-dock-resize-s { block-size: 12px; }
+  .tv-dock-resize-e, .tv-dock-resize-w { inline-size: 12px; }
+}

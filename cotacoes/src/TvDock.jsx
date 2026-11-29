@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { TV_CANAIS, TV_EVENTO, TV_TAMANHOS, gravarPreferencia, lerPreferencia, tvDadosUrl, tvFonte } from './tvCanais.js'
+import { TV_CANAIS, TV_EVENTO, TV_LARGURA_MIN, TV_TAMANHOS, gravarPreferencia, lerPreferencia, tvDadosUrl, tvFonte } from './tvCanais.js'
 import { DATA_BASE } from './useQuotes.js'
 import './TvDock.css'
 
@@ -70,7 +70,7 @@ export default function TvDock() {
     ajustar()
     window.addEventListener('resize', ajustar)
     return () => window.removeEventListener('resize', ajustar)
-  }, [aberta, pref.tamanho, canalId, base, Boolean(pos)]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aberta, pref.tamanho, largura, canalId, base, Boolean(pos)]) // eslint-disable-line react-hooks/exhaustive-deps
   const moverPara = nova => { const n = nova && limitar(nova); setPos(n); salvar({ posicao: n }) }
   const comecarArraste = e => {
     if (e.button !== 0 || e.target.closest('button:not(.tv-dock-grip)')) return
@@ -100,6 +100,48 @@ export default function TvDock() {
     else if (mapa[e.key]) { e.preventDefault(); moverPara({ x: atual.x + mapa[e.key][0], y: atual.y + mapa[e.key][1] }) }
   }
 
+  // Redimensionar puxando as bordas ou os cantos (pedido de Fernando, 29/11/2026). O vídeo é 16:9, então puxar a borda
+  // de cima ou de baixo também muda a largura. A largura fica salva; P, M e G voltam aos tamanhos fixos.
+  const [largura, setLargura] = useState(() => pref.largura || null)
+  const redim = useRef(null)
+  const limitarLargura = w => Math.round(Math.min(Math.max(w, TV_LARGURA_MIN), Math.max(TV_LARGURA_MIN, window.innerWidth - 16)))
+  const comecarRedim = lado => e => {
+    if (e.button !== 0) return
+    const c = painel.current.getBoundingClientRect()
+    redim.current = { lado, x0: e.clientX, y0: e.clientY, w0: c.width, left: c.left, top: c.top, w: c.width }
+    setPos({ x: c.left, y: c.top })
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  const redimensionar = e => {
+    const r = redim.current
+    if (!r) return
+    const dx = e.clientX - r.x0, dy = (e.clientY - r.y0) * 16 / 9
+    const horizontal = r.lado.includes('e') ? dx : r.lado.includes('w') ? -dx : 0
+    const vertical = r.lado.includes('s') ? dy : r.lado.includes('n') ? -dy : 0
+    const w = limitarLargura(r.w0 + (Math.abs(horizontal) >= Math.abs(vertical) ? horizontal : vertical))
+    r.w = w
+    setLargura(w)
+    setPos({ x: r.lado.includes('w') ? r.left + r.w0 - w : r.left, y: r.lado.includes('n') ? r.top - (w - r.w0) * 9 / 16 : r.top })
+  }
+  const soltarRedim = () => {
+    const r = redim.current
+    if (!r) return
+    redim.current = null
+    const c = painel.current?.getBoundingClientRect()
+    salvar({ largura: r.w, posicao: c ? limitar({ x: c.left, y: c.top }) : null })
+  }
+  const teclaRedim = e => {
+    const passo = { ArrowRight: 20, ArrowDown: 20, ArrowLeft: -20, ArrowUp: -20 }[e.key]
+    if (!passo) return
+    e.preventDefault()
+    const w = limitarLargura((largura || painel.current.getBoundingClientRect().width) + (e.shiftKey ? passo * 3 : passo))
+    setLargura(w)
+    salvar({ largura: w })
+  }
+  const escolherTamanho = id => { setLargura(null); salvar({ tamanho: id, largura: null }) }
+
   const salvar = mudanca => setPref(atual => { const nova = { ...atual, ...mudanca }; gravarPreferencia(nova); return nova })
   const escolher = id => { setCanalId(id); salvar({ canal: id }) }
   const fechar = () => {
@@ -116,7 +158,7 @@ export default function TvDock() {
   const tamanho = TV_TAMANHOS.find(t => t.id === pref.tamanho)
   return createPortal(
     <section ref={painel} className="tv-dock" role="dialog" aria-label="TV ao vivo" tabIndex={-1}
-      style={{ '--tv-largura': `${tamanho.largura}px`, ...(base ? { '--tv-base': `${base}px` } : {}), ...(pos ? { left: pos.x, top: pos.y, bottom: 'auto' } : {}) }}
+      style={{ '--tv-largura': `${largura || tamanho.largura}px`, ...(base ? { '--tv-base': `${base}px` } : {}), ...(pos ? { left: pos.x, top: pos.y, bottom: 'auto' } : {}) }}
       onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); fechar() } }}>
       <header className="tv-dock-bar" onPointerDown={comecarArraste} onPointerMove={arrastar} onPointerUp={soltar} onPointerCancel={soltar}
         onDoubleClick={e => { if (!e.target.closest('button')) moverPara(null) }}>
@@ -125,8 +167,8 @@ export default function TvDock() {
         <span className="tv-dock-title">{aoVivoConfirmado ? <><b className="tv-dock-live">Ao vivo</b> {canal.nome}</> : canal ? canal.nome : 'TV ao vivo'}</span>
         <div className="tv-dock-tools">
           {canal && <div role="group" aria-label="Tamanho da TV">
-            {TV_TAMANHOS.map(t => <button key={t.id} type="button" className="tv-dock-size" aria-pressed={t.id === tamanho.id}
-              aria-label={`TV ${t.nome.toLowerCase()}`} title={t.nome} onClick={() => salvar({ tamanho: t.id })}>{t.rotulo}</button>)}
+            {TV_TAMANHOS.map(t => <button key={t.id} type="button" className="tv-dock-size" aria-pressed={!largura && t.id === tamanho.id}
+              aria-label={`TV ${t.nome.toLowerCase()}`} title={t.nome} onClick={() => escolherTamanho(t.id)}>{t.rotulo}</button>)}
           </div>}
           {comVideo && document.fullscreenEnabled && <button type="button" aria-label="Ver em tela cheia" title="Tela cheia"
             onClick={() => video.current?.requestFullscreen?.().catch(() => {})}>⛶</button>}
@@ -139,11 +181,6 @@ export default function TvDock() {
         </button>)}
       </div>
       {canal ? <>
-        {/* Com o vídeo do robô tocando, os links somem (pedido de Fernando, 29/11/2026); só aparecem quando não há vídeo confirmado. */}
-        {!aoVivoConfirmado && <div className="tv-dock-links" aria-label="Opções para assistir">
-          <a href={canal.oficial} target="_blank" rel="noopener noreferrer">Assistir no site da {canal.nome}</a>
-          <a href={canal.youtube} target="_blank" rel="noopener noreferrer">Transmissões no YouTube</a>
-        </div>}
         <div className="tv-dock-screen">
           {comVideo ? <iframe ref={video} key={`${canal.id}-${fonte.url}`} src={fonte.url} title={`${canal.nome} ao vivo no YouTube`}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
@@ -152,8 +189,13 @@ export default function TvDock() {
               : fonte.tipo === 'sem-live' ? `A ${canal.nome} não está ao vivo no YouTube agora. Quando começar uma transmissão, ela aparece aqui sozinha.`
                 : `A transmissão de agora da ${canal.nome} só pode ser vista no YouTube.`}</p>}
         </div>
-        {comVideo && <p className="tv-dock-note">{fonte.tipo === 'video' ? 'Começa sem som: toque no ícone de som do vídeo.'
-          : 'Começa sem som: toque no ícone de som do vídeo. Se aparecer “vídeo indisponível”, abra o site oficial acima.'}</p>}
+        {comVideo && <p className="tv-dock-note">Começa sem som: toque no ícone de som do vídeo.</p>}
       </> : <p className="tv-dock-note">Escolha o canal para começar. O vídeo só carrega depois da escolha.</p>}
+      {['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(lado => {
+        const props = { className: `tv-dock-resize tv-dock-resize-${lado}`, onPointerDown: comecarRedim(lado), onPointerMove: redimensionar, onPointerUp: soltarRedim, onPointerCancel: soltarRedim }
+        return lado === 'se'
+          ? <button key={lado} type="button" {...props} aria-label="Redimensionar TV: puxe as bordas ou use as setas" title="Puxe para mudar o tamanho" onKeyDown={teclaRedim} />
+          : <span key={lado} aria-hidden="true" {...props} />
+      })}
     </section>, document.body)
 }
