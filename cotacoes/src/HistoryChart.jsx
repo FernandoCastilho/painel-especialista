@@ -332,7 +332,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
             key={t}
             x={g.x(t)}
             y={H - 8}
-            textAnchor={intraday ? (g.x(t) - g.l < 20 * escalaTexto ? 'start' : width - M.r - g.x(t) < 20 * escalaTexto ? 'end' : 'middle') : i === 0 ? 'start' : i === g.xTicks.length - 1 ? 'end' : 'middle'}
+            textAnchor={intraday ? (g.x(t) < 20 * escalaTexto ? 'start' : width - g.x(t) < 20 * escalaTexto ? 'end' : 'middle') : i === 0 ? 'start' : i === g.xTicks.length - 1 ? 'end' : 'middle'}
             className="tick"
           >
             {intraday ? fmtTime(t) : dateLabel ? dateLabel(t) : rotuloData(t, { de: g.t0, ate: g.t1 })}
