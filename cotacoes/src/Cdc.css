@@ -37,3 +37,24 @@
 .cdc-funding-validade input { max-width: 12rem; min-height: 36px; }
 .cdc-funding-validade small { color: var(--bw-mut); font-size: .75rem; }
 .cdc-funding-aviso { margin: 8px 0 0; font-size: .8125rem; color: var(--bw-warn-ink); }
+
+/* Ajuste de 29/11/2026 (foto de Fernando, monitor largo).
+   Tabela de funding: a caixa começa a 80 px do topo e podia passar do fim da tela, cortando o Fechar. Agora ela
+   termina dentro da tela e os botões ficam presos no rodapé da caixa, visíveis mesmo com a rolagem. */
+.cdc-funding-dialog .cdc-funding-acoes {
+  position: sticky; bottom: -24px; z-index: 1; margin: 8px 0 -24px; padding: 12px 0 24px;
+  background: inherit; border-top: 1px solid var(--bw-line, var(--line, rgba(127,127,127,.3)));
+}
+.cdc-funding-dialog .cdc-funding-acoes .fi-help-close { width: auto; min-height: 40px; margin: 0 0 0 auto; padding: 0 18px; }
+@media (max-width: 560px) {
+  .cdc-funding-dialog .cdc-funding-acoes { bottom: -20px; margin-bottom: -20px; padding-bottom: 20px; }
+}
+
+/* Resultado: só duas respostas (parcela e taxa), então duas colunas em vez das quatro do capital de giro. A parcela
+   encolhe junto com o quadro e nunca sai dele; a taxa ganha a largura que sobrava e um número do mesmo peso visual. */
+@media (min-width: 761px) {
+  main.app.app-calculators:not(#u) .cdc-screen.giro-screen .rt-answers { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+}
+main.app.app-calculators:not(#u) .cdc-screen.giro-screen .rt-answers > div { container-type: inline-size; justify-content: center; }
+main.app.app-calculators:not(#u) .cdc-screen.giro-screen .rt-answers .rt-answer-main dd:not(.rt-answer-note) { font-size: clamp(1.25rem, 10cqi, 2.1rem); white-space: nowrap; }
+main.app.app-calculators:not(#u) .cdc-screen.giro-screen .rt-answers > div:not(.rt-answer-main) dd:not(.rt-answer-note) { font-size: clamp(1.125rem, 9cqi, 1.6rem); white-space: nowrap; }
