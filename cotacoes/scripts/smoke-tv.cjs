@@ -22,6 +22,7 @@ const tvDados = nome => {
   const agora = new Date().toISOString()
   return { atualizado: agora, canais: {
     bloomberg: { estado: 'ao-vivo', videoId: 'bLoOmBeRg01', titulo: 'Bloomberg Business News Live', conferido: agora },
+    'bmc-news': { estado: 'sem-live', conferido: agora },
     ...(nome === TELA_SEM_LIVE ? { 'cnn-brasil': { estado: 'sem-live', conferido: agora } } : {}),
   } }
 }
@@ -42,7 +43,7 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
         const url = route.request().url()
         if (url.startsWith(base + '/tv.json')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(tvDados(nome)) })
         if (url.startsWith(base + '/')) return route.continue()
-        if (url.startsWith('https://www.youtube.com/embed/')) { pedidos.push(url); return route.fulfill({ contentType: 'text/html', body: VIDEO_FALSO }) }
+        if (url.startsWith('https://www.youtube.com/embed/') || url.startsWith('https://www.youtube-nocookie.com/embed/')) { pedidos.push(url); return route.fulfill({ contentType: 'text/html', body: VIDEO_FALSO }) }
         return route.abort()
       })
       await page.goto(`${base}/#resumo`)
@@ -85,6 +86,9 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       await tv.getByRole('button', { name: /^CNN Brasil(?! Money)/ }).click()
       // Dentro da TV só os botões das emissoras: nenhum link, nem sem a live confirmada (Fernando, 29/11/2026).
       assert.equal(await tv.getByRole('link').count(), 0, `${nome}: link dentro da TV`)
+      // Nada dentro da TV mais largo que ela: sem barra de rolagem embaixo (vista no ar no tamanho P, 29/11/2026).
+      const rolagem = await tv.evaluate(d => ({ sw: d.scrollWidth, cw: d.clientWidth }))
+      assert.ok(rolagem.sw <= rolagem.cw + 1, `${nome}: TV com rolagem lateral ${JSON.stringify(rolagem)}`)
       if (nome === TELA_SEM_LIVE) {
         await tv.getByText('A CNN Brasil não está ao vivo no YouTube agora.', { exact: false }).waitFor()
         assert.equal(await tv.locator('iframe').count(), 0, `${nome}: sem live, a TV não carrega vídeo`)
@@ -98,6 +102,9 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
         await page.screenshot({ path: path.join(out, `${nome}-cnn-pequena.png`) })
       }
 
+      await tv.getByRole('button', { name: /^BM&C News/ }).click()
+      await tv.locator('iframe[title="BM&C News ao vivo no YouTube"]').waitFor()
+      assert.match(await tv.locator('iframe').getAttribute('src'), /^https:\/\/www\.youtube-nocookie\.com\/embed\/ekyHmosOuYM\?/)
       await tv.getByRole('button', { name: /Bloomberg TV/ }).click()
       await tv.getByRole('button', { name: 'TV grande' }).click()
       await tv.locator('iframe').waitFor()
@@ -175,6 +182,8 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       for (const caixa of await canais.evaluateAll(bs => bs.map(b => b.getBoundingClientRect().toJSON()))) {
         assert.ok(caixa.left >= menor.x - 1 && caixa.right <= menor.x + menor.width + 1, `${nome}: botão de canal fora da TV encolhida`)
       }
+      const rolagemMenor = await tv.evaluate(d => ({ sw: d.scrollWidth, cw: d.clientWidth }))
+      assert.ok(rolagemMenor.sw <= rolagemMenor.cw + 1, `${nome}: TV encolhida com rolagem lateral ${JSON.stringify(rolagemMenor)}`)
       await page.screenshot({ path: path.join(out, `${nome}-redimensionada.png`) })
       // P, M e G voltam aos tamanhos fixos.
       await tv.getByRole('button', { name: 'TV pequena' }).click()

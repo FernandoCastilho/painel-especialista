@@ -7,7 +7,7 @@ export const TV_CANAIS = [
   { id: 'bloomberg', nome: 'Bloomberg TV', idioma: 'Inglês', canal: 'UCIALMKvObZNtJ6AmdCLP7Lg', youtube: 'https://www.youtube.com/@markets/streams', oficial: 'https://www.bloomberg.com/live/us' },
   // Pedidos por Fernando em 29/11/2026. IDs conferidos no YouTube (@cnnbrmoney e @bmcnewstv).
   { id: 'cnn-money', nome: 'CNN Brasil Money', idioma: 'Português', canal: 'UCqfm5IQhpMlfeAWMmVL_uNg', youtube: 'https://www.youtube.com/@cnnbrmoney/streams', oficial: 'https://www.cnnbrasil.com.br/tudo-sobre/cnn-money/' },
-  { id: 'bmc-news', nome: 'BM&C News', idioma: 'Português', canal: 'UCoja0MNI4SIvXqJR3szbSfw', youtube: 'https://www.youtube.com/@bmcnewstv/streams', oficial: 'https://bmcnews.com.br/' },
+  { id: 'bmc-news', nome: 'BM&C News', idioma: 'Português', canal: 'UCoja0MNI4SIvXqJR3szbSfw', youtube: 'https://www.youtube.com/@bmcnewstv/streams', oficial: 'https://bmcnews.com.br/bmc-news-ao-vivo/', sinalOficial: 'ekyHmosOuYM' },
 ]
 
 export const TV_TAMANHOS = [
@@ -30,6 +30,10 @@ export const TV_VALIDADE_MS = 60 * 60 * 1000
 // o endereço do canal (canal). Começa sem som; o som liga no próprio player do YouTube.
 export function tvFonte(canal, dados, agora = Date.now()) {
   const params = { autoplay: '1', mute: '1', playsinline: '1', rel: '0' }
+  // A BM&C publica o sinal 24h em seu próprio player, independente da live genérica do canal.
+  if (canal.sinalOficial) {
+    return { tipo: 'video', url: `https://www.youtube-nocookie.com/embed/${canal.sinalOficial}?${new URLSearchParams(params)}` }
+  }
   const item = dados?.canais?.[canal.id]
   const idade = agora - Date.parse(item?.conferido)
   const recente = idade >= -5 * 60 * 1000 && idade <= TV_VALIDADE_MS
