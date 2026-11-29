@@ -20,7 +20,10 @@ test('o balão usa a posição da própria bandeira e links com contraste local'
 test('os dois eixos de câmbio são compactos e intraday prioriza apenas hora', () => {
   assert.match(chart, /intraday \? fmtTime\(t\) : dateLabel \? dateLabel\(t\) : rotuloData/)
   assert.equal((chart.match(/className="tick"/g) ?? []).length, 2)
-  assert.match(css, /\.plot-fx\s+\.tick\s*\{\s*font-size:9px/)
+  assert.match(css, /\.plot-fx\s+\.tick\s*\{\s*font-size:calc\(12px \* var\(--fx-k, 1\)\)/)
+  assert.match(css, /\.plot-fx\s+\.vlabel\s*\{\s*font-size:calc\(12px \* var\(--fx-k, 1\)\)/)
+  assert.match(chart, /'--fx-k': escalaTexto/)
+  assert.match(chart, /labels && !\(cambio && intraday\)/)
 })
 
 test('o campo USD abre editável com cem mil na notação do painel', () => {
@@ -29,7 +32,7 @@ test('o campo USD abre editável com cem mil na notação do painel', () => {
   assert.match(chart, /value=\{valorTxt\} onChange=\{\(e\) => setValorTxt\(e\.target\.value\)\}/)
 })
 
-test('a escala de 5 minutos mantém pontos reais e destaca lacunas com ligação tracejada', async () => {
+test('a escala de 5 minutos mantém pontos reais e liga as lacunas com um trecho mais claro, sem tracejado', async () => {
   const { caminhoCincoMinutos, lacunasCincoMinutos } = await import('../src/chartLinePath.js')
   const p = [{t: 60000, bid: 5}, {t: 340000, bid: 6}, {t: 920000, bid: 4}, {t: 1220000, bid: 4}]
   assert.equal(caminhoCincoMinutos(p, t => t / 60000, v => v), 'M1.0,5.0L5.7,6.0M15.3,4.0L20.3,4.0')
@@ -39,7 +42,24 @@ test('a escala de 5 minutos mantém pontos reais e destaca lacunas com ligação
   assert.equal(lacunasCincoMinutos(p.slice(0, 1), t => t / 60000, v => v), '')
   assert.match(chart, /className="fx-ponto-5min"/)
   assert.match(chart, /className="fx-lacuna-5min"/)
-  assert.match(chart, /Tracejado: sem cotações coletadas no intervalo/)
+  assert.match(chart, /Trecho mais claro: sem cotações coletadas no intervalo/)
+  assert.doesNotMatch(chart, /strokeDasharray="4 4"/)
+})
+
+test('o eixo do intradiário marca horas redondas de Brasília sem encavalar', async () => {
+  const { marcasHora } = await import('../src/chartEixo.js')
+  const hora = (t) => new Date(t).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
+  const t0 = Date.parse('2026-11-27T08:15:00Z'), t1 = Date.parse('2026-11-27T21:35:00Z')
+  assert.deepEqual(marcasHora(t0, t1, 300).map(hora), ['06:00', '09:00', '12:00', '15:00', '18:00'])
+  assert.deepEqual(marcasHora(t0, t1, 700).map(hora), ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00'])
+  assert.equal(marcasHora(t0, t1, 1100).length, 13)
+  for (const w of [260, 300, 440, 700, 1100]) {
+    const m = marcasHora(t0, t1, w)
+    const px = (m[1] - m[0]) / (t1 - t0) * w
+    assert.ok(px >= 56, `${w}px: ${px.toFixed(0)}px entre horas`)
+  }
+  assert.deepEqual(marcasHora(t0, t0, 500), [t0])
+  assert.match(chart, /intraday \? marcasHora\(t0, t1, iw, 56 \* escalaEixo\)/)
 })
 
 test('balão fica a 8 px abaixo da bandeira ou acima se faltar espaço', async () => {
