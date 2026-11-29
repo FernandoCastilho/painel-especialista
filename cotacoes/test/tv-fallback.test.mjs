@@ -8,6 +8,8 @@ test('oferece páginas oficiais que abrem sem depender do embed genérico', () =
   assert.deepEqual(TV_CANAIS.map(c => c.oficial), [
     'https://www.cnnbrasil.com.br/ao-vivo/',
     'https://www.bloomberg.com/live/us',
+    'https://www.cnnbrasil.com.br/tudo-sobre/cnn-money/',
+    'https://bmcnews.com.br/',
   ])
   assert.ok(read('TvDock.jsx').includes('href={canal.oficial}'))
 })

@@ -14,7 +14,7 @@ const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node && typeof
 const memoria = (inicial = {}) => ({ dados: { ...inicial }, getItem(k) { return this.dados[k] ?? null }, setItem(k, v) { this.dados[k] = v } })
 
 test('TV usa só o player oficial do YouTube pelo canal, sem som e sem vídeo fixo', () => {
-  assert.deepEqual(TV_CANAIS.map(c => c.nome), ['CNN Brasil', 'Bloomberg TV'])
+  assert.deepEqual(TV_CANAIS.map(c => c.nome), ['CNN Brasil', 'Bloomberg TV', 'CNN Brasil Money', 'BM&C News'])
   for (const canal of TV_CANAIS) {
     assert.match(canal.canal, /^UC[\w-]{22}$/)
     const url = new URL(tvEmbedUrl(canal))

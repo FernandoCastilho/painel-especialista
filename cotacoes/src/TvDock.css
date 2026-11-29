@@ -24,13 +24,14 @@
 .tv-dock-tools .tv-dock-size { font-size: .78rem; font-weight: 700; color: var(--mut); }
 .tv-dock-tools .tv-dock-size[aria-pressed="true"] { color: var(--fg); border-color: var(--line); background: var(--bg); }
 .tv-dock-tools button:hover, .tv-dock-tools button:focus-visible { background: var(--bg); }
-.tv-dock-channels { display: flex; gap: 6px; margin-block-end: 8px; }
+/* Quatro canais: grade de 2 por linha, para caber até no celular estreito. */
+.tv-dock-channels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-block-end: 8px; }
 .tv-dock-channels button {
   flex: 1 1 0; min-inline-size: 0; min-block-size: 44px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
   padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg);
   font: inherit; text-align: left; cursor: pointer;
 }
-.tv-dock-channels button b { font-size: .85rem; }
+.tv-dock-channels button b { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
 .tv-dock-channels small { color: var(--mut); font-size: .75rem; }
 .tv-dock-channels button[aria-pressed="true"] { border-color: #c62828; box-shadow: inset 0 0 0 1px #c62828; }
 .tv-dock-links { display:flex; flex-wrap:wrap; gap:3px 12px; align-items:center; margin: 0 2px 6px; font-size:.8rem; }

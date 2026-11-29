@@ -75,7 +75,14 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       assert.equal(await tv.locator('iframe').count(), 0, `${nome}: vídeo não carrega antes da escolha`)
       await page.screenshot({ path: path.join(out, `${nome}-escolha.png`) })
 
-      await tv.getByRole('button', { name: /CNN Brasil/ }).click()
+      // Quatro canais em grade de 2 por linha: todos inteiros dentro da TV, até no celular estreito.
+      const canais = tv.getByRole('group', { name: 'Canal' }).getByRole('button')
+      assert.equal(await canais.count(), 4, `${nome}: quatro canais na escolha`)
+      const caixaTv = await tv.boundingBox()
+      for (const caixa of await canais.evaluateAll(bs => bs.map(b => b.getBoundingClientRect().toJSON()))) {
+        assert.ok(caixa.height >= 44 && caixa.left >= caixaTv.x - 1 && caixa.right <= caixaTv.x + caixaTv.width + 1, `${nome}: botão de canal fora da TV ${JSON.stringify(caixa)}`)
+      }
+      await tv.getByRole('button', { name: /^CNN Brasil(?! Money)/ }).click()
       assert.equal(await tv.getByRole('link', { name: 'Assistir no site da CNN Brasil' }).getAttribute('href'), 'https://www.cnnbrasil.com.br/ao-vivo/')
       if (nome === TELA_SEM_LIVE) {
         await tv.getByText('A CNN Brasil não está ao vivo no YouTube agora.', { exact: false }).waitFor()
