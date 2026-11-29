@@ -38,6 +38,7 @@
 .tv-dock-links a:first-child { font-weight:700; }
 .tv-dock-screen { position:relative; aspect-ratio: 16 / 9; min-block-size: 200px; border-radius: 8px; overflow: hidden; background: #000; }
 .tv-dock-screen iframe { position:absolute; inset:0; display: block; inline-size: 100%; block-size: 100%; border: 0; }
+.tv-dock-aviso { position:absolute; inset:0; display: grid; place-items: center; margin: 0; padding: 12px 16px; color: #eee; font-size: 0.9rem; line-height: 1.4; text-align: center; }
 .tv-dock-note { margin: 6px 2px 0; color: var(--mut); font-size: .72rem; line-height: 1.35; }
 .tv-dock-note a { color: inherit; text-decoration: underline; }
 
@@ -49,3 +50,14 @@
 /* Botão TV no menu, ao lado de Mais. */
 .topbar-tabs > .nav-tv { display: inline-flex; align-items: center; gap: 4px; }
 .topbar-tabs > .nav-tv svg { inline-size: 18px; block-size: 18px; }
+
+/* Arrastar: a barra de cima é a alça (mouse e dedo); o puxador ⠿ também move pelas setas do teclado. */
+.tv-dock-bar { touch-action: none; cursor: grab; user-select: none; }
+.tv-dock-bar:active { cursor: grabbing; }
+.tv-dock-grip {
+  flex: none; min-inline-size: 36px; min-block-size: 36px; padding: 0;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--mut);
+  font: inherit; font-size: 1.1rem; line-height: 1; cursor: grab;
+}
+.tv-dock-grip:hover, .tv-dock-grip:focus-visible { background: var(--bg); color: var(--fg); }
+.tv-dock-bar .tv-dock-title { flex: 1 1 auto; }

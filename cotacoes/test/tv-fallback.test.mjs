@@ -16,6 +16,8 @@ test('player pequeno mantém a altura mínima de 200px exigida pelo YouTube', ()
   assert.match(read('TvDock.css'), /\.tv-dock-screen\s*\{[^}]*min-block-size:\s*200px/)
 })
 
-test('selecionar um canal não é prova de transmissão no ar', () => {
-  assert.doesNotMatch(read('TvDock.jsx'), /className="tv-dock-live"/)
+test('selecionar um canal não é prova de transmissão no ar: selo Ao vivo só com o vídeo confirmado pelo robô', () => {
+  const jsx = read('TvDock.jsx')
+  assert.match(jsx, /const aoVivoConfirmado = fonte\?\.tipo === 'video'/)
+  assert.match(jsx, /\{aoVivoConfirmado \? <><b className="tv-dock-live">/)
 })
