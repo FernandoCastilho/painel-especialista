@@ -53,6 +53,8 @@ export default function TvDock() {
 
   // Arrastar pela barra de cima (mouse ou dedo) ou mover com as setas no puxador. A posição fica salva; Home volta ao canto.
   const [pos, setPos] = useState(() => pref.posicao || null)
+  // Largura escolhida puxando as bordas (null: tamanho P, M ou G). Declarada antes dos efeitos que dependem dela.
+  const [largura, setLargura] = useState(() => pref.largura || null)
   const arraste = useRef(null)
   const limitar = ({ x, y }) => {
     const caixa = painel.current?.getBoundingClientRect()
@@ -102,7 +104,6 @@ export default function TvDock() {
 
   // Redimensionar puxando as bordas ou os cantos (pedido de Fernando, 29/11/2026). O vídeo é 16:9, então puxar a borda
   // de cima ou de baixo também muda a largura. A largura fica salva; P, M e G voltam aos tamanhos fixos.
-  const [largura, setLargura] = useState(() => pref.largura || null)
   const redim = useRef(null)
   const limitarLargura = w => Math.round(Math.min(Math.max(w, TV_LARGURA_MIN), Math.max(TV_LARGURA_MIN, window.innerWidth - 16)))
   const comecarRedim = lado => e => {
