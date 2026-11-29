@@ -115,5 +115,5 @@ test('com o arquivo do robô, a TV toca o vídeo achado; canal sem live mostra a
   assert.equal(tvDock.iframes().length, 0, 'sem live, sem vídeo')
   const aviso = tvDock.all().find(n => n.props?.className === 'tv-dock-aviso')
   assert.match(String(aviso.props.children), /A CNN Brasil não está ao vivo no YouTube agora/)
-  assert.ok(tvDock.all().some(n => n.type === 'a' && n.props.href === 'https://www.youtube.com/@CNNbrasil/streams'), 'link do YouTube continua')
+  assert.equal(tvDock.all().filter(n => n.type === 'a').length, 0, 'dentro da TV, só os botões das emissoras, sem links (Fernando, 29/11/2026)')
 })
