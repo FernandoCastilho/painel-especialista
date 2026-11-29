@@ -139,10 +139,11 @@ export default function TvDock() {
         </button>)}
       </div>
       {canal ? <>
-        <div className="tv-dock-links" aria-label="Opções para assistir">
+        {/* Com o vídeo do robô tocando, os links somem (pedido de Fernando, 29/11/2026); só aparecem quando não há vídeo confirmado. */}
+        {!aoVivoConfirmado && <div className="tv-dock-links" aria-label="Opções para assistir">
           <a href={canal.oficial} target="_blank" rel="noopener noreferrer">Assistir no site da {canal.nome}</a>
           <a href={canal.youtube} target="_blank" rel="noopener noreferrer">Transmissões no YouTube</a>
-        </div>
+        </div>}
         <div className="tv-dock-screen">
           {comVideo ? <iframe ref={video} key={`${canal.id}-${fonte.url}`} src={fonte.url} title={`${canal.nome} ao vivo no YouTube`}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"

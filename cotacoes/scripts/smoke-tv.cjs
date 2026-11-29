@@ -91,9 +91,10 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       }
 
       await tv.getByRole('button', { name: /Bloomberg TV/ }).click()
-      assert.equal(await tv.getByRole('link', { name: 'Assistir no site da Bloomberg TV' }).getAttribute('href'), 'https://www.bloomberg.com/live/us')
       await tv.getByRole('button', { name: 'TV grande' }).click()
       await tv.locator('iframe').waitFor()
+      // Com o vídeo do robô tocando, nada de links acima do vídeo (pedido de Fernando, 29/11/2026).
+      assert.equal(await tv.locator('.tv-dock-links').count(), 0, `${nome}: links acima do vídeo com a live confirmada`)
       assert.match(await tv.locator('iframe').getAttribute('src'), /\/embed\/bLoOmBeRg01\?.*mute=1/, `${nome}: Bloomberg toca o vídeo achado pelo robô`)
       await page.waitForTimeout(300)
       const caixa = await tv.boundingBox()
@@ -140,7 +141,7 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       await page.waitForTimeout(100)
       const canto = await tv.boundingBox()
       assert.ok(Math.abs(canto.x - antes.x) < 2 && Math.abs(canto.y + canto.height - (antes.y + antes.height)) < 2, `${nome}: Home não voltou ao canto (${JSON.stringify(canto)} × ${JSON.stringify(antes)})`)
-      assert.ok(await tv.getByRole('link', { name: 'Transmissões no YouTube' }).isVisible(), `${nome}: link do YouTube visível`)
+      assert.equal(await tv.getByRole('link', { name: 'Transmissões no YouTube' }).count(), 0, `${nome}: link do YouTube some com a live confirmada`)
 
       // Continua aberta e tocando ao trocar de seção.
       await page.evaluate(() => { location.hash = '#juros' })
