@@ -13,8 +13,9 @@ const out = process.env.CDC_QA_OUTPUT || 'workspace-qa/cdc'
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox'] })
   const erros = []
   try {
-    for (const [nome, viewport, colunas] of [['computador', { width: 1440, height: 1000 }, 2], ['tablet', { width: 820, height: 1100 }, 2], ['celular', { width: 390, height: 900 }, 1]]) {
-      for (const tema of nome === 'tablet' ? ['light'] : ['light', 'dark']) {
+    for (const [nome, viewport, colunas] of [['computador', { width: 1440, height: 1000 }, 2], ['tablet', { width: 820, height: 1100 }, 2], ['celular', { width: 390, height: 900 }, 1], ['largo', { width: 2560, height: 1080 }, 2]]) {
+      const ladoALado = nome === 'computador' || nome === 'largo'
+      for (const tema of nome === 'tablet' ? ['light'] : nome === 'largo' ? ['dark'] : ['light', 'dark']) {
         const page = await browser.newPage({ viewport, colorScheme: tema })
         page.on('pageerror', (e) => erros.push(e.message))
         await page.route('**/*', (route) => (route.request().url().startsWith(base + '/') ? route.continue() : route.abort()))
@@ -28,7 +29,7 @@ const out = process.env.CDC_QA_OUTPUT || 'workspace-qa/cdc'
         const n = await grade.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length)
         assert.equal(n, colunas, `colunas em ${nome}: ${n}`)
         const [entrada, resultadoBox] = await Promise.all([page.locator('.cdc-screen .giro-form').boundingBox(), page.locator('.cdc-screen .giro-outcome').boundingBox()])
-        if (nome === 'computador') {
+        if (ladoALado) {
           assert.ok(resultadoBox.x >= entrada.x + entrada.width, 'resultado à direita')
           assert.ok(Math.abs(resultadoBox.y - entrada.y) <= 1, 'entrada e resultado alinhados no topo')
         } else {
@@ -40,6 +41,9 @@ const out = process.env.CDC_QA_OUTPUT || 'workspace-qa/cdc'
         // Custo digitado no "!" (um ou outro com a tabela colada): 48 meses a 15,58% a.a. vira o funding do prazo de 48.
         await page.getByRole('button', { name: 'Tabela de funding: colar ou atualizar' }).click()
         const dialogo = page.locator('.cdc-funding-dialog')
+        // Fechar sempre visível dentro da tela, mesmo com a caixa rolando (foto de Fernando, 29/11/2026).
+        const fechar = await dialogo.getByRole('button', { name: 'Fechar' }).boundingBox()
+        assert.ok(fechar && fechar.y >= 0 && fechar.y + fechar.height <= viewport.height, `Fechar fora da tela em ${nome}: ${JSON.stringify(fechar)}`)
         assert.equal(await dialogo.getByRole('textbox', { name: /^Custo ao ano em/ }).count(), 8, 'campos ao ano de 12 a 72 meses')
         assert.equal(await dialogo.getByRole('textbox', { name: /^Custo ao mês em/ }).count(), 8, 'campos ao mês de 12 a 72 meses')
         await dialogo.getByRole('textbox', { name: 'Custo ao ano em 48 meses' }).fill('15,58')
@@ -61,9 +65,37 @@ const out = process.env.CDC_QA_OUTPUT || 'workspace-qa/cdc'
         const texto = await resultado.innerText()
         assert.doesNotMatch(texto, /Coeficiente/, 'coeficiente fora da tela')
         assert.match(texto, /R\$\s?[\d.]+,\d{2}/)
+        // Parcela e taxa cabem nos seus quadros, e os quadros cabem no resultado (foto de Fernando, 29/11/2026).
+        const cabe = () => resultado.evaluate((box) => {
+          const fora = []
+          const limite = box.getBoundingClientRect()
+          for (const card of box.querySelectorAll('.rt-answers > div')) {
+            const c = card.getBoundingClientRect()
+            if (c.right > limite.right + 1) fora.push(`quadro ${card.querySelector('dt').textContent}`)
+            for (const dd of card.querySelectorAll('dd:not(.rt-answer-note)')) {
+              const d = dd.getBoundingClientRect()
+              if (dd.scrollWidth > dd.clientWidth + 1 || d.right > c.right + 1) fora.push(`valor de ${card.querySelector('dt').textContent}`)
+            }
+          }
+          return fora
+        })
+        assert.deepEqual(await cabe(), [], `valores fora do quadro em ${nome}`)
+        if (ladoALado) {
+          const colunas = await resultado.locator('.rt-answers').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length)
+          assert.equal(colunas, 2, 'parcela e taxa em duas colunas, sem espaço vazio')
+        }
         const largura = await page.evaluate(() => document.documentElement.scrollWidth)
         assert.ok(largura <= viewport.width + 1, `rolagem lateral em ${nome}: ${largura}px`)
         await page.screenshot({ path: path.join(out, `cdc-${nome}-${tema}.png`), fullPage: true })
+        // Parcela de seis dígitos também cabe: bem e liberado de R$ 9 milhões.
+        if (ladoALado) {
+          await page.locator('#cdc-valorBem').fill('9.000.000,00')
+          await page.locator('#cdc-valorLiberado').fill('9.000.000,00')
+          await page.getByRole('button', { name: 'Simular' }).click()
+          await resultado.getByText(/R\$\s?\d{3}\.\d{3},\d{2}/).first().waitFor()
+          assert.deepEqual(await cabe(), [], `parcela grande fora do quadro em ${nome}`)
+          await page.screenshot({ path: path.join(out, `cdc-${nome}-${tema}-parcela-grande.png`) })
+        }
         // Validade vencida: ao abrir, o funding se apaga e a tela avisa; pelo spread não calcula.
         await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('cdc-funding')); localStorage.setItem('cdc-funding', JSON.stringify({ ...s, validoAte: '2020-01-01' })) })
         await page.reload()
