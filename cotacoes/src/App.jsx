@@ -30,6 +30,7 @@ import { usePanorama } from './usePanorama.js'
 import { avisoPendente } from './avisoInicial.js'
 import Recado from './Recado.jsx'
 import AlertaVariacao from './AlertaVariacao.jsx'
+import AlertaSwap from './AlertaSwap.jsx'
 import { OnlineBadge } from './Acessos.jsx'
 import Laser from './Laser.jsx'
 import MascotSlot from './MascotSlot.jsx'
@@ -327,6 +328,7 @@ export default function App() {
         </div>
       )}
       <AlertaVariacao quotes={quotes} hideBanner={tab === 'calculadora'} showPermission={tab === 'resumo'} />
+      {tab === 'resumo' && <AlertaSwap />}
       <SearchDestination selection={searchSelection?.doc.route === `${tab}${sub ? '/' + sub : ''}` ? searchSelection : null} onClose={() => setSearchSelection(null)} />
       {tab !== 'resumo' && (
         <header className={`top${compactHeader ? ' top-min' : ''}`}>
