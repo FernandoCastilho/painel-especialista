@@ -5,6 +5,9 @@
 export const TV_CANAIS = [
   { id: 'cnn-brasil', nome: 'CNN Brasil', idioma: 'Português', canal: 'UCvdwhh_fDyWccR42-rReZLw', youtube: 'https://www.youtube.com/@CNNbrasil/streams', oficial: 'https://www.cnnbrasil.com.br/ao-vivo/' },
   { id: 'bloomberg', nome: 'Bloomberg TV', idioma: 'Inglês', canal: 'UCIALMKvObZNtJ6AmdCLP7Lg', youtube: 'https://www.youtube.com/@markets/streams', oficial: 'https://www.bloomberg.com/live/us' },
+  // Pedidos por Fernando em 29/11/2026. IDs conferidos no YouTube (@cnnbrmoney e @bmcnewstv).
+  { id: 'cnn-money', nome: 'CNN Brasil Money', idioma: 'Português', canal: 'UCqfm5IQhpMlfeAWMmVL_uNg', youtube: 'https://www.youtube.com/@cnnbrmoney/streams', oficial: 'https://www.cnnbrasil.com.br/tudo-sobre/cnn-money/' },
+  { id: 'bmc-news', nome: 'BM&C News', idioma: 'Português', canal: 'UCoja0MNI4SIvXqJR3szbSfw', youtube: 'https://www.youtube.com/@bmcnewstv/streams', oficial: 'https://bmcnews.com.br/' },
 ]
 
 export const TV_TAMANHOS = [

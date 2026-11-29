@@ -3,6 +3,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '29/11/2026',
+    destaques: ['TV ao vivo: CNN Brasil Money e BM&C News, dois canais de economia e mercado'],
+    items: [
+      'Na TV ao vivo, dois canais novos em português, de economia e mercado: CNN Brasil Money e BM&C News. Agora são quatro canais, em duas linhas. Com o vídeo tocando, os links para o site e para o YouTube saem de cima da tela; eles só aparecem quando o canal não está ao vivo ou não libera a transmissão fora do YouTube. A BM&C News costuma transmitir nos dias úteis.',
+    ],
+  },
+  {
     date: '28/11/2026',
     destaques: ['Cenários: Juros bancários, com a taxa de cada banco por linha de crédito', 'TV ao vivo: CNN Brasil e Bloomberg numa telinha', 'Números digitados ficam no formato brasileiro ao sair do campo', 'Juros: NTN-B, o juro real do Tesouro, com histórico e curva por vencimento'],
     items: [
