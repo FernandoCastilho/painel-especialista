@@ -1,6 +1,8 @@
 // Juros bancários › Média do mercado: taxa média das novas concessões por linha de crédito, com prazo médio,
 // spread e inadimplência (Banco Central, SGS, mensal). Compartilhado pelo coletor (scripts/fetch-taxas-juros.mjs)
 // e pela tela. Cada linha: taxa em % a.a. (rate) e prazo médio em meses (term), quando o BC publica.
+import { monthName as monthOf } from './dateRange.js'
+
 export const MARKET_SOURCE_PAGE = 'https://www.bcb.gov.br/estatisticas/estatisticasmonetariascredito'
 export const MARKET_SGS = code => `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados?formato=json`
 export const MARKET_KEEP = 13 // último mês e o mesmo mês do ano anterior
@@ -31,7 +33,7 @@ export const MARKET_GROUPS = {
 export const MARKET_INDICATORS = { pj: { spread: 20784, npl: 21083 }, pf: { spread: 20785, npl: 21084 } }
 
 export const MARKET_CODES = [...new Set([
-  ...Object.values(MARKET_GROUPS).flatMap(groups => groups.flatMap(([, rows]) => rows.flatMap(([, rate, term]) => term ? [rate, term] : [rate]))),
+  ...Object.values(MARKET_GROUPS).flatMap(groups => groups.flatMap(([, rows]) => rows.flatMap(([, ...codes]) => codes))),
   ...Object.values(MARKET_INDICATORS).flatMap(i => [i.spread, i.npl]),
 ])]
 
@@ -41,8 +43,9 @@ export function parseMarket(rows) {
   const points = new Map()
   for (const row of rows) {
     const m = /^01\/(\d{2})\/(\d{4})$/.exec(row?.data || '')
-    const v = Number(String(row?.valor ?? '').replace(',', '.'))
-    if (!m || !String(row?.valor ?? '').trim() || !Number.isFinite(v) || v < 0 || v > 1000 || +m[1] < 1 || +m[1] > 12) throw new Error('Observação SGS inválida')
+    const raw = String(row?.valor ?? '')
+    const v = Number(raw.replace(',', '.'))
+    if (!m || !raw.trim() || !Number.isFinite(v) || v < 0 || v > 1000 || +m[1] < 1 || +m[1] > 12) throw new Error('Observação SGS inválida')
     points.set(`${m[2]}-${m[1]}`, v)
   }
   return [...points].sort((a, b) => a[0].localeCompare(b[0])).slice(-MARKET_KEEP)
@@ -57,11 +60,9 @@ export function marketStat(points) {
   return { period: last[0], value: last[1], year: before ? last[1] - before[1] : null }
 }
 
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-export const monthName = period => /^\d{4}-\d{2}$/.test(period || '') ? `${MONTHS[+period.slice(5) - 1]} de ${period.slice(0, 4)}` : '—'
+export const monthName = period => /^\d{4}-\d{2}$/.test(period || '') ? `${monthOf(+period.slice(5) - 1)} de ${period.slice(0, 4)}` : '—'
 const num = (v, d) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
 const sign = v => v > 0 ? '+' : v < 0 ? '−' : ''
-export const fmtPct = v => Number.isFinite(v) ? `${num(v, 2)}%` : '—'
 export const fmtPp = v => Number.isFinite(v) ? `${sign(v)}${num(Math.abs(v), 2)} p.p.` : '—'
 export const fmtPoints = v => Number.isFinite(v) ? `${num(v, 2)} p.p.` : '—'
 export const fmtMonths = (v, signed = false) => Number.isFinite(v) ? `${signed ? sign(v) : ''}${num(Math.abs(v), 1)} ${Math.round(Math.abs(v) * 10) === 10 ? 'mês' : 'meses'}` : '—'

@@ -1,4 +1,5 @@
-import { MARKET_GROUPS, MARKET_INDICATORS, MARKET_SOURCE_PAGE, fmtMonths, fmtPct, fmtPoints, fmtPp, marketStat, monthName } from './mediaMercado.js'
+import { MARKET_GROUPS, MARKET_INDICATORS, MARKET_SOURCE_PAGE, fmtMonths, fmtPoints, fmtPp, marketStat, monthName } from './mediaMercado.js'
+import { pct } from './taxasJuros.js'
 
 // Cenários › Juros bancários › Média do mercado: taxa média de todos os bancos por linha de crédito (Banco Central, SGS).
 // Taxa, spread e inadimplência maiores pesam contra quem toma crédito: alta em vermelho, queda em verde. Prazo vai sem cor.
@@ -14,9 +15,9 @@ export default function MediaMercado({ market, segId, label }) {
   const spread = marketStat(series[ind?.spread]), npl = marketStat(series[ind?.npl])
   if (!total.period) return <p role="status">A média do mercado ainda não está disponível. Use o botão de atualizar para tentar de novo.</p>
   const cards = [
-    ['Taxa média', `${fmtPct(total.value)} a.a.`, total.year, 'todas as linhas'],
+    ['Taxa média', `${pct(total.value)} a.a.`, total.year, 'todas as linhas'],
     ['Spread', fmtPoints(spread.value), spread.year, 'taxa menos o custo de captação'],
-    ['Inadimplência', fmtPct(npl.value), npl.year, 'carteira com atraso acima de 90 dias'],
+    ['Inadimplência', pct(npl.value), npl.year, 'carteira com atraso acima de 90 dias'],
     ['Prazo médio', fmtMonths(term.value), term.year, 'das novas operações', true],
   ]
   return <>
@@ -36,7 +37,7 @@ export default function MediaMercado({ market, segId, label }) {
             const old = r.period && r.period !== total.period
             return <tr key={rate}>
               <th scope="row">{name}{old && <small> · dado de {monthName(r.period)}</small>}</th>
-              <td>{fmtPct(r.value)}</td><td><Delta value={r.year} /></td><td>{termOf ? fmtMonths(t.value) : '—'}</td>
+              <td>{pct(r.value)}</td><td><Delta value={r.year} /></td><td>{termOf ? fmtMonths(t.value) : '—'}</td>
             </tr>
           })}
         </tbody>)}

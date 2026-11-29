@@ -93,6 +93,9 @@ export default function JurosBancarios({ searchTarget }) {
   const midAm = median(rows.map(r => r[1])), midAa = median(rows.map(r => r[2]))
   const top = Math.max(...rows.map(r => r[1]), 0) || 1
   const first = rows[0], last = rows.at(-1)
+  const segPicker = seg && <div className="seg" role="group" aria-label="Público">
+    {segments.map(s => <button key={s.id} type="button" aria-pressed={s.id === seg.id} onClick={() => setSegId(s.id)}>{s.label}</button>)}
+  </div>
   return <section className="jb-panel" aria-labelledby="jb-title">
     <div className="history-head"><h2 id="jb-title">Juros bancários</h2><RefreshButton files={['taxas-juros.json']} label="Juros bancários" /></div>
     <div className="jb-tabs" role="tablist" aria-label="Visão dos juros">
@@ -103,9 +106,7 @@ export default function JurosBancarios({ searchTarget }) {
     {view === 'mercado' ? <>
       {file.status === 'loading' && <p role="status">Carregando a média do mercado…</p>}
       {file.status === 'error' && <p role="alert">Não foi possível carregar a média do mercado. Use o botão de atualizar para tentar de novo.</p>}
-      {seg && <div className="jb-controls"><div className="seg" role="group" aria-label="Público">
-        {segments.map(s => <button key={s.id} type="button" aria-pressed={s.id === seg.id} onClick={() => setSegId(s.id)}>{s.label}</button>)}
-      </div></div>}
+      {seg && <div className="jb-controls">{segPicker}</div>}
       {file.status === 'ok' && seg && <MediaMercado market={file.data.market} segId={seg.id} label={seg.label} />}
     </> : <>
     <p className="jb-sub">Taxa média que cada banco cobrou por linha de crédito · Banco Central · {seg?.period ? `operações de ${brDate(seg.period.inicio)} a ${brDate(seg.period.fim)}` : 'período indisponível'}</p>
@@ -113,9 +114,7 @@ export default function JurosBancarios({ searchTarget }) {
     {file.status === 'error' && <p role="alert">Não foi possível carregar os juros dos bancos. Use o botão de atualizar para tentar de novo.</p>}
     {(file.stale || seg?.stale) && <p role="alert" className="jb-alert">A última consulta ao Banco Central falhou. As taxas abaixo são as últimas disponíveis; confira o período.</p>}
     {seg && <div className="jb-controls">
-      <div className="seg" role="group" aria-label="Público">
-        {segments.map(s => <button key={s.id} type="button" aria-pressed={s.id === seg.id} onClick={() => setSegId(s.id)}>{s.label}</button>)}
-      </div>
+      {segPicker}
       <div className="seg" role="group" aria-label="Instituições na lista">
         <button type="button" aria-pressed={!bank && !onlyMajor} onClick={() => { setOnlyMajor(false); setBank('') }}>Todas</button>
         <button type="button" aria-pressed={!bank && onlyMajor} onClick={() => { setOnlyMajor(true); setBank('') }}>Grandes bancos</button>
