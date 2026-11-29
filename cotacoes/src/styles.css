@@ -784,7 +784,12 @@ section[aria-labelledby="r-moedas"] .img-share, .img-share { width:44px; height:
 /* Supervisão cambial do BCB: rolagens e resultados são informativos. */
 .swap-aviso { margin:0 0 12px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:8px; color:var(--fg); font-size:.85rem; }
 .swap-aviso--extra { border-inline-start:4px solid var(--warn); }
+.swap-aviso--fechavel { position:relative; padding-right:52px; }
+.swap-aviso-fechar { position:absolute; top:1px; right:2px; display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:6px; background:transparent; color:var(--fg); font-size:1.2rem; line-height:1; cursor:pointer; }
+.swap-aviso-fechar:hover { background:color-mix(in srgb, var(--amber) 12%, transparent); }
+.swap-aviso-fechar:focus-visible { outline:2px solid var(--fg); outline-offset:-4px; }
 .swap-aviso summary { margin-top:4px; cursor:pointer; min-height:28px; width:fit-content; }
 .swap-aviso ul { margin:0; padding-inline-start:20px; }
 .swap-aviso li { padding:4px 0; }
 .swap-aviso small { display:block; color:var(--mut); margin-top:4px; }
+.swap-aviso-porque p { margin:4px 0; color:var(--mut); }
