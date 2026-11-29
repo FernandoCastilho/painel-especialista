@@ -27,11 +27,11 @@ test('TV usa só o player oficial do YouTube pelo canal, sem som e sem vídeo fi
 
 test('preferência guarda canal e tamanho e ignora valor inválido ou armazenamento indisponível', () => {
   const s = memoria()
-  assert.deepEqual(lerPreferencia(s), { canal: null, tamanho: 'p', posicao: null })
-  gravarPreferencia({ canal: 'bloomberg', tamanho: 'g', posicao: { x: 40, y: 120 } }, s)
-  assert.deepEqual(lerPreferencia(s), { canal: 'bloomberg', tamanho: 'g', posicao: { x: 40, y: 120 } })
-  assert.deepEqual(lerPreferencia(memoria({ 'painel-tv': '{"canal":"x","tamanho":"gigante","posicao":{"x":"a"}}' })), { canal: null, tamanho: 'p', posicao: null })
-  assert.deepEqual(lerPreferencia(memoria({ 'painel-tv': '{quebrado' })), { canal: null, tamanho: 'p', posicao: null })
+  assert.deepEqual(lerPreferencia(s), { canal: null, tamanho: 'p', posicao: null, largura: null })
+  gravarPreferencia({ canal: 'bloomberg', tamanho: 'g', posicao: { x: 40, y: 120 }, largura: 555.4 }, s)
+  assert.deepEqual(lerPreferencia(s), { canal: 'bloomberg', tamanho: 'g', posicao: { x: 40, y: 120 }, largura: 555 })
+  assert.deepEqual(lerPreferencia(memoria({ 'painel-tv': '{"canal":"x","tamanho":"gigante","posicao":{"x":"a"},"largura":50}' })), { canal: null, tamanho: 'p', posicao: null, largura: null })
+  assert.deepEqual(lerPreferencia(memoria({ 'painel-tv': '{quebrado' })), { canal: null, tamanho: 'p', posicao: null, largura: null })
   assert.doesNotThrow(() => gravarPreferencia({}, { setItem() { throw new Error('cheio') } }))
   assert.deepEqual(TV_TAMANHOS.map(t => t.largura), [320, 480, 720])
 })
@@ -73,7 +73,7 @@ test('botão TV abre a escolha do canal sem carregar vídeo; troca, tamanho e fe
 
   tvDock.botao('TV grande').props.onClick(); await tvDock.render.settle()
   assert.equal(tvDock.all()[0].props.style['--tv-largura'], '720px')
-  assert.deepEqual(JSON.parse(tvDock.storage.dados['painel-tv']), { canal: 'bloomberg', tamanho: 'g', posicao: null })
+  assert.deepEqual(JSON.parse(tvDock.storage.dados['painel-tv']), { canal: 'bloomberg', tamanho: 'g', posicao: null, largura: null })
 
   tvDock.botao('Fechar TV').props.onClick(); await tvDock.render.settle()
   assert.equal(tvDock.render.value, null)
@@ -115,5 +115,5 @@ test('com o arquivo do robô, a TV toca o vídeo achado; canal sem live mostra a
   assert.equal(tvDock.iframes().length, 0, 'sem live, sem vídeo')
   const aviso = tvDock.all().find(n => n.props?.className === 'tv-dock-aviso')
   assert.match(String(aviso.props.children), /A CNN Brasil não está ao vivo no YouTube agora/)
-  assert.ok(tvDock.all().some(n => n.type === 'a' && n.props.href === 'https://www.youtube.com/@CNNbrasil/streams'), 'link do YouTube continua')
+  assert.equal(tvDock.all().filter(n => n.type === 'a').length, 0, 'dentro da TV, só os botões das emissoras, sem links (Fernando, 29/11/2026)')
 })

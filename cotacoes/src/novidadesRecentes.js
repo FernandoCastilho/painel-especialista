@@ -4,9 +4,11 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '29/11/2026',
-    destaques: ['TV ao vivo: CNN Brasil Money e BM&C News, dois canais de economia e mercado'],
+    destaques: ['TV ao vivo: CNN Brasil Money e BM&C News, dois canais de economia e mercado', 'TV ao vivo: mude o tamanho puxando as bordas'],
     items: [
-      'Na TV ao vivo, dois canais novos em português, de economia e mercado: CNN Brasil Money e BM&C News. Agora são quatro canais, em duas linhas. Com o vídeo tocando, os links para o site e para o YouTube saem de cima da tela; eles só aparecem quando o canal não está ao vivo ou não libera a transmissão fora do YouTube. A BM&C News costuma transmitir nos dias úteis.',
+      'Na TV ao vivo, dois canais novos em português, de economia e mercado: CNN Brasil Money e BM&C News. Agora são quatro canais, em duas linhas. Dentro da TV ficam só os botões das emissoras: os links para o site e para o YouTube saíram. A BM&C News costuma transmitir nos dias úteis; fora disso, a TV avisa que o canal não está ao vivo.',
+      'A TV muda de tamanho quando você puxa uma borda ou um canto, com o mouse ou o dedo (no canto de baixo à direita, os riscos mostram onde puxar; ali as setas do teclado também funcionam). O tamanho fica guardado, e P, M e G voltam aos tamanhos fixos.',
+      'O robô que acha o vídeo ao vivo de cada canal agora confere de 10 em 10 minutos. Antes ele dependia da agenda do GitHub, que parou de disparar, e a CNN Brasil Money ficou com o vídeo da véspera, que não tocava.',
     ],
   },
   {

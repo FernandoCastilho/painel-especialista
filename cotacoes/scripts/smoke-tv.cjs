@@ -83,7 +83,8 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
         assert.ok(caixa.height >= 44 && caixa.left >= caixaTv.x - 1 && caixa.right <= caixaTv.x + caixaTv.width + 1, `${nome}: botão de canal fora da TV ${JSON.stringify(caixa)}`)
       }
       await tv.getByRole('button', { name: /^CNN Brasil(?! Money)/ }).click()
-      assert.equal(await tv.getByRole('link', { name: 'Assistir no site da CNN Brasil' }).getAttribute('href'), 'https://www.cnnbrasil.com.br/ao-vivo/')
+      // Dentro da TV só os botões das emissoras: nenhum link, nem sem a live confirmada (Fernando, 29/11/2026).
+      assert.equal(await tv.getByRole('link').count(), 0, `${nome}: link dentro da TV`)
       if (nome === TELA_SEM_LIVE) {
         await tv.getByText('A CNN Brasil não está ao vivo no YouTube agora.', { exact: false }).waitFor()
         assert.equal(await tv.locator('iframe').count(), 0, `${nome}: sem live, a TV não carrega vídeo`)
@@ -100,8 +101,7 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       await tv.getByRole('button', { name: /Bloomberg TV/ }).click()
       await tv.getByRole('button', { name: 'TV grande' }).click()
       await tv.locator('iframe').waitFor()
-      // Com o vídeo do robô tocando, nada de links acima do vídeo (pedido de Fernando, 29/11/2026).
-      assert.equal(await tv.locator('.tv-dock-links').count(), 0, `${nome}: links acima do vídeo com a live confirmada`)
+      assert.equal(await tv.getByRole('link').count(), 0, `${nome}: link dentro da TV com a live confirmada`)
       assert.match(await tv.locator('iframe').getAttribute('src'), /\/embed\/bLoOmBeRg01\?.*mute=1/, `${nome}: Bloomberg toca o vídeo achado pelo robô`)
       await page.waitForTimeout(300)
       const caixa = await tv.boundingBox()
@@ -148,7 +148,37 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
       await page.waitForTimeout(100)
       const canto = await tv.boundingBox()
       assert.ok(Math.abs(canto.x - antes.x) < 2 && Math.abs(canto.y + canto.height - (antes.y + antes.height)) < 2, `${nome}: Home não voltou ao canto (${JSON.stringify(canto)} × ${JSON.stringify(antes)})`)
-      assert.equal(await tv.getByRole('link', { name: 'Transmissões no YouTube' }).count(), 0, `${nome}: link do YouTube some com a live confirmada`)
+
+      // Redimensionar puxando o canto de baixo à direita e a borda da esquerda (Fernando, 29/11/2026), com mouse ou dedo.
+      const canto0 = await tv.boundingBox()
+      const alcaCanto = await tv.locator('.tv-dock-resize-se').boundingBox()
+      assert.ok(alcaCanto.width >= 18 && alcaCanto.height >= 18, `${nome}: canto de redimensionar pequeno demais`)
+      await page.mouse.move(alcaCanto.x + alcaCanto.width / 2, alcaCanto.y + alcaCanto.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(alcaCanto.x + alcaCanto.width / 2 + 160, alcaCanto.y + alcaCanto.height / 2, { steps: 8 })
+      await page.mouse.up()
+      const maior = await tv.boundingBox()
+      const cabe = viewport.width - 16 > canto0.width + 40
+      if (cabe) assert.ok(maior.width > canto0.width + 40, `${nome}: puxar o canto não aumentou a TV (${canto0.width} → ${maior.width})`)
+      assert.ok(maior.x >= 0 && maior.y >= 0 && maior.x + maior.width <= viewport.width + 1 && maior.y + maior.height <= viewport.height + 1, `${nome}: TV redimensionada saiu da tela ${JSON.stringify(maior)}`)
+      if (viewport.width < 1000) {
+        const menu = await page.locator('.nav-top > nav').boundingBox()
+        assert.ok(maior.y + maior.height <= menu.y + 1, `${nome}: TV redimensionada cobre o menu de baixo`)
+      }
+      const borda0 = await tv.locator('.tv-dock-resize-w').boundingBox()
+      await page.mouse.move(borda0.x + borda0.width / 2, borda0.y + borda0.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(borda0.x + borda0.width / 2 + 600, borda0.y + borda0.height / 2, { steps: 8 })
+      await page.mouse.up()
+      const menor = await tv.boundingBox()
+      assert.ok(menor.width >= 279 && menor.width <= maior.width, `${nome}: largura mínima de 280 px ao encolher (${menor.width})`)
+      for (const caixa of await canais.evaluateAll(bs => bs.map(b => b.getBoundingClientRect().toJSON()))) {
+        assert.ok(caixa.left >= menor.x - 1 && caixa.right <= menor.x + menor.width + 1, `${nome}: botão de canal fora da TV encolhida`)
+      }
+      await page.screenshot({ path: path.join(out, `${nome}-redimensionada.png`) })
+      // P, M e G voltam aos tamanhos fixos.
+      await tv.getByRole('button', { name: 'TV pequena' }).click()
+      assert.equal(await tv.getByRole('button', { name: 'TV pequena' }).getAttribute('aria-pressed'), 'true')
 
       // Continua aberta e tocando ao trocar de seção.
       await page.evaluate(() => { location.hash = '#juros' })
