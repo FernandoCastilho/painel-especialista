@@ -103,7 +103,7 @@ export default function TvDock() {
   }
 
   // Redimensionar puxando as bordas ou os cantos (pedido de Fernando, 29/11/2026). O vídeo é 16:9, então puxar a borda
-  // de cima ou de baixo também muda a largura. A largura fica salva; P, M e G voltam aos tamanhos fixos.
+  // de baixo também muda a largura. A largura fica salva; P, M e G voltam aos tamanhos fixos.
   const redim = useRef(null)
   const limitarLargura = w => Math.round(Math.min(Math.max(w, TV_LARGURA_MIN), Math.max(TV_LARGURA_MIN, window.innerWidth - 16)))
   const comecarRedim = lado => e => {
@@ -192,7 +192,8 @@ export default function TvDock() {
         </div>
         {comVideo && <p className="tv-dock-note">Começa sem som: toque no ícone de som do vídeo.</p>}
       </> : <p className="tv-dock-note">Escolha o canal para começar. O vídeo só carrega depois da escolha.</p>}
-      {['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(lado => {
+      {/* Sem alças em cima: a barra de cima move a TV e tem os botões de tamanho e fechar. */}
+      {['s', 'e', 'w', 'se', 'sw'].map(lado => {
         const props = { className: `tv-dock-resize tv-dock-resize-${lado}`, onPointerDown: comecarRedim(lado), onPointerMove: redimensionar, onPointerUp: soltarRedim, onPointerCancel: soltarRedim }
         return lado === 'se'
           ? <button key={lado} type="button" {...props} aria-label="Redimensionar TV: puxe as bordas ou use as setas" title="Puxe para mudar o tamanho" onKeyDown={teclaRedim} />

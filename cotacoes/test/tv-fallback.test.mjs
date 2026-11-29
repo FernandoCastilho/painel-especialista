@@ -13,7 +13,7 @@ test('dentro da TV só ficam os botões das emissoras: sem "Assistir no site" e 
 
 test('TV muda de tamanho puxando as bordas e os cantos (Fernando, 29/11/2026)', () => {
   const jsx = read('TvDock.jsx'), css = read('TvDock.css')
-  assert.match(jsx, /\['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'\]/)
+  assert.match(jsx, /\['s', 'e', 'w', 'se', 'sw'\]/, 'sem alças em cima, onde ficam os botões de tamanho e fechar')
   assert.match(jsx, /aria-label="Redimensionar TV: puxe as bordas ou use as setas"/)
   assert.match(css, /\.tv-dock-resize\s*\{[^}]*touch-action:\s*none/)
 })
