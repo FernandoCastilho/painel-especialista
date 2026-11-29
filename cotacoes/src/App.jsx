@@ -155,6 +155,7 @@ export default function App() {
   const [update, setUpdate] = useState(false)
   // Ocultação só enquanto esta página está aberta, inclusive ao navegar entre abas do Painel.
   const [conceitoRecolhido, setConceitoRecolhido] = useState(false)
+  const [swapFechado, setSwapFechado] = useState(false)
   useEffect(() => {
     const on = () => setUpdate(true)
     window.addEventListener('app-update', on)
@@ -328,7 +329,7 @@ export default function App() {
         </div>
       )}
       <AlertaVariacao quotes={quotes} hideBanner={tab === 'calculadora'} showPermission={tab === 'resumo'} />
-      {tab === 'resumo' && <AlertaSwap />}
+      {tab === 'resumo' && !swapFechado && <AlertaSwap onClose={() => setSwapFechado(true)} />}
       <SearchDestination selection={searchSelection?.doc.route === `${tab}${sub ? '/' + sub : ''}` ? searchSelection : null} onClose={() => setSearchSelection(null)} />
       {tab !== 'resumo' && (
         <header className={`top${compactHeader ? ' top-min' : ''}`}>
