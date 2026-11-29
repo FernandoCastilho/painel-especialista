@@ -5,6 +5,7 @@ import RefreshButton from './RefreshButton.jsx'
 import { UF_NAMES, UNKNOWN_UF, UNKNOWN_SECTOR, validateRecoveryHistory, recoveryPeriod, filterRecovery, groupRecovery, shortSectorNames } from './recoveryHistory.js'
 import geography from './recovery-geography.json'
 import RecoveryMapTooltip, { useRecoveryMapTooltip } from './RecoveryMapTooltip.jsx'
+import RecoveryCnjPanel from './RecoveryCnjPanel.jsx'
 import './RecoveryHistoryPanel.css'
 
 const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
@@ -194,8 +195,10 @@ export default function RecoveryHistoryPanel() {
     try { return validateRecoveryHistory(resource.data) } catch { return null }
   }, [resource.data])
   return <section className="rj-history" aria-labelledby="rj-history-heading">
-    <div className="history-head"><h2 id="rj-history-heading">Recuperação judicial</h2><RefreshButton files={['recuperacao-historico.json']}/></div>
-    <p className="rj-intro">Empresas citadas em pedidos de recuperação judicial. Cobertura parcial: não é o total do país.</p>
+    <div className="history-head"><h2 id="rj-history-heading">Recuperação judicial</h2><RefreshButton files={['recuperacao-cnj.json', 'recuperacao-historico.json']}/></div>
+    <RecoveryCnjPanel/>
+    <h3 className="rj-news-heading">Empresas citadas no jornal</h3>
+    <p className="rj-intro">Nomes e setores de empresas citadas em pedidos de recuperação judicial, a partir do jornal. Cobertura parcial: não é o total do país.</p>
     {data && <p className="rj-card-note">Última edição disponível: {dateLabel(data.editions.at(-1))}. Se o mês ainda estiver em aberto, selecione-o no campo Até para ver o recorte parcial.</p>}
     <details className="rj-read">
       <summary>Como ler estes números</summary>

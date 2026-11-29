@@ -12,7 +12,7 @@ export const SEARCH_SOURCES = [
   ['macro.json','juros','Juros e projeções'], ['curves.json','juros','Curvas de juros'], ['curves-history.json','juros','Histórico das curvas'],
   ['news.json','noticias','Manchetes'], ['temas.json','resumo','Notícias por tema'], ['reforma-tributaria.json','resumo','Reforma tributária'],
   ['focus-history.json','cenarios/projecoes','Histórico semanal do Focus'], ['cenarios.json','cenarios/projecoes','Projeções por instituição'], ['projecoes.json','cenarios/projecoes','Projeções'],
-  ['heavy-vehicles.json','setores/veiculos-pesados','Veículos pesados — ANFAVEA'], ['calendar.json','cenarios/calendario','Calendário econômico'], ['taxas-juros.json','cenarios/juros-bancarios','Juros bancários'], ['inadimplencia.json','cenarios/inadimplencia','Inadimplência PF e PJ'],
+  ['heavy-vehicles.json','setores/veiculos-pesados','Veículos pesados — ANFAVEA'], ['calendar.json','cenarios/calendario','Calendário econômico'], ['taxas-juros.json','cenarios/juros-bancarios','Juros bancários'], ['recuperacao-cnj.json','cenarios/recuperacao','Recuperação judicial — CNJ'], ['inadimplencia.json','cenarios/inadimplencia','Inadimplência PF e PJ'],
   ['market-indicators.json','cenarios/atividade','Atividade e emprego'], ['indicator-history.json','cenarios/atividade','Histórico de atividade'],
   ['commodities.json','cenarios/commodities','Commodities'], ['commodities-brl.json','cenarios/commodities','Commodities em reais'],
   ['oil.json','cenarios/commodities','Petróleo Brent'], ['fuels.json','cenarios/commodities','Combustíveis'],
@@ -79,6 +79,12 @@ export function indexSearchData(file, data, route, label, now = Date.now()) {
       const body=`Juros bancários de ${seg.label.toLowerCase()} em ${label}: taxa média por instituição, de ${pct(rows[0]?.[1])} a ${pct(rows.at(-1)?.[1])} ao mês, operações de ${brDate(seg.period?.inicio)} a ${brDate(seg.period?.fim)}. Instituições: ${rows.map(r=>[bankBrand(r[0]).short,r[0]].filter(Boolean).join(' ')).join(', ')}.`
       docs.push(makeSearchDoc({id:`${file}:${seg.id}:${m.name}`,title:`Juros bancários · ${seg.label} · ${label}`,body,route,file,stamp,kind:'Dado publicado',context:{segment:seg.id,modality:m.name}}))
     }
+    return {docs,limited:false}
+  }
+  if(file==='recuperacao-cnj.json' && data.states && Array.isArray(data.months)) {
+    // Um resultado por estado lido: pedidos de recuperação judicial e de falência nos últimos 12 meses.
+    const last12=data.months.slice(-12), total=(st,k)=>last12.reduce((a,m)=>a+(st?.[k]?.[m]??0),0)
+    for(const [uf,st] of Object.entries(data.states))docs.push(makeSearchDoc({id:`${file}:${uf}`,title:`Recuperação judicial · ${uf} · CNJ`,body:`Pedidos de recuperação judicial em ${uf} nos últimos 12 meses: ${total(st,'rj')}; falências: ${total(st,'falencia')}. Fonte: CNJ (DataJud).`,route,file,stamp,kind:'Dado publicado'}))
     return {docs,limited:false}
   }
   if(file==='inadimplencia.json'  && Array.isArray(data.series)) {

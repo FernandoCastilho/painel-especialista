@@ -355,6 +355,11 @@ jobs:
         if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-recuperacao.mjs
         timeout-minutes: 2
+      - name: Coletar pedidos de recuperação judicial e falência (CNJ, DataJud; rodízio diário por tribunal)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-recuperacao-cnj.mjs
+        timeout-minutes: 8
+        continue-on-error: true
       - name: Verificar dados desatualizados
         run: node scripts/check-stale.mjs
         continue-on-error: true
