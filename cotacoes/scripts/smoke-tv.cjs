@@ -34,7 +34,8 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
   try {
     for (const [nome, viewport, tema] of TELAS) {
       const celular = viewport.width < 500
-      const context = await browser.newContext({ viewport, colorScheme: tema, isMobile: celular, hasTouch: celular, deviceScaleFactor: celular ? 2 : 1 })
+      // Sem service worker: ele buscaria o tv.json no servidor de teste por fora da simulação do robô.
+      const context = await browser.newContext({ viewport, colorScheme: tema, isMobile: celular, hasTouch: celular, deviceScaleFactor: celular ? 2 : 1, serviceWorkers: 'block' })
       const page = await context.newPage()
       page.on('pageerror', e => erros.push(`${nome}: ${e.message}`))
       await page.route('**/*', route => {
