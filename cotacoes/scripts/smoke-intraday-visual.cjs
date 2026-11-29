@@ -63,6 +63,11 @@ const assert = require('node:assert/strict')
       }
       const normal = await medir(detail)
       conferir(normal, `${width}-${theme}`)
+      const livreDoBotao = await detail.locator('.chart-fullscreen .btn-expand').first().evaluate(btn => {
+        const b = btn.getBoundingClientRect(), plot = btn.closest('.chart-fullscreen').querySelector('.plot-fx')
+        return [...plot.querySelectorAll('.fx-quote-rail, .fx-lacunas-nota')].every(el => { const r = el.getBoundingClientRect(); return r.right <= b.left || r.top >= b.bottom || r.bottom <= b.top })
+      })
+      assert.equal(livreDoBotao, true, `${width}-${theme}: cotação ou legenda sob o botão de ampliar`)
       await detail.evaluate(el => { const note = document.createElement('p'); note.textContent = 'QA · DADOS SINTÉTICOS'; el.prepend(note) })
       await detail.screenshot({ animations: 'disabled', path: `${out}/visual-${width}-${theme}-5min.png` })
 

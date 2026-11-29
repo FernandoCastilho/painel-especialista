@@ -341,7 +341,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         {!escalaCinco && <path d={g.area} fill={`url(#${gid})`} />}
         <path className="line" style={{ color }} d={g.line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
         {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" opacity=".3" aria-hidden="true" pointerEvents="none" />}
-        {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="1.6" fill={color} pointerEvents="none" />)}
+        {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="1" fill={color} pointerEvents="none" />)}
         <circle cx={g.x(last.t)} cy={g.y(last.bid)} r="4" fill={color} className="ring" />
         {labels && !(cambio && intraday) && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
           const p = points[i]
