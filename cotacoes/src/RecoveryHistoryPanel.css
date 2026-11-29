@@ -85,3 +85,12 @@
 :root:not([data-theme="light"]) .rj-pin circle { fill: #6ea0ff; stroke: #0a0a0a; }
 :root:not([data-theme="light"]) .rj-pin.active circle { fill: #ffb066; }
 :root:not([data-theme="light"]) .rj-pin text { fill: #0a0f1a; }
+
+/* Consulta de uma empresa nos tribunais (links oficiais, nada é guardado) */
+.rj-lookup { margin-top: 16px; }
+.rj-lookup-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
+.rj-lookup-links a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong, var(--line)); border-radius: 9px; color: var(--fg); font-weight: 600; text-decoration: none; }
+.rj-lookup-links a:hover { border-color: var(--accent); color: var(--accent); }
+.rj-lookup-links a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.rj-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 760px) { .rj-lookup-links { grid-template-columns: minmax(0, 1fr); } }
