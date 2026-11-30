@@ -53,6 +53,11 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
         return svg.isEqualNode(sample.content.firstElementChild)
       },flagSvg(code,'width="13" height="9"')))
     }
+    // Todos os relógios visíveis com o mesmo visual (Londres já herdou o cartão .opt das calculadoras).
+    const looks=await page.locator('.topbar-clocks > .topbar-clock:visible').evaluateAll(els=>els.map(el=>{
+      const s=getComputedStyle(el); return [s.paddingTop,s.paddingLeft,s.borderTopWidth,s.borderTopStyle,s.borderRadius,s.backgroundColor,s.color,s.fontSize,Math.round(el.getBoundingClientRect().height)].join('|')
+    }))
+    assert.equal(new Set(looks).size,1,`${width}/${theme}: relógios com visuais diferentes: ${looks.join(' / ')}`)
    }
    assert.deepEqual((await nav.locator(':scope > button, :scope > .more-tab > button').allInnerTexts()).map(s=>s.trim()),expected)
    for(const button of await nav.locator(':scope > button, :scope > .more-tab > button').all()) {
