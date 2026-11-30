@@ -389,6 +389,8 @@ Rotina "Árvore de Crédito — perguntas do dia", dias úteis às 7h47, convive
 
 - **30/11/2026 — N10 (garantia de execução de contrato): capital de giro só se faltar caixa** (decisão de Fernando). Segue a nota do Obsidian: o crédito para executar o contrato é separado da garantia. A folha mostra a fiança (o cartão já avisa que o seguro garantia não consome limite) e a tela pergunta "Também falta caixa para executar o contrato?". Se sim, o capital de giro entra como segunda opção; se não, fica fora da folha. A mudança na tela ainda não foi feita.
 
+- **30/11/2026 — N09 (fornecedor estrangeiro pede segurança de pagamento): FINIMP só se faltar prazo** (decisão de Fernando). Mesma lógica da N10 e da nota do Obsidian: a carta de crédito de importação resolve a segurança; o financiamento é necessidade separada. A folha mostra a carta de crédito e a tela pergunta "A empresa também precisa de prazo para pagar o fornecedor?". Se sim, o FINIMP entra em seguida; se não, fica fora da folha. A mudança na tela ainda não foi feita.
+
 **Publicação em espera** (Fernando, 21/11/2026: "vamos esperar juntar mais respostas"). As três decisões já estão aplicadas na tela no ramo da sessão, com testes passando, mas não serão publicadas agora: entram junto com as próximas respostas das perguntas do dia, com novo teste, parecer do Auditor e autorização de publicação. Detalhe em `docs/arvore-credito-tela.md`, seção "Atualização de 21/11/2026".
 
 ### Propostas do Claude ainda não confirmadas
