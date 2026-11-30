@@ -387,6 +387,8 @@ Rotina "Árvore de Crédito — perguntas do dia", dias úteis às 7h47, convive
 
 - **27/11/2026 — N20 (contraparte estrangeira exige garantia, sem faltar caixa): só garantia internacional** (decisão de Fernando). A folha mostra só o cartão "Fiança ou garantia internacional (SBLC)", com o aviso da nota do Obsidian para conferir forma, idioma, jurisdição, moeda, prazo e como a garantia é acionada. A carta de crédito de importação sai da N20 (ela garante o pagamento de uma compra no exterior e já só aparecia para quem importa) e continua na N09 (fornecedor estrangeiro). Se também faltar caixa, o financiamento é tratado à parte. A mudança na tela ainda não foi feita.
 
+- **30/11/2026 — N10 (garantia de execução de contrato): capital de giro só se faltar caixa** (decisão de Fernando). Segue a nota do Obsidian: o crédito para executar o contrato é separado da garantia. A folha mostra a fiança (o cartão já avisa que o seguro garantia não consome limite) e a tela pergunta "Também falta caixa para executar o contrato?". Se sim, o capital de giro entra como segunda opção; se não, fica fora da folha. A mudança na tela ainda não foi feita.
+
 **Publicação em espera** (Fernando, 21/11/2026: "vamos esperar juntar mais respostas"). As três decisões já estão aplicadas na tela no ramo da sessão, com testes passando, mas não serão publicadas agora: entram junto com as próximas respostas das perguntas do dia, com novo teste, parecer do Auditor e autorização de publicação. Detalhe em `docs/arvore-credito-tela.md`, seção "Atualização de 21/11/2026".
 
 ### Propostas do Claude ainda não confirmadas
