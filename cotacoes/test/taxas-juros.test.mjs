@@ -71,20 +71,25 @@ test('marca de cada banco: logotipo dos grandes, iniciais para os demais, sem de
   assert.equal(bankBrand('BCO PINE S.A.').logo, null)
 })
 
-test('base inicial do BC: janela de 06/11 a 12/11/2026, empresas (12 modalidades) e pessoas (10), taxas coerentes', async () => {
+test('base do BC: janela semanal igual para empresas e pessoas, 12 e 10 modalidades, taxas coerentes', async () => {
   const data = JSON.parse(await readFile(new URL('../public/taxas-juros.json', import.meta.url), 'utf8'))
   assert.ok(data.generatedAt)
   assert.deepEqual(data.segments.map(s => [s.id, s.label]), [['pj', 'Empresas'], ['pf', 'Pessoas']])
   const [pj, pf] = data.segments
-  for (const s of data.segments) assert.deepEqual(s.period, period)
+  // O deploy restaura a base publicada, que o coletor troca toda semana: o teste confere a forma, não uma janela fixa.
+  const iso = /^\d{4}-\d{2}-\d{2}$/
+  assert.ok(iso.test(pj.period.inicio) && iso.test(pj.period.fim), JSON.stringify(pj.period))
+  assert.ok(pj.period.inicio <= pj.period.fim)
+  assert.ok((Date.parse(pj.period.fim) - Date.parse(pj.period.inicio)) / 864e5 <= 7, 'janela de até uma semana')
+  assert.ok(pj.period.inicio >= period.inicio, 'nunca anterior à primeira base publicada')
+  for (const s of data.segments) assert.deepEqual(s.period, pj.period)
   assert.equal(pj.modalities.length, 12)
-  assert.equal(pj.modalities.reduce((n, m) => n + m.rows.length, 0), 333)
   assert.equal(pf.modalities.length, 10)
-  assert.equal(pf.modalities.reduce((n, m) => n + m.rows.length, 0), 449)
+  for (const s of data.segments) for (const m of s.modalities) assert.ok(m.rows.length > 0, m.name)
   for (const s of data.segments) for (const m of s.modalities) {
     assert.ok(m.rows.every(([bank, am, aa], i) => bank && am >= 0 && aa >= am && (i === 0 || am >= m.rows[i - 1][1])), m.name)
   }
-  assert.deepEqual(pj.modalities.find(m => m.name === GIRO).rows[0], ['BCO DO NORDESTE DO BRASIL S.A.', 1.17, 15.04])
+  assert.ok(pj.modalities.find(m => m.name === GIRO)?.rows.length, GIRO)
   for (const s of TAXAS_SEGMENTS) assert.ok(data.segments.find(x => x.id === s.id).modalities.some(m => m.name === s.defaultModality), s.id)
 })
 
