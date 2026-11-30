@@ -1,11 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { parseTaxas, median, pct, brDate, matchesBank, matchesText, modalityLabel, bankBrand, rankRows, TAXAS_SEGMENTS } from '../src/taxasJuros.js'
 import { indexSearchData } from '../src/globalSearch.js'
 import { CEN_VIEWS } from '../src/cenariosViews.js'
 
 const period = { inicio: '2026-11-06', fim: '2026-11-12' }
+// Na publicação, public/ recebe a base já publicada (semana mais nova) antes dos testes; os valores conferidos abaixo são da semente do git.
+const seedFile = () => {
+  try {
+    return execFileSync('git', ['show', 'HEAD:cotacoes/public/taxas-juros.json'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', maxBuffer: 64 << 20 })
+  } catch {
+    return readFile(new URL('../public/taxas-juros.json', import.meta.url), 'utf8')
+  }
+}
 const row = (Modalidade, InstituicaoFinanceira, TaxaJurosAoMes, TaxaJurosAoAno) => ({ Modalidade, InstituicaoFinanceira, TaxaJurosAoMes, TaxaJurosAoAno })
 const GIRO = 'Capital de giro com prazo superior a 365 dias - Prefixado'
 const ACC = 'Adiantamento sobre contratos de câmbio (ACC) - Pós-fixado referenciado em moeda estrangeira'
@@ -72,7 +81,7 @@ test('marca de cada banco: logotipo dos grandes, iniciais para os demais, sem de
 })
 
 test('base inicial do BC: janela de 06/11 a 12/11/2026, empresas (12 modalidades) e pessoas (10), taxas coerentes', async () => {
-  const data = JSON.parse(await readFile(new URL('../public/taxas-juros.json', import.meta.url), 'utf8'))
+  const data = JSON.parse(await seedFile())
   assert.ok(data.generatedAt)
   assert.deepEqual(data.segments.map(s => [s.id, s.label]), [['pj', 'Empresas'], ['pf', 'Pessoas']])
   const [pj, pf] = data.segments
@@ -89,7 +98,7 @@ test('base inicial do BC: janela de 06/11 a 12/11/2026, empresas (12 modalidades
 })
 
 test('busca do painel: um resultado por público e modalidade, que abre a tela já nele', async () => {
-  const data = JSON.parse(await readFile(new URL('../public/taxas-juros.json', import.meta.url), 'utf8'))
+  const data = JSON.parse(await seedFile())
   const { docs } = indexSearchData('taxas-juros.json', data, 'cenarios/juros-bancarios', 'Juros bancários')
   assert.equal(docs.length, 22)
   const giro = docs.find(d => d.context?.segment === 'pj' && d.context?.modality === GIRO)
