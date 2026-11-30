@@ -30,7 +30,7 @@
 .manchete { margin: 2px 0 12px; color: var(--fg); font: 600 clamp(1.05rem, .92rem + .55vw, 1.375rem)/1.3 var(--sans); letter-spacing: -.01em; text-wrap: balance; }
 .manchete-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sl-corpo .manchete { display: none; } /* slides: só os quadros */
-.terminal-desk .kpi-block > .holiday-notice { margin: 8px 0 0; }
+.terminal-desk .kpi-block > .holiday-notice { margin: 0 0 10px; }
 .terminal-desk .kpi-block > .insight-aprender { margin: 0 0 10px; }
 
 :root .terminal-desk .kpi-title { color: var(--mut); }
