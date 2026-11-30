@@ -203,6 +203,8 @@ jobs:
           retention-days: 7
       - name: Conferir curadorias de tributos e escala 6x1
         run: CURADORIA_QA_OUTPUT="$RUNNER_TEMP/qa-universal/curadoria" node scripts/smoke-curadoria.cjs
+      - name: Conferir rolagem horizontal das abas de Notícias do Resumo
+        run: node scripts/smoke-news-tabs.cjs
       - name: Conferir coleta institucional publicada e falhas de confirmação
         if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
         run: INSTITUTIONAL_NEWS_QA_OUTPUT="$RUNNER_TEMP/qa-universal/institutional-news" node scripts/smoke-institutional-news.cjs

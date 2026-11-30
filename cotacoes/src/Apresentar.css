@@ -114,7 +114,7 @@
 .sl-corpo .focus-hist-grade:has(> :only-child) { grid-template-columns: 1fr; }
 .sl-calendario .cal-filters, .sl-calendario .cal-row .help { display: none; }
 .sl-inadimplencia .credit-controls, .sl-inadimplencia .credit-panel > details ~ p.muted { display: none; }
-.sl-rj .rj-records, .sl-rj .rj-intro { display: none; }
+.sl-rj .rj-records, .sl-rj .rj-intro, .sl-rj .rj-lookup { display: none; }
 .sl-rj-numeros .rj-viz-grid { display: none; }
 .sl-rj-uf .rj-kpis, .sl-rj-setor .rj-kpis { display: none; }
 .sl-rj-uf .rj-viz-grid, .sl-rj-setor .rj-viz-grid { grid-template-columns: 1fr; }

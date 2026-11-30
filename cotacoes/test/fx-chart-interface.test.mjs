@@ -32,7 +32,7 @@ test('o campo USD abre editável com cem mil na notação do painel', () => {
   assert.match(chart, /value=\{valorTxt\} onChange=\{\(e\) => setValorTxt\(e\.target\.value\)\}/)
 })
 
-test('a escala de 5 minutos mantém pontos reais e liga as lacunas com um trecho mais claro, sem tracejado', async () => {
+test('a escala de 5 minutos mantém pontos reais e destaca lacunas com ligação fina contínua', async () => {
   const { caminhoCincoMinutos, lacunasCincoMinutos } = await import('../src/chartLinePath.js')
   const p = [{t: 60000, bid: 5}, {t: 340000, bid: 6}, {t: 920000, bid: 4}, {t: 1220000, bid: 4}]
   assert.equal(caminhoCincoMinutos(p, t => t / 60000, v => v), 'M1.0,5.0L5.7,6.0M15.3,4.0L20.3,4.0')
@@ -42,8 +42,11 @@ test('a escala de 5 minutos mantém pontos reais e liga as lacunas com um trecho
   assert.equal(lacunasCincoMinutos(p.slice(0, 1), t => t / 60000, v => v), '')
   assert.match(chart, /className="fx-ponto-5min"/)
   assert.match(chart, /className="fx-lacuna-5min"/)
-  assert.match(chart, /Trecho mais claro: sem cotações coletadas no intervalo/)
-  assert.doesNotMatch(chart, /strokeDasharray="4 4"/)
+  assert.match(chart, /Linha fina: sem cotações coletadas no intervalo/)
+  const ponte = chart.match(/<path className="fx-lacuna-5min"[^>]+>/)?.[0] ?? ''
+  assert.doesNotMatch(ponte, /strokeDasharray/)
+  assert.match(ponte, /strokeLinecap="round"/)
+  assert.match(chart, /className="fx-ponto-5min"[^>]+r="0.9"/)
 })
 
 test('o eixo do intradiário marca horas redondas de Brasília sem encavalar', async () => {

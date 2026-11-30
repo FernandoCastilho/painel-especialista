@@ -25,7 +25,8 @@ function propostas(e) {
   return <small>Propostas: <time dateTime={inicio}>{fmt.format(a)}</time> a <time dateTime={fim}>{hora.format(b)}</time> (Brasília)</small>
 }
 
-export default function AlertaSwap() {
+// O X fecha o aviso só até recarregar a página, como o Conceito do dia (pedido de Fernando, 29/11/2026).
+export default function AlertaSwap({ onClose }) {
   const [snapshot, setSnapshot] = useState(null)
   const [falhou, setFalhou] = useState(false)
   useEffect(() => {
@@ -61,7 +62,8 @@ export default function AlertaSwap() {
   const falha = falhou || vencido
   const emHorario = emHorarioDeColeta(agora)
   return (
-    <section className={`swap-aviso${destaque ? ' swap-aviso--extra' : ''}`} aria-label="Atuação cambial do Banco Central">
+    <section className={`swap-aviso${destaque ? ' swap-aviso--extra' : ''}${onClose ? ' swap-aviso--fechavel' : ''}`} aria-label="Atuação cambial do Banco Central">
+      {onClose && <button type="button" className="swap-aviso-fechar" aria-label="Fechar aviso de leilões de swap" onClick={onClose}><span aria-hidden="true">×</span></button>}
       <div role="status"><strong>BCB · Leilões de swap cambial</strong>{' '}
         {destaque ? <span>{finalidades[destaque.finalidade]} · {fases[destaque.fase]}</span> :
           <span>{eventos.length ? `${eventos.length} ${eventos.length === 1 ? 'comunicado recente' : 'comunicados recentes'}` : falha ? 'Sem confirmação recente' : 'Nenhum comunicado recente encontrado'}</span>}
@@ -80,6 +82,15 @@ export default function AlertaSwap() {
         ))}</ul>
       </details>
       )}
+      <details className="swap-aviso-porque">
+        <summary>Por que isso mexe no mercado?</summary>
+        <p>No leilão de swap cambial, o Banco Central vende proteção contra a alta do dólar. Na prática, é como vender dólar no mercado futuro, sem gastar as reservas. Mais proteção à venda costuma aliviar a procura por dólar e segurar a cotação, com reflexo nos juros futuros e na Bolsa. A rolagem programada só renova contratos que vencem e costuma mexer menos; oferta nova ou extra é o que mais pesa.</p>
+        <ul>
+          <li><strong>07/06/2018:</strong> o BC anunciou US$ 20 bilhões extras em swaps. No dia seguinte, o dólar caiu 5,59%, de R$ 3,926 para R$ 3,706 (Agência Brasil).</li>
+          <li><strong>22/08/2013:</strong> o BC lançou leilões diários de US$ 500 milhões em swaps. O dólar, que tinha passado de R$ 2,45 na véspera, fechou a R$ 2,432, queda de 0,78% (Jornal do Brasil).</li>
+        </ul>
+        <small>Efeito passado não garante o mesmo efeito agora. Material informativo, não é recomendação.</small>
+      </details>
     </section>
   )
 }

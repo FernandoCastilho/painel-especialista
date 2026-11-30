@@ -41,7 +41,7 @@ const assert = require('node:assert/strict')
       await detail.getByRole('button', { name: 'Escala por 5 min', exact: true }).click()
       await detail.locator('path.fx-lacuna-5min').waitFor()
       assert.equal(await detail.locator('path.fx-lacuna-5min').getAttribute('stroke-dasharray'), null, 'lacuna sem tracejado')
-      await detail.getByText(/Trecho mais claro: sem cotações coletadas/).waitFor()
+      await detail.getByText(/Linha fina: sem cotações coletadas/).waitFor()
 
       // Mede o texto do gráfico na tela: horas do eixo (redondas, sem encavalar) e tamanho dos números.
       const medir = scope => scope.locator('.plot-fx svg').first().evaluate(svg => {

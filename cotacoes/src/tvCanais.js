@@ -7,7 +7,7 @@ export const TV_CANAIS = [
   { id: 'bloomberg', nome: 'Bloomberg TV', idioma: 'Inglês', canal: 'UCIALMKvObZNtJ6AmdCLP7Lg', youtube: 'https://www.youtube.com/@markets/streams', oficial: 'https://www.bloomberg.com/live/us' },
   // Pedidos por Fernando em 29/11/2026. IDs conferidos no YouTube (@cnnbrmoney e @bmcnewstv).
   { id: 'cnn-money', nome: 'CNN Brasil Money', idioma: 'Português', canal: 'UCqfm5IQhpMlfeAWMmVL_uNg', youtube: 'https://www.youtube.com/@cnnbrmoney/streams', oficial: 'https://www.cnnbrasil.com.br/tudo-sobre/cnn-money/' },
-  { id: 'bmc-news', nome: 'BM&C News', idioma: 'Português', canal: 'UCoja0MNI4SIvXqJR3szbSfw', youtube: 'https://www.youtube.com/@bmcnewstv/streams', oficial: 'https://bmcnews.com.br/' },
+  { id: 'bmc-news', nome: 'BM&C News', idioma: 'Português', canal: 'UCoja0MNI4SIvXqJR3szbSfw', youtube: 'https://www.youtube.com/@bmcnewstv/streams', oficial: 'https://bmcnews.com.br/bmc-news-ao-vivo/', sinalOficial: 'ekyHmosOuYM' },
 ]
 
 export const TV_TAMANHOS = [
@@ -16,16 +16,24 @@ export const TV_TAMANHOS = [
   { id: 'g', rotulo: 'G', nome: 'Grande', largura: 720 },
 ]
 
+// Menor largura ao redimensionar pelas bordas: abaixo disso os botões dos canais não cabem.
+export const TV_LARGURA_MIN = 280
+
 export const TV_EVENTO = 'painel:tv'
 const CHAVE = 'painel-tv'
 
-// Dado do robô vale por 3 horas: o agendamento do GitHub atrasa, e uma live de programa acaba e outra começa.
-export const TV_VALIDADE_MS = 3 * 60 * 60 * 1000
+// Dado do robô vale por 1 hora: o robô confere de 10 em 10 minutos, e uma live de programa acaba e outra começa
+// (29/11/2026: a CNN Brasil Money trocou de vídeo e o Painel ficou com o da véspera). Dado mais velho: endereço do canal.
+export const TV_VALIDADE_MS = 60 * 60 * 1000
 
 // O que tocar: o vídeo que o robô achou (ao-vivo), um aviso sem vídeo (sem-live, nao-libera) ou, sem dado recente,
 // o endereço do canal (canal). Começa sem som; o som liga no próprio player do YouTube.
 export function tvFonte(canal, dados, agora = Date.now()) {
   const params = { autoplay: '1', mute: '1', playsinline: '1', rel: '0' }
+  // A BM&C publica o sinal 24h em seu próprio player, independente da live genérica do canal.
+  if (canal.sinalOficial) {
+    return { tipo: 'video', url: `https://www.youtube-nocookie.com/embed/${canal.sinalOficial}?${new URLSearchParams(params)}` }
+  }
   const item = dados?.canais?.[canal.id]
   const idade = agora - Date.parse(item?.conferido)
   const recente = idade >= -5 * 60 * 1000 && idade <= TV_VALIDADE_MS
@@ -55,8 +63,9 @@ export function lerPreferencia(storage = globalThis.localStorage) {
       canal: TV_CANAIS.some(c => c.id === salvo.canal) ? salvo.canal : null,
       tamanho: TV_TAMANHOS.some(t => t.id === salvo.tamanho) ? salvo.tamanho : 'p',
       posicao: Number.isFinite(pos?.x) && Number.isFinite(pos?.y) ? { x: pos.x, y: pos.y } : null,
+      largura: Number.isFinite(salvo.largura) && salvo.largura >= TV_LARGURA_MIN ? Math.round(salvo.largura) : null,
     }
-  } catch { return { canal: null, tamanho: 'p', posicao: null } }
+  } catch { return { canal: null, tamanho: 'p', posicao: null, largura: null } }
 }
 
 export function gravarPreferencia(pref, storage = globalThis.localStorage) {

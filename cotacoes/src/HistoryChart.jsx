@@ -291,7 +291,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         <strong>{brl((hp ?? last).bid)}</strong>
         <time dateTime={new Date((hp ?? last).t).toISOString()}>{when((hp ?? last).t)}</time>
       </div>}
-      {g.lacunas && <p className="fx-lacunas-nota"><span aria-hidden="true" />Trecho mais claro: sem cotações coletadas no intervalo.</p>}
+      {g.lacunas && <p className="fx-lacunas-nota"><span aria-hidden="true" />Linha fina: sem cotações coletadas no intervalo.</p>}
       <svg
         ref={svgRef}
         tabIndex={0}
@@ -340,8 +340,8 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         ))}
         {!escalaCinco && <path d={g.area} fill={`url(#${gid})`} />}
         <path className="line" style={{ color }} d={g.line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
-        {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" opacity=".3" aria-hidden="true" pointerEvents="none" />}
-        {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="1" fill={color} pointerEvents="none" />)}
+        {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.2" strokeLinecap="round" opacity=".65" aria-hidden="true" pointerEvents="none" />}
+        {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="0.9" fill={color} pointerEvents="none" />)}
         <circle cx={g.x(last.t)} cy={g.y(last.bid)} r="4" fill={color} className="ring" />
         {labels && !(cambio && intraday) && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
           const p = points[i]
@@ -634,7 +634,7 @@ export default function HistoryChart({ currency, color, start, end, day, onDay, 
             <small>{h.error}</small>
           </div>
         )}
-        {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={compacto ? undefined : currency.code} cambio somenteGrafico={compacto} cotacaoNoTopo={dolarNaPrincipal} />}
+        {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={compacto && !dolarNaPrincipal ? undefined : currency.code} cambio somenteGrafico={compacto} cotacaoNoTopo={dolarNaPrincipal} />}
         {!compacto && perto.length > 0 && (
           <section className="fx-perto" aria-label="Notícias perto da máxima do dia">
             <p className="fx-perto-head"><b>Notícias perto da máxima</b> ({brl(maxima.bid)} às {fmtTime(maxima.t)})</p>

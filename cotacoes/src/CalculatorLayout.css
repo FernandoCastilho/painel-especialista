@@ -197,7 +197,7 @@ main.app.app-calculators {
 .cx-help-preview > small { color:var(--mut, #9aa4af); font-size:12px; line-height:1.4; }
 .fi-help-dialog {
   position:fixed; inset:auto; margin:0; left:16px; top:80px;
-  width:480px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 32px);
+  width:480px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 96px);
   overflow:auto; overscroll-behavior:contain; box-sizing:border-box;
   background:var(--surface-2, #161b22); color:var(--fg, #e6edf3);
   border:1px solid var(--line, #30363d); border-radius:14px; padding:24px;

@@ -62,7 +62,11 @@ test('workflow usa uma agenda isolada de dias úteis e permite validação manua
 test('Resumo distingue informação indisponível, desatualizada, incompleta e sem comunicados recentes', async () => {
   const [app, component] = await Promise.all(
     ['App.jsx', 'AlertaSwap.jsx'].map(file => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8')))
-  assert.match(app, /tab === 'resumo' && <AlertaSwap \/>/)
+  assert.match(app, /tab === 'resumo' && !swapFechado && <AlertaSwap onClose=\{\(\) => setSwapFechado\(true\)\} \/>/)
+  // O X fecha só nesta visita: o estado fica na memória do App e não vai para o armazenamento do navegador.
+  assert.match(app, /const \[swapFechado, setSwapFechado\] = useState\(false\)/)
+  assert.match(component, /aria-label="Fechar aviso de leilões de swap"/)
+  assert.doesNotMatch(component, /localStorage|sessionStorage/)
   for (const message of ['Consulta indisponível', 'Consulta desatualizada', 'Nenhum comunicado recente encontrado', 'pode haver comunicados não capturados', 'Rolagem programada']) {
     assert.ok(component.toLowerCase().includes(message.toLowerCase()), message)
   }

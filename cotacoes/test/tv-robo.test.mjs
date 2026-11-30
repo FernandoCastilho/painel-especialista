@@ -69,6 +69,17 @@ test('robô agendado publica só fora de pull request e só a branch tv', () => 
   assert.doesNotMatch(y, /HEAD:data|\s data\s*$/m)
 })
 
+test('robô não depende da agenda do GitHub: confere de 10 em 10 min e dispara a próxima execução (29/11/2026)', () => {
+  const y = readFileSync(new URL('../../.github/workflows/tv-ao-vivo.yml', import.meta.url), 'utf8')
+  assert.match(y, /sleep 600/)
+  assert.match(y, /gh workflow run tv-ao-vivo\.yml/)
+  assert.match(y, /if: github\.event_name != 'pull_request' && !cancelled\(\)/)
+  assert.match(y, /cancel-in-progress: true/, 'uma execução publicando por vez')
+  assert.match(y, /actions: write/)
+  const fim = Number(y.match(/\+ (\d+) \* 60 \)\)/)[1]), limite = Number(y.match(/\|\| (\d+) \}\}/)[1])
+  assert.ok(fim + 15 < limite, 'a última volta termina antes do limite do trabalho, para a próxima ser disparada')
+})
+
 test('robô: com o player recusado (pedido de login), usa a marcação da transmissão e confere a liberação à parte', async () => {
   const agora = Date.parse('2026-11-28T10:00:00Z')
   const marc = (inicio, fim = '') => `<span itemprop="publication" itemscope itemtype="http://schema.org/BroadcastEvent"><meta itemprop="isLiveBroadcast" content="True"><meta itemprop="startDate" content="${inicio}">${fim ? `<meta itemprop="endDate" content="${fim}">` : ''}</span>`

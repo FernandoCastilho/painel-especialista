@@ -18,7 +18,7 @@ export function caminhoCincoMinutos(points, x, y) {
   }).join('')
 }
 
-// A ponte tracejada é só visual. Não cria cotações, marcadores nem pontos para seleção.
+// A ligação fina nas lacunas é só visual. Não cria cotações, marcadores nem pontos para seleção.
 export function lacunasCincoMinutos(points, x, y) {
   return points.slice(1).map((p, i) => {
     const anterior = points[i]

@@ -187,6 +187,15 @@ export function Panel({ title, note, className = '', refresh, tabs, tab, onTab, 
     e.preventDefault()
     onTab(tabs[next].id)
     tabRefs.current[next]?.focus()
+    const nextTab = tabRefs.current[next]
+    const row = nextTab?.parentElement
+    if (row?.closest('.terminal-news') && row.scrollWidth > row.clientWidth) {
+      const bounds = row.getBoundingClientRect()
+      const button = nextTab.getBoundingClientRect()
+      const right = bounds.left + row.clientWidth
+      const dx = button.left < bounds.left ? button.left - bounds.left : Math.max(0, button.right - right)
+      if (dx) row.scrollBy({ left: dx, behavior: 'instant' })
+    }
   }
   return (
     <section className={`desk-panel ${className}`}>
