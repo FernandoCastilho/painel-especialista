@@ -54,7 +54,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px s
 .plot svg { display:block; touch-action:pan-y; }
 .gridline { stroke:var(--line); stroke-width:1; opacity:.6; }
 .tick { fill:var(--mut); font-size:12px; font-variant-numeric:tabular-nums; }
-.plot-fx .tick { font-size:9px; }
+/* câmbio: texto do gráfico com 12 px na tela, também ampliado (--fx-k desfaz o esticamento do desenho) */
+.plot-fx .tick { font-size:calc(12px * var(--fx-k, 1)); }
+.plot-fx .vlabel { font-size:calc(12px * var(--fx-k, 1)); stroke-width:calc(3px * var(--fx-k, 1)); font-weight:500; }
 .fx-quote-rail { min-height:32px; display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:0 10px; font-size:.78rem; font-variant-numeric:tabular-nums; pointer-events:none; }
 .fx-quote-rail span, .fx-quote-rail time { color:var(--mut); }
 .fx-quote-rail strong { color:var(--fg); }
@@ -734,6 +736,7 @@ section[aria-labelledby="r-moedas"] .img-share, .img-share { width:44px; height:
 .extremo.max circle { fill:var(--up); }
 .extremo.min circle { fill:var(--down); }
 .extremo-rot { font-weight:600; }
+.plot-fx .extremo-rot { font-weight:500; }
 .marco-seta { stroke:var(--accent); stroke-width:1.6px; }
 .marco-ponta { fill:var(--accent); }
 .marco-pe { stroke:var(--accent); stroke-width:1px; opacity:.6; }

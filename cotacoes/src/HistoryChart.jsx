@@ -6,7 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFilterSlot } from './ChartFilters.jsx'
 import { nextChartIndex } from './chartNavigation.js'
-import { marcasRedondas, rotuloData } from './chartEixo.js'
+import { marcasHora, marcasRedondas, rotuloData } from './chartEixo.js'
 import { ancoraRotulo, marcasValor, yRotulo } from './chartMarcas.js'
 import { focoPorTeclado, limitarBalao, margemEixo, posicaoBalaoNoticia, rotuloEixo, saidaDeToque, useLarguraBalao, useTocarFora } from './chartToque.js'
 import './ChartAccess.css'
@@ -115,6 +115,8 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // Câmbio: no ampliado o SVG estica e o texto cresceria junto. As horas do eixo ficam espaçadas pelo tamanho na tela.
+  const escalaEixo = (simular || cambio) && caixa?.w && caixa?.h ? Math.max(0.3, Math.min(1.5, 1 / Math.min(caixa.w / width, caixa.h / H))) : 1
   const sig = `${base.length}:${base[0]?.t}:${base[base.length - 1]?.t}`
   useEffect(() => { setSel(null); setAberto(null) }, [sig])
   // seleção guardada como dois pontos (tempo e valor): vale mesmo quando o gráfico se estende ao ano anterior
@@ -161,13 +163,14 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
     const x = (t) => l + (t1 === t0 ? iw / 2 : ((t - t0) / (t1 - t0)) * iw)
     const y = (v) => M.t + (1 - (v - lo) / (hi - lo)) * ih
     const nx = width < 420 ? 3 : 5
-    const xTicks = t0 === t1 ? [t0] : Array.from({ length: nx }, (_, i) => t0 + ((t1 - t0) * i) / (nx - 1))
+    // intradiário: horas redondas de Brasília, espaçadas pela largura disponível (sem encavalar)
+    const xTicks = t0 === t1 ? [t0] : intraday ? marcasHora(t0, t1, iw, 56 * escalaEixo) : Array.from({ length: nx }, (_, i) => t0 + ((t1 - t0) * i) / (nx - 1))
     const line = escalaCinco ? caminhoCincoMinutos(points, x, y) : chartLinePath(points, x, y, 'bid', steppedLine)
     const lacunas = escalaCinco ? lacunasCincoMinutos(points, x, y) : ''
     const base = H - M.b
     const area = `${line}L${x(t1).toFixed(1)},${base}L${x(t0).toFixed(1)},${base}Z`
     return { t0, t1, l, x, y, dec, casas, yTicks, xTicks, line, lacunas, area, base }
-  }, [points, width, steppedLine, nice, escalaCinco])
+  }, [points, width, steppedLine, nice, escalaCinco, intraday, escalaEixo])
 
   const pointAt = (e) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -232,6 +235,8 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
   const valorEm = (t) => points.reduce((b, p) => (Math.abs(p.t - t) < Math.abs(b.t - t) ? p : b), points[0]).bid
   const hp = hover != null ? points[hover] : null
   const kx = caixa?.w && caixa?.h ? Math.min(caixa.w / width, caixa.h / altura) : 1
+  // e o texto do câmbio desfaz a ampliação (--fx-k no CSS): fica com 12 px na tela, dentro ou fora do ampliado
+  const escalaTexto = (simular || cambio) && kx > 0 ? Math.round(Math.max(0.3, Math.min(1.5, 1 / kx)) * 100) / 100 : 1
   const ox = caixa?.w ? (caixa.w - width * kx) / 2 : 0
   const oy = caixa?.h ? (caixa.h - altura * kx) / 2 + (caixa.top || 0) : 0
   const naTela = (x, y) => ({ left: ox + x * kx, top: oy + y * kx })
@@ -303,7 +308,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         onPointerDown={onDown}
         onPointerUp={onUp}
         onPointerCancel={onCancel}
-        style={{ touchAction: 'pan-y' }}
+        style={{ touchAction: 'pan-y', '--fx-k': escalaTexto }}
       >
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
@@ -327,7 +332,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
             key={t}
             x={g.x(t)}
             y={H - 8}
-            textAnchor={i === 0 ? 'start' : i === g.xTicks.length - 1 ? 'end' : 'middle'}
+            textAnchor={intraday ? (g.x(t) < 20 * escalaTexto ? 'start' : width - g.x(t) < 20 * escalaTexto ? 'end' : 'middle') : i === 0 ? 'start' : i === g.xTicks.length - 1 ? 'end' : 'middle'}
             className="tick"
           >
             {intraday ? fmtTime(t) : dateLabel ? dateLabel(t) : rotuloData(t, { de: g.t0, ate: g.t1 })}
@@ -338,7 +343,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.2" strokeLinecap="round" opacity=".65" aria-hidden="true" pointerEvents="none" />}
         {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="0.9" fill={color} pointerEvents="none" />)}
         <circle cx={g.x(last.t)} cy={g.y(last.bid)} r="4" fill={color} className="ring" />
-        {labels && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
+        {labels && !(cambio && intraday) && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
           const p = points[i]
           const y = g.y(p.bid)
           return (

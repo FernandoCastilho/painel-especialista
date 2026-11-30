@@ -764,7 +764,7 @@ jobs:
   intraday-state:
     runs-on: ubuntu-24.04
     needs: [test-build, build-qa]
-    timeout-minutes: 8
+    timeout-minutes: 12
     defaults:
       run:
         working-directory: cotacoes
@@ -787,6 +787,7 @@ jobs:
           python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/intraday-server.log" 2>&1 &
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
           INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-intraday-state.cjs
+          INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-intraday-visual.cjs
       - name: Capturas, resultado e eventual erro do intraday
         if: always()
         uses: actions/upload-artifact@v4
