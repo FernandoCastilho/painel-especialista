@@ -15,6 +15,14 @@ const assert = require('node:assert/strict')
   for (let t = Date.parse('2026-11-09T17:00:00Z'); t <= now; t += 300000) tempos.push(t)
   const points = tempos.map((t, i) => [t, Number((5.33 + 0.012 * Math.sin(i / 7) + 0.004 * Math.cos(i / 2.3)).toFixed(4))])
   const ultimo = points[points.length - 1][1]
+  // Manchetes sintéticas, longas de propósito: o balão da bandeirinha precisa abrir inteiro, sem barra de rolagem
+  const manchetes = [
+    ['12:20', 'Dólar: mercado acompanha Fed, contas públicas e dados de emprego dos Estados Unidos no pregão desta segunda-feira'],
+    ['13:10', 'Câmbio no radar: investidores avaliam a decisão do Copom e o fluxo estrangeiro na bolsa brasileira ao longo do dia'],
+    ['14:40', 'Real reage a declarações do ministro da Fazenda sobre o arcabouço fiscal e as metas para o próximo ano'],
+    ['15:20', 'Moeda americana segue no foco com leilões do Banco Central e vencimentos de contratos de swap cambial'],
+    ['15:55', 'Dólar e juros futuros: o que o mercado espera da ata do Fed e dos números de inflação desta semana'],
+  ].map(([h, title], i) => ({ t: Date.parse(`2026-11-09T${h}:00-03:00`), title, link: `https://exemplo.invalid/qa-${i}`, source: 'Fonte sintética' }))
   const b = await chromium.launch(require('./smoke-launch.cjs')())
   const results = []
   try {
@@ -26,7 +34,7 @@ const assert = require('node:assert/strict')
       await context.route('**/*', route => {
         const u = new URL(route.request().url()), name = u.pathname.split('/').pop()
         if (name === 'intraday.json') return route.fulfill({ json: { generatedAt: now, source: 'Fixture sintética', series: Object.fromEntries(['USD', 'EUR', 'JPY', 'CNH'].map(c => [c, { points }])) } })
-        if (name === 'fx-noticias.json') return route.fulfill({ json: { moedas: {} } })
+        if (name === 'fx-noticias.json') return route.fulfill({ json: { moedas: { USD: { dias: { '2026-11-09': { itens: manchetes } } } } } })
         if (name === 'quotes.json') return route.fulfill({ json: { generatedAt: now, quotes: Object.fromEntries(Object.entries({ USDBRL: ultimo, EURBRL: 6.16, JPYBRL: .0348, USDCNH: 6.67 }).map(([p, bid]) => [p, { bid: String(bid), ask: String(bid * 1.001), high: String(bid * 1.01), low: String(bid * .99), varBid: '0', pctChange: '0', timestamp: String(now / 1000) }])) } })
         if (u.origin === base) return route.continue()
         return route.abort()
@@ -38,6 +46,29 @@ const assert = require('node:assert/strict')
       await detail.waitFor()
       const dia = detail.getByRole('button', { name: 'Dia (intraday)', exact: true })
       if (await dia.count()) await dia.click()
+      // Cotação do topo fora do botão de ampliar também sem a legenda da linha fina (escala automática)
+      const livreDoBotao = () => detail.locator('.chart-fullscreen .btn-expand').first().evaluate(btn => {
+        const b = btn.getBoundingClientRect(), plot = btn.closest('.chart-fullscreen').querySelector('.plot-fx')
+        return [...plot.querySelectorAll('.fx-quote-rail, .fx-lacunas-nota')].every(el => { const r = el.getBoundingClientRect(); return r.right <= b.left || r.top >= b.bottom || r.bottom <= b.top })
+      })
+      await detail.locator('.fx-quote-rail').first().waitFor()
+      assert.equal(await detail.locator('.fx-lacunas-nota').count(), 0, 'escala automática sem legenda da linha fina')
+      assert.equal(await livreDoBotao(), true, `${width}-${theme}: cotação sob o botão de ampliar na escala automática`)
+      // Cada bandeirinha abre a notícia inteira (sem barra de rolagem) e o balão fica dentro da tela
+      const bandeiras = detail.locator('.plot-fx .fx-dot')
+      const total = await bandeiras.count()
+      assert.ok(total >= 2, `${width}-${theme}: só ${total} bandeirinhas`)
+      for (let i = 0; i < total; i++) {
+        await bandeiras.nth(i).scrollIntoViewIfNeeded()
+        await bandeiras.nth(i).evaluate(el => el.click()) // bandeiras vizinhas podem se sobrepor
+        const balao = detail.locator('.fx-balao')
+        await balao.waitFor()
+        const m = await balao.evaluate(el => { const r = el.getBoundingClientRect(); return { sobra: el.scrollHeight - el.clientHeight, top: r.top, bottom: r.bottom, left: r.left, right: r.right, w: document.documentElement.clientWidth, h: innerHeight } })
+        assert.ok(m.sobra <= 1, `${width}-${theme}: balão ${i + 1} com barra de rolagem (${m.sobra} px escondidos)`)
+        assert.ok(m.top >= 0 && m.left >= 0 && m.bottom <= m.h && m.right <= m.w, `${width}-${theme}: balão ${i + 1} sai da tela ${JSON.stringify(m)}`)
+        if (i === total - 1) await page.screenshot({ animations: 'disabled', path: `${out}/visual-${width}-${theme}-balao.png` })
+        await balao.getByRole('button', { name: 'Fechar notícia' }).click()
+      }
       await detail.getByRole('button', { name: 'Escala por 5 min', exact: true }).click()
       await detail.locator('path.fx-lacuna-5min').waitFor()
       assert.equal(await detail.locator('path.fx-lacuna-5min').getAttribute('stroke-dasharray'), null, 'lacuna sem tracejado')
@@ -63,11 +94,7 @@ const assert = require('node:assert/strict')
       }
       const normal = await medir(detail)
       conferir(normal, `${width}-${theme}`)
-      const livreDoBotao = await detail.locator('.chart-fullscreen .btn-expand').first().evaluate(btn => {
-        const b = btn.getBoundingClientRect(), plot = btn.closest('.chart-fullscreen').querySelector('.plot-fx')
-        return [...plot.querySelectorAll('.fx-quote-rail, .fx-lacunas-nota')].every(el => { const r = el.getBoundingClientRect(); return r.right <= b.left || r.top >= b.bottom || r.bottom <= b.top })
-      })
-      assert.equal(livreDoBotao, true, `${width}-${theme}: cotação ou legenda sob o botão de ampliar`)
+      assert.equal(await livreDoBotao(), true, `${width}-${theme}: cotação ou legenda sob o botão de ampliar`)
       await detail.evaluate(el => { const note = document.createElement('p'); note.textContent = 'QA · DADOS SINTÉTICOS'; el.prepend(note) })
       await detail.screenshot({ animations: 'disabled', path: `${out}/visual-${width}-${theme}-5min.png` })
 

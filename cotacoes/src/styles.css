@@ -64,7 +64,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px s
 .fx-lacunas-nota { display:flex; align-items:center; gap:6px; margin:0 8px 4px; color:var(--mut); font-size:.72rem; line-height:1.35; }
 .fx-lacunas-nota > span { flex:0 0 16px; border-top:1px solid currentColor; opacity:.65; }
 .chart-fullscreen:not(.is-expanded) .fx-lacunas-nota { margin-inline-end:52px; }
-.chart-fullscreen:not(.is-expanded) .fx-quote-rail:has(+ .fx-lacunas-nota) { margin-inline-end:52px; flex-wrap:wrap; gap:2px 8px; }
+/* a última cotação nunca fica sob o botão de ampliar, haja ou não a legenda da linha fina */
+.chart-fullscreen:not(.is-expanded) .fx-quote-rail { margin-inline-end:52px; flex-wrap:wrap; gap:2px 8px; }
 
 .cross { stroke:var(--mut); stroke-width:1; }
 .ring { stroke:var(--card); stroke-width:2; }
