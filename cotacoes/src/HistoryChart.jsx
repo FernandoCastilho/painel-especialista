@@ -8,7 +8,7 @@ import { useFilterSlot } from './ChartFilters.jsx'
 import { nextChartIndex } from './chartNavigation.js'
 import { marcasHora, marcasRedondas, rotuloData } from './chartEixo.js'
 import { ancoraRotulo, marcasValor, yRotulo } from './chartMarcas.js'
-import { focoPorTeclado, limitarBalao, margemEixo, posicaoBalaoNoticia, rotuloEixo, saidaDeToque, useLarguraBalao, useTocarFora } from './chartToque.js'
+import { focoPorTeclado, limitarBalao, margemEixo, rotuloEixo, saidaDeToque, useBalaoNaTela, useLarguraBalao, useTocarFora } from './chartToque.js'
 import './ChartAccess.css'
 import { useMacro } from './useMacro.js'
 import Explain from './Explain.jsx'
@@ -91,14 +91,6 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
   const [dragging, setDragging] = useState(false)
   const drag = useRef(null)
   const plotRef = useTocarFora(hover != null, setHover)
-  // Balão da notícia: fecha ao tocar fora dele (tocar noutra bolinha troca a notícia)
-  const balaoRef = useRef(null)
-  useEffect(() => {
-    if (!aberto) return undefined
-    const fora = (e) => { if (!balaoRef.current?.contains(e.target) && !e.target.closest?.('.fx-dot')) setAberto(null) }
-    document.addEventListener('pointerdown', fora)
-    return () => document.removeEventListener('pointerdown', fora)
-  }, [aberto])
   // Tamanho do desenho na tela: na tela cheia o SVG é ampliado pelo viewBox, e as bolinhas, o balão
   // e a dica (HTML por cima do gráfico) precisam da mesma escala para cair no ponto certo da linha.
   const svgRef = useRef(null)
@@ -261,9 +253,17 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
     return out
   }, [eventos, movimento, g, points, serieInicio, serieFim])
   const bandeiraAberta = bandeiras.find(({ ev }) => mesmaBandeira(aberto, ev))
-  const posicaoBalao = bandeiraAberta && posicaoBalaoNoticia(naTela(bandeiraAberta.x, bandeiraAberta.yb), caixa ?? { w: width, h: altura, top: 0 }, !!bandeiraAberta.ev.mov)
-  const [tipRef, tipW] = useLarguraBalao(hp)
   const mostrarBandeiras = !range || (somenteGrafico && !dragging)
+  const balaoAberto = aberto && bandeiraAberta && mostrarBandeiras
+  const [balaoRef, posicaoBalao] = useBalaoNaTela(balaoAberto ? aberto : null, balaoAberto ? naTela(bandeiraAberta.x, bandeiraAberta.yb) : null, plotRef, !!bandeiraAberta?.ev.mov)
+  // Balão da notícia: fecha ao tocar fora dele (tocar noutra bolinha troca a notícia)
+  useEffect(() => {
+    if (!aberto) return undefined
+    const fora = (e) => { if (!balaoRef.current?.contains(e.target) && !e.target.closest?.('.fx-dot')) setAberto(null) }
+    document.addEventListener('pointerdown', fora)
+    return () => document.removeEventListener('pointerdown', fora)
+  }, [aberto, balaoRef])
+  const [tipRef, tipW] = useLarguraBalao(hp)
   const gid = `a-${plotId.replaceAll(':', '')}`
   const onKey = (e) => {
     if (e.key === 'Escape' && sel) { e.preventDefault(); e.stopPropagation(); setSel(null); return }
@@ -425,7 +425,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
           ))}
         </div>
       )}
-      {aberto && posicaoBalao && mostrarBandeiras && (
+      {balaoAberto && (
         <div className="fx-balao-camada">
           <div ref={balaoRef} className="fx-balao" style={posicaoBalao} role="region" aria-label="Notícia da bandeirinha" tabIndex={-1}
             onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAberto(null) } }}>
