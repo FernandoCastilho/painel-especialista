@@ -75,3 +75,7 @@ test('balão fica a 8 px abaixo da bandeira ou acima se faltar espaço', async (
   assert.equal(canto.left + canto.width, 382)
   assert.equal(canto.transform, 'translateY(-100%)')
 })
+
+test('a última cotação do topo não fica sob o botão de ampliar, com ou sem a legenda da linha fina', () => {
+  assert.match(css, /\.chart-fullscreen:not\(\.is-expanded\) \.fx-quote-rail \{[^}]*margin-inline-end:52px/)
+})
