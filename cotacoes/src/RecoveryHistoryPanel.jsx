@@ -5,6 +5,7 @@ import RefreshButton from './RefreshButton.jsx'
 import { UF_NAMES, UNKNOWN_UF, UNKNOWN_SECTOR, validateRecoveryHistory, recoveryPeriod, filterRecovery, groupRecovery, shortSectorNames } from './recoveryHistory.js'
 import geography from './recovery-geography.json'
 import RecoveryMapTooltip, { useRecoveryMapTooltip } from './RecoveryMapTooltip.jsx'
+import RecoveryLookup from './RecoveryLookup.jsx'
 import './RecoveryHistoryPanel.css'
 
 const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
@@ -203,6 +204,7 @@ export default function RecoveryHistoryPanel() {
       <p>Cobertura parcial das edições analisadas, não um total nacional. Uma mesma ação pode envolver várias empresas; menções não equivalem a processos únicos. Datas indicam publicação, não protocolo.</p>
       {data && <p>Última edição na base: {dateLabel(data.editions.at(-1))} · {integer.format(data.editions.length)} edições no histórico.</p>}
     </details>
+    <RecoveryLookup/>
     {resource.status === 'loading' && <p role="status">Carregando a base histórica.</p>}
     {resource.status !== 'loading' && !data && <p role="status">Base histórica indisponível. Use Atualizar para tentar novamente.</p>}
     {resource.stale && data && <p role="status">Exibindo a última base disponível.</p>}
