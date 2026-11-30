@@ -77,7 +77,9 @@ async function assertWorkspace(page, section, label) {
     return { viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, main: frame.width, left: frame.x, available: main.clientWidth - padding, section: box.width, max: getComputedStyle(element).maxWidth }
   })
   assert.ok(geometry.document <= geometry.viewport + 1, `${label}: documento sem rolagem horizontal ${JSON.stringify(geometry)}`)
-  assert.ok(Math.abs(geometry.main - geometry.viewport) <= 2 && Math.abs(geometry.left) <= 1, `${label}: main ocupa a largura da tela`)
+  // Pedido de 27/11/2026: até 1366 px (notebook) a calculadora ocupa a tela toda; acima disso fica em 1366 px, centralizada.
+  const expected = Math.min(geometry.viewport, 1366)
+  assert.ok(Math.abs(geometry.main - expected) <= 2 && Math.abs(geometry.left - (geometry.viewport - expected) / 2) <= 1, `${label}: main na largura da tela até 1366 px, centralizado acima disso ${JSON.stringify(geometry)}`)
   assert.ok(Math.abs(geometry.section - geometry.available) <= 2, `${label}: calculadora ocupa toda a área útil ${JSON.stringify(geometry)}`)
   assert.ok(geometry.max === 'none' || parseFloat(geometry.max) >= geometry.available, `${label}: sem limite estreito herdado`)
 
@@ -300,13 +302,9 @@ async function fillScenario(page, section, route) {
     await nominal.fill('225.600,43')
     assert.equal(await nominal.inputValue(), '225.600,43')
     await page.locator('#ad-operationRate').fill('1,83')
-    await section.locator('details.dsc-drawer > summary').click() // o enquadramento fica na gaveta "Enquadramento do IOF" (21/11/2026)
-    await page.locator('#ad-taxProfile').selectOption('pj')
-    await page.locator('#ad-convention').selectOption('commercial30')
+    assert.equal(await page.locator('#ad-convention').count(), 0)
     await page.locator('#ad-titleFeeTotal').fill('564,00')
     await page.locator('#ad-tac').fill('260,00')
-    await page.locator('#ad-averageValue').fill('225.600,43')
-    await page.locator('#ad-discountRate').fill('1,75')
     await page.locator('#ad-operations').fill('6')
     // Regra de 11/11/2026: 05/12/2026 é sábado, pago em 07/12 (32 dias corridos). Desconto comercial; IOF sobre nominal menos juros.
     const gross = 225600.43, days = 32, interest = gross * 0.0183 * days / 30
@@ -323,28 +321,17 @@ async function fillScenario(page, section, route) {
     const cet30 = (rate, fees) => { const i = gross * rate; const net = gross - i - (gross - i) * (0.0038 + 30 * 0.000082) - fees; return (gross / net) ** (365 / 30) - 1 }
     assert.ok(normalize(await kpis.innerText()).includes(pct(cet30(0.0183, 824))), 'CET do desconto (art. 6º)')
     assert.ok(normalize(await kpis.innerText()).includes(`prazo real: ${pct((gross / (gross - cost)) ** (365 / days) - 1)}`), 'custo pelo prazo real')
-    assert.match(await section.locator('.desconto-paydate').innerText(), /07\/12\/2026/)
-    const monthlyInterest = gross * 0.0175 * days / 30
-    const monthlyNet = gross - monthlyInterest - (gross - monthlyInterest) * (0.0038 + days * 0.000082) - 564 - 260
-    const monthlyCost = 6 * (gross - monthlyNet)
-    // Padrão de 18/11/2026: as tabelas completas ficam recolhidas abaixo do resultado; a pessoa abre para conferir.
-    assert.equal(await section.locator('details.dsc-tables').evaluate(element => element.open), false, 'tabelas começam recolhidas')
-    await section.locator('details.dsc-tables > summary').click()
-    const row = section.locator('.desconto-summary-panel tbody tr', { has: page.getByRole('rowheader', { name: 'Custo total do desconto', exact: true }) })
-    assert.equal(normalize(await row.locator('td').first().innerText()), brl(monthlyCost))
-    assert.equal(normalize(await row.locator('td').nth(1).innerText()), brl(monthlyCost * 12))
-    const cetRow = section.locator('.desconto-comparison-panel tbody tr', { has: page.getByRole('rowheader', { name: 'CET do desconto', exact: true }) })
-    assert.equal(normalize(await cetRow.locator('td').first().innerText()), pct(cet30(0.0175, 824))) // art. 6º: 30 dias; monthlyNet é do prazo real
-    const giroCet = section.locator('.desconto-comparison-panel tbody tr', { has: page.getByRole('rowheader', { name: 'CET do giro', exact: true }) })
-    assert.equal(await giroCet.locator('td').count(), 5)
-    for (const cell of await giroCet.locator('td').allInnerTexts()) assert.match(normalize(cell), /^\d+,\d{2}% a\.a\.$/)
-    assert.doesNotMatch(await section.innerText(), /[Nn]ão é CET/)
-    // Padrão de 18/11/2026: a resposta principal repete a economia de 12 meses da tabela, com direção em palavras e símbolo.
-    const savingsRow = section.locator('.desconto-comparison-panel tbody tr', { has: page.getByRole('rowheader', { name: 'Economia estimada com giro', exact: true }) })
-    const savings12 = normalize(await savingsRow.locator('td').nth(1).innerText())
-    const answer = normalize(await section.locator('.dsc-answer-main').innerText())
-    assert.ok(answer.includes(savings12), `resposta principal traz a economia de 12 meses (${savings12})`)
-    assert.match(answer, savings12.startsWith('-') ? /▼.*O giro custa mais/ : /▲.*O giro custa menos/)
+    assert.equal(await section.locator('.desconto-paydate, #ad-giroIndividual, .dsc-giro-demanda').count(), 0)
+    assert.match(await section.locator('.rm h4').innerText(), /Curva DI x pré \(B3\) · até 36 meses/)
+    assert.match(await section.locator('.rm').innerText(), /Horizonte: próximos 36 meses/)
+    const monthlyCost = 6 * cost
+    assert.equal(await section.locator('.dsc-tables, .dsc-result-box .expandable-toggle').count(), 0)
+    const row = section.locator('.dsc-values > div', { has: page.getByText('Custo total do desconto', { exact: true }) })
+    assert.equal(normalize(await row.locator('b').innerText()), brl(monthlyCost))
+    assert.ok(normalize(await section.locator('.dsc-comparison .dsc-equiv').innerText()).includes(pct(cet30(0.0183, 824))))
+    assert.match(await section.locator('#ad-giroRate').inputValue(), /1,93/)
+    assert.equal(await section.locator('#ad-giroPrincipal').inputValue(), '1.353.602,58')
+    assert.match(normalize(await section.locator('.dsc-answer-main').innerText()), /Economia estimada com o parcelado/)
     // Roteiro de 21/11/2026 (substitui o resultado fixo ao lado, de 18/11/2026): a tela conta a operação de cima para baixo.
     // Dados e resultado do desconto (a linha do tempo saiu em 21/11/2026); só depois, a comparação com o giro, com a resposta abaixo das premissas.
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -413,7 +400,6 @@ async function fillScenario(page, section, route) {
 const workspaceRoutes = {
   '': '.cx-tile',
   'comparador-credito': '#credit-shared-value',
-  'operacao-di': '#od-value',
   'emprestimo-4131': '#e4-valor',
   'cbs-caixa': '#cbs-revenue',
   'finame-materiais': '#fm-valor',
@@ -433,9 +419,9 @@ async function assertGroupedCatalog(browser, report, failures) {
     ['Mais usadas', ['BNDES', 'Necessidade do Cliente', 'Capital de Giro']],
     ['Crédito e capital de giro', ['CDC', 'Conta Garantida', 'Análise de desconto']],
     ['Crédito internacional', ['FINIMP', 'Empréstimo externo (4131)', 'Câmbio futuro']],
-    ['Taxas e câmbio', ['Operação x DI', 'CDI x Dólar']],
+    ['Taxas e câmbio', ['CDI x Dólar']],
     ['Planejamento e análise', ['Faturamento', 'Dividendos via empréstimo', 'Reforma tributária · caixa']],
-    ['Investimentos', ['CDB, Fundos e Ações']],
+    ['Investimentos', ['Investimentos']],
   ]
   for (const width of widths) for (const theme of ['light', 'dark']) {
     const page = await browser.newPage({ viewport: { width, height: 950 }, colorScheme: theme, reducedMotion: 'reduce', serviceWorkers: 'block' })
@@ -492,40 +478,13 @@ async function assertGroupedCatalog(browser, report, failures) {
       await page.evaluate(() => window.scrollTo(0, 0))
       await page.screenshot({ path:screenshot, fullPage:true })
       if (width === 390 || width === 1440) {
-        await catalog.getByRole('button', { name: 'CDB, Fundos e Ações: abrir calculadora', exact: true }).click()
+        await catalog.getByRole('button', { name: 'Investimentos: abrir calculadora', exact: true }).click()
         const investimentos = page.getByRole('region', { name: 'Investimentos', exact: true })
-        await investimentos.getByRole('button', { name: 'Comparar ativos', exact: true }).waitFor()
-        await investimentos.getByRole('button', { name: 'CDB, fundos e ações', exact: true }).click()
-        await investimentos.getByRole('button', { name: 'CDB', exact: true }).waitFor()
-        await investimentos.getByRole('textbox', { name: 'Valor aplicado (R$)', exact: true }).fill('10.000,00')
-        await investimentos.getByLabel('Taxa anual bruta (% a.a.)', { exact: true }).fill('12')
-        await investimentos.getByLabel('Data da aplicação (dia útil)', { exact: true }).fill('2026-11-23')
-        await investimentos.getByLabel('Vencimento (dia útil)', { exact: true }).fill('2026-11-25')
-        const cdb = investimentos.getByRole('region', { name: 'Projeção bruta de CDB', exact: true })
-        await cdb.getByText('2 dias úteis', { exact: false }).waitFor()
-        assert.equal((await cdb.locator('dd').first().innerText()).replace(/\s/g, ''), 'R$10.009,00')
-        await investimentos.getByRole('button', { name: 'Fundos', exact: true }).click()
-        await investimentos.getByRole('textbox', { name: 'Valor aplicado (R$)', exact: true }).fill('10.000,00')
-        await investimentos.getByLabel('Cota inicial', { exact: true }).fill('1.234')
-        await investimentos.getByLabel('Cota final', { exact: true }).fill('1,300')
-        await investimentos.getByRole('alert').waitFor()
-        await investimentos.getByLabel('Cota inicial', { exact: true }).fill('1,250')
-        const fundo = investimentos.getByRole('region', { name: 'Variação da cota', exact: true })
-        await fundo.getByText('4,00%', { exact: true }).waitFor()
-        await investimentos.getByText('Importar Informe Diário da CVM', { exact: true }).click()
-        await investimentos.getByLabel('CNPJ do fundo ou classe', { exact: true }).fill('00017024000153')
-        await investimentos.getByLabel('Arquivos CSV da CVM', { exact: true }).setInputFiles({
-          name: 'informe-teste.csv', mimeType: 'text/csv',
-          buffer: Buffer.from('CNPJ_FUNDO_CLASSE;ID_SUBCLASSE;DT_COMPTC;VL_QUOTA\n00017024000153;;2026-11-03;40\n00017024000153;;2026-11-19;42'),
-        })
-        await fundo.getByText('5,00%', { exact: true }).waitFor()
-
-        await investimentos.getByRole('button', { name: 'Ações', exact: true }).click()
-        await investimentos.getByLabel('Quantidade de ações', { exact: true }).fill('10')
-        await investimentos.getByLabel('Preço de compra por ação (R$)', { exact: true }).fill('10')
-        await investimentos.getByLabel('Preço final por ação (R$)', { exact: true }).fill('11')
-        const acoes = investimentos.getByRole('region', { name: 'Simulação de ações', exact: true })
-        await acoes.getByText('10,00%', { exact: true }).waitFor()
+        await investimentos.getByRole('region', { name: 'Ativos em comparação' }).waitFor()
+        await investimentos.getByRole('searchbox', { name: 'Buscar ativo' }).waitFor()
+        for (const name of ['Comparar ativos', 'Consultar fundos', 'Simular carteira', 'CDB, fundos e ações']) {
+          assert.equal(await investimentos.getByRole('button', { name, exact: true }).count(), 0, label + ': modo removido ' + name)
+        }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label + ': investimentos sem rolagem lateral')
         await page.screenshot({ path: path.join(out, `investimentos-${width}-${theme}.png`), fullPage: true })
       }
@@ -721,20 +680,44 @@ async function assertCambioFuturoFluxo(browser) {
       await fluxo.getByRole('heading', { name: '3. Parcelas e fluxo em R$' }).waitFor()
       const preencher = (id, value) => fluxo.locator('#cf-f-' + id).fill(value)
       // Bullet da planilha de Fernando (26/11/2026).
-      for (const [id, value] of Object.entries({ inicio: '2026-11-13', valor: '100.000,00', allin: '11,20', externa: '6,6581', local: '2,3204', spot: '5,916', '1-prazo': '361', '1-futuro': '6,5027' })) await preencher(id, value)
+      // A data de início não aparece; os atalhos do topo e as colunas extras saíram (pedidos de 27/11/2026).
+      assert.equal(await fluxo.locator('#cf-f-inicio').count(), 0)
+      assert.equal(await fluxo.locator('.cf-j-links').count(), 0)
+      assert.deepEqual((await fluxo.locator('.cf-f-matriz thead th').allInnerTexts()).map(normalize),
+        ['Prazo (dias)', 'Principal USD', 'Vencimento', 'Juros total USD', 'Câmbio futuro (R$/USD)', 'Fluxo em R$'])
+      for (const [id, value] of Object.entries({ valor: '100000', allin: '11,20', externa: '6,6581', local: '2,3204', spot: '5,916', '1-prazo': '361', '1-futuro': '6,5027' })) await preencher(id, value)
+      await fluxo.locator('#cf-f-valor').blur()
+      assert.equal(await fluxo.locator('#cf-f-valor').inputValue(), '100.000,00', 'número no padrão brasileiro ao sair do campo')
       assert.equal(await fluxo.locator('#cf-f-ir').inputValue(), '2,2194')
       assert.equal(normalize(await fluxo.locator('#cf-f-1-fc').innerText()), 'R$ 723.288,88')
-      assert.equal(await fluxo.locator('#cf-f-tir').innerText(), '22,86%')
       assert.equal(await fluxo.locator('#cf-f-periodo').innerText(), '22,26%')
+      // Colando a linha do bullet, o início vira 13/11/2026 e a TIR fica a da planilha.
+      await preencher('colar', '361\t09/11/2027\t100.000,00\t100.000,00\t6.676,59\t2.225,57\t2.326,85\t111.229,01')
+      assert.ok((await fluxo.locator('.cf-f-matriz').innerText()).includes('13/11/2026'))
+      assert.equal(normalize(await fluxo.locator('#cf-f-1-juros').innerText()), '11.229,01')
+      assert.equal(normalize(await fluxo.locator('#cf-f-1-fc').innerText()), 'R$ 723.288,88')
+      assert.equal(await fluxo.locator('#cf-f-tir').innerText(), '22,86%')
       await settleLayout(page)
       await assertWorkspace(page, fluxo, `Câmbio futuro bullet ${width} ${theme}`)
-      await fluxo.locator('#cf-f-parcelas').selectOption('4')
+      // Tabela da mesa colada do Excel (A10:H13 da foto de Fernando): abre as 4 parcelas e preenche taxas, prazos e amortizações.
+      await preencher('colar', ['91\t22/02/2027\t25.000,00\t100.000,00\t1.553,77\t517,92\t497,31\t27.569,01',
+        '182\t24/05/2027\t25.000,00\t75.000,00\t1.165,33\t388,44\t372,99\t26.926,75',
+        '273\t23/08/2027\t25.000,00\t50.000,00\t776,89\t258,96\t248,66\t26.284,50',
+        '361\t19/11/2027\t25.000,00\t25.000,00\t375,64\t125,21\t120,23\t25.621,08'].join('\n'))
       assert.equal(await fluxo.locator('.cf-f-matriz tbody tr').count(), 5, 'início e quatro parcelas')
+      assert.equal(await fluxo.locator('#cf-f-externa').inputValue(), '6,1468')
+      assert.equal(await fluxo.locator('#cf-f-local').inputValue(), '1,9674')
+      assert.equal(await fluxo.locator('#cf-f-4-prazo').inputValue(), '361')
+      assert.ok((await fluxo.locator('.cf-f-matriz').innerText()).includes('23/11/2026'))
+      assert.equal(await fluxo.locator('#cf-f-valor').inputValue(), '100.000,00')
+      assert.equal(await fluxo.locator('#cf-f-ir').inputValue(), '2,0489')
+      assert.equal(await fluxo.locator('#cf-f-1-futuro').inputValue(), '', 'o câmbio futuro do bullet não passa para a parcela de 91 dias')
       assert.equal(await fluxo.locator('#cf-f-tir').innerText(), '—')
-      await assertWorkspace(page, fluxo, `Câmbio futuro quatro parcelas ${width} ${theme}`)
+      for (const n of [1, 2, 3, 4]) await preencher(n + '-futuro', '6,5')
+      assert.equal(normalize(await fluxo.locator('#cf-f-4-juros').innerText()), '621,08', '25.000,00 + 621,08 = parcela da foto')
+      assert.notEqual(await fluxo.locator('#cf-f-tir').innerText(), '—')
+      await assertWorkspace(page, fluxo, `Câmbio futuro quatro parcelas coladas ${width} ${theme}`)
       await page.screenshot({ path: path.join(out, `cambio-futuro-fluxo-${width}-${theme}.png`), fullPage: true })
-      await fluxo.getByRole('link', { name: 'Cotar via euro ou yuan' }).click()
-      await page.locator('#cf-j-modalidade').waitFor()
       assert.deepEqual(errors, [])
       console.log(`PASS Câmbio futuro com fluxo e TIR base 252 ${width} ${theme}`)
     } finally { await page.close() }

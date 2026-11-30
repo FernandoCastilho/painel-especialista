@@ -23,7 +23,7 @@ const dataBr = iso => iso.split('-').reverse().join('/')
 // Tela limpa (21/11/2026): as explicações de cada gráfico ficam no "?" do bloco; na tela, só o gráfico e os avisos.
 const SO_PARA_ILUSTRAR = 'Só para ilustrar. Não entra na conta desta simulação e não é previsão.'
 const AJUDA = {
-  pre: faixa => `Curva DI x pré (B3): o juro prefixado que o mercado negocia para cada prazo, em % a.a. A taxa prefixada de uma operação parte daqui, mais o spread do banco. O gráfico mostra os vencimentos ${rotuloFaixa(faixa)}${faixa.propria ? ', terminando no prazo da operação' : ''} (eixo em meses de 21 dias úteis). Abre só com a curva do último dia; as outras datas de comparação podem ser ligadas na legenda.`,
+  pre: faixa => `Curva DI x pré (B3): o juro prefixado que o mercado negocia para cada prazo, em % a.a. A taxa prefixada de uma operação parte daqui, mais o spread do banco. O gráfico mostra os vencimentos ${rotuloFaixa(faixa)}${faixa.horizonteMinimo ? ', com mínimo de 36 meses na Análise de Desconto' : faixa.propria ? ', terminando no prazo da operação' : ''} (eixo em meses de 21 dias úteis). Abre só com a curva do último dia; as outras datas de comparação podem ser ligadas na legenda.`,
   pos: faixa => `O CDI que o mercado projeta nos futuros de DI da B3. É a referência de uma taxa pós-fixada (% do CDI ou CDI + spread). O gráfico vai da data da curva até ${faixa.propria ? 'o prazo da operação' : '12 meses'}; se o prazo passar do último vencimento negociado, termina nele.`,
   cambio: () => 'Histórico diário da cotação da moeda escolhida na tela, em reais (AwesomeAPI, data de Brasília).',
 }
@@ -32,9 +32,14 @@ const AJUDA = {
 const rotuloFaixa = ({ de, ate }) => de ? `de ${de} a ${ate} meses` : `até ${ate} ${ate === 1 ? 'mês' : 'meses'}`
 
 function Pre({ faixa }) {
+  const curves = useCurves()
+  const br = curves.data?.br
+  const date = br?.sourceDate || br?.compare?.[0]?.date
+  const last = br?.curves?.[br?.compare?.[0]?.date]?.at(-1)?.[0]
   return <>
     <h4>Curva DI x pré (B3) · {rotuloFaixa(faixa)}</h4>
-    <CurvePanel curves={useCurves()} prazo={{ de: faixa.de * 21, ate: faixa.ate * 21 }} soUltimo />
+    {faixa.horizonteMinimo && <p className="rm-fonte">Horizonte: próximos {faixa.ate} meses{date ? ` · data-base: ${dataBr(date)}` : ''}.{Number.isFinite(last) && last < faixa.ate * 21 ? ' A série disponível não cobre todo o horizonte; não foram estimadas taxas faltantes.' : ''}</p>}
+    <CurvePanel curves={curves} prazo={{ de: faixa.de * 21, ate: faixa.ate * 21 }} soUltimo />
   </>
 }
 
@@ -69,8 +74,8 @@ const GRAFICOS = { pre: Pre, pos: Pos, cambio: Cambio }
 // `tipos`: quais gráficos mostrar, na ordem. Sempre o último bloco da calculadora.
 // `prazoMeses` (opcional, só na curva pré): o prazo total da demanda, em meses; o gráfico termina nele.
 // `callout` (calculadora BNDES, 24/11/2026): o bloco vem recolhido, no mesmo formato do histórico dos indexadores.
-export default function ReferenciaMercado({ tipos, moeda, prazoMeses, callout = false }) {
-  const faixa = faixaDaCurva(prazoMeses)
+export default function ReferenciaMercado({ tipos, moeda, prazoMeses, horizonteMinimoMeses, callout = false }) {
+  const faixa = faixaDaCurva(prazoMeses, horizonteMinimoMeses)
   const ajuda = <CalculatorHelp title="Referência de mercado"><p>{SO_PARA_ILUSTRAR}</p>{tipos.map(tipo => <p key={tipo}>{AJUDA[tipo](faixa)}</p>)}</CalculatorHelp>
   const graficos = <div className="rm-graficos">{tipos.map(tipo => { const Grafico = GRAFICOS[tipo]; return <div className="rm-grafico" key={tipo}><Grafico moeda={moeda} faixa={faixa} /></div> })}</div>
   if (callout) return <BndesDetails title="Referência de mercado" className="rm-callout"><div className="rm rm-dentro"><p className="rm-fonte">Só para ilustrar{ajuda}</p>{graficos}</div></BndesDetails>

@@ -93,7 +93,8 @@ test('existing navigation smokes use the new path while keeping content and brow
   const others = source('../scripts/smoke-outros.cjs')
   const studies = source('../scripts/smoke-researched-sectors.cjs')
   for (const script of [nav, others]) {
-    assert.match(script, /name: 'Explore por setor'/)
+    assert.match(script, /getByText\('Entenda como cada negócio funciona e onde estão as oportunidades\.', \{ exact: true \}\)/)
+    assert.doesNotMatch(script, /Explore por setor/)
     assert.match(script, /name: 'Todos os setores'/)
     assert.doesNotMatch(script, /name: 'Central de setores'/)
   }

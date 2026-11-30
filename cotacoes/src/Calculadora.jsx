@@ -19,7 +19,6 @@ const ContaGarantida = lazy(() => import('./ContaGarantida.jsx'))
 const AnaliseDesconto = lazy(() => import('./AnaliseDesconto.jsx'))
 const CreditComparison = lazy(() => import('./CreditComparison.jsx'))
 const CbsCaixa = lazy(() => import('./CbsCaixa.jsx'))
-const OperacaoDi = lazy(() => import('./OperacaoDi.jsx'))
 const Emprestimo4131 = lazy(() => import('./Emprestimo4131.jsx'))
 const Faturamento = lazy(() => import('./Faturamento.jsx'))
 const ArvoreCredito = lazy(() => import('./ArvoreCredito.jsx'))
@@ -30,10 +29,9 @@ const CambioFuturo = lazy(() => import('./CambioFuturo.jsx'))
 const CambioFuturoCenario = lazy(() => import('./CambioFuturoCenario.jsx'))
 const DividendosEmprestimo = lazy(() => import('./DividendosEmprestimo.jsx'))
 
-const CALCS = [
+export const CALCS = [
   { id: 'finame-materiais', title: 'BNDES', sub: 'Simular Finame, comparar custos e consultar taxas', Icon: FinameIcon },
   { id: 'comparador-credito', title: 'Necessidade do Cliente', sub: 'De 1 a 5 operações: cotação, custo, CET e fluxo', Icon: CreditIcon },
-  { id: 'operacao-di', title: 'Operação x DI', sub: 'Pré, % do CDI ou CDI + spread contra o DI da curva B3', Icon: OperacaoDiIcon },
   { id: 'cbs-caixa', title: 'Reforma tributária · caixa', sub: 'CBS, IBS, créditos e necessidade adicional de giro', Icon: CbsIcon },
   { id: 'conta-garantida', title: 'Conta Garantida', sub: 'Juros e IOF sobre saldos', Icon: ContaGarantidaIcon },
   { id: 'cdi-dolar', title: 'CDI x Dólar', sub: 'Em quanto tempo o CDI líquido alcança a alta do dólar', Icon: CdiDolarIcon },
@@ -44,7 +42,7 @@ const CALCS = [
   { id: 'giro', title: 'Capital de Giro', sub: 'Parcelas, juros e total a pagar', Icon: GiroIcon },
   { id: 'cdc', title: 'CDC', sub: 'Financiamento de veículo: parcela, IOF e cronograma', Icon: CdcIcon },
   { id: 'analise-desconto', title: 'Análise de desconto', sub: 'Compare títulos com giro Price', Icon: DescontoIcon },
-  { id: 'investimentos', title: 'CDB, Fundos e Ações', sub: 'Comparar ativos, simular carteiras e calcular rentabilidade', Icon: OperacaoDiIcon },
+  { id: 'investimentos', title: 'Investimentos', sub: 'Compare rentabilidade e risco de ativos', Icon: OperacaoDiIcon },
   { id: 'faturamento', title: 'Faturamento', sub: 'Cole o faturamento e o endividamento e compare com o ano anterior', Icon: FaturamentoIcon },
 ]
 
@@ -60,7 +58,6 @@ function formulario({ view, onView, quotes, apresentacao = false }) {
   }
   if (view === 'conta-garantida') return <ContaGarantida onBack={() => onView('')} />
   if (view === 'comparador-credito') return <CreditComparison onBack={() => onView('')} apresentacao={apresentacao} />
-  if (view === 'operacao-di') return <OperacaoDi onBack={() => onView('')} />
   if (view === 'emprestimo-4131') return <Emprestimo4131 onBack={() => onView('')} quotes={quotes} apresentacao={apresentacao} />
   if (view === 'cambio-futuro') return <CambioFuturoFluxo onBack={() => onView('')} />
   if (view === 'cambio-futuro/euro-yuan') return <CambioFuturoJornada onBack={() => onView('cambio-futuro')} quotes={quotes} />

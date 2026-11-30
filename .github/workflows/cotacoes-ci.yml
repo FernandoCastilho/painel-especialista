@@ -93,6 +93,8 @@ jobs:
         run: |
           nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
+      - name: Conferir alerta de swap cambial com dados simulados
+        run: node scripts/smoke-swap-bcb.cjs
       - name: Conferir mapas de recuperação judicial, tooltips e rótulos
         run: SEARCH_QA_OUTPUT="$RUNNER_TEMP/qa-universal/recovery" node scripts/smoke-recuperacao.cjs
       - name: Conferir fundos da CVM nas três funções de Investimentos
@@ -109,8 +111,6 @@ jobs:
           retention-days: 7
       - name: Conferir Comparador de Crédito, cenários e apresentação
         run: CREDIT_QA_OUTPUT="$RUNNER_TEMP/qa-universal/credit" node scripts/smoke-credit-comparison.cjs
-      - name: Conferir Operação x DI (CET, IOF e vencimento em dia útil)
-        run: OPERACAO_DI_QA_OUTPUT="$RUNNER_TEMP/qa-universal/operacao-di" node scripts/smoke-operacao-di.cjs
       - name: Conferir Empréstimo externo 4131 (IOF, gross-up, swap, NDF, apresentação e PDF)
         run: EMPRESTIMO_4131_QA_OUTPUT="$RUNNER_TEMP/qa-universal/emprestimo-4131" node scripts/smoke-emprestimo-4131.cjs
       - name: Conferir Árvore de Crédito (folha, CNPJ simulado e visão do cliente)
@@ -124,6 +124,50 @@ jobs:
           name: cdc-design
           overwrite: true
           path: ${{ runner.temp }}/qa-universal/cdc
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Conferir Faturamento (ícones de copiar e baixar a imagem, sem aviso escrito)
+        run: FATURAMENTO_QA_OUTPUT="$RUNNER_TEMP/qa-universal/faturamento" node scripts/smoke-faturamento.cjs
+      - name: Capturas do Faturamento
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faturamento-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/faturamento
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Conferir ícone do WhatsApp no BNDES e no CDC (visto no lugar do aviso escrito)
+        run: WHATSAPP_QA_OUTPUT="$RUNNER_TEMP/qa-universal/whatsapp" node scripts/smoke-whatsapp.cjs
+      - name: Capturas do WhatsApp
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: whatsapp-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/whatsapp
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Conferir Mapa do site (mapa mental fixo, notebook, tela grande e celular)
+        run: MAPA_SITE_QA_OUTPUT="$RUNNER_TEMP/qa-universal/mapa-site" node scripts/smoke-mapa-site.cjs
+      - name: Capturas do Mapa do site
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapa-site-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/mapa-site
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Conferir TV ao vivo (botão ao lado de Mais, escolha do canal, tamanhos e troca de seção)
+        run: TV_QA_OUTPUT="$RUNNER_TEMP/qa-universal/tv" node scripts/smoke-tv.cjs
+      - name: Capturas da TV ao vivo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tv-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/tv
           if-no-files-found: warn
           retention-days: 7
       - name: Capturas e resultado do Comparador de Crédito
@@ -146,8 +190,21 @@ jobs:
           path: ${{ runner.temp }}/qa-universal/bancos
           if-no-files-found: error
           retention-days: 7
+      - name: Conferir Cenários › Juros bancários em celular, tablet, notebook e tela grande
+        run: JUROS_BANCARIOS_QA_OUTPUT="$RUNNER_TEMP/qa-universal/juros-bancarios" node scripts/smoke-juros-bancarios.cjs
+      - name: Capturas de Cenários › Juros bancários
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: juros-bancarios-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/juros-bancarios
+          if-no-files-found: warn
+          retention-days: 7
       - name: Conferir curadorias de tributos e escala 6x1
         run: CURADORIA_QA_OUTPUT="$RUNNER_TEMP/qa-universal/curadoria" node scripts/smoke-curadoria.cjs
+      - name: Conferir rolagem horizontal das abas de Notícias do Resumo
+        run: node scripts/smoke-news-tabs.cjs
       - name: Conferir coleta institucional publicada e falhas de confirmação
         if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
         run: INSTITUTIONAL_NEWS_QA_OUTPUT="$RUNNER_TEMP/qa-universal/institutional-news" node scripts/smoke-institutional-news.cjs
@@ -185,6 +242,28 @@ jobs:
           retention-days: 7
       - name: Conferir panorama horário em celular, tablet e desktop nos dois temas
         run: POPUP_QA_OUTPUT="$RUNNER_TEMP/qa-universal/market-popup" node scripts/smoke-market-popup.cjs
+      - name: Conferir coleta e linha do CDS em notebook e celular
+        run: CDS_QA_OUTPUT="$RUNNER_TEMP/qa-universal/cds" node scripts/smoke-cds.cjs
+      - name: Capturas da linha do CDS e do panorama
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cds-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/cds
+          if-no-files-found: error
+          retention-days: 7
+      - name: Conferir NTN-B na aba Juros em notebook e celular
+        run: NTNB_QA_OUTPUT="$RUNNER_TEMP/qa-universal/ntnb" node scripts/smoke-ntnb.cjs
+      - name: Capturas da NTN-B
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ntnb-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/ntnb
+          if-no-files-found: error
+          retention-days: 7
       - name: Conferir ICMS-ST, motion e movimento reduzido
         run: ICMS_QA_OUTPUT="$RUNNER_TEMP/qa-universal/icms-st" node scripts/smoke-icms-st.cjs
       - name: Capturas e relatório do diagrama ICMS-ST
@@ -275,6 +354,30 @@ jobs:
       - name: Conferir seis calculadoras e alongamento em cinco larguras
         if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
         run: CALCULATOR_QA_OUTPUT="$RUNNER_TEMP/qa-universal/calculators" node scripts/smoke-calculator-layout.cjs
+      - name: Conferir largura das calculadoras em monitor grande, notebook e celular
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: CALC_LARGURA_QA_OUTPUT="$RUNNER_TEMP/qa-universal/calc-largura" node scripts/smoke-calc-largura.cjs
+      - name: Capturas da largura das calculadoras
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: calc-largura-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/calc-largura
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Conferir a ajuda do câmbio futuro com o vídeo
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: CF_AJUDA_QA_OUTPUT="$RUNNER_TEMP/qa-universal/cf-ajuda" node scripts/smoke-cambio-futuro-ajuda.cjs
+      - name: Capturas da ajuda do câmbio futuro
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cf-ajuda-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/cf-ajuda
+          if-no-files-found: warn
+          retention-days: 7
       - name: Conferir estudos incluídos, recortes pendentes, apresentação e áudio
         if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
         run: RESEARCHED_SECTORS_QA_OUTPUT="$RUNNER_TEMP/qa-universal/researched-sectors" node scripts/smoke-researched-sectors.cjs

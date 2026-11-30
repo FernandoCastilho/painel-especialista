@@ -48,3 +48,11 @@ test('conceito do dia não abre sozinho: só pelo botão da faixa Aprender no Me
   assert.match(faixa, /Ver em Aprender ›/)
   assert.doesNotMatch(read('App.jsx'), /ConceitoDiario/)
 })
+
+test('a faixa pode ser recolhida pela sessão aberta sem gravar a escolha', () => {
+  const read = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8')
+  assert.match(read('App.jsx'), /const \[conceitoRecolhido, setConceitoRecolhido\] = useState\(false\)/)
+  assert.match(read('TerminalDesk.jsx'), /!conceitoRecolhido && <InsightAprender/)
+  assert.match(read('InsightAprender.jsx'), /aria-label="Fechar Conceito do Dia"/)
+  assert.doesNotMatch(read('InsightAprender.jsx'), /(?:Storage|storage)\..*conceitoRecolhido/i)
+})
