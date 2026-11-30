@@ -38,7 +38,8 @@ async function smokeConverter(browser, width, base, out) {
       }, expected)
       assert.equal(correct, true, label + ': bandeiras visíveis das duas moedas, na ordem do par')
     }
-    await trigger.scrollIntoViewIfNeeded()
+    // Centraliza o botão na tela: rolar só "se preciso" pode deixá-lo na borda de baixo, sob a barra fixa do celular.
+    await trigger.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const geometry = await trigger.evaluate(async element => {
       const cell = element.closest('.kpi-cell')
       const label = cell.querySelector('.kpi-name')
@@ -56,13 +57,14 @@ async function smokeConverter(browser, width, base, out) {
         cssW: parseFloat(style.width), cssH: parseFloat(style.height),
         width: helpBox.width, height: helpBox.height, left: helpBox.left, labelRight: labelBox.right,
         hittable: element.contains(document.elementFromPoint(x, y)),
+        blocker: document.elementFromPoint(x, y)?.className?.toString() ?? null,
       }
     })
     const precision = 0.001 // apenas erro de arredondamento de coordenadas, não uma redução do alvo de 44 px.
     assert.ok(geometry.cssW >= 44 && geometry.cssH >= 44 && geometry.width >= 44 - precision && geometry.height >= 44 - precision,
       `ajuda mantém alvo de pelo menos 44 × 44 px (${width}px): ${JSON.stringify(geometry)}`)
     assert.ok(geometry.labelRight <= geometry.left + 1, 'bandeiras não invadem o botão de ajuda')
-    assert.ok(geometry.hittable, 'o alvo de ajuda recebe clique sem bloqueio de outro elemento')
+    assert.ok(geometry.hittable, `o alvo de ajuda recebe clique sem bloqueio de outro elemento (${width}px): ${JSON.stringify(geometry)}`)
     const market = p.locator('.kpi-cell').filter({ has: trigger }).locator('.kpi-value')
     assert.equal(await market.innerText(), '1,1172')
     assert.equal(await trigger.getAttribute('aria-haspopup'), 'dialog')
