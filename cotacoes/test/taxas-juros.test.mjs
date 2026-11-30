@@ -71,20 +71,28 @@ test('marca de cada banco: logotipo dos grandes, iniciais para os demais, sem de
   assert.equal(bankBrand('BCO PINE S.A.').logo, null)
 })
 
-test('base inicial do BC: janela de 06/11 a 12/11/2026, empresas (12 modalidades) e pessoas (10), taxas coerentes', async () => {
+// A publicação de produção troca esta base pela semana mais recente do BC (pages-release-data), então o teste
+// confere o formato da base e não a semana nem os totais da primeira coleta (06/11 a 12/11/2026, 333 e 449 linhas).
+test('base do BC: janela de uma semana, empresas (12 modalidades) e pessoas (10), taxas coerentes', async () => {
   const data = JSON.parse(await readFile(new URL('../public/taxas-juros.json', import.meta.url), 'utf8'))
   assert.ok(data.generatedAt)
   assert.deepEqual(data.segments.map(s => [s.id, s.label]), [['pj', 'Empresas'], ['pf', 'Pessoas']])
   const [pj, pf] = data.segments
-  for (const s of data.segments) assert.deepEqual(s.period, period)
+  const janela = pj.period
+  assert.match(janela.inicio, /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(janela.fim, /^\d{4}-\d{2}-\d{2}$/)
+  const dias = (Date.parse(janela.fim) - Date.parse(janela.inicio)) / 864e5
+  assert.ok(dias >= 0 && dias <= 6, `janela de até uma semana: ${JSON.stringify(janela)}`)
+  assert.ok(janela.inicio >= period.inicio, 'janela não anterior à primeira coleta')
+  for (const s of data.segments) assert.deepEqual(s.period, janela)
   assert.equal(pj.modalities.length, 12)
-  assert.equal(pj.modalities.reduce((n, m) => n + m.rows.length, 0), 333)
   assert.equal(pf.modalities.length, 10)
-  assert.equal(pf.modalities.reduce((n, m) => n + m.rows.length, 0), 449)
   for (const s of data.segments) for (const m of s.modalities) {
+    assert.ok(m.rows.length > 0, m.name)
     assert.ok(m.rows.every(([bank, am, aa], i) => bank && am >= 0 && aa >= am && (i === 0 || am >= m.rows[i - 1][1])), m.name)
   }
-  assert.deepEqual(pj.modalities.find(m => m.name === GIRO).rows[0], ['BCO DO NORDESTE DO BRASIL S.A.', 1.17, 15.04])
+  const giro = pj.modalities.find(m => m.name === GIRO).rows[0]
+  assert.ok(typeof giro[0] === 'string' && Number.isFinite(giro[1]) && Number.isFinite(giro[2]))
   for (const s of TAXAS_SEGMENTS) assert.ok(data.segments.find(x => x.id === s.id).modalities.some(m => m.name === s.defaultModality), s.id)
 })
 
