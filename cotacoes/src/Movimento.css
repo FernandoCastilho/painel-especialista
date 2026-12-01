@@ -25,7 +25,8 @@
 /* Marcador das abas de Cenários: uma linha só, que desliza de um assunto para o outro. */
 body .cen-nav.has-mark { position: relative; }
 .cen-nav .aba-mark { position: absolute; left: 0; top: 0; height: 2px; background: var(--amber, var(--accent)); pointer-events: none; }
-:root main.app .cen-nav.has-mark button.on { border-bottom-color: transparent; }
+/* O sublinhado da aba aberta só sai quando o marcador já está no lugar (data-marca). */
+:root main.app .cen-nav.has-mark[data-marca] button.on { border-bottom-color: transparent; }
 
 @media (prefers-reduced-motion: no-preference) {
   .cen-nav .aba-mark[data-pronto] { transition: transform var(--t-slow) var(--ease-out), width var(--t-slow) var(--ease-out); }
