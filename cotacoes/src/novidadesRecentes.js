@@ -3,6 +3,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '01/12/2026',
+    destaques: ['BNDES: simulação em PDF direto no WhatsApp'],
+    items: [
+      'Em Calculadoras > BNDES, o ícone do WhatsApp com PDF envia a simulação em PDF, o mesmo do envelope PDF do Outlook. No celular, abre o compartilhar para escolher o WhatsApp; no computador, baixa o PDF para anexar na conversa. Funciona também na comparação de custos.',
+    ],
+  },
+  {
     date: '30/11/2026',
     destaques: ['Cenários: verde é bom e vermelho é ruim; preço, juro e projeção ficam sem cor'],
     items: [
