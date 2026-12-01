@@ -25,3 +25,21 @@ test('small values shown as zero do not acquire a sign or a direction', () => {
   assert.equal(displayedVariation(0.004, 3), 0.004)
   assert.equal(displayedVariation(null), null)
 })
+
+test('cor com sentido: alta de inadimplência, inflação ou desemprego fica vermelha; queda, verde', async () => {
+  const { meaningTone } = await import('../src/variationTone.js')
+  assert.equal(meaningTone(0.14, 'higher-worse', 2), 'down')
+  assert.equal(meaningTone(-0.1, 'higher-worse', 2), 'up')
+  assert.equal(meaningTone(1200, 'higher-better'), 'up')
+  assert.equal(meaningTone(-3, 'higher-better'), 'down')
+})
+
+test('cor com sentido: zero fica cinza; sem sentido claro ou sem dado, sem cor', async () => {
+  const { meaningTone, meaningColor } = await import('../src/variationTone.js')
+  assert.equal(meaningTone(0.004, 'higher-worse', 2), 'flat')
+  assert.equal(meaningTone(1.25), null)
+  assert.equal(meaningTone(-1.25, undefined, 2), null)
+  for (const value of [null, undefined, NaN]) assert.equal(meaningTone(value, 'higher-worse'), null)
+  assert.equal(meaningColor(0.5, 'higher-worse', 2), 'var(--down)')
+  assert.equal(meaningColor(0.5), 'currentColor')
+})

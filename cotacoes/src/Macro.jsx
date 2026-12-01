@@ -34,7 +34,7 @@ export function RateChart({ id, title, subtitle, color, points, history, step, s
         <div className="parity-actions">
           {refresh && <RefreshButton files={refresh} label={title} />}
           {ok && (
-            <div className={`pct ${trend}`}>
+            <div className={`pct${trend === 'flat' ? ' flat' : ''}`}>{/* juro em alta ou queda não é bom ou ruim para todos: sem cor, a seta mostra a direção */}
               {trend === 'up' ? '▲' : trend === 'down' ? '▼' : '■'} {Math.abs(diff).toFixed(2).replace('.', ',')} p.p.
               <small>no período</small>
             </div>

@@ -3,6 +3,14 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '30/11/2026',
+    destaques: ['Cenários: verde é bom e vermelho é ruim; preço, juro e projeção ficam sem cor'],
+    items: [
+      'Em Inadimplência, Inflação, Fiscal e Atividade, a cor agora diz se o movimento é bom ou ruim, não só se o número subiu. Inadimplência, inflação, dívida e desemprego em alta aparecem em vermelho; emprego, PMI e confiança em alta, em verde. O nível do IPCA (0,14% no mês, por exemplo) fica sem cor.',
+      'Em Juros, Projeções e Commodities, alta e queda não são boas nem ruins para todos. Ali os números e as setas ficam sem cor; o sinal e a seta continuam mostrando a direção.',
+    ],
+  },
+  {
     date: '29/11/2026',
     destaques: ['TV ao vivo: CNN Brasil Money e BM&C News, dois canais de economia e mercado', 'TV ao vivo: mude o tamanho puxando as bordas'],
     items: [
