@@ -11,9 +11,12 @@ import * as ac from '../src/arvoreCredito.js'
 
 const require = createRequire(import.meta.url)
 const ids = (lista) => lista.map((o) => o.id)
+// Triagem da 4131 confirmada (vale em todas as necessidades desde 21/11/2026).
+const OK4131 = { alongamento: { caixa: true, alavancagem: true, repagamento: true } }
 
 test('as oito folhas confirmadas por Fernando seguem a ordem combinada em 18/11/2026', () => {
-  const ordem = Object.fromEntries(ac.NECESSIDADES.filter((n) => n.confirmada).map((n) => [n.id, n.ordem.slice(0, 3)]))
+  const ordem = Object.fromEntries(ac.NECESSIDADES.slice(0, 8).map((n) => [n.id, n.ordem.slice(0, 3)]))
+  assert.ok(ac.NECESSIDADES.slice(0, 8).every((n) => n.confirmada))
   assert.deepEqual(ordem, {
     'gap-caixa': ['4131', 'finame-materiais', 'cpr'],
     'maquina-importada': ['4131', 'finimp', 'cpr'],
@@ -28,7 +31,7 @@ test('as oito folhas confirmadas por Fernando seguem a ordem combinada em 18/11/
 })
 
 test('mostra no máximo três e explica o que saiu', () => {
-  const f = ac.montarFolha({ necessidade: 'gap-caixa', valor: 2_000_000, prazoMeses: 6, garantias: ['duplicatas'], cnae: '4744001' })
+  const f = ac.montarFolha({ ...OK4131, necessidade: 'gap-caixa', valor: 2_000_000, prazoMeses: 6, garantias: ['duplicatas'], cnae: '4744001' })
   assert.deepEqual(ids(f.frente), ['4131', 'conta-garantida', 'desconto'])
   assert.deepEqual(ids(f.outras), ['giro-bndes'])
   assert.deepEqual(ids(f.sairam), ['finame-materiais', 'cpr', 'giro'])
@@ -37,7 +40,7 @@ test('mostra no máximo três e explica o que saiu', () => {
 })
 
 test('gap de caixa: prazo acima de 12 meses tira Conta Garantida e desconto; notas e CNAE trazem Finame e CPR', () => {
-  const f = ac.montarFolha({ necessidade: 'gap-caixa', valor: 3_000_000, prazoMeses: 36, receitaAnual: 40_000_000, garantias: ['duplicatas'], cnae: '1011201', notasFiname: true, notasCpr: true })
+  const f = ac.montarFolha({ ...OK4131, necessidade: 'gap-caixa', valor: 3_000_000, prazoMeses: 36, receitaAnual: 40_000_000, garantias: ['duplicatas'], cnae: '1011201', notasFiname: true, notasCpr: true })
   assert.deepEqual(ids(f.frente), ['4131', 'finame-materiais', 'cpr'])
   assert.ok(f.sairam.some((o) => o.id === 'conta-garantida' && /12 meses/.test(o.motivo)))
   assert.ok(f.sairam.some((o) => o.id === 'desconto'))
@@ -57,12 +60,12 @@ test('CPR: microempresa sai da folha com motivo neutro, sem expor política inte
 })
 
 test('regime tributário: aviso do NDF no Presumido e no Simples, não no Real', () => {
-  const aviso = (regime) => ac.montarFolha({ necessidade: 'compra-empresa', regime, prazoMeses: 48 }).frente[0].avisosPerfil.join(' ')
+  const aviso = (regime) => ac.montarFolha({ ...OK4131, necessidade: 'compra-empresa', regime, prazoMeses: 48 }).frente[0].avisosPerfil.join(' ')
   assert.match(aviso('presumido'), /Lucro Presumido, o ganho no NDF é tributado/)
   assert.match(aviso('simples'), /Simples Nacional, o ganho no NDF/)
   assert.doesNotMatch(aviso('real'), /ganho no NDF é tributado/)
   assert.match(aviso('real'), /prazo médio/)
-  const curto = ac.montarFolha({ necessidade: 'materia-prima-importada', prazoMeses: 6 }).frente.find((o) => o.id === '4131')
+  const curto = ac.montarFolha({ ...OK4131, necessidade: 'materia-prima-importada', prazoMeses: 6 }).frente.find((o) => o.id === '4131')
   assert.match(curto.avisosPerfil.join(' '), /3,5% de IOF de câmbio/)
 })
 
@@ -71,7 +74,7 @@ test('exportação: sem marcar, a necessidade já indica que exporta; debênture
   assert.deepEqual(ids(exp.frente), ['acc-ace', 'exim-pre', 'nce'])
   const ltda = ac.montarFolha({ necessidade: 'compra-empresa', tipo: 'ltda' })
   assert.ok(ltda.sairam.some((o) => o.id === 'debenture' && /S\.A\./.test(o.motivo)))
-  const sa = ac.montarFolha({ necessidade: 'compra-empresa', tipo: 'sa', receitaAnual: 100_000_000 })
+  const sa = ac.montarFolha({ ...OK4131, necessidade: 'compra-empresa', tipo: 'sa', receitaAnual: 100_000_000 })
   assert.match(sa.outras.find((o) => o.id === 'debenture').avisosPerfil.join(' '), /FÁCIL/)
 })
 
@@ -246,4 +249,135 @@ test('alongamento: só a opção complementar elegível abre a calculadora Finam
   }
   const dividendos = ac.montarFolha({ necessidade: 'dividendos', receitaAnual: 40_000_000 })
   assert.equal(diretas(dividendos).find((op) => op.id === 'giro-bndes').calculadora, 'finame-materiais')
+})
+
+const SENTIDO = { sentido: 'recebe-fora' }
+test('21/11/2026: triagem da 4131 vale em todas as necessidades, com proteção total ou parcial', () => {
+  for (const n of ac.NECESSIDADES.filter((x) => x.ordem.includes('4131'))) {
+    const sem = ac.montarFolha({ necessidade: n.id, exporta: true, importa: true, respostas: SENTIDO })
+    assert.ok(!sem.frente.some((o) => o.id === '4131') && !sem.outras.some((o) => o.id === '4131'), n.id)
+    assert.match(sem.sairam.find((o) => o.id === '4131').motivo, /três pontos confirmados/, n.id)
+    const com = ac.montarFolha({ ...OK4131, necessidade: n.id, exporta: true, importa: true, respostas: SENTIDO })
+    const op = [...com.frente, ...com.outras].find((o) => o.id === '4131')
+    assert.ok(op, n.id)
+    assert.match(op.avisosPreparo.join(' '), /Proteção parcial/, n.id)
+    assert.doesNotMatch(op.avisosPerfil.join(' '), /Fernando|percentual mínimo/, n.id)
+  }
+  assert.equal(ac.OPERACOES['4131'].nome, 'Empréstimo externo (4131) com proteção cambial')
+  assert.match(ac.OPERACOES['4131'].resumo, /total ou parcial/)
+})
+
+test('21/11 a 01/12/2026: situações do Obsidian revisadas; alongamento e N19 seguem em proposta e a N12 saiu', () => {
+  const codigo = (n) => n.nome.match(/\((N[\d/N]+)\)$/)?.[1]
+  assert.deepEqual(ac.NECESSIDADES.filter((n) => !n.confirmada).map(codigo), ['N19', 'N02/N18'])
+  assert.deepEqual(ac.NECESSIDADES.filter((n) => n.confirmada).map(codigo).filter(Boolean), ['N09', 'N10', 'N11', 'N13', 'N14', 'N15', 'N16', 'N17', 'N20'])
+  assert.equal(ac.necessidadePorId('obra-ampliacao'), null)
+  assert.equal(ac.necessidadePorId('locacao-ou-compra'), null)
+  for (const n of ac.NECESSIDADES) for (const id of n.ordem) assert.ok(ac.OPERACOES[id], `${n.id}: ${id}`)
+})
+
+test('21/11/2026: ciclo de caixa usa a mesma conta da Conta Garantida', () => {
+  assert.equal(ac.cicloDeCaixa({ pmr: NaN, pme: 45, pmp: 30 }), null)
+  assert.deepEqual(ac.cicloDeCaixa({ pmr: 60, pme: 45, pmp: 30 }), { dias: 75 })
+  // 3.000.000/30×60 + 2.000.000/30×45 − 1.800.000/30×30 = 6.000.000 + 3.000.000 − 1.800.000
+  assert.deepEqual(ac.cicloDeCaixa({ pmr: 60, pme: 45, pmp: 30, vendas: 3_000_000, custo: 2_000_000, compras: 1_800_000 }), { dias: 75, ncg: 7_200_000 })
+  assert.equal(ac.cicloDeCaixa({ pmr: 10, pme: 0, pmp: 90 }).dias, -80)
+})
+
+const folha = (necessidade, entrada = {}) => ac.montarFolha({ necessidade, ...entrada })
+const todas = (f) => ids([...f.frente, ...f.outras])
+
+test('23 a 25/11/2026: perguntas da Conta Garantida mudam a ordem onde ela está na folha', () => {
+  const base = { prazoMeses: 6, garantias: ['duplicatas'] }
+  assert.deepEqual(ac.usoContaGarantida({}), [])
+  assert.deepEqual(ac.usoContaGarantida({ cgSazonal: 'sim' }), ['sazonal'])
+  assert.deepEqual(ac.usoContaGarantida({ cgSazonal: 'sim', cgAtraso: 'nao', cgRecorrente: 'sim' }), ['recorrente', 'sem-caixa-no-atraso'])
+  assert.deepEqual(ac.usoContaGarantida({ cgSazonal: 'sim', cgRecorrente: 'sim' }), ['recorrente'])
+  // Achado do Auditor (01/12/2026): recorrente e atraso juntos somam os efeitos.
+  const ambos = folha('gap-caixa', { prazoMeses: 6, garantias: ['duplicatas'], respostas: { cgRecorrente: 'sim', cgSazonal: 'sim', cgAtraso: 'nao' } })
+  assert.equal(ambos.frente[0].id, 'giro')
+  assert.deepEqual(ids(ambos.outras), ['conta-garantida', 'desconto'])
+  assert.match(ambos.avisosNecessidade.join(' '), /IOF das reutilizações[\s\S]*carência ajustada/)
+  assert.deepEqual(ids(folha('gap-caixa', base).frente), ['conta-garantida', 'desconto', 'giro-bndes'], 'sem resposta, nada muda')
+  // Uso recorrente: giro parcelado primeiro (mesmo com prazo curto), Conta Garantida e desconto em outras opções, aviso do IOF.
+  const rec = folha('gap-caixa', { ...base, respostas: { cgRecorrente: 'sim' } })
+  assert.equal(rec.frente[0].id, 'giro')
+  assert.ok(!rec.frente.some((o) => ['conta-garantida', 'desconto'].includes(o.id)))
+  assert.deepEqual(ids(rec.outras), ['conta-garantida', 'desconto'])
+  assert.match(rec.avisosNecessidade.join(' '), /IOF das reutilizações/)
+  // Sazonal: a Conta Garantida continua como reforço, com aviso.
+  const saz = folha('gap-caixa', { ...base, respostas: { cgSazonal: 'sim', cgAtraso: 'sim' } })
+  assert.deepEqual(ids(saz.frente), ['conta-garantida', 'desconto', 'giro-bndes'])
+  assert.match(saz.avisosNecessidade.join(' '), /reforço sazonal/)
+  // Sazonal sem caixa se o comprador atrasar: giro com carência primeiro, desconto continua na frente.
+  const atr = folha('gap-caixa', { ...base, respostas: { cgSazonal: 'sim', cgAtraso: 'nao' } })
+  assert.deepEqual(ids(atr.frente), ['giro', 'desconto', 'giro-bndes'])
+  assert.deepEqual(ids(atr.outras), ['conta-garantida'])
+  assert.match(atr.avisosNecessidade.join(' '), /carência ajustada ao fluxo/)
+  // Necessidade sem Conta Garantida: respostas não mexem em nada.
+  assert.deepEqual(folha('dividendos', { respostas: { cgRecorrente: 'sim' } }).avisosNecessidade, [])
+  // Avisos da necessidade orientam o especialista e ficam fora das observações mostradas ao cliente.
+  assert.doesNotMatch(rec.observacoes.join(' '), /IOF das reutilizações/)
+})
+
+test('26/11/2026: o cartão do capital de giro lembra o fluxo projetado antes da primeira parcela', () => {
+  const giro = folha('compra-empresa').frente.find((o) => o.id === 'giro')
+  assert.match(giro.avisosPreparo.join(' '), /fluxo de caixa projetado.*mês da venda.*outros compradores/)
+  assert.doesNotMatch(giro.avisosPerfil.join(' '), /fluxo de caixa projetado/)
+})
+
+test('N09 e N10 (30/11/2026): financiamento só entra se também faltar prazo ou caixa', () => {
+  assert.deepEqual(ids(folha('garantia-fornecedor').frente), ['carta-credito'])
+  assert.match(folha('garantia-fornecedor').sairam.find((o) => o.id === 'finimp').motivo, /prazo para pagar/)
+  assert.deepEqual(ids(folha('garantia-fornecedor', { respostas: { faltaPrazo: 'sim' } }).frente), ['carta-credito', 'finimp'])
+  assert.deepEqual(ids(folha('garantia-contrato').frente), ['fianca'])
+  assert.match(folha('garantia-contrato').sairam.find((o) => o.id === 'giro').motivo, /falta(r)? caixa/)
+  assert.deepEqual(ids(folha('garantia-contrato', { respostas: { faltaCaixa: 'sim' } }).frente), ['fianca', 'giro'])
+})
+
+test('N11 (01/12/2026): BNDES Automático, Finame e 4131; giro e nota comercial só em outras opções', () => {
+  const f = folha('planta-etapas', OK4131)
+  assert.deepEqual(ids(f.frente), ['bndes-automatico', 'finame', '4131'])
+  assert.deepEqual(ids(f.outras), ['giro', 'nota-comercial'])
+  // Sem a triagem da 4131, giro e nota comercial não sobem para a frente.
+  assert.deepEqual(ids(folha('planta-etapas').frente), ['bndes-automatico', 'finame'])
+  assert.match(f.avisosNecessidade.join(' '), /etapa do projeto/)
+})
+
+test('N13, N14, N16 e N17: ordens e avisos confirmados', () => {
+  assert.deepEqual(ids(folha('maquina-urgente', { prazoMeses: 6 }).frente), ['conta-garantida', 'giro'])
+  assert.match(folha('maquina-urgente').avisosNecessidade.join(' '), /fonte de pagamento independente/)
+  assert.ok(folha('maquina-urgente', { prazoMeses: 18 }).sairam.some((o) => o.id === 'conta-garantida'), 'prazo acima de 12 meses tira a Conta Garantida')
+  assert.match(folha('safra').avisosNecessidade.join(' '), /crédito rural/)
+  assert.match(folha('carteira-concentrada').avisosNecessidade.join(' '), /sem atraso e sem disputa/)
+  assert.deepEqual(ac.necessidadePorId('insumo-importado-recorrente').ordem, ac.necessidadePorId('materia-prima-importada').ordem)
+})
+
+test('N15 (24/11/2026): ciclo acima de 90 dias põe o giro primeiro', () => {
+  const base = { prazoMeses: 3, garantias: ['duplicatas'] }
+  assert.deepEqual(ids(folha('desconto-fornecedor', base).frente), ['conta-garantida', 'desconto', 'giro'])
+  assert.match(folha('desconto-fornecedor', base).avisosNecessidade[0], /Informe os prazos médios/)
+  assert.deepEqual(ids(folha('desconto-fornecedor', { ...base, cicloDias: 90 }).frente), ['conta-garantida', 'desconto', 'giro'])
+  const longo = folha('desconto-fornecedor', { ...base, cicloDias: 91 })
+  assert.deepEqual(ids(longo.frente), ['giro', 'conta-garantida', 'desconto'])
+  assert.match(longo.avisosNecessidade[0], /91 dias: descasamento longo/)
+})
+
+test('N19 (26/11/2026): a ordem depende do sentido da moeda; sem receita externa não há 4131', () => {
+  assert.deepEqual(todas(folha('moedas-diferentes', OK4131)), ['giro'])
+  assert.match(folha('moedas-diferentes').avisosNecessidade[0], /Escolha o sentido/)
+  const reais = folha('moedas-diferentes', { ...OK4131, respostas: { sentido: 'recebe-reais' } })
+  assert.deepEqual(todas(reais), ['giro'])
+  assert.ok(!reais.sairam.some((o) => o.id === '4131'))
+  assert.match(reais.avisosNecessidade[0], /parte que continuar exposta/)
+  const fora = folha('moedas-diferentes', { ...OK4131, exporta: true, respostas: { sentido: 'recebe-fora' } })
+  assert.deepEqual(ids(fora.frente), ['acc-ace', '4131', 'giro'])
+  assert.match(fora.avisosNecessidade[0], /proteção natural/)
+})
+
+test('N20 (27/11/2026): só a garantia internacional, sem carta de crédito', () => {
+  const f = folha('garantia-exterior', { importa: true })
+  assert.deepEqual(todas(f), ['garantia-internacional'])
+  assert.deepEqual(f.sairam, [])
+  assert.match(f.frente[0].avisosPerfil.join(' '), /idioma, jurisdição, moeda, prazo/)
 })

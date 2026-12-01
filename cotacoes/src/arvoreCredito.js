@@ -5,6 +5,7 @@
 // Regras e fontes: docs/arvore-decisao-credito.md e docs/arvore-credito-regras-produtos.md.
 
 import { parseFaturamento } from './faturamento.js'
+import { estimateNcg } from './alongamento.js'
 
 export const CONSULTA = '18/11/2026' // data em que as regras abaixo foram conferidas
 export const MAX_FOLHA = 3 // decisão de Fernando: no máximo três possibilidades na frente
@@ -70,8 +71,8 @@ export const cnaeCpr = (cnae) => {
 // `avisos(ctx)` devolve as observações que dependem do perfil (regime tributário, prazo, região).
 export const OPERACOES = {
   4131: {
-    nome: 'Empréstimo externo (4131) com NDF',
-    resumo: 'Dinheiro captado no exterior, em dólar ou euro, com proteção cambial (NDF) para a dívida ficar em reais.',
+    nome: 'Empréstimo externo (4131) com proteção cambial',
+    resumo: 'Dinheiro captado no exterior, em dólar ou euro, com proteção cambial (NDF ou swap), total ou parcial, para a dívida ficar em reais.',
     cobre: 'Uso livre: pode cobrir o bem, os impostos e as despesas numa operação só.',
     foraDeCobertura: 'Nada pela norma; o contrato pode restringir.',
     impostos: 'Sem IOF de crédito. IOF de câmbio de 3,5% na entrada se o prazo médio for de até 364 dias; zero acima disso. IR de 15% sobre os juros pagos ao exterior.',
@@ -88,6 +89,8 @@ export const OPERACOES = {
       if (ctx.exporta && ctx.importa) a.push('A empresa exporta: a receita em moeda estrangeira pode pagar parte da dívida e reduzir a proteção necessária (proposta a confirmar).')
       return a
     },
+    // Só na preparação (orienta o especialista; decisão de Fernando de 20/11/2026).
+    avisosPreparo: () => ['Proteção parcial: identifique a parte exposta e teste se o caixa aguenta câmbio desfavorável. Não há percentual mínimo definido.'],
   },
   finimp: {
     nome: 'FINIMP com proteção cambial',
@@ -189,12 +192,15 @@ export const OPERACOES = {
     marca: 'of',
     fontes: [F.iof],
     // Gap de caixa (Fernando, 18/11/2026): giro só para prazo acima de 12 meses; o que é pontual vai para Conta Garantida ou desconto.
-    requisito: (ctx) => (ctx.necessidade === 'gap-caixa' && ctx.prazoMeses > 0 && ctx.prazoMeses <= 12 ? 'Prazo de até 12 meses: necessidade pontual, para Conta Garantida ou desconto.' : null),
+    // Se as perguntas da Conta Garantida mostram necessidade permanente (23 e 25/11/2026), a regra do prazo não vale.
+    requisito: (ctx) => (ctx.necessidade === 'gap-caixa' && ctx.prazoMeses > 0 && ctx.prazoMeses <= 12 && !ctx.usoConta.some((u) => CG_PERMANENTE.includes(u)) ? 'Prazo de até 12 meses: necessidade pontual, para Conta Garantida ou desconto.' : null),
     avisos(ctx) {
       const a = []
       if (ctx.regime === 'real') a.push('No Lucro Real, juros, IOF e tarifas reduzem o imposto da empresa.')
       return a
     },
+    // Só na preparação: lista do que pedir ao cliente antes de definir carência e primeira parcela (Fernando, 25 e 26/11/2026).
+    avisosPreparo: () => ['Antes de definir a carência e a primeira parcela, peça o fluxo de caixa projetado e compare com o histórico; separe o mês da venda do mês do recebimento e veja quais outros compradores sustentam o caixa se o principal atrasar.'],
   },
   'giro-bndes': {
     nome: 'Giro BNDES (Crédito Pequenas e Médias Empresas)',
@@ -343,9 +349,26 @@ export const OPERACOES = {
     fontes: [F.res2325, F.lei14133],
     avisos: () => ['Em contrato público, a empresa escolhe entre caução, seguro garantia, fiança e título de capitalização.', 'Consome limite de crédito no banco; o seguro garantia não.'],
   },
+  'garantia-internacional': {
+    nome: 'Fiança ou garantia internacional (SBLC)',
+    resumo: 'Garantia do banco, em formato aceito no exterior (stand-by letter of credit), a uma obrigação da empresa com contraparte estrangeira.',
+    cobre: 'A garantia exigida pela contraparte estrangeira. Não é dinheiro.',
+    foraDeCobertura: 'Falta de caixa: se também faltar, o financiamento é tratado à parte.',
+    impostos: '—',
+    parcelaAjustavel: false,
+    calculadora: null,
+    marca: 'of',
+    fontes: [F.res2325],
+    avisos: () => ['Confira forma, idioma, jurisdição, moeda, prazo e como a garantia é acionada.', 'Consome limite de crédito no banco.'],
+  },
 }
 
-// Folhas: ordem por necessidade. `confirmada` = ordem confirmada por Fernando em 18/11/2026; as demais são proposta.
+// Folhas: ordem por necessidade. `confirmada` = ordem confirmada por Fernando (18/11/2026 e perguntas do dia de 21/11 a
+// 01/12/2026, em docs/arvore-decisao-credito.md); as demais são proposta. Campos opcionais de cada necessidade:
+// `perguntas` (respostas em `entrada.respostas`), `ordemPor(ctx)` (ordem que depende das respostas, sempre dentro de `ordem`),
+// `requisitos` (motivos de saída próprios da necessidade), `soOutras` (nunca na frente) e `avisos(ctx)`.
+const SIM_NAO = [['', 'Escolha'], ['sim', 'Sim'], ['nao', 'Não']]
+const ciclo90 = (ctx) => (ctx.cicloDias == null ? null : ctx.cicloDias > 90)
 export const NECESSIDADES = [
   { id: 'gap-caixa', nome: 'Gap de caixa (capital de giro)', confirmada: true, ordem: ['4131', 'finame-materiais', 'cpr', 'giro', 'conta-garantida', 'desconto', 'giro-bndes'] },
   { id: 'maquina-importada', nome: 'Máquina importada', confirmada: true, ordem: ['4131', 'finimp', 'cpr', 'finame-materiais', 'giro', 'carta-credito'], importa: true },
@@ -355,19 +378,81 @@ export const NECESSIDADES = [
   { id: 'dividendos', nome: 'Distribuição de dividendos', confirmada: true, ordem: ['4131', 'giro', 'giro-bndes', 'nota-comercial', 'debenture'] },
   { id: 'compra-empresa', nome: 'Compra de outra empresa', confirmada: true, ordem: ['4131', 'giro', 'nota-comercial', 'debenture'] },
   { id: 'estoque-nacional', nome: 'Estoque nacional por prazo longo', confirmada: true, ordem: ['finame-materiais', '4131', 'cpr', 'giro', 'giro-bndes'] },
-  { id: 'alongar-divida', nome: 'Alongar dívida de curto prazo', confirmada: false, ordem: ['giro', '4131', 'giro-bndes', 'nota-comercial', 'finame-materiais'] },
-  { id: 'obra-ampliacao', nome: 'Obra, ampliação ou planta nova', confirmada: false, ordem: ['bndes-automatico', '4131', 'giro', 'nota-comercial', 'debenture'] },
-  { id: 'garantia-fornecedor', nome: 'Garantia exigida por fornecedor estrangeiro', confirmada: false, ordem: ['carta-credito', 'finimp'], importa: true },
-  { id: 'garantia-contrato', nome: 'Garantia de execução de contrato', confirmada: false, ordem: ['fianca', 'giro'] },
+  // N09 (30/11/2026): a carta resolve a segurança; o FINIMP só entra se também faltar prazo.
+  { id: 'garantia-fornecedor', nome: 'Garantia exigida por fornecedor estrangeiro (N09)', confirmada: true, ordem: ['carta-credito', 'finimp'], importa: true,
+    perguntas: [{ id: 'faltaPrazo', texto: 'A empresa também precisa de prazo para pagar o fornecedor?', opcoes: SIM_NAO }],
+    requisitos: { finimp: (ctx) => (ctx.respostas.faltaPrazo === 'sim' ? null : 'Só entra se a empresa também precisar de prazo para pagar o fornecedor.') } },
+  // N10 (30/11/2026): a fiança resolve a garantia; o capital de giro só entra se também faltar caixa.
+  { id: 'garantia-contrato', nome: 'Garantia de execução de contrato (N10)', confirmada: true, ordem: ['fianca', 'giro'],
+    perguntas: [{ id: 'faltaCaixa', texto: 'Também falta caixa para executar o contrato?', opcoes: SIM_NAO }],
+    requisitos: { giro: (ctx) => (ctx.respostas.faltaCaixa === 'sim' ? null : 'Só entra se também faltar caixa para executar o contrato.') } },
+  // N11 (01/12/2026): obra pelo BNDES Automático, máquinas pelo Finame; linha curta não financia etapa da obra.
+  { id: 'planta-etapas', nome: 'Ampliação de planta por etapas (N11)', confirmada: true, ordem: ['bndes-automatico', 'finame', '4131', 'giro', 'nota-comercial'], soOutras: ['giro', 'nota-comercial'],
+    avisos: () => ['Separe obra, máquinas e despesas, com liberação por etapa do projeto. Teste atraso e estouro de orçamento. Capital de giro e nota comercial ficam como outras opções: prazo curto não financia etapa da obra sem fonte de pagamento definida.'] },
+  // N13 (23/11/2026): Conta Garantida primeiro como ponte, depois capital de giro curto.
+  { id: 'maquina-urgente', nome: 'Máquina urgente enquanto o crédito definitivo tramita (N13)', confirmada: true, ordem: ['conta-garantida', 'giro'],
+    avisos: () => ['A ponte só entra se houver fonte de pagamento independente e data defensável. Não conte com a aprovação do crédito definitivo para pagá-la.'] },
+  // N14 (27/11/2026): CPR, depois capital de giro; crédito rural fica como aviso.
+  { id: 'safra', nome: 'Insumos da safra (N14)', confirmada: true, ordem: ['cpr', 'giro'],
+    avisos: () => ['Confira também se a empresa pode usar crédito rural (Manual de Crédito Rural); ele não está nesta folha.'] },
+  // N15 (24/11/2026): ciclo de caixa até 90 dias, Conta Garantida e depois desconto; acima de 90 dias, capital de giro primeiro.
+  { id: 'desconto-fornecedor', nome: 'Aproveitar desconto de fornecedor à vista (N15)', confirmada: true, ordem: ['conta-garantida', 'desconto', 'giro'],
+    ordemPor: (ctx) => (ciclo90(ctx) ? ['giro', 'conta-garantida', 'desconto'] : ['conta-garantida', 'desconto', 'giro']),
+    avisos(ctx) {
+      const longo = ciclo90(ctx)
+      if (longo == null) return ['Informe os prazos médios no ciclo de caixa: até 90 dias, Conta Garantida e depois desconto; acima de 90 dias, capital de giro primeiro.']
+      const descasamento = longo ? 'longo, capital de giro primeiro' : 'curto, Conta Garantida e depois desconto'
+      return [`Ciclo de caixa de ${ctx.cicloDias} dias: descasamento ${descasamento}. Confirme que o desconto do fornecedor supera o custo do crédito.`]
+    } },
+  // N16 (25/11/2026): desconto seletivo, depois capital de giro.
+  { id: 'carteira-concentrada', nome: 'Carteira concentrada ou com atrasos (N16)', confirmada: true, ordem: ['desconto', 'giro'],
+    avisos: () => ['Antecipe só títulos de compradores sem atraso e sem disputa: título em atraso ou contestado não conta como dinheiro certo. O capital de giro cobre o restante se houver outras entradas para pagá-lo.'] },
+  // N17 (23/11/2026): mesma ordem da importação de matéria-prima.
+  { id: 'insumo-importado-recorrente', nome: 'Insumo importado recorrente pago antes da venda local (N17)', confirmada: true, ordem: ['finimp', '4131', 'giro', 'carta-credito'], importa: true },
+  // N19 (26/11/2026): separar pelo sentido; a 4131 não é sugerida a quem só recebe em reais. Segue em proposta até Fernando revisar a tela.
+  { id: 'moedas-diferentes', nome: 'Receita e dívida em moedas diferentes (N19)', confirmada: false, ordem: ['acc-ace', '4131', 'giro'],
+    perguntas: [{ id: 'sentido', texto: 'Em que moeda a empresa recebe e em que moeda deve?', opcoes: [['', 'Escolha'], ['recebe-fora', 'Recebe em moeda estrangeira e deve em reais'], ['recebe-reais', 'Recebe em reais e deve em moeda estrangeira']] }],
+    ordemPor: (ctx) => (ctx.respostas.sentido === 'recebe-fora' ? ['acc-ace', '4131', 'giro'] : ['giro']),
+    avisos: (ctx) => [{
+      'recebe-fora': 'Meça a proteção natural: a receita em moeda estrangeira paga a dívida nessa moeda. Proteja só a diferença.',
+      'recebe-reais': 'Traga a dívida para reais com o capital de giro e proteja só a parte que continuar exposta. Proteção cambial não substitui crédito.',
+    }[ctx.respostas.sentido] ?? 'Escolha o sentido da moeda para ver as opções.'] },
+  // N20 (27/11/2026): só a garantia internacional; a carta de crédito fica na N09.
+  { id: 'garantia-exterior', nome: 'Contraparte estrangeira exige garantia, sem faltar caixa (N20)', confirmada: true, ordem: ['garantia-internacional'] },
+  { id: 'alongar-divida', nome: 'Alongar dívida de curto prazo ou vencimento concentrado (N02/N18)', confirmada: false, ordem: ['giro', '4131', 'giro-bndes', 'nota-comercial', 'finame-materiais'] },
 ]
 export const necessidadePorId = (id) => NECESSIDADES.find((n) => n.id === id) ?? null
 
-// Critérios de triagem do alongamento, não parâmetros de crédito ou aprovação.
-export const CRITERIOS_ALONGAMENTO = [
+// Critérios de triagem da 4131, não parâmetros de crédito ou aprovação. Nasceram no alongamento (19 e 20/11/2026) e,
+// por decisão de Fernando de 21/11/2026, valem em todas as necessidades em que a 4131 aparece.
+export const CRITERIOS_4131 = [
   ['caixa', 'O caixa está sem aperto relevante?'],
   ['alavancagem', 'A alavancagem não é excessiva?'],
   ['repagamento', 'A capacidade de pagar a nova dívida foi demonstrada?'],
 ]
+export const CRITERIOS_ALONGAMENTO = CRITERIOS_4131
+
+// Perguntas da Conta Garantida (Fernando, 23, 24 e 25/11/2026), feitas onde ela está na folha.
+// A do atraso só vale quando o uso é sazonal.
+export const PERGUNTAS_CG = [
+  { id: 'cgRecorrente', texto: 'A empresa volta a usar a Conta Garantida poucos dias depois de zerar?', opcoes: SIM_NAO },
+  { id: 'cgSazonal', texto: 'O uso é só no pico sazonal e se liquida com os recebimentos desse período?', opcoes: SIM_NAO },
+  { id: 'cgAtraso', texto: 'Se o principal comprador atrasar, a empresa tem caixa para zerar a Conta Garantida?', opcoes: SIM_NAO },
+]
+// Leitura das respostas. Os efeitos se somam; o reforço sazonal só vale sozinho.
+export function usoContaGarantida(r = {}) {
+  const uso = []
+  if (r.cgRecorrente === 'sim') uso.push('recorrente')
+  if (r.cgSazonal === 'sim' && r.cgAtraso === 'nao') uso.push('sem-caixa-no-atraso')
+  return uso.length || r.cgSazonal !== 'sim' ? uso : ['sazonal']
+}
+// Usos que mostram necessidade permanente: capital de giro primeiro, Conta Garantida como outra opção.
+const CG_PERMANENTE = ['recorrente', 'sem-caixa-no-atraso']
+const AVISO_CG = {
+  recorrente: 'Uso recorrente da Conta Garantida: a necessidade é permanente. O capital de giro parcelado vem primeiro, se as parcelas couberem no caixa; Conta Garantida e desconto ficam como outras opções. Compare o custo considerando o IOF das reutilizações.',
+  sazonal: 'Conta Garantida como reforço sazonal, liquidada com os recebimentos do pico. Só a parte que persistir fora do pico vai para capital de giro parcelado, se as parcelas couberem no caixa. Pico de faturamento não é o mesmo mês do recebimento.',
+  'sem-caixa-no-atraso': 'Sem caixa para zerar a Conta Garantida se o principal comprador atrasar: ela deixa de ser ponte. O capital de giro com carência ajustada ao fluxo de caixa vem primeiro, desde que o caixa projetado pague as parcelas depois da carência.',
+}
 
 // Monta o contexto usado pelas regras a partir do que o especialista informou.
 export function contexto(entrada = {}) {
@@ -388,12 +473,30 @@ export function contexto(entrada = {}) {
     importa: Boolean(entrada.importa || nec?.importa),
     notasFiname: Boolean(entrada.notasFiname),
     notasCpr: Boolean(entrada.notasCpr),
-    ...(nec?.id === 'alongar-divida' && {
-      alongamento: Object.fromEntries(CRITERIOS_ALONGAMENTO.map(([id]) => [id, entrada.alongamento?.[id] === true])),
-      notasFiname: entrada.notasFiname === true,
-    }),
+    // Respostas da triagem da 4131 (o nome do campo vem do alongamento, onde a triagem nasceu).
+    alongamento: Object.fromEntries(CRITERIOS_4131.map(([id]) => [id, entrada.alongamento?.[id] === true])),
+    ...(nec?.id === 'alongar-divida' && { notasFiname: entrada.notasFiname === true }),
     maquinaCredenciada: entrada.maquinaCredenciada !== false,
+    respostas: entrada.respostas ?? {},
+    usoConta: usoContaGarantida(entrada.respostas),
+    cicloDias: Number.isFinite(entrada.cicloDias) ? entrada.cicloDias : null,
   }
+}
+
+// Ordem efetiva da necessidade, já com o efeito das perguntas da Conta Garantida.
+function ordemEfetiva(nec, ctx) {
+  let ordem = nec.ordemPor ? nec.ordemPor(ctx) : nec.ordem
+  const soOutras = new Set(nec.soOutras)
+  const avisos = nec.avisos ? nec.avisos(ctx) : []
+  if (ordem.includes('conta-garantida')) {
+    avisos.push(...ctx.usoConta.map((u) => AVISO_CG[u]))
+    if (ctx.usoConta.some((u) => CG_PERMANENTE.includes(u))) {
+      ordem = ['giro', ...ordem.filter((id) => id !== 'giro')]
+      soOutras.add('conta-garantida')
+    }
+    if (ctx.usoConta.includes('recorrente')) soOutras.add('desconto')
+  }
+  return { ordem, soOutras, avisos }
 }
 
 // Folha da necessidade: as operações em ordem, separadas entre as que entram e as que saíram (com o motivo).
@@ -401,21 +504,22 @@ export function montarFolha(entrada) {
   const nec = necessidadePorId(entrada?.necessidade)
   if (!nec) return null
   const ctx = contexto(entrada)
+  const { ordem, soOutras, avisos } = ordemEfetiva(nec, ctx)
   const entram = []
   const sairam = []
   const complementares = []
-  for (const id of nec.ordem) {
+  for (const id of ordem) {
     const op = OPERACOES[id]
     const alongamento = nec.id === 'alongar-divida'
     const finameIndireto = alongamento && id === 'finame-materiais'
-    const externa = alongamento && id === '4131'
+    const externa = id === '4131'
     const motivo = finameIndireto
       // O valor da dívida não é o valor dos gastos reembolsáveis. O agente financeiro valida o limite da despesa.
       ? (!ctx.notasFiname ? 'Faltam notas de compra elegíveis nos últimos 12 meses.' : null)
-      : externa && !CRITERIOS_ALONGAMENTO.every(([criterio]) => ctx.alongamento[criterio] === true)
+      : externa && !CRITERIOS_4131.every(([criterio]) => ctx.alongamento[criterio] === true)
         ? 'Só entra com os três pontos confirmados: sem aperto relevante de caixa, sem alavancagem excessiva e com capacidade de pagamento demonstrada.'
-        : op.requisito?.(ctx)
-    const item = { id, ...op, avisosPerfil: op.avisos ? op.avisos(ctx) : [] }
+        : nec.requisitos?.[id]?.(ctx) ?? op.requisito?.(ctx)
+    const item = { id, ...op, avisosPerfil: op.avisos ? op.avisos(ctx) : [], avisosPreparo: op.avisosPreparo ? op.avisosPreparo(ctx) : [] }
     if (motivo) sairam.push({ ...item, motivo })
     else if (finameIndireto) complementares.push({
       ...item,
@@ -430,13 +534,17 @@ export function montarFolha(entrada) {
       entram.push(item)
     }
   }
+  const podeFrente = entram.filter((op) => !soOutras.has(op.id))
   return {
     necessidade: nec,
     contexto: ctx,
-    frente: entram.slice(0, MAX_FOLHA),
-    outras: entram.slice(MAX_FOLHA),
+    ordem,
+    frente: podeFrente.slice(0, MAX_FOLHA),
+    outras: [...podeFrente.slice(MAX_FOLHA), ...entram.filter((op) => soOutras.has(op.id))],
     ...(nec.id === 'alongar-divida' && { complementares }),
     sairam,
+    // Avisos da necessidade orientam o especialista: não vão para a visão do cliente.
+    avisosNecessidade: avisos,
     observacoes: observacoesPerfil(ctx),
   }
 }
@@ -507,6 +615,17 @@ export function analisarFaturamento(texto, { unidade, valorPedido = 0, dividaCur
   }
 }
 export const nomeMes = (mes) => MES_NOME[mes - 1]
+
+// Ciclo de caixa (decisão de Fernando, 21/11/2026): prazos médios opcionais para separar a necessidade permanente do pico.
+// Reaproveita a conta de necessidade de capital de giro da calculadora Conta Garantida (alongamento.js), sem regra nova.
+// Volumes mensais em reais; sem custo e compras, mostra só o ciclo em dias.
+export function cicloDeCaixa({ pmr, pme, pmp, vendas, custo, compras }) {
+  if (![pmr, pme, pmp].every((d) => Number.isFinite(d) && d >= 0 && d <= 3660)) return null
+  const dias = pme + pmr - pmp
+  if (![vendas, custo, compras].every((v) => Number.isFinite(v) && v >= 0)) return { dias }
+  const r = estimateNcg({ mode: 'terms', sales: vendas, cost: custo, purchases: compras, pmr, pme, pmp })
+  return r.ok ? { dias, ncg: r.ncg } : { dias, erro: r.error }
+}
 
 // ---- Consulta pública do CNPJ (BrasilAPI) ----
 

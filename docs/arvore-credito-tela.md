@@ -45,3 +45,34 @@ Rota: `#calculadora/arvore-credito` (atalhos do terminal: `ARVORE`, `ARVOREDECRE
 - **Etapa 2:** números a partir da taxa digitada, com parcela ajustada aos meses fortes e fracos. Conta nova, com revisão independente.
 - **Etapa 3:** imposto do NDF no Lucro Presumido em número, depois de validação de tributarista e autorização de Fernando.
 - Revisão periódica das regras embutidas (data de conferência visível na tela).
+
+## Atualização de 21/11/2026 (perguntas do dia)
+
+Publicação adiada em 21/11/2026 a pedido de Fernando; entra junto com a atualização de 01/12/2026, abaixo.
+
+Três decisões de Fernando aplicadas na tela:
+- **Triagem da 4131 em todas as necessidades.** A 4131 só entra na folha com os três pontos confirmados (sem aperto relevante de caixa, alavancagem compatível, capacidade de pagamento demonstrada), em qualquer necessidade, não só no alongamento. O cartão passa a se chamar "Empréstimo externo (4131) com proteção cambial" e avisa que a proteção pode ser parcial, testando a parte exposta.
+- **Propostas seguem o Obsidian.** As necessidades em proposta passam a ser N02/N18, N09, N10 e N11 a N20 da nota "Árvore de decisão de crédito PJ". Sai a proposta "Obra, ampliação ou planta nova" (substituída por N11).
+- **Ciclo de caixa opcional.** Prazos médios de recebimento, estoque e pagamento a fornecedor mostram o ciclo em dias; com custo das vendas e compras por mês, a tela estima a necessidade permanente de capital de giro pela mesma conta da calculadora Conta Garantida (`estimateNcg`). Sem regra nova.
+
+Conferências: testes da árvore (19), `npm test`, `npm run lint`, `npm run build` e teste de tela em celular e computador, claro e escuro.
+
+## Atualização de 01/12/2026 (perguntas do dia de 23/11 a 01/12)
+
+**Ainda não publicada.** Fernando pediu em 01/12/2026 para aplicar e preparar a publicação; publicar depende do Simplificador, do parecer do Auditor, do CI verde e da autorização dele.
+
+Quinze decisões aplicadas (detalhe e origem em `arvore-decisao-credito.md`, "Perguntas do dia"):
+- **Conta Garantida, três perguntas** onde ela está na folha (gap de caixa, N13 e N15). Volta a usar poucos dias depois de zerar → capital de giro parcelado primeiro, Conta Garantida e desconto em "outras opções", aviso do IOF das reutilizações (e a regra "giro só acima de 12 meses" do gap de caixa deixa de valer). Uso só no pico sazonal → Conta Garantida fica, com aviso de reforço sazonal. Sazonal e sem caixa se o comprador atrasar → capital de giro com carência primeiro, Conta Garantida em "outras opções". A pergunta do atraso só aparece no uso sazonal.
+- **Capital de giro:** o cartão lembra o fluxo de caixa projetado antes de definir carência e primeira parcela.
+- **N09:** carta de crédito; FINIMP só se faltar prazo. **N10:** fiança; capital de giro só se faltar caixa.
+- **N11:** BNDES Automático, Finame (máquina credenciada) e 4131; capital de giro e nota comercial só em "outras opções".
+- **N12** saiu da tela. **N13:** Conta Garantida, depois capital de giro, com aviso de fonte de pagamento independente. **N14:** CPR e capital de giro, com aviso de crédito rural. **N16:** desconto seletivo e capital de giro, com aviso. **N17:** mesma ordem da importação de matéria-prima.
+- **N15:** ciclo de caixa até 90 dias → Conta Garantida, desconto, giro; acima de 90 → giro primeiro. Sem os prazos, ordem do ciclo curto e aviso para informá-los.
+- **N19:** pergunta o sentido. Recebe em moeda estrangeira → ACC/ACE, 4131 (com triagem), giro. Recebe em reais → só capital de giro, sem 4131. Sem resposta → capital de giro e aviso para escolher.
+- **N20:** novo cartão "Fiança ou garantia internacional (SBLC)", sem carta de crédito.
+- Das situações do Obsidian, seguem como proposta o alongamento (N02/N18) e a N19 (a decisão de 26/11 pede revisão da tela por Fernando).
+- Orientações ao especialista (lembrete do fluxo projetado no capital de giro, proteção parcial da 4131 e avisos de cada necessidade) aparecem só na preparação, não na visão do cliente.
+
+Escolhas do Claude ao aplicar (sem regra financeira nova): os efeitos das perguntas da Conta Garantida se somam (uso recorrente e falta de caixa no atraso podem valer juntos; o reforço sazonal só vale sozinho); a ordem do ciclo curto quando os prazos não são informados; na N19 sem sentido escolhido, só o capital de giro; ACC/ACE continua exigindo marcar "Exporta".
+
+Conferências: testes da árvore (27), `npm test`, `npm run lint` (0 erros), `npm run build` e teste de tela em celular e computador, claro e escuro, incluindo as perguntas da Conta Garantida, a N19 e a ausência de orientações internas na visão do cliente. Simplificador e revisão de excesso aplicados. Auditor (01/12/2026): primeiro parecer pediu correção (orientações internas na visão do cliente, N19 marcada como confirmada, efeito combinado das perguntas da Conta Garantida); corrigido e reenviado para novo parecer.
