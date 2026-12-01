@@ -397,9 +397,12 @@ export const NECESSIDADES = [
   // N15 (24/11/2026): ciclo de caixa até 90 dias, Conta Garantida e depois desconto; acima de 90 dias, capital de giro primeiro.
   { id: 'desconto-fornecedor', nome: 'Aproveitar desconto de fornecedor à vista (N15)', confirmada: true, ordem: ['conta-garantida', 'desconto', 'giro'],
     ordemPor: (ctx) => (ciclo90(ctx) ? ['giro', 'conta-garantida', 'desconto'] : ['conta-garantida', 'desconto', 'giro']),
-    avisos: (ctx) => [ciclo90(ctx) == null
-      ? 'Informe os prazos médios no ciclo de caixa: até 90 dias, Conta Garantida e depois desconto; acima de 90 dias, capital de giro primeiro.'
-      : `Ciclo de caixa de ${ctx.cicloDias} dias: descasamento ${ciclo90(ctx) ? 'longo, capital de giro primeiro' : 'curto, Conta Garantida e depois desconto'}. Confirme que o desconto do fornecedor supera o custo do crédito.`] },
+    avisos(ctx) {
+      const longo = ciclo90(ctx)
+      if (longo == null) return ['Informe os prazos médios no ciclo de caixa: até 90 dias, Conta Garantida e depois desconto; acima de 90 dias, capital de giro primeiro.']
+      const descasamento = longo ? 'longo, capital de giro primeiro' : 'curto, Conta Garantida e depois desconto'
+      return [`Ciclo de caixa de ${ctx.cicloDias} dias: descasamento ${descasamento}. Confirme que o desconto do fornecedor supera o custo do crédito.`]
+    } },
   // N16 (25/11/2026): desconto seletivo, depois capital de giro.
   { id: 'carteira-concentrada', nome: 'Carteira concentrada ou com atrasos (N16)', confirmada: true, ordem: ['desconto', 'giro'],
     avisos: () => ['Antecipe só títulos de compradores sem atraso e sem disputa: título em atraso ou contestado não conta como dinheiro certo. O capital de giro cobre o restante se houver outras entradas para pagá-lo.'] },
@@ -431,9 +434,9 @@ export const CRITERIOS_ALONGAMENTO = CRITERIOS_4131
 // Perguntas da Conta Garantida (Fernando, 23, 24 e 25/11/2026), feitas onde ela está na folha.
 // A do atraso só vale quando o uso é sazonal.
 export const PERGUNTAS_CG = [
-  ['cgRecorrente', 'A empresa volta a usar a Conta Garantida poucos dias depois de zerar?'],
-  ['cgSazonal', 'O uso é só no pico sazonal e se liquida com os recebimentos desse período?'],
-  ['cgAtraso', 'Se o principal comprador atrasar, a empresa tem caixa para zerar a Conta Garantida?'],
+  { id: 'cgRecorrente', texto: 'A empresa volta a usar a Conta Garantida poucos dias depois de zerar?', opcoes: SIM_NAO },
+  { id: 'cgSazonal', texto: 'O uso é só no pico sazonal e se liquida com os recebimentos desse período?', opcoes: SIM_NAO },
+  { id: 'cgAtraso', texto: 'Se o principal comprador atrasar, a empresa tem caixa para zerar a Conta Garantida?', opcoes: SIM_NAO },
 ]
 // Leitura das respostas: atraso sem caixa > uso recorrente > reforço sazonal.
 export function usoContaGarantida(r = {}) {
@@ -482,17 +485,17 @@ export function contexto(entrada = {}) {
 // Ordem efetiva da necessidade, já com o efeito das perguntas da Conta Garantida.
 function ordemEfetiva(nec, ctx) {
   let ordem = nec.ordemPor ? nec.ordemPor(ctx) : nec.ordem
-  const outras = new Set(nec.soOutras)
+  const soOutras = new Set(nec.soOutras)
   const avisos = nec.avisos ? nec.avisos(ctx) : []
   if (ordem.includes('conta-garantida') && ctx.usoConta) {
     avisos.push(AVISO_CG[ctx.usoConta])
     if (CG_PERMANENTE.includes(ctx.usoConta)) {
       ordem = ['giro', ...ordem.filter((id) => id !== 'giro')]
-      outras.add('conta-garantida')
-      if (ctx.usoConta === 'recorrente') outras.add('desconto')
+      soOutras.add('conta-garantida')
+      if (ctx.usoConta === 'recorrente') soOutras.add('desconto')
     }
   }
-  return { ordem, outras, avisos }
+  return { ordem, soOutras, avisos }
 }
 
 // Folha da necessidade: as operações em ordem, separadas entre as que entram e as que saíram (com o motivo).
@@ -500,7 +503,7 @@ export function montarFolha(entrada) {
   const nec = necessidadePorId(entrada?.necessidade)
   if (!nec) return null
   const ctx = contexto(entrada)
-  const { ordem, outras, avisos } = ordemEfetiva(nec, ctx)
+  const { ordem, soOutras, avisos } = ordemEfetiva(nec, ctx)
   const entram = []
   const sairam = []
   const complementares = []
@@ -530,13 +533,13 @@ export function montarFolha(entrada) {
       entram.push(item)
     }
   }
-  const podeFrente = entram.filter((op) => !outras.has(op.id))
+  const podeFrente = entram.filter((op) => !soOutras.has(op.id))
   return {
     necessidade: nec,
     contexto: ctx,
     ordem,
     frente: podeFrente.slice(0, MAX_FOLHA),
-    outras: [...podeFrente.slice(MAX_FOLHA), ...entram.filter((op) => outras.has(op.id))],
+    outras: [...podeFrente.slice(MAX_FOLHA), ...entram.filter((op) => soOutras.has(op.id))],
     ...(nec.id === 'alongar-divida' && { complementares }),
     sairam,
     observacoes: [...avisos, ...observacoesPerfil(ctx)],

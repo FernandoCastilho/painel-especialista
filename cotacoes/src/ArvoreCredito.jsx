@@ -134,8 +134,8 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   const tem4131 = Boolean(folha?.ordem.includes('4131'))
   // Perguntas da necessidade e, onde a Conta Garantida está na folha, as três da Conta Garantida (a do atraso só no uso sazonal).
   const perguntas = [
-    ...(folha?.necessidade.perguntas ?? []).map((p) => [p.id, p.texto, p.opcoes]),
-    ...(folha?.ordem.includes('conta-garantida') ? PERGUNTAS_CG.filter(([id]) => id !== 'cgAtraso' || respostas.cgSazonal === 'sim') : []),
+    ...(folha?.necessidade.perguntas ?? []),
+    ...(folha?.ordem.includes('conta-garantida') ? PERGUNTAS_CG.filter((p) => p.id !== 'cgAtraso' || respostas.cgSazonal === 'sim') : []),
   ]
   const mudarCiclo = (k, v) => setCiclo((c) => ({ ...c, [k]: v }))
   const marcar = (k) => (e) => setMarcas((m) => ({ ...m, [k]: e.target.checked }))
@@ -263,7 +263,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
         </fieldset>
         {perguntas.length > 0 && <fieldset className="ac-checks cx-pad">
           <legend>Perguntas da necessidade</legend>
-          {perguntas.map(([id, texto, opcoes = [['', 'Escolha'], ['sim', 'Sim'], ['nao', 'Não']]]) => <Campo key={id} id={`ac-p-${id}`} label={texto}>
+          {perguntas.map(({ id, texto, opcoes }) => <Campo key={id} id={`ac-p-${id}`} label={texto}>
             <select id={`ac-p-${id}`} value={respostas[id] ?? ''} onChange={(e) => setRespostas((r) => ({ ...r, [id]: e.target.value }))}>
               {opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
             </select>
