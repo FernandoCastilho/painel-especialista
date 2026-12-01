@@ -211,7 +211,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.locator('#credit-c3-modality').selectOption('4131')
     await page.locator('#credit-c3-xDi').waitFor({ state: 'attached' })
     await compare()
-    assert.match(await row('CET estimado · parte fixa (regra do BC) · a.a.').locator('td').nth(2).innerText(), /custo efetivo com NDF, estimado/)
+    assert.match(await row('CET estimado · parte fixa (regra do BC) · a.a.').locator('td').nth(2).innerText(), /custo efetivo com NDF.*estimado/)
     // Res. CMN 4.881, art. 5º: pós-CDI mostra o CET da parte fixa e, à parte, o custo com CDI projetado (que não é CET).
     const cetFixed = await row('CET estimado · parte fixa (regra do BC) · a.a.').locator('td').allTextContents()
     const projected = await row('Custo com CDI projetado · a.a. (não é CET)').locator('td').allTextContents()

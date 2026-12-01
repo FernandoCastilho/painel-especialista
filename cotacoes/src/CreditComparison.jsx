@@ -15,8 +15,8 @@ import { formatarAoSair } from './numeroBr.js'
 import { cgToday } from './contaGarantida.js'
 import { useDataFile } from './useDataFile.js'
 import { creditMarketReference } from './creditComparison.js'
-import { MAX_COLUMNS, SYSTEM_OPTIONS, initialColumns, initialShared, evaluateAll, highlights, modalityLabel, cetGroup, CET_GROUPS } from './creditModalities.js'
-import { ModalityMatrix, ColumnHead, CustoFinal, brl, pct, day, isCdi } from './CreditMatrix.jsx'
+import { MAX_COLUMNS, SYSTEM_OPTIONS, initialColumns, initialShared, evaluateAll, modalityLabel, CET_GROUPS } from './creditModalities.js'
+import { ModalityMatrix, ColumnHead, CustoFinal, selos, brl, pct, day, isCdi } from './CreditMatrix.jsx'
 import { useCurves } from './useCurves.js'
 import { useHolidays } from './useHolidays.js'
 import { forwardBetween } from './cdiFuturo.js'
@@ -119,10 +119,13 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
     }
     return byDate
   })
-  const best = highlights(results)
+  // Selos de menor CET e menor custo: a mesma escrita da matriz (selos), sem vencedor absoluto e só quando há comparação.
+  const seal = selos(results)
+  const { best } = seal
   const head = i => `${i + 1}. ${results[i].label}`
-  // Selos de menor CET e menor custo: uma regra só, usada na matriz e no quadro de respostas (sem vencedor absoluto).
-  const cetTag = (r, i) => best.lowestCet === i ? ' · menor CET' : r.ok && best.lowestCetByGroup[cetGroup(r)] === i ? ` · menor CET entre ${CET_GROUPS[cetGroup(r)]}` : ''
+  const cetTag = (r, i) => !single && seal.cet(r, i) ? ` · ${seal.cet(r, i)}` : ''
+  // Nome do custo: o 4131 com NDF diz que é estimado também na cotação de uma operação só.
+  const cetName = r => `${r.cetLabel === 'CET' ? 'CET estimado' : r.cetLabel}${r.estimated ? ', estimado' : ''}`
   const costTag = i => best.lowestCost === i ? ' · menor custo' : ''
   // Quadro de respostas (roteiro de 21/11/2026): as perguntas do Capital de Giro, uma coluna por operação.
   // Só repete números que a conta já devolve e que a matriz abaixo também mostra.
@@ -133,7 +136,7 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
       note: r => onePayment(r) ? `Pagamento único em ${day(r.lastDate)}` : `1ª de ${r.rows.length} parcelas` },
     { label: 'Quanto paga no total', value: r => brl(r.total), note: r => `Total desembolsado até ${day(r.lastDate)}` },
     { label: 'Quanto custa', main: true, value: r => r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`,
-      note: (r, i) => <>{r.cetLabel === 'CET' ? 'CET estimado' : r.cetLabel}{cetTag(r, i)}
+      note: (r, i) => <>{cetName(r)}{cetTag(r, i)}
         {r.floating && <><br />{r.projectedLabel}: {r.projectedCost === null ? 'Não mensurável' : `${pct(r.projectedCost * 100)} a.a.`} (não é CET)</>}
         <br /><strong>Custo sobre o líquido: {brl(r.cost)}</strong>{costTag(i)}</> },
   ]
@@ -144,7 +147,7 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
   const groups = [
     ['Taxas e custo efetivo', [
       ['Taxa / indexador', r => r.rateLabel, '', () => investRateLabel],
-      ['CET estimado · parte fixa (regra do BC) · a.a.', (r, i) => `${pct(r.cet === null ? NaN : r.cet * 100)}${r.x4131 ? ' · custo efetivo com NDF, estimado' : ''}${cetTag(r, i)}`],
+      ['CET estimado · parte fixa (regra do BC) · a.a.', (r, i) => `${pct(r.cet === null ? NaN : r.cet * 100)}${r.x4131 ? ` · custo efetivo com NDF${cetTag(r, i) ? '' : ', estimado'}` : ''}${cetTag(r, i)}`],
       ...(results.some(r => r.floating) ? [[`${[...new Set(results.filter(r => r.floating).map(r => r.projectedLabel))].length === 1 ? results.find(r => r.floating).projectedLabel : 'Custo com índice ou prazo de uso'} · a.a. (não é CET)`, r => pct(r.projectedCost === null ? NaN : r.projectedCost * 100)]] : []),
       ...(results.some(r => r.declaredCet !== null) ? [['CET informado pelo banco', r => r.declaredCet === null ? '—' : pct(r.declaredCet)]] : []),
     ]],
@@ -176,7 +179,7 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
     {single ? <>
       <Respostas items={questions.map(q => ({ question: q.label, value: q.value(results[0]), note: q.note(results[0], 0), main: q.main }))} />
       <section className="credit-answer" aria-label="Resposta principal">
-        <div className="credit-answer-main"><div><small>Cotação individual</small><b>{head(0)}</b><span>{results[0].cetLabel === 'CET' ? 'CET estimado' : results[0].cetLabel}: <strong>{results[0].cet === null ? 'Não mensurável' : `${pct(results[0].cet * 100)} a.a.`}</strong></span></div></div>
+        <div className="credit-answer-main"><div><small>Cotação individual</small><b>{head(0)}</b><span>{cetName(results[0])}: <strong>{results[0].cet === null ? 'Não mensurável' : `${pct(results[0].cet * 100)} a.a.`}</strong></span></div></div>
         <div className="credit-answer-side"><div><small>Custo em reais</small><b>{brl(results[0].cost)}</b><span>Uma operação, sem classificação comparativa.</span></div></div>
       </section>
     </> : <CustoFinal results={results} cdi={cdi} />}
