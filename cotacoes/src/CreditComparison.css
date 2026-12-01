@@ -124,3 +124,69 @@
 .credit-single-matrix .credit-matrix th:first-child{width:48%}
 .credit-single-matrix .credit-matrix th,.credit-single-matrix .credit-matrix td{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .credit-single-matrix .credit-payment-value{white-space:normal;overflow-wrap:anywhere}
+
+/* Matriz das modalidades (desenho aprovado por Fernando em 01/12/2026): rótulos à esquerda, uma coluna por modalidade.
+   Linhas comuns primeiro; as próprias de cada modalidade só quando ela está numa coluna; o custo final embaixo, na hora.
+   No celular a matriz rola de lado com a coluna dos rótulos fixa. Letra mínima de 12 px. */
+.credit-mx-scroll{overflow-x:auto;border:1px solid var(--bw-line);border-radius:8px;margin-top:10px}
+.credit-mx{border-collapse:separate;border-spacing:0;width:100%;min-width:640px;font-size:14px}
+.credit-mx caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.credit-mx th,.credit-mx td{padding:8px 12px;border-bottom:1px solid var(--bw-line);vertical-align:middle;text-align:left;background:var(--bw-card)}
+.credit-mx>thead>tr>th:first-child,.credit-mx>tbody>tr>th:first-child{position:sticky;left:0;z-index:2;border-right:1px solid var(--bw-line);width:230px;min-width:150px}
+.credit-mx tbody th{font-weight:500;font-size:13px;color:var(--bw-ink)}
+.credit-mx tbody th small{display:block;font-weight:400;color:var(--bw-mut);font-size:12px}
+.credit-mx thead th{background:var(--bw-soft);vertical-align:bottom;border-bottom:1px solid var(--bw-field-line)}
+.credit-mx thead th:first-child{font-size:12px;color:var(--bw-mut);font-weight:500}
+.credit-mx-head{display:grid;gap:6px;min-width:170px}
+.credit-mx-head-row{display:flex;gap:6px;align-items:end}
+.credit-mx-head-row .credit-card-icon{align-self:center;color:var(--accent)}
+.credit-mx-head-row label{flex:1;display:grid;gap:4px;font-size:12px;color:var(--bw-mut);font-weight:500}
+.credit-mx-head-row select{font-weight:600}
+.credit-mx-remove{width:36px;height:36px;flex:none;border:1px solid var(--bw-line);border-radius:8px;background:var(--bw-card);color:var(--bw-mut);font-size:18px;cursor:pointer}
+.credit-mx-remove:disabled{opacity:.4;cursor:not-allowed}
+.credit-mx-addcol{width:150px}
+td.credit-mx-addcol{background:var(--bw-page,var(--bw-soft))}
+.credit-mx-add{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px dashed var(--bw-field-line);border-radius:8px;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.credit-mx-sec>th,.credit-mx-sec>td{background:var(--bw-soft);font-size:12px;font-weight:600;color:var(--bw-ink);padding:7px 12px}
+.credit-mx-sec>td{font-weight:400;color:var(--bw-mut)}
+.credit-mx-extra>th,.credit-mx-extra>td{background:var(--bw-tint)}
+.credit-mx-extra-row>th:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.credit-mx-more>th button{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0}
+.credit-mx td select,.credit-mx td textarea,.credit-mx-input{max-width:240px;width:100%}
+.credit-mx td select+select,.credit-mx td input+select{margin-top:4px}
+.credit-mx-input{display:flex;align-items:center;gap:6px}
+.credit-mx-input input{flex:1;min-width:0}
+.credit-mx-input em{font-style:normal;color:var(--bw-mut);font-size:12px;white-space:nowrap}
+.credit-mx-fixed{font-weight:500}
+.credit-mx-calc{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.credit-mx-cap{display:block;font-size:12px;color:var(--bw-mut);font-weight:400;margin-top:2px;white-space:normal}
+td.credit-mx-na{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--bw-soft) 6px 7px);color:var(--bw-mut);font-size:12px}
+.credit-mx-res>th,.credit-mx-res>td{background:var(--bw-soft);font-variant-numeric:tabular-nums}
+.credit-mx-res b{font-size:16px;white-space:nowrap}
+.credit-mx-cost>th,.credit-mx-cost>td{background:var(--bw-tint)}
+.credit-mx-cost b{font-size:19px}
+.credit-mx-pill{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--bw-good-soft);color:var(--up);font-size:12px;font-weight:600;vertical-align:2px;white-space:nowrap}
+.credit-mx>tbody>tr:last-child>*{border-bottom:0}
+.credit-mx-scroll+.credit-hint{margin:8px 0 0}
+
+/* Resultado: o menor custo em destaque e, ao lado, cada uma das outras com custo, total pago e parcela. */
+.credit-final{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,2fr);gap:16px;align-items:start;margin-bottom:16px}
+.credit-final-win{border:2px solid var(--up);border-radius:12px;background:var(--bw-good-soft);padding:16px 18px}
+.credit-final-win>.credit-mx-pill{margin:0;background:var(--up);color:var(--bw-card);font-weight:700}
+.credit-final h4{font-size:15px;margin:8px 0 2px;font-weight:700}
+.credit-final-other h4{margin-top:0;font-size:14px;font-weight:600}
+.credit-final-cost{margin:6px 0 0}
+.credit-final-cost b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.credit-final-other .credit-final-cost b{font-size:20px}
+.credit-final-cost span{display:block;font-size:12px;color:var(--bw-mut);margin-top:2px}
+.credit-final-other .credit-final-cost span{color:var(--bw-warm-ink);font-weight:600}
+.credit-final dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--bw-line)}
+.credit-final-other dl{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px;padding-top:10px}
+.credit-final dt{font-size:12px;color:var(--bw-mut)}
+.credit-final dd{margin:0;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.credit-final dd small{display:block;font-size:12px;color:var(--bw-mut);font-weight:400}
+.credit-final-others{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.credit-final-other{border:1px solid var(--bw-line);border-radius:12px;background:var(--bw-card);padding:14px 16px}
+.credit-final-note{grid-column:1/-1;margin:0;color:var(--bw-mut);font-size:12px}
+@media (max-width:900px){.credit-final{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.credit-mx>thead>tr>th:first-child,.credit-mx>tbody>tr>th:first-child{width:150px}.credit-mx th,.credit-mx td{padding:8px}}

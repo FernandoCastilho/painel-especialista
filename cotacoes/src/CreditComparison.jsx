@@ -1,7 +1,6 @@
 import ChartFullscreen from './ChartFullscreen.jsx'
 import ExpandIcon from './ExpandIcon.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { nbr5891 } from './format.js'
 import MoneyInput from './MoneyInput.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import LinhaMestra from './LinhaMestra.jsx'
@@ -12,12 +11,12 @@ import { PRACA_AJUDA, PRACA_RESSALVA, PRACAS_CONTRATO } from './pracaContrato.js
 import { parseMoneyInput } from './moneyInput.js'
 import { IOF_SOURCE } from './iofRules.js'
 import { parseDecimal } from './emprestimo.js'
-import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
+import { formatarAoSair } from './numeroBr.js'
 import { cgToday } from './contaGarantida.js'
 import { useDataFile } from './useDataFile.js'
 import { creditMarketReference } from './creditComparison.js'
-import { MODALITIES, MIN_COLUMNS, MAX_COLUMNS, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, initialColumns, initialShared, newColumn, evaluateAll, highlights, modalityLabel, cetGroup, CET_GROUPS } from './creditModalities.js'
-import { FINIMP_TERMS } from './finimpComparison.js'
+import { MAX_COLUMNS, SYSTEM_OPTIONS, initialColumns, initialShared, evaluateAll, highlights, modalityLabel, cetGroup, CET_GROUPS } from './creditModalities.js'
+import { ModalityMatrix, ColumnHead, CustoFinal, brl, pct, day, isCdi } from './CreditMatrix.jsx'
 import { useCurves } from './useCurves.js'
 import { useHolidays } from './useHolidays.js'
 import { forwardBetween } from './cdiFuturo.js'
@@ -30,11 +29,6 @@ import FluxoPagamentos from './FluxoPagamentos.jsx'
 import { creditEml } from './creditEml.js'
 import { baixarEml } from './emlOutlook.js'
 
-const brl = v => Number.isFinite(v) ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—'
-// Duas casas decimais em todas as calculadoras (decisão de Fernando, 23/11/2026).
-const pct = v => Number.isFinite(v) ? `${nbr5891(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : 'Não mensurável'
-const day = d => d.split('-').reverse().join('/')
-const GUARANTEES = ['', 'Aval', 'Recebíveis', 'Alienação fiduciária', 'Fundo garantidor (FGI)', 'Outra garantia']
 const COLUMN_COLORS = ['#0075bf', '#c76d00', '#2a8a4a', '#8a3ffc', '#c2185b']
 const COLUMN_DASH = ['', '8 4', '2 4', '10 3 2 3', '4 4']
 
@@ -67,19 +61,6 @@ function EmailEnvelope({ label, dados }) {
   </button>{erro && <small role="alert">{erro}</small>}</span>
 }
 
-function ModalityIcon({ id }) {
-  const paths = {
-    'giro-pre': 'M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7',
-    'giro-cdi': 'M3 17l6-6 4 4 8-8M15 7h6v6',
-    bndes: 'M4 4h16v16H4zM9 8l7 4-7 4z',
-    finimp: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
-    'conta-garantida': 'M4 7h16v12H4zM4 11h16M8 15h3',
-    desconto: 'M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6',
-    outra: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
-  }
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[id] ?? paths.outra} /></svg>
-}
-const isCdi = c => c.modality === 'giro-cdi' || (c.modality === 'outra' && c.rateType === 'cdi')
 const usesCdiIn = columns => columns.some(isCdi)
 
 const FOOT = 'Estes valores valem também nas outras calculadoras de empréstimo, até você fechar esta aba. Ficam só neste navegador.'
@@ -101,102 +82,6 @@ function SharedFields({ shared, set, onClear, apresentacao }) {
     </> }} /></div>
 }
 
-// Leitor de cada campo de taxa: o mesmo que a conta usa, para o formato ao sair do campo nunca mudar o número.
-const LEITOR_TAXA = { bIpca: comSinal(parseDecimal), fFx: lerNumeroSimples,
-  ...Object.fromEntries(['rate', 'cdiPercent', 'declaredCet', 'bAgent', 'bCost', 'bPart', 'bFgi', 'fFlat', 'fRate', 'cRate', 'dRate', 'dFee'].map(key => [key, parseDecimal])) }
-
-function ColumnCard({ index, col, set, fixar, result, shared, individual }) {
-  const prefix = `credit-c${index + 1}`
-  const update = (key, value) => set({ ...col, [key]: value })
-  // Formato ao sair do campo: grava só o texto, sem desfazer a confirmação do resultado.
-  const fixarCampo = (key, value) => fixar({ ...col, [key]: value })
-  const text = (key, label, opts = {}) => <label className="credit-field" htmlFor={`${prefix}-${key}`}><span>{label}</span><input id={`${prefix}-${key}`} type={opts.type ?? 'text'} inputMode={opts.type || opts.numeric === false ? undefined : 'decimal'} placeholder={opts.placeholder} value={col[key]} onChange={e => update(key, e.target.value)}
-    onBlur={LEITOR_TAXA[key] ? formatarAoSair(LEITOR_TAXA[key], v => fixarCampo(key, v)) : undefined} /></label>
-  const select = (key, label, options) => <label className="credit-field" htmlFor={`${prefix}-${key}`}><span>{label}</span><select id={`${prefix}-${key}`} value={col[key]} onChange={e => update(key, e.target.value)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-  const amount = (key, label, optionalPlaceholder) => <label className="credit-field" htmlFor={`${prefix}-${key}`}><span>{label}</span><MoneyInput id={`${prefix}-${key}`} placeholder={optionalPlaceholder} value={col[key]} onChange={v => update(key, v)} /></label>
-  const unitSelect = select('unit', 'Unidade da taxa', [['am', 'Ao mês'], ['aa', 'Ao ano']])
-  const m = col.modality
-  const giro = m === 'giro-pre' || m === 'giro-cdi' || m === 'outra'
-  const cdi = m === 'giro-cdi' || (m === 'outra' && col.rateType === 'cdi')
-  const iofProfile = select('profile', 'Enquadramento IOF', [['pj', 'Pessoa jurídica'], ['simples', 'Simples Nacional / MEI']])
-  const eligible = col.profile === 'simples' && <label className="credit-check"><input type="checkbox" checked={col.eligible} onChange={e => update('eligible', e.target.checked)} /> Confirmo a opção pelo Simples/MEI</label>
-  const rateCard = giro ? <>
-    {m === 'outra' && <>{text('name', 'Nome da modalidade', { numeric: false, placeholder: 'Ex.: Cédula de crédito' })}{select('rateType', 'Indexador', [['fixed', 'Prefixado'], ['cdi', 'CDI + spread']])}</>}
-    {m !== 'outra' && <p className="credit-static"><b>Indexador:</b> {m === 'giro-cdi' ? 'CDI + spread' : 'Prefixado'}</p>}
-    {cdi && text('cdiPercent', 'Percentual do CDI (%)')}
-    {text('rate', cdi ? 'Spread efetivo (%)' : 'Taxa de juros (%)')}{unitSelect}
-    {amount('fees', 'TAC e fee na liberação')}
-  </> : m === 'bndes' ? <>
-    {select('bLine', 'Indexador / linha', [['tfb', 'TFB (prefixada)'], ['tfc', 'TFC (prefixada)'], ['tlp', 'TLPCAP (IPCA capitalizado)']])}
-    {text('bCost', 'Custo financeiro (% a.a.)')}
-    {amount('bTac', 'TAC (R$)')}
-    {select('bPorte', 'Porte da empresa', PORTES.map(p => [p.id, `${p.label} · BNDES ${p.taxa.toLocaleString('pt-BR')}% a.a.`]))}
-    {text('bAgent', 'Spread do agente (% a.a.)')}{text('bPart', 'Participação do BNDES (%)')}
-  </> : m === 'finimp' ? <>
-    {select('fCurrency', 'Moeda', FINIMP_CURRENCY_LIST.map(c => [c, c]))}
-    {text('fRate', 'Taxa anual simples (%)')}{text('fFlat', 'Flat (% do principal)')}{amount('fTac', 'TAC (R$)')}
-  </> : m === 'conta-garantida' ? <>
-    <p className="credit-static"><b>Indexador:</b> taxa do banco, sem indexador</p>
-    {text('cRate', 'Taxa (% a.m.)')}
-    <p className="credit-static"><b>Tarifas:</b> não modeladas nesta modalidade</p>
-  </> : <>
-    {select('dConv', 'Indexador / convenção', [['commercial30', 'Por fora (comercial)'], ['rational30', 'Por dentro (racional)']])}
-    {text('dRate', 'Taxa de desconto (% a.m.)')}
-    {select('dFeeMode', 'Tarifa dos títulos', [['total', 'Total por operação (R$)'], ['unit', 'Unitária × quantidade (R$)'], ['percent', 'Percentual do nominal (%)']])}{text('dFee', 'Valor da tarifa dos títulos')}{amount('dTac', 'TAC (R$)')}
-  </>
-  const more = <>
-    {giro && <>{amount('monthlyFees', 'Outros, em cada pagamento')}{iofProfile}{eligible}</>}
-    {cdi && <label className="credit-field" htmlFor={`${prefix}-holidays`}><span>Feriados do calendário contratado (AAAA-MM-DD)</span><textarea id={`${prefix}-holidays`} value={col.holidays} onChange={e => update('holidays', e.target.value)} /></label>}
-    {m === 'bndes' && <>
-      {select('bComp', 'Composição da taxa', COMPOSICOES.map(c => [c.id, c.label]))}
-      {select('bPeriod', 'Periodicidade', PERIODICIDADES.map(p => [String(p.id), p.label]))}
-      {col.bLine === 'tlp' && text('bIpca', 'IPCA projetado (% a.a.)')}
-      {select('bIof', 'IOF', [['zero', 'Alíquota zero (recursos Finame)'], ['pj', 'Pessoa jurídica geral'], ['simples', 'Simples/MEI']])}
-      {col.bIof === 'simples' && <label className="credit-check"><input type="checkbox" checked={col.eligible} onChange={e => update('eligible', e.target.checked)} /> Confirmo a opção pelo Simples/MEI</label>}
-      {text('bFgi', `Garantia FGI (${FGI.percentualMin}% a ${FGI.percentualMax}%, múltiplos de ${FGI.percentualMultiplo}, opcional)`)}
-      {col.bFgi.trim() && <label className="credit-check"><input type="checkbox" checked={col.bFgiInc} onChange={e => update('bFgiInc', e.target.checked)} /> Incorporar o ECG ao financiamento</label>}
-    </>}
-    {m === 'finimp' && <>{col.fCurrency !== 'BRL' && text('fFx', 'Câmbio (R$ por unidade da moeda)')}{select('fDays', 'Prazo (dias)', [['auto', 'Igual ao prazo comum'], ...FINIMP_TERMS.map(d => [String(d), `${d} dias`])])}</>}
-    {m === 'conta-garantida' && <>
-      {text('cDays', 'Dias de utilização')}{select('cBase', 'Base da taxa (dias)', [['30', '30'], ['360', '360'], ['365', '365'], ['252', '252']])}
-      {select('cConv', 'Conversão diária', [['proportional', 'Proporcional'], ['equivalent', 'Equivalente']])}{select('cCount', 'Contagem de dias', [['calendar', 'Corridos'], ['business', 'Úteis']])}
-      {col.cCount === 'business' && <label className="credit-field" htmlFor={`${prefix}-holidays`}><span>Feriados (AAAA-MM-DD)</span><textarea id={`${prefix}-holidays`} value={col.holidays} onChange={e => update('holidays', e.target.value)} /></label>}
-      {iofProfile}{eligible}
-    </>}
-    {m === 'desconto' && <>{text('dDays', 'Prazo médio dos títulos (dias)')}{text('dTitles', 'Quantidade de títulos')}{iofProfile}{eligible}</>}
-    {m === 'outra' && text('declaredCet', 'CET informado pelo banco (% a.a., opcional)')}
-    {select('guarantee', 'Garantia', GUARANTEES.map(g => [g, g || 'Não informada']))}{amount('guaranteeValue', 'Valor da garantia (opcional)')}
-  </>
-  const own = <>
-    {amount('value', 'Valor próprio', shared.value)}{text('term', 'Prazo próprio (meses)', { placeholder: shared.term })}{text('grace', 'Carência própria (meses)', { placeholder: shared.grace })}
-    {select('system', 'Amortização própria', [['', 'Igual à comum'], ...SYSTEM_OPTIONS])}
-  </>
-  const single = result?.ok && result.rows.length === 1
-  // A garantia fica em "Mais condições": se o erro for nela, a gaveta abre sozinha, para o campo não ficar escondido.
-  const moreDrawer = useRef(null), guaranteeError = !!result && !result.ok && /garantia/i.test(result.error ?? '')
-  useEffect(() => { if (guaranteeError && moreDrawer.current) moreDrawer.current.open = true }, [guaranteeError])
-  return <article className={`credit-card credit-card-${m}`} aria-label={individual ? 'Operação 1' : `Comparação ${index + 1}`}>
-    <header className="credit-card-head">
-      <span className="credit-card-icon"><ModalityIcon id={m} /></span>
-      <label htmlFor={`${prefix}-modality`}><span className="credit-card-number">{individual ? 'Operação' : 'Comparação'} {index + 1}</span>
-        <select id={`${prefix}-modality`} value={m} onChange={e => set({ ...newColumn(e.target.value), value: col.value, term: col.term, grace: col.grace, system: col.system, guarantee: col.guarantee, guaranteeValue: col.guaranteeValue })}>{MODALITIES.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
-      <CalculatorHelp title={MODALITIES.find(x => x.id === m)?.label ?? 'Modalidade'}><p>{MODALITIES.find(x => x.id === m)?.hint}</p><p><b>Valores iniciais são exemplos.</b> Troque pelos dados da proposta antes de {individual ? 'gerar a cotação' : 'comparar'}.</p><p>Condições próprias desta coluna: campo vazio segue as condições comuns do topo.</p></CalculatorHelp>
-    </header>
-    <div className="credit-card-body">
-      {result && !result.ok && <p className="credit-card-error credit-alert" role="status">{result.error ?? '—'}</p>}
-      <div className="credit-fields">{rateCard}</div>
-      <details ref={moreDrawer}><summary>Mais condições desta modalidade</summary><div className="credit-fields">{more}</div></details>
-      <details><summary>Condições próprias desta coluna</summary><div className="credit-fields">{own}</div></details>
-    </div>
-    {(result?.ok || !result) && <footer className="credit-card-result">
-      {result?.ok ? <>
-        <div><span>Parcela estimada</span><b>{brl(result.firstPayment)}</b><small>{single ? 'pagamento único' : `1ª de ${result.rows.length}`}</small></div>
-        <div><span>{result.cetLabel ?? 'CET'}</span><b>{result.cet === null ? 'Não mensurável' : `${pct(result.cet * 100)} a.a.`}</b></div>
-        {result.floating && <div><span>{result.projectedLabel}</span><b>{result.projectedCost === null ? 'Não mensurável' : `${pct(result.projectedCost * 100)} a.a.`}</b><small>não é CET</small></div>}
-      </> : <p className="credit-card-error">—</p>}
-    </footer>}
-  </article>
-}
 
 function ResultPanel({ title, children, className = '' }) {
   const [expanded, setExpanded] = useState(false)
@@ -287,30 +172,14 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
       ['Garantia', r => r.guarantee], ['Valor da garantia', r => brl(r.guaranteeValue)], ['Cobertura nominal', r => pct(r.coverage)],
     ]],
   ]
-  // Resposta principal: só aponta valores já calculados e já exibidos na tabela (CET e custo sobre o líquido).
-  const cetOrder = results.map((r, i) => i).filter(i => results[i].cet !== null).sort((a, b) => results[a].cet - results[b].cet)
-  const cetText = i => `${pct(results[i].cet * 100)} a.a.`
-  const cheapest = best.lowestCost
-  const runnerUp = cheapest === 0 ? results.map((r, i) => i).filter(i => i > 0).reduce((a, b) => results[b].cost < results[a].cost ? b : a) : 0
-  const costDiff = cheapest === null ? null : cheapest === 0 ? results[runnerUp].cost - results[0].cost : results[cheapest].cost - results[0].cost
-  const costCard = cheapest !== null && <div><small>Menor custo sobre o líquido</small><b>{head(cheapest)}</b><span>{brl(results[cheapest].cost)} de custo · <strong>{brl(Math.abs(costDiff))} a menos</strong> que {head(runnerUp)}{cheapest === 0 ? ' (a segunda mais barata)' : ''}</span></div>
-  const cetCard = best.lowestCet !== null
-    ? <div><small>Menor CET estimado · parte fixa</small><b>{head(best.lowestCet)}</b><span><strong>{cetText(best.lowestCet)}</strong>{cetOrder.length > 1 && <>, contra {cetText(cetOrder[1])} em {head(cetOrder[1])}</>}</span></div>
-    : best.mixed
-      ? <div><small>CET · tipos diferentes de taxa</small>{Object.entries(best.lowestCetByGroup).map(([g, i]) => <span key={g}>Menor CET entre {CET_GROUPS[g]}: <strong>{head(i)}</strong> · {cetText(i)}</span>)}<div className="credit-help-line"><span>Compare o custo em reais.</span><CalculatorHelp title="CET com tipos diferentes de taxa"><p>O CET só compara colunas do mesmo tipo de taxa.</p></CalculatorHelp></div></div>
-      : <div><small>CET</small><span>O CET não pôde ser comparado entre as colunas.</span></div>
-  const [mainCard, sideCard] = best.lowestCet !== null ? [cetCard, costCard] : [costCard, cetCard]
   return <div className="credit-results">
-    {single ? <Respostas items={questions.map(q => ({ question: q.label, value: q.value(results[0]), note: q.note(results[0], 0), main: q.main }))} />
-      : <table className="credit-answers"><caption>Respostas por operação</caption>
-        <thead><tr><th scope="col">Pergunta</th>{results.map((r, i) => <th scope="col" key={i}>{head(i)}</th>)}</tr></thead>
-        <tbody>{questions.map(q => <tr key={q.label} className={q.main ? 'credit-answers-main' : undefined}><th scope="row">{q.label}</th>
-          {results.map((r, i) => <td key={i}><span className="credit-answers-op">{head(i)}</span><b>{q.value(r)}</b><small>{q.note(r, i)}</small></td>)}</tr>)}</tbody>
-      </table>}
-    <section className="credit-answer" aria-label="Resposta principal">
-      <div className="credit-answer-main">{single ? <div><small>Cotação individual</small><b>{head(0)}</b><span>CET estimado · parte fixa: <strong>{results[0].cet === null ? 'Não mensurável' : cetText(0)}</strong></span></div> : mainCard}</div>
-      <div className="credit-answer-side">{single ? <div><small>Custo sobre o líquido</small><b>{brl(results[0].cost)}</b><span>Uma operação, sem classificação comparativa.</span></div> : sideCard}</div>
-    </section>
+    {single ? <>
+      <Respostas items={questions.map(q => ({ question: q.label, value: q.value(results[0]), note: q.note(results[0], 0), main: q.main }))} />
+      <section className="credit-answer" aria-label="Resposta principal">
+        <div className="credit-answer-main"><div><small>Cotação individual</small><b>{head(0)}</b><span>{results[0].cetLabel === 'CET' ? 'CET estimado' : results[0].cetLabel}: <strong>{results[0].cet === null ? 'Não mensurável' : `${pct(results[0].cet * 100)} a.a.`}</strong></span></div></div>
+        <div className="credit-answer-side"><div><small>Custo em reais</small><b>{brl(results[0].cost)}</b><span>Uma operação, sem classificação comparativa.</span></div></div>
+      </section>
+    </> : <CustoFinal results={results} cdi={cdi} />}
     <p className="credit-notice">Simulação · {scenario} · {equivalent ? 'Mesmo valor líquido' : 'Condições originais'}. {usesCdiIn(columns) && <>CDI constante de {pct(cdi)} a.a. · {source}. Projeção, não taxa futura garantida.</>}</p>
     <ResultPanel title={single ? 'Cotação da operação' : 'Comparação financeira das operações'}>
       {results.length > 2 && <div className="credit-pair-picker" role="group" aria-label="Modalidades visíveis em telas estreitas"><span>Em telas estreitas, compare duas por vez:</span>{selected.map((value, slot) => <label key={slot}>Modalidade visível {slot + 1}<select value={value} onChange={e => choose(slot, Number(e.target.value))}>{results.map((r, i) => <option key={i} value={i}>{head(i)}</option>)}</select></label>)}</div>}
@@ -424,7 +293,8 @@ function Presentation({ children, onClose, title = 'Necessidade do Cliente' }) {
   return <dialog className="credit-presentation" ref={dialog} onCancel={onClose} aria-label={title}><header><h2>{title}</h2><button type="button" onClick={onClose}>Fechar ×</button></header>{children}</dialog>
 }
 export default function CreditComparison({ onBack, apresentacao }) {
-  const [columns, setColumns] = useState(initialColumns), [count, setCount] = useState(2)
+  // Começa com três colunas: Capital de Giro, BNDES e o 4131 (pedido de Fernando, 01/12/2026).
+  const [columns, setColumns] = useState(initialColumns), [count, setCount] = useState(3)
   const [shared, setSharedState] = useState(() => ({ ...initialShared(cgToday()), ...lmLoad(cgToday()) }))
   const setShared = next => { setSharedState(next); lmSave(Object.fromEntries(Object.keys(lmDefaults('')).map(k => [k, next[k]]))) }
   const clearShared = () => { lmClear(); setConfirmed(null); setSharedState(old => ({ ...old, ...lmDefaults(cgToday()) })) }
@@ -486,6 +356,13 @@ export default function CreditComparison({ onBack, apresentacao }) {
   const invalidate = fn => value => { setConfirmed(null); fn(value) }
   const fixarColuna = i => col => setColumns(list => list.map((c, k) => k === i ? col : c))
   const setColumn = i => invalidate(fixarColuna(i))
+  // Tirar uma coluna a esconde logo depois das visíveis: o que foi digitado nela fica guardado e volta com + Modalidade.
+  const addColumn = () => invalidate(setCount)(Math.min(MAX_COLUMNS, count + 1))
+  const removeColumn = i => {
+    setConfirmed(null)
+    setColumns(list => { const rest = list.filter((_, k) => k !== i); rest.splice(count - 1, 0, list[i]); return rest })
+    setCount(Math.max(1, count - 1))
+  }
   const content = <Results results={results} columns={visible} scenario={scenario} cdi={cdi} source={source} equivalent={equivalent} investment={investment} shared={shared} />
   const allOk = results.every(r => r.ok)
   const emailDados = showResults && allOk ? { results, contexto: { equivalent, scenario, cdi, complete } } : null
@@ -499,10 +376,11 @@ export default function CreditComparison({ onBack, apresentacao }) {
     <SharedFields shared={shared} set={invalidate(setShared)} onClear={clearShared} apresentacao={apresentacao} />
     <section className="credit-charges" aria-labelledby="credit-charges-title">
     <h3 id="credit-charges-title">{step(2, 'Encargos')}</h3>
-    <div className="credit-count" role="group" aria-label="Quantidade de operações"><span id="credit-count-label">Quantas operações?</span>
-      <div className="seg">{Array.from({ length: MAX_COLUMNS - MIN_COLUMNS + 1 }, (_, k) => k + MIN_COLUMNS).map(n => <button type="button" key={n} aria-pressed={n === count} onClick={() => invalidate(setCount)(n)}>{n}</button>)}</div>
-      <CalculatorHelp title="Quantidade de operações"><p>Encargos: o que o banco cobra em cada operação.</p><p>Cada coluna pede os campos da sua modalidade e usa a conta da respectiva calculadora. Ao reduzir a quantidade, as colunas escondidas guardam o que foi digitado.</p></CalculatorHelp></div>
-    <div className="credit-grid" style={{ '--credit-cols': count }}>{visible.map((col, i) => <ColumnCard individual={count === 1} key={i} index={i} col={col} set={setColumn(i)} fixar={fixarColuna(i)} result={results[i]} shared={shared} />)}</div>
+    <div className="credit-help-line"><span>{count === 1 ? 'Os campos da modalidade escolhida.' : 'Linhas comuns primeiro; as próprias de cada modalidade aparecem só quando ela está numa coluna.'}</span>
+      <CalculatorHelp title="Encargos"><p>Encargos: o que o banco cobra em cada operação.</p><p>Cada coluna usa a conta da calculadora da sua modalidade. Campo vazio segue a demanda do cliente, no topo.</p><p>Use + Modalidade para comparar até {MAX_COLUMNS}. Ao tirar uma coluna, o que foi digitado nela fica guardado e volta quando você acrescenta outra.</p></CalculatorHelp></div>
+    <ModalityMatrix columns={visible} results={results} shared={shared} setColumn={setColumn} fixarColuna={fixarColuna} onAdd={addColumn} canAdd={count < MAX_COLUMNS} cdi={cdi} scenario={scenario}>
+      {visible.map((col, i) => <ColumnHead individual={count === 1} key={i} index={i} col={col} set={setColumn(i)} onRemove={() => removeColumn(i)} canRemove={count > 1} result={results[i]} />)}
+    </ModalityMatrix>
     </section>
     {/* Opções que mudam o resultado, num bloco só, antes do botão de comparar. */}
     <details className="credit-scenarios" ref={scenariosDrawer} open={scenariosStartOpen}>
@@ -540,7 +418,7 @@ export default function CreditComparison({ onBack, apresentacao }) {
         <h3>Premissas, limites e fonte do IOF</h3>
         <CalculatorHelp title="Premissas, limites e fonte do IOF">
           <p>Giro e Outra modalidade: prefixado em juros compostos dias corridos/30; CDI em dias úteis/252 com os feriados nacionais, os da praça do contrato e os informados, taxa diária do CDI multiplicada pelo percentual e spread composto à parte. Price tem pagamento constante, SAC amortiza o mesmo valor; dias até o primeiro vencimento além de 30 são carência capitalizada. Bullet tem vencimento único. IOF incide sobre o principal original, com teto de 365 dias.</p>
-          <p>BNDES: custo financeiro, taxa do BNDES e spread do agente compostos ou somados; carência com juros pagos; vencimentos no dia 15 ou próximo dia útil e juros por dias corridos; na TLP capitalizada, CET sem o IPCA (art. 5º) e custo com IPCA à parte; regras e limites de prazo e carência da calculadora BNDES; IOF zero nos recursos Finame ou alíquota PJ/Simples. FINIMP: juros simples ano de 360 dias, flat e TAC, em reais pelo câmbio informado, sem variação cambial e sem IOF de câmbio. Conta Garantida: saldo utilizado integralmente por todo o período, juros e IOF pagos no fim. Desconto de duplicata: juros descontados na liberação, nominal pago no vencimento.</p>
+          <p>BNDES: custo financeiro, taxa do BNDES e spread do agente compostos ou somados; carência com juros pagos; vencimentos no dia 15 ou próximo dia útil e juros por dias corridos; na TLP capitalizada, CET sem o IPCA (art. 5º) e custo com IPCA à parte; regras e limites de prazo e carência da calculadora BNDES; IOF zero nos recursos Finame ou alíquota PJ/Simples. FINIMP: juros simples ano de 360 dias, flat e TAC, em reais pelo câmbio informado, sem variação cambial e sem IOF de câmbio. Conta Garantida: saldo utilizado integralmente por todo o período, juros e IOF pagos no fim. Desconto de duplicata: juros descontados na liberação, nominal pago no vencimento. 4131 com NDF: a conta da calculadora 4131, com o valor do topo convertido pelo câmbio de entrada, pagamentos a cada 30 dias corridos (ou no próximo dia útil), IOF-câmbio automático pelo prazo médio e cada pagamento travado em reais pelo NDF estimado pelo DI e pelo cupom informados; o custo efetivo usa a mesma base de 365 dias das outras colunas (na tela do 4131 ele aparece em base 360).</p>
           <p>{PRACA_AJUDA} Vale para Giro, Outra modalidade, BNDES e Desconto de duplicata; FINIMP e Conta Garantida seguem as próprias convenções (na Conta Garantida, só os feriados informados). {PRACA_RESSALVA}</p>
           <p>O CET de todas as modalidades é estimado pelo mesmo fluxo de caixa: líquido recebido na liberação e pagamentos datados, desconto ACT/365. Carência com juros pagos em giro, múltiplas liberações, amortizações extraordinárias, renegociação e garantias compartilhadas não são simuladas. Confira os cronogramas contra o contrato. <a href={IOF_SOURCE} target="_blank" rel="noreferrer">Fonte legal do IOF</a>. Regras compartilhadas com as demais calculadoras, para PJ e Simples/MEI a partir de 17/07/2025.</p>
         </CalculatorHelp>
