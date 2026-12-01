@@ -10,7 +10,7 @@ import { discountOperation } from './analiseDesconto.js'
 import { simular, periodos30Datas, vencimentoDia15, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_PADRAO, pracaContrato } from './pracaContrato.js'
-import { loan4131, hedge4131, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS } from './emprestimo4131.js'
+import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS, IRRF_OPTIONS } from './emprestimo4131.js'
 import { nextBusinessDay, busDaysIn } from './holidays.js'
 
 export const MAX_COLUMNS = 5
@@ -72,7 +72,7 @@ function baseColumn() {
     cRate: '2,00', cBase: '30', cConv: 'proportional', cCount: 'calendar', cDays: '30',
     // Desconto de duplicata.
     dRate: '1,83', dConv: 'commercial30', dFeeMode: 'total', dFee: '0', dTac: '0', dTitles: '1', dDays: '60',
-    // 4131 com NDF: mesmos padrões da calculadora 4131.
+    // 4131 com NDF: valores de exemplo, como na calculadora 4131 (o cupom aqui é 5,00).
     xCurrency: 'USD', xFx: '5,40', xRate: '5,80', xFreq: '1', xAmort: 'parcelas', xGross: 'nao', xIrrf: '15', xFlat: '0,00', xGuar: '0,00',
     xDi: '12,75', xCupom: '5,00', xNdf: '0,00',
   }
@@ -305,7 +305,7 @@ function x4131(col, p) {
   const freq = FREQS.find(f => f.id === col.xFreq)
   if (!freq) return fail('Escolha a frequência dos pagamentos do 4131.')
   const grace = graceInPayments(col, p, freq)
-  if (grace === null) return fail(`A carência do topo (${p.grace} meses) não fecha com pagamentos ${freq.label.toLowerCase()}s do 4131. Digite a carência em pagamentos nesta coluna.`)
+  if (grace === null) return fail(`A carência do topo (${p.grace} meses) não fecha com pagamentos ${FREQ_PLURAL[freq.months]} do 4131. Digite a carência em pagamentos nesta coluna.`)
   const amort = col.xAmort === 'bullet' ? 'bullet' : 'parcelas'
   const holidays = ['BR']
   const loan = loan4131({
@@ -326,9 +326,10 @@ function x4131(col, p) {
     systemLabel: `${amort === 'parcelas' ? 'Principal em parcelas iguais' : 'Principal no vencimento'} · ${rows.length} pagamento(s)`,
     graceNote: amort === 'parcelas' && grace > 0 ? `Carência de ${grace} pagamento(s) só de juros` : '',
     notes: [
-      `Principal de ${loan.principal.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${col.xCurrency} ao câmbio de R$ ${spot.toLocaleString('pt-BR')}; cada pagamento travado pela taxa a termo do NDF, estimada com DI de ${col.xDi}% e cupom de ${col.xCupom}%.`,
+      `Principal de ${loan.principal.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${col.xCurrency} ao câmbio de R$ ${spot.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}; cada pagamento travado pela taxa a termo do NDF, estimada com DI de ${col.xDi}% e cupom de ${col.xCupom}%.`,
       'Custo efetivo com NDF na mesma base das outras colunas (dias corridos/365); na calculadora 4131 ele aparece na base 360. Estimado até o NDF ser fechado.',
       'Datas a cada 30 dias, no próximo dia útil nacional, como na calculadora 4131. A amortização Price do topo não vale para o 4131.',
+      'Tarifa e fiança consideradas pagas a banco no Brasil, sem IR na fonte sobre elas.',
     ],
   })
   return { ...result, cetLabel: 'Custo efetivo com NDF', estimated: true, x4131: { currency: col.xCurrency, principal: loan.principal, iofRate: loan.iofRate, di, cupom } }

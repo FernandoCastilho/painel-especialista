@@ -45,6 +45,8 @@ export const FREQS = [
   { id: '12', months: 12, label: 'Anual' },
   { id: '0', months: 0, label: 'No vencimento' },
 ]
+// Plural de cada frequência, para frases como "pagamentos semestrais".
+export const FREQ_PLURAL = { 1: 'mensais', 3: 'trimestrais', 6: 'semestrais', 12: 'anuais', 0: 'no vencimento' }
 export const MOEDAS = [
   { id: 'USD', sym: 'US$', nome: 'dólar', Nome: 'Dólar', juro: 'Cupom cambial' },
   { id: 'EUR', sym: '€', nome: 'euro', Nome: 'Euro', juro: 'Juro do euro' },

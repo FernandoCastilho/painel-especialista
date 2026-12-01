@@ -206,8 +206,12 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.getByLabel('Informar referência manual', { exact: true }).check()
     await page.getByLabel('CDI base (% a.a.)', { exact: true }).fill('12')
     await page.getByRole('button', { name: 'Base', exact: true }).click()
-    await setCount(2)
+    // O 4131 entra na varredura de larguras e temas (390/820/1440, claro e escuro) como 3ª coluna.
+    await setCount(3)
+    await page.locator('#credit-c3-modality').selectOption('4131')
+    await page.locator('#credit-c3-xDi').waitFor({ state: 'attached' })
     await compare()
+    assert.match(await row('CET estimado · parte fixa (regra do BC) · a.a.').locator('td').nth(2).innerText(), /custo efetivo com NDF, estimado/)
     // Res. CMN 4.881, art. 5º: pós-CDI mostra o CET da parte fixa e, à parte, o custo com CDI projetado (que não é CET).
     const cetFixed = await row('CET estimado · parte fixa (regra do BC) · a.a.').locator('td').allTextContents()
     const projected = await row('Custo com CDI projetado · a.a. (não é CET)').locator('td').allTextContents()

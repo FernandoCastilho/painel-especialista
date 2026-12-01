@@ -455,6 +455,10 @@ test('resultado: menor custo em destaque e, ao lado, custo, total pago e parcela
   const costs = cells(html, 'credit-table credit-matrix', 'Custo sobre o líquido')
   results.forEach((r, i) => assert.ok(costs[i].startsWith(reais(r.cost)), `matriz ${i + 1}`))
   assert.ok(costs[best].includes('menor custo'))
+  // O 4131 (coluna 3) não é CET regulatório: a célula diz que é o custo efetivo com NDF.
+  const cets = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
+  assert.match(cets[2], /custo efetivo com NDF, estimado/)
+  assert.doesNotMatch(cets[0], /NDF/)
   assert.match(html, /É a única medida que vale para comparar prefixado, pós-CDI e 4131 juntos/)
 })
 test('4131 com NDF entra na comparação com a conta da calculadora 4131 e disputa o CET com os prefixados', () => {
@@ -469,6 +473,11 @@ test('4131 com NDF entra na comparação com a conta da calculadora 4131 e dispu
   const best = modalities.highlights(results)
   assert.equal(best.lowestCost, 2)
   assert.equal(best.lowestCetByGroup.pre, 2)
+  assert.ok(x.notes.some(n => n.includes('ao câmbio de R$ 5,4000')))
+  // Carência do topo que não fecha com a frequência: plural certo na mensagem.
+  const [semestral] = modalities.evaluateAll([{ ...modalities.newColumn('4131'), xFreq: '6' }], { ...shared, grace: '3' }, { cdi: 14.90 })
+  assert.equal(semestral.ok, false)
+  assert.match(semestral.error, /pagamentos semestrais do 4131/)
 })
 test('cotação individual responde às quatro perguntas com os números da operação', async t => {
   const ui = await setup(t)

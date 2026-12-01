@@ -144,7 +144,7 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
   const groups = [
     ['Taxas e custo efetivo', [
       ['Taxa / indexador', r => r.rateLabel, '', () => investRateLabel],
-      ['CET estimado · parte fixa (regra do BC) · a.a.', (r, i) => `${pct(r.cet === null ? NaN : r.cet * 100)}${cetTag(r, i)}`],
+      ['CET estimado · parte fixa (regra do BC) · a.a.', (r, i) => `${pct(r.cet === null ? NaN : r.cet * 100)}${r.x4131 ? ' · custo efetivo com NDF, estimado' : ''}${cetTag(r, i)}`],
       ...(results.some(r => r.floating) ? [[`${[...new Set(results.filter(r => r.floating).map(r => r.projectedLabel))].length === 1 ? results.find(r => r.floating).projectedLabel : 'Custo com índice ou prazo de uso'} · a.a. (não é CET)`, r => pct(r.projectedCost === null ? NaN : r.projectedCost * 100)]] : []),
       ...(results.some(r => r.declaredCet !== null) ? [['CET informado pelo banco', r => r.declaredCet === null ? '—' : pct(r.declaredCet)]] : []),
     ]],
