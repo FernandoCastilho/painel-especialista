@@ -457,7 +457,7 @@ test('resultado: menor custo em destaque e, ao lado, custo, total pago e parcela
   assert.ok(costs[best].includes('menor custo'))
   // O 4131 (coluna 3) não é CET regulatório: a célula diz que é o custo efetivo com NDF.
   const cets = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
-  assert.match(cets[2], /custo efetivo com NDF, estimado/)
+  assert.match(cets[2], /custo efetivo com NDF.*estimado/)
   assert.doesNotMatch(cets[0], /NDF/)
   assert.match(html, /É a única medida que vale para comparar prefixado, pós-CDI e 4131 juntos/)
 })
@@ -475,6 +475,30 @@ test('tipos de taxa misturados: a leitura diz que o menor CET do 4131 é estimad
   // Custo em reais = pago nos vencimentos menos o que entra no caixa (vale também no Desconto, em que o total é o nominal).
   assert.match(ui.matrix(), /pago nos vencimentos menos o que entra no caixa/)
   assert.doesNotMatch(html + ui.matrix(), /menos o valor contratado/)
+})
+// Ajustes de 01/12/2026: o selo de menor CET tem a mesma escrita na matriz e na tabela, e o 4131 diz "estimado" uma vez só.
+test('selo de menor CET: a mesma escrita na matriz e na tabela de resultado', async t => {
+  const ui = await setup(t)
+  await clickCompare(ui)
+  const html = renderToStaticMarkup(ui.find('Results'))
+  const tb = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
+  // A matriz tem uma célula a mais, a do botão + Modalidade: compara só as três operações.
+  const mx = cells(ui.matrix(), 'credit-mx', 'CET').slice(0, tb.length).map(c => c.match(/<span class="credit-mx-pill">([^<]*)<\/span>/)?.[1] ?? '')
+  assert.equal(tb.length, 3)
+  assert.equal(mx[2], 'menor CET · estimado')
+  mx.forEach((seal, i) => seal ? assert.ok(tb[i].endsWith(` · ${seal}`), `${i + 1}: ${tb[i]}`) : assert.doesNotMatch(tb[i], /menor CET/))
+  assert.doesNotMatch(html + ui.matrix(), /menor CET entre prefixados/)
+  assert.equal(tb[2].match(/estimado/g).length, 1)
+})
+test('cotação individual do 4131 diz que o custo efetivo com NDF é estimado', async t => {
+  const ui = await setup(t)
+  await ui.count(1)
+  await ui.change(1, modalities.newColumn('4131'))
+  await clickCompare(ui)
+  const html = renderToStaticMarkup(ui.find('Results'))
+  assert.match(html, /Custo efetivo com NDF, estimado: <strong>/)
+  assert.ok((html.match(/Custo efetivo com NDF, estimado/g) ?? []).length >= 2, 'quadro de respostas e resposta principal')
+  assert.doesNotMatch(html, /menor CET|menor custo/)
 })
 test('4131 com NDF entra na comparação com a conta da calculadora 4131 e disputa o CET com os prefixados', () => {
   const shared = { ...modalities.initialShared('2026-12-15', '1.000.000,00'), term: '36', grace: '0', system: 'price' }
