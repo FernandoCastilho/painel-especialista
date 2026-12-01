@@ -6,6 +6,7 @@ import { BANK_SOURCE_PAGE, BANKS, BANK_METRICS, bankNumber, quarterLabel, latest
 import BankMetricHistory from './BankMetricHistory.jsx'
 import { bankMetricLeaders } from './bancosHistory.js'
 import './Bancos.css'
+import Esqueleto from './Esqueleto.jsx'
 
 function Value({ point, previous, metric, trophy }) {
   const raw = point?.metrics?.[metric], item = Number.isFinite(raw?.value) ? raw : null, change = metricChange(point, previous, metric)
@@ -51,7 +52,7 @@ export default function Bancos() {
       <label>Buscar banco<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Nome do banco" /></label>
     </div>
     <details className="banks-cautions"><summary>Cuidados na comparação · períodos e critérios podem diferir</summary><p className="banks-note">Confira o trimestre e o critério de cada banco: carteiras ampliadas, SCR e perímetros contábeis podem diferir. Crescimento da carteira e aumento de provisão não significam melhora automática. Basileia maior indica mais capital relativo aos riscos; sua queda isolada não comprova deterioração.</p></details>
-    {file.status === 'loading' && <p role="status">Carregando balanços dos bancos…</p>}
+    {file.status === 'loading' && <Esqueleto texto="Carregando balanços dos bancos…" />}
     {file.status === 'error' && <p role="alert">Não foi possível carregar os balanços. Use “Atualizar bancos” para tentar novamente.</p>}
     {(file.stale || file.data?.stale) && <p role="alert" className="banks-alert">A última consulta falhou em parte. Os números abaixo são os últimos disponíveis; confira o trimestre de cada banco.</p>}
     {file.status === 'ok' && !banks.length && <p role="status">Nenhum banco encontrado.</p>}

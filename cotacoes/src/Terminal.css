@@ -70,7 +70,6 @@ body { background: var(--bg); }
   .topbar-tabs { overflow: hidden; }
   .topbar-tabs button { flex: none; padding: 0 10px; gap: 5px; }
 }
-@media (min-width: 1000px) and (max-width: 1799px) { .topbar-clocks .opt { display: none; } }
 @media (min-width: 1000px) and (max-width: 1699px) {
   .topbar-tabs button i { display: none; }
 }

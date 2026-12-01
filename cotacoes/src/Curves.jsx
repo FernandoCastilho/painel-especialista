@@ -157,7 +157,7 @@ export function CurveChart({ title, subtitle, data, mode, source, help, bare = f
                   <g key={s.date}>
                     {/* degradê e brilho só na curva de hoje: nas outras, embolaria a leitura (Diretor de Arte, 25/11/2026) */}
                     {s.id === 'hoje' && <g clipPath={`url(#${clipId})`}><AreaDegrade pontos={s.pts.map((p) => [+g.X(p).toFixed(1), +g.Y(p[1]).toFixed(1)])} base={M.t + g.ih} cor={color} /></g>}
-                    <path clipPath={`url(#${clipId})`} className={s.id === 'hoje' ? 'linha-destaque' : undefined} style={{ color }} d={d} fill="none" stroke={color} strokeWidth={s.id === 'hoje' ? 2.5 : 1.6} strokeLinejoin="round" strokeLinecap="round" opacity={s.id === 'hoje' ? 1 : 0.85} />
+                    <path clipPath={`url(#${clipId})`} className={s.id === 'hoje' ? 'desenha linha-destaque' : 'desenha'} pathLength="1" style={{ color }} d={d} fill="none" stroke={color} strokeWidth={s.id === 'hoje' ? 2.5 : 1.6} strokeLinejoin="round" strokeLinecap="round" opacity={s.id === 'hoje' ? 1 : 0.85} />
                     {s.id === 'hoje' && s.pts.map((p) => <circle clipPath={`url(#${clipId})`} key={p[0]} cx={g.X(p)} cy={g.Y(p[1])} r="2.6" fill={color} />)}
                     {marcas.map(({ i, vale }) => {
                       const p = vis[i]

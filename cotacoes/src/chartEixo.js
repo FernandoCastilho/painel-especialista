@@ -71,3 +71,19 @@ export function rotuloData(t, { de = t, ate = t, intradiario = false, timeZone }
   if (trecho > 92 * DIA) return `${MESES[Number(p.month) - 1]}/${p.year.slice(-2)}`
   return `${p.day}/${p.month}`
 }
+
+// Eixo de horas do intradiário: marcas em horários redondos de Brasília (15 min, 30 min, 1 h, 2 h...),
+// com o menor passo que deixa pelo menos `minPx` entre um rótulo e outro (sem encavalar). Só desenho.
+const PASSOS_HORA = [5, 10, 15, 30, 60, 120, 180, 240, 360, 720, 1440].map((m) => m * 60000)
+const desvioBrasilia = (t) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]))
+  return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(t / 60000) * 60000
+}
+export function marcasHora(t0, t1, largura, minPx = 56) {
+  if (!(t1 > t0) || !(largura > 0)) return [t0]
+  const passo = PASSOS_HORA.find((p) => (largura * p) / (t1 - t0) >= minPx) ?? PASSOS_HORA[PASSOS_HORA.length - 1]
+  const off = desvioBrasilia(t0)
+  const ticks = []
+  for (let t = Math.ceil((t0 + off) / passo) * passo - off; t <= t1; t += passo) ticks.push(t)
+  return ticks.length ? ticks : [t0]
+}

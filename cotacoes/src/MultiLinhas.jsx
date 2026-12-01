@@ -67,7 +67,7 @@ export default function MultiLinhas({ series: baseSeries, width, fmt, ariaLabel,
         {xTicks.map((t, i) => <text key={i} x={x(t)} y={H - 8} textAnchor={i === 0 ? 'start' : i === nx - 1 ? 'end' : 'middle'} fontSize="11" fill="var(--mut)">{rotuloData(t, { de: t0, ate: t1, timeZone: 'UTC' })}</text>)}
         {referenciaValor != null && <line data-referencia="mercado" x1={M.l} x2={width - M.r} y1={y(referenciaValor)} y2={y(referenciaValor)} stroke="var(--chart-gold)" strokeDasharray="6 4" strokeWidth="2" />}
         {series.map((s) => s.key === destaque && s.points.length > 1 && <g key={`area-${s.key}`} data-area={s.key}><AreaDegrade linha={{ d: chartLinePath(s.points, x, y, 'v', s.stepped), x0: x(s.points[0].t), x1: x(s.points.at(-1).t) }} base={H - M.b} cor={s.color} /></g>)}
-        {series.map((s) => s.points.length > 0 && <path key={s.key} className={s.key === destaque ? 'ml-line linha-destaque' : 'ml-line'} data-key={s.key} d={chartLinePath(s.points, x, y, 'v', s.stepped)} fill="none" stroke={s.color} style={s.key === destaque ? { color: s.color } : undefined} strokeWidth={series.length > 10 ? 1.4 : 2} strokeLinejoin="round" />)}
+        {series.map((s) => s.points.length > 0 && <path key={s.key} className={s.key === destaque ? 'ml-line desenha linha-destaque' : 'ml-line desenha'} pathLength="1" data-key={s.key} d={chartLinePath(s.points, x, y, 'v', s.stepped)} fill="none" stroke={s.color} style={s.key === destaque ? { color: s.color } : undefined} strokeWidth={series.length > 10 ? 1.4 : 2} strokeLinejoin="round" />)}
         {hoverAt != null && (
           <g pointerEvents="none">
             <line x1={hx} x2={hx} y1={M.t} y2={H - M.b} stroke="var(--mut)" />
