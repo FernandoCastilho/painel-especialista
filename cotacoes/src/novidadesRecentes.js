@@ -3,6 +3,11 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '30/11/2026',
+    destaques: ['Aprender: como funciona um FIDC'],
+    items: ['Em Aprender > Operações de crédito, o conceito de FIDC explica o caminho da duplicata, a ordem em que as cotas absorvem perdas e como comparar o custo total com o desconto bancário. As taxas do exemplo são ilustrativas.'],
+  },
+  {
     date: '29/11/2026',
     destaques: ['TV ao vivo: CNN Brasil Money e BM&C News, dois canais de economia e mercado', 'TV ao vivo: mude o tamanho puxando as bordas'],
     items: [
