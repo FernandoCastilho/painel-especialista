@@ -1,0 +1,75 @@
+name: TV ao vivo (vídeo de cada canal)
+
+# Robô da TV do Painel: descobre qual vídeo cada canal transmite agora no YouTube e se o canal deixa exibir fora do
+# YouTube. Publica tv.json numa branch própria (tv), separada da branch data das cotações, que é refeita inteira a cada
+# coleta. O Painel lê esse arquivo; sem ele, usa o endereço do canal.
+# O agendamento do GitHub parou de disparar (nenhuma agenda do repositório rodou de 28/11 18:41 a 29/11 11:15), e a TV
+# ficou com o vídeo da véspera da CNN Brasil Money. Por isso cada execução confere de 10 em 10 minutos por quase 6 horas
+# e, ao terminar, dispara a próxima (repositório público: os minutos do GitHub Actions não são cobrados).
+# A agenda continua como reserva: se ela voltar e disparar, a execução nova assume e a anterior é cancelada.
+# Em pull request só confere uma vez se o YouTube responde ao robô, sem publicar nada.
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  # Ao publicar uma mudança da TV, o robô roda na hora: a TV não fica esperando o próximo horário marcado.
+  push:
+    branches: [claude/obsidian-plugin-analysis-bagjz3]
+    paths:
+      - cotacoes/scripts/fetch-tv.mjs
+      - cotacoes/src/tvCanais.js
+      - .github/workflows/tv-ao-vivo.yml
+  pull_request:
+    paths:
+      - cotacoes/scripts/fetch-tv.mjs
+      - cotacoes/src/tvCanais.js
+      - .github/workflows/tv-ao-vivo.yml
+
+concurrency:
+  group: tv-ao-vivo-${{ github.event_name == 'pull_request' && github.ref || 'publicar' }}
+  # Só uma execução publicando por vez: a nova (agenda, mudança de código ou a que a anterior disparou) assume.
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  actions: write # só para disparar a próxima execução ao terminar
+
+jobs:
+  tv:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 5 || 355 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ler o último arquivo publicado
+        run: |
+          mkdir -p "$RUNNER_TEMP/tv"
+          if git fetch -q --depth=1 origin tv 2>/dev/null; then git show FETCH_HEAD:tv.json > "$RUNNER_TEMP/tv/tv.json" || true; fi
+      - name: Conferir uma vez (pull request)
+        if: github.event_name == 'pull_request'
+        run: node cotacoes/scripts/fetch-tv.mjs "$RUNNER_TEMP/tv/tv.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Procurar e publicar de 10 em 10 minutos
+        if: github.event_name != 'pull_request'
+        env:
+          PUSH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          publicar() {
+            ( cd "$RUNNER_TEMP/tv" && rm -rf .git && git init -q && git checkout -q -b tv && git add tv.json &&
+              git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "tv $(date -u +%Y-%m-%dT%H:%MZ)" &&
+              git push -q -f "$PUSH_URL" tv )
+          }
+          fim=$(( $(date +%s) + 330 * 60 ))  # termina antes do limite de 355 min do trabalho
+          while :; do
+            echo "== $(date -u +%H:%MZ)"
+            # Uma volta que falha (YouTube fora do ar, push recusado) não derruba as próximas.
+            if node cotacoes/scripts/fetch-tv.mjs "$RUNNER_TEMP/tv/tv.json"; then publicar || echo 'publicação falhou nesta volta'; fi
+            [ "$(date +%s)" -ge "$fim" ] && break
+            sleep 600
+          done
+      - name: Disparar a próxima execução
+        if: github.event_name != 'pull_request' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run tv-ao-vivo.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"

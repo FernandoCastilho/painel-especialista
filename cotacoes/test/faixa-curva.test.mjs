@@ -25,3 +25,11 @@ test('CDI futuro: o horizonte é o prazo da operação; sem prazo, 12 meses', ()
   assert.equal(diasDoHorizonte(undefined), 365)
   assert.equal(diasDoHorizonte(0), 365)
 })
+
+test('Desconto pode abrir a curva do início até pelo menos 36 meses, preservando prazos maiores', () => {
+  assert.equal(faixaDaCurva(1, 36).ate, 36)
+  assert.equal(faixaDaCurva(undefined, 36).ate, 36)
+  assert.equal(faixaDaCurva(48, 36).ate, 48)
+  assert.equal(faixaDaCurva(48, 36).de, 0)
+  assert.equal(faixaDaCurva(48).de, 12)
+})

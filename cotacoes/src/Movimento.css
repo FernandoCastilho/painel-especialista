@@ -1,0 +1,45 @@
+/* Pacote de movimento (01/12): números que contam, linhas que se desenham, marcador de aba que desliza e esqueleto
+   de carregamento. Cada movimento roda uma vez, dura menos de 1 s e some com "reduzir movimento" ligado.
+   Ficam de fora as calculadoras, os slides do Apresentar e o Mercado, que já tem movimento próprio. */
+
+/* Número contando: o valor final fica no lugar (transparente, guardando a largura) e a contagem é desenhada por cima,
+   com algarismos de largura igual para não tremer. Sem `data-conta`, nada disso vale. */
+.conta[data-conta] { position: relative; -webkit-text-fill-color: transparent; }
+.conta[data-conta]::after { content: attr(data-conta); position: absolute; inset: 0; white-space: nowrap; text-align: inherit; -webkit-text-fill-color: currentColor; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* Esqueleto: a forma da tela no lugar do texto "Carregando…". */
+.esqueleto { padding: 8px 0; }
+.esqueleto > div { display: grid; gap: 12px; }
+.esq { display: block; border-radius: 6px; background: color-mix(in srgb, var(--fg, #e8e4d8) 7%, var(--card)); }
+.esq-titulo { width: 40%; height: 22px; }
+.esq-quadros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.esq-quadros .esq { height: 72px; }
+.esq-grafico { height: 200px; }
+.esqueleto-compacto .esq-grafico { height: 140px; }
+.esq-linha { height: 12px; }
+@media (max-width: 699px) {
+  .esq-quadros { grid-template-columns: 1fr 1fr; }
+  .esq-quadros .esq:nth-child(3) { display: none; }
+}
+
+/* Marcador das abas de Cenários: uma linha só, que desliza de um assunto para o outro. */
+body .cen-nav.has-mark { position: relative; }
+.cen-nav .aba-mark { position: absolute; left: 0; top: 0; height: 2px; background: var(--amber, var(--accent)); pointer-events: none; }
+:root main.app .cen-nav.has-mark button.on { border-bottom-color: transparent; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cen-nav .aba-mark[data-pronto] { transition: transform var(--t-slow) var(--ease-out), width var(--t-slow) var(--ease-out); }
+  /* O esqueleto só aparece se a espera passar de 0,15 s, para não piscar em carga rápida. */
+  .esqueleto > div { animation: esq-entra 400ms var(--ease-std) 150ms backwards; }
+
+  main.app:not(.app-calculators):not([data-tab="apresentar"]):not([data-tab="resumo"]) path.desenha {
+    animation: linha-desenha 800ms var(--ease-out) backwards;
+  }
+  main.app:not(.app-calculators):not([data-tab="apresentar"]):not([data-tab="resumo"]) path.area-entra {
+    animation: esq-entra 500ms var(--ease-std) 250ms backwards;
+  }
+}
+
+/* `pathLength="1"` no traço faz o tracejado valer a linha inteira; ao terminar, nada fica aplicado. */
+@keyframes linha-desenha { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes esq-entra { from { opacity: 0; } }

@@ -81,6 +81,8 @@ async function proveLastColumn(region, file) {
         if (width >= 1101) assert.ok(singleLayout.costsLeft >= singleLayout.operationRight && Math.abs(singleLayout.costsTop - singleLayout.operationTop) <= 1, 'Custos à direita de Operação no desktop')
         else assert.ok(singleLayout.costsTop >= singleLayout.operationBottom && Math.abs(singleLayout.costsLeft - singleLayout.operationLeft) <= 1, 'Operação e Custos empilhados')
         assert.equal(await page.locator('.bw-heading .bndes-official-logo').count(), 1, 'logo permanece no cabeçalho principal')
+        assert.doesNotMatch(await page.locator('#bw-title').innerText(), /Finame Materiais/i, 'não repete a linha padrão no título')
+        assert.equal(await page.locator('#bw-profile').inputValue(), 'finame-materiais', 'linha padrão permanece disponível')
         assert.equal(await page.locator('.fm-result-workspace .bndes-official-logo').count(), 0, 'sem logo duplicado na cotação')
         for (const name of ['Apresentar simulação', 'Imprimir PDF']) assert.equal(await page.getByRole('button', { name, exact: true }).count(), 0)
         const enlarge = page.getByRole('button', { name: 'Modo apresentação', exact: true })
@@ -142,7 +144,7 @@ async function proveLastColumn(region, file) {
         }
         await page.screenshot({ path: path.join(out, `${width}-${theme}-initial.png`), fullPage: true })
         // Decisão de 13/11/2026: a tela acompanha o tema (campo branco no claro, fundo escuro das calculadoras no escuro).
-        assert.equal(await page.locator('#fm-custo').evaluate(element => getComputedStyle(element).backgroundColor), theme === 'dark' ? 'rgb(7, 17, 34)' : 'rgb(255, 255, 255)', 'campos acompanham o tema')
+        assert.equal(await page.locator('#fm-custo').evaluate(element => getComputedStyle(element).backgroundColor), theme === 'dark' ? 'rgb(22, 27, 34)' : 'rgb(255, 255, 255)', 'campos acompanham o tema (paleta única de 28/11/2026)')
         assert.equal(await page.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
         // Os números principais abrem o resultado, sem precisar abrir a composição; a faixa "Cotação comparativa" só existe ao comparar.
         // Padrão de 18/11/2026: resposta principal (CET e custo total) no topo; depois taxas e valores em reais, agrupados.
@@ -285,7 +287,10 @@ async function proveLastColumn(region, file) {
         const [pdfWhats] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Enviar a simulação em PDF pelo WhatsApp' }).click()])
         assert.equal(pdfWhats.suggestedFilename(), 'BNDES-Finame-Simulacao.pdf')
         assert.match(fs.readFileSync(await pdfWhats.path(), 'latin1'), /^%PDF-1\.4/)
-        await page.getByText('PDF baixado. Anexe na conversa do WhatsApp.').waitFor()
+        // Discreto: o aviso fica só para leitor de tela, e o ícone vira um visto.
+        const caixaPdf = page.locator('.bndes-whatsapp-pdf')
+        await caixaPdf.locator('svg path[d^="M5 12.5"]').waitFor({ timeout: 10000 })
+        assert.equal(await caixaPdf.locator('[role=status]').innerText(), 'PDF baixado. Anexe na conversa do WhatsApp.')
         // Finame BK (26/11/2026): sem TFC, Pré 5 digitada da proposta do agente.
         await page.locator('#bw-profile').selectOption('finame-bk')
         await page.locator('#calc-h', { hasText: 'Finame BK' }).waitFor()

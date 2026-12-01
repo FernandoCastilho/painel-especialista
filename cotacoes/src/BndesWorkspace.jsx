@@ -9,7 +9,7 @@ const BndesCreditoTfb = lazy(() => import('./BndesCreditoTfb.jsx'))
 const Bndes = lazy(() => import('./Bndes.jsx'))
 const BndesCustosProdutos = lazy(() => import('./BndesCustosProdutos.jsx'))
 
-const PROFILES = [
+export const PROFILES = [
   ['finame-materiais', 'Finame Materiais Industrializados'],
   ['finame-veiculos', 'Finame Veículos · Ônibus e caminhões'],
   ['finame-bk', 'Finame BK · Máquinas e equipamentos'],
@@ -19,7 +19,7 @@ const PROFILES = [
   ['bndes-selic-lcd', 'Selic + LCD · projeção própria'],
 ]
 
-const ALIASES = { 'finame-veiculos': 'Finame Veículos', 'finame-bk': 'Finame BK', 'brasil-soberano-bk': 'Brasil Soberano', 'bndes-giro': 'BNDES Giro' }
+export const ALIASES = { 'finame-veiculos': 'Finame Veículos', 'finame-bk': 'Finame BK', 'brasil-soberano-bk': 'Brasil Soberano', 'bndes-giro': 'BNDES Giro' }
 // Finame Veículos, Finame BK e Brasil Soberano usam o mesmo motor, cada um com as regras do seu produto (prazo, carência, custos e taxas).
 const PRODUTO_DA_VARIANTE = { 'finame-veiculos': 'veiculos-onibus', 'finame-bk': 'bk-maquinas', 'brasil-soberano-bk': 'brasil-soberano-bk' }
 
@@ -44,11 +44,12 @@ export default function BndesWorkspace({ profile = 'finame-materiais', onView, o
     setVariante(alias ? next : '')
     onView(alias ? 'finame-materiais' : next)
   }
+  const tituloDaLinha = profile === 'finame-materiais' ? ALIASES[variante] : 'Financiamentos'
   const selected = profile === 'finame-materiais' && variante ? variante : profile
   const profileControl = <div className="bw-profile"><label htmlFor="bw-profile">Linha</label><select id="bw-profile" value={selected} onChange={event => navigate(event.target.value)}>{PROFILES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
   return <div className="bndes-page">
     <section className="cx bw" aria-labelledby="bw-title">
-    <div className="bw-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="bw-title"><img className="bndes-official-logo" src="./brands/bndes.png" alt="BNDES · O banco nacional do desenvolvimento" /><span>{profile === 'finame-materiais' ? (ALIASES[variante] ?? 'Finame Materiais') : 'Financiamentos'}</span></h2></div>
+    <div className="bw-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="bw-title"><img className="bndes-official-logo" src="./brands/bndes.png" alt="BNDES · O banco nacional do desenvolvimento" />{tituloDaLinha && <span>{tituloDaLinha}</span>}</h2></div>
     <nav className="bw-nav" aria-label="Área BNDES">
       <button type="button" aria-pressed={area === 'simulate' && !historical} onClick={() => { setArea('simulate'); if (historical) navigate('finame-materiais') }} aria-label="Simular financiamento">Simular</button>
       <button type="button" aria-pressed={area === 'quotes'} onClick={() => setArea('quotes')}>Taxas e históricos</button>

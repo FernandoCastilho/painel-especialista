@@ -43,6 +43,14 @@ async function smoke(browser, width, colorScheme) {
   assert.match(await panel.locator('.rj-kpis').innerText(), /mesmo período do ano anterior, na mesma base parcial\. Não mede o total de pedidos do país\./)
   // As ressalvas longas ficam em "Como ler estes números", fechado até a pessoa abrir.
   await panel.getByText(/Última edição disponível: 09\/11\/2026/).waitFor()
+  // Consulta por CNPJ: só os três links oficiais, em nova aba, sem campo que receba o documento.
+  const lookup = panel.locator('.rj-lookup')
+  assert.deepEqual(await lookup.locator('a').evaluateAll(links => links.map(a => [a.href, a.target, a.rel])), [
+    ['https://esaj.tjsp.jus.br/cpopg/open.do', '_blank', 'noreferrer'],
+    ['https://pje-consulta-publica.tjmg.jus.br/', '_blank', 'noreferrer'],
+    ['https://www.tjpr.jus.br/consulta-processual', '_blank', 'noreferrer'],
+  ])
+  assert.equal(await lookup.locator('input').count(), 0)
   const read = panel.locator('details.rj-read')
   assert.equal(await read.evaluate(element => element.open), false)
   assert.match(await read.evaluate(element => element.textContent), /Como ler estes números.*Cobertura parcial das edições analisadas, não um total nacional\. Uma mesma ação pode envolver várias empresas; menções não equivalem a processos únicos\. Datas indicam publicação, não protocolo\..*Última edição na base: 09\/11\/2026/s)

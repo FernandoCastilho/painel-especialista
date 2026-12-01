@@ -29,6 +29,7 @@ export const ARQUIVOS = {
   'inadimplencia.json': 'Inadimplência de pessoas físicas e jurídicas.',
   'recuperacao.json': 'Recuperações judiciais: contagem semanal e por setor.',
   'bancos.json': 'Bancos: Basileia, carteiras PJ e PF, provisões e inadimplência.',
+  'taxas-juros.json': 'Juros bancários: taxas médias cobradas por banco e modalidade, de empresas e de pessoas (Banco Central).',
   'bndes.json': 'BNDES: TLP e taxas de referência dos produtos.',
   'divida.json': 'Dívida pública.',
   'estr.json': '€STR, a taxa de juros de um dia do euro.',
@@ -47,7 +48,7 @@ const PAGINAS = [
   ['cenarios/inadimplencia', 'Inadimplência'], ['cenarios/recuperacao', 'Recuperação judicial'], ['bancos', 'Bancos'], ['bndes', 'BNDES'],
   ['setores', 'Setores e insumos'], ['noticias', 'Notícias'], ['ma', 'Fusões e aquisições'], ['aprender', 'Aprender'],
   ['calculadora/giro', 'Calculadora de capital de giro'], ['calculadora/conta-garantida', 'Calculadora de conta garantida'],
-  ['calculadora/operacao-di', 'Calculadora operação x DI'], ['calculadora/finimp', 'Calculadora FINIMP'],
+  ['calculadora/finimp', 'Calculadora FINIMP'],
   ['calculadora/emprestimo-4131', 'Calculadora 4131'], ['calculadora/cambio-futuro', 'Calculadora de câmbio futuro'],
   ['calculadora/comparador-credito', 'Comparador de propostas e CET'], ['calculadora/analise-desconto', 'Análise de desconto'],
 ]

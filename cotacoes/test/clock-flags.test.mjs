@@ -19,3 +19,10 @@ test('responsive clock selectors do not hide the nested flag',async()=>{
   assert.doesNotMatch(css,/\.topbar-clocks span:nth-child/)
   assert.match(css,/\.topbar-clocks > \.topbar-clock:nth-child/)
 })
+test('Londres usa o mesmo visual dos outros relógios (sem a classe .opt dos cartões de opção)',async()=>{
+  const top=await read('TopBar.jsx')
+  const css=await read('Terminal.css')
+  assert.match(top,/className="topbar-clock" title=\{ZONES\[code\]\.city\}/)
+  assert.doesNotMatch(top,/topbar-clock opt/)
+  assert.doesNotMatch(css,/\.topbar-clocks \.opt/)
+})
