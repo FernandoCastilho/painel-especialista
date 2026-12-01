@@ -391,6 +391,8 @@ Rotina "Árvore de Crédito — perguntas do dia", dias úteis às 7h47, convive
 
 - **30/11/2026 — N09 (fornecedor estrangeiro pede segurança de pagamento): FINIMP só se faltar prazo** (decisão de Fernando). Mesma lógica da N10 e da nota do Obsidian: a carta de crédito de importação resolve a segurança; o financiamento é necessidade separada. A folha mostra a carta de crédito e a tela pergunta "A empresa também precisa de prazo para pagar o fornecedor?". Se sim, o FINIMP entra em seguida; se não, fica fora da folha. A mudança na tela ainda não foi feita.
 
+- **01/12/2026 — N11 (ampliação de planta por etapas): BNDES Automático, Finame, 4131** (decisão de Fernando). Segue a nota do Obsidian: separar obra, máquinas e despesas, liberar por etapas e não usar linha curta para etapa da obra sem fonte de pagamento definida. Folha: BNDES Automático para a obra (liberação por etapa do projeto), Finame para as máquinas da planta e 4131 com a triagem dos três pontos. O capital de giro sai da folha e fica em "outras opções", com aviso de prazo curto; a nota comercial também deixa a folha. A mudança na tela ainda não foi feita.
+
 **Publicação em espera** (Fernando, 21/11/2026: "vamos esperar juntar mais respostas"). As três decisões já estão aplicadas na tela no ramo da sessão, com testes passando, mas não serão publicadas agora: entram junto com as próximas respostas das perguntas do dia, com novo teste, parecer do Auditor e autorização de publicação. Detalhe em `docs/arvore-credito-tela.md`, seção "Atualização de 21/11/2026".
 
 ### Propostas do Claude ainda não confirmadas
