@@ -2,8 +2,10 @@
    de carregamento. Cada movimento roda uma vez, dura menos de 1 s e some com "reduzir movimento" ligado.
    Ficam de fora as calculadoras, os slides do Apresentar e o Mercado, que já tem movimento próprio. */
 
-/* Número contando: algarismos de largura igual só enquanto conta, para o número não tremer. */
-.conta > [aria-hidden] { font-variant-numeric: tabular-nums; }
+/* Número contando: o valor final fica no lugar (transparente, guardando a largura) e a contagem é desenhada por cima,
+   com algarismos de largura igual para não tremer. Sem `data-conta`, nada disso vale. */
+.conta[data-conta] { position: relative; -webkit-text-fill-color: transparent; }
+.conta[data-conta]::after { content: attr(data-conta); position: absolute; inset: 0; white-space: nowrap; text-align: inherit; -webkit-text-fill-color: currentColor; font-variant-numeric: tabular-nums; pointer-events: none; }
 
 /* Esqueleto: a forma da tela no lugar do texto "Carregando…". */
 .esqueleto { padding: 8px 0; }
