@@ -21,9 +21,11 @@ export function fadeIn(el, previous) {
 export function placeMark(nav) {
   const mark = nav?.querySelector('.aba-mark'), on = nav?.querySelector('[aria-current="true"]')
   if (!mark) return
-  mark.hidden = !on
-  if (!on) return
+  // Faixa escondida (largura zero): não mexe. Sem marcador no lugar, a aba aberta mantém o sublinhado de sempre.
+  if (!on || !on.offsetWidth) { mark.hidden = !on; if (!on) delete nav.dataset.marca; return }
+  mark.hidden = false
   mark.style.width = `${on.offsetWidth}px`
   mark.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop + on.offsetHeight - 2}px)`
+  nav.dataset.marca = '1'
   if (!mark.dataset.pronto && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { mark.dataset.pronto = '1' })
 }

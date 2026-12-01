@@ -145,6 +145,36 @@ function Sheet({ onClose, children }) {
   return <Expandable modal label="detalhes da moeda" onClose={onClose}>{children}</Expandable>
 }
 
+// Faixa de assuntos de Cenários. No celular ela desliza para o lado e o assunto aberto fica sempre à vista.
+// O marcador desliza até o assunto aberto. O efeito mora aqui, junto da faixa, para rodar sempre que ela aparece:
+// a faixa fica dentro do carregamento das seções e pode surgir depois que a tela já mudou.
+function CenNav({ view, onPick }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const nav = ref.current, on = nav?.querySelector('[aria-current="true"]')
+    if (!nav) return undefined
+    if (on && nav.scrollWidth > nav.clientWidth) {
+      const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
+      nav.scrollLeft = Math.max(0, left - (nav.clientWidth - on.offsetWidth) / 2)
+    }
+    const place = () => placeMark(nav)
+    place()
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
+    ro?.observe(nav); if (on) ro?.observe(on)
+    let vivo = true
+    document.fonts?.ready?.then(() => { if (vivo) place() })
+    return () => { vivo = false; ro?.disconnect() }
+  }, [view])
+  return (
+    <nav className="learn-nav cen-nav has-mark" aria-label="Assuntos de Cenários" ref={ref}>
+      <span className="aba-mark" aria-hidden="true" />
+      {CEN_VIEWS.map((v) => (
+        <button key={v.id} type="button" className={view === v.id ? 'on' : ''} aria-current={view === v.id ? 'true' : undefined} onClick={() => onPick(v.id)}>{v.label}</button>
+      ))}
+    </nav>
+  )
+}
+
 export default function App() {
   useEffect(() => connectSystemTheme(), [])
   const { quotes, error, updatedAt, checkedAt, lastSuccessAt, via, refresh, refreshing, limits } = useQuotes(POLL_MS)
@@ -251,21 +281,6 @@ export default function App() {
   // Troca de tela preservada da atualização publicada em paralelo.
   const viewKey = ['cenarios', 'setores', 'calculadora', 'aprender'].includes(tab) ? `${tab}/${tab !== 'cenarios' ? sub.split('/')[0] : cenView}` : tab
   const mainRef = useRef(null)
-  // Celular: a faixa de assuntos de Cenários desliza para o lado; o assunto aberto fica sempre à vista.
-  const cenNav = useRef(null)
-  // O marcador desliza até o assunto aberto (placeMark) e se reposiciona quando a faixa muda de tamanho.
-  useLayoutEffect(() => {
-    const nav = cenNav.current, on = nav?.querySelector('[aria-current="true"]')
-    if (!nav) return undefined
-    if (on && nav.scrollWidth > nav.clientWidth) {
-      const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
-      nav.scrollLeft = Math.max(0, left - (nav.clientWidth - on.offsetWidth) / 2)
-    }
-    placeMark(nav)
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeMark(nav)) : null
-    ro?.observe(nav)
-    return () => ro?.disconnect()
-  }, [tab, cenView])
   const viewAnim = useRef(null)
   useLayoutEffect(() => { viewAnim.current = fadeIn(mainRef.current, viewAnim.current) }, [viewKey])
   const openCurrency = CURRENCIES.find((c) => c.code === open)
@@ -359,12 +374,7 @@ export default function App() {
 
       {tab === 'cenarios' && (
         <>
-          <nav className="learn-nav cen-nav has-mark" aria-label="Assuntos de Cenários" ref={cenNav}>
-            <span className="aba-mark" aria-hidden="true" />
-            {CEN_VIEWS.map((v) => (
-              <button key={v.id} type="button" className={cenView === v.id ? 'on' : ''} aria-current={cenView === v.id ? 'true' : undefined} onClick={() => goto('cenarios', v.id)}>{v.label}</button>
-            ))}
-          </nav>
+          <CenNav view={cenView} onPick={(id) => goto('cenarios', id)} />
           {cenView === 'projecoes' ? <Projecoes macro={macro} searchTarget={searchSelection?.doc} /> : cenView === 'juros-bancarios' ? <JurosBancarios searchTarget={searchSelection?.doc} /> : cenView === 'inflacao' ? <Outros macro={macro} /> : cenView === 'indexadores' ? <Indexadores onBndes={() => goto('bndes', 'tlp/TLP')} /> : cenView === 'calendario' ? <Calendario /> : cenView === 'inadimplencia' ? <Inadimplencia searchTarget={searchSelection?.doc} /> : cenView === 'recuperacao' ? <RecuperacaoJudicial /> : <MarketContext part={cenView} />}
         </>
       )}
