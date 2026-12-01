@@ -352,6 +352,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
             </p>
             {folha.frente.length ? <ol className="ac-cards">{folha.frente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} onView={onView} />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados. Veja abaixo por que cada uma saiu.</p>}
             <OpcoesComplementares opcoes={folha.complementares} onView={onView} />
+            {folha.avisosNecessidade.length > 0 && <ul className="ac-avisos">{folha.avisosNecessidade.map((o) => <li key={o}>{o}</li>)}</ul>}
             {folha.observacoes.length > 0 && <ul className="ac-avisos">{folha.observacoes.map((o) => <li key={o}>{o}</li>)}</ul>}
             {folha.outras.length > 0 && (
               <details className="ac-mais">

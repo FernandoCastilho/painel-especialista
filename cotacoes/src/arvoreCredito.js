@@ -542,7 +542,9 @@ export function montarFolha(entrada) {
     outras: [...podeFrente.slice(MAX_FOLHA), ...entram.filter((op) => soOutras.has(op.id))],
     ...(nec.id === 'alongar-divida' && { complementares }),
     sairam,
-    observacoes: [...avisos, ...observacoesPerfil(ctx)],
+    // Avisos da necessidade orientam o especialista: não vão para a visão do cliente.
+    avisosNecessidade: avisos,
+    observacoes: observacoesPerfil(ctx),
   }
 }
 

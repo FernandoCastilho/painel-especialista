@@ -297,18 +297,20 @@ test('23 a 25/11/2026: perguntas da Conta Garantida mudam a ordem onde ela está
   assert.equal(rec.frente[0].id, 'giro')
   assert.ok(!rec.frente.some((o) => ['conta-garantida', 'desconto'].includes(o.id)))
   assert.deepEqual(ids(rec.outras), ['conta-garantida', 'desconto'])
-  assert.match(rec.observacoes.join(' '), /IOF das reutilizações/)
+  assert.match(rec.avisosNecessidade.join(' '), /IOF das reutilizações/)
   // Sazonal: a Conta Garantida continua como reforço, com aviso.
   const saz = folha('gap-caixa', { ...base, respostas: { cgSazonal: 'sim', cgAtraso: 'sim' } })
   assert.deepEqual(ids(saz.frente), ['conta-garantida', 'desconto', 'giro-bndes'])
-  assert.match(saz.observacoes.join(' '), /reforço sazonal/)
+  assert.match(saz.avisosNecessidade.join(' '), /reforço sazonal/)
   // Sazonal sem caixa se o comprador atrasar: giro com carência primeiro, desconto continua na frente.
   const atr = folha('gap-caixa', { ...base, respostas: { cgSazonal: 'sim', cgAtraso: 'nao' } })
   assert.deepEqual(ids(atr.frente), ['giro', 'desconto', 'giro-bndes'])
   assert.deepEqual(ids(atr.outras), ['conta-garantida'])
-  assert.match(atr.observacoes.join(' '), /carência ajustada ao fluxo/)
+  assert.match(atr.avisosNecessidade.join(' '), /carência ajustada ao fluxo/)
   // Necessidade sem Conta Garantida: respostas não mexem em nada.
-  assert.deepEqual(folha('dividendos', { respostas: { cgRecorrente: 'sim' } }).observacoes, [])
+  assert.deepEqual(folha('dividendos', { respostas: { cgRecorrente: 'sim' } }).avisosNecessidade, [])
+  // Avisos da necessidade orientam o especialista e ficam fora das observações mostradas ao cliente.
+  assert.doesNotMatch(rec.observacoes.join(' '), /IOF das reutilizações/)
 })
 
 test('26/11/2026: o cartão do capital de giro lembra o fluxo projetado antes da primeira parcela', () => {
@@ -331,38 +333,38 @@ test('N11 (01/12/2026): BNDES Automático, Finame e 4131; giro e nota comercial 
   assert.deepEqual(ids(f.outras), ['giro', 'nota-comercial'])
   // Sem a triagem da 4131, giro e nota comercial não sobem para a frente.
   assert.deepEqual(ids(folha('planta-etapas').frente), ['bndes-automatico', 'finame'])
-  assert.match(f.observacoes.join(' '), /etapa do projeto/)
+  assert.match(f.avisosNecessidade.join(' '), /etapa do projeto/)
 })
 
 test('N13, N14, N16 e N17: ordens e avisos confirmados', () => {
   assert.deepEqual(ids(folha('maquina-urgente', { prazoMeses: 6 }).frente), ['conta-garantida', 'giro'])
-  assert.match(folha('maquina-urgente').observacoes.join(' '), /fonte de pagamento independente/)
+  assert.match(folha('maquina-urgente').avisosNecessidade.join(' '), /fonte de pagamento independente/)
   assert.ok(folha('maquina-urgente', { prazoMeses: 18 }).sairam.some((o) => o.id === 'conta-garantida'), 'prazo acima de 12 meses tira a Conta Garantida')
-  assert.match(folha('safra').observacoes.join(' '), /crédito rural/)
-  assert.match(folha('carteira-concentrada').observacoes.join(' '), /sem atraso e sem disputa/)
+  assert.match(folha('safra').avisosNecessidade.join(' '), /crédito rural/)
+  assert.match(folha('carteira-concentrada').avisosNecessidade.join(' '), /sem atraso e sem disputa/)
   assert.deepEqual(ac.necessidadePorId('insumo-importado-recorrente').ordem, ac.necessidadePorId('materia-prima-importada').ordem)
 })
 
 test('N15 (24/11/2026): ciclo acima de 90 dias põe o giro primeiro', () => {
   const base = { prazoMeses: 3, garantias: ['duplicatas'] }
   assert.deepEqual(ids(folha('desconto-fornecedor', base).frente), ['conta-garantida', 'desconto', 'giro'])
-  assert.match(folha('desconto-fornecedor', base).observacoes[0], /Informe os prazos médios/)
+  assert.match(folha('desconto-fornecedor', base).avisosNecessidade[0], /Informe os prazos médios/)
   assert.deepEqual(ids(folha('desconto-fornecedor', { ...base, cicloDias: 90 }).frente), ['conta-garantida', 'desconto', 'giro'])
   const longo = folha('desconto-fornecedor', { ...base, cicloDias: 91 })
   assert.deepEqual(ids(longo.frente), ['giro', 'conta-garantida', 'desconto'])
-  assert.match(longo.observacoes[0], /91 dias: descasamento longo/)
+  assert.match(longo.avisosNecessidade[0], /91 dias: descasamento longo/)
 })
 
 test('N19 (26/11/2026): a ordem depende do sentido da moeda; sem receita externa não há 4131', () => {
   assert.deepEqual(todas(folha('moedas-diferentes', OK4131)), ['giro'])
-  assert.match(folha('moedas-diferentes').observacoes[0], /Escolha o sentido/)
+  assert.match(folha('moedas-diferentes').avisosNecessidade[0], /Escolha o sentido/)
   const reais = folha('moedas-diferentes', { ...OK4131, respostas: { sentido: 'recebe-reais' } })
   assert.deepEqual(todas(reais), ['giro'])
   assert.ok(!reais.sairam.some((o) => o.id === '4131'))
-  assert.match(reais.observacoes[0], /parte que continuar exposta/)
+  assert.match(reais.avisosNecessidade[0], /parte que continuar exposta/)
   const fora = folha('moedas-diferentes', { ...OK4131, exporta: true, respostas: { sentido: 'recebe-fora' } })
   assert.deepEqual(ids(fora.frente), ['acc-ace', '4131', 'giro'])
-  assert.match(fora.observacoes[0], /proteção natural/)
+  assert.match(fora.avisosNecessidade[0], /proteção natural/)
 })
 
 test('N20 (27/11/2026): só a garantia internacional, sem carta de crédito', () => {
