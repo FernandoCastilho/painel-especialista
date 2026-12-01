@@ -49,10 +49,10 @@ const clickCompare = async ui => { (ui.button('Comparar modalidades') ?? ui.butt
 test('começa com Capital de Giro, BNDES e 4131 e vai de uma a cinco colunas com + Modalidade e ×', async t => {
   const ui = await setup(t)
   assert.deepEqual(ui.cards().map(c => c.props.col.modality), ['giro-pre', 'bndes', '4131'])
-  assert.ok(ui.button('+ Modalidade'))
+  assert.match(ui.matrix(), /\+ Modalidade/)
   await ui.count(5); assert.equal(ui.cards().length, 5)
   assert.equal(ui.find('ModalityMatrix').props.canAdd, false)
-  assert.equal(ui.button('+ Modalidade'), undefined)
+  assert.doesNotMatch(ui.matrix(), /\+ Modalidade/)
   await ui.count(1); assert.equal(ui.cards().length, 1)
   assert.equal(ui.card(1).props.canRemove, false)
 })

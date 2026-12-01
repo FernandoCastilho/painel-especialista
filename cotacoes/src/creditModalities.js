@@ -285,6 +285,13 @@ function desconto(col, p) {
 // na moeda pelo câmbio de entrada; cada pagamento é travado em reais pela taxa a termo do NDF. As datas seguem a calculadora 4131
 // (a cada 30 dias, no próximo dia útil nacional). O custo efetivo é a taxa do fluxo em reais por dias corridos/365, a mesma base das
 // outras colunas; é estimado pelo DI e pelo cupom até o NDF ser fechado.
+// Carência: digitada na coluna vale em pagamentos; vinda do topo (meses) é convertida pela frequência; null quando não fecha.
+function graceInPayments(col, p, freq) {
+  if (col.grace.trim() !== '') return p.grace
+  if (p.grace === 0) return 0
+  if (freq.months > 0 && p.grace % freq.months === 0) return p.grace / freq.months
+  return null
+}
 function x4131(col, p) {
   if (p.value === null || !(p.value > 0)) return fail('Informe um valor maior que zero.')
   if (p.term === null || p.term < 1) return fail('Informe o prazo em meses.')
@@ -297,9 +304,7 @@ function x4131(col, p) {
   if (di === null || cupom === null || ndfMarkup === null) return fail('Confira no 4131 o DI pré, o cupom e o acréscimo do NDF, em %.')
   const freq = FREQS.find(f => f.id === col.xFreq)
   if (!freq) return fail('Escolha a frequência dos pagamentos do 4131.')
-  // Carência: digitada na coluna vale em pagamentos; vinda do topo (meses) é convertida pela frequência.
-  const own = col.grace.trim() !== ''
-  const grace = own ? p.grace : freq.months > 0 && p.grace % freq.months === 0 ? p.grace / freq.months : p.grace === 0 ? 0 : null
+  const grace = graceInPayments(col, p, freq)
   if (grace === null) return fail(`A carência do topo (${p.grace} meses) não fecha com pagamentos ${freq.label.toLowerCase()}s do 4131. Digite a carência em pagamentos nesta coluna.`)
   const amort = col.xAmort === 'bullet' ? 'bullet' : 'parcelas'
   const holidays = ['BR']
@@ -314,7 +319,6 @@ function x4131(col, p) {
   const rows = hedge.flows.map(f => ({
     date: f.date, days: f.dc, payment: f.brl, amortization: f.principal * f.ndfRate, interest: (f.interest + f.irrf + f.guarantee) * f.ndfRate, balance: (f.balance - f.principal) * spot,
   }))
-  const payments = rows.map(r => r.payment)
   const result = finish({
     modality: '4131', label: modalityLabel('4131'), start: p.start, value: p.value, net: loan.netBrl, rows,
     interest: sumOf(rows.map(r => r.interest)), iof: loan.iofUsd * spot, fees: (loan.flatUsd + loan.flatIrUsd) * spot, guaranteeInfo: info,
@@ -327,7 +331,7 @@ function x4131(col, p) {
       'Datas a cada 30 dias, no próximo dia útil nacional, como na calculadora 4131. A amortização Price do topo não vale para o 4131.',
     ],
   })
-  return { ...result, cetLabel: 'Custo efetivo com NDF', estimated: true, x4131: { currency: col.xCurrency, principal: loan.principal, iofRate: loan.iofRate, minPayment: Math.min(...payments), maxPayment: Math.max(...payments), di, cupom } }
+  return { ...result, cetLabel: 'Custo efetivo com NDF', estimated: true, x4131: { currency: col.xCurrency, principal: loan.principal, iofRate: loan.iofRate, di, cupom } }
 }
 
 // Solução do valor contratado que dá um líquido comum. Giro e Outra reutilizam a equivalência já existente; as demais

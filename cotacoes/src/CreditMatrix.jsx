@@ -5,7 +5,7 @@ import CalculatorHelp from './CalculatorHelp.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
 import { FINIMP_TERMS } from './finimpComparison.js'
-import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, newColumn, highlights, cetGroup, CET_GROUPS } from './creditModalities.js'
+import { MODALITIES, modalityLabel, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, newColumn, highlights, cetGroup, CET_GROUPS } from './creditModalities.js'
 
 // Matriz da Necessidade do Cliente (desenho aprovado por Fernando em 01/12/2026): rótulos à esquerda e uma coluna por modalidade.
 // Primeiro as linhas comuns, no padrão do Capital de Giro; depois as linhas próprias de cada modalidade, só quando ela está numa coluna,
@@ -38,10 +38,11 @@ export function parcela(r, cdi) {
 // Legenda do CET de cada coluna: o que o número é e o que ele deixa de fora.
 export function cetNote(r) {
   if (r.modality === '4131') return 'Custo efetivo com NDF, na mesma base das outras colunas. Estimado pelo DI e cupom até o NDF ser fechado.'
-  if (r.floating && r.modality === 'bndes') return `CET sem o IPCA (regra do BC). ${r.projectedLabel}: ${pct(r.projectedCost * 100)} a.a., que não é CET.`
-  if (r.floating && ['conta-garantida', 'desconto'].includes(r.modality)) return `${r.cetLabel}. ${r.projectedLabel}: ${r.projectedCost === null ? 'não mensurável' : `${pct(r.projectedCost * 100)} a.a.`}`
-  if (r.floating) return `CET só da parte fixa (regra do BC). Custo com o CDI projetado: ${r.projectedCost === null ? 'não mensurável' : `${pct(r.projectedCost * 100)} a.a.`}, que não é CET.`
-  return ''
+  if (!r.floating) return ''
+  if (r.modality === 'bndes') return `CET sem o IPCA (regra do BC). ${r.projectedLabel}: ${pct(r.projectedCost * 100)} a.a., que não é CET.`
+  const projected = r.projectedCost === null ? 'não mensurável' : `${pct(r.projectedCost * 100)} a.a.`
+  if (['conta-garantida', 'desconto'].includes(r.modality)) return `${r.cetLabel}. ${r.projectedLabel}: ${projected}`
+  return `CET só da parte fixa (regra do BC). Custo com o CDI projetado: ${projected}, que não é CET.`
 }
 
 // Selos objetivos: menor custo em reais entre todas; menor CET dentro do mesmo tipo de taxa. O 4131 com NDF disputa com os
@@ -76,14 +77,14 @@ function ModalityIcon({ id }) {
 // Cabeçalho de cada coluna: modalidade, ajuda e o botão de tirar a coluna. O erro da conta aparece logo abaixo.
 export function ColumnHead({ index, col, set, onRemove, canRemove, result, individual }) {
   const m = col.modality
-  const label = MODALITIES.find(x => x.id === m)?.label ?? 'Modalidade'
+  const modality = MODALITIES.find(x => x.id === m)
   const name = individual ? 'Operação' : `Coluna ${index + 1}`
   return <div className={`credit-mx-head credit-card-${m}`}>
     <div className="credit-mx-head-row">
       <span className="credit-card-icon"><ModalityIcon id={m} /></span>
       <label htmlFor={`credit-c${index + 1}-modality`}><span>{name}</span>
         <select id={`credit-c${index + 1}-modality`} value={m} onChange={e => set({ ...newColumn(e.target.value), value: col.value, term: col.term, grace: col.grace, system: col.system, guarantee: col.guarantee, guaranteeValue: col.guaranteeValue })}>{MODALITIES.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
-      <CalculatorHelp title={label}><p>{MODALITIES.find(x => x.id === m)?.hint}</p><p><b>Valores iniciais são exemplos.</b> Troque pelos dados da proposta antes de {individual ? 'gerar a cotação' : 'comparar'}.</p><p>Campo vazio segue a demanda do cliente, no topo.</p></CalculatorHelp>
+      <CalculatorHelp title={modality?.label ?? 'Modalidade'}><p>{modality?.hint}</p><p><b>Valores iniciais são exemplos.</b> Troque pelos dados da proposta antes de {individual ? 'gerar a cotação' : 'comparar'}.</p><p>Campo vazio segue a demanda do cliente, no topo.</p></CalculatorHelp>
       <button type="button" className="credit-mx-remove" onClick={onRemove} disabled={!canRemove} aria-label={`Tirar a ${name.toLowerCase()}`} title={canRemove ? 'Tirar esta coluna' : 'Fica pelo menos uma operação'}>×</button>
     </div>
     {result && !result.ok && <p className="credit-card-error credit-alert" role="status">{result.error ?? '—'}</p>}
@@ -129,16 +130,22 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
     garantiaValor: cell(k.amount('guaranteeValue', 'Valor da garantia', 'opcional')),
     feriados: cdiMode || (m === 'conta-garantida' && col.cCount === 'business') ? cell(k.area('holidays', 'Feriados do calendário contratado')) : null,
   }
-  if (['giro-pre', 'giro-cdi', 'outra'].includes(m)) return { more,
-    common: {
-      indexador: m === 'outra' ? cell(k.choose('rateType', 'Indexador', [['fixed', 'Prefixado'], ['cdi', 'CDI + spread']])) : fixed(cdiMode ? 'CDI + spread' : 'Prefixado'),
-      taxa: cell(<>{k.input('rate', cdiMode ? 'Spread' : 'Taxa de juros')}{k.choose('unit', 'Unidade da taxa', [['am', '% a.m.'], ['aa', '% a.a.']])}</>, cdiMode ? 'spread sobre o CDI' : null),
-      prazo, carencia: carencia(), tac: cell(k.amount('fees', 'TAC e fee na liberação')), outros: cell(k.amount('monthlyFees', 'Outros, em cada pagamento')), iof: iofPj, garantia,
-    },
-    extra: m === 'giro-cdi' ? [['Percentual do CDI', cell(k.input('cdiPercent', 'Percentual do CDI', { unit: '% do CDI' }))], usedCdi]
-      : m === 'outra' ? [['Nome da modalidade', cell(k.input('name', 'Nome da modalidade', { numeric: false, placeholder: 'Ex.: Cédula de crédito' }))],
-        ...(cdiMode ? [['Percentual do CDI', cell(k.input('cdiPercent', 'Percentual do CDI', { unit: '% do CDI' }))], usedCdi] : []),
-        ['CET informado pelo banco', cell(k.input('declaredCet', 'CET informado pelo banco', { unit: '% a.a.' }), 'opcional')]] : [],
+  if (['giro-pre', 'giro-cdi', 'outra'].includes(m)) {
+    const cdiRows = [['Percentual do CDI', cell(k.input('cdiPercent', 'Percentual do CDI', { unit: '% do CDI' }))], usedCdi]
+    let extra = []
+    if (m === 'giro-cdi') extra = cdiRows
+    if (m === 'outra') extra = [
+      ['Nome da modalidade', cell(k.input('name', 'Nome da modalidade', { numeric: false, placeholder: 'Ex.: Cédula de crédito' }))],
+      ...(cdiMode ? cdiRows : []),
+      ['CET informado pelo banco', cell(k.input('declaredCet', 'CET informado pelo banco', { unit: '% a.a.' }), 'opcional')],
+    ]
+    return { more, extra,
+      common: {
+        indexador: m === 'outra' ? cell(k.choose('rateType', 'Indexador', [['fixed', 'Prefixado'], ['cdi', 'CDI + spread']])) : fixed(cdiMode ? 'CDI + spread' : 'Prefixado'),
+        taxa: cell(<>{k.input('rate', cdiMode ? 'Spread' : 'Taxa de juros')}{k.choose('unit', 'Unidade da taxa', [['am', '% a.m.'], ['aa', '% a.a.']])}</>, cdiMode ? 'spread sobre o CDI' : null),
+        prazo, carencia: carencia(), tac: cell(k.amount('fees', 'TAC e fee na liberação')), outros: cell(k.amount('monthlyFees', 'Outros, em cada pagamento')), iof: iofPj, garantia,
+      },
+    }
   }
   if (m === 'bndes') {
     const porte = PORTES.find(p => p.id === col.bPorte)
@@ -256,7 +263,6 @@ export function ModalityMatrix({ columns, results, shared, setColumn, fixarColun
     {results.map((r, i) => <td key={i}>{r?.ok ? get(r, i) : <span className="credit-mx-cap">—</span>}</td>)}{add}</tr>
   const moreRows = [['valor', 'Valor próprio', 'vazio segue o topo'], ['amortizacao', 'Amortização própria'], ['garantiaValor', 'Valor da garantia', 'cobertura nominal'], ['feriados', 'Feriados do calendário contratado', 'AAAA-MM-DD']]
     .filter(([key]) => specs.some(s => s.more[key]))
-  const modalityName = id => MODALITIES.find(x => x.id === id)?.label ?? id
   return <div className="credit-scroll credit-mx-scroll" tabIndex="0" role="region" aria-label="Comparação das modalidades">
     <table className="credit-mx">
       <caption>Condições em linhas · modalidades em colunas</caption>
@@ -266,9 +272,13 @@ export function ModalityMatrix({ columns, results, shared, setColumn, fixarColun
         {section(multi ? 'Linhas comuns' : 'Condições', 'padrão do Capital de Giro')}
         {COMMON.map(([key, label, small]) => <tr key={key}><th scope="row">{label}{small && <small>{small}</small>}</th>{specs.map((s, i) => <Td key={i} c={s.common[key]} />)}{add}</tr>)}
         {blocks.filter(b => b.labels.length).map(b => [
-          section(EXTRA_TITLE[b.modality], `aparecem porque há ${modalityName(b.modality)} na ${multi ? 'comparação' : 'cotação'}`, 'credit-mx-extra'),
+          section(EXTRA_TITLE[b.modality], `aparecem porque há ${modalityLabel(b.modality)} na ${multi ? 'comparação' : 'cotação'}`, 'credit-mx-extra'),
           ...b.labels.map(label => <tr key={`${b.modality}-${label}`} className="credit-mx-extra-row"><th scope="row">{label}</th>
-            {columns.map((col, i) => col.modality === b.modality ? (c => c ? <Td key={i} c={c[1]} /> : <td key={i} className="credit-mx-na">—</td>)(specs[i].extra.find(([l]) => l === label)) : <Td key={i} c={null} />)}{add}</tr>),
+            {columns.map((col, i) => {
+              if (col.modality !== b.modality) return <Td key={i} c={null} />
+              const row = specs[i].extra.find(([l]) => l === label)
+              return row ? <Td key={i} c={row[1]} /> : <td key={i} className="credit-mx-na">—</td>
+            })}{add}</tr>),
         ])}
         <tr className="credit-mx-sec credit-mx-more"><th scope="colgroup" colSpan={span + 1}><button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(o => !o)}>{moreOpen ? '−' : '+'} Mais condições (opcional)</button></th></tr>
         {moreRows.map(([key, label, small]) => <tr key={key} hidden={!moreOpen}><th scope="row">{label}{small && <small>{small}</small>}</th>{specs.map((s, i) => <Td key={i} c={s.more[key]} />)}{add}</tr>)}
@@ -303,7 +313,7 @@ export function CustoFinal({ results, cdi }) {
         {parc(win)}
         <div><dt>Paga no total</dt><dd>{brl(win.total)}</dd></div>
         <div><dt>Entra no caixa</dt><dd>{brl(win.net)}</dd></div>
-        <div><dt>{win.cetLabel === 'CET' ? 'CET' : win.cetLabel}</dt><dd>{win.cet === null ? 'Não mensurável' : `${pct(win.cet * 100)} a.a.`}{cet(win, w) && <small>{cet(win, w)}</small>}</dd></div>
+        <div><dt>{win.cetLabel}</dt><dd>{win.cet === null ? 'Não mensurável' : `${pct(win.cet * 100)} a.a.`}{cet(win, w) && <small>{cet(win, w)}</small>}</dd></div>
       </dl>
     </article>
     <div className="credit-final-others">{results.map((r, i) => i === w ? null : <article key={i} className="credit-final-other">
