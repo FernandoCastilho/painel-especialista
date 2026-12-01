@@ -43,6 +43,17 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   const buttons=all.filter(n=>n.type==='button')
   for(const button of buttons){assert.match(button.props['aria-label'],/: abrir calculadora$/);button.props.onClick()}
   assert.equal(clicks.length,14)
+  const marcados = ['cbs-caixa', 'emprestimo-4131', 'finimp']
+  for (const [index, button] of buttons.entries()) {
+    const id = clicks[index]
+    const badge = expand(button).find(n => n.props?.className === 'cx-tile-status')
+    if (marcados.includes(id)) {
+      assert.equal(badge?.props.children, 'Em construção')
+      assert.equal(button.props['aria-describedby'], badge.props.id)
+    } else {
+      assert.equal(badge, undefined)
+    }
+  }
   assert.deepEqual([...clicks].sort(),CALCULATOR_GROUPS.flatMap(g=>g.calculators).sort())
   assert.deepEqual(clicks.slice(0,3),[...MAIS_USADAS])
   const busca = query => expand(CatalogoLista({query,onView(){}})).filter(n=>n.type==='button').map(n=>n.props['aria-label'])

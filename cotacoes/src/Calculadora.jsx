@@ -87,9 +87,9 @@ const GRUPOS_SEM_DESTAQUE = CALCULATOR_GROUPS
 const STATUS_EM_CONSTRUCAO = 'Em construção'
 
 function Tile({ calc: { id, title, sub, Icon, emConstrucao }, onView }) {
-  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}${emConstrucao ? ` · ${STATUS_EM_CONSTRUCAO}` : ''}: abrir calculadora`}>
+  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`} aria-describedby={emConstrucao ? `cx-status-${id}` : undefined}>
     <span className="cx-icon" aria-hidden="true"><Icon /></span>
-    <span className="cx-tile-text"><b>{title}</b>{emConstrucao && <span className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}<small>{sub}</small></span>
+    <span className="cx-tile-text"><b>{title}</b>{emConstrucao && <span id={`cx-status-${id}`} className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}<small>{sub}</small></span>
     <span className="cx-go" aria-hidden="true">›</span>
   </button>
 }
