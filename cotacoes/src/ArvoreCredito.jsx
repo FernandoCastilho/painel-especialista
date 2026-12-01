@@ -4,7 +4,7 @@ import Help from './CalculatorHelp.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import {
-  NECESSIDADES, CRITERIOS_ALONGAMENTO, OPERACOES, MARCAS, CONSULTA, MAX_FOLHA, UNIDADES, PORTE_ROTULO, CNPJ_SERVICO,
+  NECESSIDADES, CRITERIOS_4131, PERGUNTAS_CG, OPERACOES, cicloDeCaixa, MARCAS, CONSULTA, MAX_FOLHA, UNIDADES, PORTE_ROTULO, CNPJ_SERVICO,
   montarFolha, analisarFaturamento, consultarCnpj, cnpjValido, formatarCnpj, soDigitos, porteBndes, CONSULTA_CNPJ_ATIVA, RECEITA_CNPJ,
 } from './arvoreCredito.js'
 import './CalculatorStandard.css'
@@ -20,6 +20,7 @@ const REGIMES = [['', 'Escolha'], ['real', 'Lucro Real'], ['presumido', 'Lucro P
 const GARANTIAS = [['duplicatas', 'Duplicatas ou recebíveis'], ['bem', 'O próprio bem'], ['imovel', 'Imóvel'], ['aplicacao', 'Aplicação financeira'], ['aval', 'Aval dos sócios']]
 const ROTULO_TIPO = Object.fromEntries(TIPOS)
 const ROTULO_REGIME = Object.fromEntries(REGIMES)
+const PRAZOS_CICLO = [['pmr', 'Prazo médio de recebimento (dias)'], ['pme', 'Prazo médio de estoque (dias)'], ['pmp', 'Prazo médio de pagamento a fornecedor (dias)']]
 
 // Ícone: árvore com três galhos (as três possibilidades da folha).
 export function ArvoreCreditoIcon() {
@@ -79,6 +80,7 @@ function Cartao({ op, posicao, onView, cliente }) {
         <dt>Parcela</dt><dd>{op.parcelaAjustavel ? 'Pode ser ajustada aos meses fortes e fracos (só juros nos fracos).' : 'Fixa.'}</dd>
       </dl>
       {op.avisosPerfil.length > 0 && <ul className="ac-avisos">{op.avisosPerfil.map((a) => <li key={a}>{a}</li>)}</ul>}
+      {!cliente && op.avisosPreparo?.length > 0 && <ul className="ac-avisos ac-preparo">{op.avisosPreparo.map((a) => <li key={a}>{a}</li>)}</ul>}
       <Fontes fontes={op.fontes} />
       {!cliente && op.calculadora && <button type="button" className="ac-sim" onClick={() => onView(op.calculadora)}>Simular na calculadora ›</button>}
     </li>
@@ -99,6 +101,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   const [empresa, setEmpresa] = useState({ razaoSocial: '', municipio: '', uf: '', cnae: '', cnaeDescricao: '', tipo: '', regime: '' })
   const [necessidade, setNecessidade] = useState('')
   const [alongamento, setAlongamento] = useState({})
+  const [respostas, setRespostas] = useState({})
   const [notasAlongamento, setNotasAlongamento] = useState(false)
   const [finalidade, setFinalidade] = useState('')
   const [valorTexto, setValorTexto] = useState('')
@@ -109,6 +112,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   const [fatTexto, setFatTexto] = useState('')
   const [unidade, setUnidade] = useState('')
   const [curtaTexto, setCurtaTexto] = useState('')
+  const [ciclo, setCiclo] = useState({ pmr: '', pme: '', pmp: '', custo: '', compras: '' })
   const [visaoCliente, setVisaoCliente] = useState(false)
 
   const valor = parseMoneyInput(valorTexto, { optional: true })
@@ -117,18 +121,27 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   const prazo = /^\d+$/.test(prazoTexto.trim()) ? Number(prazoTexto) : 0
   const fat = fatTexto.trim() ? analisarFaturamento(fatTexto, { unidade, valorPedido: valor.ok ? valor.value : 0, dividaCurta: curta.ok && curtaTexto.trim() ? curta.value : null }) : null
   const receitaAnual = receita.ok && receita.value > 0 ? receita.value : fat?.ok ? fat.receitaAnualizada : 0
+  const dias = (k) => (/^\d{1,4}$/.test(ciclo[k].trim()) ? Number(ciclo[k]) : NaN)
+  const reais = (k) => { const r = parseMoneyInput(ciclo[k], { optional: true }); return r.ok && ciclo[k].trim() ? r.value : NaN }
+  const resultadoCiclo = cicloDeCaixa({ pmr: dias('pmr'), pme: dias('pme'), pmp: dias('pmp'), vendas: fat?.ok ? fat.media : NaN, custo: reais('custo'), compras: reais('compras') })
   const folha = necessidade ? montarFolha({
+    respostas, cicloDias: resultadoCiclo?.dias,
     necessidade, valor: valor.ok ? valor.value : 0, prazoMeses: prazo, receitaAnual,
     regime: empresa.regime, tipo: empresa.tipo, uf: empresa.uf, cnae: empresa.cnae, garantias, ...marcas,
-    ...(necessidade === 'alongar-divida' && {
-      alongamento: Object.fromEntries(CRITERIOS_ALONGAMENTO.map(([id]) => [id, alongamento[id] === 'sim'])),
-      notasFiname: notasAlongamento,
-    }),
+    alongamento: Object.fromEntries(CRITERIOS_4131.map(([id]) => [id, alongamento[id] === 'sim'])),
+    ...(necessidade === 'alongar-divida' && { notasFiname: notasAlongamento }),
   }) : null
   const porte = porteBndes(receitaAnual)
+  const tem4131 = Boolean(folha?.ordem.includes('4131'))
+  // Perguntas da necessidade e, onde a Conta Garantida está na folha, as três da Conta Garantida (a do atraso só no uso sazonal).
+  const perguntas = [
+    ...(folha?.necessidade.perguntas ?? []),
+    ...(folha?.ordem.includes('conta-garantida') ? PERGUNTAS_CG.filter((p) => p.id !== 'cgAtraso' || respostas.cgSazonal === 'sim') : []),
+  ]
+  const mudarCiclo = (k, v) => setCiclo((c) => ({ ...c, [k]: v }))
   const marcar = (k) => (e) => setMarcas((m) => ({ ...m, [k]: e.target.checked }))
   const invalidarRepagamento = () => {
-    if (necessidade === 'alongar-divida' && alongamento.repagamento) {
+    if (alongamento.repagamento) {
       setAlongamento((anterior) => ({ ...anterior, repagamento: '' }))
     }
   }
@@ -231,7 +244,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
         <header><h3 className="cx-heading"><span>2. O que ele precisa</span></h3></header>
         <div className="cx-form cx-pad">
           <Campo id="ac-nec" label="Necessidade">
-            <select id="ac-nec" value={necessidade} onChange={(e) => { setNecessidade(e.target.value); setAlongamento({}); setNotasAlongamento(false) }}>
+            <select id="ac-nec" value={necessidade} onChange={(e) => { setNecessidade(e.target.value); setAlongamento({}); setRespostas({}); setNotasAlongamento(false) }}>
               <option value="">Escolha</option>
               <optgroup label="Folhas confirmadas">{NECESSIDADES.filter((n) => n.confirmada).map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}</optgroup>
               <optgroup label="Propostas, a revisar">{NECESSIDADES.filter((n) => !n.confirmada).map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}</optgroup>
@@ -247,18 +260,28 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
           <label><input type="checkbox" checked={marcas.importa} onChange={marcar('importa')} /> Importa</label>
           {necessidade !== 'alongar-divida' && <label><input type="checkbox" checked={marcas.notasFiname} onChange={marcar('notasFiname')} /> Tem notas de compra elegíveis ao Finame Materiais (últimos 12 meses)</label>}
           <label><input type="checkbox" checked={marcas.notasCpr} onChange={marcar('notasCpr')} /> Notas fiscais validadas para a CPR</label>
-          {necessidade === 'maquina-nacional' && <label><input type="checkbox" checked={marcas.maquinaCredenciada} onChange={marcar('maquinaCredenciada')} /> Máquina credenciada no Finame</label>}
+          {(necessidade === 'maquina-nacional' || necessidade === 'planta-etapas') && <label><input type="checkbox" checked={marcas.maquinaCredenciada} onChange={marcar('maquinaCredenciada')} /> Máquina credenciada no Finame</label>}
         </fieldset>
-        {necessidade === 'alongar-divida' && <fieldset className="ac-checks cx-pad">
-          <legend>Triagem do alongamento</legend>
+        {perguntas.length > 0 && <fieldset className="ac-checks cx-pad">
+          <legend>Perguntas da necessidade</legend>
+          {perguntas.map(({ id, texto, opcoes }) => <Campo key={id} id={`ac-p-${id}`} label={texto}>
+            <select id={`ac-p-${id}`} value={respostas[id] ?? ''} onChange={(e) => setRespostas((r) => ({ ...r, [id]: e.target.value }))}>
+              {opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+            </select>
+          </Campo>)}
+        </fieldset>}
+        {tem4131 && <fieldset className="ac-checks cx-pad">
+          <legend>Triagem da 4131</legend>
           <p className="cx-hint">Para considerar a 4131, confirme os três pontos. Campo sem confirmação não libera a opção. Mudou valor ou prazo? Confirme novamente a capacidade de pagamento.</p>
-          {CRITERIOS_ALONGAMENTO.map(([id, pergunta]) => <Campo key={id} id={`ac-alongar-${id}`} label={pergunta}>
+          {CRITERIOS_4131.map(([id, pergunta]) => <Campo key={id} id={`ac-alongar-${id}`} label={pergunta}>
             <select id={`ac-alongar-${id}`} value={alongamento[id] ?? ''} onChange={(e) => setAlongamento((anterior) => ({ ...anterior, [id]: e.target.value }))}>
               <option value="">Não comprovado</option><option value="sim">Sim</option><option value="nao">Não</option>
             </select>
           </Campo>)}
-          <label><input type="checkbox" checked={notasAlongamento} onChange={(e) => setNotasAlongamento(e.target.checked)} /> Há despesa elegível separada, com notas de compra dos últimos 12 meses, para avaliar reembolso pelo Finame Materiais</label>
-          <p className="cx-hint">Finame Materiais pode aliviar o caixa. Não é quitação direta da dívida.</p>
+          {necessidade === 'alongar-divida' && <>
+            <label><input type="checkbox" checked={notasAlongamento} onChange={(e) => setNotasAlongamento(e.target.checked)} /> Há despesa elegível separada, com notas de compra dos últimos 12 meses, para avaliar reembolso pelo Finame Materiais</label>
+            <p className="cx-hint">Finame Materiais pode aliviar o caixa. Não é quitação direta da dívida.</p>
+          </>}
         </fieldset>}
         <fieldset className="ac-checks cx-pad">
           <legend>Garantias disponíveis</legend>
@@ -278,8 +301,31 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
           </div>
           <Campo id="ac-curta" label="Dívida que vence em 12 meses (opcional)" ajuda="A tabela traz o saldo da dívida, não os vencimentos. Informe quanto vence em 12 meses para ver a concentração no curto prazo."><MoneyInput id="ac-curta" value={curtaTexto} onChange={setCurtaTexto} /></Campo>
           {fat && !fat.ok && <p className="cx-hint" role="alert">{fat.precisaUnidade ? 'Escolha a unidade da tabela (o cabeçalho não diz se é R$, R$ mil ou R$ milhões).' : 'Nenhum mês com faturamento lido.'}</p>}
+          <fieldset className="ac-checks ac-ciclo">
+            <legend>Ciclo de caixa (opcional)</legend>
+            <div className="cx-form">
+              {PRAZOS_CICLO.map(([k, rotulo]) => (
+                <Campo key={k} id={`ac-${k}`} label={rotulo}><input id={`ac-${k}`} inputMode="numeric" value={ciclo[k]} onChange={(e) => mudarCiclo(k, e.target.value)} /></Campo>
+              ))}
+              <Campo id="ac-custo" label="Custo das vendas por mês" ajuda="Com custo e compras, a tela estima a necessidade permanente de capital de giro pela mesma conta da calculadora Conta Garantida. O faturamento mensal vem da média da tabela acima."><MoneyInput id="ac-custo" value={ciclo.custo} onChange={(v) => mudarCiclo('custo', v)} /></Campo>
+              <Campo id="ac-compras" label="Compras por mês"><MoneyInput id="ac-compras" value={ciclo.compras} onChange={(v) => mudarCiclo('compras', v)} /></Campo>
+            </div>
+          </fieldset>
         </div>
       </article>
+
+      {resultadoCiclo && (
+        <article className="desk-panel cx-panel calc-result-shell" aria-live="polite">
+          <ExpandablePanel title="Ciclo de caixa">
+            <ul className="ac-numeros">
+              <li>Ciclo de caixa: <b>{resultadoCiclo.dias} dias</b> (estoque + recebimento − pagamento a fornecedor).</li>
+              {resultadoCiclo.ncg != null && <li>Necessidade permanente de capital de giro estimada: <b>{brl(resultadoCiclo.ncg)}</b>.</li>}
+              {resultadoCiclo.erro && <li>{resultadoCiclo.erro}</li>}
+            </ul>
+            <p className="cx-hint">{resultadoCiclo.ncg != null ? 'A parte permanente pede linha longa; o que passa dela, comparado com a dívida atual e o pedido, tende a ser pico, para linha curta.' : 'Com a tabela de faturamento, o custo das vendas e as compras por mês, a tela estima a necessidade permanente de capital de giro.'} Mesma conta da calculadora Conta Garantida (saldos médios pelos prazos), sem projeção.</p>
+          </ExpandablePanel>
+        </article>
+      )}
 
       {fat?.ok && (
         <article className="desk-panel cx-panel calc-result-shell" aria-live="polite">
@@ -307,6 +353,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
             </p>
             {folha.frente.length ? <ol className="ac-cards">{folha.frente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} onView={onView} />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados. Veja abaixo por que cada uma saiu.</p>}
             <OpcoesComplementares opcoes={folha.complementares} onView={onView} />
+            {folha.avisosNecessidade.length > 0 && <ul className="ac-avisos">{folha.avisosNecessidade.map((o) => <li key={o}>{o}</li>)}</ul>}
             {folha.observacoes.length > 0 && <ul className="ac-avisos">{folha.observacoes.map((o) => <li key={o}>{o}</li>)}</ul>}
             {folha.outras.length > 0 && (
               <details className="ac-mais">

@@ -545,8 +545,8 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       const g = infl.locator('table').first()
       assert.equal(await g.locator('tbody tr').count(), 2, 'só os grupos: o índice geral já está na tabela Inflação · IPCA')
       assert.doesNotMatch(await g.innerText(), /Índice geral/)
-      assert.match(await g.locator('tr', { hasText: 'Alimentação e bebidas' }).locator('td.pct.up').nth(1).innerText(), /0,22/)
-      assert.match(await g.locator('tr', { hasText: 'Transportes' }).locator('td.pct.down').nth(1).innerText(), /0,10/)
+      assert.match(await g.locator('tr', { hasText: 'Alimentação e bebidas' }).locator('td.pct.down').nth(1).innerText(), /0,22/)
+      assert.match(await g.locator('tr', { hasText: 'Transportes' }).locator('td.pct.up').nth(1).innerText(), /0,10/)
       const groupColors = await g.evaluate(el => [['up', '--up'], ['down', '--down'], ['flat', '--mut']].map(([tone, token]) => {
         const cell = el.querySelector('td.pct.' + tone)
         const actual = getComputedStyle(cell).color

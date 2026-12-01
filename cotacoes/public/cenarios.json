@@ -3,21 +3,21 @@
   "institutions": [
     {
       "name": "Itaú BBA",
-      "date": "2026-09-25",
-      "url": "https://www.itau.com.br/relacoes-com-investidores/informacoes-ao-mercado/contexto-economico/",
+      "date": "2026-11-03",
+      "url": "https://www.itau.com.br/itaubba-pt/portal/macro?tab=others",
       "note": "juros e câmbio de dezembro",
       "years": {
         "2026": {
-          "pib": 1.7,
-          "ipca": 5.1,
+          "pib": 1.6,
+          "ipca": 5.2,
           "selic": 13.75,
-          "usd": 5.3
+          "usd": 5.4
         },
         "2027": {
-          "pib": 1.2,
-          "ipca": 4.6,
-          "selic": 12.5,
-          "usd": 5.5
+          "pib": 0.5,
+          "ipca": 6.1,
+          "selic": 13.75,
+          "usd": 5.6
         }
       }
     },

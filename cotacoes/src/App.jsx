@@ -10,6 +10,8 @@ import { marketDate } from './marketReturns.js'
 import { quoteHealth } from './dataHealth.js'
 const MarketContext = lazy(() => import('./MarketContext.jsx'))
 const Outros = lazy(() => import('./Outros.jsx'))
+// Gráfico do CDS aberto pela tabela do Mercado: mesmo quadro e filtros do dólar, sem o modo intradiário.
+const CdsChart = lazy(() => import('./CdsChart.jsx'))
 const Calculadora = lazy(() => import('./Calculadora.jsx'))
 const RecuperacaoJudicial = lazy(() => import('./RecuperacaoJudicial.jsx'))
 const Inadimplencia = lazy(() => import('./Inadimplencia.jsx'))
@@ -17,7 +19,8 @@ const Calendario = lazy(() => import('./Calendario.jsx'))
 import Expandable from './Expandable.jsx'
 import ChartFilters from './ChartFilters.jsx'
 import DateRangePicker from './DateRangePicker.jsx'
-import { fadeIn } from './motion.js'
+import { fadeIn, placeMark } from './motion.js'
+import Esqueleto from './Esqueleto.jsx'
 import RpnDock from './RpnDock.jsx'
 import TvDock from './TvDock.jsx'
 import { CURRENCIES, REFRESH_DAILY_MAX, useQuotes } from './useQuotes.js'
@@ -87,18 +90,19 @@ const rangeFor = (days) => {
   return { start, end }
 }
 
-function Period({ range, preset, onPreset, onDates, day, onDay, fixado, onFixado }) {
+// `semDia`: séries só com fechamentos diários (CDS) não oferecem o dia intradiário nem o pregão fixado.
+function Period({ range, preset, onPreset, onDates, day, onDay, fixado, onFixado, semDia = false }) {
   const today = toInput(new Date())
   return (
     <div className="period">
       <div className="seg" role="group" aria-label="Período">
-        {PRESETS.map((p) => (
+        {(semDia ? PRESETS.filter((p) => p.id !== 'day') : PRESETS).map((p) => (
           <button key={p.id} type="button" aria-pressed={preset === p.id} onClick={() => onPreset(p)}>
             {p.label}
           </button>
         ))}
       </div>
-      {fixado && (
+      {fixado && !semDia && (
         <button type="button" className="btn pregao-fixado-btn" aria-pressed={preset === 'day' && toInput(day) === fixado.dia} title={`Dia marcante guardado no painel até ${diaCurto(fixado.ate)}`} onClick={onFixado}>
           Pregão fixado: {diaCurto(fixado.dia)}
         </button>
@@ -142,6 +146,36 @@ function useFx() {
 // Detalhes de uma moeda (toque no quadro do resumo): o card completo, com compra/venda, máx./mín., PTAX e variações.
 function Sheet({ onClose, children }) {
   return <Expandable modal label="detalhes da moeda" onClose={onClose}>{children}</Expandable>
+}
+
+// Faixa de assuntos de Cenários. No celular ela desliza para o lado e o assunto aberto fica sempre à vista.
+// O marcador desliza até o assunto aberto. O efeito mora aqui, junto da faixa, para rodar sempre que ela aparece:
+// a faixa fica dentro do carregamento das seções e pode surgir depois que a tela já mudou.
+function CenNav({ view, onPick }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const nav = ref.current, on = nav?.querySelector('[aria-current="true"]')
+    if (!nav) return undefined
+    if (on && nav.scrollWidth > nav.clientWidth) {
+      const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
+      nav.scrollLeft = Math.max(0, left - (nav.clientWidth - on.offsetWidth) / 2)
+    }
+    const place = () => placeMark(nav)
+    place()
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
+    ro?.observe(nav); if (on) ro?.observe(on)
+    let vivo = true
+    document.fonts?.ready?.then(() => { if (vivo) place() })
+    return () => { vivo = false; ro?.disconnect() }
+  }, [view])
+  return (
+    <nav className="learn-nav cen-nav has-mark" aria-label="Assuntos de Cenários" ref={ref}>
+      <span className="aba-mark" aria-hidden="true" />
+      {CEN_VIEWS.map((v) => (
+        <button key={v.id} type="button" className={view === v.id ? 'on' : ''} aria-current={view === v.id ? 'true' : undefined} onClick={() => onPick(v.id)}>{v.label}</button>
+      ))}
+    </nav>
+  )
 }
 
 export default function App() {
@@ -250,14 +284,6 @@ export default function App() {
   // Troca de tela preservada da atualização publicada em paralelo.
   const viewKey = ['cenarios', 'setores', 'calculadora', 'aprender'].includes(tab) ? `${tab}/${tab !== 'cenarios' ? sub.split('/')[0] : cenView}` : tab
   const mainRef = useRef(null)
-  // Celular: a faixa de assuntos de Cenários desliza para o lado; o assunto aberto fica sempre à vista.
-  const cenNav = useRef(null)
-  useEffect(() => {
-    const nav = cenNav.current, on = nav?.querySelector('[aria-current="true"]')
-    if (!nav || !on || nav.scrollWidth <= nav.clientWidth) return
-    const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
-    nav.scrollLeft = Math.max(0, left - (nav.clientWidth - on.offsetWidth) / 2)
-  }, [tab, cenView])
   const viewAnim = useRef(null)
   useLayoutEffect(() => { viewAnim.current = fadeIn(mainRef.current, viewAnim.current) }, [viewKey])
   const openCurrency = CURRENCIES.find((c) => c.code === open)
@@ -321,7 +347,7 @@ export default function App() {
     <main id="conteudo" tabIndex={-1} className={`app${tab === 'calculadora' ? ' app-calculators' : ''}`} data-tab={tab} ref={mainRef}>
       {['resumo', 'calculadora', 'noticias'].includes(tab) && <h1 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h1>}
 
-      <Suspense fallback={<p className="status" role="status">Carregando seção…</p>}>
+      <Suspense fallback={<Esqueleto />}>
       {update && (
         <div className="update-notice" role="status">
           Nova versão disponível.{' '}
@@ -340,7 +366,7 @@ export default function App() {
 
       {tab === 'resumo' && (
         <>
-          <Resumo conceitoRecolhido={conceitoRecolhido} onFecharConceito={() => setConceitoRecolhido(true)} aviso={<HolidayNotice hol={hol} pracas={['BR', 'NY', 'CN', 'JP']} expanded />} loading={feed === 'loading'} searchTarget={searchSelection?.doc} quotes={quotes} macro={macro} curves={curves} ptax={macro.data?.ptax} onOpen={(code, selection) => { if (selection) { setPreset(selection.intraday ? 'day' : ({ week: '7', month: '30', year: 'custom' })[selection.id] || selection.id); if (selection.range) setRange(selection.range); else if (!selection.intraday) setRange(rangeFor(selection.days)); else setDay(selection.day ? fromInput(selection.day) : fromInput(marketDate(Date.now()))); setNotice('') } setOpen(code) }} goto={goto} colors={COLORS} status={quoteStatus} quoteRefresh={quoteRefresh} panorama={panorama} />
+          <Resumo conceitoRecolhido={conceitoRecolhido} onFecharConceito={() => setConceitoRecolhido(true)} aviso={<HolidayNotice hol={hol} pracas={['BR', 'NY', 'CN', 'JP']} expanded />} loading={feed === 'loading'} searchTarget={searchSelection?.doc} quotes={quotes} macro={macro} curves={curves} ptax={macro.data?.ptax} onOpen={(code, selection) => { if (code === 'CDS' && (!selection || selection.intraday)) selection = { id: '360', days: 360 }; if (selection) { setPreset(selection.intraday ? 'day' : ({ week: '7', month: '30', year: 'custom' })[selection.id] || selection.id); if (selection.range) setRange(selection.range); else if (!selection.intraday) setRange(rangeFor(selection.days)); else setDay(selection.day ? fromInput(selection.day) : fromInput(marketDate(Date.now()))); setNotice('') } setOpen(code) }} goto={goto} colors={COLORS} status={quoteStatus} quoteRefresh={quoteRefresh} panorama={panorama} />
 
         </>
       )}
@@ -351,11 +377,7 @@ export default function App() {
 
       {tab === 'cenarios' && (
         <>
-          <nav className="learn-nav cen-nav" aria-label="Assuntos de Cenários" ref={cenNav}>
-            {CEN_VIEWS.map((v) => (
-              <button key={v.id} type="button" className={cenView === v.id ? 'on' : ''} aria-current={cenView === v.id ? 'true' : undefined} onClick={() => goto('cenarios', v.id)}>{v.label}</button>
-            ))}
-          </nav>
+          <CenNav view={cenView} onPick={(id) => goto('cenarios', id)} />
           {cenView === 'projecoes' ? <Projecoes macro={macro} searchTarget={searchSelection?.doc} /> : cenView === 'juros-bancarios' ? <JurosBancarios searchTarget={searchSelection?.doc} /> : cenView === 'inflacao' ? <Outros macro={macro} /> : cenView === 'indexadores' ? <Indexadores onBndes={() => goto('bndes', 'tlp/TLP')} /> : cenView === 'calendario' ? <Calendario /> : cenView === 'inadimplencia' ? <Inadimplencia searchTarget={searchSelection?.doc} /> : cenView === 'recuperacao' ? <RecuperacaoJudicial /> : <MarketContext part={cenView} />}
         </>
       )}
@@ -390,9 +412,11 @@ export default function App() {
 
       {open && (
         <Sheet onClose={() => setOpen(null)}>
-          <ChartFilters><Period range={range} preset={preset} onPreset={onPreset} onDates={onDates} day={day} onDay={onDay} fixado={fixado} onFixado={onFixado} /></ChartFilters>
+          <ChartFilters><Period range={range} preset={preset} onPreset={onPreset} onDates={onDates} day={day} onDay={onDay} fixado={fixado} onFixado={onFixado} semDia={open === 'CDS'} /></ChartFilters>
           {notice && <p role="status">{notice}</p>}
-          {open === 'PAR' ? (
+          {open === 'CDS' ? (
+            <CdsChart start={range.start} end={range.end} />
+          ) : open === 'PAR' ? (
             <ParityChart color={COLORS.PAR} start={range.start} end={range.end} day={preset === 'day' ? day : null} />
           ) : (
             openCurrency && (

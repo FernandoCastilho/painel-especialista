@@ -23,7 +23,7 @@ const text = el => Array.isArray(el) ? el.map(text).join('') : el && typeof el =
 async function setup(t, options = {}) {
   try { globalThis.sessionStorage?.removeItem('painel-linha-mestra') } catch { /* ambiente sem armazenamento */ }
   const deps = { './ChartFullscreen.jsx': ({ children }) => children, react: React, './format.js': await import('../src/format.js'), './pracaContrato.js': praca, './CreditComparison.css': {}, './CalcPattern-comparador.css': {}, './LinhaMestra.css': {}, './Roteiro.css': {}, './centavosDaTela.js': await import('../src/centavosDaTela.js'), './ReferenciaMercado.jsx': function ReferenciaMercado() { return null }, './FluxoPagamentos.jsx': function FluxoPagamentos() { return null }, './creditEml.js': await import('../src/creditEml.js'), './emlOutlook.js': await import('../src/emlOutlook.js'), './comparadorRoteiro.js': await import('../src/comparadorRoteiro.js'), './linhaMestra.js': await import('../src/linhaMestra.js'), './creditComparison.js': model, './creditModalities.js': modalities, './finimpComparison.js': finimp, './moneyInput.js': money, './emprestimo.js': loan, './numeroBr.js': await import('../src/numeroBr.js'), './iofRules.js': iof, './contaGarantida.js': { ...dates, cgToday: () => '2026-11-10' }, './useDataFile.js': { useDataFile: () => ({ data: { cdi: [[Date.now() - 86400000, 12]] }, status: 'ready' }) }, './aplicacaoPj.js': aplicacao, './cdiFuturo.js': await import('../src/cdiFuturo.js'), './holidays.js': await import('../src/holidays.js'), './useHolidays.js': { useHolidays: () => ({ ctx: {} }) }, './useCurves.js': { useCurves: () => options.curves ? options.curves() : ({ status: 'ok', data: { br: { compare: [{ id: 'hoje', date: '2026-11-10' }], curves: { '2026-11-10': [[21, 14.9], [252, 14.2], [504, 13.6], [756, 13.5], [1260, 13.7]] } } } }) } }
-  for (const file of ['ExpandIcon.jsx', 'MoneyInput.jsx', 'FinimpHelp.jsx', 'CalculatorHelp.jsx', 'LinhaMestra.jsx', 'Roteiro.jsx', 'CreditComparison.jsx']) {
+  for (const file of ['ExpandIcon.jsx', 'MoneyInput.jsx', 'FinimpHelp.jsx', 'CalculatorHelp.jsx', 'LinhaMestra.jsx', 'Roteiro.jsx', 'CreditMatrix.jsx', 'CreditComparison.jsx']) {
     const { code } = await transform(await readFile(new URL('../src/' + file, import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
     const module = { exports: {} }
     runInNewContext(code, { module, exports: module.exports, require: withCalcBack(name => deps[name] ?? require(name)) })
@@ -31,49 +31,85 @@ async function setup(t, options = {}) {
   }
   const render = hookRenderer(() => deps['./CreditComparison.jsx'].default({ onBack: () => {} }))
   t.after(() => render.close()); await render.settle()
-  const cards = () => nodes(render.value).filter(n => n.type?.name === 'ColumnCard')
+  // Cada coluna da matriz tem um cabeçalho (ColumnHead) com a coluna, a conta dela e os botões de tirar e mudar a modalidade.
+  const cards = () => nodes(render.value).filter(n => n.type?.name === 'ColumnHead')
   const card = i => cards()[i - 1]
   const button = label => nodes(render.value).find(n => n.type === 'button' && text(n).includes(label))
   const find = name => nodes(render.value).find(n => n.type?.name === name)
-  return { render, cards, card, button, find, async change(i, values) { const c = card(i); c.props.set({ ...c.props.col, ...values }); await render.settle() } }
+  const matrix = () => renderToStaticMarkup(find('ModalityMatrix'))
+  return { render, cards, card, button, find, matrix,
+    async change(i, values) { const c = card(i); c.props.set({ ...c.props.col, ...values }); await render.settle() },
+    async count(n) {
+      while (cards().length < n) { find('ModalityMatrix').props.onAdd(); await render.settle() }
+      while (cards().length > n) { cards().at(-1).props.onRemove(); await render.settle() }
+    } }
 }
 const clickCompare = async ui => { (ui.button('Comparar modalidades') ?? ui.button('Gerar cotação')).props.onClick(); await ui.render.settle() }
 
-test('começa com duas operações e permite cotação individual até cinco', async t => {
+test('começa com Capital de Giro, BNDES e 4131 e vai de uma a cinco colunas com + Modalidade e ×', async t => {
   const ui = await setup(t)
-  assert.equal(ui.cards().length, 2)
-  const counts = nodes(ui.render.value).filter(n => n.type === 'button' && /^[1-5]$/.test(text(n)))
-  assert.deepEqual(counts.map(text), ['1', '2', '3', '4', '5'])
-  for (const n of [1, 5, 3, 2]) { counts.find(b => text(b) === String(n)).props.onClick(); await ui.render.settle(); assert.equal(ui.cards().length, n) }
+  assert.deepEqual(ui.cards().map(c => c.props.col.modality), ['giro-pre', 'bndes', '4131'])
+  assert.match(ui.matrix(), /\+ Modalidade/)
+  await ui.count(5); assert.equal(ui.cards().length, 5)
+  assert.equal(ui.find('ModalityMatrix').props.canAdd, false)
+  assert.doesNotMatch(ui.matrix(), /\+ Modalidade/)
+  await ui.count(1); assert.equal(ui.cards().length, 1)
+  assert.equal(ui.card(1).props.canRemove, false)
 })
-test('cada coluna aceita qualquer modalidade e mostra os campos dela', async t => {
+test('tirar uma coluna guarda o que foi digitado e + Modalidade traz de volta', async t => {
+  const ui = await setup(t)
+  await ui.change(2, { bAgent: '3,10' })
+  ui.card(2).props.onRemove(); await ui.render.settle()
+  assert.deepEqual(ui.cards().map(c => c.props.col.modality), ['giro-pre', '4131'])
+  ui.find('ModalityMatrix').props.onAdd(); await ui.render.settle()
+  assert.deepEqual(ui.cards().map(c => c.props.col.modality), ['giro-pre', '4131', 'bndes'])
+  assert.equal(ui.card(3).props.col.bAgent, '3,10')
+})
+test('cada coluna aceita qualquer modalidade e mostra os campos dela na matriz', async t => {
   const ui = await setup(t)
   for (const { id } of modalities.MODALITIES) {
     await ui.change(1, modalities.newColumn(id))
-    const html = renderToStaticMarkup(ui.card(1))
-    assert.ok(html.includes(`credit-card-${id}`), id)
-    assert.ok(html.includes('Parcela estimada'), id)
+    const html = ui.matrix()
+    assert.ok(renderToStaticMarkup(ui.card(1)).includes(`credit-card-${id}`), id)
+    assert.ok(html.includes('Quanto custa em reais'), id)
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(x => x[1])
     assert.equal(new Set(ids).size, ids.length, id)
     for (const match of html.matchAll(/for="([^"]+)"/g)) assert.ok(ids.includes(match[1]), match[1])
   }
   await ui.change(1, modalities.newColumn('bndes'))
-  const html = renderToStaticMarkup(ui.card(1))
+  const html = ui.matrix()
   for (const label of ['TFB', 'Custo financeiro', 'TAC', 'Porte da empresa', 'Spread do agente', 'Participação do BNDES', 'Garantia FGI']) assert.ok(html.includes(label), label)
-  // Tela limpa (21/11/2026): "Valores iniciais são exemplos" e a descrição da modalidade ficam no "?" do cartão.
+  // Tela limpa (21/11/2026): "Valores iniciais são exemplos" e a descrição da modalidade ficam no "?" de cada coluna.
   assert.match(html, /aria-label="Ajuda: BNDES[^"]*"/)
   assert.doesNotMatch(html, /Valores iniciais são exemplos/)
   await ui.change(1, modalities.newColumn('finimp'))
-  const f = renderToStaticMarkup(ui.card(1))
-  for (const label of ['Moeda', 'Flat', 'Câmbio', 'Prazo (dias)']) assert.ok(f.includes(label), label)
+  const f = ui.matrix()
+  for (const label of ['Moeda', 'Flat', 'Câmbio', 'Igual ao topo']) assert.ok(f.includes(label), label)
+  const x = ui.matrix()
+  for (const label of ['Só do 4131', 'Câmbio de entrada', 'Cupom cambial', 'DI pré do prazo', 'Acréscimo do banco no NDF', 'IOF-câmbio', 'Valor em dólar']) assert.ok(x.includes(label), label)
 })
-test('o cartão mostra parcela estimada e CET, ou o erro da coluna', async t => {
+test('linhas próprias aparecem só com a modalidade na comparação, na ordem das colunas', async t => {
   const ui = await setup(t)
+  const titles = () => [...ui.matrix().matchAll(/<th scope="colgroup">(Só d[^<]+)<\/th>/g)].map(m => m[1])
+  assert.deepEqual(titles(), ['Só do BNDES', 'Só do 4131'])
+  await ui.change(2, modalities.newColumn('giro-cdi'))
+  assert.deepEqual(titles(), ['Só do Capital de Giro pós-CDI', 'Só do 4131'])
+  await ui.change(2, modalities.newColumn('giro-pre'))
+  assert.deepEqual(titles(), ['Só do 4131'])
+  // As oito linhas comuns, no padrão do Capital de Giro.
+  const html = ui.matrix()
+  const common = ['Indexador', 'Taxa de juros', 'Prazo', 'Carência', 'TAC e fee na liberação', 'Outros, em cada pagamento', 'IOF', 'Garantia']
+  const at = common.map(label => html.indexOf(`<th scope="row">${label}`))
+  assert.ok(at.every((p, k) => p > 0 && (k === 0 || p > at[k - 1])), `linhas comuns na ordem: ${at}`)
+  assert.match(html, /não se aplica/)
+})
+test('a matriz mostra o custo final de cada coluna, ou o erro da coluna', async t => {
+  const ui = await setup(t)
+  await ui.change(2, modalities.newColumn('giro-cdi'))
   assert.ok(ui.card(1).props.result.ok)
-  assert.match(renderToStaticMarkup(ui.card(1)), /CET/)
-  assert.doesNotMatch(renderToStaticMarkup(ui.card(1)), /CDI projetado/)
-  const cdiCard = renderToStaticMarkup(ui.card(2))
-  assert.match(cdiCard, /CET · parte fixa \(regra do BC\)/); assert.match(cdiCard, /Custo com CDI projetado/)
+  const html = ui.matrix()
+  for (const label of ['Quanto entra no caixa', 'Parcela', 'Quanto paga no total', 'Quanto custa em reais', 'CET']) assert.ok(html.includes(label), label)
+  assert.match(html, /CET só da parte fixa \(regra do BC\)/); assert.match(html, /Custo com o CDI projetado/)
   assert.ok(ui.card(2).props.result.cet < ui.card(2).props.result.projectedCost)
   await ui.change(1, { rate: '' })
   assert.equal(ui.card(1).props.result.ok, false)
@@ -82,6 +118,7 @@ test('o cartão mostra parcela estimada e CET, ou o erro da coluna', async t => 
 })
 test('o resultado só aparece ao comparar e some quando uma condição muda', async t => {
   const ui = await setup(t)
+  await ui.change(2, modalities.newColumn('giro-cdi'))
   assert.equal(ui.find('Results'), undefined)
   await clickCompare(ui)
   const html = renderToStaticMarkup(ui.find('Results'))
@@ -101,8 +138,8 @@ test('coluna inválida bloqueia a tabela e nomeia a comparação com problema', 
 })
 test('cinco colunas geram tabela com cinco séries no gráfico', async t => {
   const ui = await setup(t)
-  nodes(ui.render.value).find(n => n.type === 'button' && text(n) === '5').props.onClick(); await ui.render.settle()
-  await ui.change(4, { fDays: '180' })
+  await ui.count(5)
+  await ui.change(5, { fDays: '180' })
   await clickCompare(ui)
   const html = renderToStaticMarkup(ui.find('Results'))
   assert.equal([...html.matchAll(/<polyline /g)].length, 5)
@@ -111,14 +148,17 @@ test('cinco colunas geram tabela com cinco séries no gráfico', async t => {
 })
 test('cenário do CDI só aparece com coluna indexada e muda só essa coluna', async t => {
   const ui = await setup(t)
-  assert.ok(nodes(ui.render.value).some(n => n.type === 'h3' && text(n).startsWith('Cenários do CDI')))
+  const hasCdi = () => nodes(ui.render.value).some(n => n.type === 'h3' && text(n).startsWith('Cenários do CDI'))
+  assert.ok(!hasCdi())
+  await ui.change(2, modalities.newColumn('giro-cdi'))
+  assert.ok(hasCdi())
   await ui.change(2, modalities.newColumn('giro-pre'))
-  assert.ok(!nodes(ui.render.value).some(n => n.type === 'h3' && text(n).startsWith('Cenários do CDI')))
+  assert.ok(!hasCdi())
   await ui.change(2, modalities.newColumn('giro-cdi'))
   const before = ui.cards().map(c => c.props.result.cost)
   nodes(ui.render.value).find(n => n.type === 'button' && text(n) === 'Alta').props.onClick(); await ui.render.settle()
   const after = ui.cards().map(c => c.props.result.cost)
-  assert.equal(after[0], before[0]); assert.ok(after[1] > before[1])
+  assert.equal(after[0], before[0]); assert.equal(after[2], before[2]); assert.ok(after[1] > before[1])
 })
 test('mesmo valor líquido iguala o líquido de todas as colunas', async t => {
   const ui = await setup(t)
@@ -144,6 +184,7 @@ test('apresentação exige conferência e guarda uma cópia do resultado', async
 })
 test('gráfico Bullet inclui ponto inicial zero e pagamento final', async t => {
   const ui = await setup(t)
+  await ui.count(2); await ui.change(2, modalities.newColumn('giro-cdi'))
   const shared = ui.find('SharedFields'); shared.props.set({ ...shared.props.shared, system: 'bullet' }); await ui.render.settle()
   await clickCompare(ui)
   const lines = [...renderToStaticMarkup(ui.find('Results')).matchAll(/<polyline points="([^"]+)"/g)]
@@ -177,8 +218,8 @@ test('resultado usa matriz única, resumo e parcelas com data e valor', async t 
 })
 test('cinco modalidades mantêm todos os valores e oferecem duas visíveis no compacto', async t => {
   const ui = await setup(t)
-  nodes(ui.render.value).find(n => n.type === 'button' && text(n) === '5').props.onClick(); await ui.render.settle()
-  await ui.change(4, { fDays: '180' })
+  await ui.count(5)
+  await ui.change(5, { fDays: '180' })
   await clickCompare(ui)
   const html = renderToStaticMarkup(ui.find('Results'))
   assert.match(html, /Modalidades visíveis em telas estreitas/)
@@ -233,28 +274,27 @@ test('parcelas ampliadas não mantêm o limite de altura do quadro compacto', as
 
 test('explicações ficam em ajuda clicável e alertas essenciais continuam visíveis', async t => {
   const ui = await setup(t)
+  await ui.change(2, modalities.newColumn('giro-cdi'))
   await clickCompare(ui)
   const html = renderToStaticMarkup(ui.render.value)
   assert.match(html, /Ajuda: Como usar o comparador/)
   assert.match(html, /Ajuda: Como ler CET e custo projetado/)
   assert.match(html, /Ajuda: Comparar pelo mesmo valor líquido/)
   assert.doesNotMatch(html, /A ordem de menor CET usa o CET da parte fixa/)
-  assert.doesNotMatch(html, /Ao reduzir a quantidade, as colunas escondidas/)
-  // Tela limpa (21/11/2026): "Valores iniciais são exemplos" foi para o "?" de cada cartão.
+  assert.doesNotMatch(html, /o que foi digitado nela fica guardado/)
+  // Tela limpa (21/11/2026): "Valores iniciais são exemplos" foi para o "?" de cada coluna.
   assert.doesNotMatch(html, /Valores iniciais são exemplos/)
   for (const warning of ['resultados são preliminares', 'não CET certificado do contrato', 'não é CET', 'Projeção, não taxa futura garantida', 'Não há vencedor absoluto']) assert.ok(html.includes(warning), warning)
   const source = await readFile(new URL('../src/CreditComparison.jsx', import.meta.url), 'utf8')
   assert.match(source, /A ordem de menor CET usa o CET da parte fixa/)
-  assert.match(source, /Ao reduzir a quantidade, as colunas escondidas/)
-  assert.match(source, /Valores iniciais são exemplos/)
+  assert.match(source, /o que foi digitado nela fica guardado/)
+  const matrixSource = await readFile(new URL('../src/CreditMatrix.jsx', import.meta.url), 'utf8')
+  assert.match(matrixSource, /Valores iniciais são exemplos/)
 })
 
 test('cotação individual exibe resultado sem inventar concorrente e preserva cálculo ao alternar quantidade', async t => {
   const ui = await setup(t)
-  const choose = async n => {
-    nodes(ui.render.value).find(x => x.type === 'button' && text(x) === String(n)).props.onClick()
-    await ui.render.settle()
-  }
+  const choose = n => ui.count(n)
   await choose(1)
   assert.ok(ui.button('Gerar cotação'))
   assert.equal(ui.button('Comparar modalidades'), undefined)
@@ -268,7 +308,7 @@ test('cotação individual exibe resultado sem inventar concorrente e preserva c
   assert.match(html, /credit-single-matrix/)
   assert.ok(ui.button('Apresentar cotação'))
   assert.equal(ui.button('Apresentar comparação'), undefined)
-  assert.match(renderToStaticMarkup(ui.card(1)), /Operação<!-- --> 1|Operação 1/)
+  assert.match(renderToStaticMarkup(ui.card(1)), /<span>Operação<\/span>/)
   assert.match(html, /Cotação individual/)
   assert.match(html, /Cotação da operação/)
   assert.doesNotMatch(html, /segunda mais barata|a menos.*que|O CET não pôde ser comparado|Diferença de custo para a comparação 1|Não há vencedor absoluto/)
@@ -358,6 +398,7 @@ test('CDI automático acompanha 12→36; edição manual é preservada; Usar a m
 test('curva assíncrona preenche automático, não sobrescreve manual nem taxa própria da operação', async t => {
   let curve = { status: 'loading', data: null }
   const ui = await setup(t, { curves: () => curve })
+  await ui.change(2, modalities.newColumn('giro-cdi'))
   const field = () => nodes(ui.render.value).find(n => n.type === 'label' && text(n).startsWith('CDI base (% a.a.)')).props.children.find(n => n?.type === 'input')
   const manual = nodes(ui.render.value).find(n => n.type === 'label' && text(n).includes('Informar referência manual')).props.children[0]
   manual.props.onChange({ target: { checked: true } }); await ui.render.settle()
@@ -388,33 +429,98 @@ const cells = (html, table, label) => {
   const row = body.match(new RegExp(`<tr[^>]*><th scope="row">${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</th>([\\s\\S]*?)</tr>`))[1]
   return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(c => c[1])
 }
-test('quadro de respostas: uma coluna por operação, com os mesmos números da matriz', async t => {
+test('resultado: menor custo em destaque e, ao lado, custo, total pago e parcela das outras', async t => {
   const ui = await setup(t)
-  nodes(ui.render.value).find(n => n.type === 'button' && text(n) === '5').props.onClick(); await ui.render.settle()
-  await ui.change(4, { fDays: '180' })
+  await ui.count(5)
+  await ui.change(5, { fDays: '180' })
   await clickCompare(ui)
   const results = ui.find('Results').props.results
   const html = renderToStaticMarkup(ui.find('Results'))
-  assert.ok(html.indexOf('class="credit-answers"') < html.indexOf('aria-label="Resposta principal"'), 'quadro no topo do resultado')
-  for (const [question, row, value] of [['Quanto entra no caixa', 'Valor líquido recebido', r => reais(r.net)], ['Quanto paga por mês', 'Parcela estimada (1ª)', r => reais(r.firstPayment)], ['Quanto paga no total', 'Total desembolsado', r => reais(r.total)]]) {
-    const board = cells(html, 'credit-answers', question), matrix = cells(html, 'credit-table credit-matrix', row)
-    assert.equal(board.length, 5, question)
-    results.forEach((r, i) => { assert.ok(board[i].includes(`<b>${value(r)}</b>`), `${question} ${i + 1}`); assert.equal(matrix[i], value(r), `${row} ${i + 1}`) })
-  }
-  const cost = cells(html, 'credit-answers', 'Quanto custa'), cet = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
-  const costs = cells(html, 'credit-table credit-matrix', 'Custo sobre o líquido')
+  assert.doesNotMatch(html, /class="credit-answers"/)
+  const best = modalities.highlights(results).lowestCost
+  const win = html.match(/<article class="credit-final-win">([\s\S]*?)<\/article>/)[1]
+  assert.ok(win.includes(`${best + 1}. ${results[best].label}`), 'vencedor')
+  for (const v of [results[best].cost, results[best].total, results[best].net]) assert.ok(win.includes(reais(v)), reais(v))
+  const others = [...html.matchAll(/<article class="credit-final-other">([\s\S]*?)<\/article>/g)].map(m => m[1])
+  assert.equal(others.length, 4)
   results.forEach((r, i) => {
-    const shown = cet[i].split(' · ')[0]
-    assert.ok(cost[i].includes(`<b>${shown} a.a.</b>`), `CET ${i + 1}: ${shown}`)
-    assert.ok(cost[i].includes(`Custo sobre o líquido: ${reais(r.cost)}`), `custo ${i + 1}`)
-    // O selo de menor CET e o de menor custo seguem a regra da matriz: aparecem na mesma operação, ou em nenhuma.
-    for (const [tag, source] of [['menor CET', cet[i]], ['menor custo', costs[i]]]) assert.equal(cost[i].includes(tag), source.includes(tag), `${tag} ${i + 1}`)
+    if (i === best) return
+    const card = others.find(o => o.includes(`<h4>${i + 1}. `))
+    assert.ok(card.includes(`<b>${reais(r.cost)}</b>`), `custo ${i + 1}`)
+    assert.ok(card.includes(reais(r.total)), `total ${i + 1}`)
+    assert.ok(card.includes(`${reais(r.cost - results[best].cost)} a mais`), `diferença ${i + 1}`)
+    assert.match(card, /Parcela|Pagamento único/)
   })
-  assert.equal(cost.filter(c => c.includes('menor custo')).length, 1)
+  // Os mesmos números da matriz, e o selo de menor custo na mesma operação.
+  const costs = cells(html, 'credit-table credit-matrix', 'Custo sobre o líquido')
+  results.forEach((r, i) => assert.ok(costs[i].startsWith(reais(r.cost)), `matriz ${i + 1}`))
+  assert.ok(costs[best].includes('menor custo'))
+  // O 4131 (coluna 3) não é CET regulatório: a célula diz que é o custo efetivo com NDF.
+  const cets = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
+  assert.match(cets[2], /custo efetivo com NDF.*estimado/)
+  assert.doesNotMatch(cets[0], /NDF/)
+  assert.match(html, /É a única medida que vale para comparar prefixado, pós-CDI e 4131 juntos/)
+})
+test('tipos de taxa misturados: a leitura diz que o menor CET do 4131 é estimado, e a legenda do custo vale para todas', async t => {
+  const ui = await setup(t)
+  await ui.change(1, modalities.newColumn('giro-cdi'))
+  await clickCompare(ui)
+  const results = ui.find('Results').props.results
+  const best = modalities.highlights(results)
+  assert.ok(best.mixed)
+  assert.equal(best.lowestCetByGroup.pre, 2)
+  const html = renderToStaticMarkup(ui.find('Results'))
+  const reading = html.match(/<section class="credit-analysis credit-reading">([\s\S]*?)<\/section>/)[1]
+  assert.match(reading, /<strong>3\. 4131 com NDF<\/strong> \(custo efetivo com NDF, estimado\)/)
+  // Custo em reais = pago nos vencimentos menos o que entra no caixa (vale também no Desconto, em que o total é o nominal).
+  assert.match(ui.matrix(), /pago nos vencimentos menos o que entra no caixa/)
+  assert.doesNotMatch(html + ui.matrix(), /menos o valor contratado/)
+})
+// Ajustes de 01/12/2026: o selo de menor CET tem a mesma escrita na matriz e na tabela, e o 4131 diz "estimado" uma vez só.
+test('selo de menor CET: a mesma escrita na matriz e na tabela de resultado', async t => {
+  const ui = await setup(t)
+  await clickCompare(ui)
+  const html = renderToStaticMarkup(ui.find('Results'))
+  const tb = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
+  // A matriz tem uma célula a mais, a do botão + Modalidade: compara só as três operações.
+  const mx = cells(ui.matrix(), 'credit-mx', 'CET').slice(0, tb.length).map(c => c.match(/<span class="credit-mx-pill">([^<]*)<\/span>/)?.[1] ?? '')
+  assert.equal(tb.length, 3)
+  assert.equal(mx[2], 'menor CET · estimado')
+  mx.forEach((seal, i) => seal ? assert.ok(tb[i].endsWith(` · ${seal}`), `${i + 1}: ${tb[i]}`) : assert.doesNotMatch(tb[i], /menor CET/))
+  assert.doesNotMatch(html + ui.matrix(), /menor CET entre prefixados/)
+  assert.equal(tb[2].match(/estimado/g).length, 1)
+})
+test('cotação individual do 4131 diz que o custo efetivo com NDF é estimado', async t => {
+  const ui = await setup(t)
+  await ui.count(1)
+  await ui.change(1, modalities.newColumn('4131'))
+  await clickCompare(ui)
+  const html = renderToStaticMarkup(ui.find('Results'))
+  assert.match(html, /Custo efetivo com NDF, estimado: <strong>/)
+  assert.ok((html.match(/Custo efetivo com NDF, estimado/g) ?? []).length >= 2, 'quadro de respostas e resposta principal')
+  assert.doesNotMatch(html, /menor CET|menor custo/)
+})
+test('4131 com NDF entra na comparação com a conta da calculadora 4131 e disputa o CET com os prefixados', () => {
+  const shared = { ...modalities.initialShared('2026-12-15', '1.000.000,00'), term: '36', grace: '0', system: 'price' }
+  const results = modalities.evaluateAll(modalities.initialColumns().slice(0, 4), shared, { cdi: 14.90 })
+  const x = results[2]
+  assert.equal(x.label, '4131 com NDF')
+  assert.equal(reais(x.total), reais(1211869.30))
+  assert.equal(reais(x.cost), reais(211869.30))
+  assert.equal((x.cet * 100).toFixed(2), '13.79')
+  assert.equal(x.cetLabel, 'Custo efetivo com NDF')
+  const best = modalities.highlights(results)
+  assert.equal(best.lowestCost, 2)
+  assert.equal(best.lowestCetByGroup.pre, 2)
+  assert.ok(x.notes.some(n => n.includes('ao câmbio de R$ 5,4000')))
+  // Carência do topo que não fecha com a frequência: plural certo na mensagem.
+  const [semestral] = modalities.evaluateAll([{ ...modalities.newColumn('4131'), xFreq: '6' }], { ...shared, grace: '3' }, { cdi: 14.90 })
+  assert.equal(semestral.ok, false)
+  assert.match(semestral.error, /pagamentos semestrais do 4131/)
 })
 test('cotação individual responde às quatro perguntas com os números da operação', async t => {
   const ui = await setup(t)
-  nodes(ui.render.value).find(n => n.type === 'button' && text(n) === '1').props.onClick(); await ui.render.settle()
+  await ui.count(1)
   await clickCompare(ui)
   const [r] = ui.find('Results').props.results
   const html = renderToStaticMarkup(ui.find('Results'))
@@ -434,20 +540,21 @@ test('sem linha do tempo (21/11/2026); as gavetas guardam o que quase nunca muda
   assert.match(drawer, /Paga o adicional de 10% do IRPJ/)
   assert.match(drawer, /liberação em 10\/11\/2026 · Nacional \(BR\) · Lucro Presumido · com adicional de IRPJ/)
   for (const id of ['credit-shared-value', 'credit-shared-term', 'credit-shared-grace', 'credit-shared-system']) assert.ok(!drawer.includes(`id="${id}"`) && html.includes(`id="${id}"`), id)
-  const more = renderToStaticMarkup(ui.card(1)).match(/<summary>Mais condições desta modalidade<\/summary>([\s\S]*?)<\/details>/)[1]
-  for (const label of ['Garantia', 'Valor da garantia (opcional)', 'Enquadramento IOF', 'Outros, em cada pagamento']) assert.ok(more.includes(label), label)
+  const matrix = ui.matrix()
+  assert.match(matrix, /Mais condições \(opcional\)/)
+  for (const label of ['Valor próprio', 'Amortização própria', 'Valor da garantia']) assert.match(matrix, new RegExp(`<tr hidden=""><th scope="row">${label}`), label)
+  for (const label of ['Garantia', 'IOF', 'Outros, em cada pagamento']) assert.ok(matrix.includes(`<th scope="row">${label}`), label)
 })
-test('cenários e comparações: um bloco só, antes do botão, aberto quando há pós-CDI ou opção marcada', async t => {
+test('cenários e comparações: um bloco só, antes do botão, com o CDI quando há pós-CDI', async t => {
   const ui = await setup(t)
   const block = () => nodes(ui.render.value).find(n => n.type === 'details' && n.props.className === 'credit-scenarios')
-  assert.equal(block().props.open, true, 'a tela abre com uma operação pós-CDI')
+  assert.equal(block().props.open, false, 'sem pós-CDI e sem opção marcada, a gaveta começa fechada')
+  assert.match(text(block().props.children[0]), /nenhuma opção marcada/)
+  await ui.change(2, modalities.newColumn('giro-cdi'))
   for (const label of ['Cenários do CDI', 'Comparar com aplicação financeira', 'Comparar pelo mesmo valor líquido']) assert.ok(renderToStaticMarkup(block()).includes(label), label)
   assert.match(text(block().props.children[0]), /Cenários e comparações · cenário do CDI: Base/)
   const html = renderToStaticMarkup(ui.render.value)
-  assert.ok(html.indexOf('credit-scenarios') > html.indexOf('credit-grid') && html.indexOf('credit-scenarios') < html.indexOf('credit-compare'))
-  const fixed = await setup(t)
-  await fixed.change(2, modalities.newColumn('giro-pre'))
-  assert.match(text(nodes(fixed.render.value).find(n => n.type === 'details' && n.props.className === 'credit-scenarios').props.children[0]), /nenhuma opção marcada/)
+  assert.ok(html.indexOf('credit-scenarios') > html.indexOf('credit-mx') && html.indexOf('credit-scenarios') < html.indexOf('credit-compare'))
 })
 test('a tela segue a ordem do roteiro, com os nomes padrão, e termina na referência de mercado', async () => {
   const source = await readFile(new URL('../src/CreditComparison.jsx', import.meta.url), 'utf8')
@@ -457,6 +564,8 @@ test('a tela segue a ordem do roteiro, com os nomes padrão, e termina na refer�
   assert.match(source, /title=\{step\(1, 'Demanda do cliente'\)\}/)
   // Regra de 23/11/2026: o gráfico termina no prazo da operação mais longa da comparação.
   assert.match(screen, /<ReferenciaMercado tipos=\{\[[^\n]*'pre', usesCdi && 'pos'\]\.filter\(Boolean\)\}\s*prazoMeses=\{Math\.max\(0, \.\.\.visible\.map\(col => Number\.parseInt\(col\.term \|\| shared\.term, 10\)\)[^\n]*\} \/>\s*<\/section><\/div>\s*\}\s*$/, 'referência de mercado é o último bloco e termina no prazo')
-  for (const label of ['TAC e fee na liberação', 'Outros, em cada pagamento', 'Quanto entra no caixa', 'Quanto paga por mês', 'Quanto paga no total', 'Quanto custa']) assert.ok(source.includes(`'${label}'`), label)
+  const matrixSource = await readFile(new URL('../src/CreditMatrix.jsx', import.meta.url), 'utf8')
+  for (const label of ['TAC e fee na liberação', 'Outros, em cada pagamento']) assert.ok(matrixSource.includes(`'${label}'`), label)
+  for (const label of ['Quanto entra no caixa', 'Quanto paga por mês', 'Quanto paga no total', 'Quanto custa']) assert.ok(source.includes(`'${label}'`), label)
   assert.doesNotMatch(source, /Tarifas na liberação \(sem IOF\)|Tarifas em cada pagamento|Dados comuns da necessidade do cliente|Resultado da comparação|Resultado da cotação/)
 })

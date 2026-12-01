@@ -7,6 +7,8 @@ import geography from './recovery-geography.json'
 import RecoveryMapTooltip, { useRecoveryMapTooltip } from './RecoveryMapTooltip.jsx'
 import RecoveryLookup from './RecoveryLookup.jsx'
 import './RecoveryHistoryPanel.css'
+import CountUp from './CountUp.jsx'
+import { cascade } from './motion.js'
 
 const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
 const integer = new Intl.NumberFormat('pt-BR')
@@ -83,7 +85,7 @@ function SectorRanking({ records, selected, onSelect }) {
     {groups.length > 0 ? <>
       <p className="rj-map-instructions">Do maior para o menor. Selecione uma barra para filtrar o mapa e a tabela.</p>
       <ol className="rj-sector-ranking" id="rj-sector-ranking" aria-label="Ranking de setores por menções">
-        {visibleGroups.map(({ label, count }) => {
+        {visibleGroups.map(({ label, count }, i) => {
           const active = label === selected
           const mentions = count === 1 ? 'menção' : 'menções'
           return <li key={label}>
@@ -94,7 +96,7 @@ function SectorRanking({ records, selected, onSelect }) {
               <span className="rj-sector-metric"><strong>{integer.format(count)} {mentions}</strong>
                 <small>{percentage.format(count / records.length)}</small></span>
               <span className="rj-sector-track" aria-hidden="true">
-                <span className={label === UNKNOWN_SECTOR ? 'rj-sector-fill unknown' : 'rj-sector-fill'} style={{width:`${count / maxCount * 100}%`}} />
+                <span className={label === UNKNOWN_SECTOR ? 'rj-sector-fill bar-grow unknown' : 'rj-sector-fill bar-grow'} style={{width:`${count / maxCount * 100}%`, ...cascade(i)}} />
               </span>
             </button>
           </li>
@@ -151,10 +153,10 @@ function HistoryDashboard({ data }) {
     </div>
     <div className="rj-kpis" aria-live="polite">
       {filtered
-        ? <div><span>Menções no recorte</span><strong>{integer.format(visible.length)}</strong><small>De {integer.format(total)} no período</small></div>
-        : <div><span>Menções no período</span><strong>{integer.format(total)}</strong></div>}
+        ? <div><span>Menções no recorte</span><strong><CountUp value={integer.format(visible.length)} /></strong><small>De {integer.format(total)} no período</small></div>
+        : <div><span>Menções no período</span><strong><CountUp value={integer.format(total)} /></strong></div>}
       {filtered && <div><span>Participação na base</span><strong>{share}</strong><small>Inclui menções sem UF no total</small></div>}
-      <div><span>Cobertura de UF</span><strong>{total ? percentage.format(coveredUf / total) : '—'}</strong><small>{integer.format(total - coveredUf)} sem UF no período</small></div>
+      <div><span>Cobertura de UF</span><strong><CountUp value={total ? percentage.format(coveredUf / total) : '—'} /></strong><small>{integer.format(total - coveredUf)} sem UF no período</small></div>
       <div><span>Variação anual de menções</span><strong className={trend.includes('%') ? undefined : 'rj-kpi-text'}>{trend}</strong>
         <small>{result.previousEditionCount ? `${integer.format(previous)} menções em ${result.previousEditionCount} edições · ${dateLabel(result.previousStart)} a ${dateLabel(result.previousEnd)}` : 'Ano anterior sem edições no recorte'}</small>
         <small className="rj-kpi-note">Compara com o mesmo período do ano anterior, na mesma base parcial. Não mede o total de pedidos do país.</small></div>

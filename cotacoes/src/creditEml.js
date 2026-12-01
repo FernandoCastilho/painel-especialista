@@ -23,7 +23,7 @@ export function creditEmlConteudo({ results, contexto = {}, emitidoEm = new Date
   const cab = rotulo => celula(html(rotulo), { th: true }) + results.map((r, i) => celula(html(nome(r, i, varias)), { th: true, dir: true })).join('')
   const linha = (rotulo, valor, opts = {}) => `<tr>${celula(html(rotulo))}${results.map(r => celula(html(valor(r)), { dir: true, ...opts })).join('')}</tr>`
   // Pós-fixado: o CET é só a parte fixa (regra do BC), como diz a tela; o e-mail precisa dizer o mesmo.
-  const cetDe = r => r.cet === null || r.cet === undefined ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.${/parte fixa/i.test(r.cetLabel || '') ? ' (parte fixa, regra do BC)' : ''}`
+  const cetDe = r => r.cet === null || r.cet === undefined ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.${/parte fixa/i.test(r.cetLabel || '') ? ' (parte fixa, regra do BC)' : r.x4131 ? ' (custo efetivo com NDF, estimado)' : ''}`
   const flutuante = results.some(r => r.floating && Number.isFinite(r.projectedCost))
 
   // Leitura: o menor custo sobre o valor líquido, como no quadro do resultado da tela.

@@ -11,6 +11,6 @@ export default function AreaDegrade({ pontos, base, cor, linha }) {
   else return null
   return <>
     <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={cor} stopOpacity="0.18" /><stop offset="1" stopColor={cor} stopOpacity="0" /></linearGradient></defs>
-    <path d={d} fill={`url(#${id})`} pointerEvents="none" />
+    <path className="area-entra" d={d} fill={`url(#${id})`} pointerEvents="none" />
   </>
 }

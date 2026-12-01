@@ -19,7 +19,7 @@ import { cgToday } from './contaGarantida.js'
 import { useHolidays } from './useHolidays.js'
 import { useCurves } from './useCurves.js'
 import { addDays, busDaysIn, nextBusinessDay } from './holidays.js'
-import { AMORTS, CALENDARIOS, FREQS, IOF_SHORT_TERM, IRRF_OPTIONS, MAX_MONTHS, METAS, MOEDAS, curveFactors, diDoPrazo, fronteiraIof, hedge4131, lerTaxasFuturas, loan4131, metaTaxa4131, moedaOf, unhedged4131 } from './emprestimo4131.js'
+import { AMORTS, CALENDARIOS, FREQS, IOF_SHORT_TERM, FREQ_PLURAL, IRRF_OPTIONS, MAX_MONTHS, METAS, MOEDAS, curveFactors, diDoPrazo, fronteiraIof, hedge4131, lerTaxasFuturas, loan4131, metaTaxa4131, moedaOf, unhedged4131 } from './emprestimo4131.js'
 import { E4_FX_SCENARIOS, E4_QUOTE_NOTE, E4_SOURCES, condicoesE4, resumoE4 } from './emprestimo4131Presentation.js'
 import CalcBack from './CalcBack.jsx'
 import { step } from './Roteiro.jsx'
@@ -49,7 +49,6 @@ const faltaOuSobra = (coladas, total) => {
 }
 // Taxa futura de cada parcela: estimada pelo DI e pelo juro da moeda, ou colada da cotação da mesa.
 const FWD_MODES = [{ id: 'estimar', label: 'Estimar' }, { id: 'mesa', label: 'Colar as da mesa' }]
-const FREQ_PLURAL = { 1: 'mensais', 3: 'trimestrais', 6: 'semestrais', 12: 'anuais', 0: 'no vencimento' }
 // Desligado em 11/11/2026: a curva de cupom do Painel é o cupom sujo da B3 (DI x dólar, referido à PTAX do dia anterior).
 // Usá-la com o câmbio do dia distorce o câmbio a termo. Religar só depois de limpar o cupom (ver docs/emprestimo-4131.md).
 const CURVAS_DO_PAINEL = false

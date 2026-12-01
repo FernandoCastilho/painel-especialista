@@ -3,9 +3,21 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '01/12/2026',
+    destaques: ['BNDES: simulação em PDF direto no WhatsApp', 'Projeções: números do Itaú BBA de 03/11/2026'],
+    items: [
+      'Em Aprender > Operações de crédito, o conceito de FIDC explica o caminho da duplicata, a ordem em que as cotas absorvem perdas e como comparar o custo total com o desconto bancário. As taxas do exemplo são ilustrativas.',
+      'Em Cenários > Projeções, a linha do Itaú BBA passou a usar a planilha Brasil | Projeções de Curto Prazo de 03/11/2026. Em 2026: PIB 1,6%, IPCA 5,2%, Selic 13,75% e dólar R$ 5,40 em dezembro. Em 2027: PIB 0,5%, IPCA 6,1%, Selic 13,75% e dólar R$ 5,60. O link da fonte agora abre a página de projeções do Itaú BBA.',
+      'Em Calculadoras > BNDES, o ícone do WhatsApp com PDF envia a simulação em PDF, o mesmo do envelope PDF do Outlook. No celular, abre o compartilhar para escolher o WhatsApp; no computador, baixa o PDF para anexar na conversa. Funciona também na comparação de custos.',
+    ],
+  },
+  {
     date: '30/11/2026',
-    destaques: ['Aprender: como funciona um FIDC'],
-    items: ['Em Aprender > Operações de crédito, o conceito de FIDC explica o caminho da duplicata, a ordem em que as cotas absorvem perdas e como comparar o custo total com o desconto bancário. As taxas do exemplo são ilustrativas.'],
+    destaques: ['Cenários: verde é bom e vermelho é ruim; preço, juro e projeção ficam sem cor'],
+    items: [
+      'Em Inadimplência, Inflação, Fiscal e Atividade, a cor agora diz se o movimento é bom ou ruim, não só se o número subiu. Inadimplência, inflação, dívida e desemprego em alta aparecem em vermelho; emprego, PMI e confiança em alta, em verde. O nível do IPCA (0,14% no mês, por exemplo) fica sem cor.',
+      'Em Juros, Projeções e Commodities, alta e queda não são boas nem ruins para todos. Ali os números e as setas ficam sem cor; o sinal e a seta continuam mostrando a direção.',
+    ],
   },
   {
     date: '29/11/2026',

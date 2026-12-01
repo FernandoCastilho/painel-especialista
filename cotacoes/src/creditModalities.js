@@ -10,6 +10,8 @@ import { discountOperation } from './analiseDesconto.js'
 import { simular, periodos30Datas, vencimentoDia15, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_PADRAO, pracaContrato } from './pracaContrato.js'
+import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS, IRRF_OPTIONS } from './emprestimo4131.js'
+import { nextBusinessDay, busDaysIn } from './holidays.js'
 
 export const MAX_COLUMNS = 5
 export const MIN_COLUMNS = 1
@@ -20,10 +22,12 @@ export const MODALITIES = Object.freeze([
   { id: 'finimp', label: 'FINIMP', hint: 'Financiamento à importação, em reais pelo câmbio informado' },
   { id: 'conta-garantida', label: 'Conta Garantida', hint: 'Juros e IOF sobre o saldo utilizado' },
   { id: 'desconto', label: 'Desconto de duplicata', hint: 'Antecipação de títulos, por fora ou por dentro' },
+  { id: '4131', label: '4131 com NDF', hint: 'Empréstimo externo travado em reais por NDF em cada pagamento' },
   { id: 'outra', label: 'Outra modalidade', hint: 'Condições livres informadas pelo usuário' },
 ])
 export const modalityLabel = id => MODALITIES.find(m => m.id === id)?.label ?? 'Modalidade'
-export const DEFAULT_MODALITIES = Object.freeze(['giro-pre', 'giro-cdi', 'bndes', 'finimp', 'outra'])
+// Ordem das colunas pedida por Fernando (01/12/2026): Capital de Giro como base, BNDES e o 4131 em terceiro.
+export const DEFAULT_MODALITIES = Object.freeze(['giro-pre', 'bndes', '4131', 'giro-cdi', 'finimp'])
 export const SYSTEM_OPTIONS = Object.freeze([['price', 'Price'], ['sac', 'SAC'], ['bullet', 'Bullet capitalizado']])
 export const FINIMP_CURRENCY_LIST = Object.freeze(['USD', 'EUR', 'JPY', 'CNH', 'BRL'])
 
@@ -68,6 +72,9 @@ function baseColumn() {
     cRate: '2,00', cBase: '30', cConv: 'proportional', cCount: 'calendar', cDays: '30',
     // Desconto de duplicata.
     dRate: '1,83', dConv: 'commercial30', dFeeMode: 'total', dFee: '0', dTac: '0', dTitles: '1', dDays: '60',
+    // 4131 com NDF: valores de exemplo, como na calculadora 4131 (o cupom aqui é 5,00).
+    xCurrency: 'USD', xFx: '5,40', xRate: '5,80', xFreq: '1', xAmort: 'parcelas', xGross: 'nao', xIrrf: '15', xFlat: '0,00', xGuar: '0,00',
+    xDi: '12,75', xCupom: '5,00', xNdf: '0,00',
   }
 }
 export const initialColumns = () => DEFAULT_MODALITIES.map(newColumn)
@@ -193,7 +200,7 @@ function bndes(col, p, ctx) {
     graceNote: p.grace > 0 ? `Carência de ${p.grace} mes(es) com juros pagos (convenção BNDES)` : '',
     notes: [...sim.avisos, 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
   })
-  return result
+  return { ...result, finalRate: sim.taxa }
 }
 function parseSigned(text) {
   const value = String(text).trim(), negative = value.startsWith('-')
@@ -274,6 +281,60 @@ function desconto(col, p) {
   })
 }
 
+// 4131 com NDF: reutiliza as contas da calculadora 4131 (loan4131 e hedge4131), sem mudar regra. O valor do topo vira o principal
+// na moeda pelo câmbio de entrada; cada pagamento é travado em reais pela taxa a termo do NDF. As datas seguem a calculadora 4131
+// (a cada 30 dias, no próximo dia útil nacional). O custo efetivo é a taxa do fluxo em reais por dias corridos/365, a mesma base das
+// outras colunas; é estimado pelo DI e pelo cupom até o NDF ser fechado.
+// Carência: digitada na coluna vale em pagamentos; vinda do topo (meses) é convertida pela frequência; null quando não fecha.
+function graceInPayments(col, p, freq) {
+  if (col.grace.trim() !== '') return p.grace
+  if (p.grace === 0) return 0
+  if (freq.months > 0 && p.grace % freq.months === 0) return p.grace / freq.months
+  return null
+}
+function x4131(col, p) {
+  if (p.value === null || !(p.value > 0)) return fail('Informe um valor maior que zero.')
+  if (p.term === null || p.term < 1) return fail('Informe o prazo em meses.')
+  const info = conditions(col)
+  if (info.guaranteeInvalid) return fail('Confira o valor da garantia ou deixe-o vazio quando não mensurável.')
+  const spot = percent(col.xFx), rate = percent(col.xRate), flat = percent(col.xFlat), guarantee = percent(col.xGuar)
+  const di = percent(col.xDi), cupom = parseSigned(col.xCupom), ndfMarkup = percent(col.xNdf)
+  if (!(spot > 0)) return fail('Informe o câmbio de entrada do 4131 (R$ por unidade da moeda), maior que zero.')
+  if (rate === null || flat === null || guarantee === null) return fail('Confira no 4131 a taxa all-in, a tarifa flat e a fiança, em %.')
+  if (di === null || cupom === null || ndfMarkup === null) return fail('Confira no 4131 o DI pré, o cupom e o acréscimo do NDF, em %.')
+  const freq = FREQS.find(f => f.id === col.xFreq)
+  if (!freq) return fail('Escolha a frequência dos pagamentos do 4131.')
+  const grace = graceInPayments(col, p, freq)
+  if (grace === null) return fail(`A carência do topo (${p.grace} meses) não fecha com pagamentos ${FREQ_PLURAL[freq.months]} do 4131. Digite a carência em pagamentos nesta coluna.`)
+  const amort = col.xAmort === 'bullet' ? 'bullet' : 'parcelas'
+  const holidays = ['BR']
+  const loan = loan4131({
+    currency: col.xCurrency, principal: p.value / spot, rate, spot, start: p.start, months: p.term, freq: freq.months, irrf: Number(col.xIrrf),
+    grossUp: col.xGross === 'sim', flat, guarantee, feesAbroad: false, amort, grace: amort === 'parcelas' ? grace : 0, calendar: '30d',
+    nextBusDay: d => nextBusinessDay(d, holidays),
+  })
+  if (!loan.ok) return loan
+  const hedge = hedge4131(loan, { di, cupom, ndfMarkup, busDays: (a, b) => busDaysIn(a, b, holidays) })
+  if (!hedge.ok) return hedge
+  const rows = hedge.flows.map(f => ({
+    date: f.date, days: f.dc, payment: f.brl, amortization: f.principal * f.ndfRate, interest: (f.interest + f.irrf + f.guarantee) * f.ndfRate, balance: (f.balance - f.principal) * spot,
+  }))
+  const result = finish({
+    modality: '4131', label: modalityLabel('4131'), start: p.start, value: p.value, net: loan.netBrl, rows,
+    interest: sumOf(rows.map(r => r.interest)), iof: loan.iofUsd * spot, fees: (loan.flatUsd + loan.flatIrUsd) * spot, guaranteeInfo: info,
+    rateLabel: `${col.xCurrency} · ${col.xRate}% a.a. all-in · NDF em cada pagamento`,
+    systemLabel: `${amort === 'parcelas' ? 'Principal em parcelas iguais' : 'Principal no vencimento'} · ${rows.length} pagamento(s)`,
+    graceNote: amort === 'parcelas' && grace > 0 ? `Carência de ${grace} pagamento(s) só de juros` : '',
+    notes: [
+      `Principal de ${loan.principal.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${col.xCurrency} ao câmbio de R$ ${spot.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}; cada pagamento travado pela taxa a termo do NDF, estimada com DI de ${col.xDi}% e cupom de ${col.xCupom}%.`,
+      'Custo efetivo com NDF na mesma base das outras colunas (dias corridos/365); na calculadora 4131 ele aparece na base 360. Estimado até o NDF ser fechado.',
+      'Datas a cada 30 dias, no próximo dia útil nacional, como na calculadora 4131. A amortização Price do topo não vale para o 4131.',
+      'Tarifa e fiança consideradas pagas a banco no Brasil, sem IR na fonte sobre elas.',
+    ],
+  })
+  return { ...result, cetLabel: 'Custo efetivo com NDF', estimated: true, x4131: { currency: col.xCurrency, principal: loan.principal, iofRate: loan.iofRate, di, cupom } }
+}
+
 // Solução do valor contratado que dá um líquido comum. Giro e Outra reutilizam a equivalência já existente; as demais
 // modalidades têm líquido quase linear no valor, resolvido por secante e conferido pelo fluxo completo.
 function solveNet(run, target) {
@@ -302,6 +363,7 @@ export function evaluateColumn(col, shared, ctx = {}) {
       case 'finimp': return finimp(col, p)
       case 'conta-garantida': return contaGarantida(col, p)
       case 'desconto': return desconto(col, p)
+      case '4131': return x4131(col, p)
       default: return fail('Escolha uma modalidade.')
     }
   }
@@ -318,7 +380,7 @@ export function evaluateAll(columns, shared, ctx) {
 // Tipo de taxa para comparar CET (decisão de Fernando em 11/11/2026): prefixado só com prefixado, pós-fixado (CDI, IPCA) só com
 // pós-fixado e conta garantida (art. 6º, 30 dias sobre o limite) só com conta garantida. O CET regulatório do pós-fixado deixa o
 // índice de fora (art. 5º), por isso não é comparável com o de um prefixado; entre tipos diferentes, vale o menor custo em reais.
-export const CET_GROUPS = Object.freeze({ pre: 'prefixados', pos: 'pós-fixados', rotativo: 'operações de 30 dias (conta garantida e desconto)' })
+export const CET_GROUPS = Object.freeze({ pre: 'prefixados e 4131 com NDF', pos: 'pós-fixados', rotativo: 'operações de 30 dias (conta garantida e desconto)' })
 export const cetGroup = r => ['conta-garantida', 'desconto'].includes(r.modality) ? 'rotativo' : r.floating ? 'pos' : 'pre'
 
 // Destaques objetivos, sem declarar vencedor absoluto: só os menores valores entre as colunas válidas.
@@ -341,4 +403,4 @@ export function highlights(results) {
   }
 }
 
-export { PORTES, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal }
+export { PORTES, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS }
