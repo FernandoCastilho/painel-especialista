@@ -481,8 +481,10 @@ test('selo de menor CET: a mesma escrita na matriz e na tabela de resultado', as
   const ui = await setup(t)
   await clickCompare(ui)
   const html = renderToStaticMarkup(ui.find('Results'))
-  const mx = cells(ui.matrix(), 'credit-mx', 'CET').map(c => c.match(/<span class="credit-mx-pill">([^<]*)<\/span>/)?.[1] ?? '')
   const tb = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
+  // A matriz tem uma célula a mais, a do botão + Modalidade: compara só as três operações.
+  const mx = cells(ui.matrix(), 'credit-mx', 'CET').slice(0, tb.length).map(c => c.match(/<span class="credit-mx-pill">([^<]*)<\/span>/)?.[1] ?? '')
+  assert.equal(tb.length, 3)
   assert.equal(mx[2], 'menor CET · estimado')
   mx.forEach((seal, i) => seal ? assert.ok(tb[i].endsWith(` · ${seal}`), `${i + 1}: ${tb[i]}`) : assert.doesNotMatch(tb[i], /menor CET/))
   assert.doesNotMatch(html + ui.matrix(), /menor CET entre prefixados/)
