@@ -286,7 +286,7 @@ export function ModalityMatrix({ columns, results, shared, setColumn, fixarColun
         {res('Quanto entra no caixa', null, r => <><b>{brl(r.net)}</b><span className="credit-mx-cap">{r.value - r.net > 0.005 ? `${brl(r.value - r.net)} descontados na liberação` : 'sem desconto na liberação'}</span></>)}
         {res('Parcela', 'média, quando ela varia', r => { const p = parcela(r, cdi); return <><b>{brl(p.value)}</b><span className="credit-mx-cap">{p.label === 'Parcela' ? p.note : `${p.label.toLowerCase()}, ${p.note}`}</span></> })}
         {res('Quanto paga no total', null, r => <b>{brl(r.total)}</b>)}
-        {res('Quanto custa em reais', 'pago no total menos o valor contratado', (r, i) => <><b>{brl(r.cost)}</b>{multi && cost(i) && <span className="credit-mx-pill">{cost(i)}</span>}</>, 'credit-mx-cost')}
+        {res('Quanto custa em reais', 'pago nos vencimentos menos o que entra no caixa', (r, i) => <><b>{brl(r.cost)}</b>{multi && cost(i) && <span className="credit-mx-pill">{cost(i)}</span>}</>, 'credit-mx-cost')}
         {res('CET', null, (r, i) => <><b>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}</b>{multi && cet(r, i) && <span className="credit-mx-pill">{cet(r, i)}</span>}{cetNote(r) && <span className="credit-mx-cap">{cetNote(r)}</span>}</>)}
       </tbody>
     </table>
@@ -295,7 +295,7 @@ export function ModalityMatrix({ columns, results, shared, setColumn, fixarColun
 }
 
 // Resultado da comparação (pedido de Fernando, 01/12/2026): o menor custo em destaque e, ao lado, o custo de cada uma das outras,
-// com o total pago e a parcela (a média, quando ela varia). Custo em reais = pago no total menos o valor contratado.
+// com o total pago e a parcela (a média, quando ela varia). Custo em reais = pago nos vencimentos menos o que entra no caixa.
 export function CustoFinal({ results, cdi }) {
   const { best, cet } = selos(results)
   const w = best.lowestCost
@@ -321,6 +321,6 @@ export function CustoFinal({ results, cdi }) {
       <p className="credit-final-cost"><b>{brl(r.cost)}</b><span>{brl(r.cost - win.cost)} a mais que {win.label}</span></p>
       <dl>{parc(r)}<div><dt>Paga no total</dt><dd>{brl(r.total)}</dd></div></dl>
     </article>)}</div>
-    <p className="credit-final-note">Custo em reais = o que o cliente paga no total (parcelas mais IOF, tarifas e encargos descontados na liberação) menos o valor contratado. É a única medida que vale para comparar prefixado, pós-CDI e 4131 juntos.</p>
+    <p className="credit-final-note">Custo em reais = o que o cliente paga nos vencimentos menos o que entra no caixa (o valor contratado, tirados IOF, tarifas e encargos descontados na liberação). É a única medida que vale para comparar prefixado, pós-CDI e 4131 juntos.</p>
   </section>
 }

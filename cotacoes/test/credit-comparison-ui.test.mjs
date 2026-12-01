@@ -461,6 +461,21 @@ test('resultado: menor custo em destaque e, ao lado, custo, total pago e parcela
   assert.doesNotMatch(cets[0], /NDF/)
   assert.match(html, /É a única medida que vale para comparar prefixado, pós-CDI e 4131 juntos/)
 })
+test('tipos de taxa misturados: a leitura diz que o menor CET do 4131 é estimado, e a legenda do custo vale para todas', async t => {
+  const ui = await setup(t)
+  await ui.change(1, modalities.newColumn('giro-cdi'))
+  await clickCompare(ui)
+  const results = ui.find('Results').props.results
+  const best = modalities.highlights(results)
+  assert.ok(best.mixed)
+  assert.equal(best.lowestCetByGroup.pre, 2)
+  const html = renderToStaticMarkup(ui.find('Results'))
+  const reading = html.match(/<section class="credit-analysis credit-reading">([\s\S]*?)<\/section>/)[1]
+  assert.match(reading, /<strong>3\. 4131 com NDF<\/strong> \(custo efetivo com NDF, estimado\)/)
+  // Custo em reais = pago nos vencimentos menos o que entra no caixa (vale também no Desconto, em que o total é o nominal).
+  assert.match(ui.matrix(), /pago nos vencimentos menos o que entra no caixa/)
+  assert.doesNotMatch(html + ui.matrix(), /menos o valor contratado/)
+})
 test('4131 com NDF entra na comparação com a conta da calculadora 4131 e disputa o CET com os prefixados', () => {
   const shared = { ...modalities.initialShared('2026-12-15', '1.000.000,00'), term: '36', grace: '0', system: 'price' }
   const results = modalities.evaluateAll(modalities.initialColumns().slice(0, 4), shared, { cdi: 14.90 })
