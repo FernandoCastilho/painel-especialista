@@ -72,12 +72,13 @@ function useDaySeries() {
   return marketPreviews(usd.retainedPoints, eur.retainedPoints, marketDate(Date.now()))
 }
 
-// Indicadores do topo do Mercado: a linha "Aprender" (com o Conceito do dia), os quadros com o título
-// "Mapa de variação – dia" e, por último, os avisos (`aviso`: feriados). A linha da última consulta (`status`)
+// Indicadores do topo do Mercado: a linha "Aprender" (com o Conceito do dia), os avisos (`aviso`: feriados)
+// e os quadros com o título "Mapa de variação – dia". A linha da última consulta (`status`)
 // fica abaixo da tabela do Mercado hoje; aqui só aparece se for passada. Clique num quadro abre o gráfico da moeda ou a aba de juros.
 // Enquanto as cotações não chegam (`loading`), os quadros aparecem como formas vazias no lugar de um texto de espera.
-export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading }) {
+export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading, conceitoRecolhido, onFecharConceito }) {
   const series = useDaySeries()
+  const titulo = useRef(null)
   const items = kpiItems(quotes, rates, ipca, ibov)
   const sparks = { ...kpiSparks({ macro, ipca }), IBOV: ibovSpark(ibov) }
   if (!items.length) {
@@ -85,17 +86,19 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
     return (
       <section className="kpi-block" aria-busy="true">
         <p className="sr-only" role="status">Carregando cotações…</p>
+        {aviso}
         <div className="kpis kpis-espera" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((n) => <span key={n} className="kpi kpi-espera" />)}</div>
         {status}
-        {aviso}
       </section>
     )
   }
   return (
     <section className="kpi-block" aria-labelledby="kpi-title">
       {/* Faixa "Aprender" com o Conceito do dia acima do Mapa de variação (pedido de Fernando, 28/11/2026). */}
-      <InsightAprender goto={goto} />
-      <h2 id="kpi-title" className="kpi-title">Mapa de variação – dia</h2>
+      {!conceitoRecolhido && <InsightAprender goto={goto} onClose={onFecharConceito && (() => { onFecharConceito(); titulo.current?.focus() })} />}
+      {/* Feriados acima do Mapa de variação (pedido de Fernando, 30/11/2026). */}
+      {aviso}
+      <h2 ref={titulo} id="kpi-title" className="kpi-title" tabIndex={-1}>Mapa de variação – dia</h2>
     <div className="kpis" role="group" aria-label="Indicadores principais">
       {items.map((i, ordem) => {
         const pair = KPI_CURRENCY_PAIRS[i.code]
@@ -128,7 +131,6 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
       })}
     </div>
       {status}
-      {aviso}
     </section>
   )
 }
@@ -186,6 +188,15 @@ export function Panel({ title, note, className = '', refresh, tabs, tab, onTab, 
     e.preventDefault()
     onTab(tabs[next].id)
     tabRefs.current[next]?.focus()
+    const nextTab = tabRefs.current[next]
+    const row = nextTab?.parentElement
+    if (row?.closest('.terminal-news') && row.scrollWidth > row.clientWidth) {
+      const bounds = row.getBoundingClientRect()
+      const button = nextTab.getBoundingClientRect()
+      const right = bounds.left + row.clientWidth
+      const dx = button.left < bounds.left ? button.left - bounds.left : Math.max(0, button.right - right)
+      if (dx) row.scrollBy({ left: dx, behavior: 'instant' })
+    }
   }
   return (
     <section className={`desk-panel ${className}`}>

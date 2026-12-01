@@ -3,11 +3,35 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
-    date: '28/11/2026',
-    destaques: ['Cenários: Juros bancários, com a taxa de cada banco por linha de crédito', 'TV ao vivo: CNN Brasil e Bloomberg numa telinha', 'Números digitados ficam no formato brasileiro ao sair do campo'],
+    date: '30/11/2026',
+    destaques: ['Cenários: verde é bom e vermelho é ruim; preço, juro e projeção ficam sem cor'],
     items: [
-      'Em Cenários > Juros bancários, logo depois de Projeções, veja a taxa média que cada banco cobrou em cada linha de crédito, da menor para a maior, em % a.m. e % a.a., com a mediana, a menor e a maior. Para empresas: capital de giro, desconto de duplicatas, conta garantida, cheque especial, ACC, vendor e outras. Para pessoas: crédito pessoal, consignado, veículos, cartão e outras. Os grandes bancos aparecem com o logotipo e dá para ver só eles. Digite para escolher a linha ou achar o banco. Os dados são do Banco Central, da última janela de 5 dias úteis, com cerca de duas semanas de atraso. A taxa é o custo médio com encargos, de clientes de todos os portes: compare com o CET da proposta.',
-      'No menu, ao lado de Mais, o botão TV (no celular, dentro do Mais, em TV ao vivo) abre uma telinha no canto da tela com a transmissão ao vivo e gratuita do YouTube da CNN Brasil (em português) ou da Bloomberg TV (em inglês). Você escolhe o canal, troca quando quiser e muda o tamanho (P, M ou G) ou põe em tela cheia. A TV continua aberta enquanto você navega pelo Painel, até fechar no ×. Começa sem som e o vídeo só carrega depois que você escolhe o canal. Se a rede bloquear o YouTube, a telinha não toca.',
+      'Em Inadimplência, Inflação, Fiscal e Atividade, a cor agora diz se o movimento é bom ou ruim, não só se o número subiu. Inadimplência, inflação, dívida e desemprego em alta aparecem em vermelho; emprego, PMI e confiança em alta, em verde. O nível do IPCA (0,14% no mês, por exemplo) fica sem cor.',
+      'Em Juros, Projeções e Commodities, alta e queda não são boas nem ruins para todos. Ali os números e as setas ficam sem cor; o sinal e a seta continuam mostrando a direção.',
+    ],
+  },
+  {
+    date: '29/11/2026',
+    destaques: ['TV ao vivo: CNN Brasil Money e BM&C News, dois canais de economia e mercado', 'TV ao vivo: mude o tamanho puxando as bordas'],
+    items: [
+      'Na TV ao vivo, dois canais novos em português, de economia e mercado: CNN Brasil Money e BM&C News. Agora são quatro canais, em duas linhas. Dentro da TV ficam só os botões das emissoras: os links para o site e para o YouTube saíram. A BM&C News costuma transmitir nos dias úteis; fora disso, a TV avisa que o canal não está ao vivo.',
+      'A TV muda de tamanho quando você puxa uma borda ou um canto, com o mouse ou o dedo (no canto de baixo à direita, os riscos mostram onde puxar; ali as setas do teclado também funcionam). O tamanho fica guardado, e P, M e G voltam aos tamanhos fixos.',
+      'O robô que acha o vídeo ao vivo de cada canal agora confere de 10 em 10 minutos. Antes ele dependia da agenda do GitHub, que parou de disparar, e a CNN Brasil Money ficou com o vídeo da véspera, que não tocava.',
+    ],
+  },
+  {
+    date: '28/11/2026',
+    destaques: ['Cenários: Juros bancários, com a taxa de cada banco por linha de crédito', 'TV ao vivo: CNN Brasil e Bloomberg numa telinha', 'Números digitados ficam no formato brasileiro ao sair do campo', 'Juros: NTN-B, o juro real do Tesouro, com histórico e curva por vencimento'],
+    items: [
+      'Na tela inicial, o gráfico Dólar do dia volta a ter o simulador de US$ 100 mil editáveis abaixo do gráfico, sem tabela ou notícias avulsas. As manchetes abrem na bandeira, e a cotação fica na faixa superior ao arrastar.',
+      'Em Investimentos, a comparação de ativos abre diretamente. Busca, gráfico, retorno e risco permanecem na mesma tela.',
+      'No CDC, Entrada e Resultado ficam lado a lado no computador. Em telas menores, o resultado continua abaixo da entrada.',
+      'Operação x DI foi retirada da lista de calculadoras e da busca. O comparador CDI x Dólar permanece disponível.',
+      'Na calculadora BNDES, o topo não repete o nome Finame Materiais. A linha continua disponível no seletor e os cálculos não mudaram.',
+      'Em Análise de Desconto, a simulação de giro usa o valor da demanda e a comparação mensal abre em quadro próprio. O IOF usa pessoa jurídica em geral. Na comparação, o giro parte do volume mensal e da taxa do desconto mais 0,10 ponto percentual ao mês.',
+      'Em Juros > Brasil, dois quadros novos com a NTN-B (Tesouro IPCA+ com Juros Semestrais), o juro acima do IPCA que o Tesouro paga. O primeiro mostra o histórico da taxa de um vencimento (abre na NTN-B 2035) e o segundo, a curva de hoje por vencimento, de 2030 a 2060, com 1 mês e 1 ano atrás para comparar. Clique para ampliar: dá para trocar o vencimento, escolher o período (até 10 anos) e ver a tabela com a taxa de cada vencimento hoje, há 1 mês e há 1 ano. A fonte é a planilha oficial do Tesouro Direto (taxa de compra da manhã), atualizada 1 vez por dia útil com o dia anterior. É expectativa de mercado para o juro real, não o juro real calculado pela Selic e pela inflação passada.',
+      'Em Cenários > Juros bancários, logo depois de Projeções, veja a taxa média que cada banco cobrou em cada linha de crédito, da menor para a maior, em % a.m. e % a.a., com a mediana, a menor e a maior. Para empresas: capital de giro, desconto de duplicatas, conta garantida, cheque especial, ACC, vendor e outras. Para pessoas: crédito pessoal, consignado, veículos, cartão e outras. A tela abre nos grandes bancos, que aparecem com o logotipo, e, para empresas, no ACC (adiantamento sobre contratos de câmbio); um toque em Todas mostra a lista inteira. Clique em Modalidade ou em Banco para abrir a lista completa e digite para achar o que procura. Os dados são do Banco Central, da última janela de 5 dias úteis, com cerca de duas semanas de atraso. A taxa é o custo médio com encargos, de clientes de todos os portes: compare com o CET da proposta.',
+      'No menu, ao lado de Mais, o botão TV (no celular, dentro do Mais, em TV ao vivo) abre uma telinha no canto da tela com a transmissão ao vivo e gratuita do YouTube da CNN Brasil (em português) ou da Bloomberg TV (em inglês). Você escolhe o canal, troca quando quiser e muda o tamanho (P, M ou G) ou põe em tela cheia. A TV continua aberta enquanto você navega pelo Painel, até fechar no ×. Começa sem som e o vídeo só carrega depois que você escolhe o canal. Se a rede bloquear o YouTube, a telinha não toca. Para mudar a TV de lugar, arraste pela barra de cima (ou use as setas no puxador ⠿); ela fica dentro da tela e volta ao canto com duplo clique na barra. De meia em meia hora, um robô confere qual vídeo cada canal está transmitindo e se ele pode ser exibido fora do YouTube, e a TV toca esse vídeo (antes, a CNN Brasil aparecia como vídeo indisponível). Quando o canal não está ao vivo (a CNN Brasil faz uma transmissão por programa) ou só libera a transmissão no YouTube, a TV avisa no lugar do vídeo, e o site oficial de cada canal continua logo acima.',
       'Em todas as calculadoras, no gráfico do dólar (Valor em USD) e nos comparadores, o número digitado ganha ponto de milhar e vírgula de centavos quando você sai do campo: 1234567,8 vira 1.234.567,80. Pode digitar ou colar com ou sem separadores. Nenhuma conta muda: o campo só reescreve o número quando a leitura continua igual. Prazos, datas, CNPJ, códigos e a calculadora HP ficam como estão. Em campos de taxa, um valor acima de 999 fica como foi digitado.',
     ],
   },

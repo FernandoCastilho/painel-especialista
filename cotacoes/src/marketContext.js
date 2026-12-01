@@ -9,7 +9,7 @@ export function activityNeedsReview(item, now = Date.now()) {
 }
 export const BRL_IDS = ['ic-br', 'ic-br-agro', 'ic-br-metal', 'ic-br-energia', 'soja-saca']
 export const FUEL_IDS = ['anp-gasolina', 'anp-etanol', 'anp-diesel', 'anp-glp']
-export const COMMODITY_IDS = ['wti', 'henry-hub', 'ny-diesel', 'ny-gasoline', 'gold', 'copper', 'aluminum', 'iron-ore', 'soybeans', 'corn', 'sugar', 'coffee', 'urea', 'dap', 'wheat', 'beef', 'cotton', 'coal', 'cocoa', 'pulp-br']
+export const COMMODITY_IDS = ['wti', 'henry-hub', 'ny-diesel', 'ny-gasoline', 'gold', 'copper', 'aluminum', 'iron-ore', 'soybeans', 'corn', 'sugar', 'coffee', 'orange', 'urea', 'dap', 'wheat', 'beef', 'cotton', 'coal', 'cocoa', 'pulp-br']
 const normalizeCommoditySearch = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 export function filterCommodities(items, query) {
   const terms = normalizeCommoditySearch(query).split(' ').filter(Boolean)
@@ -28,6 +28,46 @@ export function contextItems(data, key, ids) {
   const items = ids.map(id => data[key].find(item => item.id === id && validContextItem(item))).filter(Boolean)
   if (!items.length) throw new Error('Nenhum dado válido')
   return items
+}
+// Referência inicial do boletim oficial, substituída pelo coletor mensal.
+const ORANGE_INITIAL = {
+  "id": "orange",
+  "label": "Laranja",
+  "unit": "USD/kg",
+  "nature": "média mensal",
+  "sourceName": "Banco Mundial • Pink Sheet",
+  "sourceUrl": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Pink-Sheet-November-2026.pdf",
+  "benchmark": "Laranja navel • importação CIF Paris • exportadores do Mediterrâneo",
+  "decimals": 2,
+  "value": 0.75,
+  "period": "2026-10",
+  "releaseDate": "2026-11-03",
+  "checkedAt": "2026-11-28T19:49:00.000Z",
+  "stale": true,
+  "error": null,
+  "previousValue": 0.79,
+  "previousPeriod": "2026-09",
+  "variationPct": -5.06329113924051,
+  "variationBasis": "mês anterior",
+  "history": [
+    {
+      "period": "2026-08",
+      "value": 0.77
+    },
+    {
+      "period": "2026-09",
+      "value": 0.79
+    },
+    {
+      "period": "2026-10",
+      "value": 0.75
+    }
+  ]
+}
+export function commodityContext(data) {
+  if (!Array.isArray(data?.commodities)) return contextItems(data, 'commodities', COMMODITY_IDS)
+  const collected = data.commodities.find(item => item.id === 'orange' && validContextItem(item) && Number.isFinite(item.value) && item.value > 0 && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(item.period) && item.period >= ORANGE_INITIAL.period)
+  return contextItems({ commodities: [collected ?? ORANGE_INITIAL, ...data.commodities] }, 'commodities', COMMODITY_IDS)
 }
 export function brentContext(data) {
   if (data?.benchmark !== 'Brent' || data?.kind !== 'spot' || data?.unit !== 'USD/barril') return null

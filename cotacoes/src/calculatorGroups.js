@@ -13,7 +13,7 @@ export const CALCULATOR_GROUPS = [
   {
     id: 'taxas-cambio', title: 'Taxas e câmbio',
     description: 'Compare referências de juros e cenários do dólar.',
-    calculators: ['operacao-di', 'cdi-dolar'],
+    calculators: ['cdi-dolar'],
   },
   {
     id: 'planejamento', title: 'Planejamento e análise',
@@ -22,7 +22,7 @@ export const CALCULATOR_GROUPS = [
   },
   {
     id: 'investimentos', title: 'Investimentos',
-    description: 'Projete um CDB ou simule o retorno de fundos e ações.',
+    description: 'Compare ativos, fundos e índices de referência.',
     calculators: ['investimentos'],
   },
 ]

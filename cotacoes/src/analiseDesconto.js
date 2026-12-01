@@ -187,15 +187,16 @@ export function compareDiscount({ operation, averageValue, projectionRate, opera
 }
 
 // Parser único compartilhado pela tela e pelos testes de edição. Vazio não vira zero.
-export function parseDiscountForm(form) {
+export function parseDiscountForm(form, { projectionFromDemand = false, giroRateOverride = null } = {}) {
   const errors = {}, parsed = {}
   const average = form.titleMode === 'average'
-  for (const key of ['averageValue', 'tac', 'giroTac', ...(average ? ['totalValue', 'averageTicket'] : [])]) {
+  for (const key of [...(!projectionFromDemand ? ['averageValue'] : []), 'tac', 'giroTac', ...(average ? ['totalValue', 'averageTicket'] : [])]) {
     const result = parseMoneyInput(form[key])
     if (!result.ok || (['averageValue', 'totalValue', 'averageTicket'].includes(key) && result.value <= 0)) errors[key] = result.error || 'Informe um valor maior que zero.'
     else parsed[key] = result.value
   }
-  for (const [key, max] of [['operationRate', 1000], ['discountRate', 1000], ['giroRate', 1000]]) {
+  for (const [key, max] of (projectionFromDemand
+    ? [['operationRate', 999.9]] : [['operationRate', 1000], ['discountRate', 1000], ['giroRate', 1000]])) {
     const value = parseDecimal(form[key])
     if (value === null || value > max) errors[key] = `Informe uma taxa de 0 a ${max}%.`
     else parsed[key] = value
@@ -239,6 +240,17 @@ export function parseDiscountForm(form) {
   const calendars = praca ? praca.calendars : ['BR']
   const operation = { titleRows, date: form.date, rate: parsed.operationRate, convention: form.convention, taxProfile: form.taxProfile, eligible: form.eligible, feeMode: form.titleFeeMode, fee: parsed.fee, tac: parsed.tac, calendars }
   const actual = discountOperation(operation)
+  if (projectionFromDemand) {
+    // O valor bruto e a taxa têm uma só origem. Com borderô real, somamos os grupos nominais.
+    parsed.averageValue = average ? parsed.totalValue : titleRows.length && titleRows.every((row, index) => !errors['titleRow' + index])
+      ? titleRows.reduce((sum, row) => sum + row.value, 0) : undefined
+    parsed.discountRate = parsed.operationRate
+    if (giroRateOverride !== null) {
+      const manual = parseDecimal(giroRateOverride)
+      if (!percent(manual, 1000)) errors.giroRate = 'Informe uma taxa de 0 a 1000%.'
+      else parsed.giroRate = manual
+    } else if (parsed.operationRate !== undefined) parsed.giroRate = Number((parsed.operationRate + 0.10).toFixed(12))
+  }
   // Sem borderô hipotético, o aviso já está no campo que falta.
   if (!actual.ok && (!average || hypothetical?.ok)) errors.operation = actual.error
   const params = { operation, averageValue: parsed.averageValue, projectionRate: parsed.discountRate, operations: parsed.operations, giro: { principalMode: form.giroPrincipalMode, principal: parsed.giroPrincipal, rate: parsed.giroRate, tac: parsed.giroTac, date: form.date, taxProfile: form.giroTaxProfile, eligible: form.giroEligible, calendars } }

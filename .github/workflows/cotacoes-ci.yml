@@ -93,6 +93,8 @@ jobs:
         run: |
           nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
+      - name: Conferir alerta de swap cambial com dados simulados
+        run: node scripts/smoke-swap-bcb.cjs
       - name: Conferir mapas de recuperação judicial, tooltips e rótulos
         run: SEARCH_QA_OUTPUT="$RUNNER_TEMP/qa-universal/recovery" node scripts/smoke-recuperacao.cjs
       - name: Conferir fundos da CVM nas três funções de Investimentos
@@ -109,8 +111,6 @@ jobs:
           retention-days: 7
       - name: Conferir Comparador de Crédito, cenários e apresentação
         run: CREDIT_QA_OUTPUT="$RUNNER_TEMP/qa-universal/credit" node scripts/smoke-credit-comparison.cjs
-      - name: Conferir Operação x DI (CET, IOF e vencimento em dia útil)
-        run: OPERACAO_DI_QA_OUTPUT="$RUNNER_TEMP/qa-universal/operacao-di" node scripts/smoke-operacao-di.cjs
       - name: Conferir Empréstimo externo 4131 (IOF, gross-up, swap, NDF, apresentação e PDF)
         run: EMPRESTIMO_4131_QA_OUTPUT="$RUNNER_TEMP/qa-universal/emprestimo-4131" node scripts/smoke-emprestimo-4131.cjs
       - name: Conferir Árvore de Crédito (folha, CNPJ simulado e visão do cliente)
@@ -135,6 +135,17 @@ jobs:
           name: faturamento-design
           overwrite: true
           path: ${{ runner.temp }}/qa-universal/faturamento
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Conferir ícone do WhatsApp no BNDES e no CDC (visto no lugar do aviso escrito)
+        run: WHATSAPP_QA_OUTPUT="$RUNNER_TEMP/qa-universal/whatsapp" node scripts/smoke-whatsapp.cjs
+      - name: Capturas do WhatsApp
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: whatsapp-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/whatsapp
           if-no-files-found: warn
           retention-days: 7
       - name: Conferir Mapa do site (mapa mental fixo, notebook, tela grande e celular)
@@ -192,6 +203,8 @@ jobs:
           retention-days: 7
       - name: Conferir curadorias de tributos e escala 6x1
         run: CURADORIA_QA_OUTPUT="$RUNNER_TEMP/qa-universal/curadoria" node scripts/smoke-curadoria.cjs
+      - name: Conferir rolagem horizontal das abas de Notícias do Resumo
+        run: node scripts/smoke-news-tabs.cjs
       - name: Conferir coleta institucional publicada e falhas de confirmação
         if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
         run: INSTITUTIONAL_NEWS_QA_OUTPUT="$RUNNER_TEMP/qa-universal/institutional-news" node scripts/smoke-institutional-news.cjs
@@ -238,6 +251,17 @@ jobs:
           name: cds-design
           overwrite: true
           path: ${{ runner.temp }}/qa-universal/cds
+          if-no-files-found: error
+          retention-days: 7
+      - name: Conferir NTN-B na aba Juros em notebook e celular
+        run: NTNB_QA_OUTPUT="$RUNNER_TEMP/qa-universal/ntnb" node scripts/smoke-ntnb.cjs
+      - name: Capturas da NTN-B
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ntnb-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/ntnb
           if-no-files-found: error
           retention-days: 7
       - name: Conferir ICMS-ST, motion e movimento reduzido
@@ -740,7 +764,7 @@ jobs:
   intraday-state:
     runs-on: ubuntu-24.04
     needs: [test-build, build-qa]
-    timeout-minutes: 8
+    timeout-minutes: 12
     defaults:
       run:
         working-directory: cotacoes
@@ -763,6 +787,7 @@ jobs:
           python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/intraday-server.log" 2>&1 &
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
           INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-intraday-state.cjs
+          INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-intraday-visual.cjs
       - name: Capturas, resultado e eventual erro do intraday
         if: always()
         uses: actions/upload-artifact@v4

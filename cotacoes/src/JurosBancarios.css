@@ -3,8 +3,21 @@
 .jb-sub { margin:4px 0 12px; color:var(--mut); font-size:.85rem; line-height:1.5; }
 .jb-alert { padding:8px 12px; border:1px solid var(--down); border-radius:8px; }
 .jb-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 16px; margin:12px 0; }
-.jb-controls label { display:flex; flex-direction:column; gap:4px; font-size:.8rem; color:var(--mut); flex:1 1 220px; min-width:0; }
-.jb-controls input { font:inherit; font-size:.9rem; padding:8px 10px; border:1px solid var(--line); border-radius:6px; color:var(--fg); background:var(--card); min-width:0; }
+.jb-field { display:flex; flex-direction:column; gap:4px; flex:1 1 240px; min-width:0; }
+.jb-field > label { font-size:.8rem; color:var(--mut); }
+.jb-combo { position:relative; min-width:0; }
+.jb-combo input { box-sizing:border-box; width:100%; font:inherit; font-size:.9rem; padding:8px 32px 8px 10px; border:1px solid var(--line); border-radius:6px; color:var(--fg); background:var(--card); min-width:0; cursor:pointer; text-overflow:ellipsis; }
+.jb-combo input[aria-expanded="true"] { cursor:text; border-color:var(--accent); }
+.jb-caret { position:absolute; right:12px; top:50%; width:7px; height:7px; margin-top:-6px; border:solid var(--mut); border-width:0 2px 2px 0; transform:rotate(45deg); pointer-events:none; }
+.jb-combo input[aria-expanded="true"] + .jb-caret { margin-top:-2px; transform:rotate(-135deg); }
+.jb-options { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 4px); list-style:none; margin:0; padding:4px; max-height:min(360px, 60vh); overflow-y:auto; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); box-shadow:0 8px 24px rgba(0,0,0,.18); }
+.jb-options li { display:flex; align-items:center; gap:8px; min-height:40px; padding:5px 8px; border-radius:5px; font-size:.875rem; cursor:pointer; }
+.jb-options li > span { display:flex; flex-direction:column; min-width:0; }
+.jb-options li b { font-weight:500; overflow-wrap:anywhere; }
+.jb-options li small { color:var(--mut); font-size:.7rem; overflow-wrap:anywhere; }
+.jb-options li[aria-selected="true"] b { font-weight:700; }
+.jb-options li:is(:hover, [data-active="true"]) { background:var(--surface-2); outline:2px solid var(--accent); outline-offset:-2px; }
+.jb-options li.jb-none { color:var(--mut); cursor:default; outline:none; background:none; }
 .jb-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
 .jb-summary > div { padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); min-width:0; }
 .jb-summary dt { font-size:.75rem; color:var(--mut); }
@@ -13,7 +26,7 @@
 .jb-summary small { display:block; font-size:.75rem; color:var(--mut); overflow-wrap:anywhere; }
 .jb-who { display:flex !important; align-items:center; gap:6px; margin-top:4px; }
 .jb-logo { flex:none; width:22px; height:22px; border-radius:5px; object-fit:contain; background:#fff; }
-.jb-initials { display:inline-grid; place-items:center; background:var(--surface-2); color:var(--mut); border:1px solid var(--line); font-size:.6rem; font-weight:700; letter-spacing:.02em; }
+.jb-initials { display:inline-grid; place-items:center; background:var(--surface-2); color:var(--mut); border:1px solid var(--line); font-size:.75rem; font-weight:700; letter-spacing:.02em; }
 .jb-scroll { max-height:620px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
 .jb-table { width:100%; border-collapse:separate; border-spacing:0; font-size:.85rem; }
 .jb-table caption { text-align:left; color:var(--mut); padding:10px 12px; background:var(--card); }
@@ -26,7 +39,7 @@
 .jb-inst { display:flex; align-items:center; gap:8px; min-width:0; }
 .jb-name { display:flex; flex-direction:column; min-width:0; }
 .jb-name b { font-weight:600; overflow-wrap:anywhere; }
-.jb-name small { color:var(--mut); font-size:.7rem; overflow-wrap:anywhere; }
+.jb-name small { color:var(--mut); font-size:.75rem; overflow-wrap:anywhere; }
 .jb-bar { display:block; height:4px; margin:6px 0 0 30px; border-radius:2px; background:var(--surface-2); overflow:hidden; }
 .jb-bar i, .jb-dot { display:block; height:100%; border-radius:2px; background:var(--accent); opacity:.75; }
 .jb-bar i.jb-above, .jb-dot.jb-above { background:var(--down); }
@@ -43,3 +56,16 @@
   .jb-panel .history-head { gap:4px 12px; }
   .jb-panel .history-head > h2 { flex:1 1 100%; }
 }
+/* Abas Por banco | Média do mercado e tabela da média do mercado */
+.jb-tabs { display:flex; gap:4px; margin:4px 0 8px; border-bottom:1px solid var(--line); }
+.jb-tabs button { min-height:40px; padding:0 14px; background:transparent; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; color:var(--mut); font:600 .875rem/1.3 var(--sans); cursor:pointer; }
+.jb-tabs button[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); }
+.jb-tabs button:hover, .jb-tabs button:focus-visible { color:var(--fg); }
+.jb-summary-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.jb-up { color:var(--down); }
+.jb-down { color:var(--up); }
+.jb-market td { font-family:var(--mono); white-space:nowrap; }
+.jb-market tbody th small { color:var(--mut); font-size:.75rem; }
+.jb-market tr.jb-group th { background:var(--surface-2); color:var(--mut); font-size:.75rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; padding-top:9px; }
+@media (max-width:900px) { .jb-summary-4 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:600px) { .jb-summary-4 { grid-template-columns:1fr; } .jb-tabs button { flex:1 1 0; padding:0 8px; min-height:44px; } }

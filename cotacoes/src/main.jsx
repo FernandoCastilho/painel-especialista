@@ -10,6 +10,8 @@ import './Terminal.css'
 import './Abas.css'
 import './Theme.css'
 import './Direcao.css'
+import './Paleta.css'
+import './Movimento.css'
 import { iniciarContagem } from './acessos.js'
 
 createRoot(document.getElementById('root')).render(

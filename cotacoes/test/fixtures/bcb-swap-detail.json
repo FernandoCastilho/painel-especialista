@@ -1,0 +1,67 @@
+{
+  "46380": {
+    "conteudo": [
+      {
+        "Numero": 46380.0,
+        "Tipo": "Comunicado",
+        "Cancelado": false,
+        "Revogado": false,
+        "Data": "2026-11-27T21:30:07Z",
+        "Assunto": "Divulga as condições de oferta pública para a realização de operações de swap para fins de rolagem do vencimento de 04/01/2027",
+        "Texto": "<p>O Banco Central torna público que, das 11:30 às 11:40 horas do dia 30 de novembro de 2026, acolherá propostas das instituições.</p><table><tr><th>Início</th><th>Vencimento</th></tr><tr><td>04/01/2027</td><td>01/02/2027</td></tr></table>"
+      }
+    ]
+  },
+  "46375": {
+    "conteudo": [
+      {
+        "Numero": 46375.0,
+        "Tipo": "Comunicado",
+        "Cancelado": false,
+        "Revogado": false,
+        "Data": "2026-11-27T14:30:13Z",
+        "Assunto": "Divulga a realização de leilão de Swap Cambial Tradicional para fins de rolagem",
+        "Texto": "<p>Aviso de Abertura do Leilão de Swap Cambial 365/2026. O DEPIN informa a realização, nesta data, do leilão abaixo discriminado:</p><div>Período de Acolhimento de Propostas: 11:30:00 a 11:40:00</div><div>Data de vencimento: 01/02/2027</div>"
+      }
+    ]
+  },
+  "46376": {
+    "conteudo": [
+      {
+        "Numero": 46376.0,
+        "Tipo": "Comunicado",
+        "Cancelado": false,
+        "Revogado": false,
+        "Data": "2026-11-27T14:30:15Z",
+        "Assunto": "Divulga a realização de leilão de Swap Cambial Tradicional para fins de rolagem",
+        "Texto": "<p>Aviso de Abertura do Leilão de Swap Cambial 366/2026. O DEPIN informa a realização, nesta data, do leilão abaixo discriminado:</p><div>Período de Acolhimento de Propostas: 11:30:00 a 11:40:00</div><div>Data de vencimento: 01/03/2027</div>"
+      }
+    ]
+  },
+  "46377": {
+    "conteudo": [
+      {
+        "Numero": 46377.0,
+        "Tipo": "Comunicado",
+        "Cancelado": false,
+        "Revogado": false,
+        "Data": "2026-11-27T14:50:15Z",
+        "Assunto": "Divulga o resultado de leilões de swap",
+        "Texto": "<p>Resultado do Leilão de Swap 365/2026, com vencimento em 01/02/2027. Resultado do Leilão de Swap 366/2026, com vencimento em 01/03/2027.</p>"
+      }
+    ]
+  },
+  "46382": {
+    "conteudo": [
+      {
+        "Numero": 46382.0,
+        "Tipo": "Comunicado",
+        "Cancelado": false,
+        "Revogado": false,
+        "Data": "2026-11-27T21:31:08Z",
+        "Assunto": "Divulga a realização de leilões de venda conjugados com leilões de compra de moeda estrangeira no mercado interbancário de câmbio, na modalidade pós-fixado Selic",
+        "Texto": "<p>Os leilões serão realizados no dia 30 de novembro de 2026. Horário de acolhimento das propostas dos leilões: das 10h30 às 10h35.</p>"
+      }
+    ]
+  }
+}

@@ -1,14 +1,14 @@
 import ChartFullscreen from './ChartFullscreen.jsx'
 import { dataTimestamp } from './dataTimestamp.js'
 import { periodChange } from './stats.js'
-import { chartLinePath } from './chartLinePath.js'
+import { caminhoCincoMinutos, chartLinePath, lacunasCincoMinutos } from './chartLinePath.js'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFilterSlot } from './ChartFilters.jsx'
 import { nextChartIndex } from './chartNavigation.js'
-import { marcasRedondas, rotuloData } from './chartEixo.js'
+import { marcasHora, marcasRedondas, rotuloData } from './chartEixo.js'
 import { ancoraRotulo, marcasValor, yRotulo } from './chartMarcas.js'
-import { focoPorTeclado, limitarBalao, margemEixo, rotuloEixo, saidaDeToque, useLarguraBalao, useTocarFora } from './chartToque.js'
+import { focoPorTeclado, limitarBalao, margemEixo, rotuloEixo, saidaDeToque, useBalaoNaTela, useLarguraBalao, useTocarFora } from './chartToque.js'
 import './ChartAccess.css'
 import { useMacro } from './useMacro.js'
 import Explain from './Explain.jsx'
@@ -74,7 +74,7 @@ export function Plot({ points, scales = true, ...props }) {
   return (
     <>
       {picker && (slot ? createPortal(picker, slot) : picker)}
-      <PlotView {...props} points={view} history={props.history ?? points} eventos={active ? undefined : props.eventos} movimento={active ? undefined : props.movimento} intraday={active ? !!active.intradiario : props.intraday} dateLabel={active?.name ?? props.dateLabel} compare={props.compare ?? !props.intraday} />
+      <PlotView {...props} points={view} history={props.history ?? points} escalaCinco={(!!props.simular || props.cambio) && !!props.intraday && active?.id === '5min'} serieInicio={points[0]?.t} serieFim={points.at(-1)?.t} intraday={active ? !!active.intradiario : props.intraday} dateLabel={active?.name ?? props.dateLabel} compare={props.compare ?? !props.intraday} />
     </>
   )
 }
@@ -82,23 +82,15 @@ export function Plot({ points, scales = true, ...props }) {
 const mesmaBandeira = (a, b) => !!a && !!b && a.t === b.t && !!a.mov === !!b.mov
 
 // `history`: série completa para achar o mesmo trecho um ano antes (padrão: os próprios pontos). `step`: série em degraus.
-function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label, nice, rate = nice, labels, light, dateLabel, history, step = false, steppedLine = false, compare = !intraday, compareReason = 'esta visão intradiária não contém histórico comparável.', eventos, movimento, extremos = false, marcos, simular }) {
+function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label, nice, rate = nice, labels, light, dateLabel, history, step = false, steppedLine = false, compare = !intraday, compareReason = 'esta visão intradiária não contém histórico comparável.', eventos, movimento, extremos = false, marcos, simular, cambio = false, somenteGrafico = false, cotacaoNoTopo = false, escalaCinco = false, serieInicio, serieFim }) {
   const [hover, setHover] = useState(null)
   const [aberto, setAberto] = useState(null)
   const [sel, setSel] = useState(null)
-  const [valorTxt, setValorTxt] = useState('')
+  const [valorTxt, setValorTxt] = useState(() => simular === 'USD' ? '100.000' : '')
   const [lado, setLado] = useState('pagar')
   const [dragging, setDragging] = useState(false)
   const drag = useRef(null)
   const plotRef = useTocarFora(hover != null, setHover)
-  // Balão da notícia: fecha ao tocar fora dele (tocar noutra bolinha troca a notícia)
-  const balaoRef = useRef(null)
-  useEffect(() => {
-    if (!aberto) return undefined
-    const fora = (e) => { if (!balaoRef.current?.contains(e.target) && !e.target.closest?.('.fx-dot')) setAberto(null) }
-    document.addEventListener('pointerdown', fora)
-    return () => document.removeEventListener('pointerdown', fora)
-  }, [aberto])
   // Tamanho do desenho na tela: na tela cheia o SVG é ampliado pelo viewBox, e as bolinhas, o balão
   // e a dica (HTML por cima do gráfico) precisam da mesma escala para cair no ponto certo da linha.
   const svgRef = useRef(null)
@@ -106,10 +98,17 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
   useEffect(() => {
     const el = svgRef.current
     if (!el || typeof ResizeObserver === 'undefined') return undefined
-    const ro = new ResizeObserver(() => setCaixa({ w: el.clientWidth, h: el.clientHeight, top: el.offsetTop }))
+    const medir = () => {
+      const top = el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top
+      setCaixa({ w: el.clientWidth, h: el.clientHeight, top })
+    }
+    const ro = new ResizeObserver(medir)
+    medir()
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // Câmbio: no ampliado o SVG estica e o texto cresceria junto. As horas do eixo ficam espaçadas pelo tamanho na tela.
+  const escalaEixo = (simular || cambio) && caixa?.w && caixa?.h ? Math.max(0.3, Math.min(1.5, 1 / Math.min(caixa.w / width, caixa.h / H))) : 1
   const sig = `${base.length}:${base[0]?.t}:${base[base.length - 1]?.t}`
   useEffect(() => { setSel(null); setAberto(null) }, [sig])
   // seleção guardada como dois pontos (tempo e valor): vale mesmo quando o gráfico se estende ao ano anterior
@@ -156,12 +155,14 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
     const x = (t) => l + (t1 === t0 ? iw / 2 : ((t - t0) / (t1 - t0)) * iw)
     const y = (v) => M.t + (1 - (v - lo) / (hi - lo)) * ih
     const nx = width < 420 ? 3 : 5
-    const xTicks = t0 === t1 ? [t0] : Array.from({ length: nx }, (_, i) => t0 + ((t1 - t0) * i) / (nx - 1))
-    const line = chartLinePath(points, x, y, 'bid', steppedLine)
+    // intradiário: horas redondas de Brasília, espaçadas pela largura disponível (sem encavalar)
+    const xTicks = t0 === t1 ? [t0] : intraday ? marcasHora(t0, t1, iw, 56 * escalaEixo) : Array.from({ length: nx }, (_, i) => t0 + ((t1 - t0) * i) / (nx - 1))
+    const line = escalaCinco ? caminhoCincoMinutos(points, x, y) : chartLinePath(points, x, y, 'bid', steppedLine)
+    const lacunas = escalaCinco ? lacunasCincoMinutos(points, x, y) : ''
     const base = H - M.b
     const area = `${line}L${x(t1).toFixed(1)},${base}L${x(t0).toFixed(1)},${base}Z`
-    return { t0, t1, l, x, y, dec, casas, yTicks, xTicks, line, area, base }
-  }, [points, width, steppedLine, nice])
+    return { t0, t1, l, x, y, dec, casas, yTicks, xTicks, line, lacunas, area, base }
+  }, [points, width, steppedLine, nice, escalaCinco, intraday, escalaEixo])
 
   const pointAt = (e) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -226,17 +227,21 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
   const valorEm = (t) => points.reduce((b, p) => (Math.abs(p.t - t) < Math.abs(b.t - t) ? p : b), points[0]).bid
   const hp = hover != null ? points[hover] : null
   const kx = caixa?.w && caixa?.h ? Math.min(caixa.w / width, caixa.h / altura) : 1
+  // e o texto do câmbio desfaz a ampliação (--fx-k no CSS): fica com 12 px na tela, dentro ou fora do ampliado
+  const escalaTexto = (simular || cambio) && kx > 0 ? Math.round(Math.max(0.3, Math.min(1.5, 1 / kx)) * 100) / 100 : 1
   const ox = caixa?.w ? (caixa.w - width * kx) / 2 : 0
   const oy = caixa?.h ? (caixa.h - altura * kx) / 2 + (caixa.top || 0) : 0
   const naTela = (x, y) => ({ left: ox + x * kx, top: oy + y * kx })
   // Bandeirinhas das notícias: um pouco acima da cotação, ligadas a ela por um tracejado sutil;
   // vizinhas muito perto sobem mais um degrau para não encavalar. A do maior movimento do dia fica mais alta.
   const bandeiras = useMemo(() => {
-    const lista = [...(eventos ?? []).filter((ev) => ev.t >= g.t0 && ev.t <= g.t1), ...(movimento && movimento.t >= g.t0 && movimento.t <= g.t1 ? [movimento] : [])]
+    const naSerie = (ev) => ev.t >= (serieInicio ?? g.t0) && ev.t <= (serieFim ?? g.t1)
+    const lista = [...(eventos ?? []).filter(naSerie), ...(movimento && naSerie(movimento) ? [movimento] : [])]
     const out = []
     let antes = null
     for (const ev of lista.sort((a, b) => a.t - b.t)) {
-      const x = g.x(ev.t)
+      // O último bloco pode terminar antes de uma manchete da série original.
+      const x = g.x(Math.max(g.t0, Math.min(g.t1, ev.t)))
       const y = g.y(points.length ? points.reduce((b, p) => (Math.abs(p.t - ev.t) < Math.abs(b.t - ev.t) ? p : b), points[0]).bid : ev.bid)
       const degrau = ev.mov ? 2 : antes && x - antes.x < 18 && antes.degrau === 0 ? 1 : 0
       const sobe = 22 + degrau * 16
@@ -246,7 +251,18 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
       if (!ev.mov) antes = item
     }
     return out
-  }, [eventos, movimento, g, points])
+  }, [eventos, movimento, g, points, serieInicio, serieFim])
+  const bandeiraAberta = bandeiras.find(({ ev }) => mesmaBandeira(aberto, ev))
+  const mostrarBandeiras = !range || (somenteGrafico && !dragging)
+  const balaoAberto = aberto && bandeiraAberta && mostrarBandeiras
+  const [balaoRef, posicaoBalao] = useBalaoNaTela(balaoAberto ? aberto : null, balaoAberto ? naTela(bandeiraAberta.x, bandeiraAberta.yb) : null, plotRef, !!bandeiraAberta?.ev.mov)
+  // Balão da notícia: fecha ao tocar fora dele (tocar noutra bolinha troca a notícia)
+  useEffect(() => {
+    if (!aberto) return undefined
+    const fora = (e) => { if (!balaoRef.current?.contains(e.target) && !e.target.closest?.('.fx-dot')) setAberto(null) }
+    document.addEventListener('pointerdown', fora)
+    return () => document.removeEventListener('pointerdown', fora)
+  }, [aberto, balaoRef])
   const [tipRef, tipW] = useLarguraBalao(hp)
   const gid = `a-${plotId.replaceAll(':', '')}`
   const onKey = (e) => {
@@ -267,9 +283,15 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
   const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : 'flat')
 
   return (
-    <ChartFullscreen><div ref={plotRef} className={`plot${light ? ' light' : ''}`} onPointerLeave={(e) => { if (!saidaDeToque(e)) setHover(null) }}>
+    <ChartFullscreen><div ref={plotRef} className={`plot${light ? ' light' : ''}${simular || cambio ? ' plot-fx' : ''}`} onPointerLeave={(e) => { if (!saidaDeToque(e)) setHover(null) }}>
       <span id={`${plotId}-hint`} className="chart-access-text">Use as setas para percorrer os pontos; Home e End vão ao primeiro e ao último. Shift com as setas seleciona um trecho; Escape limpa. Com o mouse ou o dedo, arraste sobre o gráfico para selecionar um trecho.</span>
       <span className="chart-access-text" role="status" aria-live="polite">{announcement}</span>
+      {cotacaoNoTopo && <div className="fx-quote-rail" aria-hidden="true">
+        <span>{hp ? 'Cotação' : 'Última cotação exibida'}</span>
+        <strong>{brl((hp ?? last).bid)}</strong>
+        <time dateTime={new Date((hp ?? last).t).toISOString()}>{when((hp ?? last).t)}</time>
+      </div>}
+      {g.lacunas && <p className="fx-lacunas-nota"><span aria-hidden="true" />Linha fina: sem cotações coletadas no intervalo.</p>}
       <svg
         ref={svgRef}
         tabIndex={0}
@@ -286,7 +308,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         onPointerDown={onDown}
         onPointerUp={onUp}
         onPointerCancel={onCancel}
-        style={{ touchAction: 'pan-y' }}
+        style={{ touchAction: 'pan-y', '--fx-k': escalaTexto }}
       >
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
@@ -310,16 +332,18 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
             key={t}
             x={g.x(t)}
             y={H - 8}
-            textAnchor={i === 0 ? 'start' : i === g.xTicks.length - 1 ? 'end' : 'middle'}
+            textAnchor={intraday ? (g.x(t) < 20 * escalaTexto ? 'start' : width - g.x(t) < 20 * escalaTexto ? 'end' : 'middle') : i === 0 ? 'start' : i === g.xTicks.length - 1 ? 'end' : 'middle'}
             className="tick"
           >
-            {dateLabel ? dateLabel(t) : rotuloData(t, { de: g.t0, ate: g.t1, intradiario: intraday })}
+            {intraday ? fmtTime(t) : dateLabel ? dateLabel(t) : rotuloData(t, { de: g.t0, ate: g.t1 })}
           </text>
         ))}
-        <path d={g.area} fill={`url(#${gid})`} />
-        <path className="line" style={{ color }} d={g.line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        {!escalaCinco && <path className="area-entra" d={g.area} fill={`url(#${gid})`} />}
+        <path className="line desenha" pathLength="1" style={{ color }} d={g.line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+        {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.2" strokeLinecap="round" opacity=".65" aria-hidden="true" pointerEvents="none" />}
+        {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="0.9" fill={color} pointerEvents="none" />)}
         <circle cx={g.x(last.t)} cy={g.y(last.bid)} r="4" fill={color} className="ring" />
-        {labels && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
+        {labels && !(cambio && intraday) && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
           const p = points[i]
           const y = g.y(p.bid)
           return (
@@ -374,17 +398,17 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
             <circle cx={g.x(hp.t)} cy={g.y(hp.bid)} r="5" fill={color} className="ring" />
           </g>
         )}
-        {!range && aberto?.mov && (
-          <line pointerEvents="none" x1={g.x(aberto.t0)} y1={g.y(valorEm(aberto.t0))} x2={g.x(aberto.t)} y2={g.y(valorEm(aberto.t))} className={`fx-mov-corda ${aberto.tom}`} />
+        {mostrarBandeiras && aberto?.mov && (
+          <line pointerEvents="none" x1={g.x(Math.max(g.t0, aberto.t0))} y1={g.y(valorEm(aberto.t0))} x2={g.x(Math.min(g.t1, aberto.t))} y2={g.y(valorEm(aberto.t))} className={`fx-mov-corda ${aberto.tom}`} />
         )}
-        {!range && bandeiras.map(({ ev, x, y, yb }) => (
+        {mostrarBandeiras && bandeiras.map(({ ev, x, y, yb }) => (
           <g key={`h-${ev.mov ? 'mov' : ev.t}`} pointerEvents="none" className={`fx-haste ${ev.tom}${mesmaBandeira(aberto, ev) ? ' on' : ''}`}>
             <line x1={x} y1={y} x2={x} y2={yb} />
             <circle cx={x} cy={y} r="2" />
           </g>
         ))}
       </svg>
-      {bandeiras.length > 0 && !range && (
+      {bandeiras.length > 0 && mostrarBandeiras && (
         <div className="fx-dots" onKeyDown={(e) => { if (e.key === 'Escape' && aberto) { e.preventDefault(); e.stopPropagation(); setAberto(null) } }}>
           {bandeiras.map(({ ev, x, yb }) => (
             <button
@@ -396,15 +420,14 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
               aria-label={ev.mov
                 ? `Maior ${ev.dir} do dia, de ${fmtTime(ev.t0)} a ${fmtTime(ev.t)}: ${Math.abs(ev.pct).toFixed(2).replace('.', ',')}%, ${ev.itens.length} ${ev.itens.length === 1 ? 'manchete' : 'manchetes'} sobre o movimento`
                 : `${intraday ? fmtTime(ev.t) : fmtDate(ev.t, true)}: ${ev.pct != null ? `${code} ${ev.pct > 0 ? 'subiu' : 'caiu'} ${Math.abs(ev.pct).toFixed(2).replace('.', ',')}%, ` : ''}${ev.itens.length} ${ev.itens.length === 1 ? 'manchete' : 'manchetes'}`}
-              onClick={() => setAberto(mesmaBandeira(aberto, ev) ? null : ev)}
+              onClick={() => { setHover(null); setAberto(mesmaBandeira(aberto, ev) ? null : ev) }}
             />
           ))}
         </div>
       )}
-      {aberto && !range && (
-        // Caixinha amarela no canto superior direito do gráfico com a notícia da bandeirinha tocada
+      {balaoAberto && (
         <div className="fx-balao-camada">
-          <div ref={balaoRef} className="fx-balao" style={{ top: oy + (M.t + 4) * kx, right: ox + (M.r + 4) * kx, maxHeight: Math.max(120, (g.base - M.t - 8) * kx) }} role="region" aria-label="Notícia da bandeirinha" tabIndex={-1}
+          <div ref={balaoRef} className="fx-balao" style={posicaoBalao} role="region" aria-label="Notícia da bandeirinha" tabIndex={-1}
             onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAberto(null) } }}>
             <p className="fx-news-head">
               {aberto.mov
@@ -427,6 +450,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
           </div>
         </div>
       )}
+      {escalaCinco && !somenteGrafico && <p className="fx-legend">Cada ponto é uma cotação observada no bloco de 5 minutos.</p>}
       {simular && (() => {
         const valor = lerValor(valorTxt)
         const sim = range && valor ? simularTrecho({ valor, v0: range.v0, v1: range.v1, lado }) : null
@@ -461,7 +485,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
           </div>
         )
       })()}
-      {range && (
+      {range && !somenteGrafico && (
         <div className="sel-panel" role="status">
           <span><b>Trecho</b> {when(range.t0)} → {when(range.t1)}: <em className={tone(range.delta)}>{fmtPct(range.pct)}{rate && ' rel.'} · {abs(range.delta)}</em></span>
           {compare && (prior
@@ -472,7 +496,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
           <button type="button" className="sel-clear" onClick={() => setSel(null)}>Limpar seleção</button>
         </div>
       )}
-      {hp && (
+      {hp && !cotacaoNoTopo && (
         <div ref={tipRef} className={`tip${range ? ' tip-low' : ''}`} style={{ left: limitarBalao(g.x(hp.t) * kx, tipW, width * kx) + ox }}>
           <strong>{dateLabel ? dateLabel(hp.t) : intraday ? fmtTime(hp.t, true) : fmtDate(hp.t, true)}</strong>
           {fmt ? (
@@ -509,8 +533,9 @@ function useSeries(currency, start, end, day, fixado) {
 // valor dos rótulos dentro do gráfico: 4 casas (5 para o iene, que vale centavos de real)
 const quoteFmt = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: v < 0.1 ? 5 : 4, maximumFractionDigits: v < 0.1 ? 5 : 4 })
 
-export default function HistoryChart({ currency, color, start, end, day, onDay }) {
+export default function HistoryChart({ currency, color, start, end, day, onDay, dolarNaPrincipal = false }) {
   const intraday = !!day
+  const compacto = dolarNaPrincipal && intraday
   const fixadoArq = useDataFile(PREGAO_FIXADO_ARQUIVO)
   const fixado = fixadoArq.status === 'ok' ? fixadoAtivo(fixadoArq.data) : null
   const h = useSeries(currency, start, end, day, fixado)
@@ -519,7 +544,7 @@ export default function HistoryChart({ currency, color, start, end, day, onDay }
   const [ref, width] = useWidth()
   const pts = h.status === 'ok' ? h.data.points : null
   const [tableOpen, setTableOpen] = useState(() => readStorage('tabelaAberta') === '1')
-  useEffect(() => { try { localStorage.setItem('tabelaAberta', tableOpen ? '1' : '0') } catch { /* sem armazenamento */ } }, [tableOpen])
+  useEffect(() => { if (!compacto) { try { localStorage.setItem('tabelaAberta', tableOpen ? '1' : '0') } catch { /* sem armazenamento */ } } }, [tableOpen, compacto])
   const macroH = useMacro()
   const ptaxH = macroH.data?.ptaxHist?.[currency.code]
   const fx = useDataFile('fx-noticias.json')
@@ -527,7 +552,7 @@ export default function HistoryChart({ currency, color, start, end, day, onDay }
     const diaFixado = intraday && h.fixado && currency.code === 'USD' && fixado?.noticias?.dia === toInput(day)
     if (!pts || (fx.status !== 'ok' && !diaFixado)) return undefined
     if (!intraday) return eventosDiarios(pts, fx.data, currency.code)
-    const doArquivo = fx.status === 'ok' ? eventosDoDia(pts, fx.data, currency.code, day) : []
+    const doArquivo = fx.status === 'ok' ? eventosDoDia(pts, fx.data, currency.code, toInput(day)) : []
     if (!diaFixado) return doArquivo
     // pregão fixado: as manchetes guardadas daquele dia viram bolinhas, uma por hora
     const e = acharExtremos(pts, true)
@@ -547,9 +572,9 @@ export default function HistoryChart({ currency, color, start, end, day, onDay }
   const agora = useFxAgora(currency.code === 'USD' && intraday)
   const maxima = useMemo(() => {
     // máxima do pregão (9h às 18h): a amostra da madrugada costuma ser o fechamento da véspera
-    const e = intraday && pts?.length > 1 ? acharExtremos(pts, true) : null
+    const e = !compacto && intraday && pts?.length > 1 ? acharExtremos(pts, true) : null
     return e ? pts[e.hi] : null
-  }, [pts, intraday])
+  }, [pts, intraday, compacto])
   const perto = useMemo(() => {
     if (!maxima || !diaVisto) return []
     const doDia = fx.status === 'ok' ? itensDoDia(fx.data, currency.code, diaVisto, Infinity) : []
@@ -591,6 +616,12 @@ export default function HistoryChart({ currency, color, start, end, day, onDay }
           </div>
         )}
       </header>
+      {compacto && pts && <div className="fx-compact-alerts">
+        {h.warning && <p className="status stale" role="status">{h.warning}</p>}
+        {h.stale && <p className="status stale" role="status">Não foi possível atualizar. Mantida a última série disponível. {h.error}</p>}
+        {pts.length === 1 && <p className="status stale" role="status">Uma única amostra disponível; aguardando outra para calcular a variação.</p>}
+        {h.fixado && <p className="status pregao-fixado-nota">Pregão de {diaCurto(fixado.dia)} fixado no painel.</p>}
+      </div>}
       <div ref={ref}>
         {h.status === 'loading' && <div className="placeholder" style={{ height: H }}>Carregando…</div>}
         {h.status === 'empty' && <div className="placeholder" role="status">Sem amostras na data selecionada. Isso não confirma fechamento do mercado.
@@ -603,8 +634,8 @@ export default function HistoryChart({ currency, color, start, end, day, onDay }
             <small>{h.error}</small>
           </div>
         )}
-        {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={currency.code} />}
-        {perto.length > 0 && (
+        {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={compacto && !dolarNaPrincipal ? undefined : currency.code} cambio somenteGrafico={compacto} cotacaoNoTopo={dolarNaPrincipal} />}
+        {!compacto && perto.length > 0 && (
           <section className="fx-perto" aria-label="Notícias perto da máxima do dia">
             <p className="fx-perto-head"><b>Notícias perto da máxima</b> ({brl(maxima.bid)} às {fmtTime(maxima.t)})</p>
             <ul>
@@ -618,19 +649,19 @@ export default function HistoryChart({ currency, color, start, end, day, onDay }
             <p className="muted fx-news-note">Manchetes publicadas de 1 hora antes a 30 minutos depois da máxima, buscadas de 15 em 15 minutos. Mostram o que saiu na imprensa naquele momento, não comprovam a causa do movimento.</p>
           </section>
         )}
-        {intraday && pts?.some((p) => !noPregao(p.t)) && <p className="fx-legend">Máx. e mín. do dia contam só o pregão (9h às 18h de Brasília). Amostras fora desse horário aparecem na linha, mas não entram na conta.</p>}
-        {marcos?.length > 0 && <p className="fx-legend"><span className="marco-chave" aria-hidden="true">↑</span> eventos de mercado com data oficial, da agenda do painel e de uma lista conferida. Nome sublinhado abre a fonte; no computador, passe o mouse sobre o nome para ver a origem.</p>}
-        {eventos?.length > 0 && (intraday
+        {!compacto && intraday && pts?.some((p) => !noPregao(p.t)) && <p className="fx-legend">Máx. e mín. do dia contam só o pregão (9h às 18h de Brasília). Amostras fora desse horário aparecem na linha, mas não entram na conta.</p>}
+        {!compacto && marcos?.length > 0 && <p className="fx-legend"><span className="marco-chave" aria-hidden="true">↑</span> eventos de mercado com data oficial, da agenda do painel e de uma lista conferida. Nome sublinhado abre a fonte; no computador, passe o mouse sobre o nome para ver a origem.</p>}
+        {!compacto && eventos?.length > 0 && (intraday
           ? <p className="fx-legend"><span className="fx-dot news" aria-hidden="true" /> Manchetes sobre a moeda e o mercado publicadas neste dia, no horário em que saíram. Toque numa bandeirinha para ler.</p>
           : <p className="fx-legend"><span className="fx-dot up" aria-hidden="true" /> maiores altas <span className="fx-dot down" aria-hidden="true" /> maiores baixas da moeda no período (variação de 0,5% ou mais, só dias com manchetes guardadas). Toque numa bandeirinha para ver as manchetes.</p>)}
-        {movimento && <p className="fx-legend"><span className={`fx-dot ${movimento.tom}`} aria-hidden="true" /> Maior {movimento.dir} do dia na linha ({brl(movimento.v0)} às {fmtTime(movimento.t0)} → {brl(movimento.bid)} às {fmtTime(movimento.t)}, {signed(movimento.pct, 2)}%): toque na bandeirinha mais alta para ver as manchetes que tratam desse movimento, de qualquer horário.</p>}
+        {!compacto && movimento && <p className="fx-legend"><span className={`fx-dot ${movimento.tom}`} aria-hidden="true" /> Maior {movimento.dir} do dia na linha ({brl(movimento.v0)} às {fmtTime(movimento.t0)} → {brl(movimento.bid)} às {fmtTime(movimento.t)}, {signed(movimento.pct, 2)}%): toque na bandeirinha mais alta para ver as manchetes que tratam desse movimento, de qualquer horário.</p>}
       </div>
-      {pts && h.fixado && <p className="status pregao-fixado-nota">Pregão de {diaCurto(fixado.dia)} fixado no painel até {diaCurto(fixado.ate)}, com as amostras e as manchetes guardadas daquele dia.</p>}
-      {pts && h.warning && <p className="status stale" role="status">{h.warning}</p>}
-      {pts?.length === 1 && <p className="status stale" role="status">Uma única amostra disponível; aguardando outra para calcular a variação.</p>}
-      {pts && <p className="status">{intraday ? `Da primeira amostra: ${dataTimestamp(pts[0].t)} até ${dataTimestamp(pts.at(-1).t)}. Horários em Brasília. Esta variação não é o Δ dia da fonte contra a referência anterior.` : `Cobertura exibida: ${fmtDate(pts[0].t, true)} a ${fmtDate(pts.at(-1).t, true)}.`}</p>}
-      {pts && h.stale && <p className="status stale" role="status">Não foi possível atualizar. Mantida a última série disponível. {h.error}</p>}
-      {pts && intraday && (
+      {!compacto && pts && h.fixado && <p className="status pregao-fixado-nota">Pregão de {diaCurto(fixado.dia)} fixado no painel até {diaCurto(fixado.ate)}, com as amostras e as manchetes guardadas daquele dia.</p>}
+      {!compacto && pts && h.warning && <p className="status stale" role="status">{h.warning}</p>}
+      {!compacto && pts?.length === 1 && <p className="status stale" role="status">Uma única amostra disponível; aguardando outra para calcular a variação.</p>}
+      {!compacto && pts && <p className="status">{intraday ? `Da primeira amostra: ${dataTimestamp(pts[0].t)} até ${dataTimestamp(pts.at(-1).t)}. Horários em Brasília. Esta variação não é o Δ dia da fonte contra a referência anterior.` : `Cobertura exibida: ${fmtDate(pts[0].t, true)} a ${fmtDate(pts.at(-1).t, true)}.`}</p>}
+      {!compacto && pts && h.stale && <p className="status stale" role="status">Não foi possível atualizar. Mantida a última série disponível. {h.error}</p>}
+      {!compacto && pts && intraday && (
         <p className="status">
           Amostras observadas da fonte, com possíveis lacunas. Arquivo gerado em {dataTimestamp(h.data.generatedAt)}; esse horário não é o da última cotação.
         </p>
@@ -638,7 +669,7 @@ export default function HistoryChart({ currency, color, start, end, day, onDay }
       {pts && !intraday && h.data?.feed && (
         <p className="status stale">Série intradiária indisponível: mostrando a referência diária, sem máxima e mínima do dia.</p>
       )}
-      {pts && (
+      {!compacto && pts && (
         <details className="table" open={tableOpen} onToggle={(e) => setTableOpen(e.currentTarget.open)}>
           <summary>Ver tabela ({pts.length} {intraday ? (pts.length === 1 ? 'amostra' : 'amostras') : 'dias'})</summary>
           <div className="scroll">

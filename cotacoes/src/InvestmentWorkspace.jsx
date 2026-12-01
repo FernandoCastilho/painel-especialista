@@ -414,7 +414,7 @@ export default function InvestmentWorkspace({ mode, link, showComparison, showPo
       <button type="button" onClick={save} disabled={!config.ids.length || !!missing.length}>Salvar</button>
       <button type="button" onClick={copy} disabled={!config.ids.length}>Copiar link</button>
       <button type="button" onClick={download} disabled={!comparison}>Exportar CSV</button>
-      <button className="inv-primary" type="button" onClick={showPortfolio}>Simular carteira</button>
+      {showPortfolio && <button className="inv-primary" type="button" onClick={showPortfolio}>Simular carteira</button>}
       {favorites.length > 0 && <label className="inv-favorites">Comparações salvas
         <select value={activeFavorite} onChange={event => {
           const next = event.target.value

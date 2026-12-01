@@ -184,7 +184,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await p.goto(base + '/#juros'); await p.locator('.juros-grafico .chart h3').first().waitFor()
       await p.locator('.juros-grafico .chart h3', { hasText: '€STR' }).waitFor() // o arquivo simulado chega depois da primeira renderização
       // indicadores de referência: os seis gráficos de série no tempo (CDI futuro e curvas são conferidos no smoke-cupom)
-      const REF = '.juros-grafico:not(#juros-cdif):not([id^="juros-curva-"])'
+      const REF = '.juros-grafico:not(#juros-cdif):not([id^="juros-curva-"]):not([id^="juros-ntnb"])'
       const titulos = (await p.locator(`${REF} .chart h3`).allInnerTexts()).map((t) => t.replace(/\s+/g, ' '))
       const n = titulos.length
       assert.equal(n, 6, `CDI, SOFR, Fed, €STR, BCE e BoJ em gráfico (${titulos.join(' | ')})`)
@@ -294,7 +294,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.equal(await painel.locator('.sector-news-list > li').count(), 1, 'somente publicação industrial dentro de 120h')
       assert.doesNotMatch(await painel.locator('.sector-news').innerText(), /Produção industrial expirada/)
       const central = p.locator('.central-setorial')
-      await central.getByRole('heading', { name: 'Explore por setor', exact: true }).waitFor()
+      await central.getByText('Entenda como cada negócio funciona e onde estão as oportunidades.', { exact: true }).waitFor({ state: 'attached' }) // com o subsetor aberto, a frase fica oculta
       assert.equal(await central.locator('.central-catalog').count(), 0, 'conteúdo setorial usa a largura sem catálogo lateral')
       assert.equal(await central.getByLabel('Trocar subsetor', { exact: true }).count(), 1)
       assert.equal(await central.getByRole('button', { name: 'Referência B3', exact: true }).count(), 0)
@@ -545,8 +545,8 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       const g = infl.locator('table').first()
       assert.equal(await g.locator('tbody tr').count(), 2, 'só os grupos: o índice geral já está na tabela Inflação · IPCA')
       assert.doesNotMatch(await g.innerText(), /Índice geral/)
-      assert.match(await g.locator('tr', { hasText: 'Alimentação e bebidas' }).locator('td.pct.up').nth(1).innerText(), /0,22/)
-      assert.match(await g.locator('tr', { hasText: 'Transportes' }).locator('td.pct.down').nth(1).innerText(), /0,10/)
+      assert.match(await g.locator('tr', { hasText: 'Alimentação e bebidas' }).locator('td.pct.down').nth(1).innerText(), /0,22/)
+      assert.match(await g.locator('tr', { hasText: 'Transportes' }).locator('td.pct.up').nth(1).innerText(), /0,10/)
       const groupColors = await g.evaluate(el => [['up', '--up'], ['down', '--down'], ['flat', '--mut']].map(([tone, token]) => {
         const cell = el.querySelector('td.pct.' + tone)
         const actual = getComputedStyle(cell).color

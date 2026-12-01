@@ -19,7 +19,8 @@ const Calendario = lazy(() => import('./Calendario.jsx'))
 import Expandable from './Expandable.jsx'
 import ChartFilters from './ChartFilters.jsx'
 import DateRangePicker from './DateRangePicker.jsx'
-import { fadeIn } from './motion.js'
+import { fadeIn, placeMark } from './motion.js'
+import Esqueleto from './Esqueleto.jsx'
 import RpnDock from './RpnDock.jsx'
 import TvDock from './TvDock.jsx'
 import { CURRENCIES, REFRESH_DAILY_MAX, useQuotes } from './useQuotes.js'
@@ -32,6 +33,7 @@ import { usePanorama } from './usePanorama.js'
 import { avisoPendente } from './avisoInicial.js'
 import Recado from './Recado.jsx'
 import AlertaVariacao from './AlertaVariacao.jsx'
+import AlertaSwap from './AlertaSwap.jsx'
 import { OnlineBadge } from './Acessos.jsx'
 import Laser from './Laser.jsx'
 import MascotSlot from './MascotSlot.jsx'
@@ -155,6 +157,9 @@ export default function App() {
   const hol = useHolidays()
   const [fx, setFx] = useFx()
   const [update, setUpdate] = useState(false)
+  // Ocultação só enquanto esta página está aberta, inclusive ao navegar entre abas do Painel.
+  const [conceitoRecolhido, setConceitoRecolhido] = useState(false)
+  const [swapFechado, setSwapFechado] = useState(false)
   useEffect(() => {
     const on = () => setUpdate(true)
     window.addEventListener('app-update', on)
@@ -251,11 +256,18 @@ export default function App() {
   const mainRef = useRef(null)
   // Celular: a faixa de assuntos de Cenários desliza para o lado; o assunto aberto fica sempre à vista.
   const cenNav = useRef(null)
-  useEffect(() => {
+  // O marcador desliza até o assunto aberto (placeMark) e se reposiciona quando a faixa muda de tamanho.
+  useLayoutEffect(() => {
     const nav = cenNav.current, on = nav?.querySelector('[aria-current="true"]')
-    if (!nav || !on || nav.scrollWidth <= nav.clientWidth) return
-    const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
-    nav.scrollLeft = Math.max(0, left - (nav.clientWidth - on.offsetWidth) / 2)
+    if (!nav) return undefined
+    if (on && nav.scrollWidth > nav.clientWidth) {
+      const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
+      nav.scrollLeft = Math.max(0, left - (nav.clientWidth - on.offsetWidth) / 2)
+    }
+    placeMark(nav)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeMark(nav)) : null
+    ro?.observe(nav)
+    return () => ro?.disconnect()
   }, [tab, cenView])
   const viewAnim = useRef(null)
   useLayoutEffect(() => { viewAnim.current = fadeIn(mainRef.current, viewAnim.current) }, [viewKey])
@@ -320,14 +332,15 @@ export default function App() {
     <main id="conteudo" tabIndex={-1} className={`app${tab === 'calculadora' ? ' app-calculators' : ''}`} data-tab={tab} ref={mainRef}>
       {['resumo', 'calculadora', 'noticias'].includes(tab) && <h1 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h1>}
 
-      <Suspense fallback={<p className="status" role="status">Carregando seção…</p>}>
+      <Suspense fallback={<Esqueleto />}>
       {update && (
         <div className="update-notice" role="status">
           Nova versão disponível.{' '}
           <button type="button" onClick={() => window.location.reload()}>Recarregar</button>
         </div>
       )}
-      <AlertaVariacao quotes={quotes} hideBanner={tab === 'calculadora'} />
+      <AlertaVariacao quotes={quotes} hideBanner={tab === 'calculadora'} showPermission={tab === 'resumo'} />
+      {tab === 'resumo' && !swapFechado && <AlertaSwap onClose={() => setSwapFechado(true)} />}
       <SearchDestination selection={searchSelection?.doc.route === `${tab}${sub ? '/' + sub : ''}` ? searchSelection : null} onClose={() => setSearchSelection(null)} />
       {tab !== 'resumo' && (
         <header className={`top${compactHeader ? ' top-min' : ''}`}>
@@ -338,7 +351,7 @@ export default function App() {
 
       {tab === 'resumo' && (
         <>
-          <Resumo aviso={<HolidayNotice hol={hol} pracas={['BR', 'NY', 'CN', 'JP']} expanded />} loading={feed === 'loading'} searchTarget={searchSelection?.doc} quotes={quotes} macro={macro} curves={curves} ptax={macro.data?.ptax} onOpen={(code, selection) => { if (code === 'CDS' && (!selection || selection.intraday)) selection = { id: '360', days: 360 }; if (selection) { setPreset(selection.intraday ? 'day' : ({ week: '7', month: '30', year: 'custom' })[selection.id] || selection.id); if (selection.range) setRange(selection.range); else if (!selection.intraday) setRange(rangeFor(selection.days)); else setDay(selection.day ? fromInput(selection.day) : fromInput(marketDate(Date.now()))); setNotice('') } setOpen(code) }} goto={goto} colors={COLORS} status={quoteStatus} quoteRefresh={quoteRefresh} panorama={panorama} />
+          <Resumo conceitoRecolhido={conceitoRecolhido} onFecharConceito={() => setConceitoRecolhido(true)} aviso={<HolidayNotice hol={hol} pracas={['BR', 'NY', 'CN', 'JP']} expanded />} loading={feed === 'loading'} searchTarget={searchSelection?.doc} quotes={quotes} macro={macro} curves={curves} ptax={macro.data?.ptax} onOpen={(code, selection) => { if (code === 'CDS' && (!selection || selection.intraday)) selection = { id: '360', days: 360 }; if (selection) { setPreset(selection.intraday ? 'day' : ({ week: '7', month: '30', year: 'custom' })[selection.id] || selection.id); if (selection.range) setRange(selection.range); else if (!selection.intraday) setRange(rangeFor(selection.days)); else setDay(selection.day ? fromInput(selection.day) : fromInput(marketDate(Date.now()))); setNotice('') } setOpen(code) }} goto={goto} colors={COLORS} status={quoteStatus} quoteRefresh={quoteRefresh} panorama={panorama} />
 
         </>
       )}
@@ -349,7 +362,8 @@ export default function App() {
 
       {tab === 'cenarios' && (
         <>
-          <nav className="learn-nav cen-nav" aria-label="Assuntos de Cenários" ref={cenNav}>
+          <nav className="learn-nav cen-nav has-mark" aria-label="Assuntos de Cenários" ref={cenNav}>
+            <span className="aba-mark" aria-hidden="true" />
             {CEN_VIEWS.map((v) => (
               <button key={v.id} type="button" className={cenView === v.id ? 'on' : ''} aria-current={cenView === v.id ? 'true' : undefined} onClick={() => goto('cenarios', v.id)}>{v.label}</button>
             ))}
@@ -396,7 +410,7 @@ export default function App() {
             <ParityChart color={COLORS.PAR} start={range.start} end={range.end} day={preset === 'day' ? day : null} />
           ) : (
             openCurrency && (
-              <HistoryChart onDay={onDay} key={openCurrency.code} currency={openCurrency} color={COLORS[openCurrency.code]} start={range.start} end={range.end} day={preset === 'day' ? day : null} />
+              <HistoryChart onDay={onDay} dolarNaPrincipal={tab === 'resumo' && openCurrency.code === 'USD'} key={openCurrency.code} currency={openCurrency} color={COLORS[openCurrency.code]} start={range.start} end={range.end} day={preset === 'day' ? day : null} />
             )
           )}
         </Sheet>

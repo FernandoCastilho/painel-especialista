@@ -54,6 +54,19 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px s
 .plot svg { display:block; touch-action:pan-y; }
 .gridline { stroke:var(--line); stroke-width:1; opacity:.6; }
 .tick { fill:var(--mut); font-size:12px; font-variant-numeric:tabular-nums; }
+/* câmbio: texto do gráfico com 12 px na tela, também ampliado (--fx-k desfaz o esticamento do desenho) */
+.plot-fx .tick { font-size:calc(12px * var(--fx-k, 1)); }
+.plot-fx .vlabel { font-size:calc(12px * var(--fx-k, 1)); stroke-width:calc(3px * var(--fx-k, 1)); font-weight:500; }
+.fx-quote-rail { min-height:32px; display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:0 10px; font-size:.78rem; font-variant-numeric:tabular-nums; pointer-events:none; }
+.fx-quote-rail span, .fx-quote-rail time { color:var(--mut); }
+.fx-quote-rail strong { color:var(--fg); }
+.fx-compact-alerts:empty { display:none; }
+.fx-lacunas-nota { display:flex; align-items:center; gap:6px; margin:0 8px 4px; color:var(--mut); font-size:.72rem; line-height:1.35; }
+.fx-lacunas-nota > span { flex:0 0 16px; border-top:1px solid currentColor; opacity:.65; }
+.chart-fullscreen:not(.is-expanded) .fx-lacunas-nota { margin-inline-end:52px; }
+/* a última cotação nunca fica sob o botão de ampliar, haja ou não a legenda da linha fina */
+.chart-fullscreen:not(.is-expanded) .fx-quote-rail { margin-inline-end:52px; flex-wrap:wrap; gap:2px 8px; }
+
 .cross { stroke:var(--mut); stroke-width:1; }
 .ring { stroke:var(--card); stroke-width:2; }
 .tip { position:absolute; top:4px; transform:translateX(-50%); background:var(--pop-bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:.78rem; display:flex; flex-direction:column; gap:2px; pointer-events:none; white-space:nowrap; font-variant-numeric:tabular-nums; }
@@ -656,9 +669,12 @@ section[aria-labelledby="r-moedas"] .img-share, .img-share { width:44px; height:
 .alerta-var-item .btn { min-height: 44px; min-width: 44px; }
 .alerta-var-perm { justify-self: start; min-height: 44px; }
 
-.alerta-var-permissao { padding: 10px 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: .88rem; }
-.alerta-var-permissao p { margin: 0 0 6px; }
+.alerta-var-permissao { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: .88rem; }
+.alerta-var-permissao p { margin: 0; flex: 1 1 320px; }
+.alerta-var-fechar { min-height: 44px; }
 .alerta-var-metodo { margin: 0; font-size: .8rem; }
+.alerta-var-metodo summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--mut); cursor: pointer; }
+.alerta-var-metodo p { margin: 4px 0 0; }
 
 
 /* Aba Juros: atalhos no topo e tabelas do CDI futuro e das curvas com a mesma aparência da tabela de referência
@@ -721,6 +737,7 @@ section[aria-labelledby="r-moedas"] .img-share, .img-share { width:44px; height:
 .extremo.max circle { fill:var(--up); }
 .extremo.min circle { fill:var(--down); }
 .extremo-rot { font-weight:600; }
+.plot-fx .extremo-rot { font-weight:500; }
 .marco-seta { stroke:var(--accent); stroke-width:1.6px; }
 .marco-ponta { fill:var(--accent); }
 .marco-pe { stroke:var(--accent); stroke-width:1px; opacity:.6; }
@@ -746,13 +763,16 @@ section[aria-labelledby="r-moedas"] .img-share, .img-share { width:44px; height:
 .fx-news small { color:var(--mut); }
 /* Balão de pensamento amarelo da notícia, no meio do gráfico */
 .fx-balao-camada { position:absolute; inset:0 0 auto 0; height:0; z-index:6; } /* a caixinha fica por cima das bandeirinhas que caem no canto */
-.fx-balao { position:absolute; width:min(400px, calc(100% - 24px)); overflow:auto; padding:10px 14px 8px; border-radius:12px; background:#fff3b0; color:#2a2100; border:1.5px solid #e5b453; box-shadow:0 6px 18px rgba(0,0,0,.18); font-size:.84rem; line-height:1.45; text-align:left; } /* caixinha no canto superior direito do gráfico */
-.fx-balao a { color:#1f2a6b; font-weight:600; }
+.fx-balao { position:absolute; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; padding:10px 14px 8px; border-radius:12px; background:#fff3b0; color:#2a2100; border:1.5px solid #e5b453; box-shadow:0 6px 18px rgba(0,0,0,.18); font-size:.84rem; line-height:1.45; text-align:left; }
+:root[data-theme] .plot .fx-balao a { color:#1f2a6b; font-weight:600; text-decoration:underline; overflow-wrap:anywhere; }
+:root[data-theme] .plot .fx-balao a:visited { color:#493467; }
+.fx-balao .fx-news-head em.up { color:#17592c; }
+.fx-balao .fx-news-head em.down { color:#962316; }
 .fx-balao small, .fx-balao time { color:#6b5a1e; }
 .fx-balao ul { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
 .fx-balao .fx-news-head { margin:0 0 4px; display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; }
 .fx-balao .fx-news-head b { color:#2a2100; }
-.fx-balao .fx-news-note { margin:6px 0 0; font-size:.72rem; color:#6b5a1e; }
+.fx-balao .fx-news-note { margin:6px 0 0; font-size:.75rem; color:#6b5a1e; }
 .fx-balao-fechar { margin-left:auto; min-width:32px; min-height:32px; border:0; border-radius:50%; background:transparent; color:#2a2100; font-size:1.2rem; line-height:1; cursor:pointer; }
 .fx-balao-fechar:hover, .fx-balao-fechar:focus-visible { background:rgba(0,0,0,.08); }
 .fx-news-note { margin:6px 0 0; font-size:.75rem; }
@@ -766,3 +786,16 @@ section[aria-labelledby="r-moedas"] .img-share, .img-share { width:44px; height:
 .pregao-fixado-btn { min-height:36px; }
 .pregao-fixado-btn[aria-pressed="true"] { background:var(--surface-3); font-weight:600; }
 .pregao-fixado-nota { font-weight:600; }
+
+/* Supervisão cambial do BCB: rolagens e resultados são informativos. */
+.swap-aviso { margin:0 0 12px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:8px; color:var(--fg); font-size:.85rem; }
+.swap-aviso--extra { border-inline-start:4px solid var(--warn); }
+.swap-aviso--fechavel { position:relative; padding-right:52px; }
+.swap-aviso-fechar { position:absolute; top:1px; right:2px; display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:6px; background:transparent; color:var(--fg); font-size:1.2rem; line-height:1; cursor:pointer; }
+.swap-aviso-fechar:hover { background:color-mix(in srgb, var(--amber) 12%, transparent); }
+.swap-aviso-fechar:focus-visible { outline:2px solid var(--fg); outline-offset:-4px; }
+.swap-aviso summary { margin-top:4px; cursor:pointer; min-height:28px; width:fit-content; }
+.swap-aviso ul { margin:0; padding-inline-start:20px; }
+.swap-aviso li { padding:4px 0; }
+.swap-aviso small { display:block; color:var(--mut); margin-top:4px; }
+.swap-aviso-porque p { margin:4px 0; color:var(--mut); }

@@ -3,14 +3,14 @@ import { freightBase, freightContext } from './freight.js'
 import IndicatorHistory from './IndicatorHistory.jsx'
 import { normalizeIndicatorHistory } from './indicatorHistory.js'
 import { useEffect, useState } from 'react'
-import { MARKET_IDS, COMMODITY_IDS, BRL_IDS, FUEL_IDS, contextItems, contextDate, contextValue, brentContext, coffeeNyContext, activityNeedsReview, unidadeEmDolar, filterCommodities } from './marketContext.js'
+import { MARKET_IDS, COMMODITY_IDS, BRL_IDS, FUEL_IDS, contextItems, commodityContext, contextDate, contextValue, brentContext, coffeeNyContext, activityNeedsReview, unidadeEmDolar, filterCommodities } from './marketContext.js'
 import './MarketContext.css'
 import RefreshButton from './RefreshButton.jsx'
 import IndicatorTable from './IndicatorTable.jsx'
 import SeriesHistory from './SeriesHistory.jsx'
 import { seriesStats } from './seriesStats.js'
 import { amplitudeText } from './format.js'
-import { variationTone } from './variationTone.js'
+import { meaningTone } from './variationTone.js'
 import { monthlyStats } from './monthlyStats.js'
 import Estado from './Estado.jsx'
 import { onRefresh } from './refreshBus.js'
@@ -41,14 +41,15 @@ function useContextFile(file, parse) {
   return state
 }
 const parseMarket = data => contextItems(data, 'indicators', MARKET_IDS)
-const parseCommodities = data => contextItems(data, 'commodities', COMMODITY_IDS)
+const parseCommodities = commodityContext
 const parseBrl = data => contextItems(data, 'commodities', BRL_IDS)
 const parseFuels = data => contextItems(data, 'commodities', FUEL_IDS)
 const parseBrent = data => { const item = brentContext(data); if (!item) throw new Error('Brent inválido'); return item }
 const parseCoffeeNy = data => { const item = coffeeNyContext(data); if (!item) throw new Error('Café de Nova York indisponível'); return item }
 const fnum = (v, d = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
 const fsgn = (v, d = 2, suffix = '') => (v > 0 ? '+' : v < 0 ? '−' : '') + fnum(Math.abs(v), d) + suffix
-const ftone = variationTone
+// Preço de commodity e frete não tem lado bom ou ruim para todos: sem cor, o sinal mostra a direção.
+const ftone = () => null
 // Frete marítimo (EUA: BLS; Japão: Banco do Japão) no mesmo formato da tabela do Mercado; cada linha abre o gráfico com os filtros.
 // Os níveis têm bases diferentes (jun/1988 = 100 nos EUA, média de 2020 = 100 no Japão): compare as variações, não os pontos.
 function FreightTable({entries, onOpen}) {
@@ -119,6 +120,8 @@ function CommodityTable({items, failed, onOpen, caption = 'Commodities em dólar
 // Atividade e emprego em tabela (mesmo formato do Mercado): último, anterior, variação na unidade do indicador e mesmo mês do ano anterior.
 // A comparação só vale quando o último ponto do histórico é o valor mostrado; sem histórico, os campos ficam em "—" (não viram zero).
 const DELTA_UNIT = { '%': ' p.p.', pontos: ' pts' }
+// Sentido da alta em cada indicador: desemprego maior é piora; emprego, PMI e confiança maiores são melhora.
+const POLARITY = { 'unemployment-br': 'higher-worse', caged: 'higher-better', 'payroll-us': 'higher-better', 'ism-manufacturing': 'higher-better', 'ism-services': 'higher-better', 'consumer-confidence-br': 'higher-better' }
 function ActivityTable({items, series, failed, historyFailed, historyLoading, onOpen}) {
   const rows = items.map(item => {
     const points = series?.find(s=>s.id===item.id)?.points || []
@@ -133,7 +136,7 @@ function ActivityTable({items, series, failed, historyFailed, historyLoading, on
       cells:[
         {text:val(item.value)},
         {text:prev ? val(prev.value) : '—'},
-        {text:prev ? `${prev.value === item.value ? '' : item.value > prev.value ? '+' : '−'}${contextValue({...item, value:Math.abs(item.value - prev.value)})}${DELTA_UNIT[item.unit] ?? ''}` : '—', tone: prev ? variationTone(item.value - prev.value) : null},
+        {text:prev ? `${prev.value === item.value ? '' : item.value > prev.value ? '+' : '−'}${contextValue({...item, value:Math.abs(item.value - prev.value)})}${DELTA_UNIT[item.unit] ?? ''}` : '—', tone: prev ? meaningTone(item.value - prev.value, POLARITY[item.id]) : null},
         {text:year ? val(year.value) : '—'},
         {text:contextDate(item.period)},
         {text:contextDate(item.releaseDate)},
