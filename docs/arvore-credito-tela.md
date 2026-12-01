@@ -70,8 +70,9 @@ Quinze decisões aplicadas (detalhe e origem em `arvore-decisao-credito.md`, "Pe
 - **N15:** ciclo de caixa até 90 dias → Conta Garantida, desconto, giro; acima de 90 → giro primeiro. Sem os prazos, ordem do ciclo curto e aviso para informá-los.
 - **N19:** pergunta o sentido. Recebe em moeda estrangeira → ACC/ACE, 4131 (com triagem), giro. Recebe em reais → só capital de giro, sem 4131. Sem resposta → capital de giro e aviso para escolher.
 - **N20:** novo cartão "Fiança ou garantia internacional (SBLC)", sem carta de crédito.
-- Das situações do Obsidian, só o alongamento (N02/N18) segue como proposta.
+- Das situações do Obsidian, seguem como proposta o alongamento (N02/N18) e a N19 (a decisão de 26/11 pede revisão da tela por Fernando).
+- Orientações ao especialista (lembrete do fluxo projetado no capital de giro, proteção parcial da 4131 e avisos de cada necessidade) aparecem só na preparação, não na visão do cliente.
 
-Escolhas do Claude ao aplicar (sem regra financeira nova): a ordem de precedência das perguntas da Conta Garantida (atraso sem caixa, depois uso recorrente, depois sazonal); a ordem do ciclo curto quando os prazos não são informados; na N19 sem sentido escolhido, só o capital de giro; ACC/ACE continua exigindo marcar "Exporta".
+Escolhas do Claude ao aplicar (sem regra financeira nova): os efeitos das perguntas da Conta Garantida se somam (uso recorrente e falta de caixa no atraso podem valer juntos; o reforço sazonal só vale sozinho); a ordem do ciclo curto quando os prazos não são informados; na N19 sem sentido escolhido, só o capital de giro; ACC/ACE continua exigindo marcar "Exporta".
 
-Conferências: testes da árvore (27), `npm test`, `npm run lint` (0 erros), `npm run build` e teste de tela em celular e computador, claro e escuro, incluindo as perguntas da Conta Garantida e a N19.
+Conferências: testes da árvore (27), `npm test`, `npm run lint` (0 erros), `npm run build` e teste de tela em celular e computador, claro e escuro, incluindo as perguntas da Conta Garantida, a N19 e a ausência de orientações internas na visão do cliente. Simplificador e revisão de excesso aplicados. Auditor (01/12/2026): primeiro parecer pediu correção (orientações internas na visão do cliente, N19 marcada como confirmada, efeito combinado das perguntas da Conta Garantida); corrigido e reenviado para novo parecer.

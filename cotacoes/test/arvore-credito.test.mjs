@@ -260,16 +260,17 @@ test('21/11/2026: triagem da 4131 vale em todas as necessidades, com proteção 
     const com = ac.montarFolha({ ...OK4131, necessidade: n.id, exporta: true, importa: true, respostas: SENTIDO })
     const op = [...com.frente, ...com.outras].find((o) => o.id === '4131')
     assert.ok(op, n.id)
-    assert.match(op.avisosPerfil.join(' '), /Proteção parcial/, n.id)
+    assert.match(op.avisosPreparo.join(' '), /Proteção parcial/, n.id)
+    assert.doesNotMatch(op.avisosPerfil.join(' '), /Fernando|percentual mínimo/, n.id)
   }
   assert.equal(ac.OPERACOES['4131'].nome, 'Empréstimo externo (4131) com proteção cambial')
   assert.match(ac.OPERACOES['4131'].resumo, /total ou parcial/)
 })
 
-test('21/11 a 01/12/2026: situações do Obsidian revisadas; só o alongamento segue em proposta e a N12 saiu', () => {
+test('21/11 a 01/12/2026: situações do Obsidian revisadas; alongamento e N19 seguem em proposta e a N12 saiu', () => {
   const codigo = (n) => n.nome.match(/\((N[\d/N]+)\)$/)?.[1]
-  assert.deepEqual(ac.NECESSIDADES.filter((n) => !n.confirmada).map(codigo), ['N02/N18'])
-  assert.deepEqual(ac.NECESSIDADES.filter((n) => n.confirmada).map(codigo).filter(Boolean), ['N09', 'N10', 'N11', 'N13', 'N14', 'N15', 'N16', 'N17', 'N19', 'N20'])
+  assert.deepEqual(ac.NECESSIDADES.filter((n) => !n.confirmada).map(codigo), ['N19', 'N02/N18'])
+  assert.deepEqual(ac.NECESSIDADES.filter((n) => n.confirmada).map(codigo).filter(Boolean), ['N09', 'N10', 'N11', 'N13', 'N14', 'N15', 'N16', 'N17', 'N20'])
   assert.equal(ac.necessidadePorId('obra-ampliacao'), null)
   assert.equal(ac.necessidadePorId('locacao-ou-compra'), null)
   for (const n of ac.NECESSIDADES) for (const id of n.ordem) assert.ok(ac.OPERACOES[id], `${n.id}: ${id}`)
@@ -288,9 +289,15 @@ const todas = (f) => ids([...f.frente, ...f.outras])
 
 test('23 a 25/11/2026: perguntas da Conta Garantida mudam a ordem onde ela está na folha', () => {
   const base = { prazoMeses: 6, garantias: ['duplicatas'] }
-  assert.equal(ac.usoContaGarantida({}), null)
-  assert.equal(ac.usoContaGarantida({ cgSazonal: 'sim', cgAtraso: 'nao', cgRecorrente: 'sim' }), 'sem-caixa-no-atraso')
-  assert.equal(ac.usoContaGarantida({ cgSazonal: 'sim', cgRecorrente: 'sim' }), 'recorrente')
+  assert.deepEqual(ac.usoContaGarantida({}), [])
+  assert.deepEqual(ac.usoContaGarantida({ cgSazonal: 'sim' }), ['sazonal'])
+  assert.deepEqual(ac.usoContaGarantida({ cgSazonal: 'sim', cgAtraso: 'nao', cgRecorrente: 'sim' }), ['recorrente', 'sem-caixa-no-atraso'])
+  assert.deepEqual(ac.usoContaGarantida({ cgSazonal: 'sim', cgRecorrente: 'sim' }), ['recorrente'])
+  // Achado do Auditor (01/12/2026): recorrente e atraso juntos somam os efeitos.
+  const ambos = folha('gap-caixa', { prazoMeses: 6, garantias: ['duplicatas'], respostas: { cgRecorrente: 'sim', cgSazonal: 'sim', cgAtraso: 'nao' } })
+  assert.equal(ambos.frente[0].id, 'giro')
+  assert.deepEqual(ids(ambos.outras), ['conta-garantida', 'desconto'])
+  assert.match(ambos.avisosNecessidade.join(' '), /IOF das reutilizações[\s\S]*carência ajustada/)
   assert.deepEqual(ids(folha('gap-caixa', base).frente), ['conta-garantida', 'desconto', 'giro-bndes'], 'sem resposta, nada muda')
   // Uso recorrente: giro parcelado primeiro (mesmo com prazo curto), Conta Garantida e desconto em outras opções, aviso do IOF.
   const rec = folha('gap-caixa', { ...base, respostas: { cgRecorrente: 'sim' } })
@@ -315,7 +322,8 @@ test('23 a 25/11/2026: perguntas da Conta Garantida mudam a ordem onde ela está
 
 test('26/11/2026: o cartão do capital de giro lembra o fluxo projetado antes da primeira parcela', () => {
   const giro = folha('compra-empresa').frente.find((o) => o.id === 'giro')
-  assert.match(giro.avisosPerfil.join(' '), /fluxo de caixa projetado.*mês da venda.*outros compradores/)
+  assert.match(giro.avisosPreparo.join(' '), /fluxo de caixa projetado.*mês da venda.*outros compradores/)
+  assert.doesNotMatch(giro.avisosPerfil.join(' '), /fluxo de caixa projetado/)
 })
 
 test('N09 e N10 (30/11/2026): financiamento só entra se também faltar prazo ou caixa', () => {

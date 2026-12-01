@@ -65,6 +65,8 @@ const CNPJ_FICTICIO = { razao_social: 'EMPRESA EXEMPLO INDUSTRIA S.A.', municipi
         await page.getByRole('heading', { name: 'Possibilidades de crédito' }).waitFor()
         const cliente = await page.locator('.ac-cliente').innerText()
         assert.doesNotMatch(cliente, /Outras opções|Saíram da folha|Simular na calculadora/)
+        // Achado do Auditor (01/12/2026): orientações ao especialista não vão para o cliente.
+        assert.doesNotMatch(cliente, /Fernando|percentual mínimo|fluxo de caixa projetado/)
         await page.screenshot({ path: path.join(out, `arvore-cliente-${nome}-${tema}.png`), fullPage: true })
         await page.getByRole('button', { name: 'Voltar à preparação' }).click()
         await page.selectOption('#ac-nec', 'alongar-divida')

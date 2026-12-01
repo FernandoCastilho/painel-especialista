@@ -80,6 +80,7 @@ function Cartao({ op, posicao, onView, cliente }) {
         <dt>Parcela</dt><dd>{op.parcelaAjustavel ? 'Pode ser ajustada aos meses fortes e fracos (só juros nos fracos).' : 'Fixa.'}</dd>
       </dl>
       {op.avisosPerfil.length > 0 && <ul className="ac-avisos">{op.avisosPerfil.map((a) => <li key={a}>{a}</li>)}</ul>}
+      {!cliente && op.avisosPreparo?.length > 0 && <ul className="ac-avisos ac-preparo">{op.avisosPreparo.map((a) => <li key={a}>{a}</li>)}</ul>}
       <Fontes fontes={op.fontes} />
       {!cliente && op.calculadora && <button type="button" className="ac-sim" onClick={() => onView(op.calculadora)}>Simular na calculadora ›</button>}
     </li>

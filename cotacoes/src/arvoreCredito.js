@@ -87,9 +87,10 @@ export const OPERACOES = {
       if (ctx.prazoMeses && ctx.prazoMeses <= 12) a.push('Prazo de até 12 meses: o prazo médio fica em até 364 dias, e a entrada paga 3,5% de IOF de câmbio.')
       else if (ctx.prazoMeses) a.push('Confira o prazo médio na calculadora 4131: até 364 dias, a entrada paga 3,5% de IOF de câmbio.')
       if (ctx.exporta && ctx.importa) a.push('A empresa exporta: a receita em moeda estrangeira pode pagar parte da dívida e reduzir a proteção necessária (proposta a confirmar).')
-      a.push('Proteção parcial (Fernando, 20/11/2026): identifique a parte exposta e teste se o caixa aguenta câmbio desfavorável. Não há percentual mínimo definido.')
       return a
     },
+    // Só na preparação (orienta o especialista; decisão de Fernando de 20/11/2026).
+    avisosPreparo: () => ['Proteção parcial: identifique a parte exposta e teste se o caixa aguenta câmbio desfavorável. Não há percentual mínimo definido.'],
   },
   finimp: {
     nome: 'FINIMP com proteção cambial',
@@ -192,14 +193,14 @@ export const OPERACOES = {
     fontes: [F.iof],
     // Gap de caixa (Fernando, 18/11/2026): giro só para prazo acima de 12 meses; o que é pontual vai para Conta Garantida ou desconto.
     // Se as perguntas da Conta Garantida mostram necessidade permanente (23 e 25/11/2026), a regra do prazo não vale.
-    requisito: (ctx) => (ctx.necessidade === 'gap-caixa' && ctx.prazoMeses > 0 && ctx.prazoMeses <= 12 && !CG_PERMANENTE.includes(ctx.usoConta) ? 'Prazo de até 12 meses: necessidade pontual, para Conta Garantida ou desconto.' : null),
+    requisito: (ctx) => (ctx.necessidade === 'gap-caixa' && ctx.prazoMeses > 0 && ctx.prazoMeses <= 12 && !ctx.usoConta.some((u) => CG_PERMANENTE.includes(u)) ? 'Prazo de até 12 meses: necessidade pontual, para Conta Garantida ou desconto.' : null),
     avisos(ctx) {
       const a = []
       if (ctx.regime === 'real') a.push('No Lucro Real, juros, IOF e tarifas reduzem o imposto da empresa.')
-      // Fernando, 25 e 26/11/2026: lembrete, não trava a folha.
-      a.push('Antes de definir a carência e a primeira parcela: fluxo de caixa projetado comparado com o histórico, mês da venda separado do mês do recebimento e outros compradores que sustentam o caixa se o principal atrasar.')
       return a
     },
+    // Só na preparação: lista do que pedir ao cliente antes de definir carência e primeira parcela (Fernando, 25 e 26/11/2026).
+    avisosPreparo: () => ['Antes de definir a carência e a primeira parcela, peça o fluxo de caixa projetado e compare com o histórico; separe o mês da venda do mês do recebimento e veja quais outros compradores sustentam o caixa se o principal atrasar.'],
   },
   'giro-bndes': {
     nome: 'Giro BNDES (Crédito Pequenas e Médias Empresas)',
@@ -408,8 +409,8 @@ export const NECESSIDADES = [
     avisos: () => ['Antecipe só títulos de compradores sem atraso e sem disputa: título em atraso ou contestado não conta como dinheiro certo. O capital de giro cobre o restante se houver outras entradas para pagá-lo.'] },
   // N17 (23/11/2026): mesma ordem da importação de matéria-prima.
   { id: 'insumo-importado-recorrente', nome: 'Insumo importado recorrente pago antes da venda local (N17)', confirmada: true, ordem: ['finimp', '4131', 'giro', 'carta-credito'], importa: true },
-  // N19 (26/11/2026): separar pelo sentido; a 4131 não é sugerida a quem só recebe em reais.
-  { id: 'moedas-diferentes', nome: 'Receita e dívida em moedas diferentes (N19)', confirmada: true, ordem: ['acc-ace', '4131', 'giro'],
+  // N19 (26/11/2026): separar pelo sentido; a 4131 não é sugerida a quem só recebe em reais. Segue em proposta até Fernando revisar a tela.
+  { id: 'moedas-diferentes', nome: 'Receita e dívida em moedas diferentes (N19)', confirmada: false, ordem: ['acc-ace', '4131', 'giro'],
     perguntas: [{ id: 'sentido', texto: 'Em que moeda a empresa recebe e em que moeda deve?', opcoes: [['', 'Escolha'], ['recebe-fora', 'Recebe em moeda estrangeira e deve em reais'], ['recebe-reais', 'Recebe em reais e deve em moeda estrangeira']] }],
     ordemPor: (ctx) => (ctx.respostas.sentido === 'recebe-fora' ? ['acc-ace', '4131', 'giro'] : ['giro']),
     avisos: (ctx) => [{
@@ -438,12 +439,12 @@ export const PERGUNTAS_CG = [
   { id: 'cgSazonal', texto: 'O uso é só no pico sazonal e se liquida com os recebimentos desse período?', opcoes: SIM_NAO },
   { id: 'cgAtraso', texto: 'Se o principal comprador atrasar, a empresa tem caixa para zerar a Conta Garantida?', opcoes: SIM_NAO },
 ]
-// Leitura das respostas: atraso sem caixa > uso recorrente > reforço sazonal.
+// Leitura das respostas. Os efeitos se somam; o reforço sazonal só vale sozinho.
 export function usoContaGarantida(r = {}) {
-  if (r.cgSazonal === 'sim' && r.cgAtraso === 'nao') return 'sem-caixa-no-atraso'
-  if (r.cgRecorrente === 'sim') return 'recorrente'
-  if (r.cgSazonal === 'sim') return 'sazonal'
-  return null
+  const uso = []
+  if (r.cgRecorrente === 'sim') uso.push('recorrente')
+  if (r.cgSazonal === 'sim' && r.cgAtraso === 'nao') uso.push('sem-caixa-no-atraso')
+  return uso.length || r.cgSazonal !== 'sim' ? uso : ['sazonal']
 }
 // Usos que mostram necessidade permanente: capital de giro primeiro, Conta Garantida como outra opção.
 const CG_PERMANENTE = ['recorrente', 'sem-caixa-no-atraso']
@@ -487,13 +488,13 @@ function ordemEfetiva(nec, ctx) {
   let ordem = nec.ordemPor ? nec.ordemPor(ctx) : nec.ordem
   const soOutras = new Set(nec.soOutras)
   const avisos = nec.avisos ? nec.avisos(ctx) : []
-  if (ordem.includes('conta-garantida') && ctx.usoConta) {
-    avisos.push(AVISO_CG[ctx.usoConta])
-    if (CG_PERMANENTE.includes(ctx.usoConta)) {
+  if (ordem.includes('conta-garantida')) {
+    avisos.push(...ctx.usoConta.map((u) => AVISO_CG[u]))
+    if (ctx.usoConta.some((u) => CG_PERMANENTE.includes(u))) {
       ordem = ['giro', ...ordem.filter((id) => id !== 'giro')]
       soOutras.add('conta-garantida')
-      if (ctx.usoConta === 'recorrente') soOutras.add('desconto')
     }
+    if (ctx.usoConta.includes('recorrente')) soOutras.add('desconto')
   }
   return { ordem, soOutras, avisos }
 }
@@ -518,7 +519,7 @@ export function montarFolha(entrada) {
       : externa && !CRITERIOS_4131.every(([criterio]) => ctx.alongamento[criterio] === true)
         ? 'Só entra com os três pontos confirmados: sem aperto relevante de caixa, sem alavancagem excessiva e com capacidade de pagamento demonstrada.'
         : nec.requisitos?.[id]?.(ctx) ?? op.requisito?.(ctx)
-    const item = { id, ...op, avisosPerfil: op.avisos ? op.avisos(ctx) : [] }
+    const item = { id, ...op, avisosPerfil: op.avisos ? op.avisos(ctx) : [], avisosPreparo: op.avisosPreparo ? op.avisosPreparo(ctx) : [] }
     if (motivo) sairam.push({ ...item, motivo })
     else if (finameIndireto) complementares.push({
       ...item,
