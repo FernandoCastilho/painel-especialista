@@ -17,7 +17,8 @@ const Calendario = lazy(() => import('./Calendario.jsx'))
 import Expandable from './Expandable.jsx'
 import ChartFilters from './ChartFilters.jsx'
 import DateRangePicker from './DateRangePicker.jsx'
-import { fadeIn } from './motion.js'
+import { fadeIn, placeMark } from './motion.js'
+import Esqueleto from './Esqueleto.jsx'
 import RpnDock from './RpnDock.jsx'
 import TvDock from './TvDock.jsx'
 import { CURRENCIES, REFRESH_DAILY_MAX, useQuotes } from './useQuotes.js'
@@ -252,11 +253,18 @@ export default function App() {
   const mainRef = useRef(null)
   // Celular: a faixa de assuntos de Cenários desliza para o lado; o assunto aberto fica sempre à vista.
   const cenNav = useRef(null)
-  useEffect(() => {
+  // O marcador desliza até o assunto aberto (placeMark) e se reposiciona quando a faixa muda de tamanho.
+  useLayoutEffect(() => {
     const nav = cenNav.current, on = nav?.querySelector('[aria-current="true"]')
-    if (!nav || !on || nav.scrollWidth <= nav.clientWidth) return
-    const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
-    nav.scrollLeft = Math.max(0, left - (nav.clientWidth - on.offsetWidth) / 2)
+    if (!nav) return undefined
+    if (on && nav.scrollWidth > nav.clientWidth) {
+      const left = on.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
+      nav.scrollLeft = Math.max(0, left - (nav.clientWidth - on.offsetWidth) / 2)
+    }
+    placeMark(nav)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeMark(nav)) : null
+    ro?.observe(nav)
+    return () => ro?.disconnect()
   }, [tab, cenView])
   const viewAnim = useRef(null)
   useLayoutEffect(() => { viewAnim.current = fadeIn(mainRef.current, viewAnim.current) }, [viewKey])
@@ -321,7 +329,7 @@ export default function App() {
     <main id="conteudo" tabIndex={-1} className={`app${tab === 'calculadora' ? ' app-calculators' : ''}`} data-tab={tab} ref={mainRef}>
       {['resumo', 'calculadora', 'noticias'].includes(tab) && <h1 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h1>}
 
-      <Suspense fallback={<p className="status" role="status">Carregando seção…</p>}>
+      <Suspense fallback={<Esqueleto />}>
       {update && (
         <div className="update-notice" role="status">
           Nova versão disponível.{' '}
@@ -351,7 +359,8 @@ export default function App() {
 
       {tab === 'cenarios' && (
         <>
-          <nav className="learn-nav cen-nav" aria-label="Assuntos de Cenários" ref={cenNav}>
+          <nav className="learn-nav cen-nav has-mark" aria-label="Assuntos de Cenários" ref={cenNav}>
+            <span className="aba-mark" aria-hidden="true" />
             {CEN_VIEWS.map((v) => (
               <button key={v.id} type="button" className={cenView === v.id ? 'on' : ''} aria-current={cenView === v.id ? 'true' : undefined} onClick={() => goto('cenarios', v.id)}>{v.label}</button>
             ))}

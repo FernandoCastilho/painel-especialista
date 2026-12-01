@@ -15,3 +15,15 @@ export function fadeIn(el, previous) {
   // esmaece e sobe 8 px; `translate` (e não `transform`) e sem `fill`: ao terminar, nada fica aplicado no <main>
   return el.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' })
 }
+
+// Marcador da faixa de abas: uma linha só, que desliza até a aba aberta (a transição fica no CSS). A primeira posição
+// é aplicada sem deslizar; só depois o marcador ganha `data-pronto` e passa a animar.
+export function placeMark(nav) {
+  const mark = nav?.querySelector('.aba-mark'), on = nav?.querySelector('[aria-current="true"]')
+  if (!mark) return
+  mark.hidden = !on
+  if (!on) return
+  mark.style.width = `${on.offsetWidth}px`
+  mark.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop + on.offsetHeight - 2}px)`
+  if (!mark.dataset.pronto && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { mark.dataset.pronto = '1' })
+}
