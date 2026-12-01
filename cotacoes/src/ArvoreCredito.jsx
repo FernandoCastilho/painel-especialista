@@ -4,7 +4,7 @@ import Help from './CalculatorHelp.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import {
-  NECESSIDADES, CRITERIOS_4131, OPERACOES, necessidadePorId, cicloDeCaixa, MARCAS, CONSULTA, MAX_FOLHA, UNIDADES, PORTE_ROTULO, CNPJ_SERVICO,
+  NECESSIDADES, CRITERIOS_4131, PERGUNTAS_CG, OPERACOES, cicloDeCaixa, MARCAS, CONSULTA, MAX_FOLHA, UNIDADES, PORTE_ROTULO, CNPJ_SERVICO,
   montarFolha, analisarFaturamento, consultarCnpj, cnpjValido, formatarCnpj, soDigitos, porteBndes, CONSULTA_CNPJ_ATIVA, RECEITA_CNPJ,
 } from './arvoreCredito.js'
 import './CalculatorStandard.css'
@@ -100,6 +100,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   const [empresa, setEmpresa] = useState({ razaoSocial: '', municipio: '', uf: '', cnae: '', cnaeDescricao: '', tipo: '', regime: '' })
   const [necessidade, setNecessidade] = useState('')
   const [alongamento, setAlongamento] = useState({})
+  const [respostas, setRespostas] = useState({})
   const [notasAlongamento, setNotasAlongamento] = useState(false)
   const [finalidade, setFinalidade] = useState('')
   const [valorTexto, setValorTexto] = useState('')
@@ -119,17 +120,23 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   const prazo = /^\d+$/.test(prazoTexto.trim()) ? Number(prazoTexto) : 0
   const fat = fatTexto.trim() ? analisarFaturamento(fatTexto, { unidade, valorPedido: valor.ok ? valor.value : 0, dividaCurta: curta.ok && curtaTexto.trim() ? curta.value : null }) : null
   const receitaAnual = receita.ok && receita.value > 0 ? receita.value : fat?.ok ? fat.receitaAnualizada : 0
+  const dias = (k) => (/^\d{1,4}$/.test(ciclo[k].trim()) ? Number(ciclo[k]) : NaN)
+  const reais = (k) => { const r = parseMoneyInput(ciclo[k], { optional: true }); return r.ok && ciclo[k].trim() ? r.value : NaN }
+  const resultadoCiclo = cicloDeCaixa({ pmr: dias('pmr'), pme: dias('pme'), pmp: dias('pmp'), vendas: fat?.ok ? fat.media : NaN, custo: reais('custo'), compras: reais('compras') })
   const folha = necessidade ? montarFolha({
+    respostas, cicloDias: resultadoCiclo?.dias,
     necessidade, valor: valor.ok ? valor.value : 0, prazoMeses: prazo, receitaAnual,
     regime: empresa.regime, tipo: empresa.tipo, uf: empresa.uf, cnae: empresa.cnae, garantias, ...marcas,
     alongamento: Object.fromEntries(CRITERIOS_4131.map(([id]) => [id, alongamento[id] === 'sim'])),
     ...(necessidade === 'alongar-divida' && { notasFiname: notasAlongamento }),
   }) : null
   const porte = porteBndes(receitaAnual)
-  const tem4131 = Boolean(necessidadePorId(necessidade)?.ordem.includes('4131'))
-  const dias = (k) => (/^\d{1,4}$/.test(ciclo[k].trim()) ? Number(ciclo[k]) : NaN)
-  const reais = (k) => { const r = parseMoneyInput(ciclo[k], { optional: true }); return r.ok && ciclo[k].trim() ? r.value : NaN }
-  const resultadoCiclo = cicloDeCaixa({ pmr: dias('pmr'), pme: dias('pme'), pmp: dias('pmp'), vendas: fat?.ok ? fat.media : NaN, custo: reais('custo'), compras: reais('compras') })
+  const tem4131 = Boolean(folha?.ordem.includes('4131'))
+  // Perguntas da necessidade e, onde a Conta Garantida está na folha, as três da Conta Garantida (a do atraso só no uso sazonal).
+  const perguntas = [
+    ...(folha?.necessidade.perguntas ?? []).map((p) => [p.id, p.texto, p.opcoes]),
+    ...(folha?.ordem.includes('conta-garantida') ? PERGUNTAS_CG.filter(([id]) => id !== 'cgAtraso' || respostas.cgSazonal === 'sim') : []),
+  ]
   const mudarCiclo = (k, v) => setCiclo((c) => ({ ...c, [k]: v }))
   const marcar = (k) => (e) => setMarcas((m) => ({ ...m, [k]: e.target.checked }))
   const invalidarRepagamento = () => {
@@ -236,7 +243,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
         <header><h3 className="cx-heading"><span>2. O que ele precisa</span></h3></header>
         <div className="cx-form cx-pad">
           <Campo id="ac-nec" label="Necessidade">
-            <select id="ac-nec" value={necessidade} onChange={(e) => { setNecessidade(e.target.value); setAlongamento({}); setNotasAlongamento(false) }}>
+            <select id="ac-nec" value={necessidade} onChange={(e) => { setNecessidade(e.target.value); setAlongamento({}); setRespostas({}); setNotasAlongamento(false) }}>
               <option value="">Escolha</option>
               <optgroup label="Folhas confirmadas">{NECESSIDADES.filter((n) => n.confirmada).map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}</optgroup>
               <optgroup label="Propostas, a revisar">{NECESSIDADES.filter((n) => !n.confirmada).map((n) => <option key={n.id} value={n.id}>{n.nome}</option>)}</optgroup>
@@ -252,8 +259,16 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
           <label><input type="checkbox" checked={marcas.importa} onChange={marcar('importa')} /> Importa</label>
           {necessidade !== 'alongar-divida' && <label><input type="checkbox" checked={marcas.notasFiname} onChange={marcar('notasFiname')} /> Tem notas de compra elegíveis ao Finame Materiais (últimos 12 meses)</label>}
           <label><input type="checkbox" checked={marcas.notasCpr} onChange={marcar('notasCpr')} /> Notas fiscais validadas para a CPR</label>
-          {necessidade === 'maquina-nacional' && <label><input type="checkbox" checked={marcas.maquinaCredenciada} onChange={marcar('maquinaCredenciada')} /> Máquina credenciada no Finame</label>}
+          {(necessidade === 'maquina-nacional' || necessidade === 'planta-etapas') && <label><input type="checkbox" checked={marcas.maquinaCredenciada} onChange={marcar('maquinaCredenciada')} /> Máquina credenciada no Finame</label>}
         </fieldset>
+        {perguntas.length > 0 && <fieldset className="ac-checks cx-pad">
+          <legend>Perguntas da necessidade</legend>
+          {perguntas.map(([id, texto, opcoes = [['', 'Escolha'], ['sim', 'Sim'], ['nao', 'Não']]]) => <Campo key={id} id={`ac-p-${id}`} label={texto}>
+            <select id={`ac-p-${id}`} value={respostas[id] ?? ''} onChange={(e) => setRespostas((r) => ({ ...r, [id]: e.target.value }))}>
+              {opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+            </select>
+          </Campo>)}
+        </fieldset>}
         {tem4131 && <fieldset className="ac-checks cx-pad">
           <legend>Triagem da 4131</legend>
           <p className="cx-hint">Para considerar a 4131, confirme os três pontos. Campo sem confirmação não libera a opção. Mudou valor ou prazo? Confirme novamente a capacidade de pagamento.</p>

@@ -48,7 +48,7 @@ Rota: `#calculadora/arvore-credito` (atalhos do terminal: `ARVORE`, `ARVOREDECRE
 
 ## Atualização de 21/11/2026 (perguntas do dia)
 
-**Ainda não publicada:** Fernando pediu para esperar mais respostas das perguntas do dia antes de publicar (21/11/2026).
+Publicação adiada em 21/11/2026 a pedido de Fernando; entra junto com a atualização de 01/12/2026, abaixo.
 
 Três decisões de Fernando aplicadas na tela:
 - **Triagem da 4131 em todas as necessidades.** A 4131 só entra na folha com os três pontos confirmados (sem aperto relevante de caixa, alavancagem compatível, capacidade de pagamento demonstrada), em qualquer necessidade, não só no alongamento. O cartão passa a se chamar "Empréstimo externo (4131) com proteção cambial" e avisa que a proteção pode ser parcial, testando a parte exposta.
@@ -57,3 +57,21 @@ Três decisões de Fernando aplicadas na tela:
 
 Conferências: testes da árvore (19), `npm test`, `npm run lint`, `npm run build` e teste de tela em celular e computador, claro e escuro.
 
+## Atualização de 01/12/2026 (perguntas do dia de 23/11 a 01/12)
+
+**Ainda não publicada.** Fernando pediu em 01/12/2026 para aplicar e preparar a publicação; publicar depende do Simplificador, do parecer do Auditor, do CI verde e da autorização dele.
+
+Quinze decisões aplicadas (detalhe e origem em `arvore-decisao-credito.md`, "Perguntas do dia"):
+- **Conta Garantida, três perguntas** onde ela está na folha (gap de caixa, N13 e N15). Volta a usar poucos dias depois de zerar → capital de giro parcelado primeiro, Conta Garantida e desconto em "outras opções", aviso do IOF das reutilizações (e a regra "giro só acima de 12 meses" do gap de caixa deixa de valer). Uso só no pico sazonal → Conta Garantida fica, com aviso de reforço sazonal. Sazonal e sem caixa se o comprador atrasar → capital de giro com carência primeiro, Conta Garantida em "outras opções". A pergunta do atraso só aparece no uso sazonal.
+- **Capital de giro:** o cartão lembra o fluxo de caixa projetado antes de definir carência e primeira parcela.
+- **N09:** carta de crédito; FINIMP só se faltar prazo. **N10:** fiança; capital de giro só se faltar caixa.
+- **N11:** BNDES Automático, Finame (máquina credenciada) e 4131; capital de giro e nota comercial só em "outras opções".
+- **N12** saiu da tela. **N13:** Conta Garantida, depois capital de giro, com aviso de fonte de pagamento independente. **N14:** CPR e capital de giro, com aviso de crédito rural. **N16:** desconto seletivo e capital de giro, com aviso. **N17:** mesma ordem da importação de matéria-prima.
+- **N15:** ciclo de caixa até 90 dias → Conta Garantida, desconto, giro; acima de 90 → giro primeiro. Sem os prazos, ordem do ciclo curto e aviso para informá-los.
+- **N19:** pergunta o sentido. Recebe em moeda estrangeira → ACC/ACE, 4131 (com triagem), giro. Recebe em reais → só capital de giro, sem 4131. Sem resposta → capital de giro e aviso para escolher.
+- **N20:** novo cartão "Fiança ou garantia internacional (SBLC)", sem carta de crédito.
+- Das situações do Obsidian, só o alongamento (N02/N18) segue como proposta.
+
+Escolhas do Claude ao aplicar (sem regra financeira nova): a ordem de precedência das perguntas da Conta Garantida (atraso sem caixa, depois uso recorrente, depois sazonal); a ordem do ciclo curto quando os prazos não são informados; na N19 sem sentido escolhido, só o capital de giro; ACC/ACE continua exigindo marcar "Exporta".
+
+Conferências: testes da árvore (27), `npm test`, `npm run lint` (0 erros), `npm run build` e teste de tela em celular e computador, claro e escuro, incluindo as perguntas da Conta Garantida e a N19.

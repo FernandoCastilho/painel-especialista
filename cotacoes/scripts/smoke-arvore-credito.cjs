@@ -111,6 +111,18 @@ const CNPJ_FICTICIO = { razao_social: 'EMPRESA EXEMPLO INDUSTRIA S.A.', municipi
         assert.equal(await triagem.count(), 1)
         assert.equal(await triagem.locator('#ac-alongar-caixa').inputValue(), '')
         assert.equal(await triagem.getByRole('checkbox', { name: /Há despesa elegível separada/ }).count(), 0)
+        // Perguntas da Conta Garantida (23 a 25/11/2026): a do atraso só aparece no uso sazonal.
+        const perguntasNec = page.getByRole('group', { name: 'Perguntas da necessidade' })
+        assert.equal(await perguntasNec.locator('#ac-p-cgAtraso').count(), 0)
+        await perguntasNec.locator('#ac-p-cgSazonal').selectOption('sim')
+        await perguntasNec.locator('#ac-p-cgAtraso').waitFor()
+        await perguntasNec.locator('#ac-p-cgRecorrente').selectOption('sim')
+        assert.match((await page.locator('.ac-avisos').allInnerTexts()).join(' '), /IOF das reutilizações/)
+        // N19 (26/11/2026): quem recebe em reais não vê a 4131 nem a triagem dela.
+        await page.selectOption('#ac-nec', 'moedas-diferentes')
+        await perguntasNec.locator('#ac-p-sentido').selectOption('recebe-reais')
+        assert.equal(await triagem.count(), 0)
+        assert.equal(await tem4131(), false)
         await page.selectOption('#ac-nec', 'alongar-divida')
         assert.equal(await tem4131(), false, 'não herda respostas ao trocar de necessidade')
         assert.equal(await indireta.count(), 0, 'não herda notas de outro cenário')
