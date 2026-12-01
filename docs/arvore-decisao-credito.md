@@ -393,6 +393,8 @@ Rotina "Árvore de Crédito — perguntas do dia", dias úteis às 7h47, convive
 
 - **01/12/2026 — N11 (ampliação de planta por etapas): BNDES Automático, Finame, 4131** (decisão de Fernando). Segue a nota do Obsidian: separar obra, máquinas e despesas, liberar por etapas e não usar linha curta para etapa da obra sem fonte de pagamento definida. Folha: BNDES Automático para a obra (liberação por etapa do projeto), Finame para as máquinas da planta e 4131 com a triagem dos três pontos. O capital de giro sai da folha e fica em "outras opções", com aviso de prazo curto. A nota comercial não foi citada na opção escolhida; como a folha mostra no máximo três, ela fica em "outras opções". A mudança na tela ainda não foi feita.
 
+- **01/12/2026 — N12 (usar veículo ou equipamento sem precisar comprá-lo): sai da tela** (decisão de Fernando; a recomendação do Claude era manter com Finame e aviso de comparação com locação). Alugar ou comprar é decisão do cliente; a tela trata só a compra, pela folha confirmada de máquina nacional. A necessidade N12 deixa a lista de propostas. A mudança na tela ainda não foi feita.
+
 **Publicação em espera** (Fernando, 21/11/2026: "vamos esperar juntar mais respostas"). As três decisões já estão aplicadas na tela no ramo da sessão, com testes passando, mas não serão publicadas agora: entram junto com as próximas respostas das perguntas do dia, com novo teste, parecer do Auditor e autorização de publicação. Detalhe em `docs/arvore-credito-tela.md`, seção "Atualização de 21/11/2026".
 
 ### Propostas do Claude ainda não confirmadas
