@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { fromInput, useIntraday } from './useHistory.js'
-import { marketFx, marketDi, marketCds, marketSummary, signedMarketChange, marketTone } from './marketPopup.js'
+import { marketFx, marketDi, marketCds, marketSummary, signedMarketChange, marketTone, panoramaCardItems } from './marketPopup.js'
 import { useCds } from './useCds.js'
 import RotulosMini from './RotulosMini.jsx'
 import { formatoComo } from './chartMarcas.js'
@@ -38,13 +38,21 @@ function MarketHeading({ slot }) {
   return <div className="mp-title-row"><span className="mp-chart-icon" aria-hidden="true"><i/><i/><i/></span><div><h2 id="market-popup-title">Panorama do dia</h2><p>Leitura rápida para decisões de crédito e câmbio</p></div><p className="mp-edition">{slot && <>{new Date(slot.day+'T12:00:00Z').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})}<br/>{slot.hour!=null?<>Edição das {slot.hour}h · Brasília</>:'Fora do horário das edições · últimos dados'}</>}</p></div>
 }
 // Exportado para a aba Apresentar, que mostra o mesmo quadro dentro de um slide.
-export function Panorama({ slot, quotes, curves }) {
-  const day=fromInput(slot.day)
+function usePanoramaData(slot, quotes, curves) {
+  const day=slot ? fromInput(slot.day) : null
   const usd=useIntraday('USD',day), eur=useIntraday('EUR',day), cnh=useIntraday('CNH',day)
   const now=Date.now()
   const fx=[marketFx('USD',quotes?.USD,usd.data?.points,now),marketFx('EUR',quotes?.EUR,eur.data?.points,now),marketFx('CNH',quotes?.CNH,cnh.data?.points,now)]
   const cdsFile=useCds()
-  const di=marketDi(curves,now), cds=marketCds(cdsFile,now)
+  return { fx, di: marketDi(curves,now), cds: marketCds(cdsFile,now) }
+}
+
+export function Panorama({ slot, quotes, curves }) {
+  const data=usePanoramaData(slot, quotes, curves)
+  return <PanoramaView data={data}/>
+}
+
+function PanoramaView({ data: { fx, di, cds } }) {
   return <>
 
     <div className="mp-grid">
@@ -90,15 +98,27 @@ export default function MarketPopup({ open, slot, onClose, quotes, curves }) {
   },[open])
   const close=onClose
   return <dialog ref={dialog} className="market-popup" onKeyDown={prenderFoco} aria-labelledby="market-popup-title" aria-describedby="market-popup-note" onCancel={e=>{e.preventDefault();close()}}>
-    <div ref={capture} className="mp-capture">
-      <div className="mp-ribbon">
-        <span>PME · Panorama de mercado</span>
-        <div className="mp-ribbon-actions">
-          {open&&slot&&<PanoramaCapture content={capture} slot={slot}/>}
-          <button className="mp-close" type="button" aria-label="Fechar panorama" autoFocus onClick={close}>×</button>
-        </div>
-      </div>
-      <div className="mp-content"><MarketHeading slot={slot}/>{open&&slot&&<Panorama slot={slot} quotes={quotes} curves={curves}/>}<p id="market-popup-note" className="mp-footnote">Cada cartão mantém a data e a natureza da fonte. Valores indicativos; fontes diárias não são cotações em tempo real. Edições de hora em hora em dias úteis nacionais, das 9h às 18h. O Panorama só abre quando você pede, pelo botão no Mercado.</p></div>
-    </div>
+    {open&&slot
+      ? <OpenPanorama slot={slot} quotes={quotes} curves={curves} onClose={close} content={capture}/>
+      : <PanoramaDetails slot={slot}/>}
+
   </dialog>
+}
+
+function PanoramaDetails({ slot, data }) {
+  return <div className="mp-content"><MarketHeading slot={slot}/>{data&&<PanoramaView data={data}/>}<p id="market-popup-note" className="mp-footnote">Cada cartão mantém a data e a natureza da fonte. Valores indicativos; fontes diárias não são cotações em tempo real. Edições de hora em hora em dias úteis nacionais, das 9h às 18h. O Panorama só abre quando você pede, pelo botão no Mercado.</p></div>
+}
+
+function OpenPanorama({ slot, quotes, curves, onClose, content }) {
+  const data=usePanoramaData(slot, quotes, curves)
+  return <div ref={content} className="mp-capture">
+    <div className="mp-ribbon">
+      <span>PME · Panorama de mercado</span>
+      <div className="mp-ribbon-actions">
+        <PanoramaCapture content={content} slot={slot} items={panoramaCardItems(data.fx,data.di,data.cds)}/>
+        <button className="mp-close" type="button" aria-label="Fechar panorama" autoFocus onClick={onClose}>×</button>
+      </div>
+    </div>
+    <PanoramaDetails slot={slot} data={data}/>
+  </div>
 }

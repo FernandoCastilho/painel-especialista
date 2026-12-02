@@ -92,3 +92,23 @@ export function marketSummary(fx, cds) {
   if (cds && Number.isFinite(cds.change)) parts.push(`CDS Brasil 5 anos: ${signedMarketChange(cds.change, ' pb')} sobre o fechamento de ${cds.refDate}`)
   return parts.length?parts.join('. ')+'.':'Sem variações válidas para resumir. Confira as datas e as fontes dos cartões.'
 }
+
+// A exportação usa os mesmos valores já calculados no Panorama.
+export function panoramaCardItems(fx, di, cds) {
+  const item = (label, value, delta, unit, reference) => ({
+    label, value,
+    change: Number.isFinite(delta) ? signedMarketChange(delta, unit) : 'Variação indisponível',
+    tone: marketTone(delta), reference,
+  })
+  const rate = di.rows.find(row => row.years === 2)
+  const diStamp = di.date ? di.date.split('-').reverse().join('/') + ' · B3' : 'Sem data válida'
+  return [
+    ...fx.map((q, i) => {
+      const status = q.note?.split(' · ')[0]
+      return item(['Dólar/Real', 'Euro/Real', 'Yuan/Real'][i], q.value, q.change, '%',
+        status === 'AwesomeAPI' || !status ? q.stamp : q.stamp + ' · ' + status)
+    }),
+    item('DI ≈ 2 anos', rate?.value && rate.value !== '—' ? rate.value + ' a.a.' : '—', rate?.change, ' p.p.', diStamp),
+    item('CDS Brasil 5 anos', cds.value.replace(/ pb$/, ' p.b.'), cds.change, ' p.b.', cds.stamp),
+  ]
+}

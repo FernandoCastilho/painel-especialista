@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { renderPanoramaCard } from './panoramaCard.js'
 
 async function capturePanorama(element) {
   const { domToBlob } = await import('modern-screenshot')
@@ -32,26 +33,29 @@ async function copyPng(image) {
   }
 }
 
-export default function PanoramaCapture({ content, slot }) {
+export default function PanoramaCapture({ content, slot, items }) {
   const [busy, setBusy] = useState(false)
   const [file, setFile] = useState(null)
   const [message, setMessage] = useState('')
   const trigger = useRef(null)
+  const [compact, setCompact] = useState(false)
   const canShare = file && navigator.canShare?.({ files: [file] })
 
-  async function capture() {
+  async function capture(asCard, event) {
     if (busy || !content.current) return
+    trigger.current = event.currentTarget
+    setCompact(asCard)
     setBusy(true)
     setFile(null)
     setMessage('Preparando a imagem…')
     try {
-      const image = capturePanorama(content.current)
+      const image = asCard ? renderPanoramaCard(items, slot) : capturePanorama(content.current)
       const [blob, copied] = await Promise.all([image, copyPng(image)])
       const edition = slot.hour == null ? '' : '-' + String(slot.hour).padStart(2, '0') + 'h00'
-      setFile(new File([blob], 'panorama-do-dia-' + slot.day + edition + '.png', { type: 'image/png' }))
-      setMessage(copied ? 'Imagem copiada.' : 'Imagem pronta para compartilhar ou baixar.')
+      setFile(new File([blob], 'panorama-do-dia-' + (asCard ? 'cartao-' : '') + slot.day + edition + '.png', { type: 'image/png' }))
+      setMessage(asCard ? (copied ? 'Cartão copiado.' : 'Cartão pronto para compartilhar ou baixar.') : (copied ? 'Imagem copiada.' : 'Imagem pronta para compartilhar ou baixar.'))
     } catch {
-      setMessage('Não foi possível gerar a imagem. Toque na câmera para tentar de novo.')
+      setMessage('Não foi possível gerar a imagem. Toque no botão para tentar de novo.')
     } finally {
       setBusy(false)
     }
@@ -80,15 +84,19 @@ export default function PanoramaCapture({ content, slot }) {
   }
 
   return <>
-    <button ref={trigger} type="button" aria-disabled={busy || undefined} aria-expanded={!!message}
-      aria-label="Copiar imagem do Panorama do dia" title="Copiar imagem do Panorama do dia" onClick={capture}>
+    <button type="button" aria-disabled={busy || undefined} aria-expanded={!!message && compact}
+      aria-label="Compartilhar cartão do Panorama" title="Compartilhar cartão do Panorama" onClick={event => capture(true, event)}>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>
+    </button>
+    <button type="button" aria-disabled={busy || undefined} aria-expanded={!!message && !compact}
+      aria-label="Copiar imagem do Panorama do dia" title="Copiar imagem do Panorama do dia" onClick={event => capture(false, event)}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h4v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
     </button>
     <span className="sr-only" role="status">{message}</span>
-    {message && <div className="mp-export-panel" role="group" aria-label="Imagem do Panorama">
+    {message && <div className="mp-export-panel" role="group" aria-label={compact ? "Cartão do Panorama" : "Imagem do Panorama"}>
       <p aria-hidden="true">{message}</p>
       {file && <div className="mp-export-options">
-        {canShare && <button type="button" onClick={share}>Compartilhar imagem</button>}
+        {canShare && <button type="button" onClick={share}>{compact ? 'Compartilhar cartão' : 'Compartilhar imagem'}</button>}
         <button type="button" onClick={download}>Baixar PNG</button>
       </div>}
       {!busy && <button type="button" className="mp-export-dismiss" aria-label="Fechar opções da imagem" onClick={dismiss}>×</button>}
