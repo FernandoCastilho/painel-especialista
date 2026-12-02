@@ -21,6 +21,11 @@ on:
         type: boolean
         required: false
         default: false
+      dados_horarios:
+        description: 'Atualização horária das bases e notícias (disparada pela coleta de cotações no pregão; sem Trends e sem IBGE CBS)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   actions: read
@@ -90,7 +95,7 @@ jobs:
             core.setFailed(`Agenda bloqueada: o código ${context.sha} ainda não possui publicação aprovada com todos os testes de código e interface. Execute a publicação manual ou corrija a falha do push; nenhum código será publicado por esta agenda.`)
   institutional-news:
     needs: approve-source
-    if: ${{ !cancelled() && needs.approve-source.result == 'success' && needs.approve-source.outputs.pular != 'true' && github.event.schedule != '0 11,18 * * *' && github.event.schedule != '30 11 * * 1,2' && (github.event_name == 'schedule' || inputs.refresh_data == true || inputs.focus_retry == true) }}
+    if: ${{ !cancelled() && needs.approve-source.result == 'success' && needs.approve-source.outputs.pular != 'true' && github.event.schedule != '0 11,18 * * *' && github.event.schedule != '30 11 * * 1,2' && (github.event_name == 'schedule' || inputs.refresh_data == true || inputs.focus_retry == true || inputs.dados_horarios == true) }}
     uses: ./.github/workflows/institutional-news.yml
     permissions:
       contents: write
@@ -109,7 +114,7 @@ jobs:
       # Declaração de uso dos dados do Banco do Japão (decisão do responsável pelo projeto, 27/10/2026): uso não comercial.
       # Hoje só habilita o leitor opcional de comunicados em PDF; a taxa do BoJ vem do BIS e não depende desta variável.
       POLICY_BOJ_USE: noncommercial
-      PAGES_REFRESH_DATA: ${{ github.event_name == 'schedule' || inputs.refresh_data == true || inputs.focus_retry == true }}
+      PAGES_REFRESH_DATA: ${{ github.event_name == 'schedule' || inputs.refresh_data == true || inputs.focus_retry == true || inputs.dados_horarios == true }}
       # Saída de emergência (variável do repositório, normalmente ausente): com "true", um arquivo publicado ilegível volta a ser
       # tratado como inexistente em macro, curvas e histórico do Focus. Ver docs/publicacao-e-calendario.md.
       PREV_IGNORAR_ILEGIVEL: ${{ vars.PREV_IGNORAR_ILEGIVEL }}

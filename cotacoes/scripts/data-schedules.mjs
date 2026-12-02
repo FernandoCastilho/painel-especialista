@@ -41,6 +41,27 @@ export function fxSessionOpen(now=Date.now()) {
  const p=saoPauloParts(now),min=Number(p.hour)*60+Number(p.minute)
  return min>=FX_ABERTURA&&min<=FX_FECHAMENTO
 }
+// Agenda própria (02/12/2026): o GitHub dispara só 2 a 6 das ~22 agendas horárias por dia neste repositório, então a coleta
+// de cotações (que fica ligada no pregão) passa a disparar as bases e notícias e a esperar a abertura quando parte cedo.
+// Espera da abertura: uma partida de 4h a 9h04 em dia de pregão fica ligada até as 9h05 (4h + 340 min de prazo passa das 9h05).
+export const ESPERA_INICIO=4*60
+export function antesDaAbertura(now=Date.now()) {
+ if(b3ClosedDay(now)===true)return false
+ const p=saoPauloParts(now),min=Number(p.hour)*60+Number(p.minute)
+ return min>=ESPERA_INICIO&&min<FX_ABERTURA
+}
+// Bases e notícias (pages.yml): a partir das 9h30, no pregão, no máximo uma rodada por hora contando a última que não foi só publicação de código.
+export const DADOS_INICIO=9*60+30,DADOS_INTERVALO_MIN=55
+export function dadosHorariosDecision({ultimaColeta,now=Date.now()}) {
+ if(!fxSessionOpen(now))return {run:false,reason:'fora do pregão'}
+ const p=saoPauloParts(now),min=Number(p.hour)*60+Number(p.minute)
+ if(min<DADOS_INICIO)return {run:false,reason:'antes das 9h30'}
+ const t=Date.parse(ultimaColeta??'')
+ if(!Number.isFinite(t))return {run:false,reason:'última atualização das bases desconhecida; sem disparo para não repetir'}
+ const idade=Math.round((now-t)/60000)
+ if(idade<DADOS_INTERVALO_MIN)return {run:false,reason:`bases atualizadas há ${idade} min`}
+ return {run:true,reason:`bases sem atualização há ${idade} min: disparando`}
+}
 // Lembrete ao dono: quantos dias faltam para o fim do calendário B3 conferido. Não inclui nem inventa ano novo; só conta.
 // A cobertura vai até 31/12 do último ano conferido em sequência. Depois dessa data as curvas da B3 param de atualizar.
 export const B3_CALENDAR_REMINDER_DAYS=60
