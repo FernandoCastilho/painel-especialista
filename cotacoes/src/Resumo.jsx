@@ -18,7 +18,7 @@ import ChartFilters from './ChartFilters.jsx'
 import Estado from './Estado.jsx'
 import { mensagemErro } from './erro.js'
 import DateRangePicker from './DateRangePicker.jsx'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { normalizeIpca } from './ipca.js'
 import Explain from './Explain.jsx'
 import NoticiasPorDia from './NoticiasPorDia.jsx'
@@ -40,6 +40,7 @@ import { KpiRow, Panel } from './TerminalDesk.jsx'
 import { useDataFile } from './useDataFile.js'
 import { useCds } from './useCds.js'
 import { cdsView } from './cds.js'
+import { reduceMotion } from './motion.js'
 const CuradoriaNoticias = lazy(() => import('./CuradoriaNoticias.jsx'))
 const RateModal = lazy(() => import('./RateModal.jsx'))
 
@@ -72,7 +73,22 @@ const DESTAQUE = {
   maior: { icone: '🔥', texto: 'Maior alta no mês entre as moedas da tabela' },
   menor: { icone: '🛡️', texto: 'Menor alta no mês entre as moedas da tabela' },
 }
-function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaque }) {
+function VariationColumns({ period, absolute, day, month }) {
+  return <>
+    {!period && absolute}
+    {(period ? [period] : ['day', 'month']).map(item => {
+      const { value, tone, title } = item === 'day' ? day : month
+      return <td key={period ? 'variation' : item} className={value == null ? 'muted' : 'pct ' + tone} title={title}>
+        {value == null
+          ? <span aria-label={item === 'day' ? 'Variação percentual do dia indisponível' : 'Acumulado do mês indisponível'}>—</span>
+          : period ? <span className="market-variation-value">{value}</span> : value}
+      </td>
+    })}
+    {period && absolute}
+  </>
+}
+
+function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaque, variationPeriod }) {
   const cur = CURRENCIES.find(c => c.code === code)
   const hasDay = !!quote && !quote.fallback && Number.isFinite(quote.pct)
   const delta = hasDay && Number.isFinite(quote.delta) ? quote.delta : null
@@ -85,9 +101,12 @@ function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaqu
         {quoteAgeState(quote) && <small className={'market-state' + (quoteAgeLabel(quote).tone === 'neutral' || (quote?.stale && offHours(quote)) ? ' is-neutral' : '')} title={quote?.stale ? quote.error : undefined}>{quote?.stale ? 'Última válida · ' + dataTimestamp(quote.timestamp) : quoteAgeLabel(quote).text}</small>}
       </button></th>
       <td className="market-price">{quote ? brl(quote.bid, code === 'JPY' ? 5 : 4).replace('R$ ', '') : <span className="muted">—</span>}</td>
-      <td className={delta == null ? 'muted' : 'pct ' + toneOf(delta)}>{delta == null ? <span aria-label={quote?.cross ? 'Variação absoluta indisponível para o cruzamento' : 'Variação absoluta indisponível'} title={quote?.cross ? 'A fonte não fornece variação absoluta deste cruzamento' : 'Variação absoluta não fornecida'}>—</span> : (delta > 0 ? '+' : delta < 0 ? '−' : '') + Math.abs(delta).toLocaleString('pt-BR', { minimumFractionDigits: code === 'JPY' ? 5 : 4, maximumFractionDigits: code === 'JPY' ? 5 : 4 })}</td>
-      <td className={hasDay ? 'pct ' + toneOf(quote.pct) : 'muted'}>{hasDay ? pct(quote.pct) : <span aria-label="Variação percentual do dia indisponível">—</span>}</td>
-      {['month', 'year'].map(period => <td key={period} className={returns?.[period] ? 'pct ' + toneOf(returns[period].value) : 'muted'}>{returns?.[period] ? pct(returns[period].value) : <span aria-label={(period === 'month' ? 'Acumulado do mês' : 'Acumulado do ano') + ' indisponível'}>—</span>}</td>)}
+      <VariationColumns period={variationPeriod}
+        absolute={<td className={delta == null ? 'muted' : 'pct ' + toneOf(delta)}>{delta == null ? <span aria-label={quote?.cross ? 'Variação absoluta indisponível para o cruzamento' : 'Variação absoluta indisponível'} title={quote?.cross ? 'A fonte não fornece variação absoluta deste cruzamento' : 'Variação absoluta não fornecida'}>—</span> : (delta > 0 ? '+' : delta < 0 ? '−' : '') + Math.abs(delta).toLocaleString('pt-BR', { minimumFractionDigits: code === 'JPY' ? 5 : 4, maximumFractionDigits: code === 'JPY' ? 5 : 4 })}</td>}
+        day={{ value: hasDay ? pct(quote.pct) : null, tone: toneOf(quote?.pct) }}
+        month={{ value: returns?.month ? pct(returns.month.value) : null, tone: toneOf(returns?.month?.value) }}
+      />
+      <td className={returns?.year ? 'pct ' + toneOf(returns.year.value) : 'muted'}>{returns?.year ? pct(returns.year.value) : <span aria-label="Acumulado do ano indisponível">—</span>}</td>
       <td className="market-ptax" title={ptax?.cross ? 'Referência cruzada, não oficial: PTAX do dólar ÷ USD/CNH no horário do boletim' : undefined}>{ptax ? <>{brl(ptax.sell, code === 'JPY' ? 5 : 4).replace('R$ ', '')}<small className="ptax-kind">{ptaxLabel(ptax)}</small></> : <span aria-label="PTAX compatível indisponível">—</span>}</td>
     </tr>
   </tbody>
@@ -443,7 +462,7 @@ export function useCambio(quotes, ptax) {
 // CDS Brasil 5 anos (risco-país) logo abaixo do yuan, na mesma tabela (pedido de Fernando, 27/11/2026).
 // `cdsView` devolve null para dado ausente, velho ou fora da faixa, e aí a linha não aparece. Desde 28/11/2026: tocar na linha
 // abre o gráfico de 12 meses, como nas moedas; desde 28/11/2026 (tarde) é o mesmo quadro do dólar, com período e escala; mês e ano acumulados em %; sem a fonte na linha (ela fica no "?" do Mercado hoje).
-function CdsRow({ data, onOpen }) {
+function CdsRow({ data, onOpen, variationPeriod }) {
   const v = cdsView(data)
   if (!v) return null
   const sobre = v.refDate ? ` do fechamento de ${v.refDate} para o de ${v.close}` : ''
@@ -454,9 +473,11 @@ function CdsRow({ data, onOpen }) {
         <b><Flag code="BRL" width={20} height={14} /> CDS 5 anos <span aria-hidden="true">›</span></b><small>Risco-país · pontos-base</small><small className="market-state is-neutral">Fechamento de {v.close}</small>
       </button></th>
       <td className="market-price" aria-label={`CDS de 5 anos do Brasil: ${v.value} pontos-base, fechamento de ${v.close}`}>{v.value}<small className="market-unit"> pb</small></td>
-      <td className={v.change ? 'pct ' + v.tone : 'muted'} title={v.change ? `Variação em pontos-base${sobre}` : 'Variação do dia indisponível: falta o fechamento do dia anterior'}>{v.change ? <>{v.change}<small className="market-unit"> pb</small></> : '—'}</td>
-      <td className={v.pct ? 'pct ' + v.tone : 'muted'} title={v.pct ? `Variação percentual${sobre}` : undefined}>{v.pct ?? '—'}</td>
-      <td className={v.month ? 'pct ' + v.monthTone : 'muted'}>{v.month ?? <span aria-label="Acumulado do mês indisponível">—</span>}</td>
+      <VariationColumns period={variationPeriod}
+        absolute={<td className={v.change ? 'pct ' + v.tone : 'muted'} title={v.change ? `Variação em pontos-base${sobre}` : 'Variação do dia indisponível: falta o fechamento do dia anterior'}>{v.change ? <>{v.change}<small className="market-unit"> pb</small></> : '—'}</td>}
+        day={{ value: v.pct, tone: v.tone, title: v.pct ? `Variação percentual${sobre}` : undefined }}
+        month={{ value: v.month, tone: v.monthTone }}
+      />
       <td className={v.year ? 'pct ' + v.yearTone : 'muted'}>{v.year ?? <span aria-label="Acumulado do ano indisponível">—</span>}</td>
       <td className="market-ptax"><span aria-label="CDS não tem PTAX">—</span></td>
     </tr>
@@ -464,14 +485,20 @@ function CdsRow({ data, onOpen }) {
 }
 
 // Tabela de câmbio em reais. `onOpen` (opcional) abre o gráfico da moeda ao tocar na linha.
-export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen = () => {}, colors, cds }) {
+export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen = () => {}, colors, cds, variationPeriod }) {
   const destaques = destaquesMes(returns)
+  const absolute = <th scope="col" aria-label="Variação absoluta do dia em reais">Δ dia <small>(R$)</small></th>
   return (
-    <table className="market-table" aria-busy={!quotes}>
+    <table className={variationPeriod ? 'market-table market-table-period' : 'market-table'} aria-busy={!quotes}>
             <caption className="market-caption">Câmbio em reais · últimas referências disponíveis</caption>
-            <thead><tr><th scope="col">Par</th><th scope="col">Cotação <small>(R$)</small></th><th scope="col" aria-label="Variação absoluta do dia em reais">Δ dia <small>(R$)</small></th><th scope="col" aria-label="Variação percentual do dia">Δ dia %</th><th scope="col" aria-label="Acumulado no mês em percentual">Mês %</th><th scope="col" aria-label="Acumulado no ano em percentual">Ano %</th><th scope="col" aria-label="PTAX de venda em reais por unidade">PTAX <small>venda</small></th></tr></thead>
-            {CURRENCIES.map(c => <QuoteRow key={c.code} code={c.code} quote={quotes?.[c.code]} returns={returns[c.code]} selected={selection.includes(c.code)} ptax={ptaxes[c.code]} onOpen={onOpen} color={colors?.[c.code]} destaque={destaques.maior === c.code ? 'maior' : destaques.menor === c.code ? 'menor' : undefined} />)}
-            {cds !== undefined && <CdsRow data={cds} onOpen={onOpen} />}
+            <thead><tr><th scope="col">Par</th><th scope="col">Cotação <small>(R$)</small></th>
+              {variationPeriod
+                ? <><th scope="col" aria-label={variationPeriod === 'day' ? 'Variação percentual do dia' : 'Variação percentual acumulada no mês'}>Variação <small>(%)</small></th>{absolute}</>
+                : <>{absolute}<th scope="col" aria-label="Variação percentual do dia">Δ dia %</th><th scope="col" aria-label="Acumulado no mês em percentual">Mês %</th></>}
+              <th scope="col" aria-label="Acumulado no ano em percentual">Ano %</th><th scope="col" aria-label="PTAX de venda em reais por unidade">PTAX <small>venda</small></th>
+            </tr></thead>
+            {CURRENCIES.map(c => <QuoteRow key={c.code} code={c.code} quote={quotes?.[c.code]} returns={returns[c.code]} selected={selection.includes(c.code)} ptax={ptaxes[c.code]} onOpen={onOpen} color={colors?.[c.code]} destaque={destaques.maior === c.code ? 'maior' : destaques.menor === c.code ? 'menor' : undefined} variationPeriod={variationPeriod} />)}
+            {cds !== undefined && <CdsRow data={cds} onOpen={onOpen} variationPeriod={variationPeriod} />}
           </table>
   )
 }
@@ -484,6 +511,18 @@ function MoedasPanel({ quotes, ptax, onOpen, colors, searchTarget, panorama, sta
   useEffect(()=>{const desired=searchTarget?.context?.newsTab;if(NEWS_TABS.some(t=>t.id===desired))setNewsTab(desired)},[searchTarget])
   const { daily, returns, ptaxes } = useCambio(quotes, ptax)
   const cds = useCds()
+  const [variationPeriod, setVariationPeriod] = useState(null)
+  const period = variationPeriod ?? 'day'
+  const quotesTable = useRef(null)
+  useLayoutEffect(() => {
+    if (!variationPeriod || reduceMotion() || typeof Element.prototype.animate !== 'function') return undefined
+    const values = quotesTable.current?.querySelectorAll('.market-variation-value') ?? []
+    const animations = Array.from(values, (value, i) => value.animate(
+      [{ opacity: .65, translate: '0 4px' }, { opacity: 1, translate: '0 0' }],
+      { duration: 300, delay: i * 40, fill: 'backwards', easing: 'cubic-bezier(.2,.65,.25,1)' },
+    ))
+    return () => animations.forEach(animation => animation.cancel())
+  }, [variationPeriod])
   const [selection, setSelection] = useState(['USD'])
   const [compareOpen, setCompareOpen] = useState(false)
   const [compareSelection, setCompareSelection] = useState(['USD', 'EUR'])
@@ -505,9 +544,16 @@ function MoedasPanel({ quotes, ptax, onOpen, colors, searchTarget, panorama, sta
         </div>
         <div className="terminal-main">
         <div className="terminal-quotes">
-        <p className="market-scroll-hint">Deslize para ver mês, ano e PTAX →</p>
-        <div className="market-table-wrap" role="region" aria-label="Tabela de câmbio; role horizontalmente para ver todas as colunas" tabIndex={0}>
-          <CambioTabela quotes={quotes} returns={returns} ptaxes={ptaxes} selection={selection} onOpen={openSelected} colors={colors} cds={cds} />
+        <div className="market-variation-controls">
+          <span>Variação no</span>
+          <div className="seg" role="group" aria-label="Variação percentual do câmbio">
+            <button type="button" aria-pressed={period === 'day'} onClick={() => { if (period !== 'day') setVariationPeriod('day') }}>Dia</button>
+            <button type="button" aria-pressed={period === 'month'} onClick={() => setVariationPeriod('month')}>Mês</button>
+          </div>
+        </div>
+        <p className="market-scroll-hint">Deslize para ver todas as colunas →</p>
+        <div ref={quotesTable} className="market-table-wrap" role="region" aria-label="Tabela de câmbio; role horizontalmente para ver todas as colunas" tabIndex={0}>
+          <CambioTabela quotes={quotes} returns={returns} ptaxes={ptaxes} selection={selection} onOpen={openSelected} colors={colors} cds={cds} variationPeriod={period} />
         </div>
         {/* Linha de situação do câmbio logo abaixo da tabela, depois do CDS (pedido de Fernando, 28/11/2026). */}
         {status}
@@ -523,7 +569,7 @@ function MoedasPanel({ quotes, ptax, onOpen, colors, searchTarget, panorama, sta
 
 
         <Aviso title="Câmbio · datas e metodologia">
-          <p id="market-help">Toque na linha para selecionar e abrir o gráfico. 🔥 marca a moeda que mais subiu no mês e 🛡️ a que menos subiu, entre as da tabela; só indicam a variação, não dizem se é bom ou ruim. Filtros alteram apenas os gráficos. Cotação e Δ dia: última referência da fonte; mês/ano: observações diárias de dias encerrados, não a cotação intradiária.</p>
+          <p id="market-help">Toque na linha para selecionar e abrir o gráfico. 🔥 marca a moeda que mais subiu no mês e 🛡️ a que menos subiu, entre as da tabela; só indicam a variação, não dizem se é bom ou ruim. Use Dia e Mês para trocar o período da coluna Variação. Cotação e Δ dia: última referência da fonte; mês/ano: observações diárias de dias encerrados, não a cotação intradiária.</p>
           <p>O traço indica dado indisponível. A cotação do CNH usa a compra de USD/BRL dividida pela venda de USD/CNH. As duas variações usam a mesma cotação anterior estimada, mantendo a diferença proporcional atual entre compra e venda do USD/CNH. Sem dados para estimar a base anterior, as duas variações ficam indisponíveis.</p>
           <p>CDS 5 anos: risco-país do Brasil em pontos-base (100 pb = 1% ao ano), de fonte gratuita e não oficial (World Government Bonds), lida a cada 2 horas em dias úteis; não é tempo real. A fonte publica o fechamento no dia útil seguinte, por isso a linha mostra a data do fechamento. A variação do dia compara esse fechamento com o do dia útil anterior; mês e ano comparam com o último fechamento antes do início do mês e do ano. Toque na linha para ver o gráfico de 12 meses. A linha some se o dado faltar, passar de 4 dias ou sair da faixa de 50 a 1.000 pb.</p>
           <p>Não há PTAX oficial do yuan. A coluna mostra uma referência cruzada (PTAX do dólar ÷ USD/CNH no horário do boletim), só com cotações das duas pontas a até 15 min dele. CNY e CNH são referências distintas.</p>
