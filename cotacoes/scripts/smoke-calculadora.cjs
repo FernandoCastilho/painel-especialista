@@ -43,6 +43,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
     for (const width of [390, 1280]) {
       const p = await b.newPage({ viewport: { width, height: 1000 }, serviceWorkers: 'block' }), errors = []
       p.on('pageerror', (e) => errors.push(e.message))
+      await require("./smoke-cpr-preview.cjs")(p, base, width, out)
       await p.goto(base + '/#calculadora')
       const tile = p.getByRole('button', { name: 'Capital de Giro: abrir calculadora' })
       await tile.waitFor()
