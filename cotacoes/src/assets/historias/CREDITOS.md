@@ -11,4 +11,3 @@ pertencem aos respectivos titulares e não implicam afiliação com o Painel.
 - [Apple](https://commons.wikimedia.org/wiki/File:Apple_logo_black.svg)
 - [Catupiry](https://catupiry.com.br/): logotipo do site oficial da empresa,
   convertido em imagem PNG.
-- [Kibon](https://commons.wikimedia.org/wiki/File:Kibon.svg): logotipo para identificação editorial.

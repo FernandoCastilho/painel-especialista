@@ -266,6 +266,7 @@ export const HISTORIAS = [
       { titulo: 'USDA: história da indústria brasileira de sorvetes', url: 'https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=The+ice-cream+industry+in+Brazil_Sao+Paulo+ATO_Brazil_06-28-2007.pdf' },
       { titulo: 'Conselho de Contribuintes: histórico societário e aquisição da Kibon', url: 'https://acordaos.economia.gov.br/acordaos2/pdfs/processados/138080015340019_5765364.pdf' },
       { titulo: 'Academia Brasileira de Marketing: 85 anos da Kibon, Eski-bon e Chicabon', url: 'https://abramark.com.br/inteligemcia/noticias/kibon-faz-85-anos-com-embalagens-retro-de-chicabon-e-eski-bon/' },
+      { titulo: 'Unilever: relatório anual de 1997, aquisição da Kibon', url: 'https://www.unilever.com/files/origin/9ea226c292f09397aab49e4b7f1bfb27622dc0a5.pdf/Annual%20Review%201997.pdf#page=10' },
       { titulo: 'Unilever: separação do negócio de sorvetes', url: 'https://www.unilever.com/investors/the-magnum-ice-cream-company-demerger/' },
       { titulo: 'The Magnum Ice Cream Company: listagem em dezembro de 2025', url: 'https://corporate.magnumicecream.com/en/investors/faq.html' },
       { titulo: 'ASSERJ: lançamentos Kibon para o verão 2026/27', url: 'https://www.asserj.com.br/pt/w/kibon-anuncia-lancamentos-para-o-verao-de-olho-no-natal-e-nas-ferias-escolares' },

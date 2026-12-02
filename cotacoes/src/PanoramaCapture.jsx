@@ -85,8 +85,8 @@ export default function PanoramaCapture({ content, slot, items }) {
 
   return <>
     <button type="button" aria-disabled={busy || undefined} aria-expanded={!!message && compact}
-      aria-label="Compartilhar cartão do Panorama" title="Compartilhar cartão do Panorama" onClick={event => capture(true, event)}>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg>
+      aria-label="Compartilhar cartão do Panorama para WhatsApp" title="Compartilhar cartão do Panorama para WhatsApp" onClick={event => capture(true, event)}>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 20.5 4.8 16.4A8.5 8.5 0 1 1 8 19.3Z" /><path d="M9 8.6c0 3.3 3 6.4 6.4 6.4l1.1-1.4-2-1-1 .9a5 5 0 0 1-2.9-2.9l.9-1-1-2Z" /></svg>
     </button>
     <button type="button" aria-disabled={busy || undefined} aria-expanded={!!message && !compact}
       aria-label="Copiar imagem do Panorama do dia" title="Copiar imagem do Panorama do dia" onClick={event => capture(false, event)}>

@@ -7,10 +7,9 @@ import logoSpotify from './assets/historias/spotify.svg'
 import logoUber from './assets/historias/uber.svg'
 import logoApple from './assets/historias/apple.svg'
 import logoCatupiry from './assets/historias/catupiry.png'
-import logoKibon from './assets/historias/kibon.svg'
 import { HISTORIAS, TEMAS_HISTORIAS, casosDoTema } from './historias.js'
 
-const logos = { ifood: logoIfood, netflix: logoNetflix, blockbuster: logoBlockbuster, spotify: logoSpotify, uber: logoUber, 'apple-iphone': logoApple, catupiry: logoCatupiry, kibon: logoKibon }
+const logos = { ifood: logoIfood, netflix: logoNetflix, blockbuster: logoBlockbuster, spotify: logoSpotify, uber: logoUber, 'apple-iphone': logoApple, catupiry: logoCatupiry }
 const centro = [50, 50]
 // Mantenha um ponto no mapa para cada marca e tema cadastrados em historias.js.
 const pontos = {
@@ -93,7 +92,7 @@ export default function Historias({ view, onView }) {
               aria-label={c.nome} aria-controls="historia-detalhe" aria-pressed={caso?.id === c.id}
               data-relacionado={ligados.some(item => item.id === c.id)}
               onClick={() => onView(c.id)}>
-              <img src={logos[c.id]} alt="" />
+              {logos[c.id] ? <img src={logos[c.id]} alt="" /> : <span className="historia-marca-nome">{c.nome}</span>}
             </button>
           ))}
           {TEMAS_HISTORIAS.map(t => (

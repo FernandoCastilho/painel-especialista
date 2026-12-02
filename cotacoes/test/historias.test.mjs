@@ -44,14 +44,16 @@ test('o iPhone é apresentado pelo seu lançamento, não pela fundação da Appl
   assert.equal(HISTORIAS.find(({ id }) => id === 'apple-iphone')?.rotuloData, 'Lançamento do iPhone')
 })
 
-test('Kibon tem a marca no mapa e o vídeo original com resumo em português', async () => {
+test('Kibon aparece por nome no mapa e o vídeo original com resumo em português', async () => {
   const { HISTORIAS } = await import('../src/historias.js')
   const kibon = HISTORIAS.find(item => item.id === 'kibon')
   assert.equal(kibon.video.id, 'ow-yg98zXkw')
   assert.ok(kibon.video.resumo.length >= 4)
   assert.ok(kibon.fontes.some(({ url }) => url.includes('magnumicecream.com')))
   const tela = readFileSync(new URL('../src/Historias.jsx', import.meta.url), 'utf8')
-  assert.match(tela, /kibon: logoKibon/)
+  assert.match(tela, /kibon: \[85, 50\]/)
+  assert.doesNotMatch(tela, /logoKibon|kibon\.svg/)
+  assert.match(tela, /className="historia-marca-nome">\{c.nome\}/)
   assert.match(tela, /youtube-nocookie/)
   assert.match(tela, /reproduzir && <iframe/)
 })
