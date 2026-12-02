@@ -4,6 +4,7 @@ import { marketFx, marketDi, marketCds, marketSummary, signedMarketChange, marke
 import { useCds } from './useCds.js'
 import RotulosMini from './RotulosMini.jsx'
 import { formatoComo } from './chartMarcas.js'
+import PanoramaCapture from './PanoramaCapture.jsx'
 import './MarketPopup.css'
 
 // Com `fmt`, mostra o valor do pico e do vale; a linha deixa folga em cima e embaixo para o texto. Sem botão de ampliar.
@@ -61,7 +62,7 @@ export function Panorama({ slot, quotes, curves }) {
 
   </>
 }
-// Sem os botões de ampliar, o diálogo pode ter um só botão: o Tab circula dentro dele em vez de sair para o navegador.
+// O Tab circula entre os controles do Panorama em vez de sair para o navegador.
 const prenderFoco=e=>{
   if(e.key!=='Tab')return
   const f=[...e.currentTarget.querySelectorAll('button,[href],[tabindex]:not([tabindex="-1"])')]
@@ -73,13 +74,14 @@ const prenderFoco=e=>{
 // O Panorama nunca abre sozinho: quem abre é o botão "Panorama do dia" do Mercado (usePanorama.js guarda o estado no App).
 export default function MarketPopup({ open, slot, onClose, quotes, curves }) {
   const dialog=useRef(null)
+  const capture=useRef(null)
   useEffect(()=>{
     const el=dialog.current
     if(!open||!el)return undefined
     const origem=document.activeElement, overflow=document.body.style.overflow
     el.showModal()
     document.body.style.overflow='hidden'
-    el.querySelector('button')?.focus({preventScroll:true})
+    el.querySelector('.mp-close')?.focus({preventScroll:true})
     return ()=>{
       if(el.open)el.close()
       document.body.style.overflow=overflow
@@ -88,7 +90,15 @@ export default function MarketPopup({ open, slot, onClose, quotes, curves }) {
   },[open])
   const close=onClose
   return <dialog ref={dialog} className="market-popup" onKeyDown={prenderFoco} aria-labelledby="market-popup-title" aria-describedby="market-popup-note" onCancel={e=>{e.preventDefault();close()}}>
-    <div className="mp-ribbon"><span>PME · Panorama de mercado</span><button type="button" aria-label="Fechar panorama" autoFocus onClick={close}>×</button></div>
-    <div className="mp-content"><MarketHeading slot={slot}/>{open&&slot&&<Panorama slot={slot} quotes={quotes} curves={curves}/>}<p id="market-popup-note" className="mp-footnote">Cada cartão mantém a data e a natureza da fonte. Valores indicativos; fontes diárias não são cotações em tempo real. Edições de hora em hora em dias úteis nacionais, das 9h às 18h. O Panorama só abre quando você pede, pelo botão no Mercado.</p></div>
+    <div ref={capture} className="mp-capture">
+      <div className="mp-ribbon">
+        <span>PME · Panorama de mercado</span>
+        <div className="mp-ribbon-actions">
+          {open&&slot&&<PanoramaCapture content={capture} slot={slot}/>}
+          <button className="mp-close" type="button" aria-label="Fechar panorama" autoFocus onClick={close}>×</button>
+        </div>
+      </div>
+      <div className="mp-content"><MarketHeading slot={slot}/>{open&&slot&&<Panorama slot={slot} quotes={quotes} curves={curves}/>}<p id="market-popup-note" className="mp-footnote">Cada cartão mantém a data e a natureza da fonte. Valores indicativos; fontes diárias não são cotações em tempo real. Edições de hora em hora em dias úteis nacionais, das 9h às 18h. O Panorama só abre quando você pede, pelo botão no Mercado.</p></div>
+    </div>
   </dialog>
 }
