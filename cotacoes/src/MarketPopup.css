@@ -4,7 +4,15 @@ dialog.market-popup{color-scheme:light;--text:#080d35;--mut:#4d5874;--up:#087223
 .market-popup *{box-sizing:border-box}
 .market-popup h2,.market-popup h3,.market-popup p{margin:0;color:inherit}
 .market-popup .mp-ribbon{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:66px;padding:10px 22px 10px 32px;background:linear-gradient(145deg,#02092f 0%,#00113f 72%,#ff6900 72%,#ff7900 79%,#072eae 79%,#06134a 100%);color:var(--on-brand);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.market-popup .mp-ribbon button{flex-shrink:0;width:46px;height:46px;min-width:46px;min-height:46px;border:1px solid #a2b2d4;border-radius:10px;background:#04113f;color:#fff;font-size:34px;font-weight:400;line-height:1;cursor:pointer;padding:0}
+.market-popup .mp-capture{background:#fff}
+.market-popup .mp-ribbon-actions{display:flex;align-items:center;gap:8px}
+.market-popup .mp-ribbon-actions>button{display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;min-width:46px;min-height:46px;border:1px solid #a2b2d4;border-radius:10px;background:#04113f;color:#fff;font-size:34px;font-weight:400;line-height:1;cursor:pointer;padding:0}
+.market-popup .mp-ribbon-actions>button[aria-disabled="true"]{opacity:.65;cursor:wait}
+.market-popup .mp-export-panel{position:absolute;inset-block-start:calc(100% + 2px);inset-inline-end:10px;width:min(280px,calc(100% - 20px));padding:14px 12px 12px;border:1px solid #c9cfdd;border-radius:12px;background:#fff;color:#080d35;box-shadow:0 8px 24px #09154b25;font-size:13px;line-height:1.5;font-weight:600;letter-spacing:normal;text-transform:none}
+.market-popup .mp-export-panel>p{min-height:28px;padding-inline-end:44px}
+.market-popup .mp-export-options{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:6px}
+.market-popup .mp-export-panel button{min-height:44px;border:1px solid #c9cfdd;border-radius:8px;background:#edf0fa;color:#080d35;font:inherit;padding:6px 8px;cursor:pointer}
+.market-popup .mp-export-panel .mp-export-dismiss{position:absolute;top:5px;right:5px;min-width:44px;border:0;background:transparent;font-size:24px}
 .market-popup button:focus-visible{outline:3px solid #ff9700;outline-offset:3px}
 .market-popup .mp-content{padding:26px 28px 20px}
 .market-popup .mp-title-row{display:flex;align-items:center;gap:20px;margin-bottom:26px}
