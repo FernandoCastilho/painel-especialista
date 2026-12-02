@@ -13,9 +13,9 @@ test('Histórias é uma seção navegável no menu Mais, sem mudar atalhos', () 
   assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /tab === 'historias' && <Historias view=\{sub\}/)
 })
 
-test('os sete casos têm data, marcos e fontes; os temas ligam somente casos pertinentes', async () => {
+test('os oito casos têm data, marcos e fontes; os temas ligam somente casos pertinentes', async () => {
   const { HISTORIAS, TEMAS_HISTORIAS, casosDoTema } = await import('../src/historias.js')
-  assert.deepEqual(HISTORIAS.map(({ id, fundacao, anoLancamento }) => [id, fundacao ?? anoLancamento]), [['ifood', '2011'], ['netflix', '1997'], ['blockbuster', '1985'], ['spotify', '2006'], ['uber', '2009'], ['apple-iphone', '2007'], ['catupiry', '1911']])
+  assert.deepEqual(HISTORIAS.map(({ id, fundacao, anoLancamento }) => [id, fundacao ?? anoLancamento]), [['ifood', '2011'], ['netflix', '1997'], ['blockbuster', '1985'], ['spotify', '2006'], ['uber', '2009'], ['apple-iphone', '2007'], ['catupiry', '1911'], ['kibon', '1941']])
   for (const historia of HISTORIAS) {
     assert.ok(historia.marcos.length >= 4)
     assert.ok(historia.fontes.length >= 2)
@@ -25,7 +25,7 @@ test('os sete casos têm data, marcos e fontes; os temas ligam somente casos per
     tema.id, casosDoTema(tema.id).map(({ id }) => id),
   ])), {
     'origem-fisica': ['ifood', 'netflix', 'blockbuster'],
-    logistica: ['ifood', 'netflix'],
+    logistica: ['ifood', 'netflix', 'kibon'],
     'locacao-video': ['netflix', 'blockbuster'],
     streaming: ['netflix', 'spotify'],
     'plataformas-locais': ['ifood', 'uber'],
@@ -42,4 +42,16 @@ test('os sete casos têm data, marcos e fontes; os temas ligam somente casos per
 test('o iPhone é apresentado pelo seu lançamento, não pela fundação da Apple', async () => {
   const { HISTORIAS } = await import('../src/historias.js')
   assert.equal(HISTORIAS.find(({ id }) => id === 'apple-iphone')?.rotuloData, 'Lançamento do iPhone')
+})
+
+test('Kibon tem a marca no mapa e o vídeo original com resumo em português', async () => {
+  const { HISTORIAS } = await import('../src/historias.js')
+  const kibon = HISTORIAS.find(item => item.id === 'kibon')
+  assert.equal(kibon.video.id, 'ow-yg98zXkw')
+  assert.ok(kibon.video.resumo.length >= 4)
+  assert.ok(kibon.fontes.some(({ url }) => url.includes('magnumicecream.com')))
+  const tela = readFileSync(new URL('../src/Historias.jsx', import.meta.url), 'utf8')
+  assert.match(tela, /kibon: logoKibon/)
+  assert.match(tela, /youtube-nocookie/)
+  assert.match(tela, /reproduzir && <iframe/)
 })

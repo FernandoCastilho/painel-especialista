@@ -86,3 +86,11 @@
 
 .historia-figura a { color: var(--fg); text-decoration: underline; }
 #historia-conteudo { scroll-margin-top: 110px; }
+.historia-video { margin-block: 20px; }
+.historia-video a { color: var(--fg); text-decoration: underline; }
+.historia-video button {
+  min-height: 44px; margin-bottom: 8px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--fg); font: inherit; cursor: pointer;
+}
+.historia-video iframe { display: block; width: min(100%, 320px); aspect-ratio: 9 / 16; border: 0; margin-bottom: 8px; }
