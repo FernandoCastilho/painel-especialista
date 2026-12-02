@@ -4,9 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '02/12/2026',
-    destaques: ['Panorama do dia: câmera para copiar a imagem completa', 'Mercado: variação do dia e do mês na mesma coluna'],
+    destaques: ['Panorama do dia: cartão compacto para WhatsApp', 'Mercado: variação do dia e do mês na mesma coluna'],
     items: [
-      'No Panorama do dia, toque na câmera para copiar uma imagem com todos os cartões, gráficos, fontes e rodapé. As opções de compartilhamento e de baixar PNG ficam disponíveis depois da captura.',
+      'No Panorama do dia, compartilhe um cartão compacto com os valores e as variações de dólar, euro, yuan, DI e CDS. A câmera continua disponível para a imagem completa, com gráficos.',
       'Em Mercado hoje, alterne entre Dia e Mês para conferir a variação percentual do câmbio e do CDS na mesma coluna. Só os percentuais fazem uma onda breve. Com Reduzir movimento, os valores entram direto.',
     ],
   },

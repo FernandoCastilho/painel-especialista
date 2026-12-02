@@ -8,7 +8,7 @@ const raw=(code,codein,bid,pct)=>({code,codein,bid:String(bid),ask:String(bid+.0
 const quotes={USDBRL:raw('USD','BRL',5.28,.46),EURBRL:raw('EUR','BRL',5.74,.31),JPYBRL:raw('JPY','BRL',.032,.1),USDCNH:raw('USD','CNH',7.23,.18)}
 const curves={generatedAt:instant.getTime(),br:{compare:[{id:'hoje',date:'2026-11-06'},{id:'d1',date:'2026-11-05'}],curves:{'2026-11-06':[[63,12.1],[126,12.15],[252,12.2],[504,12.35],[756,12.55],[1008,12.65],[1260,12.85]],'2026-11-05':[[63,12],[126,12.1],[252,12.15],[503,12.28],[755,12.50],[1007,12.6],[1259,12.75]]}}}
 const oil={benchmark:'Brent',kind:'spot',unit:'USD/barril',points:Array.from({length:20},(_,i)=>({date:'2026-10-'+String(12+i).padStart(2,'0'),value:80-i*.15+Math.sin(i)*.4}))}
-const cdsFixture=()=>{const end=instant.getTime()-3600000,history=Array.from({length:20},(_,i)=>{const t=end-(19-i)*864e5;return{date:new Date(t-3*3600000).toISOString().slice(0,10),value:+(150+i*.6+Math.sin(i)*2).toFixed(2),observedAt:t}});return{generatedAt:new Date(end).toISOString(),lastAttemptAt:end,source:{name:'World Government Bonds'},unit:'pb',value:history.at(-1).value,observedAt:end,reference:{date:history.at(-2).date,value:history.at(-2).value},error:null,history}}
+const cdsFixture=()=>{const end=instant.getTime()-3600000,history=Array.from({length:20},(_,i)=>{const t=end-(19-i)*864e5;return{date:new Date(t-3*3600000).toISOString().slice(0,10),value:+(150+i*.6+Math.sin(i)*2).toFixed(2),observedAt:t}});return{generatedAt:new Date(end).toISOString(),lastAttemptAt:end,source:{name:'World Government Bonds'},unit:'pb',datedBy:'fechamento',value:history.at(-1).value,observedAt:end,reference:{date:history.at(-3).date,value:history.at(-3).value},error:null,history}}
 const intraday={generatedAt:instant.getTime(),series:Object.fromEntries(['USD','EUR','CNH','JPY'].map(code=>[code,{points:Array.from({length:25},(_,i)=>[instant.getTime()-(24-i)*300000,({USD:5.28,EUR:5.74,CNH:.73,JPY:.032}[code])*(.995+i*.0002+Math.sin(i)*.0005)])}]))}
 ;(async()=>{
  if(real){
@@ -111,6 +111,27 @@ const intraday={generatedAt:instant.getTime(),series:Object.fromEntries(['USD','
      window.panoramaShared={name:files[0].name,type:files[0].type,size:files[0].size}
     },configurable:true})
    })
+   await modal.locator('.mp-cds .mp-change').filter({hasText:/[+−]\d+,\d+ pb/}).waitFor()
+   const compact=modal.getByRole('button',{name:'Compartilhar cartão do Panorama',exact:true})
+   assert.equal(await compact.count(),1,'ação para cartão compacto no celular')
+   assert.ok((await compact.boundingBox()).height>=44)
+   await compact.click()
+   const actions=modal.getByRole('group',{name:'Cartão do Panorama'})
+   await actions.getByRole('button',{name:'Compartilhar cartão',exact:true}).click()
+   const preview=await p.evaluate(async()=>{
+    const png=await (await navigator.clipboard.read())[0].getType('image/png')
+    const bitmap=await createImageBitmap(png)
+    const url=await new Promise(ok=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.readAsDataURL(png)})
+    return {width:bitmap.width,height:bitmap.height,url,shared:window.panoramaShared}
+   })
+   assert.equal(preview.width/preview.height,4/5,'PNG compacto vertical 4:5')
+   assert.match(preview.shared.name,/^panorama-do-dia-cartao-2026-11-06.*\.png$/)
+   fs.writeFileSync(out+'/390-cartao.png',Buffer.from(preview.url.split(',')[1],'base64'))
+   const compactDownload=p.waitForEvent('download')
+   await actions.getByRole('button',{name:'Baixar PNG',exact:true}).click()
+   assert.equal((await compactDownload).suggestedFilename(),preview.shared.name)
+   await actions.getByRole('button',{name:'Fechar opções da imagem'}).click()
+   assert.equal(await compact.evaluate(e=>e===document.activeElement),true)
    const scroll=await modal.evaluate(e=>({top:e.scrollTop,height:e.scrollHeight,width:e.clientWidth}))
    assert.ok(scroll.top>0,'o Panorama está rolado antes da captura')
    await camera.click()
@@ -151,7 +172,14 @@ const intraday={generatedAt:instant.getTime(),series:Object.fromEntries(['USD','
    await modal.getByRole('button',{name:'Baixar PNG',exact:true}).click()
    assert.equal((await fallback).suggestedFilename(),shared.name)
    await modal.getByRole('button',{name:'Fechar opções da imagem'}).click()
-   console.log('390px: PNG completo copiado, compartilhado e baixado')
+   await compact.click()
+   await actions.getByText('Cartão pronto para compartilhar ou baixar.',{exact:true}).waitFor()
+   assert.equal(await actions.getByRole('button',{name:'Compartilhar cartão',exact:true}).count(),0)
+   const compactFallback=p.waitForEvent('download')
+   await actions.getByRole('button',{name:'Baixar PNG',exact:true}).click()
+   assert.equal((await compactFallback).suggestedFilename(),preview.shared.name)
+   await actions.getByRole('button',{name:'Fechar opções da imagem'}).click()
+   console.log('390px: cartão e imagem completa copiados, compartilhados e baixados')
   }
   await p.keyboard.press('Tab');assert.equal(await modal.evaluate(e=>e.contains(document.activeElement)),true)
   await p.keyboard.press('Shift+Tab');assert.equal(await modal.evaluate(e=>e.contains(document.activeElement)),true)
