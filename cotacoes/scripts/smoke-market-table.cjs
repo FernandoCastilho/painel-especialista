@@ -63,7 +63,10 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  assert.equal(await monthlyVariation.getAttribute('aria-pressed'), 'true')
  assert.deepEqual(await percentages.allTextContents(), Array(4).fill('+10,00%'))
  assert.deepEqual(await animations(), [0, 40, 80, 120].map(delay => ({ target: 'market-variation-value', duration: 300, delay })))
- assert.deepEqual(await still(), fixed, 'cotações, cabeçalho e demais células ficam no lugar')
+ const afterSwitch = await still()
+ assert.equal(afterSwitch.length, fixed.length)
+ assert.ok(afterSwitch.every((rect, i) => rect.every((coordinate, j) => Math.abs(coordinate - fixed[i][j]) < .1)),
+  'cotações, cabeçalho e demais células ficam no lugar, descontado o arredondamento subpixel')
  assert.equal(await price.innerText(), priceText)
  await dailyVariation.click()
  assert.deepEqual(await percentages.allTextContents(), initial)
