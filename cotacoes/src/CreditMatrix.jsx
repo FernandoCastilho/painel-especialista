@@ -119,7 +119,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
   const m = col.modality
   const ok = r?.ok
   const cdiMode = isCdi(col)
-  const iofPj = cell(<>{k.choose('profile', 'IOF', [['pj', 'Pessoa jurídica'], ['simples', 'Simples Nacional / MEI']])}{col.profile === 'simples' && k.check('eligible', 'Confirmo a opção pelo Simples/MEI')}</>)
+  const iofPj = fixed('Cobra IOF')
   const garantia = cell(k.choose('guarantee', 'Garantia', GUARANTEES.map(g => [g, g || 'Não informada'])))
   const prazo = cell(k.input('term', 'Prazo', { unit: 'meses', placeholder: shared.term }))
   const carencia = (unit = 'meses', cap) => cell(k.input('grace', 'Carência', { unit, placeholder: shared.grace }), cap)
@@ -142,7 +142,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
     return { more, extra,
       common: {
         indexador: m === 'outra' ? cell(k.choose('rateType', 'Indexador', [['fixed', 'Prefixado'], ['cdi', 'CDI + spread']])) : fixed(cdiMode ? 'CDI + spread' : 'Prefixado'),
-        taxa: cell(<>{k.input('rate', cdiMode ? 'Spread' : 'Taxa de juros')}{k.choose('unit', 'Unidade da taxa', [['am', '% a.m.'], ['aa', '% a.a.']])}</>, cdiMode ? 'spread sobre o CDI' : null),
+        taxa: cell(m === 'outra' ? <>{k.input('rate', cdiMode ? 'Spread' : 'Taxa de juros')}{k.choose('unit', 'Unidade da taxa', [['am', '% a.m.'], ['aa', '% a.a.']])}</> : k.input('rate', cdiMode ? 'Spread ao mês' : 'Taxa de juros ao mês', { unit: '% a.m.' }), cdiMode ? 'spread sobre o CDI' : null),
         prazo, carencia: carencia(), tac: cell(k.amount('fees', 'TAC e fee na liberação')), outros: cell(k.amount('monthlyFees', 'Outros, em cada pagamento')), iof: iofPj, garantia,
       },
     }
@@ -154,7 +154,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
         indexador: cell(k.choose('bLine', 'Indexador', [['tfb', 'TFB (prefixada)'], ['tfc', 'TFC (prefixada)'], ['tlp', 'TLPCAP (IPCA capitalizado)']]), 'linha do BNDES'),
         taxa: calc(ok ? `${pct(r.finalRate)} a.a.` : '—', 'taxa final, das linhas do BNDES'),
         prazo, carencia: carencia('meses', 'juros pagos na carência'), tac: cell(k.amount('bTac', 'TAC')), outros: null,
-        iof: cell(<>{k.choose('bIof', 'IOF', [['zero', 'Alíquota zero (Finame)'], ['pj', 'Pessoa jurídica geral'], ['simples', 'Simples/MEI']])}{col.bIof === 'simples' && k.check('eligible', 'Confirmo a opção pelo Simples/MEI')}</>),
+        iof: col.bIof === 'zero' ? fixed('Não cobra IOF') : iofPj,
         garantia,
       },
       extra: [
@@ -177,7 +177,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
         indexador: fixed('Moeda + taxa all-in', 'travado em reais pelo NDF'),
         taxa: cell(k.input('xRate', 'Taxa all-in', { unit: '% a.a.' }), `em ${moeda.nome}, all-in`),
         prazo, carencia: carencia('pagamentos'), tac: cell(k.input('xFlat', 'Tarifa flat', { unit: '%' }), 'tarifa flat'), outros: null,
-        iof: calc(ok ? pct(r.x4131.iofRate) : '—', 'IOF-câmbio, automático pelo prazo médio'), garantia,
+        iof: ok ? fixed(r.x4131.iofRate > 0 ? 'Cobra IOF' : 'Não cobra IOF', 'IOF-câmbio') : fixed('IOF-câmbio automático', 'depende do prazo médio'), garantia,
       },
       extra: [
         ['Moeda', cell(k.choose('xCurrency', 'Moeda', MOEDAS.map(x => [x.id, x.Nome])))],
@@ -198,7 +198,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
     common: {
       indexador: fixed(`${col.fCurrency} · taxa anual simples`, 'base 360'), taxa: cell(k.input('fRate', 'Taxa anual simples', { unit: '% a.a.' })),
       prazo: cell(k.choose('fDays', 'Prazo', [['auto', 'Igual ao topo (meses × 30)'], ...FINIMP_TERMS.map(d => [String(d), `${d} dias`])]), 'pagamento único'),
-      carencia: null, tac: cell(k.amount('fTac', 'TAC')), outros: null, iof: fixed('Sem IOF', 'como na calculadora FINIMP'), garantia,
+      carencia: null, tac: cell(k.amount('fTac', 'TAC')), outros: null, iof: fixed('Não cobra IOF'), garantia,
     },
     extra: [
       ['Moeda', cell(k.choose('fCurrency', 'Moeda', FINIMP_CURRENCY_LIST.map(c => [c, c])))],

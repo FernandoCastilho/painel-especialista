@@ -569,3 +569,18 @@ test('a tela segue a ordem do roteiro, com os nomes padrão, e termina na refer�
   for (const label of ['Quanto entra no caixa', 'Quanto paga por mês', 'Quanto paga no total', 'Quanto custa']) assert.ok(source.includes(`'${label}'`), label)
   assert.doesNotMatch(source, /Tarifas na liberação \(sem IOF\)|Tarifas em cada pagamento|Dados comuns da necessidade do cliente|Resultado da comparação|Resultado da cotação/)
 })
+
+test('matriz mostra IOF sem seletor e taxa mensal nos dois tipos de Capital de Giro', async t => {
+  const ui = await setup(t)
+  let html = ui.matrix()
+  assert.match(html, /Taxa de juros ao mês/)
+  assert.match(html, /Cobra IOF/)
+  assert.match(html, /Não cobra IOF/)
+  assert.doesNotMatch(html, /aria-label="IOF ·|Unidade da taxa|Confirmo a opção pelo Simples/)
+  await ui.change(1, modalities.newColumn('giro-cdi'))
+  html = ui.matrix()
+  assert.match(html, /Spread ao mês/)
+  assert.doesNotMatch(html, /Unidade da taxa/)
+  await ui.change(1, modalities.newColumn('outra'))
+  assert.match(ui.matrix(), /Unidade da taxa/)
+})
