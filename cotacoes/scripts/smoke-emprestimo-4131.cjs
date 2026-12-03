@@ -178,7 +178,7 @@ const CURVES = { generatedAt: Date.now() - 60000, br: { compare: [{ id: 'hoje', 
       await page.waitForFunction(antes => document.querySelector('#e4-rate')?.value !== antes, taxaAntes)
       assert.match(await section.locator('#e4-rate').inputValue(), /^\d{1,2},\d{4}$/)
       assert.ok(normalize(await section.locator('.fm-headline').innerText()).includes('1,30% a.m.'), 'a meta aparece como custo efetivo')
-      assert.match(normalize(await section.locator('#e4-meta-status').innerText()), /^Taxa all-in de Dólar \+ \d{1,2},\d{4}% a\.a\., calculada para chegar ao custo efetivo de 1,30% ao mês\.$/)
+      assert.match(normalize(await section.locator('#e4-meta-status').innerText()), /^Taxa all-in de Dólar \+ \d{1,2},\d{2}% a\.a\., calculada para chegar ao custo efetivo de 1,30% ao mês\.$/)
       assert.equal(normalize(await section.locator('#e4-rate-origem').innerText()), 'Calculada pela meta.')
       // Meta abaixo do que a operação alcança com taxa zero: a tela explica e não mexe na taxa.
       const taxaMeta = await section.locator('#e4-rate').inputValue()
