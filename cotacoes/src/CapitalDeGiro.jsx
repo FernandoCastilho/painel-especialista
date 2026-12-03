@@ -47,11 +47,16 @@ const GIRO_PADRAO = Object.freeze({ term: '36' })
 function FlexEditor({ row, onApply, onCancel, error }) {
   const [date, setDate] = useState(row.date)
   const [payment, setPayment] = useState(formatMoneyText(String(row.payment.toFixed(2)).replace('.', ',')))
+  const [carregarJuros, setCarregarJuros] = useState(row.carregarJuros === true)
   const parsed = parseMoneyInput(payment)
   const apply = () => {
     const change = {}
     if (date && date !== row.date) change.date = date
     if (parsed.ok && Math.round(parsed.value * 100) !== Math.round(row.payment * 100)) change.payment = parsed.value
+    if (carregarJuros !== (row.carregarJuros === true)) {
+      change.carregarJuros = carregarJuros
+      if (carregarJuros && parsed.ok) change.payment = parsed.value
+    }
     onApply(change)
   }
   return <tr className="giro-flex-edit"><td colSpan={7}>
@@ -61,6 +66,7 @@ function FlexEditor({ row, onApply, onCancel, error }) {
       <button type="button" disabled={!parsed.ok || !date} onClick={apply}>Aplicar</button>
       <button type="button" className="giro-link" onClick={onCancel}>Cancelar</button>
     </div>
+    <label className="giro-flex-carrego"><input type="checkbox" checked={carregarJuros} onChange={event => setCarregarJuros(event.target.checked)} /> Levar juros não pagos para a próxima parcela</label>
     {(error || !parsed.ok) && <small className="giro-error" role="alert">{error || parsed.error}</small>}
   </td></tr>
 }
@@ -317,7 +323,7 @@ export default function CapitalDeGiro({ onBack, apresentacao }) {
           <p>O CET usa o valor líquido e as parcelas deste cronograma, em centavos. Nas tabelas Price e SAC, o arredondamento pode gerar diferenças de centavos entre parcelas ou amortizações.</p>
           <p>Ajustar uma parcela: mude a data e/ou o valor do pagamento. A parcela ajustada fica fixa. As anteriores à primeira ajustada não mudam; as seguintes, não ajustadas, são recalculadas juntas para quitar o saldo no último vencimento: no Price com um mesmo pagamento, no SAC com uma mesma amortização. Pode ajustar várias.</p>
           <p>Data ajustada: passa para o próximo dia útil se cair em fim de semana ou feriado e precisa ficar entre a parcela anterior e a seguinte. Ajustada só na data, a parcela mantém a amortização: adiada, ela sobe (mais dias de juros) e as seguintes caem um pouco; antecipada, o contrário.</p>
-          <p>Valor ajustado: não pode ser menor que os juros do período. Se as parcelas ajustadas quitarem o saldo antes do fim, as restantes saem e a operação termina antes.</p>
+          <p>Para simular um pagamento menor que os juros, inclusive R$ 0 ou R$ 1, marque a opção de levar os juros não pagos para a próxima parcela. Os juros carregados não rendem novos juros. Esta simulação não representa atraso no contrato. Se o saldo for quitado antes do fim, as parcelas restantes saem.</p>
           <p>A última parcela sempre fecha o saldo: por arredondamento, ela pode ficar alguns centavos diferente do valor digitado, mesmo quando foi ajustada.</p>
           <p>O IOF, o total pago, o custo e o CET usam o fluxo ajustado. O IOF é calculado sobre esse fluxo; numa quitação antecipada de um contrato já assinado, o IOF já pago não é devolvido.</p>
           <p>Qualquer mudança na demanda ou nos encargos desfaz os ajustes.</p>
@@ -329,7 +335,7 @@ export default function CapitalDeGiro({ onBack, apresentacao }) {
         <table>
           <thead><tr><th scope="col">Parcela</th><th scope="col">Vencimento</th><th scope="col">Amortização</th><th scope="col">Juros</th><th scope="col">Pagamento</th><th scope="col">Saldo</th>{!isBullet && <th scope="col"><span className="giro-sr">Ajuste</span></th>}</tr></thead>
           <tbody>{result.rows.flatMap(row => [<tr key={row.number} className={row.fixed ? 'is-fixed' : undefined}>
-            <th scope="row">{row.number}{row.juros && <small> só juros</small>}{row.fixed && <small> ajustada</small>}</th><td>{dmy(row.date)}</td><td>{brl(row.amortization)}</td><td>{brl(row.interest)}</td><td>{brl(row.payment)}</td><td>{brl(row.balance)}</td>
+            <th scope="row">{row.number}{row.juros && <small> só juros</small>}{row.fixed && <small> ajustada</small>}</th><td>{dmy(row.date)}</td><td>{brl(row.amortization)}</td><td>{brl(row.jurosPagos ?? row.interest)}{row.jurosCarregados > 0 && <small> Carregados: {brl(row.jurosCarregados)}</small>}{row.jurosAnterioresPagos > 0 && <small> De parcelas anteriores: {brl(row.jurosAnterioresPagos)}</small>}</td><td>{brl(row.payment)}</td><td>{brl(row.balance)}</td>
             {!isBullet && <td><button type="button" className="giro-link" aria-label={`Ajustar parcela ${row.number}`} aria-expanded={editing === row.number}
               onClick={() => { setEditing(editing === row.number ? null : row.number); setFlexError(null) }}>Ajustar</button></td>}
           </tr>, editing === row.number && <FlexEditor key={`edit-${row.number}`} row={row} error={flexError}
