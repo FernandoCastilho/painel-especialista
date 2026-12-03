@@ -52,3 +52,21 @@ test('funding por tabela exige prazo em dias corridos, vigência e entrada inequ
   assert.throws(() => simularFunding({ ...f, prazo: 364 }), /prazo exato/)
   assert.throws(() => simularFunding({ ...f, tabela: '365;12\n365;13' }), /duplicado/)
 })
+
+test('pré não eleva juros abaixo de meio centavo antes de arredondar', () => {
+  const x = { ...base, principal: '1000000.01', baseDias: '365', taxaPre: '49.99999900',
+    parcelas: [{ data: '2027-01-02', amortizacao: '100' }] }
+  assert.equal(simularCpr(x).parcelas[0].juros, 499999.99)
+  assert.equal(simularCpr(x).total, 1500000)
+  const empate = { ...x, principal: '100.01', taxaPre: '50' }
+  assert.equal(simularCpr(empate).parcelas[0].juros, 50.01)
+})
+test('funding aceita na inversa a taxa de 500% gerada na ida', () => {
+  const x = { origem: 'manual', taxaFunding: '100' }
+  assert.equal(simularFunding({ ...x, direcao: 'taxa', taxaComercial: '200' }).resultado, 500)
+  assert.equal(simularFunding({ ...x, direcao: 'spread', taxaComercial: '500' }).resultado, 200)
+  assert.throws(() => simularFunding({ ...x, taxaFunding: '0', direcao: 'spread', taxaComercial: '500' }), /reversível/)
+})
+test('limite monetário técnico não aceita valores que perderiam centavos', () => {
+  assert.throws(() => simularCpr({ ...base, principal: '90071992547409.91' }), /limite numérico/)
+})

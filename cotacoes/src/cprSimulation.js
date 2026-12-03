@@ -1,6 +1,6 @@
 // Simulação didática de CPR-F, não cotação oficial. Valores monetários em centavos.
 const DIA = 86400000
-const MAX = BigInt(Number.MAX_SAFE_INTEGER)
+const MAX = 100000000000000n // R$ 1 trilhão, com centavos representáveis na saída.
 const S16 = 10n ** 16n
 const S9 = 10n ** 9n
 const F8 = 100000000
@@ -38,6 +38,30 @@ function diasUteis(v, corridos) {
   const s = texto(v), n = Number(s)
   if (!/^\d{1,3}$/.test(s) || n < 1 || n > 756 || n > corridos) throw new Error('Dias úteis: informe de 1 a 756 por parcela, sem exceder os dias corridos.')
   return n
+}
+function mdc(a, b) {
+  while (b) [a, b] = [b, a % b]
+  return a
+}
+function jurosPre(saldo, n, base, pre, taxaOriginal) {
+  const aproximado = Number(saldo) * Math.expm1(Math.log1p(pre) * n / base)
+  if (!Number.isFinite(aproximado) || aproximado > Number(MAX) + 1) throw new Error('Juros fora do limite numérico da simulação.')
+  const baixo = Math.floor(aproximado)
+  const tolerancia = Math.max(1e-10, Math.abs(aproximado) * Number.EPSILON * 16)
+  if (Math.abs(aproximado - baixo - 0.5) > tolerancia) return BigInt(Math.round(aproximado))
+  // Perto do empate, compare exatamente o fator com o limiar de meio centavo.
+  // (1 + taxa)^(n/base) >= (2·saldo + 2·juros_baixo + 1)/(2·saldo).
+  const d = mdc(n, base)
+  const num = BigInt(n / d), den = BigInt(base / d)
+  if (num > 10000n) throw new Error('Prazo acima do limite numérico para este arredondamento. Divida o fluxo em parcelas.')
+  const [inteira, frac = ''] = texto(taxaOriginal).replace(',', '.').replace(/^-/, '').split('.')
+  const escala = 10000000000n
+  const r = BigInt(inteira) * 100000000n + BigInt(frac.padEnd(8, '0'))
+  const g = mdc(escala + r, escala)
+  const saldo2 = 2n * saldo
+  const esquerda = ((escala + r) / g) ** num * saldo2 ** den
+  const direita = (escala / g) ** num * (saldo2 + 2n * BigInt(baixo) + 1n) ** den
+  return BigInt(baixo) + (esquerda >= direita ? 1n : 0n)
 }
 function jurosDi(saldo, n, di, pct, spread) {
   // Constante por cenário. Percentual do DI com duas casas; multiplicação com precisão explícita.
@@ -93,13 +117,7 @@ export function simularCpr(x) {
     if (saldo === 0n) throw new Error('Não deve haver parcela após a quitação.')
     const amort = meiaParaCima((x.baseAmort === 'emissao' ? principal : saldo) * ap, 10000n)
     if (amort > saldo) throw new Error('Parcela ' + (idx + 1) + ' excede o saldo em ' + ptMoeda.format(numero(amort - saldo)) + '. Ajuste a amortização.')
-    const juros = di ? jurosDi(saldo, n, diAnual, pct, spreadDi) :
-      (function () {
-        const valor = Number(saldo) * Math.expm1(Math.log1p(pre) * n / base)
-        if (!Number.isSafeInteger(Math.round(valor))) throw new Error('Juros fora do intervalo numérico da simulação.')
-        // Remove erro representacional na metade do centavo, sem arredondar antes da hora.
-        return BigInt(Math.round(Number(valor.toPrecision(15))))
-      })()
+    const juros = di ? jurosDi(saldo, n, diAnual, pct, spreadDi) : jurosPre(saldo, n, base, pre, x.taxaPre)
     if (amort + juros <= 0n) throw new Error('Cada parcela precisa ter pagamento positivo.')
     saldo -= amort
     pgtos += amort + juros
@@ -130,7 +148,11 @@ export function simularFunding(x) {
     if (!pontos.has(x.prazo)) throw new Error('Tabela sem o prazo exato de ' + x.prazo + ' dias corridos. Não há interpolação.')
     funding = pontos.get(x.prazo)
   } else throw new Error('Escolha a origem do funding.')
-  const input = taxa(x.taxaComercial, x.direcao === 'taxa' ? 'Spread comercial' : 'Taxa comercial', -99.99999999, 200)
-  const resultado = x.direcao === 'taxa' ? (1 + funding) * (1 + input) - 1 : (1 + input) / (1 + funding) - 1
-  return { resultado: resultado * 100, funding: funding * 100, direcao: x.direcao }
+  const direta = x.direcao === 'taxa'
+  const min = -99.99999999
+  const input = taxa(x.taxaComercial, direta ? 'Spread comercial' : 'Taxa comercial', min, direta ? 200 : 500)
+  const resultado = direta ? (1 + funding) * (1 + input) - 1 : (1 + input) / (1 + funding) - 1
+  const exibido = Number((resultado * 100).toFixed(8))
+  if (exibido < min || exibido > (direta ? 500 : 200)) throw new Error('Resultado fora do intervalo reversível do simulador de funding.')
+  return { resultado: exibido, funding: funding * 100, direcao: x.direcao }
 }
