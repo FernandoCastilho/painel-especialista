@@ -40,6 +40,8 @@ function Consulta({ tipo, nome, fonte, url, exemplo }) {
         }} />
     </label>
     <p><a href={url} target="_blank" rel="noreferrer">{fonte}</a>{tabela ? ' · ' + tabela.referencia : ''}</p>
+
+    {tipo === 'cnae' && <p><a href="https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_S.aspx" target="_blank" rel="noopener noreferrer">Consultar CNPJ na Receita Federal</a>. Depois, cole aqui o CNAE que consta no comprovante.</p>}
     {situacao === 'carregando' && <p role="status">Carregando tabela de {nome}…</p>}
     {situacao === 'erro' && <>
       <p role="alert">Não foi possível carregar a tabela de {nome}. Tente de novo ou consulte a fonte oficial acima.</p>

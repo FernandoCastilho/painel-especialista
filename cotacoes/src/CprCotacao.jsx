@@ -32,8 +32,9 @@ export default function CprCotacao({ onBack }) {
   const [emitente, setEmitente] = useState('')
   const [modalidade, setModalidade] = useState('pre')
   const [funding, setFunding] = useState('manual')
-  const [fundingAberto, setFundingAberto] = useState(false)
   const painelFunding = useRef(null)
+  const atalhoFunding = useRef(null)
+  const formularioCpr = useRef(null)
   const [apurar, setApurar] = useState('spread')
   const [parcelas, setParcelas] = useState([1])
   const [proxima, setProxima] = useState(2)
@@ -70,18 +71,12 @@ export default function CprCotacao({ onBack }) {
     } catch (erro) { setRisco(erro.message) }
   }
 
-  function alternarFunding() {
-    const painel = painelFunding.current
-    if (!painel) return
-    painel.open = !painel.open
-    setFundingAberto(painel.open)
-    if (painel.open) painel.querySelector('summary')?.focus()
-  }
-
   function calcularFunding(event) {
-    const f = new FormData(event.currentTarget.form)
-    const emissao = f.get('cpr-data')
-    const final = f.get('cpr-venc-' + parcelas.at(-1))
+    event.preventDefault()
+    const f = new FormData(event.currentTarget)
+    const operacao = new FormData(formularioCpr.current)
+    const emissao = operacao.get('cpr-data')
+    const final = operacao.get('cpr-venc-' + parcelas.at(-1))
     const prazo = (Date.parse(final) - Date.parse(emissao)) / 86400000
     setResultadoFunding(null)
     setErroFunding('')
@@ -97,7 +92,7 @@ export default function CprCotacao({ onBack }) {
     <div className="bw-heading calc-workspace-heading giro-header">
       <div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="cpr-titulo" className="cx-title"><span>Cotação de CPR Financeira</span></h2></div>
       <span className="fi-help cpr-funding-trigger">
-        <button type="button" onClick={alternarFunding} aria-controls="cpr-funding-config" aria-expanded={fundingAberto} aria-label="Funding e spread comercial" title="Funding e spread comercial">!</button>
+        <button type="button" ref={atalhoFunding} onClick={() => painelFunding.current?.showModal()} aria-haspopup="dialog" aria-controls="cpr-funding-config" aria-label="Funding e spread comercial" title="Funding e spread comercial">!</button>
       </span>
     </div>
     <p className="cx-construcao" role="note"><strong>Simulação estimada.</strong> Use valores fictícios.</p>
@@ -117,11 +112,7 @@ export default function CprCotacao({ onBack }) {
       <p><a href="https://www.planalto.gov.br/ccivil_03/leis/l8929.htm" target="_blank" rel="noreferrer">Lei nº 8.929/1994</a> · <a href="https://portalunico.siscomex.gov.br/classif/#/sumario" target="_blank" rel="noreferrer">Consultar NCM oficial no Classif</a></p>
     </details>
     <div className="giro-flow cpr-layout">
-    <form className="giro-form cpr-form" noValidate onSubmit={simular} onChange={event => {
-      setResultadoFunding(null)
-      setErroFunding('')
-      if (!event.target.closest('details')) { setResultado(null); setRisco('') }
-    }}>
+    <form className="giro-form cpr-form" ref={formularioCpr} noValidate onSubmit={simular} onChange={limparResultado}>
         <fieldset className="giro-card" aria-labelledby="cpr-demanda">
           <legend id="cpr-demanda">{step(1, 'Demanda do cliente')}</legend>
           <div className="cpr-fields">
@@ -170,22 +161,6 @@ export default function CprCotacao({ onBack }) {
             <p id="cpr-iof" className="cpr-campo"><strong>IOF:</strong> {emitente === 'primeira' || emitente === 'posterior' || emitente === 'insumos' ? 'Não calculado. Há previsão de incidência para emitentes enquadrados no art. 2º, II. Confira o enquadramento antes de usar a simulação.' : 'Não calculado nesta simulação. Isso não confirma isenção.'}</p>
           </div>
         </fieldset>
-        <details id="cpr-funding-config" className="cpr-card" ref={painelFunding} onToggle={e => setFundingAberto(e.currentTarget.open)}>
-          <summary>Funding e spread comercial (opcional)</summary>
-          <p>Funding é o custo de captação. O spread comercial é separado do spread sobre o DI.</p>
-          <div className="cpr-fields">
-            <Campo id="cpr-funding" texto="Origem do funding"><select id="cpr-funding" value={funding} onChange={e => setFunding(e.target.value)}><option value="manual">Informar manualmente</option><option value="tabela">Colar tabela própria</option></select></Campo>
-            {funding === 'tabela' && <Campo id="cpr-vigencia" texto="Tabela válida até"><input id="cpr-vigencia" type="date" /></Campo>}
-            {funding === 'manual' ? <Campo id="cpr-funding-taxa" texto="Custo de funding (% a.a.)"><DecimalCpr id="cpr-funding-taxa" /></Campo> :
-              <Campo id="cpr-funding-tabela" texto="Tabela de funding"><textarea id="cpr-funding-tabela" rows={4} placeholder="Ex.: 365;12,00 (dias corridos;taxa anual)" spellCheck={false} /></Campo>}
-            <Campo id="cpr-apurar" texto="O que deseja apurar?"><select id="cpr-apurar" value={apurar} onChange={e => setApurar(e.target.value)}><option value="spread">Informar taxa e apurar spread</option><option value="taxa">Informar spread e apurar taxa</option></select></Campo>
-            {apurar === 'spread' ? <Campo key="taxa" id="cpr-taxa-comercial" texto="Taxa comercial informada (% a.a.)"><DecimalCpr id="cpr-taxa-comercial" /></Campo> :
-              <Campo key="spread" id="cpr-spread-comercial" texto="Spread comercial informado (% a.a.)"><DecimalCpr id="cpr-spread-comercial" /></Campo>}
-          </div>
-          <button className="cpr-acao" type="button" onClick={calcularFunding}>Calcular funding</button>
-          {erroFunding && <p role="alert">{erroFunding}</p>}
-          {resultadoFunding && <p role="status">{resultadoFunding.direcao === 'taxa' ? 'Taxa comercial estimada' : 'Spread comercial estimado'}: <strong>{precisaoFunding.format(resultadoFunding.resultado) + '% a.a.'}</strong></p>}
-        </details>
       <button type="submit" className="giro-simulate">Simular CPR</button>
     </form>
     <div className="rt-outcome giro-outcome calc-result-shell" aria-live="polite">
@@ -213,5 +188,26 @@ export default function CprCotacao({ onBack }) {
         </table>
       </div>
     </details>}
+    <dialog id="cpr-funding-config" className="fi-help-dialog cpr-funding-dialog" ref={painelFunding} aria-labelledby="cpr-funding-titulo" onClose={() => atalhoFunding.current?.focus()}>
+      <h3 id="cpr-funding-titulo">Funding e spread comercial</h3>
+      <form className="cpr-funding-form" noValidate onSubmit={calcularFunding} onChange={() => { setResultadoFunding(null); setErroFunding('') }}>
+        <p>Funding é o custo de captação. O spread comercial é separado do spread sobre o DI.</p>
+        <div className="cpr-fields">
+          <Campo id="cpr-funding" texto="Origem do funding"><select id="cpr-funding" value={funding} onChange={e => setFunding(e.target.value)}><option value="manual">Informar manualmente</option><option value="tabela">Colar tabela própria</option></select></Campo>
+          {funding === 'tabela' && <Campo id="cpr-vigencia" texto="Tabela válida até"><input id="cpr-vigencia" type="date" /></Campo>}
+          {funding === 'manual' ? <Campo id="cpr-funding-taxa" texto="Custo de funding (% a.a.)"><DecimalCpr id="cpr-funding-taxa" /></Campo> :
+            <Campo id="cpr-funding-tabela" texto="Tabela de funding"><textarea id="cpr-funding-tabela" rows={4} placeholder="Ex.: 365;12,00 (dias corridos;taxa anual)" spellCheck={false} /></Campo>}
+          <Campo id="cpr-apurar" texto="O que deseja apurar?"><select id="cpr-apurar" value={apurar} onChange={e => setApurar(e.target.value)}><option value="spread">Informar taxa e apurar spread</option><option value="taxa">Informar spread e apurar taxa</option></select></Campo>
+          {apurar === 'spread' ? <Campo key="taxa" id="cpr-taxa-comercial" texto="Taxa comercial informada (% a.a.)"><DecimalCpr id="cpr-taxa-comercial" /></Campo> :
+            <Campo key="spread" id="cpr-spread-comercial" texto="Spread comercial informado (% a.a.)"><DecimalCpr id="cpr-spread-comercial" /></Campo>}
+        </div>
+        <div className="cpr-funding-acoes">
+          <button className="giro-simulate" type="submit">Calcular funding</button>
+          <button className="cpr-acao" type="button" onClick={() => painelFunding.current?.close()}>Voltar à CPR</button>
+        </div>
+        {erroFunding && <p role="alert">{erroFunding}</p>}
+        {resultadoFunding && <p role="status">{resultadoFunding.direcao === 'taxa' ? 'Taxa comercial estimada' : 'Spread comercial estimado'}: <strong>{precisaoFunding.format(resultadoFunding.resultado) + '% a.a.'}</strong></p>}
+      </form>
+    </dialog>
   </section>
 }
