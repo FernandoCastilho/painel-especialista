@@ -99,7 +99,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
     const onKey = (e) => {
       if (e.key !== 'Escape') return
       // Dentro de um modal, ajuda só sob o mouse não toma o Esc do controle com foco.
-      const modal = e.target instanceof Element ? e.target.closest('dialog:modal') : null
+      const modal = e.target?.closest?.('dialog:modal')
       if (modal && (!modal.contains(ref.current) || (!pinned && !ref.current?.contains(e.target) && !popRef.current?.contains(e.target)))) return
       e.preventDefault()
       e.stopPropagation()
