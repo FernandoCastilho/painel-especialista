@@ -250,7 +250,7 @@ export default function CprCotacao({ onBack }) {
                 <select id="cpr-funding-referencia" value="" onChange={e => {
                   const linha = referenciasFundingCpr(cadastro, cgToday()).find(v => v.id === e.target.value)
                   setReferenciaCopiada(linha ?? null)
-                  setCustoManual(linha ? formatarDecimalCpr(linha.taxa.toFixed(8)) : '')
+                  setCustoManual(linha ? precisaoFunding.format(linha.taxa) : '')
                 }}>
                   <option value="">Escolha uma referência. Não há ajuste automático de prazo.</option>
                   {taxasDisponiveis.map(v => <option key={v.id} value={v.id}>{v.meses} meses · {precisaoFunding.format(v.taxa)}% a.a. · {v.label}</option>)}
