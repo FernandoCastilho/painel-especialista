@@ -6,6 +6,7 @@ export const NOVIDADES_RECENTES = [
     date: '03/12/2026',
     destaques: ['Resumo: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos'],
     items: [
+      'No Resumo, o quadro de swap cambial só aparece quando há leilão do Banco Central confirmado neste mês em Brasília. Anúncios e vencimentos não acionam o quadro.',
       'No Resumo, o Radar separa o fato confirmado do que vale acompanhar. Mostra a publicação oficial do USDA e dá acesso ao PortWatch para consulta na fonte.',
       'Em Cenários > Commodities, abaixo das cotações, o quadro de oferta e demanda mostra estimativas do USDA e da Conab com data, safra e unidade.',
       'Em Resumo > Mercado hoje > Dólar > Dia, as bandeiras marcam o horário indicado no feed da notícia, em Brasília. O histórico mostra onde há cobertura parcial, sem atribuir causa ao movimento do dólar.',

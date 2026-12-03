@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import runpy
 import sys
 import unicodedata
 from urllib.error import URLError
@@ -209,20 +210,52 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--fixture")
     mode.add_argument("--snapshot", type=Path)
+    parser.add_argument("--recuperar-evidencia", action="append", default=[], metavar="COMUNICADO",
+                        help="Fonte oficial por número, somente evidência auxiliar do mês")
     args = parser.parse_args()
+    if args.recuperar_evidencia and (not args.snapshot or len(args.recuperar_evidencia) > 4
+                                     or any(not re.fullmatch(r"[0-9]{1,7}", n) for n in args.recuperar_evidencia)):
+        parser.error("Recuperação requer snapshot e até quatro números de comunicado")
     if args.fixture:
         data = sys.stdin.buffer.read(LIMIT + 1) if args.fixture == "-" else Path(args.fixture).read_bytes()
         print(json.dumps(parse_feed(data), ensure_ascii=False))
         return
     now = datetime.now(timezone.utc)
-    year = now.astimezone(BRASILIA).year
-    with urlopen(f"{FEED}?ano={year}", timeout=15) as response:
-        if response.headers.get_content_type() not in ("application/atom+xml", "application/xml", "text/xml"):
-            raise ValueError("Fonte não retornou um feed Atom")
-        live, cursor = parse_feed(response.read(LIMIT + 1), return_cursor=True)
-    old = json.loads(args.snapshot.read_text()) if args.snapshot.exists() else {"eventos": []}
-    snapshot = merge_snapshot(old, live, cursor, now)
-    enrich_snapshot(snapshot, old, now)
+    def carregar_evidencia(number):
+        url = DETAIL_JSON + number
+        with urlopen(url, timeout=DETAIL_TIMEOUT) as response:
+            if response.geturl() != url or response.headers.get_content_type() != "application/json":
+                raise ValueError("Fonte não retornou o detalhe JSON oficial")
+            blob = response.read(LIMIT + 1)
+            if len(blob) > LIMIT:
+                raise ValueError("Detalhe acima do tamanho permitido")
+            return json.loads(blob)
+
+    extra = runpy.run_path(str(Path(__file__).with_name("swap-realizado.py")))
+    if args.recuperar_evidencia:
+        # Recuperação não lê o Atom nem enriquece/republica novos avisos.
+        if not args.snapshot.is_file():
+            parser.error("Recuperação exige snapshot anterior")
+        old = json.loads(args.snapshot.read_text())
+        if old.get("schemaVersion") != 1 or not isinstance(old.get("eventos"), list):
+            parser.error("Snapshot anterior inválido")
+        snapshot = dict(old)
+        extra["recuperar"](snapshot, old, now, carregar_evidencia, html_key, list(dict.fromkeys(args.recuperar_evidencia)))
+        print(f"Leilões confirmados no mês após recuperação: {len(snapshot['leiloesRealizadosMes'])}")
+    else:
+        year = now.astimezone(BRASILIA).year
+        with urlopen(f"{FEED}?ano={year}", timeout=15) as response:
+            if response.headers.get_content_type() not in ("application/atom+xml", "application/xml", "text/xml"):
+                raise ValueError("Fonte não retornou um feed Atom")
+            live, cursor = parse_feed(response.read(LIMIT + 1), return_cursor=True)
+        old = json.loads(args.snapshot.read_text()) if args.snapshot.exists() else {"eventos": []}
+        snapshot = merge_snapshot(old, live, cursor, now)
+        enrich_snapshot(snapshot, old, now)
+        # Evidências adicionais são só para o painel: a coleta/alerta existente continua mesmo quando falham.
+        try:
+            extra["atualizar"](snapshot, old, now, carregar_evidencia, html_key)
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            print(f"Evidência mensal de swap indisponível: {exc}", file=sys.stderr)
     tmp = args.snapshot.with_suffix(".tmp")
     tmp.write_text(json.dumps(snapshot, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(args.snapshot)
