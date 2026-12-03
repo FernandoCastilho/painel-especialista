@@ -21,11 +21,13 @@ export function cprVencimentos({ emissao, prazo, carencia, primeira, praca }) {
   }
   // Exceção pedida para CPR: sem carência, o primeiro vencimento nominal é D+30.
   const inicioPadrao = agenda.grace ? addMonths(emissao, agenda.dueMonths) : addDays(emissao, 30)
-  const inicio = primeira || inicioPadrao
-  if (primeira && (primeira > inicioPadrao || (agenda.grace && primeira <= addMonths(emissao, agenda.grace)))) {
+  const calendarios = paymentCalendars(pracaCalendars(praca))
+  // Repetir no campo a data útil mostrada preserva a âncora nominal do cronograma.
+  const manual = primeira === nextBusinessDay(inicioPadrao, calendarios) ? '' : primeira
+  const inicio = manual || inicioPadrao
+  if (manual && (manual > inicioPadrao || (agenda.grace && manual <= addMonths(emissao, agenda.grace)))) {
     return { ok: false, error: 'O primeiro vencimento informado não cabe no prazo e na carência. Revise os dados do contrato.' }
   }
-  const calendarios = paymentCalendars(pracaCalendars(praca))
   const vencimentos = Array.from({ length: agenda.n }, (_, i) => {
     const nominal = i === 0 ? inicio : addMonths(inicio, i)
     return { nominal, data: nextBusinessDay(nominal, calendarios) }

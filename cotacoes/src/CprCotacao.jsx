@@ -72,7 +72,7 @@ export default function CprCotacao({ onBack }) {
   const [erroFunding, setErroFunding] = useState('')
   const porPeriodo = modalidade === 'di-periodo'
   const usaDU = modalidade !== 'pre'
-  const emissaoHoje = cgToday()
+  const [emissaoHoje, setEmissaoHoje] = useState(cgToday)
   const agenda = cprVencimentos({ emissao: emissaoHoje, prazo, carencia, primeira, praca })
   const dataLonga = data => data.split('-').reverse().join('/')
   const demonstracaoPos = preset.modalidade === 'di-periodo'
@@ -95,9 +95,19 @@ export default function CprCotacao({ onBack }) {
     setPrazo(novo.prazo)
     setCarencia(novo.carencia)
     setPrimeira('')
+    setEmissaoHoje(cgToday())
     setPraca(novo.praca)
     setRevisaoPreset(n => n + 1)
     limparResultado()
+  }
+
+  function emissaoConferida() {
+    const hojeLocal = cgToday()
+    if (hojeLocal !== emissaoHoje) {
+      setEmissaoHoje(hojeLocal)
+      throw new Error('A data de emissão mudou. Revise as novas datas e os dias úteis antes de simular novamente.')
+    }
+    return emissaoHoje
   }
 
   function simular(event) {
@@ -106,7 +116,7 @@ export default function CprCotacao({ onBack }) {
     setResultado(null)
     setRisco('')
     try {
-      const emissao = cgToday()
+      const emissao = emissaoConferida()
       const datas = cprVencimentos({ emissao, prazo, carencia, primeira, praca })
       if (!datas.ok) throw new Error(datas.error)
       const spreadMensal = entradaCpr(f.get('cpr-di-spread'))
@@ -137,7 +147,7 @@ export default function CprCotacao({ onBack }) {
           !referenciasFundingCpr(cadastro, cgToday()).some(v => v.id === referenciaCopiada.id && v.taxa === referenciaCopiada.taxa)) {
         throw new Error('A referência copiada não está mais vigente. Escolha outra ou informe o custo manualmente.')
       }
-      const emissao = cgToday()
+      const emissao = emissaoConferida()
       const datas = cprVencimentos({ emissao, prazo, carencia, primeira, praca })
       if (!datas.ok) throw new Error(datas.error)
       const prazoEmDias = (Date.parse(datas.vencimentos.at(-1).data) - Date.parse(emissao)) / 86400000
@@ -220,7 +230,7 @@ export default function CprCotacao({ onBack }) {
           {usaDU && agenda.ok && <>
             <h4>Dados do CDI por parcela</h4>
             <p>Confira os dias úteis de cada período. O exemplo usa dias úteis financeiros nacionais como estimativa, sem os feriados da cidade.</p>
-            {agenda.vencimentos.map(({ data }, i) => <fieldset className="cpr-evento" key={i + ':' + data}>
+            {agenda.vencimentos.map(({ data }, i) => <fieldset className="cpr-evento" key={emissaoHoje + ':' + i + ':' + data}>
               <legend>Parcela {i + 1} · {dataLonga(data)}</legend>
               <div className="cpr-fields">
                 {porPeriodo && <Campo id={'cpr-di-anual-' + i} texto="CDI anual no período (% a.a.)"><DecimalCpr id={'cpr-di-anual-' + i} inicial={demonstracaoPos ? preset.diAnual : ''} /></Campo>}

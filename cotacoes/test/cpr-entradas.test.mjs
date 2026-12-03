@@ -58,3 +58,8 @@ test('pós de cenário único e CDI por período mantêm CDI em dias úteis e sp
   assert.ok(Math.abs(simularCpr({ ...op, modalidade: 'di-periodo' }).parcelas[0].juros - ref) < 0.02)
   assert.notEqual(simularCpr({ ...op, modalidade: 'di' }).total, simularCpr({ ...op, modalidade: 'di', spreadExp360: false }).total)
 })
+
+test('repetir a primeira data útil exibida mantém a âncora nominal das demais parcelas', () => {
+  const op = { emissao: '2027-01-29', prazo: 3, carencia: 0, praca: 'BR' }
+  assert.deepEqual(cprVencimentos({ ...op, primeira: '2027-03-01' }), cprVencimentos(op))
+})
