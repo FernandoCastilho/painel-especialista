@@ -25,7 +25,10 @@ const assert = require('node:assert/strict')
           return route.fulfill({ json: { generatedAt: fresh ? now : generatedAt, source: 'Fixture sintética', series: Object.fromEntries(['USD', 'EUR', 'JPY', 'CNH'].map(c => [c, { points }])) } })
         }
         if (name === 'fx-noticias.json') return route.fulfill({ json: { moedas: { USD: { dias: {
-          '2026-11-09': { itens: [{ t: now - 60000, title: 'Manchete sintética da bandeira', source: 'Fonte de teste', link: 'https://exemplo.test/manchete-dolar' }] },
+          '2026-11-09': { itens: [
+            { t: now - 60000, title: 'Manchete sintética da bandeira', source: 'Fonte de teste', link: 'https://exemplo.test/manchete-dolar' },
+            { t: now - 120000, semHora: true, title: 'Notícia sem hora confirmada', source: 'Fonte de teste', link: 'https://exemplo.test/sem-hora' },
+          ] },
         } } } } })
         if (name === 'quotes.json') return route.fulfill({ json: { generatedAt, quotes: Object.fromEntries(Object.entries({ USDBRL: 5.5031, EURBRL: 6.16, JPYBRL: .0348, USDCNH: 6.67 }).map(([p, bid]) => [p, { bid: String(bid), ask: String(bid * 1.001), high: String(bid * 1.01), low: String(bid * .99), varBid: '0', pctChange: '0', timestamp: String(first / 1000) }])) } })
         if (u.origin === base) return route.continue()
@@ -76,8 +79,14 @@ const assert = require('node:assert/strict')
       const manchete = detail.getByRole('link', { name: 'Manchete sintética da bandeira', exact: true })
       assert.equal(await manchete.count(), 0, 'sem notícia até escolher a bandeira')
       const bandeira = detail.locator('button.fx-dot.news').first()
+      assert.equal(await detail.locator('button.fx-dot').count(), 1, 'só a manchete com hora real recebe bandeira')
+      assert.match(await bandeira.getAttribute('aria-label'), /11:39/)
       await bandeira.click()
       await manchete.waitFor()
+      const balao = detail.getByRole('region', { name: 'Notícia da bandeirinha' })
+      assert.equal(await balao.locator('time').innerText(), '11:39')
+      assert.equal(await manchete.getAttribute('href'), 'https://exemplo.test/manchete-dolar')
+      assert.match(await balao.innerText(), /não comprova a causa/)
       await detail.getByRole('button', { name: 'Fechar notícia', exact: true }).click()
       assert.equal(await manchete.count(), 0)
       await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.65)

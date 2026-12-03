@@ -1,3 +1,5 @@
+import CommoditiesOfertaDemanda from './CommoditiesOfertaDemanda.jsx'
+import { OFERTA_DEMANDA_FILE, validarOfertaDemanda } from './commoditiesOfertaDemanda.js'
 import { Aviso } from './Avisos.jsx'
 import { freightBase, freightContext } from './freight.js'
 import IndicatorHistory from './IndicatorHistory.jsx'
@@ -18,6 +20,7 @@ import { onRefresh } from './refreshBus.js'
 function useContextFile(file, parse) {
   const [state, setState] = useState({data:null, failed:false})
   useEffect(() => {
+    if (!file) return undefined
     let alive = true, pending = false
     const controller = new AbortController()
     const load = async (force = false) => {
@@ -95,7 +98,7 @@ function CommodityTable({items, failed, onOpen, caption = 'Commodities em dólar
     let delta = stats ? stats.pct : Number.isFinite(item.variationPct) ? item.variationPct : null
     if (dayPrev) delta = (item.value / dayPrev - 1) * 100
     return {
-      id:item.id, name:item.label, sub:`${item.unit} · ${item.nature}${Number.isFinite(item.dayHigh) && Number.isFinite(item.dayLow) ? ` · máx. ${show(item.dayHigh)} · mín. ${show(item.dayLow)} no dia · ${amplitudeText(item.dayHigh, item.dayLow, dec).toLowerCase()}` : ''}${dayPrev ? ` · troca de contrato na bolsa: anterior e Δ % no vencimento ${item.contract}` : ''}${stats ? '' : ' · sem histórico'}`,
+      id:item.id, name:item.label, sub:`${item.unit} · ${item.nature}${item.benchmark ? ` · ${item.benchmark}` : ''}${Number.isFinite(item.dayHigh) && Number.isFinite(item.dayLow) ? ` · máx. ${show(item.dayHigh)} · mín. ${show(item.dayLow)} no dia · ${amplitudeText(item.dayHigh, item.dayLow, dec).toLowerCase()}` : ''}${dayPrev ? ` · troca de contrato na bolsa: anterior e Δ % no vencimento ${item.contract}` : ''}${stats ? '' : ' · sem histórico'}`,
       openLabel:stats ? `${item.label}: abrir gráfico e histórico` : `${item.label}: histórico indisponível`,
       cells:[
         {text:hasValue ? show(item.value) : '—'},
@@ -169,6 +172,7 @@ export default function MarketContext({ part = '', so = '' }) {
   const history = useContextFile('indicator-history.json', normalizeIndicatorHistory)
   const market = useContextFile('market-indicators.json', parseMarket)
   const commodities = useContextFile('commodities.json', parseCommodities)
+  const ofertaDemanda = useContextFile((!part || part === 'commodities') && !so ? OFERTA_DEMANDA_FILE : null, validarOfertaDemanda)
   const brent = useContextFile('oil.json', parseBrent)
   const coffeeNy = useContextFile('insumos-precos.json', parseCoffeeNy)
   const brl = useContextFile('commodities-brl.json', parseBrl)
@@ -197,7 +201,7 @@ export default function MarketContext({ part = '', so = '' }) {
       {market.data && market.data.length < MARKET_IDS.length && <Estado tipo="aviso">Cobertura parcial: alguns indicadores não puderam ser carregados.</Estado>}
       <Aviso title="Atividade e emprego · método"><p className="context-method">Leituras conferidas manualmente; não há atualização automática destes indicadores. PMI ISM em pontos: acima de 50 indica expansão; abaixo de 50, contração. Saldos de emprego podem ser negativos e sujeitos a revisão.</p></Aviso>
     </section>}
-    {(!part || part === 'commodities') && so !== 'frete' && <section aria-labelledby="commodities-context-heading"><div className="ctx-head"><h2 id="commodities-context-heading">Commodities</h2><RefreshButton files={['commodities.json', 'oil.json', 'insumos-precos.json', 'commodities-brl.json', 'fuels.json']} label="Commodities" /></div>
+    {(!part || part === 'commodities') && so !== 'frete' && <section aria-labelledby="commodities-context-heading"><div className="ctx-head"><h2 id="commodities-context-heading">Commodities</h2><RefreshButton files={['commodities.json', 'oil.json', 'insumos-precos.json', 'commodities-brl.json', 'fuels.json', OFERTA_DEMANDA_FILE]} label="Commodities" /></div>
       <Aviso title="Commodities"><p className="context-intro">Referências em dólar, incluindo exportações brasileiras de celulose. Petróleo spot diário e demais produtos em médias mensais. O café arábica tem também a cotação diária da bolsa de Nova York (contrato futuro), atrasada e não oficial. Nada aqui é preço em tempo real.</p></Aviso>
       {!so && <div className="commodity-search">
         <label htmlFor="commodity-query">Buscar commodity</label>
@@ -228,6 +232,7 @@ export default function MarketContext({ part = '', so = '' }) {
         <Aviso title="Combustíveis · método"><p className="context-method">Média semanal de revenda nos postos pesquisados no Brasil (domingo a sábado), já com impostos e margens. A semana mostrada é a última divulgada, com defasagem de alguns dias. Diesel: tipo S10. O histórico começa na primeira coleta do painel e cresce a cada semana.</p></Aviso>
       </>}
       {!fuels.data && fuels.failed && (!so || so === 'combustiveis') && <Estado tipo="erro">Não foi possível carregar os preços de combustíveis.</Estado>}
+      {!so && <CommoditiesOfertaDemanda data={ofertaDemanda.data} failed={ofertaDemanda.failed} />}
     </section>}
     {/* Frete marítimo fica dentro da tela de Commodities; #cenarios/commodities/frete abre já nesta seção */}
     {(!part || part === 'commodities') && (!so || so === 'frete') && <section id="cen-frete" className="cen-section" aria-labelledby="freight-heading"><div className="ctx-head"><h2 id="freight-heading">Frete marítimo · referência de preços</h2><RefreshButton files={['freight.json', 'freight-jp.json']} label="Transporte marítimo" /></div>

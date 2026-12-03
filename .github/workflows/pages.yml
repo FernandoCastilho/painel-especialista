@@ -180,6 +180,16 @@ jobs:
       - name: Registrar o histórico do Focus renovado na conferência semanal
         if: github.event.schedule == '30 11 * * 1,2'
         run: node scripts/accept-focus-history.mjs "$RUNNER_TEMP/weekly-data-snapshot.json"
+      - name: Atualizar ou preservar o Radar de impactos no Brasil
+        timeout-minutes: 2
+        run: |
+          if [ "$RADAR_REFRESH" = "true" ]; then
+            node scripts/fetch-radar-impactos.mjs
+          else
+            node scripts/fetch-radar-impactos.mjs --preservar
+          fi
+        env:
+          RADAR_REFRESH: ${{ github.event.schedule != '0 11,18 * * *' && github.event.schedule != '30 11 * * 1,2' && env.PAGES_REFRESH_DATA == 'true' }}
       - name: Coletar notícias
         if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-news.mjs

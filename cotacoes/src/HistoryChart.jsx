@@ -20,8 +20,9 @@ import { resample, scaleOptions } from './resample.js'
 import { flagSvg } from './flags.js'
 import { useDataFile } from './useDataFile.js'
 import { eventosDiarios, eventosDoDia, itensDoDia } from './fxNoticias.js'
+import { arquivoComHorario, bandeirasPublicadas, janelaNoticiasPublicadas } from './fxPublicationEvidence.js'
 import { marcosEntre, marcosQueCabem } from './eventosMercado.js'
-import { destaquesPorHora, noticiasDoMovimento, noticiasPerto, useFxAgora } from './fxAgora.js'
+import { noticiasDoMovimento, noticiasPerto, useFxAgora } from './fxAgora.js'
 import { marketDate } from './marketReturns.js'
 import { extremos as acharExtremos, maiorMovimento, noPregao } from './pregao.js'
 import { PREGAO_FIXADO_ARQUIVO, diaCurto, fixadoAtivo, juntarPontos, pontosFixados } from './pregaoFixado.js'
@@ -439,14 +440,14 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
             <ul>
               {aberto.itens.map((n) => (
                 <li key={n.link}>
-                  {(intraday && !aberto.mov) || n.semHora || !Number.isFinite(n.t) ? null : <><time dateTime={new Date(n.t).toISOString()}>{fmtTime(n.t)}</time>{' '}</>}
+                  {n.semHora || !Number.isFinite(n.t) || (intraday && !aberto.mov && code !== 'USD') ? null : <><time dateTime={new Date(n.t).toISOString()}>{fmtTime(n.t)}</time>{' '}</>}
                   <a href={n.link} target="_blank" rel="noopener noreferrer">{n.title}</a> <small>{n.source}{n.geral ? ' · mercado do dia' : ''}</small>
                 </li>
               ))}
             </ul>
             <p className="fx-news-note">{aberto.mov
               ? 'Manchetes do dia sobre o dólar que tratam deste movimento, de qualquer horário (antes, durante ou depois). Horário de Brasília.'
-              : intraday ? 'Horário de publicação informado pela fonte, em Brasília.' : 'Manchetes publicadas nesse dia (horário de Brasília, quando a fonte informa).'} Mostra o que saiu na imprensa, não comprova a causa do movimento.</p>
+              : code === 'USD' ? 'Horários de publicação informados nos feeds, em Brasília. A bandeira no gráfico do dia começa na hora da primeira notícia, junto da cotação observada mais próxima.' : intraday ? 'Horário de publicação informado pela fonte, em Brasília.' : 'Manchetes publicadas nesse dia (horário de Brasília, quando a fonte informa).'} Mostra o que saiu na imprensa, não comprova a causa do movimento.</p>
           </div>
         </div>
       )}
@@ -548,28 +549,25 @@ export default function HistoryChart({ currency, color, start, end, day, onDay, 
   const macroH = useMacro()
   const ptaxH = macroH.data?.ptaxHist?.[currency.code]
   const fx = useDataFile('fx-noticias.json')
+  const usd = currency.code === 'USD'
+  const agora = useFxAgora(usd && intraday)
+  const diaSelecionado = intraday ? toInput(day) : null
+  const coberturaNoticias = useMemo(() => usd && !intraday && pts?.length
+    ? janelaNoticiasPublicadas(fx.data, marketDate(pts[0].t), marketDate(pts.at(-1).t))
+    : [], [usd, intraday, pts, fx.data])
   const eventos = useMemo(() => {
-    const diaFixado = intraday && h.fixado && currency.code === 'USD' && fixado?.noticias?.dia === toInput(day)
-    if (!pts || (fx.status !== 'ok' && !diaFixado)) return undefined
-    if (!intraday) return eventosDiarios(pts, fx.data, currency.code)
-    const doArquivo = fx.status === 'ok' ? eventosDoDia(pts, fx.data, currency.code, toInput(day)) : []
-    if (!diaFixado) return doArquivo
-    // pregão fixado: as manchetes guardadas daquele dia viram bolinhas, uma por hora
-    const e = acharExtremos(pts, true)
-    const faixa = e ? [pts[e.lo].bid, pts[e.hi].bid] : undefined
-    const vistos = new Set(doArquivo.flatMap((ev) => ev.itens.map((n) => n.link)))
-    const extras = destaquesPorHora(fixado.noticias.itens, pts[0].t, pts.at(-1).t, faixa)
-      .filter((n) => !vistos.has(n.link))
-      .map((n) => {
-        const perto = pts.reduce((b, p) => (Math.abs(p.t - n.t) < Math.abs(b.t - n.t) ? p : b), pts[0])
-        return { t: n.t, bid: perto.bid, dia: fixado.dia, tom: 'news', itens: [n] }
-      })
-    return [...doArquivo, ...extras].sort((a, b) => a.t - b.t)
-  }, [pts, fx.status, fx.data, currency.code, intraday, day, h.fixado, fixado])
+    if (usd && intraday) return bandeirasPublicadas(pts, [
+      agora?.dia === diaSelecionado ? agora.itens : [],
+      itensDoDia(fx.data, 'USD', diaSelecionado, Infinity),
+      fixado?.noticias?.dia === diaSelecionado ? fixado.noticias.itens : [],
+    ], diaSelecionado)
+    if (!pts || fx.status !== 'ok') return undefined
+    if (!intraday) return eventosDiarios(pts, usd ? arquivoComHorario(fx.data, coberturaNoticias) : fx.data, currency.code)
+    return eventosDoDia(pts, fx.data, currency.code, diaSelecionado)
+  }, [pts, fx.status, fx.data, currency.code, intraday, fixado, usd, agora, diaSelecionado, coberturaNoticias])
   const marcos = useMemo(() => (pts?.length ? marcosEntre(pts[0].t, pts.at(-1).t, { intradiario: intraday }) : undefined), [pts, intraday])
   // notícias publicadas perto da máxima do dia: manchetes de 15 em 15 minutos (fx-agora.json) e as de hora em hora (fx-noticias.json)
   const diaVisto = intraday && pts?.length ? marketDate(pts.at(-1).t) : null
-  const agora = useFxAgora(currency.code === 'USD' && intraday)
   const maxima = useMemo(() => {
     // máxima do pregão (9h às 18h): a amostra da madrugada costuma ser o fechamento da véspera
     const e = !compacto && intraday && pts?.length > 1 ? acharExtremos(pts, true) : null
@@ -586,7 +584,7 @@ export default function HistoryChart({ currency, color, start, end, day, onDay, 
   // maior movimento do dia na linha (a maior queda ou a maior alta, da cotação mais alta à mais baixa ou o contrário)
   // e as manchetes do dia que tratam dele, de qualquer horário: a bandeirinha fica no fim do movimento
   const movimento = useMemo(() => {
-    if (!diaVisto || !pts?.length) return null
+    if (usd || !diaVisto || !pts?.length) return null
     const m = maiorMovimento(pts)
     if (!m) return null
     const a = pts[m.de], b = pts[m.ate], dir = m.dir
@@ -596,7 +594,7 @@ export default function HistoryChart({ currency, color, start, end, day, onDay, 
     const itens = noticiasDoMovimento([agora?.dia === diaVisto ? agora.itens : [], guardadas, doDia], { dir, faixa: e ? [pts[e.lo].bid, pts[e.hi].bid] : undefined })
     if (!itens.length) return null
     return { mov: true, t: b.t, bid: b.bid, t0: a.t, v0: a.bid, dir, tom: dir === 'alta' ? 'up' : 'down', pct: m.pct, itens }
-  }, [diaVisto, pts, agora, fixado, fx.status, fx.data, currency.code])
+  }, [diaVisto, pts, agora, fixado, fx.status, fx.data, currency.code, usd])
   const td = currency.code === 'JPY' ? 4 : 2 // iene vale centavos: precisa de mais casas
   const pct = periodChange(pts)
   const trend = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat'
@@ -635,6 +633,15 @@ export default function HistoryChart({ currency, color, start, end, day, onDay, 
           </div>
         )}
         {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={compacto && !dolarNaPrincipal ? undefined : currency.code} cambio somenteGrafico={compacto} cotacaoNoTopo={dolarNaPrincipal} />}
+        {usd && intraday && pts?.length > 0 && <p className="fx-news-note fx-coverage-note" role="status">
+          {eventos?.length ? 'Bandeiras: publicações com horário no feed, em Brasília. Toque para ler; a coincidência não indica causa.' : fx.status === 'loading' ? 'Consultando manchetes com horário de Brasília.' : 'Sem manchetes com horário confirmado entre as amostras disponíveis. Isso não significa que não houve notícias.'}
+          {(fx.stale || fx.status === 'error' || fx.data?.errors?.length > 0 || (agora?.dia === diaSelecionado && agora.errors?.length > 0)) && ' A consulta de notícias está parcial ou indisponível.'}
+        </p>}
+        {usd && !intraday && pts?.length > 0 && fx.status !== 'loading' && <p className="fx-news-note fx-coverage-note">
+          {coberturaNoticias.length > 0
+            ? `Arquivo parcial de notícias com horário: ${coberturaNoticias.length} dias entre ${diaCurto(coberturaNoticias[0])} e ${diaCurto(coberturaNoticias.at(-1))} neste período.`
+            : 'Sem arquivo de notícias com horário confirmado neste período.'} A série de cotações não é um histórico completo de notícias.
+        </p>}
         {!compacto && perto.length > 0 && (
           <section className="fx-perto" aria-label="Notícias perto da máxima do dia">
             <p className="fx-perto-head"><b>Notícias perto da máxima</b> ({brl(maxima.bid)} às {fmtTime(maxima.t)})</p>
