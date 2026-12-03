@@ -230,6 +230,7 @@ export function analisarSerie(meses) {
   const L = LIMITES_ANALISE
   const fat = meses.filter((m) => m.faturamento != null)
   if (fat.length < 6) return { suficiente: false, motivo: 'Cole pelo menos 6 meses de faturamento para a análise.' }
+  const valoresHistoricos = fat.map((m) => m.faturamento)
   const val = new Map(fat.map((m) => [m.chave, m.faturamento]))
   const ini = fat[0].chave, fim = fat.at(-1).chave
 
@@ -254,6 +255,7 @@ export function analisarSerie(meses) {
     sazonalidade = {
       indices,
       anos: Math.max(...indices.map((x) => x.n)),
+      observacoes: soma(indices.map((x) => x.n)),
       amplitude,
       relevante: amplitude >= L.sazonalRelevante,
       fortes: ordem.filter((x) => x.indice >= 1 + L.sazonalForte).slice(0, 3),
@@ -356,14 +358,43 @@ export function analisarSerie(meses) {
   return {
     suficiente: true,
     meses: fat.length, de: fat[0].rotulo, ate: fat.at(-1).rotulo,
+    historico: {
+      total: soma(valoresHistoricos), media: media(valoresHistoricos), lacunas: fim - ini + 1 - fat.length,
+      melhor: fat.reduce((a, b) => b.faturamento > a.faturamento ? b : a),
+      pior: fat.reduce((a, b) => b.faturamento < a.faturamento ? b : a),
+    },
     tendenciaAno, ritmoRecente, cv, melhor, pior, quedas, altas,
     variacao12m: i12?.variacao ?? null,
-    sazonalidade, sazonalidadeCobertura: cobertos.length,
+    sazonalidade, sazonalidadeCobertura: cobertos.length, sazonalidadeObservacoes: soma(cobertos.map((x) => x.n)),
     atipicos: atipicos.slice(-4), atipicosTotal: atipicos.length,
     mesesJanela: ult.length, ajustada,
     endividamento,
     atencao,
   }
+}
+
+export function baseDaSazonalidade(a) {
+  return `${a.meses} meses informados, de ${a.de} a ${a.ate}; ${a.sazonalidadeObservacoes} ${a.sazonalidadeObservacoes === 1 ? 'observação com janela completa' : 'observações com janela completa'} para o índice sazonal.`
+}
+
+// A imagem mantém o tamanho mínimo de slide e cresce se a análise não couber.
+export function prepararAnaliseParaImagem(blocos, medir, { inicio, largura, alturaMinima }) {
+  const gap = 20, entreLinhas = 23
+  const colW = (largura - gap * (blocos.length - 1)) / Math.max(1, blocos.length)
+  const quebrar = (texto) => {
+    const linhas = []
+    let atual = ''
+    for (const palavra of texto.split(' ')) {
+      const candidata = atual ? `${atual} ${palavra}` : palavra
+      if (atual && medir(candidata) > colW - 30) { linhas.push(atual); atual = palavra }
+      else atual = candidata
+    }
+    if (atual) linhas.push(atual)
+    return linhas
+  }
+  const colunas = blocos.map((b) => ({ ...b, linhas: b.itens.map((item) => quebrar(`• ${item}`)) }))
+  const alturaQuadro = colunas.length ? 62 + Math.max(...colunas.map((b) => soma(b.linhas.map((ls) => ls.length * entreLinhas + 5)))) : 0
+  return { colunas, colW, gap, entreLinhas, alturaQuadro, altura: Math.max(alturaMinima, Math.ceil(inicio + alturaQuadro + 56)) }
 }
 
 // Texto da análise em blocos simples, para a imagem exportada (mesma leitura do quadro da tela).
@@ -374,20 +405,26 @@ export function blocosAnalise(a, fmt = (v) => v.toLocaleString('pt-BR')) {
   const L = LIMITES_ANALISE
   const janela = a.mesesJanela === 12 ? 'últimos 12 meses' : `últimos ${a.mesesJanela} meses`
   const semSaz = a.ajustada ? ', descontada a sazonalidade' : ''
-  const fatur = [`Base: ${a.meses} meses, de ${a.de} a ${a.ate}.`]
+  const h = a.historico
+  const fatur = [
+    `Histórico completo: ${a.meses} meses, de ${a.de} a ${a.ate}.${h.lacunas ? ` Meses sem faturamento informado: ${h.lacunas}.` : ''}`,
+    `Total informado: ${fmt(h.total)}. Média mensal: ${fmt(h.media)}.`,
+    `Maior faturamento: ${h.melhor.rotulo} (${fmt(h.melhor.faturamento)}); menor: ${h.pior.rotulo} (${fmt(h.pior.faturamento)}).`,
+  ]
   if (a.variacao12m != null) fatur.push(`12 meses contra os 12 anteriores: ${p0(a.variacao12m)}.`)
   if (a.tendenciaAno != null) fatur.push(`Tendência nos ${janela}${semSaz}: ${Math.abs(a.tendenciaAno) < 0.05 ? 'estável' : a.tendenciaAno > 0 ? `alta, perto de ${p0(a.tendenciaAno)} ao ano` : `queda, perto de ${p0(a.tendenciaAno)} ao ano`}.`)
   if (a.ritmoRecente != null) fatur.push(`Últimos 3 meses: ${p0(a.ritmoRecente)} sobre a média dos ${janela}.`)
   if (a.cv != null) fatur.push(`Mês a mês: ${a.cv < L.estavel ? 'estável' : a.cv <= L.instavel ? 'oscilação moderada' : 'instável'} (variação típica de ${Math.round(a.cv * 100)}%).`)
-  fatur.push(`Melhor mês: ${a.melhor.rotulo} (${fmt(a.melhor.faturamento)}); pior: ${a.pior.rotulo} (${fmt(a.pior.faturamento)}).`)
   if (a.quedas >= 2) fatur.push(`${a.quedas} quedas seguidas até ${a.ate}${semSaz}.`)
   if (a.altas >= 2) fatur.push(`${a.altas} altas seguidas até ${a.ate}${semSaz}.`)
   const s = a.sazonalidade
-  const saz = !s ? [`Dados insuficientes: são precisos cerca de 24 meses seguidos.`] : [
+  const saz = !s ? [baseDaSazonalidade(a), `Dados insuficientes: ${a.sazonalidadeCobertura} de 12 meses do ano cobertos. São precisos cerca de 24 meses seguidos.`] : [
     `${s.relevante ? 'Há sazonalidade' : 'Sazonalidade fraca'}: o mês mais forte fica ${Math.round(s.amplitude * 100)} p.p. acima do mais fraco.`,
     ...(s.fortes.length ? [`Mais fortes: ${s.fortes.map((x) => `${x.rotulo} (${p0(x.indice - 1)})`).join(', ')}.`] : []),
     ...(s.fracos.length ? [`Mais fracos: ${s.fracos.map((x) => `${x.rotulo} (${p0(x.indice - 1)})`).join(', ')}.`] : []),
-    s.anos >= 2 ? `Base de até ${s.anos} anos por mês.` : 'Base de um ano por mês: leitura preliminar.',
+    baseDaSazonalidade(a),
+    `Índices: ${s.indices.map((x) => `${x.rotulo} ${p0(x.indice - 1)}`).join(' · ')}.`,
+    ...(s.indices.some((x) => x.n < 2) ? ['Alguns meses têm só uma observação: leitura preliminar.'] : []),
   ]
   if (a.atipicos?.length) saz.push(`Fora do padrão: ${a.atipicos.map((x) => `${x.rotulo} (${p0(x.desvio)})`).join(', ')}${a.atipicosTotal > a.atipicos.length ? ` e mais ${a.atipicosTotal - a.atipicos.length}` : ''}.`)
   const e = a.endividamento

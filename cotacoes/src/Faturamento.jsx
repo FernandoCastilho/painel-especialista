@@ -2,7 +2,7 @@ import ExpandablePanel from './ExpandablePanel.jsx'
 import './CalculatorStandard.css'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Help from './CalculatorHelp.jsx'
-import { EXEMPLO, LIMITES_ANALISE, analisarSerie, blocosAnalise, compararPeriodo, emMilhoes, indicadores12m, leituraCrescimento, parseFaturamento, resumoPorAno, rotuloMes, serieContinua, totalCurto } from './faturamento.js'
+import { EXEMPLO, LIMITES_ANALISE, analisarSerie, baseDaSazonalidade, blocosAnalise, prepararAnaliseParaImagem, compararPeriodo, emMilhoes, indicadores12m, leituraCrescimento, parseFaturamento, resumoPorAno, rotuloMes, serieContinua, totalCurto } from './faturamento.js'
 import './Faturamento.css'
 import './CalcPattern-faturamento.css'
 import CalcBack from './CalcBack.jsx'
@@ -17,16 +17,6 @@ const PROPS_IMAGEM = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opa
 // Imagem no tamanho de tela de notebook (1920 x 1080, 16:9), como um slide: título, gráfico,
 // destaque do período escolhido e os blocos da análise.
 export const IMAGEM_LARGURA = 1920, IMAGEM_ALTURA = 1080
-function quebrarLinhas(ctx, texto, largura) {
-  const palavras = String(texto).split(' '), linhas = []
-  let atual = ''
-  for (const p of palavras) {
-    const teste = atual ? `${atual} ${p}` : p
-    if (ctx.measureText(teste).width > largura && atual) { linhas.push(atual); atual = p } else atual = teste
-  }
-  if (atual) linhas.push(atual)
-  return linhas
-}
 async function imagemDoGrafico(svgEl, titulo, subtitulo, destaque, blocos, rodape, kpis) {
   const raiz = svgEl.closest('.ft')
   raiz?.setAttribute('data-ft-export', 'claro')
@@ -51,11 +41,17 @@ async function imagemDoGrafico(svgEl, titulo, subtitulo, destaque, blocos, rodap
   const img = new Image()
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml)
   await img.decode()
-  const LW = IMAGEM_LARGURA, LH = IMAGEM_ALTURA, M = 48, FONTE = 'system-ui, sans-serif'
+  const LW = IMAGEM_LARGURA, M = 48, FONTE = 'system-ui, sans-serif'
   const canvas = document.createElement('canvas')
   canvas.width = LW
-  canvas.height = LH
   const ctx = canvas.getContext('2d')
+  const gw = LW - 2 * M
+  const gh = Math.min(IMAGEM_ALTURA * (kpis?.length ? 0.38 : 0.46), (gw * H) / W)
+  const fimGrafico = (subtitulo ? 94 : 58) + 14 + gh + 12
+  const inicioAnalise = fimGrafico + (kpis?.length ? 88 : 0) + (destaque ? 62 : 0)
+  ctx.font = `400 17px ${FONTE}`
+  const analise = prepararAnaliseParaImagem(blocos || [], texto => ctx.measureText(texto).width, { inicio: inicioAnalise, largura: gw, alturaMinima: IMAGEM_ALTURA })
+  const LH = canvas.height = analise.altura
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, LW, LH)
   ctx.fillStyle = '#000d3c'
@@ -66,7 +62,6 @@ async function imagemDoGrafico(svgEl, titulo, subtitulo, destaque, blocos, rodap
   let y = 58
   if (subtitulo) { ctx.font = `400 22px ${FONTE}`; ctx.fillStyle = '#334155'; ctx.fillText(subtitulo, M, 94); y = 94 }
   // Gráfico: largura útil, no máximo 46% da altura.
-  const gw = LW - 2 * M, gh = Math.min(LH * (kpis?.length ? 0.38 : 0.46), (gw * H) / W)
   const gx = M + (gw - (gh * W) / H) / 2
   ctx.drawImage(img, gx, y + 14, (gh * W) / H, gh)
   y += 14 + gh + 12
@@ -93,34 +88,21 @@ async function imagemDoGrafico(svgEl, titulo, subtitulo, destaque, blocos, rodap
     ctx.fillText(destaque.texto, M + 20, y + 33, LW - 2 * M - 30)
     y += 62
   }
-  // Blocos da análise em colunas; a fonte diminui até caber.
-  if (blocos?.length) {
-    const gap = 20, colW = (LW - 2 * M - gap * (blocos.length - 1)) / blocos.length
-    const fundo = LH - M - 30
-    for (let tam = 21; tam >= 13; tam--) {
-      ctx.font = `400 ${tam}px ${FONTE}`
-      const lh = Math.round(tam * 1.35)
-      const alturas = blocos.map((b) => 44 + b.itens.reduce((acc, t) => acc + quebrarLinhas(ctx, `• ${t}`, colW - 28).length * lh + 4, 0))
-      if (y + Math.max(...alturas) <= fundo || tam === 13) {
-        const alt = Math.min(Math.max(...alturas) + 10, fundo - y)
-        blocos.forEach((b, i) => {
-          const x = M + i * (colW + gap)
-          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5
-          ctx.strokeRect(x, y, colW, alt)
-          if (b.alerta != null) { ctx.fillStyle = b.alerta ? '#c62828' : '#1a7f37'; ctx.fillRect(x, y, 5, alt) }
-          ctx.fillStyle = '#000d3c'; ctx.font = `700 ${tam + 2}px ${FONTE}`
-          ctx.fillText(b.titulo, x + 16, y + 32)
-          ctx.font = `400 ${tam}px ${FONTE}`; ctx.fillStyle = '#1f2937'
-          let yy = y + 44 + tam
-          for (const t of b.itens) {
-            for (const l of quebrarLinhas(ctx, `• ${t}`, colW - 28)) { if (yy < y + alt - 6) ctx.fillText(l, x + 14, yy); yy += lh }
-            yy += 4
-          }
-        })
-        break
-      }
+  // Não corte linhas: o canvas já foi dimensionado antes de desenhar.
+  analise.colunas.forEach((b, i) => {
+    const x = M + i * (analise.colW + analise.gap)
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5
+    ctx.strokeRect(x, y, analise.colW, analise.alturaQuadro)
+    if (b.alerta != null) { ctx.fillStyle = b.alerta ? '#c62828' : '#1a7f37'; ctx.fillRect(x, y, 5, analise.alturaQuadro) }
+    ctx.fillStyle = '#000d3c'; ctx.font = `700 20px ${FONTE}`
+    ctx.fillText(b.titulo, x + 16, y + 32)
+    ctx.font = `400 17px ${FONTE}`; ctx.fillStyle = '#1f2937'
+    let yy = y + 53
+    for (const linhas of b.linhas) {
+      for (const linha of linhas) { ctx.fillText(linha, x + 14, yy); yy += analise.entreLinhas }
+      yy += 5
     }
-  }
+  })
   if (rodape) { ctx.font = `400 16px ${FONTE}`; ctx.fillStyle = '#64748b'; ctx.fillText(rodape, M, LH - 22) }
   return new Promise((ok, erro) => canvas.toBlob((b) => (b ? ok(b) : erro(new Error('imagem'))), 'image/png'))
 }
@@ -300,7 +282,7 @@ function Comparacao({ c }) {
 function Analise({ a, unidade }) {
   if (!a.suficiente) return <article className="desk-panel cx-panel ft-analise"><header><h3 className="cx-heading"><span>Análise</span></h3></header><p className="cx-hint ft-pad2">{a.motivo}</p></article>
   const p0 = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`)
-  const s = a.sazonalidade, e = a.endividamento
+  const s = a.sazonalidade, e = a.endividamento, h = a.historico
   const tendencia = a.tendenciaAno == null ? null : Math.abs(a.tendenciaAno) < 0.05 ? 'estável' : a.tendenciaAno > 0 ? `de alta, perto de ${p0(a.tendenciaAno)} ao ano` : `de queda, perto de ${p0(a.tendenciaAno)} ao ano`
   const estabilidade = a.cv == null ? null : a.cv < LIMITES_ANALISE.estavel ? 'estável' : a.cv <= LIMITES_ANALISE.instavel ? 'com oscilação moderada' : 'instável'
   const janela = a.mesesJanela === 12 ? 'últimos 12 meses' : `últimos ${a.mesesJanela} meses`
@@ -308,23 +290,25 @@ function Analise({ a, unidade }) {
   const lista = (xs) => xs.map((x) => `${x.rotulo} (${p0(x.indice - 1)})`).join(', ')
   return (
     <article className="desk-panel cx-panel ft-analise" aria-labelledby="ft-analise-h">
-      <header><h3 className="cx-heading" id="ft-analise-h"><span>Análise</span><Help title="Como a análise é feita"><p>Leitura automática dos números colados, sem dado externo. Não é parecer de crédito.</p><p>Quando há sazonalidade, tendência, estabilidade, ritmo recente e quedas seguidas usam o faturamento descontado do efeito de cada mês do ano. Tendência: reta ajustada aos últimos 12 meses, em % da média. Estabilidade: desvio padrão dividido pela média dos últimos 12 meses (até 10% estável; acima de 25% instável).</p><p>Sazonalidade: cada mês é dividido pela média móvel centrada de 12 meses e os resultados são médios por mês do ano. Precisa de cerca de 24 meses seguidos; com um ano só de cada mês, a leitura é preliminar. Mês forte ou fraco: 5% ou mais acima ou abaixo do normal.</p><p>Mês fora do padrão: 25% ou mais acima ou abaixo do esperado pela reta dos 12 meses anteriores, já descontada a sazonalidade. Alavancagem do mês: saldo de endividamento ÷ média do faturamento dos 12 meses até aquele mês.</p></Help></h3></header>
+      <header><h3 className="cx-heading" id="ft-analise-h"><span>Análise</span><Help title="Como a análise é feita"><p>Leitura automática dos números colados, sem dado externo. Não é parecer de crédito.</p><p>Quando há sazonalidade, tendência, estabilidade, ritmo recente e quedas seguidas usam o faturamento descontado do efeito de cada mês do ano. Tendência: reta ajustada aos últimos 12 meses, em % da média. Estabilidade: desvio padrão dividido pela média dos últimos 12 meses (até 10% estável; acima de 25% instável).</p><p>Sazonalidade: a média móvel de 12 meses percorre todo o histórico. Um mês entra no índice quando há seis meses informados antes e seis depois. As bordas e lacunas não viram zero. Precisa de cerca de 24 meses seguidos; com um ano só de cada mês, a leitura é preliminar. Mês forte ou fraco: 5% ou mais acima ou abaixo do normal.</p><p>Mês fora do padrão: 25% ou mais acima ou abaixo do esperado pela reta dos 12 meses anteriores, já descontada a sazonalidade. Alavancagem do mês: saldo de endividamento ÷ média do faturamento dos 12 meses até aquele mês.</p></Help></h3></header>
       <div className="ft-analise-grid">
         <section>
           <h4>Faturamento</h4>
           <ul>
-            <li>Base: {a.meses} meses, de {a.de} a {a.ate}.</li>
+            <li><b>Histórico completo:</b> {a.meses} meses informados, de {a.de} a {a.ate}.{h.lacunas > 0 && ` Meses sem faturamento informado: ${h.lacunas}.`}</li>
+            <li>Total informado: <b>{valor(h.total)}</b>. Média mensal: {valor(h.media)}.</li>
+            <li>Maior faturamento: {h.melhor.rotulo} ({valor(h.melhor.faturamento)}). Menor: {h.pior.rotulo} ({valor(h.pior.faturamento)}).</li>
             {a.variacao12m != null && <li>Últimos 12 meses contra os 12 anteriores: <b className={sinal(a.variacao12m)}>{p0(a.variacao12m)}</b>.</li>}
             {tendencia && <li>Tendência nos {janela}{semSaz}: <b>{tendencia}</b>.</li>}
             {a.ritmoRecente != null && <li>Últimos 3 meses: média {p0(a.ritmoRecente)} em relação à média dos {janela}{semSaz}.</li>}
             {estabilidade && <li>Comportamento mês a mês{semSaz}: <b>{estabilidade}</b> (variação típica de {Math.round(a.cv * 100)}% em torno da média).</li>}
-            <li>Nos {janela}, o melhor mês foi {a.melhor.rotulo} ({valor(a.melhor.faturamento)}) e o pior, {a.pior.rotulo} ({valor(a.pior.faturamento)}).</li>
             {a.quedas >= 2 && <li>{a.quedas} quedas seguidas até {a.ate}{semSaz}.</li>}
             {a.altas >= 2 && <li>{a.altas} altas seguidas até {a.ate}{semSaz}.</li>}
           </ul>
         </section>
         <section>
           <h4>Sazonalidade</h4>
+          <p className="cx-hint">{baseDaSazonalidade(a)}</p>
           {!s ? <p className="cx-hint">Dados insuficientes: são precisos cerca de 24 meses seguidos ({a.sazonalidadeCobertura} de 12 meses do ano cobertos).</p> : (
             <>
               <div className="ft-saz" role="img" aria-label={`Índice sazonal por mês: ${s.indices.map((x) => `${x.rotulo} ${p0(x.indice - 1)}`).join(', ')}`}>
@@ -339,7 +323,7 @@ function Analise({ a, unidade }) {
                 <li>{s.relevante ? <b>Há sazonalidade</b> : <b>Sazonalidade fraca</b>}: o mês mais forte fica {Math.round(s.amplitude * 100)} p.p. acima do mais fraco.</li>
                 {s.fortes.length > 0 && <li>Meses mais fortes: {lista(s.fortes)}.</li>}
                 {s.fracos.length > 0 && <li>Meses mais fracos: {lista(s.fracos)}.</li>}
-                <li className="cx-hint">{s.anos >= 2 ? `Base de até ${s.anos} anos por mês.` : 'Base de um ano por mês: leitura preliminar.'}</li>
+                {s.indices.some((x) => x.n < 2) && <li className="cx-hint">Alguns meses têm só uma observação: leitura preliminar.</li>}
               </ul>
             </>
           )}
@@ -377,8 +361,14 @@ function IconeImagem({ tipo }) {
   )
 }
 
+// Memória só do documento aberto: não escrever faturamento em storage, URL ou rede.
+let dadosDaAba = ''
 export default function Faturamento({ onBack }) {
-  const [texto, setTexto] = useState('')
+  const [texto, setTexto] = useState(() => dadosDaAba)
+  const atualizarDados = (novoTexto) => {
+    dadosDaAba = novoTexto
+    setTexto(novoTexto)
+  }
   const [sel, setSel] = useState(null)
   // Retorno só pelo ícone (visto por 2 segundos) e pelo leitor de tela; nada escrito na tela.
   const [aviso, setAviso] = useState({ icone: '', texto: '' })
@@ -419,7 +409,7 @@ export default function Faturamento({ onBack }) {
       { rotulo: 'Endividamento', valor: valor(ind.endividamento), nota: ind.endividamentoMes ? `último saldo: ${ind.endividamentoMes}` : 'sem saldo informado' },
       { rotulo: 'Alavancagem', valor: ind.alavancagem != null ? `${vezes(ind.alavancagem)} faturamento` : '—', nota: 'endividamento ÷ média mensal' },
     ] : null
-    const blob = imagemDoGrafico(svgRef.current, tituloGrafico, destaque ? `${comparacao.rotulo} contra ${comparacao.rotuloAnterior}` : sub, destaque, blocosAnalise(analise, valor), rodape, kpis)
+    const blob = imagemDoGrafico(svgRef.current, tituloGrafico, destaque ? `${comparacao.rotulo} contra ${comparacao.rotuloAnterior}` : sub, destaque, analise?.suficiente ? blocosAnalise(analise, valor) : analise ? [{ titulo: 'Análise', itens: [analise.motivo] }] : [], rodape, kpis)
     try {
       if (modo === 'copiar') {
         if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('sem área de transferência')
@@ -444,7 +434,7 @@ export default function Faturamento({ onBack }) {
 
   return (
     <section className="cx bw calc-standard calc-workspace ft" aria-labelledby="ft-h">
-      <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ft-h" className="cx-title"><span>Faturamento</span></h2></div><Help title="Faturamento: como usar"><p>Cole a tabela com uma linha por mês: competência, faturamento e endividamento (por exemplo, copiada do DAC). Aceita meses como Jan/24, out/2024 ou 10/2024 e números como 7.123 ou 7.123,45; traço (– ou -) é mês sem informação. Também aceita a tabela com barras (| Jan/25 | 350 | 2.235 |). Linhas de título e cabeçalho são ignoradas, e a unidade do cabeçalho, como (R$ mil), aparece no gráfico.</p><p>Os valores ficam na unidade em que foram colados (normalmente R$ mil). Clique em um mês ou arraste sobre vários para comparar com os mesmos meses do ano anterior. Só entram na variação os meses que existem nos dois anos. Endividamento zero ou vazio conta como sem informação, porque costuma ser mês ainda não fechado.</p><p>Os dados ficam só nesta tela: nada é salvo nem enviado.</p></Help></div>
+      <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ft-h" className="cx-title"><span>Faturamento</span></h2></div><Help title="Faturamento: como usar"><p>Cole a tabela com uma linha por mês: competência, faturamento e endividamento (por exemplo, copiada do DAC). Aceita meses como Jan/24, out/2024 ou 10/2024 e números como 7.123 ou 7.123,45; traço (– ou -) é mês sem informação. Também aceita a tabela com barras (| Jan/25 | 350 | 2.235 |). Linhas de título e cabeçalho são ignoradas, e a unidade do cabeçalho, como (R$ mil), aparece no gráfico.</p><p>Os valores ficam na unidade em que foram colados (normalmente R$ mil). Clique em um mês ou arraste sobre vários para comparar com os mesmos meses do ano anterior. Só entram na variação os meses que existem nos dois anos. Endividamento zero ou vazio conta como sem informação, porque costuma ser mês ainda não fechado.</p><p>Os dados ficam só na página aberta. Você pode navegar pelo Painel e voltar. Limpar, recarregar ou fechar a aba apaga os dados. Nada é salvo em disco nem enviado.</p></Help></div>
 
       <article className="desk-panel cx-panel ft-dados">
         <header><h3 className="cx-heading"><span>Dados</span></h3></header>
@@ -457,10 +447,10 @@ export default function Faturamento({ onBack }) {
             </ul>
           )}
           <label htmlFor="ft-texto">Cole aqui: Competência (mês), Faturamento e Endividamento</label>
-          <textarea id="ft-texto" rows={8} spellCheck={false} placeholder={'Faturamento e endividamento\nCompetência\tFaturamento (R$ mil)\tEndividamento (R$ mil)\nJan/24\t87\t–\nFev/24\t1.246\t–\nJan/25\t350\t2.235'} value={texto} onChange={(e) => setTexto(e.target.value)} aria-describedby="ft-status" />
+          <textarea id="ft-texto" rows={8} autoComplete="off" spellCheck={false} placeholder={'Faturamento e endividamento\nCompetência\tFaturamento (R$ mil)\tEndividamento (R$ mil)\nJan/24\t87\t–\nFev/24\t1.246\t–\nJan/25\t350\t2.235'} value={texto} onChange={(e) => atualizarDados(e.target.value)} aria-describedby="ft-status" />
           <div className="ft-actions">
-            <button type="button" onClick={() => { setTexto(EXEMPLO); setSel(null) }}>Usar exemplo fictício</button>
-            {texto && <button type="button" onClick={() => { setTexto(''); setSel(null) }}>Limpar</button>}
+            <button type="button" onClick={() => { atualizarDados(EXEMPLO); setSel(null) }}>Usar exemplo fictício</button>
+            {texto && <button type="button" onClick={() => { atualizarDados(''); setSel(null) }}>Limpar</button>}
           </div>
           <p id="ft-status" className="cx-hint" role="status">{meses.length ? `${meses.length} ${meses.length === 1 ? 'mês lido' : 'meses lidos'}, de ${meses[0].rotulo} a ${meses.at(-1).rotulo}${unidade ? `, valores em ${unidade}` : ''}.` : 'Nenhum mês lido ainda.'}</p>
         </div>
