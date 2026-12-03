@@ -5,6 +5,7 @@ import { Aviso } from './Avisos.jsx'
 import { useEffect, useState } from 'react'
 import { FOCUS_MARK, INDICATORS, INSTITUTIONS, PROJECAO_ANTIGA_DIAS, compareToFocus, idadeProjecao, scenarioValue, textoHaDias } from './scenarios.js'
 import FocusHistorico from './FocusHistorico.jsx'
+import FocusExecutivo from './FocusExecutivo.jsx'
 import Flag from './Flag.jsx'
 
 // Marca de cada linha: bandeira do Brasil no Focus (boletim do Banco Central) e o logotipo oficial de cada banco,
@@ -48,11 +49,13 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
       <div className="history-head">
         <h2 id="scenarios-heading">Cenário econômico</h2>
         <RefreshButton files={['cenarios.json', 'macro.json', 'focus-history.json']} label="Cenário econômico" />
+
+      </div>
+      {!semHistorico && <FocusExecutivo focus={focus} backup={macro?.data?.stale?.focus} />}
+      <article className="chart">
         <div className="seg scenario-year" role="group" aria-label="Ano das projeções">
           {YEARS.map((y) => <button key={y} type="button" aria-pressed={year === y} onClick={() => setYear(y)}>{y}</button>)}
         </div>
-      </div>
-      <article className="chart">
         <div className="scroll scenario-scroll" tabIndex={0} role="region" aria-label="Comparação das projeções por instituição">
           <table className="focus-table scenario-table" data-year={year}>
             <caption>Projeções por instituição, comparadas com o Focus da mesma coluna: <b className="fm up">▲</b> acima · <b className="fm down">▼</b> abaixo · <b className="fm same">=</b> igual (2 casas) · — sem projeção.</caption>
