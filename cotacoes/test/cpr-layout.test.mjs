@@ -44,8 +44,10 @@ test('CPR oferece amortização igual e CDI por período separadamente do DI con
   const jsx = read('CprCotacao.jsx')
   assert.match(jsx, /baseAmort: 'igual'/)
   assert.match(jsx, /option value="di-periodo">Pós-fixada em CDI por período/)
-  assert.match(jsx, /diAnual: entradaCpr\(f\.get\('cpr-di-anual-' \+ i\)\)/)
-  assert.match(jsx, /CDI anual no período \(% a\.a\.\)/)
+  assert.match(jsx, /taxaDoPeriodo: p => entradaCpr\(f\.get\('cpr-cdi-ano-' \+ p.ano\)\)/)
+  assert.match(jsx, /className="fm-proj-anos"/)
+  assert.match(jsx, /CDI projetado por ano da operação \(% a\.a\.\)/)
+  assert.doesNotMatch(jsx, /cpr-di-anual-/)
   assert.match(jsx, /id="cpr-cenario-di"/)
 })
 

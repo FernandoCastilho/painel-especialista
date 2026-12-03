@@ -14,7 +14,10 @@ import { carregarFundingCpr, guardarFundingCpr, referenciasFundingCpr } from './
 import { cgToday } from './contaGarantida.js'
 import { cprTaxaAnualDeMensal, cprVencimentos, CPR_BASE_PREFIXADA } from './cprEntradas.js'
 import { obterExemploCpr } from './cprExemplos.js'
-import { busDaysIn } from './holidays.js'
+import { busDaysIn, paymentCalendars } from './holidays.js'
+import { pracaCalendars } from './pracaContrato.js'
+import { periodosCdiCpr, trechosCdiCpr } from './cprCdiAnual.js'
+import './CalculatorPattern.css'
 import PracaContratoBusca from './PracaContratoBusca.jsx'
 
 function ValorCpr({ id, name, inicial = '' }) {
@@ -73,6 +76,7 @@ export default function CprCotacao({ onBack }) {
   const usaDU = modalidade !== 'pre'
   const [emissaoHoje, setEmissaoHoje] = useState(cgToday)
   const agenda = cprVencimentos({ emissao: emissaoHoje, prazo, carencia, primeira, praca })
+  const periodosCdi = porPeriodo && agenda.ok ? periodosCdiCpr(emissaoHoje, prazo, agenda.vencimentos.at(-1).data) : []
   const dataLonga = data => data.split('-').reverse().join('/')
   const demonstracaoPos = preset.modalidade === 'di-periodo'
   const diasUteisExemplo = (data, i) => demonstracaoPos
@@ -119,6 +123,7 @@ export default function CprCotacao({ onBack }) {
       const datas = cprVencimentos({ emissao, prazo, carencia, primeira, praca })
       if (!datas.ok) throw new Error(datas.error)
       const spreadMensal = entradaCpr(f.get('cpr-di-spread'))
+      const calendarios = porPeriodo ? paymentCalendars(pracaCalendars(praca)) : null
       setResultado(simularCpr({
         emissao, principal: entradaValorCpr(f.get('cpr-emissao')), despesas: entradaValorCpr(f.get('cpr-despesas')),
         baseAmort: 'igual', modalidade, baseDias: CPR_BASE_PREFIXADA, spreadExp360: true,
@@ -126,7 +131,11 @@ export default function CprCotacao({ onBack }) {
         diAnual: entradaCpr(f.get('cpr-cenario-di')), percentualDi: entradaCpr(f.get('cpr-di')),
         spreadDi: spreadMensal ? cprTaxaAnualDeMensal(spreadMensal) : '',
         parcelas: datas.vencimentos.map(({ data }, i) => ({ data,
-          diasUteis: f.get('cpr-du-' + i), diAnual: entradaCpr(f.get('cpr-di-anual-' + i)) })),
+          ...(porPeriodo ? trechosCdiCpr({
+            de: i ? datas.vencimentos[i - 1].data : emissao, ate: data, periodos: periodosCdi, calendarios,
+            diasInformados: f.get('cpr-du-' + i), taxaDoPeriodo: p => entradaCpr(f.get('cpr-cdi-ano-' + p.ano)),
+            indice: i + 1,
+          }) : { diasUteis: f.get('cpr-du-' + i) }) })),
       }))
     } catch (erro) { setRisco(erro.message) }
   }
@@ -193,7 +202,7 @@ export default function CprCotacao({ onBack }) {
     <form className="giro-form cpr-form" noValidate key={revisaoPreset} onSubmit={simular} onChange={event => {
       setResultadoFunding(null)
       setErroFunding('')
-      if (!event.target.closest('details')) { setResultado(null); setRisco('') }
+      if (!event.target.closest('details') || (porPeriodo && event.target.name?.startsWith('cpr-du-'))) { setResultado(null); setRisco('') }
     }}>
         <fieldset className="giro-card" aria-labelledby="cpr-demanda">
           <legend id="cpr-demanda">{step(1, 'Demanda do cliente')}</legend>
@@ -218,24 +227,44 @@ export default function CprCotacao({ onBack }) {
               ? `1º vencimento: ${dataLonga(agenda.vencimentos[0].data)} · ${agenda.vencimentos.length} ${agenda.vencimentos.length === 1 ? 'parcela' : 'parcelas'}`
               : agenda.error}</p>
           </div>
-          {usaDU && agenda.ok && <>
-            <h4>Dados do CDI por parcela</h4>
-            <p>Confira os dias úteis de cada período. O exemplo usa dias úteis financeiros nacionais como estimativa, sem os feriados da cidade.</p>
-            {agenda.vencimentos.map(({ data }, i) => <fieldset className="cpr-evento" key={(i ? agenda.vencimentos[i - 1].data : emissaoHoje) + ':' + i + ':' + data}>
+          {usaDU && agenda.ok && (porPeriodo ? <details>
+            <summary>Revisar dias úteis por parcela</summary>
+            <p>Em branco, use os dias úteis do calendário da praça. Se uma parcela cruzar anos, o total informado precisa ser igual ao calendário.</p>
+            {agenda.vencimentos.map(({ data }, i) => <fieldset className="cpr-evento" key={modalidade + ':' + (i ? agenda.vencimentos[i - 1].data : emissaoHoje) + ':' + i + ':' + data}>
               <legend>Parcela {i + 1} · {dataLonga(data)}</legend>
               <div className="cpr-fields">
-                {porPeriodo && <Campo id={'cpr-di-anual-' + i} texto="CDI anual no período (% a.a.)"><DecimalCpr id={'cpr-di-anual-' + i} inicial={demonstracaoPos ? preset.diAnual : ''} /></Campo>}
-                <Campo id={'cpr-du-' + i} texto="Dias úteis no intervalo"><input id={'cpr-du-' + i} type="number" min={1} max={756} step={1} inputMode="numeric" defaultValue={diasUteisExemplo(data, i)} /></Campo>
+                <Campo id={'cpr-du-' + i} texto="Dias úteis no intervalo"><input id={'cpr-du-' + i} type="number" min={1} max={756} step={1} inputMode="numeric" defaultValue={porPeriodo ? '' : diasUteisExemplo(data, i)} /></Campo>
               </div>
             </fieldset>)}
-          </>}
+          </details> : <>
+            <h4>Dados do CDI por parcela</h4>
+            <p>Confira os dias úteis de cada período. O exemplo usa dias úteis financeiros nacionais como estimativa, sem os feriados da cidade.</p>
+            {agenda.vencimentos.map(({ data }, i) => <fieldset className="cpr-evento" key={modalidade + ':' + (i ? agenda.vencimentos[i - 1].data : emissaoHoje) + ':' + i + ':' + data}>
+              <legend>Parcela {i + 1} · {dataLonga(data)}</legend>
+              <div className="cpr-fields">
+                <Campo id={'cpr-du-' + i} texto="Dias úteis no intervalo"><input id={'cpr-du-' + i} type="number" min={1} max={756} step={1} inputMode="numeric" defaultValue={porPeriodo ? '' : diasUteisExemplo(data, i)} /></Campo>
+              </div>
+            </fieldset>)}
+          </>)}
         </fieldset>
         <fieldset className="giro-card" aria-labelledby="cpr-encargos">
           <legend id="cpr-encargos">{step(2, 'Encargos')}</legend>
           <div className="cpr-fields">
             <Campo id="cpr-modalidade" texto="Modalidade"><select id="cpr-modalidade" value={modalidade} onChange={e => setModalidade(e.target.value)}><option value="pre">Prefixada</option><option value="di">Pós-fixada em DI (cenário único)</option><option value="di-periodo">Pós-fixada em CDI por período</option></select></Campo>
-            {porPeriodo ? <p>Use um CDI de cenário para cada período.</p> : usaDU ? <p>Use um CDI de cenário para toda a operação.</p> : null}
+            {porPeriodo ? <p>Informe um CDI de cenário por ano da operação.</p> : usaDU ? <p>Use um CDI de cenário para toda a operação.</p> : null}
           </div>
+          {periodosCdi.length > 0 && <div className="cx-field fm-projecao">
+            <span className="cx-label" id="cpr-cdi-projecao">CDI projetado por ano da operação (% a.a.)</span>
+            <div className="fm-proj-anos" role="group" aria-labelledby="cpr-cdi-projecao">
+              {periodosCdi.map(p => <label className="fm-proj-ano" key={p.id}>
+                <span>Ano {p.ano}{p.parcial ? ' (parcial)' : ''}</span>
+                <DecimalCpr id={'cpr-cdi-ano-' + p.ano} name={'cpr-cdi-ano-' + p.ano}
+                  inicial={demonstracaoPos ? preset.diAnual : ''} />
+                <span>{dataLonga(p.de)} a {dataLonga(p.ate)}</span>
+              </label>)}
+            </div>
+            <p className="cx-hint">Projeção manual em % a.a. As taxas não são cotações de mercado.</p>
+          </div>}
           <div className="giro-costs cpr-encargos">
             <div className="giro-cost-head" aria-hidden="true"><span>Encargo</span><span>Valor</span><span>Como paga</span></div>
             {modalidade === 'pre' ? <Encargo key="pre" id="cpr-pre" texto="Taxa prefixada" unidade="% a.m." momento="Nas parcelas"><DecimalCpr id="cpr-pre" inicial={preset.taxaPreMensal} /></Encargo> : porPeriodo ? <Encargo key="spread360" id="cpr-di-spread" texto="Spread contratual sobre o CDI" unidade="% a.m." momento="Nas parcelas"><DecimalCpr id="cpr-di-spread" inicial={preset.spreadMensal} /></Encargo> : <>
