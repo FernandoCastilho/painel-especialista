@@ -24,6 +24,12 @@ export const FOCUS_NOTA = {
       ],
     },
     {
+      titulo: 'Crédito PJ · custo alto e qualidade da carteira',
+      fato: 'Em outubro, no crédito livre às empresas, o saldo caiu 0,7% no mês e cresceu 0,5% em 12 meses. A taxa média subiu 0,7 p.p. no mês, para 25,1% a.a. A inadimplência chegou a 4,2%, 0,5 p.p. acima de outubro de 2025.',
+      leitura: 'A taxa média do sistema não é cotação da empresa. Cruzada com a alta da inadimplência e o crescimento modesto do saldo, ela reforça a necessidade de testar caixa e margem antes de assumir que uma Selic menor aliviará a operação.',
+      fontes: [['BCB · Estatísticas monetárias e de crédito de outubro', 'https://www.bcb.gov.br/content/estatisticas/hist_estatisticasmonetariascredito/202611_Texto_de_estatisticas_monetarias_e_de_credito.pdf']],
+    },
+    {
       titulo: 'Fiscal e câmbio · mediana estável não é risco estável',
       fato: 'Em outubro, a dívida líquida do setor público foi de 69,7% do PIB e subiu 4,5 p.p. no ano. Para o fim de 2027, o Focus projeta 74,60% do PIB. A projeção do dólar para dezembro de 2027 voltou a R$ 5,50, mas oscilou entre R$ 5,15 e R$ 5,51 na janela.',
       leitura: 'A faixa cambial é a variação histórica da mediana, não um limite para a cotação nem um intervalo de confiança. O fiscal é um risco a acompanhar para juros longos e câmbio, não prova de causalidade para a variação da semana.',
