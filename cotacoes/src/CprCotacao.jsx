@@ -1,4 +1,4 @@
-import { cloneElement, useState } from 'react'
+import { cloneElement, useRef, useState } from 'react'
 import CalcBack from './CalcBack.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { formatMoneyText } from './moneyInput.js'
@@ -32,6 +32,8 @@ export default function CprCotacao({ onBack }) {
   const [emitente, setEmitente] = useState('')
   const [modalidade, setModalidade] = useState('pre')
   const [funding, setFunding] = useState('manual')
+  const [fundingAberto, setFundingAberto] = useState(false)
+  const painelFunding = useRef(null)
   const [apurar, setApurar] = useState('spread')
   const [parcelas, setParcelas] = useState([1])
   const [proxima, setProxima] = useState(2)
@@ -66,6 +68,14 @@ export default function CprCotacao({ onBack }) {
     } catch (erro) { setRisco(erro.message) }
   }
 
+  function alternarFunding() {
+    const painel = painelFunding.current
+    if (!painel) return
+    painel.open = !painel.open
+    setFundingAberto(painel.open)
+    if (painel.open) painel.querySelector('summary')?.focus()
+  }
+
   function calcularFunding(event) {
     const f = new FormData(event.currentTarget.form)
     const emissao = f.get('cpr-data')
@@ -82,7 +92,12 @@ export default function CprCotacao({ onBack }) {
 
 
   return <section className="cx bw calc-standard calc-workspace giro-screen cpr-cotacao" aria-labelledby="cpr-titulo">
-    <div className="bw-heading calc-workspace-heading giro-header"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="cpr-titulo" className="cx-title"><span>Cotação de CPR Financeira</span></h2></div></div>
+    <div className="bw-heading calc-workspace-heading giro-header">
+      <div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="cpr-titulo" className="cx-title"><span>Cotação de CPR Financeira</span></h2></div>
+      <span className="fi-help cpr-funding-trigger">
+        <button type="button" onClick={alternarFunding} aria-controls="cpr-funding-config" aria-expanded={fundingAberto} aria-label="Funding e spread comercial" title="Funding e spread comercial">!</button>
+      </span>
+    </div>
     <p className="cx-construcao" role="note"><strong>Simulação estimada.</strong> Use valores fictícios.</p>
     <div className="cpr-consultas">
       <CprConsultaNcm />
@@ -151,7 +166,7 @@ export default function CprCotacao({ onBack }) {
             <p id="cpr-iof" className="cpr-campo"><strong>IOF:</strong> {emitente === 'primeira' || emitente === 'posterior' || emitente === 'insumos' ? 'Não calculado. Há previsão de incidência para emitentes enquadrados no art. 2º, II. Confira o enquadramento antes de usar a simulação.' : 'Não calculado nesta simulação. Isso não confirma isenção.'}</p>
           </div>
         </fieldset>
-        <details className="cpr-card">
+        <details id="cpr-funding-config" className="cpr-card" ref={painelFunding} onToggle={e => setFundingAberto(e.currentTarget.open)}>
           <summary>Funding e spread comercial (opcional)</summary>
           <p>Funding é o custo de captação. O spread comercial é separado do spread sobre o DI.</p>
           <div className="cpr-fields">

@@ -17,3 +17,5 @@
 @media (max-width: 540px) {
   .cpr-cotacao .cpr-fields { grid-template-columns: minmax(0, 1fr); }
 }
+
+:root[data-theme] body .cpr-cotacao .cpr-funding-trigger > button { font-weight: 700; opacity: .75; }

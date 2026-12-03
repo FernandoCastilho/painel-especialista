@@ -39,3 +39,11 @@ test('taxa com zeros à esquerda continua válida e conserva todas as casas ao s
   assert.equal(formatarDecimalCpr('-0000,01234567'), '-0,01234567')
   assert.equal(formatarDecimalCpr('0000'), '0,00')
 })
+
+test('atalho de funding no cabeçalho aponta para o único painel existente', () => {
+  const jsx = read('CprCotacao.jsx')
+  assert.match(jsx, /className="fi-help cpr-funding-trigger"\s*>\s*<button[^>]*type="button"[^>]*aria-controls="cpr-funding-config"[^>]*aria-expanded=\{fundingAberto\}/)
+  assert.match(jsx, /<details[^>]*id="cpr-funding-config"[^>]*onToggle=\{/)
+  assert.equal((jsx.match(/id="cpr-funding-config"/g) ?? []).length, 1)
+  assert.equal((jsx.match(/id="cpr-funding-tabela"/g) ?? []).length, 2, 'Campo e textarea pertencem ao mesmo controle')
+})
