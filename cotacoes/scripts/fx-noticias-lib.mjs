@@ -1,5 +1,6 @@
 // Arquivo de manchetes por dia para as bolinhas do gráfico de câmbio (fx-noticias.json).
 // Sem dependências: as funções puras daqui são testadas em test/fx-noticias.test.mjs.
+import { isFxConverterPage } from '../src/fxEditorialNews.js'
 import { FILING, canonicalSource, mentionsCurrency } from './news-lib.mjs'
 
 export const FX_ARQUIVO = 'fx-noticias.json'
@@ -63,7 +64,7 @@ export function escolherDoDia(itens, dia, code, limite = FX_ITENS_POR_DIA) {
   const vistos = new Set()
   const validos = []
   for (const it of itens) {
-    if (!it?.title || !/^https?:\/\//.test(it.link ?? '') || !Number.isFinite(it.t) || it.t <= 0) continue
+    if (!it?.title || isFxConverterPage(it.title) || !/^https?:\/\//.test(it.link ?? '') || !Number.isFinite(it.t) || it.t <= 0) continue
     if (diaBrasilia(it.t) !== dia || FILING.test(it.title) || !mentionsCurrency(code, it.title) || VALOR_EM_DOLAR.test(plano(it.title)) || OUTRO_ASSUNTO[code]?.test(plano(it.title).trim()) || (PROPRIO_NOME[code] && !PROPRIO_NOME[code].test(plano(it.title)))) continue
     const k = chave(it.title)
     if (vistos.has(k)) continue

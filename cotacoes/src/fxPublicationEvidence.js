@@ -1,8 +1,9 @@
+import { isFxConverterPage } from './fxEditorialNews.js'
 import { marketDate } from './marketReturns.js'
 
 // t vem do pubDate editorial no feed, não de generatedAt ou do horário da cotação.
 export function temHorarioDaNoticia(item, dia) {
-  return Boolean(item?.title && /^https?:\/\//.test(item.link ?? '') &&
+  return Boolean(item?.title && !isFxConverterPage(item.title) && /^https?:\/\//.test(item.link ?? '') &&
     item.source && !item.semHora && Number.isFinite(item.t) && item.t > 0 &&
     item.t % 3600000 !== 0 && marketDate(item.t) === dia)
 }

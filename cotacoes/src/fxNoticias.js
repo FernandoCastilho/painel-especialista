@@ -1,3 +1,4 @@
+import { isFxConverterPage } from './fxEditorialNews.js'
 import { marketDate } from './marketReturns.js'
 
 // Bolinhas de notícia no gráfico de câmbio. Arquivo: fx-noticias.json ({ moedas: { USD|EUR|JPY|CNH|MERCADO: { dias: { 'AAAA-MM-DD': { itens } } } } }).
@@ -10,9 +11,9 @@ export const FX_ITENS_POR_DIA = 4
 // Manchetes do dia para a moeda: primeiro as que falam dela; se faltar, completa com as manchetes gerais de mercado do dia
 // (marcadas com `geral`). Servem como possível explicação do movimento, não como prova.
 export function itensDoDia(arquivo, code, dia, limite = FX_ITENS_POR_DIA) {
-  const proprias = arquivo?.moedas?.[code]?.dias?.[dia]?.itens ?? []
+  const proprias = (arquivo?.moedas?.[code]?.dias?.[dia]?.itens ?? []).filter(n => !isFxConverterPage(n?.title))
   const vistos = new Set(proprias.map((n) => n.link))
-  const gerais = (arquivo?.moedas?.MERCADO?.dias?.[dia]?.itens ?? []).filter((n) => !vistos.has(n.link)).map((n) => ({ ...n, geral: true }))
+  const gerais = (arquivo?.moedas?.MERCADO?.dias?.[dia]?.itens ?? []).filter((n) => !isFxConverterPage(n?.title) && !vistos.has(n.link)).map((n) => ({ ...n, geral: true }))
   return [...proprias.slice(0, limite), ...gerais].slice(0, limite)
 }
 const temArquivo = (arquivo, code) => Boolean(arquivo?.moedas?.[code]?.dias || arquivo?.moedas?.MERCADO?.dias)
