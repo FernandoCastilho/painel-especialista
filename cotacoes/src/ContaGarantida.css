@@ -53,3 +53,17 @@
 .cx-cg .bndes-email .credit-email:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .cx-cg .bndes-email .credit-email:focus-visible { outline: 2px solid var(--cp-orange); outline-offset: 2px; }
 .cx-cg .bndes-email small { display: block; color: var(--bw-warn-ink); }
+
+/* Tabela mensal: a rolagem fica dentro da grade, com as três colunas visíveis. */
+.cg-month-hint { padding:0 14px 10px; }
+.cg-month-wrap { max-height:340px; overflow:auto; }
+.cx-cg .cg-month-table { width:100%; min-width:0; table-layout:fixed; }
+.cg-month-table thead { position:sticky; top:0; z-index:1; background:var(--bw-card, var(--card)); }
+.cx-cg .cg-month-table :is(th, td) { min-width:0; padding:4px 6px; text-align:left; white-space:normal; }
+.cx-cg .cg-month-table th:first-child { width:40px; text-align:center; }
+.cg-month-table .money-wrap > i { display:none; }
+.cg-month-table .money-wrap > input { padding-inline:8px; }
+@media (max-width:700px) {
+  .cx-cg .cg-month-table th { font-size:.72rem; }
+  .cx-cg .cg-month-table th:first-child { width:32px; }
+}
