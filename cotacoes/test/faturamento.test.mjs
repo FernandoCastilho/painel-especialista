@@ -316,3 +316,31 @@ test('blocos da análise para a imagem exportada', () => {
   assert.equal(b[3].alerta, true)
   assert.deepEqual(fat.blocosAnalise({ suficiente: false }), [])
 })
+
+test('o resumo e a composição sazonal consideram o histórico inteiro, inclusive antes de doze meses', () => {
+  const months = Array.from({ length: 36 }, (_, i) => {
+    const chave = fat.chaveMes(2023, 1) + i
+    return { chave, rotulo: fat.rotuloMes(chave), faturamento: i === 5 ? 450 : i === 17 ? 0 : 100 }
+  })
+  const a = fat.analisarSerie(months)
+  assert.equal(a.historico.total, 3850)
+  assert.equal(a.historico.melhor.rotulo, 'jun/23')
+  assert.equal(a.historico.pior.rotulo, 'jun/24')
+  assert.equal(a.sazonalidade.observacoes, 24)
+  assert.equal(a.sazonalidade.indices[5].n, 2)
+  assert.equal(a.mesesJanela, 12)
+  const [hist, saz] = fat.blocosAnalise(a)
+  assert.ok(hist.itens.some(t => /jun\/23.*jun\/24/.test(t)))
+  assert.ok(saz.itens.some(t => /36 meses informados.*24 observações/.test(t)))
+  const gap = fat.analisarSerie(months.filter((_, i) => i !== 5))
+  assert.equal(gap.historico.lacunas, 1)
+  assert.equal(gap.sazonalidadeObservacoes, 18)
+})
+
+test('a imagem ganha espaço para todas as linhas de análise, sem reduzir a letra até ficar ilegível', () => {
+  const blocos = [{ titulo: 'Longo', itens: Array.from({ length: 70 }, () => 'Teste completo com diversas palavras na linha') }]
+  const p = fat.prepararAnaliseParaImagem(blocos, text => text.length * 10, { inicio: 690, largura: 600, alturaMinima: 1080 })
+  assert.equal(p.colunas[0].linhas.length, 70)
+  assert.ok(p.altura > 1080)
+  assert.ok(p.altura > 690 + p.alturaQuadro + 40)
+})

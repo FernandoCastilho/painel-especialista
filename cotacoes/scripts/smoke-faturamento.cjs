@@ -1,5 +1,5 @@
 // Teste de tela do Faturamento (pedido de Fernando, 27/11/2026): copiar e baixar a imagem viram ícones discretos,
-// sem texto na tela; o retorno é o ícone virar um visto. Confere a imagem copiada (1920 x 1080, com a análise)
+// sem texto na tela; o retorno é o ícone virar um visto. Confere a imagem copiada (1920 px de largura, com a análise)
 // e gera as capturas que vão como artefato da conferência.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
@@ -21,9 +21,27 @@ const tamanhoPng = (buf) => ({ largura: buf.readUInt32BE(16), altura: buf.readUI
         await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base })
         const page = await context.newPage()
         page.on('pageerror', (e) => erros.push(`${nome} ${tema}: ${e.message}`))
+        await page.addInitScript(() => {
+          const fill = CanvasRenderingContext2D.prototype.fillText
+          window.fatExportText = []
+          CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+            if (this.canvas.width === 1920) window.fatExportText.push({ text, x, y, height: this.canvas.height })
+            return fill.call(this, text, x, y, ...rest)
+          }
+        })
+
         await page.route('**/*', (route) => (route.request().url().startsWith(base + '/') ? route.continue() : route.abort()))
         await page.goto(`${base}/#calculadora/faturamento`)
         await page.getByRole('button', { name: 'Usar exemplo fictício' }).click()
+        const texto = page.locator('#ft-texto')
+        const exemplo = await texto.inputValue()
+        await page.evaluate(() => { location.hash = '#calculadora/conta-garantida' })
+        await page.getByRole('heading', { name: 'Conta Garantida', exact: true }).first().waitFor()
+        await page.evaluate(() => { location.hash = '#calculadora/faturamento' })
+        await texto.waitFor()
+        assert.equal(await texto.inputValue(), exemplo, 'dados voltam ao reabrir a calculadora na mesma página')
+        assert.match(await page.locator('.ft-analise').innerText(), /34 meses informados.*22 observações com janela completa/s)
+
         const copiar = page.getByRole('button', { name: 'Copiar imagem', exact: true })
         const baixar = page.getByRole('button', { name: 'Baixar imagem (PNG)', exact: true })
         await copiar.waitFor()
@@ -56,7 +74,13 @@ const tamanhoPng = (buf) => ({ largura: buf.readUInt32BE(16), altura: buf.readUI
             return btoa(s)
           })
           const png = Buffer.from(b64, 'base64')
-          assert.deepEqual(tamanhoPng(png), { largura: 1920, altura: 1080 }, 'tamanho da imagem copiada')
+          const size = tamanhoPng(png)
+          assert.equal(size.largura, 1920, 'largura da imagem copiada')
+          assert.ok(size.altura >= 1080, 'a imagem preserva o tamanho mínimo')
+          const drawCalls = await page.evaluate(() => window.fatExportText)
+          assert.ok(drawCalls.every(line => line.y < size.altura && line.height === size.altura), 'nenhuma linha fica fora do PNG')
+          const allText = drawCalls.map(line => line.text).join(' ')
+          for (const label of ['Histórico completo:', 'Pontos de atenção', 'Índices:', 'nov', 'dez', '22 observações', 'não substitui a análise de crédito']) assert.ok(allText.includes(label), label)
           fs.writeFileSync(path.join(out, `imagem-copiada-${tema}.png`), png)
           // O visto volta a ser o ícone de copiar.
           await page.locator('.ft-img button[aria-label="Copiar imagem"] svg rect').waitFor({ timeout: 5000 })
@@ -64,6 +88,9 @@ const tamanhoPng = (buf) => ({ largura: buf.readUInt32BE(16), altura: buf.readUI
           assert.equal(download.suggestedFilename(), 'faturamento-endividamento.png')
           await download.saveAs(path.join(out, `imagem-baixada-${tema}.png`))
         }
+        await page.reload()
+        await page.locator('#ft-texto').waitFor()
+        assert.equal(await page.locator('#ft-texto').inputValue(), '', 'recarregar não retém saldo nem faturamento')
         await context.close()
         console.log(`PASS faturamento ${nome} ${tema}`)
       }
