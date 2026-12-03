@@ -57,3 +57,14 @@ test('registro pode expirar sem transformar falha em atualização bem-sucedida'
   assert.equal(result.confirmedAt, previous.confirmedAt)
   assert.equal(result.status, 'erro')
 })
+
+test('resumo editorial vinculado à edição exata, sem reutilizar fatos em outro boletim', () => {
+  const items = parseWasdeReleases(html, now)
+  const current = radarView(updateRadar(null, { items }, now), now).items[0]
+  assert.match(current.editorial.title, /milho do Brasil/)
+  assert.match(current.editorial.summary, /141 milhões/)
+  assert.match(current.editorial.summary, /123,5 milhões/)
+  assert.match(current.editorial.impact, /preços/)
+  const unknown = { ...items[0], url: 'https://esmis.nal.usda.gov/sites/default/release-files/777/wasde1126.pdf' }
+  assert.equal(radarView({ items: [unknown] }, now).items[0].editorial, null)
+})

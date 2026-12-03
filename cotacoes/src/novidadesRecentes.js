@@ -4,9 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '03/12/2026',
-    destaques: ['Resumo: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos'],
+    destaques: ['Notícias: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos'],
     items: [
-      'No Resumo, o Radar separa o fato confirmado do que vale acompanhar. Mostra a publicação oficial do USDA e dá acesso ao PortWatch para consulta na fonte.',
+      'Em Notícias, o Radar fica ao lado de Moedas. Traz um resumo do que aconteceu, uma linha de possível impacto no Brasil e o link da fonte.',
       'Em Cenários > Commodities, abaixo das cotações, o quadro de oferta e demanda mostra estimativas do USDA e da Conab com data, safra e unidade.',
       'Em Resumo > Mercado hoje > Dólar > Dia, as bandeiras marcam o horário indicado no feed da notícia, em Brasília. O histórico mostra onde há cobertura parcial, sem atribuir causa ao movimento do dólar.',
     ],
