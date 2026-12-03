@@ -12,7 +12,6 @@ export default function CprCotacao({ onBack }) {
   const [modalidade, setModalidade] = useState('pre')
   const [funding, setFunding] = useState('manual')
   const [apurar, setApurar] = useState('spread')
-  const [iof, setIof] = useState('pendente')
   const [parcelas, setParcelas] = useState([1])
   const [proxima, setProxima] = useState(2)
 
@@ -50,8 +49,7 @@ export default function CprCotacao({ onBack }) {
               <Campo id="cpr-di-spread" texto="Spread contratual sobre o DI (% a.a.)"><input id="cpr-di-spread" {...taxa} /></Campo>
             </>}
             <Campo id="cpr-despesas" texto="Despesas na contratação (R$)"><input id="cpr-despesas" {...dinheiro} /></Campo>
-            <Campo id="cpr-iof" texto="IOF"><select id="cpr-iof" value={iof} onChange={e => setIof(e.target.value)}><option value="pendente">Enquadramento a confirmar</option><option value="cobra">Incide: informar valor</option><option value="nao">Não incide: conforme enquadramento confirmado</option></select></Campo>
-            {iof === 'cobra' && <Campo id="cpr-iof-valor" texto="Valor do IOF (R$)"><input id="cpr-iof-valor" {...dinheiro} /></Campo>}
+            <p id="cpr-iof" className="cpr-campo"><strong>IOF:</strong> Isento</p>
           </div>
         </section>
         <details className="cpr-card">
