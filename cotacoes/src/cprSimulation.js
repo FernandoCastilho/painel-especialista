@@ -63,14 +63,14 @@ function jurosPre(saldo, n, base, pre, taxaOriginal) {
   const direita = (escala / g) ** num * (saldo2 + 2n * BigInt(baixo) + 1n) ** den
   return BigInt(baixo) + (esquerda >= direita ? 1n : 0n)
 }
-function jurosDi(saldo, n, di, pct, spread) {
+function jurosDi(saldo, n, di, pct, spread, corridos = null) {
   // Constante por cenário. Percentual do DI com duas casas; multiplicação com precisão explícita.
   const diaria = BigInt(Math.round(Math.expm1(Math.log1p(di) / 252) * F8))
   const fatorDia = S16 + diaria * pct * 10000n
   let produt = S16
   for (let k = 0; k < n; k++) produt = produt * fatorDia / S16 // Trunca em 16 casas.
   const fatorDi8 = meiaParaCima(produt, E8)
-  const spread9 = BigInt(Math.round(Math.exp(Math.log1p(spread) * n / 252) * Number(S9)))
+  const spread9 = BigInt(Math.round(Math.exp(Math.log1p(spread) * (corridos === null ? n / 252 : corridos / 360)) * Number(S9)))
   const composto9 = meiaParaCima(fatorDi8 * spread9, E8)
   // Para Q=1 e juros não negativos, truncar em 8 casas monetárias e depois em 2
   // tem o mesmo resultado em centavos que esta divisão inteira.
@@ -134,7 +134,7 @@ export function simularCpr(x) {
       : meiaParaCima((x.baseAmort === 'emissao' ? principal : saldo) * ap, 10000n)
     if (amort > saldo) throw new Error('Parcela ' + (idx + 1) + ' excede o saldo em ' + ptMoeda.format(numero(amort - saldo)) + '. Ajuste a amortização.')
     const juros = porPeriodo ? jurosDiPeriodo(saldo, n, corridos, taxa(p.diAnual, 'CDI anual da parcela ' + (idx + 1), 0, 100), spreadDi)
-      : di ? jurosDi(saldo, n, diAnual, pct, spreadDi) : jurosPre(saldo, n, base, pre, x.taxaPre)
+      : di ? jurosDi(saldo, n, diAnual, pct, spreadDi, x.spreadExp360 === true ? corridos : null) : jurosPre(saldo, n, base, pre, x.taxaPre)
     if (amort + juros <= 0n) throw new Error('Cada parcela precisa ter pagamento positivo.')
     saldo -= amort
     pgtos += amort + juros
