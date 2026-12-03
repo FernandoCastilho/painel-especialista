@@ -105,6 +105,7 @@ export default function CprCotacao({ onBack }) {
     const hojeLocal = cgToday()
     if (hojeLocal !== emissaoHoje) {
       setEmissaoHoje(hojeLocal)
+      limparResultado()
       throw new Error('A data de emissão mudou. Revise as novas datas e os dias úteis antes de simular novamente.')
     }
     return emissaoHoje
@@ -230,7 +231,7 @@ export default function CprCotacao({ onBack }) {
           {usaDU && agenda.ok && <>
             <h4>Dados do CDI por parcela</h4>
             <p>Confira os dias úteis de cada período. O exemplo usa dias úteis financeiros nacionais como estimativa, sem os feriados da cidade.</p>
-            {agenda.vencimentos.map(({ data }, i) => <fieldset className="cpr-evento" key={emissaoHoje + ':' + i + ':' + data}>
+            {agenda.vencimentos.map(({ data }, i) => <fieldset className="cpr-evento" key={(i ? agenda.vencimentos[i - 1].data : emissaoHoje) + ':' + i + ':' + data}>
               <legend>Parcela {i + 1} · {dataLonga(data)}</legend>
               <div className="cpr-fields">
                 {porPeriodo && <Campo id={'cpr-di-anual-' + i} texto="CDI anual no período (% a.a.)"><DecimalCpr id={'cpr-di-anual-' + i} inicial={demonstracaoPos ? preset.diAnual : ''} /></Campo>}
