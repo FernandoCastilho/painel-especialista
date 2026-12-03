@@ -419,7 +419,6 @@ async function assertGroupedCatalog(browser, report, failures) {
     ['Mais usadas', ['BNDES', 'Necessidade do Cliente', 'Capital de Giro']],
     ['Crédito e capital de giro', ['CDC', 'CPR', 'Conta Garantida', 'Análise de desconto']],
     ['Crédito internacional', ['FINIMP', 'Empréstimo externo (4131)', 'Câmbio futuro']],
-    ['Taxas e câmbio', ['CDI x Dólar']],
     ['Planejamento e análise', ['Faturamento', 'Dividendos via empréstimo', 'Reforma tributária · caixa']],
     ['Investimentos', ['Investimentos']],
   ]
@@ -487,6 +486,13 @@ async function assertGroupedCatalog(browser, report, failures) {
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label + ': investimentos sem rolagem lateral')
         await page.screenshot({ path: path.join(out, `investimentos-${width}-${theme}.png`), fullPage: true })
+        // Favoritos antigos devem voltar ao catálogo, não renderizar a calculadora retirada.
+        await page.goto(base + '/#calculadora/cdi-dolar')
+        await page.reload()
+        await catalog.getByRole('heading', { name: 'Calculadoras', exact: true }).waitFor()
+        assert.ok(await catalog.getByRole('button', { name: 'Câmbio futuro: abrir calculadora', exact: true }).isVisible(), label + ': catálogo disponível no endereço antigo')
+        assert.equal(await catalog.getByRole('button', { name: 'CDI x Dólar: abrir calculadora', exact: true }).count(), 0, label + ': cartão retirado')
+        assert.equal(await page.locator('#cd-heading').count(), 0, label + ': formulário retirado')
       }
       assert.deepEqual(errors, [], label + ': sem erros do navegador')
       report.push({ route:'catalogo-grupos', width, theme, status:'pass', screenshot:path.basename(screenshot) })
@@ -1066,6 +1072,14 @@ async function assertCambioFuturo(browser) {
   const report = [], failures = []
   try {
     await assertGroupedCatalog(browser, report, failures)
+    for (const width of [390, 1366]) {
+      const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block' })
+      try {
+        await fixtures(page)
+        await require('./smoke-cpr-preview.cjs')(page, base, width, out)
+        await require('./smoke-cpr-classificacoes.cjs')(page, base)
+      } finally { await page.close() }
+    }
     for (const width of widths) {
       const directory = path.join(out, String(width)); fs.mkdirSync(directory, { recursive: true })
       for (const route of routes) {

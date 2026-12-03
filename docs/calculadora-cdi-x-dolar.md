@@ -3,7 +3,7 @@
 Pedido de Fernando: incluir em Calculadoras a calculadora "CDI versus dólar", a partir da planilha
 `Simulador_Dolar_x_CDI_Liquido` (fotos das abas Simulador e Fórmulas).
 
-Endereço: `#calculadora/cdi-dolar`. Terminal: `CDIDOLAR`.
+Registro histórico: a tela, o atalho `CDIDOLAR` e o acesso pelo antigo endereço `#calculadora/cdi-dolar` foram retirados do Painel. O motor permanece preservado.
 
 ## Regras (iguais às da planilha)
 - Oscilação necessária = dólar alvo ÷ dólar atual − 1.

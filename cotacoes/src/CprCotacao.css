@@ -1,19 +1,19 @@
-.cpr-cotacao .cpr-layout { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:1rem; align-items:start }
-.cpr-cotacao .cpr-card { min-width:0; margin:0 0 .8rem; padding:1rem; border:1px solid currentColor; border-radius:.75rem }
-.cpr-cotacao .cpr-card h3 { margin:0 0 .8rem }
-.cpr-cotacao .cpr-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem }
-.cpr-cotacao .cpr-campo { min-width:0; display:grid; align-content:start; gap:.3rem; font-size:.875rem }
-.cpr-cotacao input,.cpr-cotacao select,.cpr-cotacao textarea { box-sizing:border-box; width:100%; min-width:0; min-height:44px; font:inherit; color:inherit; background:transparent; border:1px solid currentColor; border-radius:.45rem; padding:.35rem .5rem }
-.cpr-cotacao option { color:CanvasText; background:Canvas }
-.cpr-cotacao summary { cursor:pointer; font-weight:700; min-height:44px }
-.cpr-cotacao .cpr-evento { min-width:0; margin:0 0 .6rem; border:1px solid currentColor; border-radius:.45rem }
-.cpr-cotacao button:not(.cx-back) { color:inherit; background:transparent; border:1px solid currentColor; border-radius:.4rem; min-height:44px; padding:.35rem .6rem }
-.cpr-cotacao .cpr-evento button { margin-top:.55rem }
-.cpr-cotacao dl div { display:flex; flex-wrap:wrap; gap:.4rem .7rem; justify-content:space-between; padding:.4rem 0 }
-.cpr-cotacao dd { margin:0; font-weight:600 }
-@media (max-width:840px) { .cpr-cotacao .cpr-layout { grid-template-columns:minmax(0,1fr) } }
-@media (max-width:430px) { .cpr-cotacao .cpr-fields { grid-template-columns:minmax(0,1fr) } }
-.cpr-cotacao .cpr-acao { margin-top:.75rem; font-weight:700 }
-.cpr-cotacao .cpr-fluxo { margin:.4rem 0; padding-left:1.4rem }
-.cpr-cotacao .cpr-fluxo li { padding:.4rem 0; overflow-wrap:anywhere }
-.cpr-cotacao .cpr-fluxo li span { display:block }
+.cpr-cotacao .cpr-layout { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.cpr-cotacao .cpr-form { grid-template-columns: minmax(0, 1fr); }
+.cpr-cotacao .cpr-consultas, .cpr-cotacao > .cpr-card { margin: 0 16px 14px; }
+.cpr-cotacao .cpr-card { min-width: 0; padding: 14px; border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-card); color: var(--bw-ink); }
+.cpr-cotacao .cpr-card h3 { margin: 0 0 8px; }
+.cpr-cotacao .cpr-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cpr-cotacao .cpr-fields > *, .cpr-cotacao .cpr-evento { min-width: 0; }
+.cpr-cotacao .cpr-card :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 7px 10px; font: inherit; color: var(--bw-ink); background: var(--bw-field); border: 1px solid var(--bw-field-line); border-radius: 8px; }
+.cpr-cotacao .cpr-card summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.cpr-cotacao .cpr-evento { border: 1px solid var(--bw-line); border-radius: 8px; margin-bottom: 8px; }
+.cpr-cotacao .cpr-evento button, .cpr-cotacao .cpr-acao { margin-top: 8px; }
+.cpr-cotacao #cpr-iof { grid-column: 1 / -1; }
+.cpr-cotacao .giro-installments .giro-table-scroll { max-width: 100%; }
+@media (min-width: 1000px) {
+  .cpr-cotacao .cpr-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+@media (max-width: 540px) {
+  .cpr-cotacao .cpr-fields { grid-template-columns: minmax(0, 1fr); }
+}

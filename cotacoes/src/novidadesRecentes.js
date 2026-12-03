@@ -4,9 +4,10 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '03/12/2026',
-    destaques: ['Resumo: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos'],
+    destaques: ['Resumo: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos', 'CPR: layout de Capital de Giro e busca por NCM e CNAE'],
     items: [
       'No Resumo, o Radar separa o fato confirmado do que vale acompanhar. Mostra a publicação oficial do USDA e dá acesso ao PortWatch para consulta na fonte.',
+      'Em Calculadoras > CPR, consulte NCM e CNAE pelo código ou pela descrição. A simulação segue o padrão visual de Capital de Giro.',
       'Em Cenários > Commodities, abaixo das cotações, o quadro de oferta e demanda mostra estimativas do USDA e da Conab com data, safra e unidade.',
       'Em Resumo > Mercado hoje > Dólar > Dia, as bandeiras marcam o horário indicado no feed da notícia, em Brasília. O histórico mostra onde há cobertura parcial, sem atribuir causa ao movimento do dólar.',
     ],
@@ -52,7 +53,7 @@ export const NOVIDADES_RECENTES = [
       'Na tela inicial, o gráfico Dólar do dia volta a ter o simulador de US$ 100 mil editáveis abaixo do gráfico, sem tabela ou notícias avulsas. As manchetes abrem na bandeira, e a cotação fica na faixa superior ao arrastar.',
       'Em Investimentos, a comparação de ativos abre diretamente. Busca, gráfico, retorno e risco permanecem na mesma tela.',
       'No CDC, Entrada e Resultado ficam lado a lado no computador. Em telas menores, o resultado continua abaixo da entrada.',
-      'Operação x DI foi retirada da lista de calculadoras e da busca. O comparador CDI x Dólar permanece disponível.',
+      'Operação x DI foi retirada da lista de calculadoras e da busca.',
       'Na calculadora BNDES, o topo não repete o nome Finame Materiais. A linha continua disponível no seletor e os cálculos não mudaram.',
       'Em Análise de Desconto, a simulação de giro usa o valor da demanda e a comparação mensal abre em quadro próprio. O IOF usa pessoa jurídica em geral. Na comparação, o giro parte do volume mensal e da taxa do desconto mais 0,10 ponto percentual ao mês.',
       'Em Juros > Brasil, dois quadros novos com a NTN-B (Tesouro IPCA+ com Juros Semestrais), o juro acima do IPCA que o Tesouro paga. O primeiro mostra o histórico da taxa de um vencimento (abre na NTN-B 2035) e o segundo, a curva de hoje por vencimento, de 2030 a 2060, com 1 mês e 1 ano atrás para comparar. Clique para ampliar: dá para trocar o vencimento, escolher o período (até 10 anos) e ver a tabela com a taxa de cada vencimento hoje, há 1 mês e há 1 ano. A fonte é a planilha oficial do Tesouro Direto (taxa de compra da manhã), atualizada 1 vez por dia útil com o dia anterior. É expectativa de mercado para o juro real, não o juro real calculado pela Selic e pela inflação passada.',
