@@ -70,3 +70,30 @@
 .scenarios .sc-logo { flex:none; width:20px; height:20px; border-radius:5px; object-fit:contain; background:#fff; }
 .scenarios .sc-flag { display:inline-flex; height:auto; border-radius:2px; background:none; line-height:0; }
 .scenarios .scenario-table tbody th small { padding-left:28px; }
+
+/* Leitura do Focus no topo de Projeções. Mantém a tabela e os gráficos existentes. */
+.scenarios .focus-exec { border-inline-start:3px solid var(--accent); margin-bottom:12px; }
+.focus-exec-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+.focus-exec h3, .focus-exec h4 { margin:0 0 4px; }
+.focus-exec-years button { min-height:44px; }
+.focus-exec-summary { margin:12px 0; }
+.focus-exec-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; list-style:none; padding:0; margin:0 0 14px; }
+.focus-exec-metrics li { display:grid; gap:4px; min-width:0; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2,transparent); }
+.focus-exec-metrics li > strong { font-size:1.15rem; font-variant-numeric:tabular-nums; }
+.focus-exec-delta, .focus-exec .muted { font-size:.8rem; }
+.focus-exec-delta [data-sign=positive] { color:var(--up,inherit); }
+.focus-exec-delta [data-sign=negative] { color:var(--down,inherit); }
+.focus-exec-history { margin:4px 0; }
+.focus-exec-source { margin:10px 0 0; }
+@media (max-width:740px) { .focus-exec-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.focus-exec-editorial { border-top:1px solid var(--line); margin-top:14px; padding-top:10px; }
+.focus-exec-editorial summary { padding:8px 0; min-height:36px; font-weight:700; cursor:pointer; }
+.focus-exec-editorial summary:focus-visible { outline:2px solid var(--accent); }
+.focus-exec-editorial h4 { margin-top:6px; }
+.focus-exec-editorial p { margin:6px 0 10px; }
+.focus-exec-cross { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.focus-exec-cross > div { min-width:0; border:1px solid var(--line); border-radius:8px; padding:10px; }
+.focus-exec-cross h5 { margin:0; font-size:.9rem; }
+.focus-exec-links { display:flex; flex-wrap:wrap; gap:4px 10px; }
+@media (max-width:900px) { .focus-exec-cross { grid-template-columns:1fr; } }
+.focus-exec-insight { margin:12px 0 0; padding:8px 10px; background:var(--surface-2,transparent); border-inline-start:2px solid var(--accent); }

@@ -1,0 +1,47 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+;(async () => {
+  const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:8768'
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) })
+  const values = { PIB: [1.84, 1.00, 0.90], IPCA: [3.80, 5.12, 5.19], Selic: [10.50, 13, 13], Câmbio: [5.50, 5.50, 5.50] }
+  const series = Object.fromEntries(Object.entries(values).map(([key, [first, prior, current]]) => [key, { 2027: Array.from({ length: 52 }, (_, i) => ({
+    d: new Date(Date.parse('2025-12-05') + i * 7 * 864e5).toISOString().slice(0, 10),
+    v: i === 51 ? current : i === 50 ? prior : first,
+  })) }]))
+  const macro = { generatedAt: Date.now(), focus: { date: '2026-11-27', release: '2026-11-30', link: 'https://www.bcb.gov.br/publicacoes/focus/27112026',
+    rows: Object.entries(values).map(([label, [, , median]]) => ({ label, values: { 2026: { median }, 2027: { median } } })),
+  } }
+  try {
+    for (const width of [390, 1366]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' })
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url())
+        if (url.pathname.endsWith('/macro.json')) return route.fulfill({ json: macro })
+        if (url.pathname.endsWith('/focus-history.json')) return route.fulfill({ json: { series, anos: ['2026','2027'] } })
+        if (url.origin === new URL(base).origin) return route.continue()
+        return route.abort()
+      })
+      const page = await context.newPage()
+      const errors = []
+      page.on('pageerror', e => errors.push(e.message))
+      await page.goto(base + '/#cenarios')
+      const block = page.getByRole('region', { name: 'Focus · leitura executiva' })
+      await block.getByText(/52 observações semanais/).waitFor()
+      assert.match(await block.innerText(), /5,19%/)
+      assert.match(await block.innerText(), /\+1,39 p\.p\./)
+      assert.match(await block.innerText(), /−0,94 p\.p\./)
+      assert.match(await block.innerText(), /Divulgado em 30\/11\/2026/)
+      assert.ok(await block.evaluate(el => !!(el.compareDocumentPosition(document.querySelector('.scenario-table')) & Node.DOCUMENT_POSITION_FOLLOWING)))
+      assert.ok(await block.evaluate(el => el.scrollWidth <= el.clientWidth + 2), 'resumo sem rolagem horizontal')
+      await block.getByText('Leitura cruzada · 03/12/2026', { exact: true }).click()
+      await block.getByText(/IBGE divulgou o dado em 02\/12/).waitFor()
+      assert.ok(await block.evaluate(el => el.scrollWidth <= el.clientWidth + 2), 'leitura detalhada sem rolagem horizontal')
+      await block.getByRole('button', { name: '2026', exact: true }).click()
+      await block.getByText(/52 semanas alinhadas ao boletim/).waitFor()
+      assert.equal(await block.getByRole('button', { name: '2026', exact: true }).getAttribute('aria-pressed'), 'true')
+      assert.deepEqual(errors, [])
+      await context.close()
+      console.log(`Focus executivo aprovado em ${width}px`)
+    }
+  } finally { await browser.close() }
+})().catch(e => { console.error(e); process.exit(1) })
