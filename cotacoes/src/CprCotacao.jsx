@@ -50,7 +50,6 @@ function Encargo({ id, texto, unidade, momento, children }) {
 export default function CprCotacao({ onBack }) {
   const [preset, setPreset] = useState(() => obterExemploCpr('pre'))
   const [revisaoPreset, setRevisaoPreset] = useState(0)
-  const [emitente, setEmitente] = useState(preset.emitente)
   const [modalidade, setModalidade] = useState(preset.modalidade)
   const [funding, setFunding] = useState('manual')
   const painelFunding = useRef(null)
@@ -90,7 +89,6 @@ export default function CprCotacao({ onBack }) {
   function carregarExemplo(id) {
     const novo = obterExemploCpr(id)
     setPreset(novo)
-    setEmitente(novo.emitente)
     setModalidade(novo.modalidade)
     setPrazo(novo.prazo)
     setCarencia(novo.carencia)
@@ -206,28 +204,20 @@ export default function CprCotacao({ onBack }) {
           <p className="muted">Os exemplos substituem os campos da cotação com dados fictícios. Revise os valores e clique em Simular CPR.</p>
           <div className="cpr-fields cpr-demanda-fields">
             <Campo id="cpr-emissao" texto="Valor de emissão (R$)"><ValorCpr id="cpr-emissao" inicial={preset.principal} /></Campo>
-            <Campo id="cpr-emitente" texto="Tipo de emitente ou atividade"><select id="cpr-emitente" value={emitente} onChange={event => setEmitente(event.target.value)}>
-              <option value="">Selecione</option>
-              <optgroup label="Produção rural (art. 2º, I)">
-                <option value="produtor-pf">Produtor rural PF</option>
-                <option value="produtor-pj">Produtor rural PJ</option>
-                <option value="cooperativa">Cooperativa agropecuária</option>
-                <option value="associacao">Associação de produtores rurais</option>
-              </optgroup>
-              <option value="primeira">Beneficiamento ou primeira industrialização (art. 2º, II)</option>
-              <option value="posterior">Industrialização posterior (art. 1º, § 2º, III)</option>
-              <option value="insumos">Insumos, máquinas e equipamentos agrícolas (art. 1º, § 2º, IV)</option>
-              <option value="outro">Outro emitente a verificar</option>
-            </select></Campo>
             <Campo id="cpr-prazo" texto="Prazo total (meses)"><input id="cpr-prazo" type="number" min="1" max="600" step="1" inputMode="numeric" value={prazo} onChange={e => setPrazo(e.target.value)} /></Campo>
             <Campo id="cpr-carencia" texto="Carência (meses)"><input id="cpr-carencia" type="number" min="0" step="1" inputMode="numeric" value={carencia} onChange={e => setCarencia(e.target.value)} /></Campo>
             <Campo id="cpr-data" texto="Data de emissão"><input id="cpr-data" type="date" readOnly value={emissaoHoje} /></Campo>
             <Campo id="cpr-praca" texto="Praça do contrato"><PracaContratoBusca id="cpr-praca" value={praca} onChange={value => { setPraca(value); limparResultado() }} /></Campo>
             <Campo id="cpr-primeira" texto="Primeiro vencimento (opcional)"><input id="cpr-primeira" type="date" value={primeira} onChange={e => setPrimeira(e.target.value)} aria-describedby="cpr-vencimento-previsto" /></Campo>
           </div>
-          <p id="cpr-vencimento-previsto">{agenda.ok
-            ? `1º vencimento: ${dataLonga(agenda.vencimentos[0].data)} · ${agenda.vencimentos.length} ${agenda.vencimentos.length === 1 ? 'parcela' : 'parcelas'}`
-            : agenda.error}</p>
+          <div id="cpr-vencimento-previsto" aria-live="polite">
+            {agenda.ok && primeira && primeira !== agenda.vencimentos[0].data && (
+              <p className="giro-error cpr-vencimento-ajuste">{dataLonga(primeira)} não é dia útil. Vencimento ajustado para {dataLonga(agenda.vencimentos[0].data)}.</p>
+            )}
+            <p className={agenda.ok ? undefined : 'giro-error'}>{agenda.ok
+              ? `1º vencimento: ${dataLonga(agenda.vencimentos[0].data)} · ${agenda.vencimentos.length} ${agenda.vencimentos.length === 1 ? 'parcela' : 'parcelas'}`
+              : agenda.error}</p>
+          </div>
           {usaDU && agenda.ok && <>
             <h4>Dados do CDI por parcela</h4>
             <p>Confira os dias úteis de cada período. O exemplo usa dias úteis financeiros nacionais como estimativa, sem os feriados da cidade.</p>
@@ -259,7 +249,7 @@ export default function CprCotacao({ onBack }) {
               <span className="giro-cost-fixed">Na liberação</span>
             </div>
           </div>
-          <p id="cpr-iof" className="cpr-iof-nota"><strong>IOF:</strong> {emitente === 'primeira' || emitente === 'posterior' || emitente === 'insumos' ? 'Não calculado. Há previsão de incidência para emitentes enquadrados no art. 2º, II. Confira o enquadramento antes de usar a simulação.' : 'Não calculado nesta simulação. Isso não confirma isenção.'}</p>
+          <p id="cpr-iof" className="cpr-iof-nota"><strong>IOF:</strong> Não calculado nesta simulação. Isso não confirma isenção. Há previsão de incidência para emitentes enquadrados no art. 2º, II.</p>
         </fieldset>
       <button type="submit" className="giro-simulate">Simular CPR</button>
     </form>

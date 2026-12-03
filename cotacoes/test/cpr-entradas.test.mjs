@@ -63,3 +63,15 @@ test('repetir a primeira data útil exibida mantém a âncora nominal das demais
   const op = { emissao: '2027-01-29', prazo: 3, carencia: 0, praca: 'BR' }
   assert.deepEqual(cprVencimentos({ ...op, primeira: '2027-03-01' }), cprVencimentos(op))
 })
+
+test('primeira manual em domingo equivalente ao sábado padrão cota sem mudar as demais parcelas', () => {
+  const op = { emissao: '2026-12-03', prazo: 3, carencia: 0, praca: 'BR' }
+  const padrao = cprVencimentos(op)
+  assert.deepEqual(padrao.vencimentos.map(x => x.data), ['2027-01-04', '2027-02-02', '2027-03-02'])
+  for (const primeira of ['2027-01-02', '2027-01-03', '2027-01-04']) {
+    assert.deepEqual(cprVencimentos({ ...op, primeira }), padrao)
+  }
+  assert.equal(cprVencimentos({ ...op, primeira: '2027-01-01' }).vencimentos[1].nominal, '2027-02-01')
+  assert.equal(cprVencimentos({ ...op, primeira: '2027-01-05' }).ok, false)
+  assert.equal(cprVencimentos({ ...op, primeira: '2027-01-03', carencia: 1 }).ok, false)
+})
