@@ -8,6 +8,10 @@ import './CapitalDeGiro.css'
 import { simularCpr, simularFunding } from './cprSimulation.js'
 import CprConsultaNcm from './CprConsultaNcm.jsx'
 import './CprCotacao.css'
+import PracaContratoBusca from './PracaContratoBusca.jsx'
+import { cgToday } from './contaGarantida.js'
+import { PRACA_PADRAO } from './pracaContrato.js'
+import { cprTaxaAnualDeMensal, cprVencimentos, CPR_BASE_PREFIXADA } from './cprEntradas.js'
 
 function ValorCpr({ id, name }) {
   const [valor, setValor] = useState('')
@@ -24,8 +28,8 @@ const percentual = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, ma
 const mostrarTaxa = (n, unidade) => percentual.format(n) + '% ' + unidade
 const precisaoFunding = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 8 })
 
-function Campo({ id, texto, oculto, children }) {
-  return <div className="giro-field cpr-campo" hidden={oculto}><label htmlFor={id}>{texto}</label>{cloneElement(children, { name: id })}</div>
+function Campo({ id, texto, children }) {
+  return <div className="giro-field cpr-campo"><label htmlFor={id}>{texto}</label>{cloneElement(children, { name: id })}</div>
 }
 
 export default function CprCotacao({ onBack }) {
@@ -34,18 +38,20 @@ export default function CprCotacao({ onBack }) {
   const [funding, setFunding] = useState('manual')
   const painelFunding = useRef(null)
   const atalhoFunding = useRef(null)
-  const formularioCpr = useRef(null)
   const [apurar, setApurar] = useState('spread')
-  const [parcelas, setParcelas] = useState([1])
-  const [proxima, setProxima] = useState(2)
-  const [baseDias, setBaseDias] = useState('')
-  const [baseAmort, setBaseAmort] = useState('')
+  const [prazo, setPrazo] = useState('1')
+  const [carencia, setCarencia] = useState('0')
+  const [primeira, setPrimeira] = useState('')
+  const [praca, setPraca] = useState(PRACA_PADRAO)
   const [resultado, setResultado] = useState(null)
   const [risco, setRisco] = useState('')
   const [resultadoFunding, setResultadoFunding] = useState(null)
   const [erroFunding, setErroFunding] = useState('')
   const porPeriodo = modalidade === 'di-periodo'
-  const usaDU = modalidade !== 'pre' || baseDias === '252'
+  const usaDU = modalidade !== 'pre'
+  const emissaoHoje = cgToday()
+  const agenda = cprVencimentos({ emissao: emissaoHoje, prazo, carencia, primeira, praca })
+  const dataLonga = data => data.split('-').reverse().join('/')
 
   function limparResultado() {
     setResultado(null)
@@ -60,13 +66,17 @@ export default function CprCotacao({ onBack }) {
     setResultado(null)
     setRisco('')
     try {
+      const emissao = cgToday()
+      const datas = cprVencimentos({ emissao, prazo, carencia, primeira, praca })
+      if (!datas.ok) throw new Error(datas.error)
+      const spreadMensal = entradaCpr(f.get('cpr-di-spread'))
       setResultado(simularCpr({
-        emissao: f.get('cpr-data'), principal: entradaValorCpr(f.get('cpr-emissao')), despesas: entradaValorCpr(f.get('cpr-despesas')),
-        baseAmort: f.get('cpr-base-amort'), modalidade, baseDias,
-        taxaPre: entradaCpr(f.get('cpr-pre')), diAnual: entradaCpr(f.get('cpr-cenario-di')),
-        percentualDi: entradaCpr(f.get('cpr-di')), spreadDi: entradaCpr(f.get('cpr-di-spread')),
-        parcelas: parcelas.map(id => ({ data: f.get('cpr-venc-' + id),
-          diasUteis: f.get('cpr-du-' + id), diAnual: entradaCpr(f.get('cpr-di-anual-' + id)), amortizacao: entradaCpr(f.get('cpr-amort-' + id)) })),
+        emissao, principal: entradaValorCpr(f.get('cpr-emissao')), despesas: entradaValorCpr(f.get('cpr-despesas')),
+        baseAmort: 'igual', modalidade, baseDias: CPR_BASE_PREFIXADA,
+        taxaPre: modalidade === 'pre' ? cprTaxaAnualDeMensal(f.get('cpr-pre')) : '', diAnual: entradaCpr(f.get('cpr-cenario-di')),
+        percentualDi: entradaCpr(f.get('cpr-di')), spreadDi: spreadMensal ? cprTaxaAnualDeMensal(spreadMensal) : '',
+        parcelas: datas.vencimentos.map(({ data }, i) => ({ data,
+          diasUteis: f.get('cpr-du-' + i), diAnual: entradaCpr(f.get('cpr-di-anual-' + i)) })),
       }))
     } catch (erro) { setRisco(erro.message) }
   }
@@ -74,14 +84,14 @@ export default function CprCotacao({ onBack }) {
   function calcularFunding(event) {
     event.preventDefault()
     const f = new FormData(event.currentTarget)
-    const operacao = new FormData(formularioCpr.current)
-    const emissao = operacao.get('cpr-data')
-    const final = operacao.get('cpr-venc-' + parcelas.at(-1))
-    const prazo = (Date.parse(final) - Date.parse(emissao)) / 86400000
     setResultadoFunding(null)
     setErroFunding('')
     try {
-      setResultadoFunding(simularFunding({ origem: funding, direcao: apurar, emissao, prazo,
+      const emissao = cgToday()
+      const datas = cprVencimentos({ emissao, prazo, carencia, primeira, praca })
+      if (!datas.ok) throw new Error(datas.error)
+      const prazoEmDias = (Date.parse(datas.vencimentos.at(-1).data) - Date.parse(emissao)) / 86400000
+      setResultadoFunding(simularFunding({ origem: funding, direcao: apurar, emissao, prazo: prazoEmDias,
         vigencia: f.get('cpr-vigencia'), tabela: f.get('cpr-funding-tabela'), taxaFunding: entradaCpr(f.get('cpr-funding-taxa')),
         taxaComercial: entradaCpr(f.get(apurar === 'spread' ? 'cpr-taxa-comercial' : 'cpr-spread-comercial')) }))
     } catch (erro) { setErroFunding(erro.message) }
@@ -112,7 +122,7 @@ export default function CprCotacao({ onBack }) {
       <p><a href="https://www.planalto.gov.br/ccivil_03/leis/l8929.htm" target="_blank" rel="noreferrer">Lei nº 8.929/1994</a> · <a href="https://portalunico.siscomex.gov.br/classif/#/sumario" target="_blank" rel="noreferrer">Consultar NCM oficial no Classif</a></p>
     </details>
     <div className="giro-flow cpr-layout">
-    <form className="giro-form cpr-form" ref={formularioCpr} noValidate onSubmit={simular} onChange={limparResultado}>
+    <form className="giro-form cpr-form" noValidate onSubmit={simular} onChange={limparResultado}>
         <fieldset className="giro-card" aria-labelledby="cpr-demanda">
           <legend id="cpr-demanda">{step(1, 'Demanda do cliente')}</legend>
           <div className="cpr-fields">
@@ -130,32 +140,37 @@ export default function CprCotacao({ onBack }) {
               <option value="insumos">Insumos, máquinas e equipamentos agrícolas (art. 1º, § 2º, IV)</option>
               <option value="outro">Outro emitente a verificar</option>
             </select></Campo>
-            <Campo id="cpr-data" texto="Data de emissão"><input id="cpr-data" type="date" /></Campo>
-            <Campo id="cpr-base-amort" texto="Base da amortização"><select id="cpr-base-amort" value={baseAmort} onChange={event => setBaseAmort(event.target.value)}><option value="">A confirmar no contrato</option><option value="emissao">Valor de emissão</option><option value="saldo">Saldo remanescente</option><option value="igual">Amortização em valores iguais</option></select></Campo>
+            <Campo id="cpr-prazo" texto="Prazo total (meses)"><input id="cpr-prazo" type="number" min="1" max="600" step="1" inputMode="numeric" value={prazo} onChange={event => setPrazo(event.target.value)} /></Campo>
+            <Campo id="cpr-carencia" texto="Carência (meses)"><input id="cpr-carencia" type="number" min="0" step="1" inputMode="numeric" value={carencia} onChange={event => setCarencia(event.target.value)} /></Campo>
+            <Campo id="cpr-data" texto="Data de emissão"><input id="cpr-data" type="date" readOnly value={emissaoHoje} /></Campo>
+            <Campo id="cpr-praca" texto="Praça do contrato"><PracaContratoBusca id="cpr-praca" value={praca} onChange={value => { setPraca(value); limparResultado() }} /></Campo>
+            <Campo id="cpr-primeira" texto="Primeiro vencimento (opcional)"><input id="cpr-primeira" type="date" value={primeira} onChange={event => setPrimeira(event.target.value)} aria-describedby="cpr-vencimento-previsto" /></Campo>
           </div>
-          <h4>Vencimentos e amortizações</h4>
-          {baseAmort === 'igual' && <p>O principal é dividido pelo número de parcelas. Os centavos restantes entram na última. Os juros variam conforme o saldo e o período.</p>}
-          {parcelas.map((id, index) => <fieldset className="cpr-evento" key={id}>
-            <legend>Parcela {index + 1}</legend>
-            <div className="cpr-fields">
-              <Campo id={'cpr-venc-' + id} texto="Vencimento"><input id={'cpr-venc-' + id} type="date" /></Campo>
-              <Campo id={'cpr-amort-' + id} texto="Amortização (%)" oculto={baseAmort === 'igual'}><DecimalCpr id={'cpr-amort-' + id} /></Campo>
-              {porPeriodo && <Campo id={'cpr-di-anual-' + id} texto="CDI anual no período (% a.a.)"><DecimalCpr id={'cpr-di-anual-' + id} /></Campo>}
-              {usaDU && <Campo id={'cpr-du-' + id} texto="Dias úteis no intervalo"><input id={'cpr-du-' + id} type="number" min={1} max={756} step={1} inputMode="numeric" /></Campo>}
-            </div>
-            {parcelas.length > 1 && <button type="button" aria-label={'Remover parcela ' + (index + 1)} onClick={() => { limparResultado(); setParcelas(parcelas.filter(item => item !== id)) }}>Remover</button>}
-          </fieldset>)}
-          <button type="button" onClick={() => { limparResultado(); setParcelas([...parcelas, proxima]); setProxima(proxima + 1) }}>Adicionar parcela</button>
+          <p id="cpr-vencimento-previsto">{agenda.ok
+            ? `1º vencimento: ${dataLonga(agenda.vencimentos[0].data)} · ${agenda.vencimentos.length} ${agenda.vencimentos.length === 1 ? 'parcela' : 'parcelas'}`
+            : agenda.error}</p>
+          {agenda.ok && <p>Vencimentos no próximo dia útil da praça. O principal é dividido entre as parcelas, com o saldo de centavos na última.</p>}
+          {usaDU && agenda.ok && <>
+            <h4>Dados do DI por parcela</h4>
+            <p>Informe os dias úteis pelo calendário do índice. Os feriados da praça ajustam o vencimento, não determinam os dias úteis do DI.</p>
+            {agenda.vencimentos.map(({ data }, i) => <fieldset className="cpr-evento" key={i + ':' + data}>
+              <legend>Parcela {i + 1} · {dataLonga(data)}</legend>
+              <div className="cpr-fields">
+                {porPeriodo && <Campo id={'cpr-di-anual-' + i} texto="CDI anual no período (% a.a.)"><DecimalCpr id={'cpr-di-anual-' + i} /></Campo>}
+                <Campo id={'cpr-du-' + i} texto="Dias úteis no intervalo"><input id={'cpr-du-' + i} type="number" min={1} max={756} step={1} inputMode="numeric" /></Campo>
+              </div>
+            </fieldset>)}
+          </>}
         </fieldset>
         <fieldset className="giro-card" aria-labelledby="cpr-encargos">
           <legend id="cpr-encargos">{step(2, 'Encargos')}</legend>
           <div className="cpr-fields">
             <Campo id="cpr-modalidade" texto="Modalidade"><select id="cpr-modalidade" value={modalidade} onChange={e => setModalidade(e.target.value)}><option value="pre">Prefixada</option><option value="di">Pós-fixada em DI (cenário único)</option><option value="di-periodo">Pós-fixada: CDI por período e spread Exp360</option></select></Campo>
-            {modalidade === 'pre' ? <Campo id="cpr-dias" texto="Base de contagem"><select id="cpr-dias" value={baseDias} onChange={e => setBaseDias(e.target.value)}><option value="">Selecione</option><option value="252">252 dias úteis</option><option value="360">360 dias corridos</option><option value="365">365 dias corridos</option></select></Campo> : porPeriodo ? <p>Projeção manual: informe o CDI anual por parcela. A simulação usa 100% do CDI em dias úteis (base 252) e spread exponencial em dias corridos (base 360).</p> : <p>Base: 252 dias úteis informados. O DI é um cenário manual constante, não uma projeção oficial.</p>}
-            {modalidade === 'pre' ? <Campo key="pre" id="cpr-pre" texto="Taxa prefixada (% a.a.)"><DecimalCpr id="cpr-pre" /></Campo> : porPeriodo ? <Campo key="spread360" id="cpr-di-spread" texto="Spread Exp360 (% a.a.)"><DecimalCpr id="cpr-di-spread" /></Campo> : <>
+            {porPeriodo ? <p>Cenário manual: 100% do CDI informado por parcela e spread contratual.</p> : usaDU ? <p>O DI é um cenário manual constante, não uma projeção oficial.</p> : null}
+            {modalidade === 'pre' ? <Campo key="pre" id="cpr-pre" texto="Taxa prefixada (% a.m.)"><DecimalCpr id="cpr-pre" /></Campo> : porPeriodo ? <Campo key="spread360" id="cpr-di-spread" texto="Spread Exp360 (% a.m.)"><DecimalCpr id="cpr-di-spread" /></Campo> : <>
               <Campo id="cpr-cenario-di" texto="DI anual do cenário (% a.a.)"><DecimalCpr id="cpr-cenario-di" /></Campo>
               <Campo id="cpr-di" texto="Percentual do DI (%)"><DecimalCpr id="cpr-di" /></Campo>
-              <Campo id="cpr-di-spread" texto="Spread contratual sobre o DI (% a.a.)"><DecimalCpr id="cpr-di-spread" /></Campo>
+              <Campo id="cpr-di-spread" texto="Spread contratual sobre o DI (% a.m.)"><DecimalCpr id="cpr-di-spread" /></Campo>
             </>}
             <Campo id="cpr-despesas" texto="Despesas na contratação (R$)"><ValorCpr id="cpr-despesas" /></Campo>
             <p id="cpr-iof" className="cpr-campo"><strong>IOF:</strong> {emitente === 'primeira' || emitente === 'posterior' || emitente === 'insumos' ? 'Não calculado. Há previsão de incidência para emitentes enquadrados no art. 2º, II. Confira o enquadramento antes de usar a simulação.' : 'Não calculado nesta simulação. Isso não confirma isenção.'}</p>
