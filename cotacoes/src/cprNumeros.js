@@ -13,5 +13,5 @@ export function formatarDecimalCpr(valor) {
   const texto = entradaCpr(valor)
   if (!/^-?\d{1,6}(?:[.,]\d{1,8})?$/.test(texto)) return valor
   const [inteiro, decimais = ''] = texto.replace('.', ',').split(',')
-  return inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + decimais.padEnd(2, '0')
+  return inteiro.replace(/^(-?)0+(?=\d)/, '$1').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + decimais.padEnd(2, '0')
 }

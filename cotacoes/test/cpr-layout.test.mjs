@@ -31,3 +31,11 @@ test('fronteira da interface envia agrupamento pt-BR ao motor sem mudar precisã
   assert.equal(formatarDecimalCpr('1234.12345678'), '1.234,12345678')
   assert.equal(formatarDecimalCpr('12'), '12,00')
 })
+
+test('taxa com zeros à esquerda continua válida e conserva todas as casas ao sair do campo', async () => {
+  const { entradaCpr, formatarDecimalCpr } = await import('../src/cprNumeros.js')
+  assert.equal(formatarDecimalCpr('0001,23'), '1,23')
+  assert.equal(entradaCpr(formatarDecimalCpr('001234.12345678')), '1234,12345678')
+  assert.equal(formatarDecimalCpr('-0000,01234567'), '-0,01234567')
+  assert.equal(formatarDecimalCpr('0000'), '0,00')
+})
