@@ -505,10 +505,11 @@ export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen =
 }
 
 // Quadros das moedas com minigráfico e seletor de período (o seletor vale só para o câmbio).
-function MoedasPanel({ quotes, ptax, onOpen, colors, searchTarget, panorama, status }) {
+function MoedasPanel({ quotes, ptax, onOpen, colors, searchTarget, panorama, status, radarRoute }) {
   const newsHeightRef = useRef(null)
   useEffect(() => observeMarketNewsHeight(newsHeightRef.current), [])
-  const [newsTab, setNewsTab] = useState('moedas') // o quadro de Notícias abre sempre em Moedas
+  const [newsTab, setNewsTab] = useState(radarRoute ? 'radar' : 'moedas')
+  useEffect(() => { if (radarRoute) setNewsTab('radar') }, [radarRoute])
   useEffect(()=>{const desired=searchTarget?.context?.newsTab;if(NEWS_TABS.some(t=>t.id===desired))setNewsTab(desired)},[searchTarget])
   const { daily, returns, ptaxes } = useCambio(quotes, ptax)
   const cds = useCds()
@@ -562,7 +563,7 @@ function MoedasPanel({ quotes, ptax, onOpen, colors, searchTarget, panorama, sta
         <div ref={newsHeightRef} className="terminal-chart terminal-news market-news-adaptive">
         <Panel title="Notícias" tabs={NEWS_TABS} tab={newsTab} onTab={setNewsTab} semAtualizar>
           <Suspense fallback={<p className="status" role="status">Carregando notícias…</p>}>
-            {newsTab === 'moedas' ? <MoedasNoticias /> : ['imposto', 'split-payment', 'reforma', 'escala-6x1'].includes(newsTab) ? <CuradoriaNoticias id={newsTab} /> : <MarketNews bare />}
+            {newsTab === 'moedas' ? <MoedasNoticias /> : newsTab === 'radar' ? <RadarImpactosBrasil /> : ['imposto', 'split-payment', 'reforma', 'escala-6x1'].includes(newsTab) ? <CuradoriaNoticias id={newsTab} /> : <MarketNews bare />}
           </Suspense>
         </Panel>
         </div>
@@ -629,6 +630,7 @@ export function RatesTop({ macro, curves, onOpen }) {
 
 const NEWS_TABS = [
   { id: 'moedas', label: 'Moedas', refresh: ['temas.json'] },
+  { id: 'radar', label: 'Radar', refresh: ['radar-impactos-brasil.json'] },
   { id: 'manchetes', label: 'Manchetes', refresh: ['news.json'] },
   { id: 'imposto', label: 'Imposto', refresh: ['curadoria-noticias.json'] },
   { id: 'split-payment', label: 'Split payment', refresh: ['curadoria-noticias.json'] },
@@ -663,7 +665,7 @@ function MarketNews({ bare = false }) {
   </aside>
 }
 // Mercado: cards de câmbio e juros, tabela de pares com manchetes e referência do Brent. Juros, curvas e agenda ficam nas próprias abas.
-export default function Resumo({ quotes, ptax, onOpen, colors, macro, curves, goto, status, aviso, loading, searchTarget, panorama, conceitoRecolhido, onFecharConceito }) {
+export default function Resumo({ quotes, ptax, onOpen, colors, macro, curves, goto, status, aviso, loading, searchTarget, panorama, conceitoRecolhido, onFecharConceito, radarRoute }) {
   const rates = rateTiles(macro?.data, curves?.data)
   const [rateOpen, setRateOpen] = useState(null)
   useDataFile('oil.json')
@@ -674,8 +676,7 @@ export default function Resumo({ quotes, ptax, onOpen, colors, macro, curves, go
     <div className="terminal-desk">
       <KpiRow conceitoRecolhido={conceitoRecolhido} onFecharConceito={onFecharConceito} quotes={quotes} rates={rates} ipca={ipcaSeries} ibov={indices.data} macro={macro?.data} colors={colors} onOpen={onOpen} onRate={setRateOpen} goto={goto} aviso={aviso} loading={loading} />
       {rateOpen && <Suspense fallback={null}><RateModal kind={rateOpen} macro={macro} curves={curves} onClose={() => setRateOpen(null)} /></Suspense>}
-      <div className="resumo desk-markets"><MoedasPanel searchTarget={searchTarget} quotes={quotes} ptax={ptax} onOpen={onOpen} colors={colors} panorama={panorama} status={status} /></div>
-      <RadarImpactosBrasil />
+      <div className="resumo desk-markets"><MoedasPanel searchTarget={searchTarget} quotes={quotes} ptax={ptax} onOpen={onOpen} colors={colors} panorama={panorama} status={status} radarRoute={radarRoute} /></div>
     </div>
   )
 }

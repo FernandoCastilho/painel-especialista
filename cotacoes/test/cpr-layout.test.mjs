@@ -47,3 +47,12 @@ test('atalho de funding no cabeçalho aponta para o único painel existente', ()
   assert.equal((jsx.match(/id="cpr-funding-config"/g) ?? []).length, 1)
   assert.equal((jsx.match(/id="cpr-funding-tabela"/g) ?? []).length, 2, 'Campo e textarea pertencem ao mesmo controle')
 })
+
+test('CPR oferece amortização igual e CDI por período separadamente do DI constante', () => {
+  const jsx = read('CprCotacao.jsx')
+  assert.match(jsx, /option value="igual">Amortização em valores iguais/)
+  assert.match(jsx, /option value="di-periodo">.*Exp360/)
+  assert.match(jsx, /diAnual: entradaCpr\(f\.get\('cpr-di-anual-' \+ id\)\)/)
+  assert.match(jsx, /CDI anual no período \(% a\.a\.\)/)
+  assert.match(jsx, /id="cpr-cenario-di"/)
+})

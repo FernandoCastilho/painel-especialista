@@ -165,7 +165,7 @@ const links = {
       await visit('resumo', '#r-moedas')
       const mercadoTabs = page.locator('.market-terminal .terminal-news').getByRole('tab')
       await mercadoTabs.first().waitFor()
-      assert.deepEqual((await mercadoTabs.allTextContents()).map(label => label.trim()), ['Moedas', 'Manchetes', 'Imposto', 'Split payment', 'Reforma tributária', 'Escala 6x1'])
+      assert.deepEqual((await mercadoTabs.allTextContents()).map(label => label.trim()), ['Moedas', 'Radar', 'Manchetes', 'Imposto', 'Split payment', 'Reforma tributária', 'Escala 6x1'])
       assert.equal(await page.locator('.market-terminal .google-trends').count(), 0)
       await contained('Notícias do Mercado')
 

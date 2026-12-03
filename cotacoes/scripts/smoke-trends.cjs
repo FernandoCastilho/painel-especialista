@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
   const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5279'
   const out = process.env.TRENDS_QA_OUTPUT || 'workspace-qa/trends'
-  const labels = ['Moedas', 'Manchetes', 'Imposto', 'Split payment', 'Reforma tributária', 'Escala 6x1']
+  const labels = ['Moedas', 'Radar', 'Manchetes', 'Imposto', 'Split payment', 'Reforma tributária', 'Escala 6x1']
   fs.mkdirSync(out, { recursive: true })
   try {
     for (const width of [390, 1280, 1440]) {
@@ -29,7 +29,7 @@ const assert = require('node:assert/strict')
       assert.deepEqual(errors, [])
       await noticias.screenshot({ path: `${out}/${width}-mercado-sem-trends.png` })
       await page.close()
-      console.log(`Mercado ${width}px: seis abas operacionais, sem Google Trends ou overflow`)
+      console.log(`Mercado ${width}px: sete abas operacionais, sem Google Trends ou overflow`)
     }
   } finally { await browser.close() }
 })().catch(error => { console.error(error); process.exit(1) })

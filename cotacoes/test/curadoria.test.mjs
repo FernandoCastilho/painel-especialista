@@ -63,7 +63,7 @@ test('four curadoria tabs follow Manchetes, Trends is absent, default window rem
   const src = await readFile(new URL('../src/Resumo.jsx', import.meta.url), 'utf8')
   const index = src.indexOf('const NEWS_TABS')
   const tabs = src.slice(index, src.indexOf('\n]', index)).match(/label: '[^']+'/g)
-  assert.deepEqual(tabs, ["label: 'Moedas'", "label: 'Manchetes'", "label: 'Imposto'", "label: 'Split payment'", "label: 'Reforma tributária'", "label: 'Escala 6x1'"])
+  assert.deepEqual(tabs, ["label: 'Moedas'", "label: 'Radar'", "label: 'Manchetes'", "label: 'Imposto'", "label: 'Split payment'", "label: 'Reforma tributária'", "label: 'Escala 6x1'"])
   assert.match(await readFile(new URL('../src/newsWindow.js', import.meta.url), 'utf8'), /NEWS_WINDOW_DAYS = 5/)
 })
 
