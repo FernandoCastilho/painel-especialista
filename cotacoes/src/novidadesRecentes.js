@@ -3,6 +3,15 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '03/12/2026',
+    destaques: ['Resumo: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos'],
+    items: [
+      'No Resumo, o Radar separa o fato confirmado do que vale acompanhar. Mostra a publicação oficial do USDA e dá acesso ao PortWatch para consulta na fonte.',
+      'Em Cenários > Commodities, abaixo das cotações, o quadro de oferta e demanda mostra estimativas do USDA e da Conab com data, safra e unidade.',
+      'Em Resumo > Mercado hoje > Dólar > Dia, as bandeiras marcam o horário indicado no feed da notícia, em Brasília. O histórico mostra onde há cobertura parcial, sem atribuir causa ao movimento do dólar.',
+    ],
+  },
+  {
     date: '02/12/2026',
     destaques: ['Panorama do dia: cartão compacto para WhatsApp', 'Mercado: variação do dia e do mês na mesma coluna'],
     items: [

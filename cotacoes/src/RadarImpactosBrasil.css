@@ -1,0 +1,12 @@
+.radar-impactos {
+  min-width: 0;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line, currentColor);
+  border-radius: .65rem;
+  background: var(--surface-2, transparent);
+}
+.radar-impactos h2 { margin: 0 0 .45rem; font-size: 1rem; }
+.radar-impactos p { margin: .35rem 0; }
+.radar-impactos ul { margin: .75rem 0; padding-inline-start: 1.3rem; overflow-wrap: anywhere; }
+.radar-impactos li + li { margin-top: .7rem; }
+.radar-impactos a { color: inherit; text-decoration: underline; text-underline-offset: .17em; }
