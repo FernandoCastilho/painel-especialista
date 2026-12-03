@@ -24,8 +24,8 @@ export const MODA = {
     ] },
   ],
   sources: [
-    { label: 'IBGE/CONCLA — classificação da confecção e da facção', url: 'https://anda.ibge.gov.br/images/concla/downloads/cnae21_notas_explicativas.pdf#page=76', note: 'Referência de atividades; não classifica automaticamente uma empresa.' },
-    { label: 'IBGE — Pesquisa Mensal de Comércio', url: 'https://www.ibge.gov.br/estatisticas/economicas/servicos/9227-pesquisa-mensal-de-comercio.html', note: 'Tecidos, vestuário e calçados é um agregado do varejo, não uma série exclusiva de Moda.' },
+    { label: 'IBGE/CONCLA — classificação da confecção e da facção', url: 'https://anda.ibge.gov.br/images/concla/downloads/cnae-subclasses-2-2-notas-explicativas.pdf#page=76', note: 'Referência de atividades; não classifica automaticamente uma empresa.' },
+    { label: 'IBGE — Pesquisa Mensal de Comércio', url: 'https://www.ibge.gov.br/estatisticas/economicas/comercio/9227-pesquisa-mensal-de-comercio.html', note: 'Tecidos, vestuário e calçados é um agregado do varejo, não uma série exclusiva de Moda.' },
     { label: 'ABVTEX — fornecedores e subcontratados', url: 'https://www.abvtex.org.br/programa-abvtex-entenda/', note: 'Contexto de rastreabilidade e boas práticas. Não indica aprovação de empresa ou de crédito.' },
   ],
 }
