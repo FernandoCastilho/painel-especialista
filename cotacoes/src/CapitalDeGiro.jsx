@@ -321,10 +321,10 @@ export default function CapitalDeGiro({ onBack, apresentacao }) {
       <div className="giro-table-tools">
         <Help title="Parcelas e ajustes (flex)">
           <p>O CET usa o valor líquido e as parcelas deste cronograma, em centavos. Nas tabelas Price e SAC, o arredondamento pode gerar diferenças de centavos entre parcelas ou amortizações.</p>
-          <p>Ajustar uma parcela: mude a data e/ou o valor do pagamento. A parcela ajustada fica fixa. As anteriores à primeira ajustada não mudam; as seguintes, não ajustadas, são recalculadas juntas para quitar o saldo no último vencimento: no Price com um mesmo pagamento, no SAC com uma mesma amortização. Pode ajustar várias.</p>
+          <p>Ajustar uma parcela: mude a data e/ou o valor do pagamento. A parcela ajustada fica fixa. As anteriores à primeira ajustada não mudam; as seguintes, não ajustadas, são recalculadas juntas para quitar o saldo no último vencimento: no Price com o mesmo pagamento-base, no SAC com a mesma amortização. A parcela que recebe juros anteriores pode ficar maior. Pode ajustar várias.</p>
           <p>Data ajustada: passa para o próximo dia útil se cair em fim de semana ou feriado e precisa ficar entre a parcela anterior e a seguinte. Ajustada só na data, a parcela mantém a amortização: adiada, ela sobe (mais dias de juros) e as seguintes caem um pouco; antecipada, o contrário.</p>
           <p>Para simular um pagamento menor que os juros, inclusive R$ 0 ou R$ 1, marque a opção de levar os juros não pagos para a próxima parcela. Os juros carregados não rendem novos juros. Esta simulação não representa atraso no contrato. Se o saldo for quitado antes do fim, as parcelas restantes saem.</p>
-          <p>A última parcela sempre fecha o saldo: por arredondamento, ela pode ficar alguns centavos diferente do valor digitado, mesmo quando foi ajustada.</p>
+          <p>A última parcela deve quitar o saldo. Se houver juros carregados e o valor fixado não quitar o saldo, ajuste o valor da última parcela. Nos demais casos, o arredondamento pode gerar diferença de centavos.</p>
           <p>O IOF, o total pago, o custo e o CET usam o fluxo ajustado. O IOF é calculado sobre esse fluxo; numa quitação antecipada de um contrato já assinado, o IOF já pago não é devolvido.</p>
           <p>Qualquer mudança na demanda ou nos encargos desfaz os ajustes.</p>
         </Help>
