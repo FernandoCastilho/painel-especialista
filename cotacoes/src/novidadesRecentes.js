@@ -8,7 +8,7 @@ export const NOVIDADES_RECENTES = [
     items: [
       'Em Notícias, o Radar fica ao lado de Moedas. Traz um resumo do que aconteceu, uma linha de possível impacto no Brasil e o link da fonte.',
       'No Resumo, o quadro de swap cambial só aparece quando há leilão do Banco Central confirmado neste mês em Brasília. Anúncios e vencimentos não acionam o quadro.',
-      'Em Calculadoras > CPR, consulte NCM e CNAE pelo código ou descrição, acesse o funding pelo botão ! e simule amortizações iguais ou CDI por período com spread em base 360.',
+      'Em Calculadoras > CPR, consulte NCM e CNAE pelo código ou descrição, acesse pelo botão ! a tabela de funding no padrão CDC, use a tela no padrão Capital de Giro e simule amortizações iguais ou CDI por período com spread em base 360.',
       'Em Cenários > Commodities, abaixo das cotações, o quadro de oferta e demanda mostra estimativas do USDA e da Conab com data, safra e unidade.',
       'Em Resumo > Mercado hoje > Dólar > Dia, as bandeiras marcam o horário indicado no feed da notícia, em Brasília. O histórico mostra onde há cobertura parcial, sem atribuir causa ao movimento do dólar.',
     ],

@@ -1,5 +1,3 @@
-.cpr-cotacao .cpr-layout { grid-template-columns: minmax(0, 1fr); align-items: start; }
-.cpr-cotacao .cpr-form { grid-template-columns: minmax(0, 1fr); }
 .cpr-cotacao .cpr-consultas, .cpr-cotacao > .cpr-card { margin: 0 16px 14px; }
 .cpr-cotacao .cpr-card { min-width: 0; padding: 14px; border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-card); color: var(--bw-ink); }
 .cpr-cotacao .cpr-card h3 { margin: 0 0 8px; }
@@ -11,11 +9,25 @@
 .cpr-cotacao .cpr-evento button, .cpr-cotacao .cpr-acao { margin-top: 8px; }
 .cpr-cotacao #cpr-iof { grid-column: 1 / -1; }
 .cpr-cotacao .giro-installments .giro-table-scroll { max-width: 100%; }
-@media (min-width: 1000px) {
-  .cpr-cotacao .cpr-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-}
 @media (max-width: 540px) {
   .cpr-cotacao .cpr-fields { grid-template-columns: minmax(0, 1fr); }
 }
 
 :root[data-theme] body .cpr-cotacao .cpr-funding-trigger > button { font-weight: 700; opacity: .75; }
+
+/* A grade externa da CPR é a mesma .giro-flow/.giro-form do Capital de Giro. */
+.cpr-cotacao .cpr-demanda-fields > :first-child { grid-column: 1 / -1; }
+.cpr-cotacao .cpr-encargos { margin-top: 12px; }
+.cpr-cotacao .cpr-encargo-unidade { flex: 0 0 auto; padding-inline: 6px; color: var(--bw-mut); font-size: .75rem; white-space: nowrap; }
+.cpr-cotacao .cpr-iof-nota { margin-bottom: 0; }
+.cpr-cotacao .cpr-adicionar { align-self: flex-start; min-height: 44px; }
+
+.cpr-cotacao .cpr-funding-dialog {
+  box-sizing: border-box;
+  width: min(640px, calc(100% - 24px));
+  max-height: min(88vh, 88dvh);
+  padding: clamp(14px, 3vw, 24px);
+  overflow-y: auto;
+}
+.cpr-cotacao .cpr-funding-dialog :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 44px; }
+.cpr-cotacao .cdc-funding-extra { margin-block-start: 10px; }
