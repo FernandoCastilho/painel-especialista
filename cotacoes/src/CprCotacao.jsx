@@ -69,6 +69,18 @@ export default function CprCotacao({ onBack }) {
   return <section className="cx bw calc-workspace cpr-cotacao" aria-labelledby="cpr-titulo">
     <div className="bw-heading calc-workspace-heading"><button className="cx-back" type="button" onClick={onBack}>‹ Calculadoras</button><h2 id="cpr-titulo">Cotação de CPR Financeira</h2></div>
     <p className="cx-construcao" role="note"><strong>Simulação estimada sem IOF.</strong> Use valores fictícios. Não é cotação do Itaú.</p>
+    <details className="cpr-card">
+      <summary>Quem pode emitir CPR? Entenda o enquadramento</summary>
+      <p>A atividade, o produto e o emitente precisam ser conferidos. O NCM ajuda a identificar o produto, mas não confirma, por si só, a elegibilidade no banco.</p>
+      <ol>
+        <li><strong>Produção rural:</strong> produtos das atividades do art. 1º, § 2º, I; a legitimidade do produtor, da cooperativa ou da associação é tratada no art. 2º, I.</li>
+        <li><strong>Beneficiamento ou primeira industrialização:</strong> produtos ainda previstos no art. 1º, § 2º, I. Quem emite nessa condição se enquadra no art. 2º, II.</li>
+        <li><strong>Industrialização posterior:</strong> produtos da industrialização de que trata o art. 1º, § 2º, III. Somente com liquidação financeira.</li>
+        <li><strong>Insumos e bens agrícolas:</strong> produção ou comercialização de insumos, máquinas, implementos agrícolas e equipamentos de armazenagem (art. 1º, § 2º, IV). Somente com liquidação financeira.</li>
+      </ol>
+      <p><strong>IOF:</strong> a simulação atual não inclui IOF. A lei prevê incidência para emitentes enquadrados no art. 2º, II (§ 2º do mesmo artigo). Não use o resultado sem IOF como cotação desses casos.</p>
+      <p><a href="https://www.planalto.gov.br/ccivil_03/leis/l8929.htm" target="_blank" rel="noreferrer">Lei nº 8.929/1994</a> · <a href="https://portalunico.siscomex.gov.br/classif/#/sumario" target="_blank" rel="noreferrer">Consultar NCM oficial no Classif</a></p>
+    </details>
     <form className="cpr-layout" noValidate onSubmit={simular} onChange={event => {
       setResultadoFunding(null)
       setErroFunding('')
@@ -106,7 +118,7 @@ export default function CprCotacao({ onBack }) {
               <Campo id="cpr-di-spread" texto="Spread contratual sobre o DI (% a.a.)"><input id="cpr-di-spread" {...taxa} /></Campo>
             </>}
             <Campo id="cpr-despesas" texto="Despesas na contratação (R$)"><input id="cpr-despesas" {...dinheiro} /></Campo>
-            <p id="cpr-iof" className="cpr-campo"><strong>IOF:</strong> Isento</p>
+            <p id="cpr-iof" className="cpr-campo"><strong>IOF:</strong> Isento neste cenário</p>
           </div>
           <button type="submit" className="cpr-acao">Simular CPR</button>
         </section>
