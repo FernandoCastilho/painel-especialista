@@ -285,7 +285,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.match(await fm.locator('.cx-title').innerText(), /BNDES Finame Materiais/)
       // padrão: TFC da série MPME (porte padrão MPME nas demais regiões), faixa até 60 meses
       await fm.locator('.fm-custo-valor', { hasText: 'TFC_MPME_60.90 (C03)' }).waitFor()
-      assert.match(await fm.locator('.fm-custo-valor').innerText(), /14,1743% a\.a\. em 04\/11\/2026.*TFC_MPME_60\.90 \(C03\).*faixa até 60 meses/)
+      assert.match(await fm.locator('.fm-custo-valor').innerText(), /14,17% a\.a\. em 04\/11\/2026.*TFC_MPME_60\.90 \(C03\).*faixa até 60 meses/)
       await fm.locator('.be-grid').waitFor() // Resultado imediato com premissas fixas.
       if (!(await fm.locator('.fm-grade').isVisible())) await fm.locator('.fm-details > summary').click()
       await fm.locator('.fm-grade').waitFor()
@@ -308,15 +308,15 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await fm.locator('.fm-rotulo .fi-help').count() >= 18, true, 'um "?" por rótulo e por KPI')
       await help('Spread da instituição', /juros com a taxa completa menos/)
       await fm.locator('#fm-porte').selectOption({ label: 'Grande empresa' })
-      assert.match(await fm.locator('.fm-custo-valor').innerText(), /14,4173%.*TFC_60\.90 \(C01\).*faixa até 60 meses/)
+      assert.match(await fm.locator('.fm-custo-valor').innerText(), /14,42%.*TFC_60\.90 \(C01\).*faixa até 60 meses/)
       await fm.getByLabel('Prazo total (meses)', { exact: true }).fill('72')
-      assert.match(await fm.locator('.fm-custo-valor').innerText(), /14,5416%.*TFC_120\.90 \(C02\).*faixa 61 a 120 meses/)
+      assert.match(await fm.locator('.fm-custo-valor').innerText(), /14,54%.*TFC_120\.90 \(C02\).*faixa 61 a 120 meses/)
       await fm.getByLabel('Prazo total (meses)', { exact: true }).fill('60')
       await fm.locator('#fm-porte').selectOption({ label: 'MPME nas demais regiões' })
       // TFB da faixa de prazo e liberação
       await fm.locator('#fm-custo').selectOption('tfb')
       await fm.locator('.fm-custo-valor', { hasText: 'TFB_60_90' }).waitFor()
-      assert.match(await fm.locator('.fm-custo-valor').innerText(), /16,6900% a\.a\./) // 16 + 0,60 + 0,090
+      assert.match(await fm.locator('.fm-custo-valor').innerText(), /16,69% a\.a\./) // 16 + 0,60 + 0,090
       if (!(await fm.locator('.fm-grade').isVisible())) await fm.locator('.fm-details > summary').click()
       await fm.locator('.fm-grade').waitFor()
       assert.match(await kpi('Taxa final'), /^\d{2},\d{2}% a\.a\.$/)
