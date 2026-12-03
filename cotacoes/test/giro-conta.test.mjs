@@ -9,6 +9,8 @@ import { addMonths } from '../src/creditModalities.js'
 import { isBusinessDayAll } from '../src/holidays.js'
 import { cgAddDays } from '../src/contaGarantida.js'
 
+import { fluxoMensal } from '../src/fluxoPagamentos.js'
+
 const cents = value => Math.round(value * 100)
 const base = { value: 1000000, n: 24, rate: 2, unit: 'am', system: 'price', start: '2026-11-21', firstDue: '2026-12-21', calendars: ['BR'] }
 
@@ -62,7 +64,7 @@ function confereSomas(r, label) {
   assert.equal(r.rows.reduce((sum, row) => sum + cents(row.originalAmortization), 0), cents(r.financedBalance), `${label}: principal do IOF`)
   assert.equal(r.rows.reduce((sum, row) => sum + cents(row.payment), 0), cents(r.paid), `${label}: pagamentos`)
   for (const row of r.rows) {
-    assert.equal(cents(row.payment), cents(row.amortization) + cents(row.interest), `${label}: parcela ${row.number}`)
+    assert.equal(cents(row.payment), cents(row.amortization) + cents(row.jurosPagos ?? row.interest), `${label}: parcela ${row.number}`)
     assert.ok(isBusinessDayAll(row.date, ['BR']), `${label}: ${row.date} em dia útil`)
   }
 }
@@ -265,4 +267,42 @@ test('opções novas sorteadas: quando há resultado, as somas fecham; quando n�
     if (adjusted.ok) { confereSomas(adjusted, `sorteio flex ${i}`); ok++ } else assert.match(adjusted.error, /^(Parcela \d+|Com )/)
   }
   assert.ok(ok > 120, `fluxos ajustados válidos: ${ok}`)
+})
+
+test('carrego pactuado: pagamento simbólico ou zero leva juros em separado sem capitalizar', () => {
+  for (const system of ['price', 'sac']) {
+    const q = { ...base, system }
+    const plain = giroConta(q)
+    for (const payment of [0, 1]) {
+      const a = giroConta({ ...q, flex: { 4: { payment, carregarJuros: true } } })
+      assert.equal(a.ok, true, a.error)
+      assert.deepEqual(a.rows.slice(0, 3), plain.rows.slice(0, 3))
+      const row = a.rows[3]
+      assert.equal(row.payment, payment)
+      assert.equal(row.amortization, 0)
+      assert.equal(row.balance, a.rows[2].balance)
+      assert.equal(row.jurosCarregados, Math.round((row.interest - payment) * 100) / 100)
+      assert.equal(a.rows[4].jurosAnterioresPagos, row.jurosCarregados)
+      const dias = a.rows[4].days - row.days
+      assert.equal(cents(a.rows[4].interest), cents(row.balance * Math.expm1(Math.log1p(0.02) * dias / 30)))
+      assert.equal(cents(a.rows[4].jurosPagos), cents(a.rows[4].interest) + cents(row.jurosCarregados))
+      assert.equal(a.rows.at(-1).balance, 0)
+      confereSomas(a, 'carrego acordado')
+      assert.equal(cents(a.rows.reduce((t, r) => t + (r.jurosPagos ?? r.interest), 0)), cents(a.interest))
+      assert.ok(fluxoMensal(a.rows, q.start).every(m => m.pagamento + 0.00001 >= m.juros))
+      const zeroRate = giroConta({ ...q, rate: 0, flex: { 4: { payment, carregarJuros: true } } })
+      assert.equal(zeroRate.ok, true, zeroRate.error)
+      assert.equal(zeroRate.rows[3].amortization, payment)
+    }
+    assert.match(giroConta({ ...q, flex: { [plain.rows.length]: { payment: 1, carregarJuros: true } } }).error, /última parcela/i)
+  }
+})
+
+test('carrego com duas parcelas seguidas e valor fixado seguinte faz abatimento sem perder juros', () => {
+  const a = giroConta({ ...base, flex: { 4: { payment: 1, carregarJuros: true }, 5: { payment: 0, carregarJuros: true }, 6: { payment: 100000 } } })
+  assert.equal(a.ok, true, a.error)
+  assert.equal(a.rows[4].jurosCarregados, Math.round((a.rows[3].jurosCarregados + a.rows[4].interest) * 100) / 100)
+  assert.equal(a.rows[5].jurosAnterioresPagos, a.rows[4].jurosCarregados)
+  assert.equal(a.rows[5].payment, 100000)
+  confereSomas(a, 'carregos consecutivos')
 })

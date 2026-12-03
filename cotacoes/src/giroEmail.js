@@ -32,6 +32,7 @@ export function giroEmailText({ result, request }) {
     `Total pago: ${brl(r.total)}`,
     `Custo total: ${brl(r.cost)}`,
     `CET: ${rate(r.cet * 100)} a.a.`,
+    ...(r.rows.some(row => row.jurosCarregados > 0) ? ['Fluxo simulado com juros não pagos levados às parcelas seguintes, sem capitalização.'] : []),
     ...(r.earlyEnd ? [`Quitação antecipada pelos ajustes: parcela ${r.earlyEnd.number}, em ${dmy(r.earlyEnd.date)}`] : []),
   ]
   const taxas = [
@@ -42,7 +43,7 @@ export function giroEmailText({ result, request }) {
   const cronograma = [
     'Nº | Vencimento | Amortização | Juros | Pagamento | Saldo (R$)',
     ...r.rows.map(row => [`${row.number}${row.juros ? ' (só juros)' : ''}${row.fixed ? ' (ajustada)' : ''}`, dmy(row.date),
-      num(row.amortization), num(row.interest), num(row.payment), num(row.balance)].join(' | ')),
+      num(row.amortization), num(row.jurosPagos ?? row.interest), num(row.payment), num(row.balance)].join(' | ')),
     `Total das parcelas: ${brl(r.paid)}`,
   ]
   // Resumo das parcelas, para quando o cronograma não cabe no endereço do rascunho.

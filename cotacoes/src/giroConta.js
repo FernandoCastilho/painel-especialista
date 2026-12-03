@@ -265,13 +265,24 @@ function applyFlex(base, flex, { opening, principal, system, graceEnd, logFactor
   })
   const opened = f ? base[f - 1].balance : opening
   const price = system === 'price'
-  // Saldo final sem arredondar, em função do pagamento (Price) ou da amortização (SAC) comum às parcelas livres: é linear.
+  const permiteCarrego = fixed.some(item => item?.carregarJuros === true)
+  // Juros carregados não entram no principal remunerado. O próximo pagamento livre os recolhe à parte.
   const finalBalance = x => {
-    let balance = opened
+    let balance = opened, carry = 0
     for (let k = f; k < count; k++) {
       const interest = balance * growth[k]
-      const amortization = kind[k] === 'pay' ? fixed[k].payment - interest : kind[k] === 'keep' ? base[k].amortization
-        : kind[k] === 'free' ? (price ? x - interest : x) : 0
+      let amortization
+      if (kind[k] === 'pay') {
+        amortization = fixed[k].payment - interest - carry
+        if (fixed[k].carregarJuros === true && amortization < 0) {
+          carry = -amortization
+          amortization = 0
+        } else carry = 0
+      } else {
+        amortization = kind[k] === 'keep' ? base[k].amortization
+          : kind[k] === 'free' ? (price ? x - interest : x) : 0
+        carry = 0
+      }
       balance -= amortization
     }
     return balance
@@ -280,32 +291,61 @@ function applyFlex(base, flex, { opening, principal, system, graceEnd, logFactor
   let common = null
   if (freeCount) {
     const at0 = finalBalance(0), at1 = finalBalance(1)
-    common = roundReais(at0 / (at0 - at1))
+    const estimate = at0 / (at0 - at1)
+    if (!permiteCarrego) common = roundReais(estimate)
+    else if (at0 <= 0) common = 0
+    else {
+      // A mudança de regime (pagar juros ou carregá-los) quebra a linearidade do Price.
+      let min = 0, max = Math.max(1, opened, Number.isFinite(estimate) ? estimate : 0)
+      for (let i = 0; i < 48 && finalBalance(max) > 0; i++) max *= 2
+      if (!Number.isFinite(max) || finalBalance(max) > 0) return fail('Não foi possível reconciliar as parcelas com os juros carregados.')
+      for (let i = 0; i < 64; i++) {
+        const mid = (min + max) / 2
+        if (finalBalance(mid) > 0) min = mid
+        else max = mid
+      }
+      common = roundReais(max)
+    }
   }
   const run = early => {
     const rows = base.slice(0, f).map(row => ({ ...row }))
-    let balance = opened, negative = false, earlyEnd = null
+    let balance = opened, negative = false, earlyEnd = null, carry = 0, houveCarrego = false
     for (let k = f; k < count; k++) {
       const last = k === count - 1
       const interest = roundReais(balance * growth[k])
+      const saldoAnterior = carry
+      const jurosDevidos = roundReais(saldoAnterior + interest)
       let amortization = 0
       if (kind[k] === 'pay') {
-        if (fixed[k].payment < interest) return { error: `Parcela ${base[k].number}: o valor não cobre os juros do período (${brl(interest)}).` }
-        amortization = roundReais(fixed[k].payment - interest)
+        if (last && fixed[k].carregarJuros === true && fixed[k].payment < roundReais(balance + jurosDevidos)) {
+          return { error: 'Não é possível carregar juros após a última parcela. O último pagamento precisa quitar o saldo.' }
+        }
+        if (fixed[k].payment < jurosDevidos) {
+          if (fixed[k].carregarJuros !== true) return { error: `Parcela ${base[k].number}: o valor não cobre os juros do período (${brl(jurosDevidos)}).` }
+          houveCarrego = true
+        }
+        amortization = roundReais(Math.max(0, fixed[k].payment - jurosDevidos))
+        carry = roundReais(Math.max(0, jurosDevidos - fixed[k].payment))
       } else if (kind[k] === 'keep') amortization = base[k].amortization
       else if (kind[k] === 'free') amortization = early ? 0 : price ? roundReais(common - interest) : common
+      if (kind[k] !== 'pay') carry = 0
       if (amortization < 0) negative = true
       if (last) amortization = balance
       else if (amortization >= balance && balance > 0) { amortization = balance; earlyEnd = { number: base[k].number, date: dates[k] } }
       balance = roundReais(balance - amortization)
       const row = { date: dates[k], days: days(start, dates[k]), number: base[k].number, interest, amortization, originalAmortization: 0,
-        payment: roundReais(amortization + interest + 0), balance: Math.max(0, balance), cumulative: 0 }
+        payment: roundReais(amortization + jurosDevidos - carry), balance: Math.max(0, balance), cumulative: 0 }
+      if (carry > 0) row.jurosCarregados = carry
+      const anterioresPagos = roundReais(Math.min(saldoAnterior, jurosDevidos - carry))
+      if (anterioresPagos > 0) row.jurosAnterioresPagos = anterioresPagos
+      if (saldoAnterior > 0 || carry > 0) row.jurosPagos = roundReais(jurosDevidos - carry)
+      if (fixed[k]?.carregarJuros === true) row.carregarJuros = true
       if (base[k].juros && amortization === 0) row.juros = true
       if (fixed[k]) row.fixed = true
       rows.push(row)
       if (earlyEnd) break
     }
-    return { rows, negative, earlyEnd }
+    return { rows, negative, earlyEnd, houveCarrego }
   }
   let outcome = run(false)
   if (outcome.error) return fail(outcome.error)
@@ -318,7 +358,7 @@ function applyFlex(base, flex, { opening, principal, system, graceEnd, logFactor
   const rows = outcome.rows
   // Sem parcela livre depois da primeira ajustada, a última fecha o saldo: se ela tem valor fixado, ele precisa bater.
   const lastRow = rows.at(-1), lastFixed = fixed[rows.length - 1]
-  if (!freeCount && !outcome.earlyEnd && lastFixed?.payment != null && Math.abs(lastRow.payment - lastFixed.payment) >= 0.005) {
+  if ((!freeCount || outcome.houveCarrego) && !outcome.earlyEnd && lastFixed?.payment != null && Math.abs(lastRow.payment - lastFixed.payment) >= 0.005) {
     return fail(`Com as parcelas fixadas, o saldo não fecha: a parcela ${lastRow.number} precisaria ser de ${brl(lastRow.payment)}. Deixe uma parcela sem valor fixado ou ajuste os valores.`)
   }
   // IOF: o principal (sem juros capitalizados) acompanha, em proporção, o que o fluxo ajustado amortiza.
