@@ -4,9 +4,9 @@ export const RADAR_LIMIT = 3
 // Curadoria por edição: conferir o boletim oficial antes de acrescentar uma notícia.
 const WASDE_EDITORIAL = Object.freeze({
   '2026-11-10 https://esmis.nal.usda.gov/sites/default/release-files/796142/wasde1126.pdf': Object.freeze({
-    title: 'USDA eleva previsão de milho do Brasil e reduz estoque mundial de soja',
-    summary: 'Na safra 2026/27, o USDA elevou em 2 milhões de toneladas a previsão de produção brasileira de milho, para 141 milhões, pela maior área da primeira safra. Para a soja, reduziu a projeção de estoques globais em 800 mil toneladas, para 123,5 milhões.',
-    impact: 'Mais oferta de milho no Brasil pode pressionar os preços locais; estoques globais menores de soja podem dar suporte à cotação internacional.',
+    title: 'USDA eleva previsão do milho do Brasil e corta estoque mundial de soja',
+    summary: 'Para 2026/27, o USDA elevou a previsão da safra brasileira de milho em 2 milhões de toneladas, para 141 milhões, pela maior área da primeira safra. Para a soja, cortou a projeção dos estoques mundiais em 800 mil toneladas, para 123,5 milhões.',
+    impact: 'Mais milho pode pressionar os preços locais. Estoques menores de soja podem sustentar a cotação internacional.',
   }),
 })
 const DAY = 864e5
