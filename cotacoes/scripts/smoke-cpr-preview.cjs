@@ -27,7 +27,7 @@ module.exports = async function conferirPreviaCpr(p, base, width, out) {
   await cpr.getByLabel('Modalidade', { exact: true }).selectOption('di')
   await cpr.getByLabel('Spread contratual sobre o DI (% a.a.)', { exact: true }).waitFor()
   assert.equal(await cpr.getByLabel('Taxa prefixada (% a.a.)', { exact: true }).count(), 0)
-  const funding = cpr.locator('details').filter({ has: cpr.getByText('Funding e spread comercial (opcional)', { exact: true }) })
+  const funding = cpr.locator('details').filter({ has: p.locator('summary').filter({ hasText: /^Funding e spread comercial \(opcional\)$/ }) })
   assert.equal(await funding.evaluate(el => el.open), false)
   await funding.locator('summary').click()
   await cpr.getByLabel('Custo de funding (% a.a.)', { exact: true }).fill('12')
