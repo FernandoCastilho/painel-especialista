@@ -788,6 +788,7 @@ jobs:
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
           INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-intraday-state.cjs
           INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-intraday-visual.cjs
+          INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-radar-impactos.cjs
       - name: Capturas, resultado e eventual erro do intraday
         if: always()
         uses: actions/upload-artifact@v4

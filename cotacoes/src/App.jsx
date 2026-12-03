@@ -254,7 +254,7 @@ export default function App() {
   const panorama = usePanorama()
   const cenSub = CEN_OLD[sub] ?? sub
   const cenView = CEN_VIEWS.some((v) => v.id === cenSub.split('/')[0]) ? cenSub.split('/')[0] : 'projecoes'
-  const cenAnchor = tab === 'cenarios' ? CEN_SECTIONS[cenSub] : undefined
+  const cenAnchor = tab === 'cenarios' ? CEN_SECTIONS[cenSub] : tab === 'resumo' && sub === 'radar' ? 'radar-impactos-title' : undefined
   const goto = (id, to = '', replace = false) => {
     setTab(id)
     setSub(to)
