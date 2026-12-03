@@ -24,8 +24,14 @@ export function parseWasdeReleases(html, now) {
 export function updateRadar(previous, outcome, now = Date.now()) {
   const stamp = new Date(now).toISOString()
   const old = radarView(previous, now)
-  const status = outcome.items ? (outcome.items.length ? 'ok' : 'sem-registro') : 'erro'
-  const items = outcome.items ?? old.items
+  const incoming = Array.isArray(outcome.items) ? radarView({ items: outcome.items }, now).items : null
+  // HTTP 200 também pode devolver arquivo antigo, incompleto ou uma agenda futura.
+  // Qualquer edição ainda válida ausente (ou com data regredida) impede carimbar nova confirmação.
+  const regrediu = incoming && old.items.some(oldItem =>
+    !incoming.some(newItem => newItem.id === oldItem.id && newItem.date >= oldItem.date))
+  const results = regrediu ? null : incoming
+  const status = results ? (results.length ? 'ok' : 'sem-registro') : 'erro'
+  const items = results ?? old.items
   const unchanged = previous?.status === status && JSON.stringify(previous?.items) === JSON.stringify(items)
   const sameDay = old.confirmedAt?.slice(0, 10) === stamp.slice(0, 10)
   if (unchanged && (status === 'erro' || sameDay)) return previous

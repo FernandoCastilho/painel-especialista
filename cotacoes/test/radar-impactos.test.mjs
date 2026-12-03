@@ -29,6 +29,31 @@ test('coleta repetida mantém a confirmação já registrada no dia e distingue 
   const items = parseWasdeReleases(html, now)
   const previous = updateRadar(null, { items }, now)
   assert.strictEqual(updateRadar(previous, { items }, now + 3600000), previous)
-  assert.equal(updateRadar(previous, { items: [] }, now + 3600000).status, 'sem-registro')
+  assert.equal(updateRadar(null, { items: [] }, now + 3600000).status, 'sem-registro')
   assert.equal(updateRadar(previous, {}, now + 3600000).status, 'erro')
+})
+
+test('HTTP 200 parcial, antigo ou só futuro não apaga uma edição válida nem avança confirmação', async () => {
+  const previous = updateRadar(null, { items: parseWasdeReleases(html, now) }, now)
+  const old = '<a href="/sites/default/release-files/700/wasde1026.pdf">Oct 9 2026 - pdf</a>'
+  for (const partial of [old, future, old + future]) {
+    const result = await collectRadar(previous, {
+      fetcher: async () => ({ ok: true, text: async () => header + partial }),
+      now: () => now + 3600000, log: () => {},
+    })
+    assert.equal(result.status, 'erro')
+    assert.equal(result.confirmedAt, previous.confirmedAt)
+    assert.deepEqual(result.items, previous.items)
+  }
+  const outdatedSameMonth = '<a href="/sites/default/release-files/701/wasde1126.pdf">Nov 9 2026 - pdf</a>'
+  assert.equal(updateRadar(previous, { items: parseWasdeReleases(header + outdatedSameMonth, now) }, now).status, 'erro')
+})
+
+test('registro pode expirar sem transformar falha em atualização bem-sucedida', () => {
+  const previous = updateRadar(null, { items: parseWasdeReleases(html, now) }, now)
+  const late = Date.parse('2026-12-20T12:00:00Z')
+  const result = updateRadar(previous, {}, late)
+  assert.deepEqual(result.items, [])
+  assert.equal(result.confirmedAt, previous.confirmedAt)
+  assert.equal(result.status, 'erro')
 })
