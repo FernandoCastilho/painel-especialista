@@ -34,6 +34,9 @@ docs={
     "4":doc(4,abertura(373),Cancelado=True), "5":doc(5,abertura(373),Data="2026-12-04T12:00:00Z"),
     "6":doc(6,"Cancelamento do leilão de swap cambial 371/2026."),
     "7":doc(7,"Resultado do Leilão de Swap 372/2026. Foi aceita 1 proposta."),
+    "9":doc(9,"Ficam canceladas as operações supracitadas.",Assunto="Cancelamento dos leilões de swap 371/2026 e 372/2026",Data="2026-12-19T10:01:00-03:00"),
+    "10":doc(10,abertura(373)),
+    "11":doc(11,"Resultado do Leilão de Swap 373/2026. Foi aceita 1 proposta."),
     "8":doc(8,"Resultado do Leilão de Swap 371/2026. Não foi aceita nenhuma proposta.",Assunto="Retifica o resultado de leilão de swap",Data="2026-12-19T10:00:00-03:00"),
 }
 assert atualizar
@@ -50,6 +53,11 @@ r_duplo=atual([e(7,"resultado")],r)
 assert len(r_duplo["leiloesRealizadosMes"]) == 2
 r_ret=atual([e(8,"atualizacao")],r_duplo,datetime.fromisoformat("2026-12-19T11:00:00-03:00"))
 assert [x["leilao"] for x in r_ret["leiloesRealizadosMes"]] == ["372/2026"]
+r_triplo=atual([e(10,"abertura"),e(11,"resultado")],r_duplo)
+assert len(r_triplo["leiloesRealizadosMes"]) == 3
+r_mult=atual([e(9,"atualizacao")],r_triplo,datetime.fromisoformat("2026-12-19T11:00:00-03:00"))
+assert [x["leilao"] for x in r_mult["leiloesRealizadosMes"]] == ["373/2026"]
+
 assert atual([],r,datetime.fromisoformat("2027-01-01T00:00:00-03:00"))["leiloesRealizadosMes"] == []
 `
   const p = spawnSync('python3', ['-B','-c',py,script,base], { encoding: 'utf8' })

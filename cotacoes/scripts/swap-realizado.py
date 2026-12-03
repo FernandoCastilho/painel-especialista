@@ -39,12 +39,13 @@ def extrair(doc, evento, html_key, agora):
         # Uma retificação pode remover propostas aceitas sem usar a palavra cancelamento.
         # Não reinterpretamos resultado retificado: bloqueamos só os números identificados.
         assunto = html_key(n["Assunto"]) if isinstance(n.get("Assunto"), str) else ""
-        if re.search(r"\b(?:swap|leilao)\b", assunto + " " + texto):
+        corpus = assunto + " " + texto
+        if re.search(r"\b(?:swap|leilao)\b", corpus):
             padrao = (r"\bleil(?:ao|oes)(?: de swap(?: cambial)?(?: tradicional)?)?"
                       r"(?: (?:n|no|nº|numero|numeros)\.?)? *[:º°.-]? *(\d{1,4}/\d{4})\b")
-            ids = set(re.findall(padrao, assunto + " " + texto))
+            ids = set(re.findall(padrao, corpus))
             # Também cobre listas explícitas, ex.: "leilões 371/2026 e 372/2026".
-            for lista in re.findall(padrao + r"((?: *,? *(?:e|,) *\d{1,4}/\d{4})+)", texto):
+            for lista in re.findall(padrao + r"((?: *,? *(?:e|,) *\d{1,4}/\d{4})+)", corpus):
                 ids.update(re.findall(r"\d{1,4}/\d{4}", " ".join(lista)))
             return [{"leilao": numero, "dia": dia} for numero in sorted(ids)]
     return []
