@@ -298,7 +298,7 @@ async function fillScenario(page, section, route) {
     await section.getByRole('textbox', { name: 'Tomada em 05/11/2026', exact: true }).fill('100000')
     await section.getByRole('textbox', { name: 'Amortização em 10/11/2026', exact: true }).fill('40000')
     await section.getByRole('textbox', { name: 'Amortização em 15/11/2026', exact: true }).fill('60000')
-    assert.match(await section.getByText('Resultado estimado do período', { exact: true }).first().innerText(), /Resultado estimado/)
+    await section.getByRole('heading', { name: /^resultado estimado do período$/i }).waitFor({ state: 'visible' })
     assert.match(await section.locator('dl > div').filter({ has: page.getByText('Custo total', { exact: true }) }).locator('dd').first().innerText(), /1\.245,60/)
     await section.getByRole('button', { name: 'Utilização única', exact: true }).click()
   } else if (route === 'analise-desconto') {
