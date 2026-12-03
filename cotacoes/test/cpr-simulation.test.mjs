@@ -70,3 +70,44 @@ test('funding aceita na inversa a taxa de 500% gerada na ida', () => {
 test('limite monetário técnico não aceita valores que perderiam centavos', () => {
   assert.throws(() => simularCpr({ ...base, principal: '90071992547409.91' }), /limite numérico/)
 })
+
+const cprPeriodos = {
+  principal: '1234,57', emissao: '2026-01-02', baseAmort: 'igual', modalidade: 'di-periodo', spreadDi: '3,5',
+  parcelas: [
+    { data: '2026-02-02', diasUteis: '21', diAnual: '10' },
+    { data: '2026-03-02', diasUteis: '22', diAnual: '11,5' },
+    { data: '2026-04-02', diasUteis: '20', diAnual: '8' },
+  ],
+}
+
+test('CDI sintético por período usa DU/252 e spread Exp360 sobre saldo inicial de cada evento', () => {
+  // Fatores compostos calculados independentemente: 1,010964534; 1,012253292; 1,009111623.
+  const x = simularCpr(cprPeriodos)
+  assert.deepEqual(x.parcelas.map(({ dias, diasDesdeEmissao, amortizacao, juros, total, saldo }) =>
+    [dias, diasDesdeEmissao, amortizacao, juros, total, saldo]), [
+    [21, 31, 411.52, 13.53, 425.05, 823.05],
+    [22, 59, 411.52, 10.08, 421.60, 411.53],
+    [20, 90, 411.53, 3.74, 415.27, 0],
+  ])
+  assert.equal(x.total, 1261.92)
+  assert.equal(x.iof, 0)
+})
+
+test('amortizações iguais funcionam com taxa pré e concentram o resíduo somente na última parcela', () => {
+  const x = simularCpr({ ...cprPeriodos, modalidade: 'pre', baseDias: '365', taxaPre: '0', principal: '0,05' })
+  // Resto máximo N−1: o último pagamento amortiza exatamente o saldo de 3 centavos.
+  assert.deepEqual(x.parcelas.map(p => p.amortizacao), [.01, .01, .03])
+  assert.equal(x.total, .05)
+  assert.throws(() => simularCpr({ ...cprPeriodos, principal: '0,02' }), /pelo menos.*centavo/i)
+  const y = simularCpr({ ...cprPeriodos, parcelas: [cprPeriodos.parcelas[0]] })
+  assert.equal(y.parcelas[0].amortizacao, 1234.57)
+})
+
+test('CDI por período aceita amortização manual, exige CDI de cada evento e mantém validações legadas', () => {
+  const basePeriodos = { ...cprPeriodos, principal: '100', baseAmort: 'emissao' }
+  const manual = { ...basePeriodos, parcelas: cprPeriodos.parcelas.map((p, i) => ({ ...p, amortizacao: ['20', '30', '50'][i] })) }
+  assert.deepEqual(simularCpr(manual).parcelas.map(p => p.amortizacao), [20, 30, 50])
+  assert.throws(() => simularCpr({ ...cprPeriodos, parcelas: [{ ...cprPeriodos.parcelas[0], diAnual: '' }] }), /CDI.*parcela 1/i)
+  assert.throws(() => simularCpr({ ...cprPeriodos, parcelas: [{ ...cprPeriodos.parcelas[0], diasUteis: '32' }] }), /Dias úteis/)
+  assert.throws(() => simularCpr({ ...cprPeriodos, parcelas: [...cprPeriodos.parcelas].reverse() }), /ordem crescente/)
+})

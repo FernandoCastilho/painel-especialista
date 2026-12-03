@@ -77,6 +77,15 @@ function jurosDi(saldo, n, di, pct, spread) {
   return (composto9 - S9) * saldo / S9
 }
 
+function jurosDiPeriodo(saldo, uteis, corridos, diAnual, spread) {
+  // CDI informado por período (100%, base 252 DU) e spread Exp360 (dias corridos).
+  // Fatores DI (8), spread (9) e composto (9); juros pós truncados em centavos.
+  const fatorDi8 = BigInt(Math.round(Math.exp(Math.log1p(diAnual) * uteis / 252) * F8))
+  const spread9 = BigInt(Math.round(Math.exp(Math.log1p(spread) * corridos / 360) * Number(S9)))
+  const composto9 = meiaParaCima(fatorDi8 * spread9, E8)
+  return (composto9 - S9) * saldo / S9
+}
+
 function custoEfetivo(liquido, eventos) {
   const f = t => eventos.reduce((s, x) => s + x.total * Math.exp(-t * x.diasDesdeEmissao / 365), 0) - liquido
   if (Math.abs(f(0)) < 0.00000001) return { custoAnual: 0, custoMensal: 0 }
@@ -96,28 +105,36 @@ export function simularCpr(x) {
   if (principal === 0n) throw new Error('Informe um valor de emissão positivo.')
   const despesas = inteiroComDois(texto(x.despesas) || '0', 'Despesas')
   if (despesas >= principal) throw new Error('Despesas precisam ser inferiores ao valor de emissão.')
-  if (!['emissao', 'saldo'].includes(x.baseAmort)) throw new Error('Escolha a base de amortização.')
-  if (!['pre','di'].includes(x.modalidade)) throw new Error('Escolha a modalidade.')
-  const di = x.modalidade === 'di', base = di ? 252 : Number(x.baseDias)
+  if (!['emissao', 'saldo', 'igual'].includes(x.baseAmort)) throw new Error('Escolha a base de amortização.')
+  if (!['pre','di','di-periodo'].includes(x.modalidade)) throw new Error('Escolha a modalidade.')
+  const di = x.modalidade === 'di', porPeriodo = x.modalidade === 'di-periodo'
+  const base = di || porPeriodo ? 252 : Number(x.baseDias)
   if (![252,360,365].includes(base)) throw new Error('Escolha a base de contagem.')
-  const pre = di ? 0 : taxa(x.taxaPre, 'Taxa prefixada', 0, 100)
+  const pre = di || porPeriodo ? 0 : taxa(x.taxaPre, 'Taxa prefixada', 0, 100)
   const diAnual = di ? taxa(x.diAnual, 'DI do cenário', 0, 100) : 0
-  const spreadDi = di ? taxa(texto(x.spreadDi) || '0', 'Spread contratual', 0, 100) : 0
+  const spreadDi = di || porPeriodo ? taxa(texto(x.spreadDi) || '0', 'Spread contratual', 0, 100) : 0
   const pct = di ? inteiroComDois(x.percentualDi, 'Percentual do DI') : 0n
   if (pct > 20000n) throw new Error('Percentual do DI: máximo 200%.')
   if (!Array.isArray(x.parcelas) || x.parcelas.length === 0) throw new Error('Informe ao menos uma parcela.')
+  const amortizacaoIgual = x.baseAmort === 'igual'
+  const cota = amortizacaoIgual ? principal / BigInt(x.parcelas.length) : 0n
+  if (amortizacaoIgual && cota === 0n) throw new Error('Cada parcela deve amortizar pelo menos um centavo. Reduza o número de parcelas.')
   const inicio = data(x.emissao)
   let anterior = inicio, saldo = principal, pgtos = 0n
   const parcelas = x.parcelas.map((p, idx) => {
     const atual = data(p.data), corridos = (atual - anterior) / DIA
     if (corridos < 1) throw new Error('Datas das parcelas devem ser posteriores à emissão e em ordem crescente.')
     const n = base === 252 ? diasUteis(p.diasUteis, corridos) : corridos
-    const ap = inteiroComDois(p.amortizacao, 'Amortização')
+    const ap = amortizacaoIgual ? 0n : inteiroComDois(p.amortizacao, 'Amortização')
     if (ap > 10000n) throw new Error('Amortização: máximo 100% por parcela.')
     if (saldo === 0n) throw new Error('Não deve haver parcela após a quitação.')
-    const amort = meiaParaCima((x.baseAmort === 'emissao' ? principal : saldo) * ap, 10000n)
+    // Só no modo igual a última parcela amortiza o saldo exato, incluindo o resto dos centavos.
+    const amort = amortizacaoIgual
+      ? (idx === x.parcelas.length - 1 ? saldo : cota)
+      : meiaParaCima((x.baseAmort === 'emissao' ? principal : saldo) * ap, 10000n)
     if (amort > saldo) throw new Error('Parcela ' + (idx + 1) + ' excede o saldo em ' + ptMoeda.format(numero(amort - saldo)) + '. Ajuste a amortização.')
-    const juros = di ? jurosDi(saldo, n, diAnual, pct, spreadDi) : jurosPre(saldo, n, base, pre, x.taxaPre)
+    const juros = porPeriodo ? jurosDiPeriodo(saldo, n, corridos, taxa(p.diAnual, 'CDI anual da parcela ' + (idx + 1), 0, 100), spreadDi)
+      : di ? jurosDi(saldo, n, diAnual, pct, spreadDi) : jurosPre(saldo, n, base, pre, x.taxaPre)
     if (amort + juros <= 0n) throw new Error('Cada parcela precisa ter pagamento positivo.')
     saldo -= amort
     pgtos += amort + juros

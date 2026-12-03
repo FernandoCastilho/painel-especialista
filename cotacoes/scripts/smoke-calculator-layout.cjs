@@ -1072,6 +1072,14 @@ async function assertCambioFuturo(browser) {
   const report = [], failures = []
   try {
     await assertGroupedCatalog(browser, report, failures)
+    for (const width of [390, 1366]) {
+      const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block' })
+      try {
+        await fixtures(page)
+        await require('./smoke-cpr-preview.cjs')(page, base, width, out)
+        await require('./smoke-cpr-classificacoes.cjs')(page, base)
+      } finally { await page.close() }
+    }
     for (const width of widths) {
       const directory = path.join(out, String(width)); fs.mkdirSync(directory, { recursive: true })
       for (const route of routes) {
