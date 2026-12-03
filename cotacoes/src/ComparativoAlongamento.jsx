@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import MoneyInput from './MoneyInput.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
-import { initialAlongamentoForm, parseAlongamentoForm, estimateNcg, parseAlongamentoDecimal, ALONGAMENTO_SOURCES } from './alongamento.js'
+import { initialAlongamentoForm, parseAlongamentoForm, estimateNcg, parseAlongamentoDecimal, estimateUsedCgInterest, ALONGAMENTO_SOURCES } from './alongamento.js'
 import { cgToday } from './contaGarantida.js'
 import { parseMoneyInput } from './moneyInput.js'
 import { formatarAoSair } from './numeroBr.js'
@@ -20,6 +20,7 @@ const ncgInitial = { mode: 'balances', receivables: '', inventory: '', payables:
 export default function ComparativoAlongamento({ ativo = true } = {}) {
   const [form, setForm] = useState(() => initialAlongamentoForm(cgToday()))
   const [ncg, setNcg] = useState(ncgInitial)
+  const [usedDays, setUsedDays] = useState('')
   const [page, setPage] = useState(0)
   const [visited, setVisited] = useState({})
   const { errors, result } = parseAlongamentoForm(form)
@@ -42,6 +43,12 @@ export default function ComparativoAlongamento({ ativo = true } = {}) {
   }
   const ncgResult = Object.keys(ncgErrors).length ? null : estimateNcg(ncgParams)
   const ncgLabels = { receivables: 'Clientes a receber (R$)', inventory: 'Estoque a custo (R$)', payables: 'Fornecedores a pagar (R$)', sales: 'Vendas mensais (R$)', pmr: 'Prazo médio de recebimento (dias)', cost: 'Custo mensal das vendas (R$)', pme: 'Prazo médio de estoque (dias)', purchases: 'Compras mensais (R$)', pmp: 'Prazo médio de pagamento (dias)' }
+  const previousBalance = parseMoneyInput(form.balance).value
+  const previousInterest = usedDays === '' ? null : estimateUsedCgInterest({
+    balance: previousBalance,
+    rate: parseAlongamentoDecimal(form.cgRate, { percent: true }),
+    days: /^\d+$/.test(usedDays) ? Number(usedDays) : NaN,
+  })
   const months = result?.ok ? result.months : []
   const pages = Math.ceil(months.length / 12)
   const safePage = Math.min(page, Math.max(0, pages - 1))
@@ -51,8 +58,9 @@ export default function ComparativoAlongamento({ ativo = true } = {}) {
       <article className="desk-panel cx-panel">
         <header className="cx-heading"><h3>1. Conta garantida atual</h3><CalculatorHelp title="Conta garantida atual"><p>Projeção a partir do saldo médio utilizado. O saldo é considerado constante até o fim da comparação, sem novos saques. Juros e IOF são pagos à parte. Não recria o extrato nem cobra novamente o IOF adicional sobre um saldo já existente.</p><p>Para uso eventual ou saldo muito variável, confira também os lançamentos por dia. A comparação não recomenda alongar automaticamente todo o limite contratado.</p></CalculatorHelp></header>
         <div className="cx-form">
-          {money('balance', 'Saldo médio utilizado (R$)', 'Use o saldo médio de todos os dias do período, incluindo dias sem utilização. Na projeção, esse valor será mantido constante. Não informe o limite disponível.')}
+          {money('balance', 'Saldo médio utilizado (R$)', 'Na projeção futura, este saldo é mantido constante. Para estimar juros do uso anterior, ele também deve representar a média somente dos dias em que houve saldo utilizado. Se as duas médias forem diferentes, use a Tabela do mês para apurar o histórico. Não informe o limite disponível.')}
           {input('cgRate', 'Taxa da conta garantida (% a.m.)', 'Taxa mensal percentual do contrato, apurada proporcionalmente por dias corridos com divisor 30 e sem capitalização.')}
+          {field('usedDays', 'Dias de uso já decorridos', <input id="along-usedDays" type="number" inputMode="numeric" min="0" max="3660" step="1" value={usedDays} onChange={e => setUsedDays(e.target.value)} aria-describedby="along-usedDays-result" />, 'Dias corridos em que o saldo médio informado ficou efetivamente em uso antes da comparação. Não inclua dias já zerados nem aplique novamente a proporção se o saldo informado já estiver diluído por esses dias. A estimativa considera a taxa atual constante e não entra na economia futura.')}
           {input('start', 'Data da comparação', 'Data da nova liberação e da quitação parcial ou total da conta garantida. Só custos futuros entram na comparação.', 'date')}
           {select('profile', 'Enquadramento do IOF', [['pj', 'Pessoa jurídica — geral'], ['simples', 'Simples Nacional / MEI']], 'Alíquotas automáticas conforme legislação e valor de cada operação. O saldo médio não define o valor contratual da conta garantida. Não há campo de alíquota manual.')}
           {form.profile === 'simples' && <>
@@ -60,6 +68,9 @@ export default function ComparativoAlongamento({ ativo = true } = {}) {
             <div className="cx-field along-check"><label htmlFor="along-eligible"><input {...control('eligible')} type="checkbox" checked={form.eligible} onChange={e => set('eligible', e.target.checked)} />Confirmo o enquadramento e a documentação do Simples/MEI.</label>{errors.eligible && <p id="along-eligible-error" className="cx-error">{errors.eligible}</p>}</div>
           </>}
         </div>
+        <p className="cx-hint cx-pad" id="along-usedDays-result" role="status">{previousInterest?.ok
+          ? <>Juros estimados pelo uso anterior: <strong>{brl(previousInterest.interest)}</strong> em {previousInterest.days} {previousInterest.days === 1 ? 'dia corrido' : 'dias corridos'}, sobre {brl(previousBalance)}. Não inclui IOF nem entra na comparação futura.</>
+          : previousInterest?.error || 'Opcional: informe os dias já usados para estimar os juros anteriores, separados da comparação futura.'}</p>
       </article>
       <article className="desk-panel cx-panel">
         <header className="cx-heading"><h3>2. Giro parcelado</h3><CalculatorHelp title="Giro parcelado"><p>O valor informado quita total ou parcialmente a conta garantida. IOF e tarifa são pagos com recursos próprios no início e não reduzem o valor disponível para a quitação. O saldo que permanecer na conta garantida continua gerando encargos.</p><p>Price tem parcelas fixas; SAC tem amortização constante e parcelas decrescentes. Em carência, os juros do giro são capitalizados mensalmente. A primeira parcela vence no aniversário mensal após a carência. O prazo de amortização não inclui os meses de carência.</p></CalculatorHelp></header>
