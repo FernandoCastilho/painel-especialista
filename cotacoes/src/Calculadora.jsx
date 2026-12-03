@@ -12,6 +12,7 @@ import './CalcCatalogo.css'
 
 const CapitalDeGiro = lazy(() => import('./CapitalDeGiro.jsx'))
 const Cdc = lazy(() => import('./Cdc.jsx'))
+const CprCotacao = lazy(() => import('./CprCotacao.jsx'))
 const FinimpComparacao = lazy(() => import('./FinimpComparacao.jsx'))
 const BndesWorkspace = lazy(() => import('./BndesWorkspace.jsx'))
 const Investimentos = lazy(() => import('./Investimentos.jsx'))
@@ -39,6 +40,7 @@ export const CALCS = [
   { id: 'finimp', title: 'FINIMP', sub: 'Compare propostas e atinja sua meta', Icon: FinimpIcon },
   { id: 'giro', title: 'Capital de Giro', sub: 'Parcelas, juros e total a pagar', Icon: GiroIcon },
   { id: 'cdc', title: 'CDC', sub: 'Financiamento de veículo: parcela, IOF e cronograma', Icon: CdcIcon },
+  { id: 'cpr', title: 'CPR', sub: 'Prévia da cotação de CPR Financeira em reais', Icon: CreditIcon },
   { id: 'analise-desconto', title: 'Análise de desconto', sub: 'Compare títulos com giro Price', Icon: DescontoIcon },
   { id: 'investimentos', title: 'Investimentos', sub: 'Compare rentabilidade e risco de ativos', Icon: OperacaoDiIcon },
   { id: 'faturamento', title: 'Faturamento', sub: 'Cole o faturamento e o endividamento e compare com o ano anterior', Icon: FaturamentoIcon },
@@ -64,6 +66,7 @@ function formulario({ view, onView, quotes, apresentacao = false }) {
   if (view === 'dividendos-emprestimo') return <DividendosEmprestimo onBack={() => onView('')} />
   if (view === 'giro') return <CapitalDeGiro onBack={() => onView('')} apresentacao={apresentacao} />
   if (view === 'cdc') return <Cdc onBack={() => onView('')} />
+  if (view === 'cpr') return <CprCotacao onBack={() => onView('')} />
   if (view === 'analise-desconto') return <AnaliseDesconto onBack={() => onView('')} apresentacao={apresentacao} />
   if (view === 'faturamento') return <Faturamento onBack={() => onView('')} />
   // Árvore de Crédito: fora do menu e da busca (decisão de Fernando, 18/11/2026); abre só pelo endereço #calculadora/arvore-credito ou pelo atalho ARVORE.
