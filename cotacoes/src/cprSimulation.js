@@ -1,0 +1,136 @@
+// Simulação didática de CPR-F, não cotação oficial. Valores monetários em centavos.
+const DIA = 86400000
+const MAX = BigInt(Number.MAX_SAFE_INTEGER)
+const S16 = 10n ** 16n
+const S9 = 10n ** 9n
+const F8 = 100000000
+const E8 = 10n ** 8n
+const meiaParaCima = (a, b) => (a + b / 2n) / b
+const ptMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+
+function texto(v) { return String(v ?? '').trim() }
+function inteiroComDois(v, nome) {
+  const s = texto(v)
+  if (!/^\d{1,14}(?:[.,]\d{1,2})?$/.test(s)) throw new Error(nome + ': informe valor com até duas casas decimais.')
+  const [a, b = ''] = s.replace(',', '.').split('.')
+  const cents = BigInt(a) * 100n + BigInt(b.padEnd(2, '0'))
+  if (cents > MAX) throw new Error(nome + ': valor fora do limite numérico.')
+  return cents
+}
+function taxa(v, nome, min, max) {
+  const s = texto(v)
+  if (!/^-?\d{1,6}(?:[.,]\d{1,8})?$/.test(s)) throw new Error(nome + ': informe a taxa em %.')
+  const n = Number(s.replace(',', '.'))
+  if (n < min || n > max) throw new Error(nome + ': taxa fora do intervalo permitido.')
+  return n / 100
+}
+function data(v) {
+  const s = texto(v)
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(s + 'T00:00:00Z') : NaN
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== s) throw new Error('Data inválida. Confira emissão e vencimentos.')
+  return ms
+}
+function numero(c) {
+  if (c < 0n || c > MAX) throw new Error('Resultado fora do limite numérico do simulador.')
+  return Number(c) / 100
+}
+function diasUteis(v, corridos) {
+  const s = texto(v), n = Number(s)
+  if (!/^\d{1,3}$/.test(s) || n < 1 || n > 756 || n > corridos) throw new Error('Dias úteis: informe de 1 a 756 por parcela, sem exceder os dias corridos.')
+  return n
+}
+function jurosDi(saldo, n, di, pct, spread) {
+  // Constante por cenário. Percentual do DI com duas casas; multiplicação com precisão explícita.
+  const diaria = BigInt(Math.round(Math.expm1(Math.log1p(di) / 252) * F8))
+  const fatorDia = S16 + diaria * pct * 10000n
+  let produt = S16
+  for (let k = 0; k < n; k++) produt = produt * fatorDia / S16 // Trunca em 16 casas.
+  const fatorDi8 = meiaParaCima(produt, E8)
+  const spread9 = BigInt(Math.round(Math.exp(Math.log1p(spread) * n / 252) * Number(S9)))
+  const composto9 = meiaParaCima(fatorDi8 * spread9, E8)
+  // Para Q=1 e juros não negativos, truncar em 8 casas monetárias e depois em 2
+  // tem o mesmo resultado em centavos que esta divisão inteira.
+  return (composto9 - S9) * saldo / S9
+}
+
+function custoEfetivo(liquido, eventos) {
+  const f = t => eventos.reduce((s, x) => s + x.total * Math.exp(-t * x.diasDesdeEmissao / 365), 0) - liquido
+  if (Math.abs(f(0)) < 0.00000001) return { custoAnual: 0, custoMensal: 0 }
+  let lo = 0, hi = 1
+  while (hi < 512 && f(hi) > 0) hi *= 2
+  if (f(hi) > 0) throw new Error('Custo efetivo fora do intervalo numérico da simulação.')
+  for (let i = 0; i < 110; i++) {
+    const mid = (lo + hi) / 2
+    if (f(mid) > 0) lo = mid
+    else hi = mid
+  }
+  return { custoAnual: Math.expm1(hi) * 100, custoMensal: Math.expm1(hi / 12) * 100 }
+}
+
+export function simularCpr(x) {
+  const principal = inteiroComDois(x.principal, 'Valor de emissão')
+  if (principal === 0n) throw new Error('Informe um valor de emissão positivo.')
+  const despesas = inteiroComDois(texto(x.despesas) || '0', 'Despesas')
+  if (despesas >= principal) throw new Error('Despesas precisam ser inferiores ao valor de emissão.')
+  if (!['emissao', 'saldo'].includes(x.baseAmort)) throw new Error('Escolha a base de amortização.')
+  if (!['pre','di'].includes(x.modalidade)) throw new Error('Escolha a modalidade.')
+  const di = x.modalidade === 'di', base = di ? 252 : Number(x.baseDias)
+  if (![252,360,365].includes(base)) throw new Error('Escolha a base de contagem.')
+  const pre = di ? 0 : taxa(x.taxaPre, 'Taxa prefixada', 0, 100)
+  const diAnual = di ? taxa(x.diAnual, 'DI do cenário', 0, 100) : 0
+  const spreadDi = di ? taxa(texto(x.spreadDi) || '0', 'Spread contratual', 0, 100) : 0
+  const pct = di ? inteiroComDois(x.percentualDi, 'Percentual do DI') : 0n
+  if (pct > 20000n) throw new Error('Percentual do DI: máximo 200%.')
+  if (!Array.isArray(x.parcelas) || x.parcelas.length === 0) throw new Error('Informe ao menos uma parcela.')
+  const inicio = data(x.emissao)
+  let anterior = inicio, saldo = principal, pgtos = 0n
+  const parcelas = x.parcelas.map((p, idx) => {
+    const atual = data(p.data), corridos = (atual - anterior) / DIA
+    if (corridos < 1) throw new Error('Datas das parcelas devem ser posteriores à emissão e em ordem crescente.')
+    const n = base === 252 ? diasUteis(p.diasUteis, corridos) : corridos
+    const ap = inteiroComDois(p.amortizacao, 'Amortização')
+    if (ap > 10000n) throw new Error('Amortização: máximo 100% por parcela.')
+    if (saldo === 0n) throw new Error('Não deve haver parcela após a quitação.')
+    const amort = meiaParaCima((x.baseAmort === 'emissao' ? principal : saldo) * ap, 10000n)
+    if (amort > saldo) throw new Error('Parcela ' + (idx + 1) + ' excede o saldo em ' + ptMoeda.format(numero(amort - saldo)) + '. Ajuste a amortização.')
+    const juros = di ? jurosDi(saldo, n, diAnual, pct, spreadDi) :
+      (function () {
+        const valor = Number(saldo) * Math.expm1(Math.log1p(pre) * n / base)
+        if (!Number.isSafeInteger(Math.round(valor))) throw new Error('Juros fora do intervalo numérico da simulação.')
+        // Remove erro representacional na metade do centavo, sem arredondar antes da hora.
+        return BigInt(Math.round(Number(valor.toPrecision(15))))
+      })()
+    if (amort + juros <= 0n) throw new Error('Cada parcela precisa ter pagamento positivo.')
+    saldo -= amort
+    pgtos += amort + juros
+    anterior = atual
+    return { data: p.data, dias: n, diasDesdeEmissao: (atual - inicio) / DIA, amortizacao: numero(amort),
+      juros: numero(juros), total: numero(amort + juros), saldo: numero(saldo) }
+  })
+  if (saldo !== 0n) throw new Error('Ainda há saldo devedor de ' + ptMoeda.format(numero(saldo)) + '. Ajuste a amortização.')
+  const liquido = numero(principal - despesas)
+  return { liquido, total: numero(pgtos), iof: 0, parcelas, prazo: (anterior - inicio) / DIA, ...custoEfetivo(liquido, parcelas) }
+}
+
+export function simularFunding(x) {
+  if (!['taxa','spread'].includes(x.direcao)) throw new Error('Escolha o que deseja apurar no funding.')
+  let funding
+  if (x.origem === 'manual') funding = taxa(x.taxaFunding, 'Custo de funding', 0, 100)
+  else if (x.origem === 'tabela') {
+    if (data(x.vigencia) < data(x.emissao)) throw new Error('Tabela vencida na data de emissão.')
+    if (!Number.isSafeInteger(x.prazo) || x.prazo <= 0) throw new Error('Informe as datas de emissão e vencimento final para a tabela de funding.')
+    const pontos = new Map()
+    for (const linha of texto(x.tabela).split(/\r?\n/).filter(l => l.trim())) {
+      const p = linha.match(/^\s*(\d{1,7})\s*;\s*([^;]+)\s*$/)
+      if (!p || Number(p[1]) < 1) throw new Error('Tabela inválida: use uma linha por ponto no formato dias corridos;taxa anual.')
+      const prazo = Number(p[1])
+      if (pontos.has(prazo)) throw new Error('Prazo duplicado na tabela de funding.')
+      pontos.set(prazo, taxa(p[2], 'Funding da tabela', 0, 100))
+    }
+    if (!pontos.has(x.prazo)) throw new Error('Tabela sem o prazo exato de ' + x.prazo + ' dias corridos. Não há interpolação.')
+    funding = pontos.get(x.prazo)
+  } else throw new Error('Escolha a origem do funding.')
+  const input = taxa(x.taxaComercial, x.direcao === 'taxa' ? 'Spread comercial' : 'Taxa comercial', -99.99999999, 200)
+  const resultado = x.direcao === 'taxa' ? (1 + funding) * (1 + input) - 1 : (1 + input) / (1 + funding) - 1
+  return { resultado: resultado * 100, funding: funding * 100, direcao: x.direcao }
+}

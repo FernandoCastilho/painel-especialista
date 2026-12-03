@@ -13,3 +13,7 @@
 .cpr-cotacao dd { margin:0; font-weight:600 }
 @media (max-width:840px) { .cpr-cotacao .cpr-layout { grid-template-columns:minmax(0,1fr) } }
 @media (max-width:430px) { .cpr-cotacao .cpr-fields { grid-template-columns:minmax(0,1fr) } }
+.cpr-cotacao .cpr-acao { margin-top:.75rem; font-weight:700 }
+.cpr-cotacao .cpr-fluxo { margin:.4rem 0; padding-left:1.4rem }
+.cpr-cotacao .cpr-fluxo li { padding:.4rem 0; overflow-wrap:anywhere }
+.cpr-cotacao .cpr-fluxo li span { display:block }
