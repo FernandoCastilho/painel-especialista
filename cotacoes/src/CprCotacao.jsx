@@ -1,3 +1,4 @@
+import { taxaExibida } from './taxaExibicao.js'
 import { cloneElement, useRef, useState } from 'react'
 import CalcBack from './CalcBack.jsx'
 import MoneyInput from './MoneyInput.jsx'
@@ -27,8 +28,7 @@ function DecimalCpr({ id, name, inicial = '' }) {
 }
 
 const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const percentual = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-const mostrarTaxa = (n, unidade) => percentual.format(n) + '% ' + unidade
+const mostrarTaxa = (n, unidade) => taxaExibida(n) + ' ' + unidade
 const precisaoFunding = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 8 })
 
 function Campo({ id, texto, oculto, children }) {
@@ -293,7 +293,7 @@ export default function CprCotacao({ onBack }) {
                   setCustoManual(linha ? precisaoFunding.format(linha.taxa) : '')
                 }}>
                   <option value="">Escolha uma referência. Não há ajuste automático de prazo.</option>
-                  {taxasDisponiveis.map(v => <option key={v.id} value={v.id}>{v.meses} meses · {precisaoFunding.format(v.taxa)}% a.a. · {v.label}</option>)}
+                  {taxasDisponiveis.map(v => <option key={v.id} value={v.id}>{v.meses} meses · {taxaExibida(v.taxa)} a.a. · {v.label}</option>)}
                 </select>
               </Campo>}
               <Campo id="cpr-funding-taxa" texto="Custo de funding (% a.a.)"><input id="cpr-funding-taxa" inputMode="decimal" autoComplete="off" value={custoManual} onChange={e => { setReferenciaCopiada(null); setCustoManual(e.target.value) }} onBlur={e => setCustoManual(formatarDecimalCpr(e.target.value))} /></Campo>
@@ -308,7 +308,7 @@ export default function CprCotacao({ onBack }) {
             <button type="button" className="fi-help-close" onClick={() => painelFunding.current?.close()}>Fechar</button>
           </div>
           {erroFunding && <p role="alert">{erroFunding}</p>}
-          {resultadoFunding && <p role="status">{resultadoFunding.direcao === 'taxa' ? 'Taxa comercial estimada' : 'Spread comercial estimado'}: <strong>{precisaoFunding.format(resultadoFunding.resultado) + '% a.a.'}</strong></p>}
+          {resultadoFunding && <p role="status">{resultadoFunding.direcao === 'taxa' ? 'Taxa comercial estimada' : 'Spread comercial estimado'}: <strong>{mostrarTaxa(resultadoFunding.resultado, 'a.a.')}</strong></p>}
         </form>
     </dialog>
   </section>

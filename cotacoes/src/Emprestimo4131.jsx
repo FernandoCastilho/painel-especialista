@@ -1,3 +1,4 @@
+import { taxaExibida } from './taxaExibicao.js'
 import ExpandablePanel from './ExpandablePanel.jsx'
 import './CalculatorStandard.css'
 import { useEffect, useRef, useState } from 'react'
@@ -266,12 +267,12 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
     const r = metaTaxa4131(baseParams, hedgeParams, metaKind, alvo)
     if (!r.ok) return setMeta({ erro: r.error })
     const texto = dec(r.rate, 4)
-    const meta4 = (v) => `${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}%`
+    const metaDisplay = (v) => taxaExibida(Math.abs(v))
     setRateText(texto)
-    setMeta({ rateText: texto, alvo: { cetMes: `custo efetivo de ${meta4(alvo)} ao mês`, cetAno: `custo efetivo de ${meta4(alvo)} ao ano`, spread: `CDI ${alvo < 0 ? '−' : '+'} ${meta4(alvo)}` }[metaKind] })
+    setMeta({ rateText: texto, alvo: { cetMes: `custo efetivo de ${metaDisplay(alvo)} ao mês`, cetAno: `custo efetivo de ${metaDisplay(alvo)} ao ano`, spread: `CDI ${alvo < 0 ? '−' : '+'} ${metaDisplay(alvo)}` }[metaKind] })
   }
   const metaNote = meta?.erro ? <span className="e4-exemplo">{meta.erro}</span>
-    : meta && meta.rateText === rateText && hedge ? `Taxa all-in de ${cur.Nome} + ${meta.rateText}% a.a., calculada para chegar ao ${meta.alvo}.`
+    : meta && meta.rateText === rateText && hedge ? `Taxa all-in de ${cur.Nome} + ${taxaExibida(parseDecimal(meta.rateText))} a.a., calculada para chegar ao ${meta.alvo}.`
       : null
   const copiar = async () => {
     const texto = resumoE4({ loan, hedge })

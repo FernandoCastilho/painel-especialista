@@ -50,7 +50,7 @@ test('comparação mantém cabeçalho limpo e resultados usam a taxa adotada com
   // Cabeçalho da opção: nome, CET estimado e, na de menor custo, o selo (desenho aprovado em 16/11/2026).
   assert.match(source, /<span className="fm-opt-name">\{opcao\(index\)\}<\/span><b>\{cetsOk \? pct\(cets\[index\]\.anual, 2\) : '—'\}<\/b>/)
   assert.doesNotMatch(source, /scope="col">\{(?:item\.custo\.toUpperCase\(\)|siglaCusto\(item\.custo\))\}<small>/)
-  assert.match(source, /pct\(item\.rate\.value, 4\)/)
+  assert.match(source, /pct\(item\.rate\.value\)/)
   assert.match(source, /item\.rate\.manual \? ' \(taxa manual\)' : ''/)
   assert.match(source, /className="fm-reference-sources"/)
   assert.match(source, /item\.quote\.codigo/)

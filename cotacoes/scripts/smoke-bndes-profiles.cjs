@@ -39,7 +39,7 @@ const out = process.env.BNDES_PROFILES_QA_OUTPUT || 'workspace-qa/bndes-profiles
 
       await tfb.locator('tbody tr').last().waitFor()
       assert.equal(await tfb.locator('tbody tr').count(), 34)
-      assert.match(await tfb.innerText(), /20,1569%/)
+      assert.match(await tfb.innerText(), /20,16%/)
       assert.match(await tfb.innerText(), /2\.905\.817,27/)
       assert.match(await tfb.locator('tbody tr').first().innerText(), /152\.520,44/)
       assert.match(await tfb.locator('tbody tr').last().locator('td').last().innerText(), /R\$\s*0,00/)

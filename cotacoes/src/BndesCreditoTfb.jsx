@@ -1,3 +1,4 @@
+import { taxaExibida } from './taxaExibicao.js'
 import ExpandablePanel from './ExpandablePanel.jsx'
 import BndesDetails from './BndesDetails.jsx'
 import './CalculatorStandard.css'
@@ -9,7 +10,7 @@ import './BndesProfiles.css'
 
 const brl = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const date = iso => iso.split('-').reverse().join('/')
-const pct = value => (100 * value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + '%'
+const pct = value => taxaExibida(100 * value, { cet: true })
 
 export function TfbIcon() {
   return <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h5" /></svg>

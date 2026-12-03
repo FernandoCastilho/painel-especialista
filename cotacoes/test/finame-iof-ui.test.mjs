@@ -229,14 +229,14 @@ test('cotação destaca taxa final e CET anual e mensal, reutilizando resultados
   const initial = simulation().result
   const executive = nodes(render.value).find(node => node.props?.annualCet !== undefined)
   assert.ok(text(executive.props.tax).includes(pct(initial.taxa, 2) + ' a.a.'))
-  assert.ok(text(executive.props.tax).includes(pct(initial.taxaMensal, 3) + ' a.m.'))
+  assert.ok(text(executive.props.tax).includes(pct(initial.taxaMensal, 2) + ' a.m.'))
   assert.match(executive.props.annualCet, /a\.a\./)
   assert.match(executive.props.monthlyCet, /a\.m\./)
   const cetDetail = nodes(render.value).find(node => node.props?.className === 'fm-kpi' && text(node).startsWith('CET estimado'))
   assert.ok(text(cetDetail).includes(executive.props.monthlyCet))
   await change('fm-compare', true)
   for (const alternative of simulation().comparison.alternatives) {
-    assert.ok(text(row('Taxa final')).includes(pct(alternative.result.taxaMensal, 3) + ' a.m.'))
+    assert.ok(text(row('Taxa final')).includes(pct(alternative.result.taxaMensal, 2) + ' a.m.'))
     assert.ok(text(row('Taxa final')).includes(pct(alternative.result.taxa, 2) + ' a.a.'))
   }
   assert.equal((text(row('CET estimado')).match(/a\.m\./g) || []).length, 2)
