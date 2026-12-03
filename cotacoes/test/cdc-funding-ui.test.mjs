@@ -16,7 +16,7 @@ const { code } = await transform(source, { loader: 'jsx', format: 'cjs', jsx: 'a
 const Resultado = () => null
 const nada = { __esModule: true, default: () => null }
 const deps = {
-  './CalculatorHelp.jsx': nada, './MoneyInput.jsx': nada, './CalcBack.jsx': nada, './WhatsAppCotacao.jsx': nada,
+  './FundingColar.jsx': nada, './CalculatorHelp.jsx': nada, './MoneyInput.jsx': nada, './CalcBack.jsx': nada, './WhatsAppCotacao.jsx': nada,
   './EmailEnvelope.jsx': { EnvelopeEml: () => null }, './CalculatorIcons.jsx': { CdcIcon: () => null },
   './Roteiro.jsx': { Respostas: () => null, Resultado, step: (n, t) => t },
   './cdcEmail.js': { cdcEml: () => '', cdcResumo: () => ({}) }, './cdcImagem.js': { cdcImagem: () => null },
