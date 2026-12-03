@@ -14,9 +14,9 @@ test('CPR usa a jornada visual do Giro e põe consultas antes da demanda', () =>
 test('valores em reais têm o mesmo campo do Giro e a apresentação não muda a precisão das taxas', () => {
   const jsx = read('CprCotacao.jsx')
   assert.match(jsx, /from '\.\/MoneyInput\.jsx'/)
-  assert.match(jsx, /<ValorCpr id="cpr-emissao"\s*\/>/)
-  assert.match(jsx, /<ValorCpr id="cpr-despesas"(?: name="cpr-despesas")?\s*\/>/)
-  assert.match(jsx, /entradaCpr\(f\.get\('cpr-pre'\)\)/)
+  assert.match(jsx, /<ValorCpr id="cpr-emissao" inicial=\{preset\.principal\}\s*\/>/)
+  assert.match(jsx, /<ValorCpr id="cpr-despesas" name="cpr-despesas" inicial=\{preset\.despesas\}\s*\/>/)
+  assert.match(jsx, /cprTaxaAnualDeMensal\(f\.get\('cpr-pre'\)\)/)
   assert.match(jsx, /mostrarTaxa\(resultado\.custoMensal, 'a.m.'\)/)
 })
 
@@ -42,9 +42,18 @@ test('taxa com zeros à esquerda continua válida e conserva todas as casas ao s
 
 test('CPR oferece amortização igual e CDI por período separadamente do DI constante', () => {
   const jsx = read('CprCotacao.jsx')
-  assert.match(jsx, /option value="igual">Amortização em valores iguais/)
-  assert.match(jsx, /option value="di-periodo">.*Exp360/)
-  assert.match(jsx, /diAnual: entradaCpr\(f\.get\('cpr-di-anual-' \+ id\)\)/)
+  assert.match(jsx, /baseAmort: 'igual'/)
+  assert.match(jsx, /option value="di-periodo">Pós-fixada em CDI por período/)
+  assert.match(jsx, /diAnual: entradaCpr\(f\.get\('cpr-di-anual-' \+ i\)\)/)
   assert.match(jsx, /CDI anual no período \(% a\.a\.\)/)
   assert.match(jsx, /id="cpr-cenario-di"/)
+})
+
+test('CPR fixa a convenção de juros sem seletor e mantém a taxa contratual pré mensal', () => {
+  const jsx = read('CprCotacao.jsx')
+  assert.match(jsx, /baseDias: CPR_BASE_PREFIXADA, spreadExp360: true/)
+  assert.match(jsx, /texto="Taxa prefixada" unidade="% a.m."/)
+  assert.doesNotMatch(jsx, /Base de contagem|Base da amortização|Spread Exp360/)
+  assert.match(jsx, /Carregar exemplo pré/)
+  assert.match(jsx, /Carregar exemplo pós/)
 })
