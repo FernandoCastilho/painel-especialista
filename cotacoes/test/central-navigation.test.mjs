@@ -13,6 +13,7 @@ const { transform } = require('esbuild')
 const { hookRenderer } = await import(pathToFileURL(root + 'test/helpers/hooks.mjs'))
 const catalog = await import(pathToFileURL(root + 'src/centralSetorial.js'))
 const history = await import(pathToFileURL(root + 'src/centralHistory.js'))
+const styleGuides = await import(pathToFileURL(root + 'src/sectorStyleGuides.js'))
 const insumos = await import(pathToFileURL(root + 'src/insumos.js'))
 const { code } = await transform(readFileSync(root + 'src/Setores.jsx', 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
 // Load the extracted image component through the same JSX transform as Setores.
@@ -39,7 +40,7 @@ async function setup(t, initial = 'central', state = { unrelatedFeature: { prese
     cancelAnimationFrame(id) { frames.delete(id) },
     scrollTo(options) { calls.push({ scroll: options.top }); window.scrollY = options.top },
   }
-  const deps = { './MaSectorLink.jsx': () => null, './SectorImage.jsx': imageModule.exports, './sectorHighlights.js': highlights, react: { ...React, useId: () => 'search-review' }, './insumos.js': insumos, './centralSetorial.js': catalog, './centralHistory.js': history, './SetoresLegado.jsx': () => null, './SectorStudy.jsx': () => null, './SectorStudyLoader.jsx': () => null, './CentralSetorial.css': {} }
+  const deps = { './sectorStyleGuides.js': styleGuides, './ModaSetorial.jsx': () => null, './MaSectorLink.jsx': () => null, './SectorImage.jsx': imageModule.exports, './sectorHighlights.js': highlights, react: { ...React, useId: () => 'search-review' }, './insumos.js': insumos, './centralSetorial.js': catalog, './centralHistory.js': history, './SetoresLegado.jsx': () => null, './SectorStudy.jsx': () => null, './SectorStudyLoader.jsx': () => null, './CentralSetorial.css': {} }
   const module = { exports: {} }
   runInNewContext(code, { module, exports: module.exports, window, document, require: name => deps[name] ?? require(name) })
   const render = () => {
