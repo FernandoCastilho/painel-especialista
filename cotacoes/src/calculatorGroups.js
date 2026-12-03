@@ -11,11 +11,6 @@ export const CALCULATOR_GROUPS = [
     calculators: ['finimp', 'emprestimo-4131', 'cambio-futuro'],
   },
   {
-    id: 'taxas-cambio', title: 'Taxas e câmbio',
-    description: 'Compare referências de juros e cenários do dólar.',
-    calculators: ['cdi-dolar'],
-  },
-  {
     id: 'planejamento', title: 'Planejamento e análise',
     description: 'Analise faturamento, distribuição de lucros e impactos tributários no caixa.',
     calculators: ['faturamento', 'dividendos-emprestimo', 'cbs-caixa'],

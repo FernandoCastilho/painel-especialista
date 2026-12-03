@@ -77,3 +77,9 @@ test('Configurações e metadados ficam fora de todas as camadas da busca',async
  assert.deepEqual(indexSearchData('acessos.json',{title:'Termo exclusivo privado'},'config','Acessos').docs,[])
  assert.equal(plainContent({title:'público',sources:[{title:'metadado secreto de fonte'}],route:'config/base-dados'}),'público')
 })
+
+test('CDI x Dólar não é oferecido como calculadora na busca global', async () => {
+ const index = await buildSearchIndex()
+ assert.ok(index.documents.some(d => d.route === 'calculadora/cambio-futuro'))
+ assert.ok(!index.documents.some(d => d.route === 'calculadora/cdi-dolar'))
+})

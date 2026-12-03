@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { CALCULATOR_GROUPS } from './calculatorGroups.js'
-import { FinameIcon, CreditIcon, OperacaoDiIcon, CbsIcon, ContaGarantidaIcon, CdiDolarIcon,
+import { FinameIcon, CreditIcon, OperacaoDiIcon, CbsIcon, ContaGarantidaIcon,
   DividendosEmprestimoIcon, Emprestimo4131Icon, CambioFuturoIcon, FinimpIcon, GiroIcon, CdcIcon, DescontoIcon, FaturamentoIcon } from './CalculatorIcons.jsx'
 import './CalculatorStandard.css'
 import './Calculadora.css'
@@ -22,7 +22,6 @@ const CbsCaixa = lazy(() => import('./CbsCaixa.jsx'))
 const Emprestimo4131 = lazy(() => import('./Emprestimo4131.jsx'))
 const Faturamento = lazy(() => import('./Faturamento.jsx'))
 const ArvoreCredito = lazy(() => import('./ArvoreCredito.jsx'))
-const CdiDolar = lazy(() => import('./CdiDolar.jsx'))
 const CambioFuturoFluxo = lazy(() => import('./CambioFuturoFluxo.jsx'))
 const CambioFuturoJornada = lazy(() => import('./CambioFuturoJornada.jsx'))
 const CambioFuturo = lazy(() => import('./CambioFuturo.jsx'))
@@ -34,7 +33,6 @@ export const CALCS = [
   { id: 'comparador-credito', title: 'Necessidade do Cliente', sub: 'De 1 a 5 operações: cotação, custo, CET e fluxo', Icon: CreditIcon },
   { id: 'cbs-caixa', title: 'Reforma tributária · caixa', sub: 'CBS, IBS, créditos e necessidade adicional de giro', Icon: CbsIcon },
   { id: 'conta-garantida', title: 'Conta Garantida', sub: 'Juros e IOF sobre saldos', Icon: ContaGarantidaIcon },
-  { id: 'cdi-dolar', title: 'CDI x Dólar', sub: 'Em quanto tempo o CDI líquido alcança a alta do dólar', Icon: CdiDolarIcon },
   { id: 'dividendos-emprestimo', title: 'Dividendos via empréstimo', sub: 'Lucro real: eficiência de pagar o dividendo com crédito na empresa', Icon: DividendosEmprestimoIcon },
   { id: 'emprestimo-4131', title: 'Empréstimo externo (4131)', sub: 'No formato da cotação: dólar ou euro, parcelas e NDF', Icon: Emprestimo4131Icon },
   { id: 'cambio-futuro', title: 'Câmbio futuro', sub: 'Bullet ou parcelado, com comissões e TIR base 252', Icon: CambioFuturoIcon },
@@ -63,7 +61,6 @@ function formulario({ view, onView, quotes, apresentacao = false }) {
   if (view === 'cambio-futuro/euro-yuan') return <CambioFuturoJornada onBack={() => onView('cambio-futuro')} quotes={quotes} />
   if (view === 'cambio-futuro/cenarios') return <CambioFuturoCenario onBack={() => onView('cambio-futuro')} quotes={quotes} />
   if (view === 'cambio-futuro/tir-usd') return <CambioFuturo onBack={() => onView('cambio-futuro')} quotes={quotes} />
-  if (view === 'cdi-dolar') return <CdiDolar onBack={() => onView('')} quotes={quotes} />
   if (view === 'dividendos-emprestimo') return <DividendosEmprestimo onBack={() => onView('')} />
   if (view === 'giro') return <CapitalDeGiro onBack={() => onView('')} apresentacao={apresentacao} />
   if (view === 'cdc') return <Cdc onBack={() => onView('')} />
@@ -101,7 +98,7 @@ export function CatalogoLista({ query = '', onQuery = () => {}, onView }) {
       <div className="bw-heading calc-workspace-heading calc-catalog-head">
         <h2 id="calc-title">Calculadoras</h2>
         <input className="calc-catalog-search" type="search" value={query} onChange={event => onQuery(event.target.value)}
-          placeholder="Buscar calculadora (ex.: giro, 4131, CDI)" aria-label="Buscar calculadora" autoComplete="off" />
+          placeholder="Buscar calculadora (ex.: giro, 4131, câmbio)" aria-label="Buscar calculadora" autoComplete="off" />
       </div>
       <p className="cx-construcao" role="note"><strong>Em construção!</strong> Os cálculos podem conter erros. Use somente para estudo.</p>
       {term ? <section className="calc-catalog-group calc-catalog-found" aria-labelledby="calc-group-busca">
