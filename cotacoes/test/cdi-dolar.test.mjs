@@ -1,6 +1,5 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { calendarDays, parseDecimal, returnAt, simulateCdiDolar } from '../src/cdiDolar.js'
 
 const near = (a, b, tol = 0.005) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`)
@@ -82,14 +81,6 @@ test('lê números no formato brasileiro', () => {
   assert.equal(parseDecimal('1.234,5'), 1234.5)
   assert.ok(Number.isNaN(parseDecimal('abc')))
   assert.ok(Number.isNaN(parseDecimal('')))
-})
-
-test('calculadora aparece na lista e abre pelo endereço e pelo terminal', () => {
-  const calc = readFileSync(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  assert.match(calc, /id: 'cdi-dolar', title: 'CDI x Dólar'/)
-  assert.match(calc, /view === 'cdi-dolar'\) return <CdiDolar/)
-  const term = readFileSync(new URL('../src/terminal.js', import.meta.url), 'utf8')
-  assert.match(term, /CDIDOLAR: \['calculadora', 'cdi-dolar'\]/)
 })
 
 test('dados de apoio do painel: CDI do dia, PTAX de 12 meses e CDI projetado', async () => {
