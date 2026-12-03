@@ -59,7 +59,7 @@ test('workflow usa uma agenda isolada de dias úteis e permite validação manua
   assert.doesNotMatch(file, /push -f/)
 })
 
-test('Resumo distingue informação indisponível, desatualizada, incompleta e sem comunicados recentes', async () => {
+test('Resumo oculta o quadro sem resultado confirmado e preserva avisos de coleta', async () => {
   const [app, component] = await Promise.all(
     ['App.jsx', 'AlertaSwap.jsx'].map(file => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8')))
   assert.match(app, /tab === 'resumo' && !swapFechado && <AlertaSwap onClose=\{\(\) => setSwapFechado\(true\)\} \/>/)
@@ -67,9 +67,10 @@ test('Resumo distingue informação indisponível, desatualizada, incompleta e s
   assert.match(app, /const \[swapFechado, setSwapFechado\] = useState\(false\)/)
   assert.match(component, /aria-label="Fechar aviso de leilões de swap"/)
   assert.doesNotMatch(component, /localStorage|sessionStorage/)
-  for (const message of ['Consulta indisponível', 'Consulta desatualizada', 'Nenhum comunicado recente encontrado', 'pode haver comunicados não capturados', 'Rolagem programada']) {
+  for (const message of ['Consulta indisponível', 'Consulta desatualizada', 'pode haver comunicados não capturados', 'confirmados neste mês']) {
     assert.ok(component.toLowerCase().includes(message.toLowerCase()), message)
   }
+  assert.match(component, /if \(!eventos\.length\) return null/)
   assert.match(component, /America\/Sao_Paulo/)
 })
 
