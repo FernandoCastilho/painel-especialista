@@ -122,7 +122,7 @@ export default function CambioFuturoFluxo({ onBack }) {
             aria-describedby="cf-f-colar-status" aria-invalid={erroColar ? true : undefined} />
           <div id="cf-f-colar-status" role="status">
             {erroColar && <small className="cf-j-error">{erroColar}</small>}
-            {lidoOk && <small className="cx-hint">Tabela colada: {lidoOk.parcelas.length} {lidoOk.parcelas.length === 1 ? 'parcela' : 'parcelas'}, início {dataBrasil(lidoOk.inicio)}, comissão externa {taxaTexto(lidoOk.taxas.externa)}%, IR {taxaTexto(lidoOk.taxas.ir)}% e local {taxaTexto(lidoOk.taxas.local)}% a.a.{r.falta ? ' Falta o spot e o câmbio futuro de cada parcela.' : ''}</small>}
+            {lidoOk && <small className="cx-hint">Tabela colada: {lidoOk.parcelas.length} {lidoOk.parcelas.length === 1 ? 'parcela' : 'parcelas'}, início {dataBrasil(lidoOk.inicio)}, comissão externa {pct(lidoOk.taxas.externa)}, IR {pct(lidoOk.taxas.ir)} e local {pct(lidoOk.taxas.local)} a.a.{r.falta ? ' Falta o spot e o câmbio futuro de cada parcela.' : ''}</small>}
             {lidoOk?.avisos.length > 0 && <ul className="cf-f-avisos">{lidoOk.avisos.map(a => <li key={a}>{a}</li>)}</ul>}
           </div>
         </div>
