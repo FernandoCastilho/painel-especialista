@@ -12,6 +12,7 @@ import * as model from '../src/creditComparison.js'
 import * as modalities from '../src/creditModalities.js'
 import * as finimp from '../src/finimpComparison.js'
 import * as money from '../src/moneyInput.js'
+import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 import * as loan from '../src/emprestimo.js'
 import * as dates from '../src/contaGarantida.js'
 import * as iof from '../src/iofRules.js'
@@ -335,8 +336,7 @@ test('nome aprovado identifica a tela, apresentação, navegação e busca, com 
   assert.doesNotMatch(source, /Preparar e-mail da cotação/, 'sem envelope em cada coluna')
   const search = await readFile(new URL('../scripts/build-search-index.mjs', import.meta.url), 'utf8')
   assert.match(search, /Necessidade do Cliente: comparação de propostas/)
-  const menu = await readFile(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  assert.match(menu, /id: 'comparador-credito', title: 'Necessidade do Cliente'/)
+  assert.equal(CALCULATOR_CATALOG.find(calc => calc.id === 'comparador-credito')?.title, 'Necessidade do Cliente')
   const { buildSearchIndex } = await import('../scripts/build-search-index.mjs')
   const index = await buildSearchIndex()
   const entry = index.documents.find(d => d.route === 'calculadora/comparador-credito')

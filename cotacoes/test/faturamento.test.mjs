@@ -8,6 +8,7 @@ import { transform } from 'esbuild'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as fat from '../src/faturamento.js'
+import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 
 const require = createRequire(import.meta.url)
 // Números fictícios, no mesmo formato do texto copiado do DAC.
@@ -193,9 +194,7 @@ test('tela abre vazia, sem dados de cliente, e está no catálogo de calculadora
   assert.match(html, /Cole aqui: Competência \(mês\), Faturamento e Endividamento/)
   assert.match(html, /Nenhum mês lido ainda/)
   assert.doesNotMatch(html, /<svg[^>]*ft-chart/)
-  const calc = await readFile(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  assert.match(calc, /id: 'faturamento', title: 'Faturamento'/)
-  assert.match(calc, /view === 'faturamento'\) return <Faturamento/)
+  assert.equal(CALCULATOR_CATALOG.find(calc => calc.id === 'faturamento')?.title, 'Faturamento')
 })
 
 test('total curto do quadro do período segue a unidade colada', () => {

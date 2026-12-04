@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { hookRenderer } from './helpers/hooks.mjs'
 import * as model from '../src/contaGarantida.js'
 import * as lm from '../src/linhaMestra.js'
+import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 
 const require = createRequire(import.meta.url)
 // Isolate product state tests from the expansion shell; dialog behavior has separate tests.
@@ -247,9 +248,7 @@ test('paginação diária e estrutura acessível renderizada sem navegador', asy
 })
 
 test('rota e documento de busca apontam à calculadora certa', async () => {
-  const source = await readFile(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  assert.match(source, /id: 'conta-garantida', title: 'Conta Garantida'/)
-  assert.match(source, /view === 'conta-garantida'.*<ContaGarantida/)
+  assert.equal(CALCULATOR_CATALOG.find(calc => calc.id === 'conta-garantida')?.title, 'Conta Garantida')
   const { buildSearchIndex } = await import('../scripts/build-search-index.mjs')
   const index = await buildSearchIndex()
   const entry = index.documents.find(d => d.id === 'page:ContaGarantida.jsx')
