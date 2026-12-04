@@ -138,6 +138,7 @@ test('PIS/Cofins incide no rendimento por competência, com cada pagamento corri
     ['2026-10-31', [antes, antes]],
     ['2026-11-30', [antes, (mensalBruto - (1.14 ** (1 / 252) - 1) * 0.0465) * 0.66]],
     ['2026-12-15', [virada, depois]], // 11 úteis nacionais até 31/12, 10 depois
+    ['2026-12-18', [(mensalBruto - (1.14 ** (21 * 8 / 19 / 252) - 1) * 0.0465) * 0.66, depois]],
     ['2026-12-31', [depois, depois]],
     ['2027-01-01', [depois, depois]],
   ]) {
@@ -168,5 +169,5 @@ test('tela: menu, atalho, busca, avisos e nenhuma menção à planilha', () => {
   assert.match(src('scripts/build-search-index.mjs'), /'DividendosEmprestimo.jsx':\['calculadora\/dividendos-emprestimo'/)
   const tela = src('src/DividendosEmprestimo.jsx')
   assert.doesNotMatch(tela, /planilha/i)
-  for (const aviso of [/enquadramento na transição/i, /Dedutibilidade/, /acima de R\$ 50 mil/i, /Mais eficiente/, /Operação com IOF/, /Como ler o resultado/]) assert.match(tela, aviso)
+  for (const aviso of [/enquadramento na transição/i, /Dedutibilidade/, /acima de R\$ 50 mil/i, /Mais eficiente/, /Operação com IOF/, /Como ler o resultado/, /IRRF calculado no evento/, /Diferença a regularizar/]) assert.match(tela, aviso)
 })

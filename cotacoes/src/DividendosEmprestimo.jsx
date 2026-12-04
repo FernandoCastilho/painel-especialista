@@ -88,15 +88,15 @@ export default function DividendosEmprestimo({ onBack }) {
         <div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="de-heading" className="cx-title"><span>Dividendos via empréstimo</span></h2></div>
         <CalculatorHelp title="Dividendos via empréstimo"><p>A empresa toma crédito e paga o dividendo ao sócio. O sócio investe o saldo após a retenção e oferece a aplicação em garantia. Compare o resultado estimado na data final e confira se a empresa consegue cumprir as parcelas.</p></CalculatorHelp>
       </div>
-      <p className="cd-notice">Simulação para empresa não financeira no Lucro Real e sócio pessoa física residente no Brasil. CDI constante. Os dados ficam só nesta tela.</p>
+      <p className="cd-notice">Para empresa não financeira no Lucro Real, com PIS/Cofins não cumulativos por competência, e sócio pessoa física residente no Brasil. CDI constante. Os dados ficam só nesta tela.</p>
 
       <div className="cd-layout">
         <div className="cd-grid">
           <article className="desk-panel cx-panel cd-input">
             <header className="cx-heading"><h3>1. Empréstimo da empresa</h3></header>
             <div className="cx-form">
-              {moneyField('valor', 'Valor bruto do dividendo atual', 'Valor do dividendo antes da retenção. A simulação toma esse mesmo valor emprestado.')}
-              {field('dataInicio', 'Data da operação', <input id="de-dataInicio" type="date" min={INICIO_IRRF_DIVIDENDOS} value={form.dataInicio} onChange={(e) => set('dataInicio', e.target.value)} />, 'Data de início do empréstimo e do dividendo atual. Define o mês da retenção e a vigência de PIS/Cofins sobre o rendimento do caixa.')}
+              {moneyField('valor', 'Valor bruto do dividendo atual', 'Valor do novo evento tributário, antes da retenção. Quando o dividendo é creditado antes de ser pago, conte o evento na data do crédito. A simulação toma esse mesmo valor emprestado.')}
+              {field('dataInicio', 'Data da operação', <input id="de-dataInicio" type="date" min={INICIO_IRRF_DIVIDENDOS} value={form.dataInicio} onChange={(e) => set('dataInicio', e.target.value)} />, 'A simulação considera o empréstimo e o fato gerador do dividendo na mesma data. Ela define o mês da retenção e o início do rendimento do caixa.')}
               {text('taxa', 'Taxa do empréstimo (% a.m.)', 'Taxa mensal da operação. Garantia: aplicação do sócio.', 'ex.: 1,31')}
               {text('aliquotaPj', 'IRPJ + CSLL da empresa (%)', 'Taxa adotada para o rendimento da empresa e para estimar a economia com juros e IOF dedutíveis. Use a alíquota aplicável à empresa.', 'ex.: 34')}
             </div>
@@ -111,8 +111,8 @@ export default function DividendosEmprestimo({ onBack }) {
             <header className="cx-heading"><h3>2. Sócio e dividendo</h3></header>
             <div className="cx-form">
               {text('cdi', 'CDI (% a.a.)', 'Entra o último CDI do Banco Central coletado pelo painel. A conta mantém essa taxa constante em todo o prazo.', 'ex.: 14,15')}
-              {text('pctCdi', 'Aplicação rende (% do CDI)', 'CDB ou fundo do sócio, sem resgates. O mesmo % vale para o caixa da empresa.', 'ex.: 100')}
-              {!transicaoConfirmada && moneyField('dividendoAnterior', 'Dividendos tributáveis anteriores no mês', 'Some o que a mesma empresa já pagou, creditou, empregou ou entregou a este sócio no mesmo mês. Informe apenas valores sujeitos à regra mensal.', true)}
+              {text('pctCdi', 'Aplicação rende (% do CDI)', 'CDB ou aproximação para fundo de renda fixa de longo prazo, com resgate no fim. O mesmo percentual vale para o caixa da empresa.', 'ex.: 100')}
+              {!transicaoConfirmada && moneyField('dividendoAnterior', 'Dividendos tributáveis anteriores no mês', 'Some os valores tributáveis da mesma empresa para este sócio no mês. Conte cada distribuição uma vez, no seu fato gerador, mesmo que o crédito e o pagamento ocorram em datas diferentes.', true)}
               {!transicaoConfirmada && moneyField('irrfAnterior', 'IRRF já retido no mês', 'Retenção sobre os dividendos anteriores informados acima. O valor é abatido da retenção acumulada.', true)}
             </div>
             {check('de-transicao', transicaoConfirmada, setTransicaoConfirmada, 'Enquadramento na transição confirmado', 'de-transicao-hint')}
@@ -129,8 +129,8 @@ export default function DividendosEmprestimo({ onBack }) {
               {!filled && <p className="cd-notice cd-guide">Preencha os campos para ver o resultado.</p>}
               {retencao && <p className="cd-notice">
                 {retencao.baseMensal === null ? 'Regra de transição aplicada ao dividendo atual.' : <>Base tributável acumulada no mês <b>{brlCentavos(retencao.baseMensal)}</b></>}
-                <br />IRRF neste pagamento <b>{brlCentavos(retencao.impostoDividendo)}</b> · Disponível para aplicar <b>{brlCentavos(retencao.valorAplicado)}</b>
-                {retencao.insuficiencia > 0 && <><br />Diferença de IRRF a regularizar <b>{brlCentavos(retencao.insuficiencia)}</b></>}
+                <br />IRRF calculado no evento <b>{brlCentavos(retencao.impostoDividendo)}</b> · Disponível para aplicar <b>{brlCentavos(retencao.valorAplicado)}</b>
+                {retencao.insuficiencia > 0 && <><br />O pagamento cobre <b>{brlCentavos(p.valor)}</b> do IRRF. Diferença a regularizar <b>{brlCentavos(retencao.insuficiencia)}</b>.</>}
               </p>}
               {result && !result.ok && <p className="cd-notice" role="alert">{result.error}</p>}
             </div>
@@ -207,7 +207,7 @@ export default function DividendosEmprestimo({ onBack }) {
             <li><b>Eficiência.</b> Um valor positivo indica ganho conjunto estimado. Um valor negativo indica perda. O destaque compara os formatos de pagamento no mesmo prazo. A linha de caixa próprio compara somente o custo para a empresa.</li>
             <li><b>Retenção no dividendo.</b> Acima de R$ 50 mil tributáveis no mês, da mesma empresa para o mesmo sócio, o IRRF é de 10% sobre o total, abatido o que já foi retido. A simulação considera o desembolso agora. O ajuste anual depende dos demais rendimentos e das regras da declaração.</li>
             <li><b>Dedutibilidade.</b> A economia de IRPJ/CSLL depende da dedução admitida e de lucro tributável. A conta aplica a economia mensalmente. O tratamento de juros de empréstimo para distribuir dividendos exige validação fiscal.</li>
-            <li><b>Rendimento do caixa.</b> A conta usa o mesmo percentual do CDI para a empresa e o sócio. No regime não cumulativo por competência, PIS/Cofins de {pctCurto(PIS_COFINS)} incide sobre o rendimento do caixa até {dateLabel(PIS_COFINS_END)}. IRPJ e CSLL incidem sobre o rendimento após essas contribuições. No fundo do sócio, a conta considera IR no resgate e omite o come-cotas.</li>
+            <li><b>Rendimento do caixa.</b> A conta usa o mesmo percentual do CDI para a empresa e o sócio. No regime não cumulativo por competência, PIS/Cofins de {pctCurto(PIS_COFINS)} incide sobre o rendimento do caixa até {dateLabel(PIS_COFINS_END)}. IRPJ e CSLL incidem sobre o rendimento após essas contribuições. Na aproximação para fundo de longo prazo, o IR entra no resgate. O come-cotas fica fora.</li>
           </ul>
         </article>
       </div>
