@@ -32,10 +32,15 @@ export function parseMes(token) {
 // Retorna undefined quando o texto não é número.
 export function parseNumero(token) {
   // Traço comum, meia-risca (–), travessão (—) ou sinal de menos (−) sozinhos = sem dado.
-  let t = String(token ?? '').replace(/R\$/gi, '').trim().replace(/[–−]/g, '-')
+  let t = String(token ?? '').trim().replace(/[–−]/g, '-')
+  t = t.replace(/^([(-]?\s*)R\$\s*/i, '$1').trim()
   if (t === '' || /^[-—]+$/.test(t)) return null
   const negativo = /^\(.*\)$/.test(t) || t.startsWith('-')
   t = t.replace(/^[(-]|\)$/g, '').trim()
+  // Espaços tipográficos podem agrupar milhares dentro de uma única célula.
+  if (/^\d{1,3}(?:[\u00a0\u2007\u2009\u202f]\d{3})+(?:[,.]\d+)?$/.test(t)) {
+    t = t.replace(/[\u00a0\u2007\u2009\u202f]/g, '')
+  }
   if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '')
   if (!/^\d+(\.\d+)?$/.test(t)) return undefined
@@ -56,7 +61,8 @@ export function parseFaturamento(texto) {
   linhas.forEach((bruta, i) => {
     // A barra externa abre uma tabela Markdown. A linha entre cabeçalho e dados é ignorada.
     if (/^\s*\|?[\s:|-]+\|?\s*$/.test(bruta) && bruta.includes('-') && bruta.includes('|')) return
-    const linha = bruta.trimStart().replace(/^\|\s*/, '')
+    const semMargem = bruta.trimStart()
+    const linha = semMargem.replace(/^\|\s*/, '')
     if (!linha) return
     const m = linha.match(INICIO)
     const mes = m && parseMes(m[1])
@@ -66,7 +72,7 @@ export function parseFaturamento(texto) {
       return
     }
     const dados = m[2]
-    const separador = dados.match(/^ *([\t;|])/)
+    const separador = dados.match(/^[^\S\t]*([\t;|])/)
     let partes
     if (separador) {
       const [inicio, coluna] = separador
@@ -74,9 +80,10 @@ export function parseFaturamento(texto) {
       // Split preserva as células vazias. No Markdown, a última barra só fecha a linha.
       partes = (coluna === '|' ? valores.trimEnd().replace(/\|$/, '') : valores).split(coluna)
     } else {
-      partes = dados.trim().replace(/R\$\s+/gi, 'R$').split(/\s+/)
+      partes = dados.trim().replace(/R\$ +/gi, 'R$').split(/[\t; ]+/)
     }
-    if (partes.length > 2) {
+    const colunaAntesDoMes = separador?.[1] === '\t' && bruta.slice(0, bruta.length - semMargem.length).includes('\t')
+    if (colunaAntesDoMes || partes.length > 2) {
       avisos.push({ linha: i + 1, texto: linha, motivo: 'Colunas extras. Use só competência, faturamento e endividamento.' })
       return
     }

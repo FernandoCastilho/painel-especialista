@@ -65,6 +65,20 @@ test('não junta dois números separados por espaço na mesma célula', () => {
   assert.deepEqual(avisos.map(a => a.linha), [1, 2])
 })
 
+test('preserva espaços de milhar e avisa sobre tabulação extra ou R$ no meio do número', () => {
+  const texto = [
+    'jan/26 1\u00a0234,56',
+    'fev/26\tR$\u00a02\u202f345,67\t(R$ 3\u00a0456,78)',
+    'mar/26\t350R$2.235,00\t2.500',
+    '\tabr/26\t350\t2.235',
+  ].join('\n')
+  const { meses, avisos } = fat.parseFaturamento(texto)
+  assert.deepEqual(meses.map(({ faturamento, endividamento }) => [faturamento, endividamento]), [
+    [1234.56, null], [2345.67, -3456.78],
+  ])
+  assert.deepEqual(avisos.map(a => a.linha), [3, 4])
+})
+
 // Modelo do DAC enviado por Fernando (números inventados): título, cabeçalho com (R$ mil) e meia-risca (–) sem dado.
 const MODELO = `Faturamento e endividamento
 Competência     Faturamento (R$ mil)    Endividamento (R$ mil)
