@@ -4,9 +4,10 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '04/12/2026',
-    destaques: ['Faturamento: colagem respeita as colunas da planilha'],
+    destaques: ['Faturamento: colagem respeita as colunas da planilha', 'CDC: vigência da tabela de funding'],
     items: [
       'Em Calculadoras > Faturamento, células vazias ficam na coluna certa, valores com R$ são lidos juntos e linhas com colunas extras recebem aviso.',
+      'Em Calculadoras > CDC, o cálculo pelo spread usa o funding vigente na data da simulação. Se faltar uma vigência, use a taxa digitada ou cadastre um funding vigente.',
     ],
   },
   {
