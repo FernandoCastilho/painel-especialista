@@ -201,6 +201,7 @@ export default function CambioFuturoFluxo({ onBack }) {
         <div><dt>TIR ao ano (base 252)</dt><dd id="cf-f-tir">{pct(r.tirPct)}</dd></div>
         {bullet && <div><dt>Custo no período (sem anualizar)</dt><dd id="cf-f-periodo">{pct(r.periodoPct)}</dd></div>}
       </dl>
+      {r.completo && r.tirPct === null && <p className="cf-notice" role="status">TIR indisponível para este fluxo.</p>}
       <p className="cf-notice">TIR ao ano pelas datas do fluxo: dias úteis ÷ 252. Não substitui o CET contratual.</p>
     </article>
   </section>

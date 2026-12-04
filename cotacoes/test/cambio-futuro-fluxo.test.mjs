@@ -66,6 +66,19 @@ test('TAC reduz o valor recebido e encarece a TIR', () => {
   assert.ok(com.tirPct > sem.tirPct)
 })
 
+test('vencimento sem pagamento permanece no cronograma e não altera a TIR', () => {
+  const base = { inicio: '2026-08-03', valorUsd: 100000, spot: 5.30,
+    taxas: { externa: 0, ir: 0, local: 0 } }
+  const pagamento = { prazo: 4, amortizacao: 100000, futuro: 5.31 }
+  const comZero = calcularFluxoCambio({ ...base, parcelas: [{ prazo: 2, amortizacao: 0, futuro: 5.31 }, pagamento] })
+  assert.equal(comZero.completo, true)
+  assert.deepEqual(comZero.linhas.map(linha => linha.fcBrl), [0, 531000])
+  assert.ok(Number.isFinite(comZero.tirPct))
+  near(comZero.tirPct, ((531000 / 530000) ** (252 / 4) - 1) * 100, 1e-9)
+  assert.equal(tirBase252(100, [{ valor: 0, du: 252 }]), null)
+  assert.equal(tirBase252(100, [{ valor: 110, du: 252 }, { valor: -1, du: 250 }]), null)
+})
+
 test('sem câmbio futuro calcula a tabela, mas não a TIR', () => {
   const r = calcularFluxoCambio({ inicio: '2026-11-23', valorUsd: 100000, spot: 5.916, taxas: { externa: 6, ir: 2, local: 2 },
     parcelas: [{ prazo: 91, amortizacao: 50000, futuro: 6 }, { prazo: 182, amortizacao: 50000 }] })

@@ -37,8 +37,11 @@ export function amortizacoesIguais(valor, n) {
 
 // Taxa que zera o fluxo: recebido no início e pagamentos em `anos` (dias úteis ÷ 252). O VPL cai com a taxa, então há uma raiz só.
 export function tirBase252(recebido, pagamentos) {
-  if (!positivo(recebido) || !pagamentos.length || pagamentos.some(p => !positivo(p.valor) || !(p.du >= 1))) return null
-  const vpl = x => pagamentos.reduce((s, p) => s + p.valor * Math.exp(-x * p.du / 252), 0) - recebido // x = ln(1 + taxa)
+  if (!positivo(recebido) || !Array.isArray(pagamentos) ||
+      pagamentos.some(p => !naoNegativo(p?.valor) || !Number.isFinite(p.du) || p.du < 1)) return null
+  const comPagamento = pagamentos.filter(p => p.valor > 0)
+  if (!comPagamento.length) return null
+  const vpl = x => comPagamento.reduce((s, p) => s + p.valor * Math.exp(-x * p.du / 252), 0) - recebido // x = ln(1 + taxa)
   let baixo = -5, alto = 5
   if (vpl(baixo) < 0 || vpl(alto) > 0) return null
   for (let i = 0; i < 200; i++) {
