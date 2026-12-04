@@ -7,6 +7,7 @@ export const NOVIDADES_RECENTES = [
     destaques: ['Faturamento: colagem e gráfico em séries curtas', 'CDC: vigência da tabela de funding', 'Câmbio Futuro: TIR com pagamentos zerados', 'Calculadoras: cabeçalho móvel e ações do CDC'],
     items: [
       'Em Setores, ao voltar à lista pelo caminho do setor, a pasta selecionada pelo teclado mantém o foco.',
+      'Os gráficos em tela cheia podem ser fechados e reabertos rapidamente. O gráfico reaberto mantém o foco e continua disponível.',
       'Em Calculadoras > Faturamento, células vazias ficam na coluna certa, valores com R$ são lidos juntos e linhas com colunas extras recebem aviso.',
       'Em Calculadoras > CDC, o cálculo pelo spread usa o funding vigente na data da simulação. Se faltar uma vigência, use a taxa digitada ou cadastre um funding vigente.',
       'Em Calculadoras > Câmbio Futuro, vencimentos com pagamento de R$ 0 continuam no cronograma e a TIR usa os pagamentos que movimentam o caixa.',
