@@ -32,8 +32,21 @@ const tamanhoPng = (buf) => ({ largura: buf.readUInt32BE(16), altura: buf.readUI
 
         await page.route('**/*', (route) => (route.request().url().startsWith(base + '/') ? route.continue() : route.abort()))
         await page.goto(`${base}/#calculadora/faturamento`)
-        await page.getByRole('button', { name: 'Usar exemplo fictício' }).click()
         const texto = page.locator('#ft-texto')
+        const grafico = page.locator('.ft-chart')
+        const linhas = ['jan/26\t350\t2.235', 'fev/26\t400\t2.150']
+        for (const n of [1, 2]) {
+          await texto.fill(linhas.slice(0, n).join('\n'))
+          const altura = (await grafico.boundingBox()).height
+          assert.ok(altura <= 339, `${nome} ${tema}: gráfico de ${n} mês(es) com ${altura}px de altura`)
+          const rolagem = await grafico.evaluate(el => el.parentElement.scrollWidth - el.parentElement.clientWidth)
+          assert.equal(rolagem, 0, 'série curta cabe na largura disponível')
+          const mes = grafico.locator('.ft-month').last()
+          await mes.click()
+          assert.ok((await page.locator('.ft-compare-title').innerText()).startsWith(await mes.textContent()))
+        }
+
+        await page.getByRole('button', { name: 'Usar exemplo fictício' }).click()
         const exemplo = await texto.inputValue()
         await page.evaluate(() => { location.hash = '#calculadora/conta-garantida' })
         await page.getByRole('heading', { name: 'Conta Garantida', exact: true }).first().waitFor()
