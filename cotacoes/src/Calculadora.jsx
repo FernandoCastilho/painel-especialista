@@ -32,12 +32,12 @@ const DividendosEmprestimo = lazy(() => import('./DividendosEmprestimo.jsx'))
 export const CALCS = [
   { id: 'finame-materiais', title: 'BNDES', sub: 'Simular Finame, comparar custos e consultar taxas', Icon: FinameIcon },
   { id: 'comparador-credito', title: 'Necessidade do Cliente', sub: 'De 1 a 5 operações: cotação, custo, CET e fluxo', Icon: CreditIcon },
-  { id: 'cbs-caixa', title: 'Reforma tributária · caixa', sub: 'CBS, IBS, créditos e necessidade adicional de giro', Icon: CbsIcon },
+  { id: 'cbs-caixa', title: 'Reforma tributária · caixa', sub: 'CBS, IBS, créditos e necessidade adicional de giro', Icon: CbsIcon, emConstrucao: true },
   { id: 'conta-garantida', title: 'Conta Garantida', sub: 'Juros e IOF sobre saldos', Icon: ContaGarantidaIcon },
   { id: 'dividendos-emprestimo', title: 'Dividendos via empréstimo', sub: 'Lucro real: eficiência de pagar o dividendo com crédito na empresa', Icon: DividendosEmprestimoIcon },
-  { id: 'emprestimo-4131', title: 'Empréstimo externo (4131)', sub: 'No formato da cotação: dólar ou euro, parcelas e NDF', Icon: Emprestimo4131Icon },
+  { id: 'emprestimo-4131', title: 'Empréstimo externo (4131)', sub: 'No formato da cotação: dólar ou euro, parcelas e NDF', Icon: Emprestimo4131Icon, emConstrucao: true },
   { id: 'cambio-futuro', title: 'Câmbio futuro', sub: 'Bullet ou parcelado, com comissões e TIR base 252', Icon: CambioFuturoIcon },
-  { id: 'finimp', title: 'FINIMP', sub: 'Compare propostas e atinja sua meta', Icon: FinimpIcon },
+  { id: 'finimp', title: 'FINIMP', sub: 'Compare propostas e atinja sua meta', Icon: FinimpIcon, emConstrucao: true },
   { id: 'giro', title: 'Capital de Giro', sub: 'Parcelas, juros e total a pagar', Icon: GiroIcon },
   { id: 'cdc', title: 'CDC', sub: 'Financiamento de veículo: parcela, IOF e cronograma', Icon: CdcIcon },
   { id: 'cpr', title: 'CPR', sub: 'Prévia da cotação de CPR Financeira em reais', Icon: CreditIcon },
@@ -84,10 +84,12 @@ const GRUPOS_SEM_DESTAQUE = CALCULATOR_GROUPS
   .map(group => ({ ...group, calculators: group.calculators.filter(id => !MAIS_USADAS.includes(id)) }))
   .filter(group => group.calculators.length)
 
-function Tile({ calc: { id, title, sub, Icon }, onView }) {
-  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`}>
+const STATUS_EM_CONSTRUCAO = 'Em construção'
+
+function Tile({ calc: { id, title, sub, Icon, emConstrucao }, onView }) {
+  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`} aria-describedby={emConstrucao ? `cx-status-${id}` : undefined}>
     <span className="cx-icon" aria-hidden="true"><Icon /></span>
-    <span className="cx-tile-text"><b>{title}</b><small>{sub}</small></span>
+    <span className="cx-tile-text"><b>{title}</b>{emConstrucao && <span id={`cx-status-${id}`} className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}<small>{sub}</small></span>
     <span className="cx-go" aria-hidden="true">›</span>
   </button>
 }
