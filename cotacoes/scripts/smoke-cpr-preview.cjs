@@ -149,7 +149,9 @@ module.exports = async function conferirPreviaCpr(p, base, width, out) {
   await cpr.getByRole('button', { name: 'Simular CPR' }).click()
   await cpr.locator('details.giro-installments > summary').click()
   assert.match(await total(), /6[0-9]\.\d{3},\d{2}/)
-  assert.match(await cpr.getByRole('row').last().innerText(), /0,00$/)
+  const quitacao = cpr.locator('details.giro-installments tbody > tr').last()
+  const saldoFinal = quitacao.getByRole('cell').nth(3) // td 4; vencimento é rowheader
+  assert.match(await saldoFinal.innerText(), /^R\$\s*0,00$/, 'última parcela quita o saldo')
   await cpr.getByRole('button', { name: 'Carregar exemplo pré' }).click()
   assert.equal(await cpr.getByLabel('Taxa prefixada (% a.m.)', { exact: true }).inputValue(), '1,40')
   assert.equal(await cpr.locator('details.giro-installments').count(), 0, 'sem cálculo antes de simular')
