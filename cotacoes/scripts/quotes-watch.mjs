@@ -3,6 +3,7 @@
 // 15 min e não houver coleta rodando ou na fila, dispara a coleta (quotes.yml), que fica ligada até o fim do pregão.
 // O mesmo vigia avisa o dono (issue + Teams, em quotes-watch.yml) quando a cotação fica parada por 30 min dentro do pregão.
 import { appendFile, readFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
 import { b3ClosedDay, fxSessionOpen, FX_ABERTURA as ABERTURA, saoPauloParts } from './data-schedules.mjs'
 
 export const LIMITE_MIN = 15
@@ -44,7 +45,7 @@ export function quotesAlertDecision({ generatedAt, quotes, now = Date.now() }) {
   return { alert: null, reason: `atraso abaixo de ${ALERTA_MIN} min dentro do pregão` }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // QUOTES_FILE: quotes.json baixado da branch `data` pelo workflow (vazio ou ilegível = data desconhecida)
   let file = null
   try { file = JSON.parse(await readFile(process.env.QUOTES_FILE, 'utf8')) } catch { /* arquivo ilegível */ }

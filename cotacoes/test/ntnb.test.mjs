@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import http from 'node:http'
@@ -104,7 +105,7 @@ test('NTN-B: coleta baixa a planilha, grava o arquivo e mantém o anterior quand
   const server = http.createServer((req, res) => { res.writeHead(status, { 'content-type': 'text/csv' }); res.end(status === 200 ? planilha() : 'erro') })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const dir = await mkdtemp(join(tmpdir(), 'ntnb-'))
-  const run = () => promisify(execFile)(process.execPath, [new URL('../scripts/fetch-ntnb.mjs', import.meta.url).pathname], { env: { ...process.env, DATA_DIR: dir, NTNB_CSV_URL: `http://127.0.0.1:${server.address().port}/x.csv` } })
+  const run = () => promisify(execFile)(process.execPath, [fileURLToPath(new URL('../scripts/fetch-ntnb.mjs', import.meta.url))], { env: { ...process.env, DATA_DIR: dir, NTNB_CSV_URL: `http://127.0.0.1:${server.address().port}/x.csv` } })
   try {
     await run()
     const ok = JSON.parse(await readFile(join(dir, 'ntnb.json'), 'utf8'))
