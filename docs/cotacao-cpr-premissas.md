@@ -1,13 +1,19 @@
-# Prévia de CPR Financeira para revisão
+# CPR Financeira
 
-Simulação didática no PR em rascunho, autorizada para testar com exemplos sintéticos. Sem captação real, exportação, equivalência confirmada à cotação do Itaú ou publicação. Não usar como cotação.
+## Como ler a tela atual
+
+A tela estima o custo da CPR Financeira em reais com as despesas e as datas informadas. As taxas anual e mensal equivalente vêm do fluxo do valor líquido recebido e das parcelas. Use a cotação oficial para conferir CET ou CETCR, quando aplicável. A simulação deixa o IOF fora do fluxo. O enquadramento depende do emitente e da estrutura, com incidência prevista para o art. 2º, II, da Lei 8.929/1994, conforme o § 2º. [Tela](../cotacoes/src/CprCotacao.jsx) · [Lei da CPR](https://legis.senado.gov.br/norma/550805/publicacao/34619594)
+
+## Escopo da prévia original
+
+A prévia inicial documentada abaixo usou exemplos sintéticos para validação do motor. A tela atual também oferece CDI de cenário por período, spread em base 360 e amortizações iguais.
 
 ## Entradas
 
 - CPR financeira em reais; pré ou pós DI. CPR física, barter, câmbio e preço de commodity ficam fora.
 - Emitente, valor de emissão, datas e amortizações. Base de cálculo após amortizações (emissão ou saldo) e convenções de dias e arredondamento dependem do contrato.
 - Funding opcional: custo manual ou tabela própria, vigência e duas direções (taxa → spread comercial ou spread comercial → taxa). Spread contratual sobre o DI é distinto. Não importar tabela real, nem aplicar automaticamente a interpolação do CDC a CPR.
-- Na cotação de CPR Financeira do Itaú simulada nesta prévia, apresentar IOF como isento, conforme definido por Fernando e divulgado pelo [Itaú BBA](https://www.itau.com.br/itaubba-pt/o-que-fazemos/recursos-direcionados). Isso não é regra geral para outras CPRs ou estruturas de adiantamento. Custo efetivo estimado por fluxo não é necessariamente CET ou CETCR.
+- IOF fora do fluxo da simulação. O tratamento fiscal da operação deve ser conferido conforme a identificação do emitente e as condições do contrato.
 
 ## Referências e casos preparatórios (sem validação formal)
 
