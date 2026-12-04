@@ -141,6 +141,8 @@ test('tela: bullet da planilha preenchido campo a campo e abertura de parcelas',
   // Colando a linha do bullet, o início vira 13/11/2026 e a TIR fica a da planilha.
   await fill('colar', '361\t09/11/2027\t100.000,00\t100.000,00\t6.676,59\t2.225,57\t2.326,85\t111.229,01')
   assert.match(text(ui.value), /13\/11\/2026/)
+  const resumoColado = nodes(ui.value).find(n => n.type === 'small' && /Tabela colada:/.test(text(n)))
+  assert.match(text(resumoColado), /comissão externa\s+6,66%\s*, IR\s+2,22%\s+e local\s+2,32%\s+a\.a\./)
   assert.equal(field('ir').props.value, '2,2194') // preenchido sozinho: 1/3 da externa
   assert.match(field('ir').props.hint, /1\/3 da comissão externa/)
   // Seção 3 só com as seis colunas pedidas por Fernando (27/11/2026); sem os atalhos do topo.

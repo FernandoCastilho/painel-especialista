@@ -140,7 +140,7 @@ test('conversor abre sem valor, exige base diária e envia somente uma taxa calc
   await ui.settle()
   assert.ok(use().props.disabled)
   await set(nodesOf('input')[0],'1,00')
-  assert.match(nodesOf('output')[0].props.children.join(''),/^12,682503.+% a.a.$/)
+  assert.match(nodesOf('output')[0].props.children.join(''),/^12,68% a\.a\.$/)
   await set(nodesOf('select')[1],'day')
   assert.equal(nodesOf('select').length,3)
   assert.ok(use().props.disabled)
@@ -330,14 +330,14 @@ test('resumo simultâneo da taxa não supõe base diária e o visor recebe somen
   }
   await ui.settle()
   await set(el => el.type === 'input', '2')
-  assert.equal(summary('Ao mês'), '2% a.m.')
-  assert.match(summary('Ao ano'), /^26,8241794563% a\.a\.$/)
+  assert.equal(summary('Ao mês'), '2,00% a.m.')
+  assert.match(summary('Ao ano'), /^26,82% a\.a\.$/)
   assert.equal(summary('Ao dia'), 'Escolha a base diária')
   for (const b of ['365', '252']) {
     await set(basis, b)
     const expected = convertEquivalentRate({rate:2,from:'month',to:'day',dayBasis:Number(b)}).value
     const display = Number(summary('Ao dia').split('%')[0].replace(',','.'))
-    assert.ok(Math.abs(display - expected) < 1e-12)
+    assert.ok(Math.abs(display - expected) <= 0.005)
   }
   const use = () => find(el => el.props?.className === 'rpn-use-rate')
   use().props.onClick()
@@ -345,7 +345,7 @@ test('resumo simultâneo da taxa não supõe base diária e o visor recebe somen
   await set(basis, '')
   await set(field('to'), 'day')
   assert.equal(use().props.disabled, true)
-  assert.equal(summary('Ao mês'), '2% a.m.')
+  assert.equal(summary('Ao mês'), '2,00% a.m.')
   await set(field('from'), 'day')
   assert.equal(summary('Ao ano'), 'Escolha a base diária')
   assert.equal(use().props.disabled, true)

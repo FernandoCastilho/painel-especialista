@@ -180,3 +180,11 @@ test('UI LCD começa em IOF PJ geral, oferece zero com enquadramento confirmado 
   assert.match(ui, /art\. 8º, IX/); assert.match(ui, /IOF na liberação/)
   assert.doesNotMatch(ui, /não há IOF nesta calculadora|Sem IOF/i)
 })
+
+test('LCDCAP: aplica duas casas só às quatro taxas exibidas e preserva o índice Selic 143', () => {
+  const ui = readFileSync(new URL('../src/BndesLcdCap.jsx', import.meta.url), 'utf8')
+  assert.match(ui, /nf\(Number\(quote\.annualPct\)\)/)
+  assert.match(ui, /nf\(result\.fixedAnnualPct\)/)
+  assert.equal([...ui.matchAll(/nf\(result\.annualSelicScenarioPct\)/g)].length, 2)
+  assert.match(ui, /number\(lastSelic\[1\]\)/)
+})

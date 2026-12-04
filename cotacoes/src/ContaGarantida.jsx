@@ -125,7 +125,7 @@ export default function ContaGarantida({ onBack }) {
   // Para cobrir a conta: devolve o valor utilizado (amortização na data da quitação) e paga juros e IOF, cobrados à parte.
   const cover = totals && totals.payment + totals.cost
   const rateAnswer = cet?.ok ? { question: 'Qual é a taxa efetiva', value: `${pct(cet.annual)} a.a.`, note: `CET: ${pct(cet.monthly)} a.m. · 30 dias` }
-    : { question: 'Qual é a taxa', value: result ? `${form.rate}% a.m.` : '—', note: `Taxa do contrato. ${cet ? 'CET não calculado' : 'CET: informe o limite'}` }
+    : { question: 'Qual é a taxa', value: result ? `${pct(params.rate / 100)} a.m.` : '—', note: `Taxa do contrato. ${cet ? 'CET não calculado' : 'CET: informe o limite'}` }
   const answers = <>
     <Respostas items={[
       single ? { question: 'Quanto usou', value: reais(totals?.draw), note: result ? `Utilização em ${dateLabel(params.start)}` : 'Valor utilizado do limite' }
