@@ -8,7 +8,7 @@ import { buildFeed } from './feed.js'
 import './MarketTable.css'
 import './MarketTerminal.css'
 import { accumulatedReturnsForDay, cnhPtaxCross, compatiblePtax, destaquesMes, marketDate, ptaxLabel } from './marketReturns.js'
-import { offHoursReference as offHours, quoteAgeLabel, quoteAgeState } from './quoteFreshness.js'
+import { offHoursReference as offHours, quoteAgeLabel, quoteAgeState, quoteTimestampShort } from './quoteFreshness.js'
 import { nextChartIndex } from './chartNavigation.js'
 import { focoPorTeclado, saidaDeToque, useTocarFora } from './chartToque.js'
 import { dataTimestamp } from './dataTimestamp.js'
@@ -89,17 +89,30 @@ function VariationColumns({ period, absolute, day, month }) {
   </>
 }
 
-function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaque, variationPeriod }) {
+function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaque, variationPeriod, compact }) {
   const cur = CURRENCIES.find(c => c.code === code)
   const hasDay = !!quote && !quote.fallback && Number.isFinite(quote.pct)
   const delta = hasDay && Number.isFinite(quote.delta) ? quote.delta : null
   const open = () => onOpen(code)
   const series = quote?.source || code
+  const stamp = compact ? quoteTimestampShort(quote) : null
+  const age = quoteAgeLabel(quote)
+  const neutral = age.tone === 'neutral' || (quote?.stale && offHours(quote))
+  const stateClass = 'market-state' + (neutral ? ' is-neutral' : '')
+  const detailId = 'market-quote-detail-' + code
   return <tbody className={'market-record' + (selected ? ' is-selected' : '')} style={{ '--series': color }}>
     <tr className="market-values" onClick={open}>
-      <th scope="row"><button type="button" className="market-open" aria-pressed={selected} onClick={e => { e.stopPropagation(); open() }} aria-label={cur.name + ': abrir gráfico' + (quote?.stale ? '. Última cotação válida de ' + dataTimestamp(quote.timestamp) : '')}>
+      <th scope="row"><button type="button" className="market-open" aria-pressed={selected} aria-describedby={compact ? detailId : undefined} onClick={e => { e.stopPropagation(); open() }} aria-label={cur.name + ': abrir gráfico' + (quote?.stale ? '. Última cotação válida de ' + dataTimestamp(quote.timestamp) : '')}>
+        {compact ? <>
+          <b><Flag code={series} width={20} height={14} /></b>
+          <span id={detailId} className="market-quote-detail">
+            {stamp && <small className={age.tone === 'neutral' ? stateClass : undefined}><time dateTime={quote.fallback ? new Date(quote.timestamp).toISOString().slice(0, 10) : new Date(quote.timestamp).toISOString()} title={quote.fallback ? 'A fonte informa apenas a data' : 'Horário de Brasília'}>{stamp}</time></small>}
+            {age.state && age.tone !== 'neutral' && <small className={stateClass} title={quote?.stale ? quote.error : undefined}>{quote?.stale ? 'Última válida' : age.state}{quote?.fallback && series !== code ? ' · ' + series + '/BRL' : ''}</small>}
+          </span>
+        </> : <>
         <b><Flag code={series} width={20} height={14} /> {series}/BRL <span aria-hidden="true">›</span>{destaque && <span className="market-destaque" role="img" aria-label={DESTAQUE[destaque].texto} title={DESTAQUE[destaque].texto}> {DESTAQUE[destaque].icone}</span>}</b><small>{seriesName(cur, series)}</small>
         {quoteAgeState(quote) && <small className={'market-state' + (quoteAgeLabel(quote).tone === 'neutral' || (quote?.stale && offHours(quote)) ? ' is-neutral' : '')} title={quote?.stale ? quote.error : undefined}>{quote?.stale ? 'Última válida · ' + dataTimestamp(quote.timestamp) : quoteAgeLabel(quote).text}</small>}
+        </>}
       </button></th>
       <td className="market-price">{quote ? brl(quote.bid, code === 'JPY' ? 5 : 4).replace('R$ ', '') : <span className="muted">—</span>}</td>
       <VariationColumns period={variationPeriod}
@@ -486,7 +499,7 @@ function CdsRow({ data, onOpen, variationPeriod }) {
 }
 
 // Tabela de câmbio em reais. `onOpen` (opcional) abre o gráfico da moeda ao tocar na linha.
-export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen = () => {}, colors, cds, variationPeriod }) {
+export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen = () => {}, colors, cds, variationPeriod, compact = false }) {
   const destaques = destaquesMes(returns)
   const absolute = <th scope="col" aria-label="Variação absoluta do dia em reais">Δ dia <small>(R$)</small></th>
   return (
@@ -498,7 +511,7 @@ export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen =
                 : <>{absolute}<th scope="col" aria-label="Variação percentual do dia">Δ dia %</th><th scope="col" aria-label="Acumulado no mês em percentual">Mês %</th></>}
               <th scope="col" aria-label="Acumulado no ano em percentual">Ano %</th><th scope="col" aria-label="PTAX de venda em reais por unidade">PTAX <small>venda</small></th>
             </tr></thead>
-            {CURRENCIES.map(c => <QuoteRow key={c.code} code={c.code} quote={quotes?.[c.code]} returns={returns[c.code]} selected={selection.includes(c.code)} ptax={ptaxes[c.code]} onOpen={onOpen} color={colors?.[c.code]} destaque={destaques.maior === c.code ? 'maior' : destaques.menor === c.code ? 'menor' : undefined} variationPeriod={variationPeriod} />)}
+            {CURRENCIES.map(c => <QuoteRow key={c.code} code={c.code} quote={quotes?.[c.code]} returns={returns[c.code]} selected={selection.includes(c.code)} ptax={ptaxes[c.code]} onOpen={onOpen} color={colors?.[c.code]} destaque={destaques.maior === c.code ? 'maior' : destaques.menor === c.code ? 'menor' : undefined} variationPeriod={variationPeriod} compact={compact} />)}
             {cds !== undefined && <CdsRow data={cds} onOpen={onOpen} variationPeriod={variationPeriod} />}
           </table>
   )
@@ -555,7 +568,7 @@ function MoedasPanel({ quotes, ptax, onOpen, colors, searchTarget, panorama, sta
         </div>
         <p className="market-scroll-hint">Deslize para ver todas as colunas →</p>
         <div ref={quotesTable} className="market-table-wrap" role="region" aria-label="Tabela de câmbio; role horizontalmente para ver todas as colunas" tabIndex={0}>
-          <CambioTabela quotes={quotes} returns={returns} ptaxes={ptaxes} selection={selection} onOpen={openSelected} colors={colors} cds={cds} variationPeriod={period} />
+          <CambioTabela quotes={quotes} returns={returns} ptaxes={ptaxes} selection={selection} onOpen={openSelected} colors={colors} cds={cds} variationPeriod={period} compact />
         </div>
         {/* Linha de situação do câmbio logo abaixo da tabela, depois do CDS (pedido de Fernando, 28/11/2026). */}
         {status}
