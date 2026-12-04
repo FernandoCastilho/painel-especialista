@@ -84,7 +84,7 @@ export function fundingDigitado(valores, hoje) {
   return { ok: true, tabela: [{ id: `digitada-${hoje}`, label: 'Custo digitado', inicio: hoje, fim: null, taxas }] }
 }
 
-// Vigência padrão: a que vale hoje; senão a mais recente já iniciada; senão a primeira.
+// A data da operação deve estar dentro da vigência, incluindo o último dia.
 export const vigenciaAtiva = (vigencia, hoje) => vigencia.inicio <= hoje && (!vigencia.fim || hoje <= vigencia.fim)
 export const vigenciaDeHoje = (tabela, hoje) => tabela.find(vigencia => vigenciaAtiva(vigencia, hoje))
 

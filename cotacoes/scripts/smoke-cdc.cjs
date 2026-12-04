@@ -65,6 +65,13 @@ const out = process.env.CDC_QA_OUTPUT || 'workspace-qa/cdc'
         const texto = await resultado.innerText()
         assert.doesNotMatch(texto, /Coeficiente/, 'coeficiente fora da tela')
         assert.match(texto, /R\$\s?[\d.]+,\d{2}/)
+        const [titulo, envelope, whats] = await Promise.all([
+          resultado.locator('#cdc-result-title').boundingBox(),
+          resultado.getByRole('button', { name: 'Baixar e-mail da cotação para o Outlook' }).boundingBox(),
+          resultado.getByRole('button', { name: 'Copiar a cotação como imagem para o WhatsApp' }).boundingBox(),
+        ])
+        assert.ok(titulo && envelope && whats && titulo.x + titulo.width <= envelope.x && envelope.x + envelope.width <= whats.x,
+          `título e botões do CDC sem sobreposição em ${nome}`)
         // Parcela e taxa cabem nos seus quadros, e os quadros cabem no resultado (foto de Fernando, 29/11/2026).
         const cabe = () => resultado.evaluate((box) => {
           const fora = []

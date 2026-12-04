@@ -51,7 +51,7 @@ export default function FundingColar({ tabela, validoAte, onTabela, idPrefix = '
         <small id={idPrefix + '-validade-nota'}>Vale até o fim desse dia. Na tabela colada, em branco usa o fim da última vigência.</small>
       </label>
       {erro && <small className="giro-error" role="alert">{erro}</small>}
-      {tabela && <p className="cdc-funding-status">Em uso: {tabela.map(v => v.label).join(' · ')} · {Object.keys(tabela[0].taxas).length} prazos{validoAte ? ` · válido até ${dmy(validoAte)}` : ''}.</p>}
+      {tabela && <p className="cdc-funding-status">Tabela salva: {tabela.map(v => v.label).join(' · ')} · {Object.keys(tabela[0].taxas).length} prazos{validoAte ? ` · cadastro válido até ${dmy(validoAte)}` : ''}.</p>}
       <div className="cdc-funding-acoes">
         <button type="button" onClick={usar} disabled={!texto.trim() && !digitou}>Usar esta tabela</button>
         {tabela && <button type="button" className="giro-link" onClick={apagar}>Apagar tabela</button>}

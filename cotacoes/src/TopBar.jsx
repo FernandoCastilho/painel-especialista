@@ -72,7 +72,7 @@ export default function TopBar({ tab, onTab, feed, feedAt, feedLabel, feedTitle 
   const focusLabel = telaCheia ? 'Sair da tela cheia' : 'Ativar tela cheia'
 
   return (
-    <div className="topbar">
+    <div className={tab === 'calculadora' ? 'topbar topbar-calculators' : 'topbar'}>
       <div className="topbar-brand" title="Painel Especializado no Mercado">
         <abbr title="Painel Especializado no Mercado" style={{ textDecoration: 'none', cursor: 'help' }}>PME</abbr>
       </div>

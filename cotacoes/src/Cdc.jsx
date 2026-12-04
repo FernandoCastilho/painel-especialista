@@ -130,7 +130,11 @@ export default function Cdc({ onBack }) {
       </form>
 
       <div className="rt-outcome giro-outcome calc-result-shell" aria-live="polite">
-        <Resultado id="cdc-result-title" number={2} title="Resultado Simulação" className="giro-result" alert={alerta}>
+        <Resultado id="cdc-result-title" number={2} title="Resultado da simulação" className="giro-result" alert={alerta}
+          actions={r && <div className="cdc-share">
+            <EnvelopeEml label="Baixar e-mail da cotação para o Outlook" gerar={() => cdcEml({ result: r, info })} />
+            <WhatsAppCotacao dados={cdcResumo(r, info)} gerar={cdcImagem} arquivo="cotacao-cdc.png" titulo="Cotação CDC" />
+          </div>}>
           <Respostas items={[
             { question: 'Valor da parcela', value: r ? brl(r.parcela) : '—', note: r ? `${r.rows.length} parcelas mensais` : 'Parcela fixa', main: true },
             { question: 'Taxa', value: r ? `${pct(r.taxa)} a.m.` : '—', note: r ? `${pct(((1 + r.taxa / 100) ** 12 - 1) * 100)} a.a. · entrada de ${pct(r.pctEntrada * 100)}` : null },
@@ -142,10 +146,6 @@ export default function Cdc({ onBack }) {
             <div className="rt-muted"><dt>Total das parcelas</dt><dd>{r ? brl(r.paid) : '—'}</dd></div>
           </dl>
         </Resultado>
-        {r && <div className="cdc-share">
-          <EnvelopeEml label="Baixar e-mail da cotação para o Outlook" gerar={() => cdcEml({ result: r, info })} />
-          <WhatsAppCotacao dados={cdcResumo(r, info)} gerar={cdcImagem} arquivo="cotacao-cdc.png" titulo="Cotação CDC" />
-        </div>}
       </div>
     </div>
 
