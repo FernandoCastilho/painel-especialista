@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { chaveInsight, sortearInsight } from './insightAprender.js'
-import { conceitoDoDia, conceitoVisto, marcarConceito } from './conceitoDiario.js'
+import { chaveInsight, conceitoBreveDoDia as conceitoDoDia, conceitoVisto, marcarConceito, sortearInsight } from './insightAprender.js'
 import ConceitoDiario from './ConceitoDiario.jsx'
 
 // Linha "💡 Aprender" no Mercado: muda a cada entrada no app e a cada atualização manual das cotações (evento quotes-refresh).
