@@ -19,7 +19,7 @@ export default function FocusExecutivo({ focus, backup }) {
   const reportedYears = [...new Set((focus?.rows ?? []).flatMap(row => Object.keys(row.values || {})))].filter(y => /^\d{4}$/.test(y) && (y === FOCUS_DEFAULT_YEAR || Number(y) >= Number(focus?.date?.slice(0,4)))).sort().slice(0,2)
   const years = reportedYears.length ? [...new Set([FOCUS_DEFAULT_YEAR, ...reportedYears])] : []
   const [selected, setSelected] = useState(FOCUS_DEFAULT_YEAR)
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
   const year = years.includes(selected) ? selected : years[0]
   const yearAvailable = reportedYears.includes(year)
   const rows = focusExecutive(focus, file.data, year)
