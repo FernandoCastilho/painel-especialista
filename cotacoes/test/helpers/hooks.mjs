@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import React from 'react'
 
-export function hookRenderer(renderHook) {
+export function hookRenderer(renderHook, { onCommit } = {}) {
   const slots = []
   let cursor = 0, dirty = true, value, effects = [], updates = 0
   const memo = (fn, deps) => {
@@ -35,6 +35,7 @@ export function hookRenderer(renderHook) {
     const original = current.current
     current.current = dispatcher
     try { value = renderHook() } finally { current.current = original }
+    onCommit?.(value)
     effects.forEach((effect) => effect())
     return value
   }

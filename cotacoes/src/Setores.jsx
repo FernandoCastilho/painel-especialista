@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { INSUMOS } from './insumos.js'
 import SetoresLegado from './SetoresLegado.jsx'
 import SectorStudy from './SectorStudy.jsx'
@@ -110,34 +110,31 @@ export default function Setores({ view = '', onView = () => {}, quotes, goto }) 
     remember(context)
     setQuery(context.query)
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const remembered = readCentralHistory(window.history.state, view)
     const scrolling = scrollIntent.current?.view === view ? scrollIntent.current : null
     scrollIntent.current = null
     focusIntent.current = { view, query: remembered?.query || '', remembered, scrolling }
     setQuery(remembered?.query || '')
   }, [view, hasDetail, folder])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const intent = focusIntent.current
     // Restoring history can need another render. Never focus a result before
     // the remembered query has committed and made that result available.
     if (!intent || intent.view !== view || intent.query !== query) return
     const { remembered, scrolling } = intent
-    const frame = window.requestAnimationFrame(() => {
-      if (focusIntent.current !== intent) return
-      focusIntent.current = null
-      // A seção pode terminar de carregar depois que a pessoa já abriu o menu Mais.
-      if (document.activeElement?.closest('nav [role="menu"]')) return
-      const surface = surfaceRef.current
-      if (!surface) return
-      const target = remembered?.focusId ? document.getElementById(remembered.focusId) : surface
-      ;(target || surface).focus({ preventScroll: true })
-      // Browser Back/Forward owns its native scroll restoration. Only our explicit
-      // links restore a saved position or bring a newly opened study into view.
-      if (scrolling?.scroll !== null && scrolling?.scroll !== undefined) window.scrollTo({ top: scrolling.scroll, behavior: 'instant' })
-      else if ((scrolling || !remembered) && (hasDetail || folder)) surface.scrollIntoView({ block: 'start', behavior: 'instant' })
-    })
-    return () => window.cancelAnimationFrame(frame)
+    // Restaura o ponto de entrada antes de exibir a nova rota, para não tomar o foco de uma ação posterior.
+    focusIntent.current = null
+    if (document.activeElement?.closest('nav [role="menu"]')) return
+    const surface = surfaceRef.current
+    if (!surface) return
+    const memorized = remembered?.focusId ? document.getElementById(remembered.focusId) : null
+    const target = memorized ?? surface
+    target.focus({ preventScroll: true })
+    // Browser Back/Forward owns its native scroll restoration. Only our explicit
+    // links restore a saved position or bring a newly opened study into view.
+    if (scrolling?.scroll !== null && scrolling?.scroll !== undefined) window.scrollTo({ top: scrolling.scroll, behavior: 'instant' })
+    else if ((scrolling || !remembered) && (hasDetail || folder)) surface.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [view, query, hasDetail, folder])
   const openTopic = (group, index) => navigate(`topico/${group.id}/${index}`)
   const topicButton = (group, topic, withImage = false) => <button type="button" id={`central-topic-${group.id}-${group.topics.indexOf(topic)}`} className={`central-topic${withImage ? ' central-subsector' : ''}`} aria-current={routeTopic === topic && routeGroup?.id === group.id ? 'page' : undefined} onClick={() => openTopic(group, group.topics.indexOf(topic))}>{withImage ? <><SectorImage groupId={group.id} topic={topic} /><span className="central-card-caption"><strong>{topic}</strong><span className="central-topic-arrow" aria-hidden="true">→</span></span></> : <><span className="central-document-icon" aria-hidden="true"/><span>{topic}</span><span className="central-topic-arrow" aria-hidden="true">→</span></>}</button>

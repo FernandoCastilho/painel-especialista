@@ -44,15 +44,17 @@ async function setup(t, initial = 'central', state = { unrelatedFeature: { prese
   const module = { exports: {} }
   runInNewContext(code, { module, exports: module.exports, window, document, require: name => deps[name] ?? require(name) })
   const render = () => {
-    renderer = hookRenderer(() => module.exports.default({ view, onView(next) { entries = entries.slice(0, index + 1); entries.push({ view: next, state: null }); index++; view = next; window.scrollTo({ top: 0 }) } }))
+    renderer = hookRenderer(() => module.exports.default({ view, onView(next) { entries = entries.slice(0, index + 1); entries.push({ view: next, state: null }); index++; view = next; window.scrollTo({ top: 0 }) } }), {
+      onCommit: tree => syncDom(tree),
+    })
   }
   render()
   t.after(() => renderer.close())
   const key = node => node.props?.id || (String(node.props?.className).includes('central-surface') ? 'surface' : `${node.type}:${node.props?.['aria-label'] || text(node)}`)
-  const syncDom = () => {
+  const syncDom = (tree = renderer.value) => {
     const previous = new Map(elements)
     elements.clear()
-    for (const node of nodes(renderer.value).filter(node => typeof node.type === 'string')) {
+    for (const node of nodes(tree).filter(node => typeof node.type === 'string')) {
       const k = key(node), dom = previous.get(k) || { id: node.props?.id || '', key: k, closest: () => null }
       dom.focus = () => { document.activeElement = dom; calls.push({ focus: k }) }
       dom.scrollIntoView = () => calls.push({ scrollIntoView: k })

@@ -6,6 +6,7 @@ export const NOVIDADES_RECENTES = [
     date: '04/12/2026',
     destaques: ['Faturamento: colagem respeita as colunas da planilha', 'CDC: vigência da tabela de funding', 'Câmbio Futuro: TIR com pagamentos zerados'],
     items: [
+      'Em Setores, ao voltar à lista pelo caminho do setor, a pasta selecionada pelo teclado mantém o foco.',
       'Em Calculadoras > Faturamento, células vazias ficam na coluna certa, valores com R$ são lidos juntos e linhas com colunas extras recebem aviso.',
       'Em Calculadoras > CDC, o cálculo pelo spread usa o funding vigente na data da simulação. Se faltar uma vigência, use a taxa digitada ou cadastre um funding vigente.',
       'Em Calculadoras > Câmbio Futuro, vencimentos com pagamento de R$ 0 continuam no cronograma e a TIR usa os pagamentos que movimentam o caixa.',
