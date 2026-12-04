@@ -55,6 +55,10 @@
 }
 /* Histórico do Focus abaixo da tabela: um gráfico por indicador, duas colunas no computador */
 .focus-hist h3 { margin:0 0 4px; }
+.focus-hist-card > .chart-fullscreen:not(.is-expanded) .focus-hist > :is(h3, .muted) { padding-inline-end: 52px; }
+@media screen {
+  .focus-hist-card > .chart-fullscreen.is-expanded > div > .chart-fullscreen-toolbar { display: flex; }
+}
 .focus-hist > .muted { margin:0 0 12px; color:var(--mut); font-size:.85rem; }
 .focus-hist-grade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
 .focus-hist-item { min-width:0; }

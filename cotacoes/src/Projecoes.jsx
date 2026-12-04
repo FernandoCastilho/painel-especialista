@@ -5,6 +5,7 @@ import { Aviso } from './Avisos.jsx'
 import { useEffect, useState } from 'react'
 import { FOCUS_MARK, INDICATORS, INSTITUTIONS, PROJECAO_ANTIGA_DIAS, compareToFocus, idadeProjecao, scenarioValue, textoHaDias } from './scenarios.js'
 import FocusHistorico from './FocusHistorico.jsx'
+import ChartFullscreen from './ChartFullscreen.jsx'
 import FocusExecutivo from './FocusExecutivo.jsx'
 import Flag from './Flag.jsx'
 
@@ -96,7 +97,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
         </Aviso>
           {failed && <p role="status">Não foi possível carregar as projeções dos bancos.</p>}
       </article>
-      {!semHistorico && <article className="chart"><FocusHistorico /></article>}
+      {!semHistorico && <article className="chart focus-hist-card"><ChartFullscreen><FocusHistorico /></ChartFullscreen></article>}
     </section>
   )
 }
