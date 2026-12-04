@@ -5,10 +5,11 @@ import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import React from 'react'
-import { CALCULATOR_GROUPS } from '../src/calculatorGroups.js'
-test('catálogo agrupa os 14 destinos uma vez, com BNDES primeiro e sem expor árvore', async () => {
-  const source = await readFile(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  const original = [...source.slice(source.indexOf('const CALCS'),source.indexOf('// Aba Calculadoras')).matchAll(/id: '([^']+)'/g)].map(m=>m[1])
+import { CALCULATOR_CATALOG, CALCULATOR_GROUPS } from '../src/calculatorGroups.js'
+const icons = Object.fromEntries(CALCULATOR_CATALOG.map(calc => [calc.icon, () => null]))
+
+test('catálogo agrupa os 14 destinos uma vez, com BNDES primeiro e sem expor árvore', () => {
+  const original = CALCULATOR_CATALOG.map(calc => calc.id)
   const grouped = CALCULATOR_GROUPS.flatMap(g=>g.calculators)
   assert.equal(grouped.length,14)
   assert.equal(new Set(grouped).size,14)
@@ -25,7 +26,8 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   const stub = () => null
   const module = {exports:{}}
   runInNewContext(code,{module,exports:module.exports,require:n=>{
-    if(n==='./calculatorGroups.js') return {CALCULATOR_GROUPS}
+    if(n==='./calculatorGroups.js') return {CALCULATOR_CATALOG,CALCULATOR_GROUPS}
+    if(n==='./CalculatorIcons.jsx') return icons
     if(n.startsWith('.')) return new Proxy({__esModule:true,default:stub},{get:(o,k)=>o[k]??stub})
     return require(n)
   }})
@@ -46,6 +48,7 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   assert.equal(clicks.length,14)
   assert.deepEqual([...clicks].sort(),CALCULATOR_GROUPS.flatMap(g=>g.calculators).sort())
   assert.deepEqual(clicks.slice(0,3),[...MAIS_USADAS])
+  assert.deepEqual(clicks, ['finame-materiais', 'comparador-credito', 'giro', 'cdc', 'cpr', 'conta-garantida', 'analise-desconto', 'finimp', 'emprestimo-4131', 'cambio-futuro', 'faturamento', 'dividendos-emprestimo', 'cbs-caixa', 'investimentos'])
   const busca = query => expand(CatalogoLista({query,onView(){}})).filter(n=>n.type==='button').map(n=>n.props['aria-label'])
   assert.deepEqual([...busca('4131')],['Empréstimo externo (4131): abrir calculadora'])
   assert.ok(busca('cambio').includes('Câmbio futuro: abrir calculadora'),'busca sem acento')
@@ -65,25 +68,35 @@ test('catálogo e endereços diretos carregam somente o formulário escolhido', 
   const module = { exports: {} }
   runInNewContext(code, { exports: module.exports, module, require(name) {
     if (name === 'react') return { ...React, lazy: load => Object.assign(() => null, { load }) }
-    if (name === './calculatorGroups.js') return { CALCULATOR_GROUPS }
-    if (name === './CalculatorIcons.jsx') return new Proxy({}, { get: () => () => null })
+    if (name === './calculatorGroups.js') return { CALCULATOR_CATALOG, CALCULATOR_GROUPS }
+    if (name === './CalculatorIcons.jsx') return icons
     if (name.endsWith('.css')) return {}
     if (name.startsWith('./')) { imported.push(name); return {} }
     return require(name)
   } })
-  const render = view => module.exports.default({ view, onView() {} })
+  const navegacao = []
+  const render = view => module.exports.default({ view, onView: id => navegacao.push(id) })
   assert.equal(render('').type.name, 'Catalogo')
   assert.equal(render('cdi-dolar').type.name, 'Catalogo')
   assert.deepEqual(imported, [])
   for (const [view, component] of [
-    ['investimentos', 'Investimentos'], ['giro', 'CapitalDeGiro'], ['cpr', 'CprCotacao'], ['finame-materiais', 'BndesWorkspace'],
-    ['bndes-tlp-exigivel', 'BndesWorkspace'], ['cambio-futuro', 'CambioFuturoFluxo'], ['cambio-futuro/euro-yuan', 'CambioFuturoJornada'], ['cambio-futuro/cenarios', 'CambioFuturoCenario'],
+    ['investimentos', 'Investimentos'], ['investimentos?fundos=teste', 'Investimentos'], ['giro', 'CapitalDeGiro'], ['cpr', 'CprCotacao'], ['finame-materiais', 'BndesWorkspace'],
+    ['cdc', 'Cdc'], ['comparador-credito', 'CreditComparison'], ['cbs-caixa', 'CbsCaixa'], ['conta-garantida', 'ContaGarantida'],
+    ['faturamento', 'Faturamento'], ['dividendos-emprestimo', 'DividendosEmprestimo'], ['analise-desconto', 'AnaliseDesconto'],
+    ['finimp', 'FinimpComparacao'], ['emprestimo-4131', 'Emprestimo4131'], ['bndes-tlp-exigivel', 'BndesWorkspace'],
+    ['bndes-credito-tfb', 'BndesWorkspace'], ['bndes-selic-lcd', 'BndesWorkspace'], ['cambio-futuro', 'CambioFuturoFluxo'],
+    ['cambio-futuro/euro-yuan', 'CambioFuturoJornada'], ['cambio-futuro/cenarios', 'CambioFuturoCenario'],
     ['cambio-futuro/tir-usd', 'CambioFuturo'], ['arvore-credito', 'ArvoreCredito'],
   ]) {
     const form = render(view)
     assert.equal(form.type, React.Suspense)
     await form.props.children.type.load()
     assert.deepEqual(imported.splice(0), [`./${component}.jsx`])
+    const { onBack, comparisonLink, profile } = form.props.children.props
+    if (view.startsWith('investimentos?')) assert.equal(comparisonLink, 'fundos=teste')
+    if (component === 'BndesWorkspace') assert.equal(profile, view)
+    onBack()
+    assert.equal(navegacao.pop(), view.startsWith('cambio-futuro/') ? 'cambio-futuro' : '')
   }
 })
 
