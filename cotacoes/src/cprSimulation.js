@@ -77,10 +77,14 @@ function jurosDi(saldo, n, di, pct, spread, corridos = null) {
   return (composto9 - S9) * saldo / S9
 }
 
-function jurosDiPeriodo(saldo, uteis, corridos, diAnual, spread) {
+function jurosDiPeriodo(saldo, uteis, corridos, diAnual, spread, trechos = null) {
   // CDI informado por período (100%, base 252 DU) e spread Exp360 (dias corridos).
   // Fatores DI (8), spread (9) e composto (9); juros pós truncados em centavos.
-  const fatorDi8 = BigInt(Math.round(Math.exp(Math.log1p(diAnual) * uteis / 252) * F8))
+  const taxaUnica = trechos && trechos.every(t => t.taxa === trechos[0].taxa) ? trechos[0].taxa : diAnual
+  const expoente = trechos && taxaUnica === null
+    ? trechos.reduce((total, t) => total + Math.log1p(t.taxa) * t.diasUteis / 252, 0)
+    : Math.log1p(taxaUnica) * uteis / 252
+  const fatorDi8 = BigInt(Math.round(Math.exp(expoente) * F8))
   const spread9 = BigInt(Math.round(Math.exp(Math.log1p(spread) * corridos / 360) * Number(S9)))
   const composto9 = meiaParaCima(fatorDi8 * spread9, E8)
   return (composto9 - S9) * saldo / S9
@@ -133,7 +137,16 @@ export function simularCpr(x) {
       ? (idx === x.parcelas.length - 1 ? saldo : cota)
       : meiaParaCima((x.baseAmort === 'emissao' ? principal : saldo) * ap, 10000n)
     if (amort > saldo) throw new Error('Parcela ' + (idx + 1) + ' excede o saldo em ' + ptMoeda.format(numero(amort - saldo)) + '. Ajuste a amortização.')
-    const juros = porPeriodo ? jurosDiPeriodo(saldo, n, corridos, taxa(p.diAnual, 'CDI anual da parcela ' + (idx + 1), 0, 100), spreadDi)
+    let trechos = null
+    if (porPeriodo && p.cdiTrechos !== undefined) {
+      if (!Array.isArray(p.cdiTrechos) || !p.cdiTrechos.length) throw new Error('Informe o CDI anual de todos os períodos utilizados.')
+      trechos = p.cdiTrechos.map(t => {
+        if (!Number.isInteger(t.diasUteis) || t.diasUteis < 0 || t.diasUteis > n) throw new Error('Dias úteis inválidos nos trechos de CDI.')
+        return { diasUteis: t.diasUteis, taxa: taxa(t.diAnual, 'CDI anual do trecho', 0, 100) }
+      })
+      if (trechos.reduce((total, t) => total + t.diasUteis, 0) !== n) throw new Error('Dias úteis dos trechos de CDI não conferem com a parcela.')
+    }
+    const juros = porPeriodo ? jurosDiPeriodo(saldo, n, corridos, trechos ? null : taxa(p.diAnual, 'CDI anual da parcela ' + (idx + 1), 0, 100), spreadDi, trechos)
       : di ? jurosDi(saldo, n, diAnual, pct, spreadDi, x.spreadExp360 === true ? corridos : null) : jurosPre(saldo, n, base, pre, x.taxaPre)
     if (amort + juros <= 0n) throw new Error('Cada parcela precisa ter pagamento positivo.')
     saldo -= amort
