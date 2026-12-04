@@ -46,7 +46,7 @@ export function parseNumero(token) {
 export const chaveMes = (ano, mes) => ano * 12 + (mes - 1)
 export const rotuloMes = (chave) => `${MESES[((chave % 12) + 12) % 12]}/${String(Math.floor(chave / 12)).slice(-2)}`
 
-const INICIO = /^\s*([A-Za-zÀ-ÿ]{3,9}\.?\s*[/-]?\s*\d{2,4}|\d{1,2}[/-]\d{2,4}|\d{4}-\d{1,2})(?=\s|;|\t|$)(.*)$/
+const INICIO = /^\s*([A-Za-zÀ-ÿ]{3,9}\.?\s*[/-]?\s*\d{2,4}|\d{1,2}[/-]\d{2,4}|\d{4}-\d{1,2})(?=\s|[;|]|$)(.*)$/
 
 // Lê o texto colado. Cabeçalho e linhas vazias são ignorados; o resto que não for mês + números vira aviso.
 export function parseFaturamento(texto) {
@@ -54,10 +54,9 @@ export function parseFaturamento(texto) {
   const porChave = new Map()
   const avisos = []
   linhas.forEach((bruta, i) => {
-    // Tabela em formato de texto com barras (| Jan/25 | 350 | 2.235 |): barra vira separador
-    // e a linha de traços (|---|---:|) é ignorada.
+    // A barra externa abre uma tabela Markdown. A linha entre cabeçalho e dados é ignorada.
     if (/^\s*\|?[\s:|-]+\|?\s*$/.test(bruta) && bruta.includes('-') && bruta.includes('|')) return
-    const linha = bruta.replace(/\|/g, ' ').trim()
+    const linha = bruta.trimStart().replace(/^\|\s*/, '')
     if (!linha) return
     const m = linha.match(INICIO)
     const mes = m && parseMes(m[1])
@@ -66,9 +65,23 @@ export function parseFaturamento(texto) {
       avisos.push({ linha: i + 1, texto: linha, motivo: 'Mês não reconhecido (use o formato out/24).' })
       return
     }
-    const partes = m[2].split(/[\t; ]+/).filter(Boolean)
+    const dados = m[2]
+    const separador = dados.match(/^ *([\t;|])/)
+    let partes
+    if (separador) {
+      const [inicio, coluna] = separador
+      const valores = dados.slice(inicio.length)
+      // Split preserva as células vazias. No Markdown, a última barra só fecha a linha.
+      partes = (coluna === '|' ? valores.trimEnd().replace(/\|$/, '') : valores).split(coluna)
+    } else {
+      partes = dados.trim().replace(/R\$\s+/gi, 'R$').split(/\s+/)
+    }
+    if (partes.length > 2) {
+      avisos.push({ linha: i + 1, texto: linha, motivo: 'Colunas extras. Use só competência, faturamento e endividamento.' })
+      return
+    }
     const nums = partes.map(parseNumero)
-    if (nums.length === 0 || nums.some((n) => n === undefined)) {
+    if (!partes.some((parte) => parte.trim()) || nums.some((n) => n === undefined)) {
       avisos.push({ linha: i + 1, texto: linha, motivo: 'Valor não reconhecido.' })
       return
     }

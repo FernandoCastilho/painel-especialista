@@ -32,6 +32,33 @@ test('lê o texto colado do DAC, com cabeçalho, espaços ou tabulação', () =>
   assert.deepEqual(tab.meses.map((m) => [m.rotulo, m.faturamento, m.endividamento]), [['jan/26', 5584.5, 10349], ['set/26', 4647, 0]])
 })
 
+test('mantém dívida e receita em suas colunas com células vazias ou valores em R$', () => {
+  const texto = [
+    'Competência\tFaturamento (R$ mil)\tEndividamento (R$ mil)',
+    'jan/26\t\t2.235',
+    'fev/26\tR$ 350\tR$ 2.235',
+    'mar/26;;2.400',
+    'abr/26;R$ 440;',
+    '| mai/26 | | 2.350 |',
+    'jun/26 R$ 550 R$ 2.500',
+    'jul/26\t0\t',
+  ].join('\n')
+  const { meses, avisos, unidade } = fat.parseFaturamento(texto)
+  assert.deepEqual(avisos, [])
+  assert.equal(unidade, 'R$ mil')
+  assert.deepEqual(meses.map(({ faturamento, endividamento }) => [faturamento, endividamento]), [
+    [null, 2235], [350, 2235], [null, 2400], [440, null], [null, 2350], [550, 2500], [0, null],
+  ])
+})
+
+test('avisa quando uma linha colada tem mais colunas de valores que o esperado', () => {
+  const { meses, avisos } = fat.parseFaturamento('jan/26\t350\t2.235\t100\nfev/26\t440\t2.300')
+  assert.deepEqual(meses.map(m => m.rotulo), ['fev/26'])
+  assert.equal(avisos.length, 1)
+  assert.equal(avisos[0].linha, 1)
+  assert.match(avisos[0].motivo, /colunas/i)
+})
+
 // Modelo do DAC enviado por Fernando (números inventados): título, cabeçalho com (R$ mil) e meia-risca (–) sem dado.
 const MODELO = `Faturamento e endividamento
 Competência     Faturamento (R$ mil)    Endividamento (R$ mil)

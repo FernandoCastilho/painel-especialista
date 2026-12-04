@@ -3,6 +3,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '04/12/2026',
+    destaques: ['Faturamento: colagem respeita as colunas da planilha'],
+    items: [
+      'Em Calculadoras > Faturamento, células vazias ficam na coluna certa, valores com R$ são lidos juntos e linhas com colunas extras recebem aviso.',
+    ],
+  },
+  {
     date: '03/12/2026',
     destaques: ['Notícias: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos', 'CPR: consultas NCM e CNAE e cotação pré e pós'],
     items: [
