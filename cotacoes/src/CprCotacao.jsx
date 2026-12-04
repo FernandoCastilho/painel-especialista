@@ -1,5 +1,5 @@
 import { taxaExibida } from './taxaExibicao.js'
-import { cloneElement, useRef, useState } from 'react'
+import { cloneElement, Fragment, useRef, useState } from 'react'
 import CalcBack from './CalcBack.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { formatMoneyText } from './moneyInput.js'
@@ -8,6 +8,8 @@ import { entradaCpr, entradaValorCpr, formatarDecimalCpr } from './cprNumeros.js
 import './CapitalDeGiro.css'
 import { simularCpr, simularFunding } from './cprSimulation.js'
 import CprConsultaNcm from './CprConsultaNcm.jsx'
+import CprFlexEditor from './CprFlexEditor.jsx'
+import { ajustarVencimentosCpr } from './cprFlexEntradas.js'
 import './CprCotacao.css'
 import FundingColar from './FundingColar.jsx'
 import { carregarFundingCpr, guardarFundingCpr, referenciasFundingCpr } from './cprFundingTabela.js'
@@ -70,6 +72,11 @@ export default function CprCotacao({ onBack }) {
   const [praca, setPraca] = useState(preset.praca)
   const [resultado, setResultado] = useState(null)
   const [risco, setRisco] = useState('')
+  const [cotacaoBase, setCotacaoBase] = useState(null)
+  const [ajustesFlex, setAjustesFlex] = useState([])
+  const [editarFlex, setEditarFlex] = useState(null)
+  const [erroFlex, setErroFlex] = useState('')
+  const [avisosFlex, setAvisosFlex] = useState([])
   const [resultadoFunding, setResultadoFunding] = useState(null)
   const [erroFunding, setErroFunding] = useState('')
   const porPeriodo = modalidade === 'di-periodo'
@@ -83,7 +90,16 @@ export default function CprCotacao({ onBack }) {
     ? busDaysIn(i ? agenda.vencimentos[i - 1].data : emissaoHoje, data, ['BR'])
     : ''
 
+  function limparFlex() {
+    setCotacaoBase(null)
+    setAjustesFlex([])
+    setEditarFlex(null)
+    setErroFlex('')
+    setAvisosFlex([])
+  }
+
   function limparResultado() {
+    limparFlex()
     setResultado(null)
     setRisco('')
     setResultadoFunding(null)
@@ -116,6 +132,7 @@ export default function CprCotacao({ onBack }) {
   function simular(event) {
     event.preventDefault()
     const f = new FormData(event.currentTarget)
+    limparFlex()
     setResultado(null)
     setRisco('')
     try {
@@ -123,8 +140,9 @@ export default function CprCotacao({ onBack }) {
       const datas = cprVencimentos({ emissao, prazo, carencia, primeira, praca })
       if (!datas.ok) throw new Error(datas.error)
       const spreadMensal = entradaCpr(f.get('cpr-di-spread'))
-      const calendarios = porPeriodo ? paymentCalendars(pracaCalendars(praca)) : null
-      setResultado(simularCpr({
+      const calendarios = paymentCalendars(pracaCalendars(praca))
+      const taxasCdi = Object.fromEntries(periodosCdi.map(p => [p.ano, entradaCpr(f.get('cpr-cdi-ano-' + p.ano))]))
+      const entrada = {
         emissao, principal: entradaValorCpr(f.get('cpr-emissao')), despesas: entradaValorCpr(f.get('cpr-despesas')),
         baseAmort: 'igual', modalidade, baseDias: CPR_BASE_PREFIXADA, spreadExp360: true,
         taxaPre: modalidade === 'pre' ? cprTaxaAnualDeMensal(f.get('cpr-pre')) : '',
@@ -133,11 +151,41 @@ export default function CprCotacao({ onBack }) {
         parcelas: datas.vencimentos.map(({ data }, i) => ({ data,
           ...(porPeriodo ? trechosCdiCpr({
             de: i ? datas.vencimentos[i - 1].data : emissao, ate: data, periodos: periodosCdi, calendarios,
-            diasInformados: f.get('cpr-du-' + i), taxaDoPeriodo: p => entradaCpr(f.get('cpr-cdi-ano-' + p.ano)),
+            diasInformados: f.get('cpr-du-' + i), taxaDoPeriodo: p => taxasCdi[p.ano],
             indice: i + 1,
           }) : { diasUteis: f.get('cpr-du-' + i) }) })),
-      }))
+      }
+      const calculo = simularCpr(entrada)
+      setResultado(calculo)
+      setCotacaoBase({ entradaBase: entrada, calculo, calendarios, periodos: periodosCdi, taxasCdi })
     } catch (erro) { setRisco(erro.message) }
+  }
+
+  function aplicarAjusteCpr(indice, valores) {
+    try {
+      emissaoConferida()
+      if (!cotacaoBase) throw new Error('Simule novamente antes de ajustar as parcelas.')
+      const ajustes = [...ajustesFlex.filter(a => a.indice !== indice), { indice, ...valores }]
+      const candidato = ajustarVencimentosCpr({ ...cotacaoBase, ajustes })
+      const calculo = simularCpr(candidato.entrada)
+      setResultado(calculo)
+      setAjustesFlex(ajustes)
+      setAvisosFlex(candidato.avisos)
+      setEditarFlex(null)
+      setErroFlex('')
+    } catch (erro) {
+      if (cgToday() !== emissaoHoje) setRisco(erro.message)
+      else setErroFlex(erro.message)
+    }
+  }
+
+  function desfazerAjustesCpr() {
+    if (!cotacaoBase) return
+    setResultado(cotacaoBase.calculo)
+    setAjustesFlex([])
+    setEditarFlex(null)
+    setErroFlex('')
+    setAvisosFlex([])
   }
 
   function trocarCadastro(tabela, validoAte) {
@@ -202,7 +250,7 @@ export default function CprCotacao({ onBack }) {
     <form className="giro-form cpr-form" noValidate key={revisaoPreset} onSubmit={simular} onChange={event => {
       setResultadoFunding(null)
       setErroFunding('')
-      if (!event.target.closest('details') || (porPeriodo && event.target.name?.startsWith('cpr-du-'))) { setResultado(null); setRisco('') }
+      if (!event.target.closest('details') || event.target.name?.startsWith('cpr-du-')) { limparFlex(); setResultado(null); setRisco('') }
     }}>
         <fieldset className="giro-card" aria-labelledby="cpr-demanda">
           <legend id="cpr-demanda">{step(1, 'Demanda do cliente')}</legend>
@@ -297,20 +345,33 @@ export default function CprCotacao({ onBack }) {
     </div>
     {resultado ? <details className="giro-installments">
       <summary>Ver parcelas</summary>
+      {ajustesFlex.length > 0 && <p><button type="button" className="giro-link" onClick={desfazerAjustesCpr}>Desfazer ajustes</button></p>}
+      {avisosFlex.length > 0 && <div aria-live="polite">{avisosFlex.map(aviso => <p key={aviso} className={aviso.includes('não é dia útil') ? 'giro-error' : 'cx-hint'}>{aviso}</p>)}</div>}
       <div className="giro-table-scroll" tabIndex={0} aria-label="Cronograma de parcelas">
         <table>
-          <thead><tr>{['Vencimento', 'Parcela', 'Juros', 'Amortização', 'Saldo'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-          <tbody>{resultado.parcelas.map(p => <tr key={p.data}>
-            <th scope="row">{p.data.split('-').reverse().join('/')}</th>
-            <td>{reais.format(p.total)}</td><td>{reais.format(p.juros)}</td><td>{reais.format(p.amortizacao)}</td><td>{reais.format(p.saldo)}</td>
-          </tr>)}</tbody>
+          <thead><tr>{['Vencimento', 'Parcela', 'Juros', 'Amortização', 'Saldo', 'Ajuste'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+          <tbody>{resultado.parcelas.map((p, i) => <Fragment key={i}>
+            <tr>
+              <th scope="row">{dataLonga(p.data)}{p.editada && <small> · ajustada</small>}</th>
+              <td>{reais.format(p.total)}</td>
+              <td>{reais.format(p.juros)}{p.jurosManuais && <small> · informados</small>}
+                {p.carregoNovo > 0 && <small> · Carregados: {reais.format(p.carregoNovo)}</small>}
+                {p.carregoAnteriorPago > 0 && <small> · De parcelas anteriores: {reais.format(p.carregoAnteriorPago)}</small>}
+              </td>
+              <td>{reais.format(p.amortizacao)}</td><td>{reais.format(p.saldo)}</td>
+              <td><button type="button" className="giro-link" aria-label={`Ajustar parcela ${i + 1}`} aria-expanded={editarFlex === i}
+                onClick={() => { setErroFlex(''); setEditarFlex(editarFlex === i ? null : i) }}>Ajustar</button></td>
+            </tr>
+            {editarFlex === i && <CprFlexEditor parcela={p} indice={i + 1} intermediaria={i > 0 && i < resultado.parcelas.length - 1} colSpan={6}
+              ajusteAtual={ajustesFlex.find(a => a.indice === i)} onAplicar={valores => aplicarAjusteCpr(i, valores)} onCancelar={() => { setErroFlex(''); setEditarFlex(null) }} erro={erroFlex} />}
+          </Fragment>)}</tbody>
         </table>
       </div>
     </details> : <button className="giro-installments giro-installments-disabled" type="button" disabled>Ver parcelas</button>}
     <dialog id="cpr-funding-calculo" className="fi-help-dialog cpr-funding-dialog" ref={painelFunding} aria-labelledby="cpr-funding-calculo-titulo" onClose={() => retornoFunding.current?.focus()}>
       <h3 id="cpr-funding-calculo-titulo">Calcular taxa ou spread</h3>
       <form onSubmit={calcularFunding} onChange={() => { setResultadoFunding(null); setErroFunding('') }}>
-          <p>Funding é o custo de captação. O spread comercial é separado do spread sobre o DI.</p>
+          <p>Funding é o custo de captação. O spread comercial é separado do spread sobre o DI. A tabela usa o prazo da cotação original, sem ajustes nas parcelas.</p>
           <div className="cpr-fields">
             <Campo id="cpr-funding" texto="Origem do funding"><select id="cpr-funding" value={funding} onChange={e => setFunding(e.target.value)}><option value="manual">Informar manualmente</option><option value="tabela">Colar tabela própria</option></select></Campo>
             {funding === 'tabela' && <Campo id="cpr-vigencia" texto="Tabela válida até"><input id="cpr-vigencia" type="date" /></Campo>}

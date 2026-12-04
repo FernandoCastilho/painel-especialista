@@ -1,3 +1,5 @@
+import { liquidarParcelaFlexCpr } from './cprFlex.js'
+
 // Simulação didática de CPR-F, não cotação oficial. Valores monetários em centavos.
 const DIA = 86400000
 const MAX = 100000000000000n // R$ 1 trilhão, com centavos representáveis na saída.
@@ -123,8 +125,16 @@ export function simularCpr(x) {
   const amortizacaoIgual = x.baseAmort === 'igual'
   const cota = amortizacaoIgual ? principal / BigInt(x.parcelas.length) : 0n
   if (amortizacaoIgual && cota === 0n) throw new Error('Cada parcela deve amortizar pelo menos um centavo. Reduza o número de parcelas.')
+  const ajustes = x.ajustesFlex ?? (x.ajusteFlex == null ? [] : [x.ajusteFlex])
+  if (!Array.isArray(ajustes) || (ajustes.length && !amortizacaoIgual) ||
+      ajustes.some(a => !Number.isInteger(a?.indice) || a.indice < 0 || a.indice >= x.parcelas.length) ||
+      new Set(ajustes.map(a => a.indice)).size !== ajustes.length) {
+    throw new Error('Informe parcelas distintas e válidas no fluxo flexível da CPR.')
+  }
+  const ajustesPorParcela = new Map(ajustes.map(a => [a.indice, a]))
+  const primeiroAjuste = ajustes.length ? Math.min(...ajustesPorParcela.keys()) : Infinity
   const inicio = data(x.emissao)
-  let anterior = inicio, saldo = principal, pgtos = 0n
+  let anterior = inicio, saldo = principal, pgtos = 0n, carrego = 0n, cotaFlex = null
   const parcelas = x.parcelas.map((p, idx) => {
     const atual = data(p.data), corridos = (atual - anterior) / DIA
     if (corridos < 1) throw new Error('Datas das parcelas devem ser posteriores à emissão e em ordem crescente.')
@@ -134,7 +144,7 @@ export function simularCpr(x) {
     if (saldo === 0n) throw new Error('Não deve haver parcela após a quitação.')
     // Só no modo igual a última parcela amortiza o saldo exato, incluindo o resto dos centavos.
     const amort = amortizacaoIgual
-      ? (idx === x.parcelas.length - 1 ? saldo : cota)
+      ? (idx === x.parcelas.length - 1 ? saldo : (cotaFlex ?? cota))
       : meiaParaCima((x.baseAmort === 'emissao' ? principal : saldo) * ap, 10000n)
     if (amort > saldo) throw new Error('Parcela ' + (idx + 1) + ' excede o saldo em ' + ptMoeda.format(numero(amort - saldo)) + '. Ajuste a amortização.')
     let trechos = null
@@ -146,8 +156,28 @@ export function simularCpr(x) {
       })
       if (trechos.reduce((total, t) => total + t.diasUteis, 0) !== n) throw new Error('Dias úteis dos trechos de CDI não conferem com a parcela.')
     }
-    const juros = porPeriodo ? jurosDiPeriodo(saldo, n, corridos, trechos ? null : taxa(p.diAnual, 'CDI anual da parcela ' + (idx + 1), 0, 100), spreadDi, trechos)
+    const jurosCalculados = porPeriodo ? jurosDiPeriodo(saldo, n, corridos, trechos ? null : taxa(p.diAnual, 'CDI anual da parcela ' + (idx + 1), 0, 100), spreadDi, trechos)
       : di ? jurosDi(saldo, n, diAnual, pct, spreadDi, x.spreadExp360 === true ? corridos : null) : jurosPre(saldo, n, base, pre, x.taxaPre)
+    const ajuste = ajustesPorParcela.get(idx)
+    const editada = Boolean(ajuste)
+    const juros = editada && texto(ajuste.juros) !== ''
+      ? inteiroComDois(ajuste.juros, 'Juros informados') : jurosCalculados
+    if (idx >= primeiroAjuste) {
+      const ultima = idx === x.parcelas.length - 1
+      const liquidacao = liquidarParcelaFlexCpr({ saldo, carrego, juros, amortizacao: amort,
+        pagamento: editada && texto(ajuste.pagamento) !== '' ? inteiroComDois(ajuste.pagamento, 'Pagamento') : null,
+        intermediaria: idx > 0 && !ultima, ultima })
+      saldo = liquidacao.saldo
+      carrego = liquidacao.carregoFinal
+      pgtos += liquidacao.pagamento
+      anterior = atual
+      if (editada && !ultima && liquidacao.amortizacao !== amort) cotaFlex = saldo / BigInt(x.parcelas.length - idx - 1)
+      return { data: p.data, dias: n, diasDesdeEmissao: (atual - inicio) / DIA,
+        amortizacao: numero(liquidacao.amortizacao), juros: numero(juros), total: numero(liquidacao.pagamento), saldo: numero(saldo),
+        jurosPagos: numero(liquidacao.jurosPagos), carregoAnteriorPago: numero(liquidacao.carregoAnteriorPago),
+        carregoNovo: numero(liquidacao.carregoNovo), carregoFinal: numero(carrego), editada,
+        jurosManuais: editada && texto(ajuste.juros) !== '' }
+    }
     if (amort + juros <= 0n) throw new Error('Cada parcela precisa ter pagamento positivo.')
     saldo -= amort
     pgtos += amort + juros
