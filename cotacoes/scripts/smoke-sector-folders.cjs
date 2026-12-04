@@ -97,6 +97,8 @@ const report = { schemaVersion: 1, passed: false, results: [], errors: [] }
       await folders.first().waitFor()
       const firstFolder = page.getByRole('button', { name: 'Explorar Base florestal e madeira, 6 subsetores' })
       await firstFolder.focus()
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)))
+      assert.equal(await firstFolder.evaluate(el => el === document.activeElement), true, 'o foco escolhido na central deve permanecer até o Enter')
       await page.keyboard.press('Enter')
       await page.waitForURL('**/#setores/pasta/base-florestal')
       assert.equal(await page.locator('.central-topics .central-topic').count(), 6)
