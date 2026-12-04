@@ -125,11 +125,14 @@ function Grafico({ meses, sel, onSelecionar, comparacao, unidade, rotulo = valor
   const arrastando = useRef(false)
   const local = useRef(null)
   const svg = svgRef || local
-  const W = meses.length * SLOT
+  const larguraSerie = meses.length * SLOT
+  const W = Math.max(360, larguraSerie)
+  const faixa = W / meses.length
+  const larguraMinima = Math.min(larguraSerie, Math.max(560, meses.length * (rotulo === emMilhoes ? 28 : 44)))
   const max = Math.max(1, ...meses.flatMap((m) => [m.faturamento ?? 0, m.endividamento ?? 0]))
   const plotH = ALT - TOPO - BASE
   const y = (v) => TOPO + (1 - Math.max(0, v) / max) * plotH
-  const cx = (i) => i * SLOT + SLOT / 2
+  const cx = (i) => (i + 0.5) * faixa
   // Saldo zero ou vazio é "sem informação" (mesma regra da análise): não vira ponto nem derruba a linha a zero.
   const saldo = (m) => (m.endividamento != null && m.endividamento > 0 ? m.endividamento : null)
   const temDivida = meses.some((m) => saldo(m) != null)
@@ -137,7 +140,7 @@ function Grafico({ meses, sel, onSelecionar, comparacao, unidade, rotulo = valor
   const indice = (e) => {
     const r = svg.current.getBoundingClientRect()
     const x = ((e.clientX - r.left) / r.width) * W
-    return Math.min(meses.length - 1, Math.max(0, Math.floor(x / SLOT)))
+    return Math.min(meses.length - 1, Math.max(0, Math.floor(x / faixa)))
   }
   const down = (e) => {
     if (e.button != null && e.button !== 0) return
@@ -158,7 +161,7 @@ function Grafico({ meses, sel, onSelecionar, comparacao, unidade, rotulo = valor
   const quadro = (a, b) => {
     const ia = [...Array(b - a + 1)].map((_, j) => pos.get(a + j)).filter((i) => i != null)
     if (!ia.length) return null
-    const x0 = ia[0] * SLOT + 4, x1 = (ia.at(-1) + 1) * SLOT - 4
+    const x0 = ia[0] * faixa + 4, x1 = (ia.at(-1) + 1) * faixa - 4
     return { x0, x1, meio: (x0 + x1) / 2 }
   }
   const qAtual = sel ? quadro(ini, fim) : null
@@ -172,7 +175,7 @@ function Grafico({ meses, sel, onSelecionar, comparacao, unidade, rotulo = valor
   const alvoX = qAtual ? qAtual.x1 : null
   useLayoutEffect(() => {
     const wrap = svg.current?.parentElement
-    if (!wrap || wrap.scrollWidth <= wrap.clientWidth + 1) return
+    if (arrastando.current || !wrap || wrap.scrollWidth <= wrap.clientWidth + 1) return
     const escala = wrap.scrollWidth / W
     wrap.scrollLeft = alvoX == null ? wrap.scrollWidth : Math.max(0, alvoX * escala + 24 - wrap.clientWidth)
   }, [svg, W, alvoX])
@@ -183,11 +186,11 @@ function Grafico({ meses, sel, onSelecionar, comparacao, unidade, rotulo = valor
     <svg
       ref={svg}
       className="ft-chart"
-      // Rótulos curtos (R$ MM) cabem em ~28 px por mês: o gráfico cabe na tela do notebook sem rolagem.
-      style={{ minWidth: `${Math.max(560, meses.length * (rotulo === emMilhoes ? 28 : 44))}px` }}
+      // O tamanho do desenho limita a escala vertical; séries longas mantêm espaço para os rótulos.
+      style={{ minWidth: larguraMinima, maxWidth: W }}
       viewBox={`0 0 ${W} ${ALT}`}
       role="img"
-      aria-label={`Gráfico de ${meses.length} meses, de ${meses[0].rotulo} a ${meses.at(-1).rotulo}. Clique em um mês ou arraste para escolher o período.`}
+      aria-label={`Gráfico de ${meses.length} ${meses.length === 1 ? 'mês' : 'meses'}, de ${meses[0].rotulo} a ${meses.at(-1).rotulo}. Clique em um mês ou arraste para escolher o período.`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

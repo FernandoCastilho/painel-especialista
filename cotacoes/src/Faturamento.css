@@ -25,7 +25,7 @@
 .ft-key-d { background: var(--ft-debt); }
 .ft-key-box { width: 16px !important; border-radius: 2px !important; border: 2px dashed var(--ft-box); box-sizing: border-box; }
 .ft-chart-wrap { max-width: 100%; overflow-x: auto; }
-.ft-chart { display: block; width: 100%; min-width: 640px; height: auto; user-select: none; touch-action: pan-y; cursor: pointer; }
+.ft-chart { display: block; width: 100%; height: auto; margin-inline: auto; user-select: none; touch-action: pan-y; cursor: pointer; }
 .ft-chart text { font: 600 11px system-ui, sans-serif; text-anchor: middle; }
 .ft-box { fill: none; stroke: var(--ft-box); stroke-width: 2.5; stroke-dasharray: 9 6; }
 .ft-chart text.ft-box-total { fill: var(--ft-box); font-size: 14px; font-weight: 700; }
@@ -44,7 +44,7 @@
 .ft-tag-ft { fill: var(--ft-bar-fg); }
 .ft-tag-d { fill: var(--ft-debt); }
 .ft-tag-dt { fill: var(--ft-debt-fg); }
-.ft-month { fill: currentColor; font-weight: 400 !important; opacity: .8; }
+.ft-chart .ft-month { fill: currentColor; font-size: 14px; font-weight: 500; }
 .ft-compare-title { margin: 4px 0 8px; }
 .ft-table td { text-align: right; white-space: nowrap; }
 .ft-up { color: var(--up, #1a7f37); }

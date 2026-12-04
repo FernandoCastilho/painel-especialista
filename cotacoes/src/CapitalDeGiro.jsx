@@ -204,8 +204,10 @@ export default function CapitalDeGiro({ onBack, apresentacao }) {
 
   return <section className="cx bw calc-standard calc-workspace giro-screen" aria-labelledby="calc-h">
     <div className="bw-heading calc-workspace-heading giro-header">
-      <div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="calc-h" className="cx-title"><span>Capital de giro</span></h2></div>
-      <Help title="Capital de Giro: cálculo e premissas">
+      <div className="calc-title-row">
+        <CalcBack onBack={onBack} />
+        <h2 id="calc-h" className="cx-title"><span>Capital de giro</span></h2>
+        <Help title="Capital de Giro: cálculo e premissas">
         <p>Operação prefixada com juros por dias corridos na base de 30 dias. Todo vencimento que cai em fim de semana ou feriado passa para o próximo dia útil da praça do contrato. No Bullet, o pagamento é único, no fim do prazo.</p>
         <p>Prazo total e carência em meses, como na seção Necessidade do Cliente. Parcelas = (prazo − carência) ÷ periodicidade: mensal 1, bimestral 2, trimestral 3, quadrimestral 4, semestral 6 meses. A primeira vence uma periodicidade depois do fim da carência e as seguintes a cada periodicidade. Os juros são pagos junto com o principal, na mesma periodicidade.</p>
         <p>Carência: sem marcar “Pagar juros na carência”, os juros da carência (da liberação até liberação + carência) são somados ao saldo. Sem carência, os juros do 1º período entram na 1ª parcela. Marcando, há pagamentos só de juros na mesma periodicidade, contados para trás a partir do fim da carência (como no BNDES: o período mais curto fica no começo); o saldo fica igual ao valor financiado.</p>
@@ -215,7 +217,8 @@ export default function CapitalDeGiro({ onBack, apresentacao }) {
         <p>O envelope ao lado do resultado prepara um e-mail no Outlook com o resumo, as taxas e encargos e as parcelas. Quando o cronograma não cabe no endereço do rascunho (o Outlook recusa endereços longos), o e-mail leva o resumo das parcelas e o cronograma completo é copiado no clique: é só colar no e-mail (Ctrl+V).</p>
         <p>{FOOT}</p>
         <p>{PRACA_AJUDA}</p>
-      </Help>
+        </Help>
+      </div>
     </div>
 
     <div className="giro-flow">

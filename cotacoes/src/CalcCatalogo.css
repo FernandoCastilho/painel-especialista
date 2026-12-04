@@ -25,6 +25,7 @@ main.app.app-calculators .calc-catalog-v2 .calc-catalog-top .cx-tile-text small 
 }
 @media (max-width: 620px) {
   main.app.app-calculators .calc-catalog-v2 .cx-tiles { grid-template-columns:1fr; }
+  main.app.app-calculators .calc-catalog-v2 .cx-tile-text small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; }
   main.app.app-calculators .calc-catalog-v2 .calc-catalog-search { flex-basis:100%; }
   main.app.app-calculators .calc-catalog-v2 .calc-catalog-top .cx-tile { min-height:88px; padding:16px; }
 }

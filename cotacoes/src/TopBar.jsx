@@ -70,9 +70,10 @@ export default function TopBar({ tab, onTab, feed, feedAt, feedLabel, feedTitle 
     }
   }
   const focusLabel = telaCheia ? 'Sair da tela cheia' : 'Ativar tela cheia'
+  const calculadoras = tab === 'calculadora'
 
   return (
-    <div className="topbar">
+    <div className={calculadoras ? 'topbar topbar-calculators' : 'topbar'}>
       <div className="topbar-brand" title="Painel Especializado no Mercado">
         <abbr title="Painel Especializado no Mercado" style={{ textDecoration: 'none', cursor: 'help' }}>PME</abbr>
       </div>
@@ -87,7 +88,7 @@ export default function TopBar({ tab, onTab, feed, feedAt, feedLabel, feedTitle 
       <ThemeControl />
       <AvisosButton className="topbar-info" />
       <span className="laser-slot laser-slot-top" />
-      <MascotSlot className="mascot-slot-top" />
+      <MascotSlot className={calculadoras ? 'mascot-slot-top mascot-slot-m' : 'mascot-slot-top'} />
       <button type="button" className="focus-mode-toggle" aria-label={focusLabel} aria-pressed={telaCheia} title={telaCheiaDisponivel ? focusLabel : 'Tela cheia indisponível neste navegador'} disabled={!telaCheiaDisponivel} onClick={alternarTelaCheia}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           <path d={telaCheia ? 'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5' : 'M4 9V4h5m11 5V4h-5M4 15v5h5m11-5v5h-5'} />
