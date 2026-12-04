@@ -32,10 +32,10 @@ export function parseMes(token) {
 // Retorna undefined quando o texto não é número.
 export function parseNumero(token) {
   // Traço comum, meia-risca (–), travessão (—) ou sinal de menos (−) sozinhos = sem dado.
-  let t = String(token ?? '').replace(/R\$/gi, '').replace(/\s/g, '').replace(/[–−]/g, '-')
+  let t = String(token ?? '').replace(/R\$/gi, '').trim().replace(/[–−]/g, '-')
   if (t === '' || /^[-—]+$/.test(t)) return null
   const negativo = /^\(.*\)$/.test(t) || t.startsWith('-')
-  t = t.replace(/^[(-]|\)$/g, '')
+  t = t.replace(/^[(-]|\)$/g, '').trim()
   if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '')
   if (!/^\d+(\.\d+)?$/.test(t)) return undefined

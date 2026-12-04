@@ -59,6 +59,12 @@ test('avisa quando uma linha colada tem mais colunas de valores que o esperado',
   assert.match(avisos[0].motivo, /colunas/i)
 })
 
+test('não junta dois números separados por espaço na mesma célula', () => {
+  const { meses, avisos } = fat.parseFaturamento('jan/26\t350 2.235\nfev/26;700 200\nmar/26\tR$ 440\t2.300')
+  assert.deepEqual(meses.map(({ faturamento, endividamento }) => [faturamento, endividamento]), [[440, 2300]])
+  assert.deepEqual(avisos.map(a => a.linha), [1, 2])
+})
+
 // Modelo do DAC enviado por Fernando (números inventados): título, cabeçalho com (R$ mil) e meia-risca (–) sem dado.
 const MODELO = `Faturamento e endividamento
 Competência     Faturamento (R$ mil)    Endividamento (R$ mil)
