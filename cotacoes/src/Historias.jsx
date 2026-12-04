@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import './Historias.css'
 import logoIfood from './assets/historias/ifood.svg'
 import logoNetflix from './assets/historias/netflix.svg'
@@ -70,6 +70,7 @@ function Historia({ caso }) {
 }
 
 export default function Historias({ view, onView }) {
+  const map = useRef(null)
   const caso = HISTORIAS.find(({ id }) => id === view)
   const tema = TEMAS_HISTORIAS.find(({ id }) => 'tema/' + id === view)
   const ligados = tema ? casosDoTema(tema.id) : []
@@ -86,7 +87,7 @@ export default function Historias({ view, onView }) {
               linha(t.id + c.id, pontos[t.id], pontos[c.id], 'historia-ligacao' + (ativa(c, t) ? ' is-active' : '')),
             ))}
           </svg>
-          <button className="historia-no historia-centro" style={posicao(centro)} onClick={() => onView('')} aria-controls="historia-detalhe" aria-pressed={!caso && !tema}>Histórias</button>
+          <button ref={map} className="historia-no historia-centro" style={posicao(centro)} onClick={() => onView('')} aria-controls="historia-detalhe" aria-pressed={!caso && !tema}>Histórias</button>
           {HISTORIAS.map(c => (
             <button key={c.id} className="historia-no historia-marca" style={posicao(pontos[c.id])}
               aria-label={c.nome} aria-controls="historia-detalhe" aria-pressed={caso?.id === c.id}
@@ -104,6 +105,7 @@ export default function Historias({ view, onView }) {
         <figcaption><a href="#historia-conteudo" onClick={e => { e.preventDefault(); document.getElementById('historia-conteudo')?.focus() }}>Ir ao conteúdo selecionado</a>. Escolha uma marca para ler a história ou toque em um tema para comparar as empresas ligadas a ele.</figcaption>
       </figure>
       <div id="historia-detalhe" className="historia-painel" aria-live="polite">
+        {(caso || tema) && <button type="button" className="linklike historia-back" onClick={() => { onView(''); map.current?.focus() }}>← Voltar ao mapa</button>}
         <div id="historia-conteudo" tabIndex={-1}>
         {caso ? <Historia caso={caso} /> : tema ? (
           <section className="historia-detalhe">

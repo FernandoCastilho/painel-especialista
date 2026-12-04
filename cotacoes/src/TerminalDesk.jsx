@@ -13,6 +13,7 @@ import { parseMoneyInput } from './moneyInput.js'
 import Flag from './Flag.jsx'
 import InsightAprender from './InsightAprender.jsx'
 import RollingNumber from './RollingNumber.jsx'
+import { quoteAgeLabel, quoteTimestampShort } from './quoteFreshness.js'
 
 const KPI_CURRENCY_PAIRS = { USD: ['USD', 'BRL'], EUR: ['EUR', 'BRL'], PAR: ['EUR', 'USD'] }
 const MARK = { up: '▲', down: '▼', flat: '■' }
@@ -79,6 +80,7 @@ function useDaySeries() {
 export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading, conceitoRecolhido, onFecharConceito }) {
   const series = useDaySeries()
   const titulo = useRef(null)
+  const referenceId = useId()
   const items = kpiItems(quotes, rates, ipca, ibov)
   const sparks = { ...kpiSparks({ macro, ipca }), IBOV: ibovSpark(ibov) }
   if (!items.length) {
@@ -105,16 +107,22 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const preview = series[i.code]
         const points = preview?.points ?? sparks[i.key]
         const note = !series[i.code] && sparks[i.key]?.length && SPARK_NOTE[i.key] ? `${i.label.replace(/ 12m$/, '')}: ${SPARK_NOTE[i.key]}` : null
+        const quote = i.code === 'USD' || i.code === 'EUR' ? quotes?.[i.code] : i.direct ? quotes?.EURUSD : null
+        const stamp = quoteTimestampShort(quote)
+        const age = quote ? quoteAgeLabel(quote) : null
+        const referenceLabel = quote?.stale ? 'Última válida' : age?.tone === 'alert' ? age.text : 'Cotação'
+        const id = quote ? `${referenceId}-${i.code}` : undefined
         // Máxima e mínima do dia, só quando a fonte do card as informa (câmbio, paridade direta e Ibovespa).
         const faixa = rangeText(i.range)
         const card = (
-          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`}>
+          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
             <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? pair.map(code => <Flag key={code} code={code} width={16} height={11} />) : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</span>
             <RollingNumber className="kpi-value" value={i.value} />
             <span className={`kpi-change ${i.tone}`}>
               {i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}
             </span>
             {faixa && <span className="kpi-range" title="Máxima e mínima do dia informadas pela fonte; amplitude é a máxima menos a mínima, em % sobre a mínima"><span>{faixa}</span><span>{i.range.amplitude}</span></span>}
+            {quote && <span className="kpi-reference" id={id}>{referenceLabel}{stamp && <> · <time dateTime={new Date(quote.timestamp).toISOString().slice(0, quote.fallback ? 10 : undefined)}>{stamp}</time></>}</span>}
             {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : {})}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={preview || note ? sparkTone(points) : i.tone} height={44} fmt={formatoComo(i.value)} /></span>}
             {['USD', 'EUR', 'PAR'].includes(i.code) && <span className="kpi-chart-date" title={preview ? `${preview.source} · amostras observadas; a cor indica a variação do gráfico` : undefined}>{preview ? `Gráfico: ${preview.day.split('-').reverse().join('/')}${i.code === 'PAR' ? ' · cruzado' : ''}` : 'Gráfico sem amostras suficientes'}</span>}
           </button>
