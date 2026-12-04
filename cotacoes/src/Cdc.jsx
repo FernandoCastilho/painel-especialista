@@ -13,7 +13,7 @@ import { cdcConta } from './cdcConta.js'
 import { cdcEml, cdcResumo } from './cdcEmail.js'
 import { cdcImagem } from './cdcImagem.js'
 import { formatarAoSair } from './numeroBr.js'
-import { carregarFunding, fundingDoPrazo, fundingVencido, guardarFunding, spreadDaTaxa, taxaDoSpread, vigenciaDeHoje } from './cdcFunding.js'
+import { carregarFunding, fundingDoPrazo, fundingVencido, guardarFunding, spreadDaTaxa, taxaDoSpread, vigenciaAtiva, vigenciaDeHoje } from './cdcFunding.js'
 import { Respostas, Resultado, step } from './Roteiro.jsx'
 import './CalculatorStandard.css'
 import './LinhaMestra.css'
@@ -33,39 +33,51 @@ const INICIAL = { valorBem: '500.000,00', valorLiberado: '500.000,00', carencia:
 export default function Cdc({ onBack }) {
   const [form, setForm] = useState(INICIAL)
   const [dirty, setDirty] = useState(false)
+  const [hoje, setHoje] = useState(cgToday)
   // Funding salvo: ao abrir, se a validade passou, ele já vem apagado e fica a data em que venceu, para o aviso.
-  const [salvo, setSalvo] = useState(() => carregarFunding(cgToday()))
+  const [salvo, setSalvo] = useState(() => carregarFunding(hoje))
   const { tabela, validoAte, vencidoEm } = salvo
-  const [vigencia, setVigencia] = useState(() => salvo.tabela ? vigenciaDeHoje(salvo.tabela, cgToday()).id : '')
-  const hoje = cgToday()
+  const [vigencia, setVigencia] = useState('')
   const set = (key, value) => { setForm(old => ({ ...old, [key]: value })); setDirty(true) }
-  const trocarTabela = (t, validade) => { guardarFunding(t, validade); setSalvo({ tabela: t, validoAte: validade }); setVigencia(t ? vigenciaDeHoje(t, cgToday()).id : ''); setDirty(true) }
+  const trocarTabela = (t, validade) => {
+    guardarFunding(t, validade)
+    setSalvo({ tabela: t, validoAte: validade })
+    setVigencia('')
+    setHoje(cgToday())
+    setDirty(true)
+  }
   // Tela aberta de um dia para o outro: confere a validade de novo a cada Simular.
   const simular = () => {
-    if (validoAte && fundingVencido(validoAte, cgToday())) { guardarFunding(null); setSalvo({ tabela: null, vencidoEm: validoAte }); setVigencia('') }
+    const agora = cgToday()
+    setHoje(agora)
+    if (validoAte && fundingVencido(validoAte, agora)) { guardarFunding(null); setSalvo({ tabela: null, vencidoEm: validoAte }); setVigencia('') }
     setDirty(false)
   }
   const int = key => /^\d+$/.test(String(form[key]).trim()) ? Number(form[key]) : NaN
   const valores = { valorBem: parseMoneyInput(form.valorBem), valorLiberado: parseMoneyInput(form.valorLiberado), cadastro: parseMoneyInput(form.cadastro, { optional: true }) }
   const erroValor = Object.values(valores).find(v => !v.ok)
   // Taxa ou spread: um vem digitado e o outro sai do funding do prazo (conta reversa direta).
-  const vig = tabela ? tabela.find(v => v.id === vigencia) ?? vigenciaDeHoje(tabela, hoje) : null
+  const vig = tabela ? tabela.find(v => v.id === vigencia && vigenciaAtiva(v, hoje)) ?? vigenciaDeHoje(tabela, hoje) : null
   const funding = vig && int('prazo') > 0 ? fundingDoPrazo(vig, int('prazo')) : null
-  const vencida = vig?.fim && hoje > vig.fim
-  const futura = vig && hoje < vig.inicio
   const digitado = parseDecimal(form.modo === 'taxa' ? form.taxa : form.spread)
   // Pelo spread, a taxa é arredondada a duas casas antes da conta (decisão de Fernando, 25/11/2026): o cliente vê a taxa usada.
   const taxa = form.modo === 'taxa' ? digitado : digitado !== null && funding ? Math.round(taxaDoSpread(digitado, funding.taxa) * 100) / 100 : null
   const spread = form.modo === 'taxa' && digitado !== null && funding ? spreadDaTaxa(digitado, funding.taxa) : null
   // Sem funding, só o cálculo pelo spread para; pela taxa segue normal.
-  const erroTaxa = form.modo === 'spread' && !funding ? `${vencidoEm ? `O funding venceu em ${dmy(vencidoEm)} e foi apagado.` : 'Não há funding cadastrado.'} Para simular pelo spread, cadastre a tabela de funding no "!" lá em cima. Pela taxa, a simulação segue normal.` : null
+  let erroTaxa = null
+  if (form.modo === 'spread' && !funding) {
+    const mensagem = tabela ? `Nenhum funding vigente em ${dmy(hoje)}.` :
+      vencidoEm ? `O funding venceu em ${dmy(vencidoEm)} e foi apagado.` : 'Não há funding cadastrado.'
+    erroTaxa = vig ? 'Informe o prazo para consultar o funding.' :
+      `${mensagem} Para simular pelo spread, cadastre uma tabela vigente no botão "!". Pela taxa, a simulação segue normal.`
+  }
   const calc = dirty ? null : erroValor ? { ok: false, error: erroValor.error } : erroTaxa ? { ok: false, error: erroTaxa } : cdcConta({
     valorBem: valores.valorBem.value, valorLiberado: valores.valorLiberado.value, tarifas: valores.cadastro.value,
     taxa: taxa ?? NaN, prazo: int('prazo'), carenciaDias: int('carencia'), inicio: hoje })
   const r = calc?.ok ? calc : null
   const alerta = r ? null : { error: !!calc?.error, warning: !!calc?.error, text: calc?.error || 'Clique em Simular para atualizar o resultado.' }
   const info = { carenciaDias: int('carencia'), dataSimulacao: hoje }
-  const fundingNota = funding ? `funding de ${pct(funding.taxa)} a.a.${funding.nota ? ` (${funding.nota})` : ''}${vencida ? ` · tabela vencida em ${dmy(vig.fim)}` : ''}${futura ? ` · tabela só vale a partir de ${dmy(vig.inicio)}` : ''}` : null
+  const fundingNota = funding ? `funding de ${pct(funding.taxa)} a.a.${funding.nota ? ` (${funding.nota})` : ''}` : null
   const derivado = form.modo === 'taxa'
     ? (spread !== null ? `Spread: ${pct(spread)} a.a. sobre ${fundingNota}` : '')
     : (taxa !== null ? `Taxa: ${pct(taxa)} a.m. (${pct(((1 + taxa / 100) ** 12 - 1) * 100)} a.a.) · spread efetivo de ${pct(spreadDaTaxa(taxa, funding.taxa))} a.a. com a taxa arredondada · ${fundingNota}` : '')
@@ -109,8 +121,8 @@ export default function Cdc({ onBack }) {
             {campo('modo', 'Informar', <select id="cdc-modo" value={form.modo} onChange={e => set('modo', e.target.value)}>
               <option value="taxa">Taxa (% a.m.)</option><option value="spread">Spread (% a.a.)</option></select>)}
             {form.modo === 'taxa' ? texto('taxa', 'Taxa (% a.m.)', 'decimal', derivado) : texto('spread', 'Spread (% a.a.)', 'decimal', derivado)}
-            {tabela?.length > 1 && campo('vigencia', 'Funding (vigência)', <select id="cdc-vigencia" value={vig.id} onChange={e => { setVigencia(e.target.value); setDirty(true) }}>
-              {tabela.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}</select>)}
+            {vig && tabela.length > 1 && campo('vigencia', 'Funding (vigência)', <select id="cdc-vigencia" value={vig.id} onChange={e => { setVigencia(e.target.value); setDirty(true) }}>
+              {tabela.map(v => <option key={v.id} value={v.id} disabled={!vigenciaAtiva(v, hoje)}>{v.label}</option>)}</select>)}
           </div>
           {vencidoEm && <p className="cdc-funding-aviso" role="status">A tabela de funding venceu em {dmy(vencidoEm)} e foi apagada. Cadastre a nova no &quot;!&quot; lá em cima para simular pelo spread; pela taxa, segue normal.</p>}
         </section>
