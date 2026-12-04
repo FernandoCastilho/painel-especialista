@@ -127,8 +127,6 @@ test('referência LD1 requer fonte validada e data de vigência, não usa futuro
 
 test('UI mantém modalidade separada, estado sem dados, distinção de143 e projeção explícita', () => {
   const ui = readFileSync(new URL('../src/BndesLcdCap.jsx', import.meta.url), 'utf8')
-  const calc = readFileSync(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  assert.match(calc, /view === 'bndes-selic-lcd'/)
   assert.match(ui, /Dados ausentes não são tratados como zero/)
   assert.match(ui, /É um índice, não uma taxa de 143%/)
   assert.match(ui, /TLP exigível é uma modalidade diferente/)

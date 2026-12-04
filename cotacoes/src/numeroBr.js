@@ -5,6 +5,15 @@
 const formato = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 20 })
 const livre = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 20 })
 
+// Aceita decimal brasileiro com milhar ou ponto decimal em um número simples.
+export function lerDecimal(text) {
+  const t = String(text ?? '').trim().replace(/\s|%|R\$/g, '')
+  if (!t) return NaN
+  if (/^\d+(\.\d+)?$/.test(t)) return Number(t)
+  if (/^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/.test(t)) return Number(t.replaceAll('.', '').replace(',', '.'))
+  return NaN
+}
+
 // Leitor de taxa em texto dos motores do BNDES (LCD e TLP): vírgula vira ponto e vale o número simples.
 export const lerTaxaTexto = (texto) => {
   const s = String(texto ?? '').trim().replace(',', '.')

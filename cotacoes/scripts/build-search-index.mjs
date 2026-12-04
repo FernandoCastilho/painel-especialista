@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { parse } from '@babel/parser'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
+import { CONCEITOS } from '../src/educacao.js'
 // Explicit routes prevent indexing hidden prototypes and private/transient forms.
 export const SEARCH_PAGES = {
   'Ma.jsx':['ma','Fusões e aquisições — panorama e transações'],
@@ -80,6 +81,12 @@ export async function buildSearchIndex() {
 }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const index=await buildSearchIndex()
-  await writeFile(new URL('../src/searchContent.generated.json',import.meta.url),JSON.stringify(index)+'\n')
+  const resumos = CONCEITOS.map(({ id, nome, frase, analogia, lacunas }) => ({ id, nome, frase, analogia, lacunas }))
+  const modulo = '// Gerado de educacao.js por scripts/build-search-index.mjs.\n' +
+    `export const APRENDER_RESUMOS = ${JSON.stringify(resumos, null, 2)}\n`
+  await Promise.all([
+    writeFile(new URL('../src/searchContent.generated.json', import.meta.url), JSON.stringify(index) + '\n'),
+    writeFile(new URL('../src/aprenderResumos.generated.js', import.meta.url), modulo),
+  ])
   console.log(`Busca: ${index.documents.length} áreas estáticas indexadas`)
 }

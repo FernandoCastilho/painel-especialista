@@ -123,6 +123,14 @@ test('datas são obrigatórias; meses reais, bissexto e fim de mês', () => {
   const r = loan({ value: 10000, n: 1, rate: 0, system: 'bullet', start: '2026-02-01', firstDue: '2026-03-01' })
   near(r.iofDaily, 10000 * 28 * 0.000082)
 })
+
+test('vencimentos bimestrais preservam a data de referência em meses curtos', () => {
+  const start = '2023-10-10', firstDue = '2023-12-31'
+  assert.deepEqual(loanDates(start, firstDue, 4, 2).map(d => d.date), [
+    '2023-12-31', '2024-02-29', '2024-04-30', '2024-06-30',
+  ])
+  assert.equal(loanDates(start, firstDue, 4, 0), null)
+})
 test('Simples confirmado até 30 mil reduz; acima aplica geral; histórico bloqueia', () => {
   const base = { n: 1, rate: 0, system: 'bullet', profile: 'simples', eligible: true }
   near(loan({ ...base, value: 30000 }).tax.daily, 0.00274)

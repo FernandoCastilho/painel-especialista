@@ -1,9 +1,10 @@
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildSync } from 'esbuild'
 
 const output = buildSync({
-  entryPoints: [new URL('../src/CprFlexEditor.jsx', import.meta.url).pathname],
+  entryPoints: [fileURLToPath(new URL('../src/CprFlexEditor.jsx', import.meta.url))],
   format: 'cjs', platform: 'node', bundle: true, jsx: 'automatic',
   external: ['react', 'react/jsx-runtime'], write: false,
 }).outputFiles[0].text

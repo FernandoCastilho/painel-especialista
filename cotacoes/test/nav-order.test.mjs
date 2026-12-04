@@ -1,5 +1,6 @@
 import { APP_SECTIONS } from '../src/appSections.js'
 import { SEARCH_SECTIONS } from '../src/globalSearch.js'
+import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -52,7 +53,7 @@ test('prioridade aprovada separa visual de atalhos históricos', () => {
  assert.deepEqual(parseCommand('BNDES'), {kind:'tab',id:'bndes',sub:''})
  assert.deepEqual(parseCommand('FINAME'), {kind:'tab',id:'calculadora',sub:'finame-materiais'})
  const calc=readFileSync(new URL('../src/Calculadora.jsx',import.meta.url),'utf8')
- assert.match(calc,/const CALCS = \[\s*\{ id: 'finame-materiais'/)
+ assert.equal(CALCULATOR_CATALOG[0].id, 'finame-materiais')
  assert.match(calc,/href="#bndes">Taxas BNDES/)
 })
 

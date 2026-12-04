@@ -1,7 +1,8 @@
+import { spawnPython } from './helpers/python.mjs'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
 const snapshot = JSON.parse(readFileSync(new URL('../src/ibgeCbsSnapshot.json', import.meta.url)))
 test('three IBGE populations are explicit and all published ratios reconcile to source cells', () => {
   assert.deepEqual(snapshot.datasets.map(d => d.kind).sort(), ['comercio', 'industria', 'servicos'])
@@ -26,8 +27,8 @@ test('three IBGE populations are explicit and all published ratios reconcile to 
   }
 })
 test('IBGE outage preserves previous source dates and values; incomplete first run writes nothing', () => {
-  const script = new URL('../scripts/fetch-ibge-cbs.py', import.meta.url).pathname
-  const result = spawnSync('python3', ['-c', `
+  const script = fileURLToPath(new URL('../scripts/fetch-ibge-cbs.py', import.meta.url))
+  const result = spawnPython(['-c', `
 import importlib.util,json,pathlib,tempfile
 spec=importlib.util.spec_from_file_location('collector',${JSON.stringify(script)})
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)

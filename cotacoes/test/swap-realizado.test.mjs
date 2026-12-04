@@ -1,3 +1,4 @@
+import { spawnPython } from './helpers/python.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -60,7 +61,7 @@ assert [x["leilao"] for x in r_mult["leiloesRealizadosMes"]] == ["373/2026"]
 
 assert atual([],r,datetime.fromisoformat("2027-01-01T00:00:00-03:00"))["leiloesRealizadosMes"] == []
 `
-  const p = spawnSync('python3', ['-B','-c',py,script,base], { encoding: 'utf8' })
+  const p = spawnPython(['-B','-c',py,script,base], { encoding: 'utf8' })
   assert.equal(p.status, 0, p.stderr)
 })
 
@@ -101,7 +102,7 @@ assert {k:snap[k] for k in original} == original
 assert sorted(x["leilao"] for x in snap["leiloesRealizadosMes"]) == ["371/2026","372/2026"]
 assert all(x["dataLeilao"] == "2026-12-01" and x["comunicadoResultado"] == "46407" for x in snap["leiloesRealizadosMes"])
 `
-  const p = spawnSync('python3', ['-B','-c',py,script,base], { encoding: 'utf8' })
+  const p = spawnPython(['-B','-c',py,script,base], { encoding: 'utf8' })
   assert.equal(p.status, 0, p.stderr)
 })
 

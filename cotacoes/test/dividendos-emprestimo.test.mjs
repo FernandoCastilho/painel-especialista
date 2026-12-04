@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { FORMATOS, fluxoEmprestimo, iofCredito, irPessoaFisica, parseDecimal, simularDividendosEmprestimo, simularOperacao } from '../src/dividendosEmprestimo.js'
+import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 
 const near = (a, b, tol = 1) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b} (tolerância ${tol})`)
 const base = { valor: 10_000_000, taxaMes: 0.0131, cdi: 0.1387, pctCdi: 1, aliquotaPj: 0.34, comIof: true, temAta: true, aliquotaDividendos: 0.1 }
@@ -97,7 +98,7 @@ test('erros de preenchimento', () => {
 
 test('tela: menu, atalho, busca, avisos e nenhuma menção à planilha', () => {
   const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
-  assert.match(src('src/Calculadora.jsx'), /id: 'dividendos-emprestimo'/)
+  assert.equal(CALCULATOR_CATALOG.find(calc => calc.id === 'dividendos-emprestimo')?.title, 'Dividendos via empréstimo')
   assert.match(src('src/terminal.js'), /DIVIDENDOS: \['calculadora', 'dividendos-emprestimo'\]/)
   assert.match(src('scripts/build-search-index.mjs'), /'DividendosEmprestimo.jsx':\['calculadora\/dividendos-emprestimo'/)
   const tela = src('src/DividendosEmprestimo.jsx')

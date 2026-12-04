@@ -1,5 +1,5 @@
 import { loanDates, monthlyRate, MAX_LOAN_MONEY } from './emprestimo.js'
-import { resolveCreditIof } from './iofRules.js'
+import { creditFlowIof, resolveCreditIof } from './iofRules.js'
 import { cgDate, cgAddDays } from './contaGarantida.js'
 import { isBusinessDayAll, nextBusinessDay, paymentCalendars } from './holidays.js'
 import { contractCalendars } from './pracaContrato.js'
@@ -8,9 +8,25 @@ const fail = error => ({ ok: false, error })
 const money = v => Number.isFinite(v) && v >= 0 && v <= MAX_LOAN_MONEY
 const days = (a, b) => (cgDate(b) - cgDate(a)) / 86400000
 
-const roundReais = amount => {
+export const roundReais = amount => {
   const cents = Math.abs(amount) * 100
   return Math.sign(amount) * Math.round(cents + cents * Number.EPSILON) / 100
+}
+
+// Principal acumulado por vencimento. No Price, o saldo teórico é o valor presente das parcelas restantes.
+export function creditAmortizationFractions(system, logs) {
+  let remainingDiscountSum = 0
+  const afterPayment = []
+  if (system === 'price') {
+    for (let k = logs.length - 1; k >= 0; k--) {
+      afterPayment[k] = remainingDiscountSum
+      remainingDiscountSum = (1 + remainingDiscountSum) * Math.exp(-logs[k])
+    }
+  }
+  return logs.map((_, k) => {
+    if (k === logs.length - 1) return 1
+    return system === 'sac' ? (k + 1) / logs.length : 1 - afterPayment[k] / remainingDiscountSum
+  })
 }
 // Dias úteis: segunda a sexta, menos os feriados nacionais (calendário do painel), os da praça do contrato (`calendars`,
 // padrão só 'BR') e os feriados extras informados.
@@ -76,19 +92,7 @@ function simulateCredit(p, { requested = p.value, financeIof = false, settleInCe
 
   // No Giro, arredonda-se o principal acumulado por vencimento. A distribuição teórica de Price, SAC e Bullet
   // fica proporcional ao valor contratado. Assim, aumentar o saldo em um centavo não reduz o IOF apurado.
-  let remainingDiscountSum = 0
-  const afterPayment = []
-  if (settleInCents && system === 'price') {
-    // O saldo teórico após cada parcela é o valor presente das parcelas restantes.
-    for (let k = logs.length - 1; k >= 0; k--) {
-      afterPayment[k] = remainingDiscountSum
-      remainingDiscountSum = (1 + remainingDiscountSum) * Math.exp(-logs[k])
-    }
-  }
-  const amortizationFractions = settleInCents ? dates.map((_, k) => {
-    if (k === dates.length - 1) return 1
-    return system === 'sac' ? (k + 1) / n : 1 - afterPayment[k] / remainingDiscountSum
-  }) : null
+  const amortizationFractions = settleInCents ? creditAmortizationFractions(system, logs) : null
 
   const schedule = principal => {
     const opening = settle(principal * Math.exp(logFactor(start, graceEnd)))
@@ -118,7 +122,7 @@ function simulateCredit(p, { requested = p.value, financeIof = false, settleInCe
   }
 
   let principal = value
-  let flow, iofFixed, iofDaily, iof
+  let flow, iofAmounts, iof
   // No Giro com IOF financiado, o saldo e o próprio imposto devem fechar em centavos.
   // A cada passo o enquadramento usa o valor bruto da operação e o IOF segue o cronograma desse principal.
   for (let step = 0; step < 24; step++) {
@@ -126,9 +130,8 @@ function simulateCredit(p, { requested = p.value, financeIof = false, settleInCe
     tax = resolveTax(principal)
     flow = schedule(principal)
     if (!flow.ok) return flow
-    iofFixed = principal * tax.additional / 100
-    iofDaily = flow.rows.reduce((sum, row) => sum + row.originalAmortization * Math.min(row.days, tax.maxDays) * tax.daily / 100, 0)
-    iof = settle(iofFixed + iofDaily)
+    iofAmounts = creditFlowIof(principal, flow.rows, tax)
+    iof = settle(iofAmounts.iofFixed + iofAmounts.iofDaily)
     const next = settle(value + iof)
     if (!financeIof || next === principal) break
     if (step === 23) return fail('Não foi possível fechar o saldo financiado e o IOF em centavos.')
@@ -149,7 +152,7 @@ function simulateCredit(p, { requested = p.value, financeIof = false, settleInCe
     cetRegulatory = fixedPart.ok ? fixedPart.cet : null
     regulatoryNet = fixedPart.ok ? fixedPart.net : null
   }
-  return { ok: true, value, net, rows, iof, iofFixed, iofDaily, fees, monthlyFees, tax, interest: interestTotal,
+  return { ok: true, value, net, rows, iof, ...iofAmounts, fees, monthlyFees, tax, interest: interestTotal,
     total: settle(paid + fees + upfrontIof), cost: settle(paid - net), paid, cet, cetRegulatory, regulatoryNet, graceDays, capitalizedGrace: settle(opening - principal),
     coverage: guaranteeValue === null ? null : guaranteeValue / value * 100, guaranteeValue,
     maxPayment: Math.max(...rows.map(r => r.payment)), lastDate: rows.at(-1).date }

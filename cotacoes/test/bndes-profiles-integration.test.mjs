@@ -55,7 +55,6 @@ test('rotas de calculadoras e atalhos não confundem produtos', async () => {
   const { documents } = await buildSearchIndex()
   for (const [command, view] of [['TLPEXIGIVEL', 'bndes-tlp-exigivel'], ['CREDITOTFB', 'bndes-credito-tfb']]) {
     assert.deepEqual(parseCommand(command), { kind: 'tab', id: 'calculadora', sub: view })
-    assert.match(source('Calculadora.jsx'), new RegExp(`view === '${view}'`))
     assert.ok(documents.some(doc => doc.route === 'calculadora/' + view))
   }
   assert.ok(documents.some(doc => doc.route === 'calculadora/finame-materiais'))

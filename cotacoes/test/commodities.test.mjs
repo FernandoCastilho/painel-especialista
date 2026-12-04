@@ -1,6 +1,6 @@
+import { spawnPython } from './helpers/python.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { buildWti, parsePinkRows, discoverPinkSheetUrl, commodityFallback, validCommodity } from '../scripts/commodities-lib.mjs'
 const now = new Date('2026-10-23T14:00:00Z')
@@ -53,7 +53,7 @@ test('fallback preserva último positivo e checkedAt original mesmo após falhas
 })
 test('XLSX reader resolves named sheet, sparse columns and shared strings using stdlib', () => {
  const script = fileURLToPath(new URL('../scripts/read-pink-sheet.py',import.meta.url))
- const fixture = spawnSync('python3',['-c',`import io,zipfile,sys
+ const fixture = spawnPython(['-c',`import io,zipfile,sys
 b=io.BytesIO()
 with zipfile.ZipFile(b,'w') as z:
  z.writestr('xl/workbook.xml','<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Monthly Prices" r:id="rId2"/></sheets></workbook>')
@@ -62,7 +62,7 @@ with zipfile.ZipFile(b,'w') as z:
  z.writestr('xl/worksheets/sheet2.xml','<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row><c r="BR5" t="s"><v>0</v></c><c r="A5" t="inlineStr"><is><t>2026M09</t></is></c><c r="C5"><v>4319</v></c></row></sheetData></worksheet>')
 sys.stdout.buffer.write(b.getvalue())`])
  assert.equal(fixture.status,0)
- const parsed=spawnSync('python3',[script],{input:fixture.stdout,encoding:'utf8'})
+ const parsed=spawnPython([script],{input:fixture.stdout,encoding:'utf8'})
  assert.equal(parsed.status,0,parsed.stderr)
  assert.deepEqual(JSON.parse(parsed.stdout),[{BR:'Gold',A:'2026M09',C:'4319'}])
 })
