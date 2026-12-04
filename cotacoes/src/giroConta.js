@@ -3,12 +3,14 @@
 // Análise de desconto sem mudança. Com as opções padrão (mensal, juros da carência somados ao saldo, sem flex) o resultado é
 // idêntico, centavo a centavo, ao do giroOperation: test/giro-conta.test.mjs compara centenas de operações sorteadas.
 // As regras exatas e casos de referência estão em docs/giro-conta-ajustes-2026-11-21.md.
-import { monthlyRate, MAX_LOAN_MONEY } from './emprestimo.js'
-import { resolveCreditIof } from './iofRules.js'
+import { loanDates, monthlyRate, MAX_LOAN_MONEY } from './emprestimo.js'
+import { creditFlowIof, resolveCreditIof } from './iofRules.js'
 import { cgDate, cgAddDays } from './contaGarantida.js'
 import { nextBusinessDay, paymentCalendars } from './holidays.js'
 import { contractCalendars } from './pracaContrato.js'
-import { creditCet } from './creditComparison.js'
+import { creditAmortizationFractions, creditCet, roundReais } from './creditComparison.js'
+
+export { roundReais }
 
 export const PERIODICIDADES = Object.freeze([
   { id: 1, label: 'Mensal' }, { id: 2, label: 'Bimestral' }, { id: 3, label: 'Trimestral' },
@@ -18,11 +20,6 @@ export const PERIODICIDADES = Object.freeze([
 const fail = error => ({ ok: false, error })
 const money = v => Number.isFinite(v) && v >= 0 && v <= MAX_LOAN_MONEY
 const days = (a, b) => (cgDate(b) - cgDate(a)) / 86400000
-// Mesmo arredondamento em centavos do giroOperation.
-export const roundReais = amount => {
-  const cents = Math.abs(amount) * 100
-  return Math.sign(amount) * Math.round(cents + cents * Number.EPSILON) / 100
-}
 const dmy = iso => iso.split('-').reverse().join('/')
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -53,29 +50,6 @@ function shiftMonths(text, months) {
   month.setUTCDate(Math.min(from.getUTCDate(), end.getUTCDate()))
   return month.toISOString().slice(0, 10)
 }
-// Vencimentos a cada `p` meses a partir do primeiro. Com p = 1 é exatamente o loanDates de emprestimo.js.
-function periodDates(start, firstDue, n, p) {
-  const parse = text => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(text ?? '')) return null
-    const d = new Date(`${text}T00:00:00Z`)
-    return Number.isFinite(+d) && d.toISOString().slice(0, 10) === text ? d : null
-  }
-  const from = parse(start), first = parse(firstDue)
-  if (!from || !first || first <= from || !Number.isInteger(n) || n < 1 || n > 600) return null
-  const dates = []
-  for (let k = 0; k < n; k++) {
-    const absoluteMonth = first.getUTCFullYear() * 12 + first.getUTCMonth() + k * p
-    const year = Math.floor(absoluteMonth / 12), monthIndex = absoluteMonth % 12
-    if (year > 9999) return null
-    const month = new Date(0)
-    month.setUTCFullYear(year, monthIndex, 1)
-    const end = new Date(month)
-    end.setUTCMonth(monthIndex + 1, 0)
-    month.setUTCDate(Math.min(first.getUTCDate(), end.getUTCDate()))
-    dates.push({ date: month.toISOString().slice(0, 10), days: (month - from) / 86400000 })
-  }
-  return dates
-}
 
 // Mesma entrada do giroOperation, mais: periodicidade (1, 2, 3, 4 ou 6 meses; no Bullet, 0 = pagamento único, o padrão, e
 // 1 a 6 = juros pagos a cada p meses com o principal no fim), jurosNaCarencia (true: juros pagos na carência) e flex
@@ -92,7 +66,7 @@ export function giroConta({ value, n, rate, unit = 'am', system, start, firstDue
   const p = bullet && !bulletInterest ? 1 : chosen
   const adjusted = flex && Object.keys(flex).length > 0 ? flex : null
   if (adjusted && bullet) return fail('No Bullet não há parcelas para ajustar.')
-  const due = bullet ? periodDates(start, firstDue, n, 1)?.at(-1)?.date : firstDue
+  const due = bullet ? loanDates(start, firstDue, n)?.at(-1)?.date : firstDue
   if (!due) return fail('Informe a liberação e o primeiro vencimento mensal posterior à liberação.')
   const principal = value + financedFees
   const r = simulate({ value: principal, n, rate, unit, system, start, firstDue: due, profile, eligible, fees, calendars,
@@ -103,8 +77,7 @@ export function giroConta({ value, n, rate, unit = 'am', system, start, firstDue
     installment: bullet ? null : firstInstallment.payment, last: system === 'sac' ? r.rows.at(-1).payment : null }
 }
 
-// Cópia do simulateCredit de creditComparison.js no caminho do Giro (prefixado, centavos, sem tarifa mensal nem feriados
-// extras), generalizada para a periodicidade, os juros na carência e o flex.
+// Giro prefixado em centavos com periodicidade, juros na carência e parcelas ajustáveis.
 function simulate(q, { requested, financeIof }) {
   const { value, n, rate, unit, system, start, firstDue, profile, eligible, fees, calendars, p, interestOnly, flex } = q
   if (!money(value) || value <= 0 || !Number.isInteger(n) || n < 1 || n > 600) return fail('Informe valor positivo e de 1 a 600 parcelas.')
@@ -115,7 +88,7 @@ function simulate(q, { requested, financeIof }) {
   // Vencimento em dia não útil passa para o próximo dia útil (fins de semana, feriados nacionais e da praça).
   const payCals = paymentCalendars(cals)
   const nextUseful = day => nextBusinessDay(day, payCals)
-  const raw = periodDates(start, firstDue, system === 'bullet' ? 1 : n, system === 'bullet' ? 1 : p)
+  const raw = loanDates(start, firstDue, system === 'bullet' ? 1 : n, p)
   const dates = raw && raw.map(d => { const date = nextUseful(d.date); return { date, days: days(start, date) } })
   if (!dates || dates.at(-1).days > 22000) return fail('Informe datas reais, primeiro pagamento posterior à liberação e horizonte de até 60 anos.')
   // Pagamentos só de juros, contados para trás a partir do 1º vencimento com amortização, a cada p meses, enquanto forem
@@ -152,18 +125,7 @@ function simulate(q, { requested, financeIof }) {
   const graceLogs = graceDates.map(d => { const log = logFactor(prior, d.date); prior = d.date; return log })
 
   // Como no giroOperation: arredonda-se o principal acumulado por vencimento, na distribuição teórica de Price, SAC e Bullet.
-  let remainingDiscountSum = 0
-  const afterPayment = []
-  if (system === 'price') {
-    for (let k = logs.length - 1; k >= 0; k--) {
-      afterPayment[k] = remainingDiscountSum
-      remainingDiscountSum = (1 + remainingDiscountSum) * Math.exp(-logs[k])
-    }
-  }
-  const amortizationFractions = dates.map((_, k) => {
-    if (k === dates.length - 1) return 1
-    return system === 'sac' ? (k + 1) / n : 1 - afterPayment[k] / remainingDiscountSum
-  })
+  const amortizationFractions = creditAmortizationFractions(system, logs)
 
   const schedule = principal => {
     const opening = roundReais(principal * Math.exp(logFactor(start, graceEnd)))
@@ -207,15 +169,14 @@ function simulate(q, { requested, financeIof }) {
   }
 
   let principal = value
-  let flow, iofFixed, iofDaily, iof
+  let flow, iofAmounts, iof
   for (let step = 0; step < 24; step++) {
     if (!money(principal)) return fail('O valor financiado excede o limite da simulação.')
     tax = resolveTax(principal)
     flow = schedule(principal)
     if (!flow.ok) return flow
-    iofFixed = principal * tax.additional / 100
-    iofDaily = flow.rows.reduce((sum, row) => sum + row.originalAmortization * Math.min(row.days, tax.maxDays) * tax.daily / 100, 0)
-    iof = roundReais(iofFixed + iofDaily)
+    iofAmounts = creditFlowIof(principal, flow.rows, tax)
+    iof = roundReais(iofAmounts.iofFixed + iofAmounts.iofDaily)
     const next = roundReais(value + iof)
     if (!financeIof || next === principal) break
     if (step === 23) return fail('Não foi possível fechar o saldo financiado e o IOF em centavos.')
@@ -227,7 +188,7 @@ function simulate(q, { requested, financeIof }) {
   if (!(net > 0)) return fail('IOF e encargos iniciais devem ser menores que o valor contratado.')
   const cet = creditCet(net, rows)
   if (cet === null) return fail('Não foi possível reconciliar o CET deste fluxo dentro da precisão necessária.')
-  return { ok: true, value, net, rows, iof, iofFixed, iofDaily, fees, monthlyFees: 0, tax, interest: interestTotal,
+  return { ok: true, value, net, rows, iof, ...iofAmounts, fees, monthlyFees: 0, tax, interest: interestTotal,
     total: roundReais(paid + fees + upfrontIof), cost: roundReais(paid - net), paid, cet, cetRegulatory: cet, regulatoryNet: net, graceDays,
     capitalizedGrace: roundReais(opening - principal), coverage: null, guaranteeValue: null,
     maxPayment: Math.max(...rows.map(r => r.payment)), lastDate: rows.at(-1).date, ...(earlyEnd ? { earlyEnd } : {}) }
