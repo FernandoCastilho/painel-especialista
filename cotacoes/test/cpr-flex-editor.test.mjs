@@ -85,3 +85,17 @@ test('apresenta erro de ordem ou quitação vindo da calculadora', () => {
   const { render } = montar({ erro: 'A última parcela precisa quitar o saldo e os juros.' })
   assert.match(role(render(), 'alert').props.children, /quitar o saldo/)
 })
+
+test('reabrir e editar só o vencimento mantém pagamento zero e juros manuais fixados', () => {
+  const { render, calls } = montar({ intermediaria: true,
+    ajusteAtual: { data: '2027-02-28', pagamento: '0,00', juros: '42,00' },
+  })
+  assert.equal(date(render()).props.value, '2027-02-28')
+  date(render()).props.onChange({ target: { value: '2027-03-01' } })
+  button(render(), 'Aplicar').props.onClick()
+  assert.deepEqual(calls[0], { data: '2027-03-01', pagamento: '0,00', juros: '42,00' })
+  money(render(), 0).props.onChange('')
+  money(render(), 1).props.onChange('')
+  button(render(), 'Aplicar').props.onClick()
+  assert.deepEqual(calls[1], { data: '2027-03-01', pagamento: '', juros: '' })
+})

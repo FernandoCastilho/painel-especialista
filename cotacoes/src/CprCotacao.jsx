@@ -363,7 +363,7 @@ export default function CprCotacao({ onBack }) {
                 onClick={() => { setErroFlex(''); setEditarFlex(editarFlex === i ? null : i) }}>Ajustar</button></td>
             </tr>
             {editarFlex === i && <CprFlexEditor parcela={p} indice={i + 1} intermediaria={i > 0 && i < resultado.parcelas.length - 1} colSpan={6}
-              onAplicar={valores => aplicarAjusteCpr(i, valores)} onCancelar={() => { setErroFlex(''); setEditarFlex(null) }} erro={erroFlex} />}
+              ajusteAtual={ajustesFlex.find(a => a.indice === i)} onAplicar={valores => aplicarAjusteCpr(i, valores)} onCancelar={() => { setErroFlex(''); setEditarFlex(null) }} erro={erroFlex} />}
           </Fragment>)}</tbody>
         </table>
       </div>
@@ -371,7 +371,7 @@ export default function CprCotacao({ onBack }) {
     <dialog id="cpr-funding-calculo" className="fi-help-dialog cpr-funding-dialog" ref={painelFunding} aria-labelledby="cpr-funding-calculo-titulo" onClose={() => retornoFunding.current?.focus()}>
       <h3 id="cpr-funding-calculo-titulo">Calcular taxa ou spread</h3>
       <form onSubmit={calcularFunding} onChange={() => { setResultadoFunding(null); setErroFunding('') }}>
-          <p>Funding é o custo de captação. O spread comercial é separado do spread sobre o DI.</p>
+          <p>Funding é o custo de captação. O spread comercial é separado do spread sobre o DI. A tabela usa o prazo da cotação original, sem ajustes nas parcelas.</p>
           <div className="cpr-fields">
             <Campo id="cpr-funding" texto="Origem do funding"><select id="cpr-funding" value={funding} onChange={e => setFunding(e.target.value)}><option value="manual">Informar manualmente</option><option value="tabela">Colar tabela própria</option></select></Campo>
             {funding === 'tabela' && <Campo id="cpr-vigencia" texto="Tabela válida até"><input id="cpr-vigencia" type="date" /></Campo>}

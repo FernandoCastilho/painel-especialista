@@ -13,11 +13,11 @@ function lerOpcional(valor) {
 
 // Montar uma instância por ajuste (key da linha). O pai valida a ordem das
 // datas, a quitação e demais regras. Valores vazios pedem o cálculo automático.
-export default function CprFlexEditor({ parcela, indice, onAplicar, onCancelar, erro, colSpan = 7, intermediaria = false }) {
+export default function CprFlexEditor({ parcela, indice, onAplicar, onCancelar, erro, ajusteAtual, colSpan = 7, intermediaria = false }) {
   const id = useId()
-  const [data, setData] = useState(parcela.data)
-  const [pagamento, setPagamento] = useState('')
-  const [juros, setJuros] = useState('')
+  const [data, setData] = useState(ajusteAtual?.data ?? parcela.data)
+  const [pagamento, setPagamento] = useState(ajusteAtual?.pagamento ?? '')
+  const [juros, setJuros] = useState(ajusteAtual?.juros ?? '')
   const total = lerOpcional(pagamento)
   const encargos = lerOpcional(juros)
   const zero = total.ok && !total.automatico && total.value === 0
