@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from "node:fs/promises"
 import { focusExecutive } from '../src/focusExecutivo.js'
 
 const focus = { date: '2026-11-27', release: '2026-11-30', rows: [
@@ -37,4 +38,11 @@ test('missing medians are not converted to zero and missing previous week is not
   const points = [{ d: '2026-11-13', v: 5.10 }, weekly[51]]
   assert.equal(focusExecutive(focus, { series: { IPCA: { 2027: points } } }, '2027').find(x => x.id === 'ipca').week, null)
   assert.ok(focusExecutive(focus, {}, '2026').every(x => x.current === null))
+})
+
+test('callout executivo começa recolhido e mantém 2026 como ano inicial', async () => {
+  const src = await readFile(new URL('../src/FocusExecutivo.jsx', import.meta.url), 'utf8')
+  assert.match(src, /const FOCUS_DEFAULT_YEAR = '2026'/)
+  assert.match(src, /\[selected, setSelected\] = useState\(FOCUS_DEFAULT_YEAR\)/)
+  assert.match(src, /\[expanded, setExpanded\] = useState\(false\)/)
 })
