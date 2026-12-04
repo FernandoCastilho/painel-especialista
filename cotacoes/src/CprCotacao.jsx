@@ -332,7 +332,7 @@ export default function CprCotacao({ onBack }) {
     </form>
     <div className="rt-outcome giro-outcome calc-result-shell" aria-live="polite">
       <Resultado id="cpr-resultado" number={3} className="giro-result" title="Resultado">
-        <p>Custo estimado sem IOF. Não equivale ao CET ou CETCR.</p>
+        <p>Custo efetivo estimado pelas datas, pelo valor líquido recebido e pelas parcelas da simulação. O IOF fica fora. Para CET ou CETCR, consulte a cotação oficial.</p>
         {risco && <p role="alert">{risco}</p>}
         <Respostas items={[
           { question: 'Quanto custa', value: resultado ? mostrarTaxa(resultado.custoAnual, 'a.a.') : '—', note: 'Custo efetivo estimado ao ano', main: true },

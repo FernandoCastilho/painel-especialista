@@ -13,6 +13,7 @@ export const NOVIDADES_RECENTES = [
       'Em Calculadoras > Câmbio Futuro, vencimentos com pagamento de R$ 0 continuam no cronograma e a TIR usa os pagamentos que movimentam o caixa.',
       'O gráfico de Faturamento ficou mais compacto em séries de um ou dois meses e mantém a seleção de período e a exportação em PNG.',
       'Nas calculadoras, os atalhos do celular ficam na mesma faixa. FINIMP e Capital de Giro têm ajuda ao lado do título, e o resultado do CDC reserva espaço para as ações de e-mail e WhatsApp.',
+      'Dividendos via empréstimo calcula o IRRF acumulado no mês e ajusta o rendimento do caixa à virada de PIS/Cofins. A tela explica a eficiência e a comparação com caixa próprio. A CPR indica como ler o custo efetivo estimado.',
       'Em Mercado, dólar e euro mostram o horário ou a data da cotação, e os resumos de Aprender carregam primeiro. Em M&A, a cobertura do acervo aparece no cabeçalho. Aprender e Histórias têm atalhos de volta à lista e ao mapa.',
     ],
   },
