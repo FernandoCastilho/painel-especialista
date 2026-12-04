@@ -65,22 +65,10 @@ export function simulateCdiDolar(p) {
   return { ok: false, error: `Com essas taxas, o CDI líquido não alcança a alta do dólar em ${MAX_BUSINESS_DAYS.toLocaleString('pt-BR')} dias úteis (cerca de 20 anos).`, oscillation }
 }
 
-// Número decimal digitado no padrão brasileiro ("5,20", "14,15", "1.234,5") ou com ponto decimal simples ("5.2").
-export function parseDecimal(text) {
-  const t = String(text ?? '').trim().replace(/\s|%|R\$/g, '')
-  if (!t) return NaN
-  if (/^\d+(\.\d+)?$/.test(t)) return Number(t)
-  if (/^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/.test(t)) return Number(t.replaceAll('.', '').replace(',', '.'))
-  return NaN
-}
+export { lerDecimal as parseDecimal } from './numeroBr.js'
+export { latestCdi } from './cdiFuturo.js'
 
 // ---- Dados do painel para apoio (não entram na regra de cálculo) ----
-
-// Último CDI publicado pelo Banco Central na coleta do painel (macro.json: cdi = [[instante, % a.a.], ...]).
-export function latestCdi(macro) {
-  const last = macro?.cdi?.at?.(-1)
-  return last && Number.isFinite(last[1]) && last[1] > 0 ? { rate: last[1], date: new Date(last[0]).toISOString().slice(0, 10) } : null
-}
 
 // PTAX do dólar dos últimos `days` dias corridos (macro.json: ptaxHist.USD = { 'AAAA-MM-DD': valor }).
 export function ptaxSeries(macro, days = 365) {

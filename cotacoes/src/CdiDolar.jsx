@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import './CalculatorStandard.css'
-import './CdiDolar.css'
-import './CalcPattern-cdi-dolar.css'
+import './ComparacaoFinanceira.css'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { parseMoneyInput } from './moneyInput.js'
