@@ -1,0 +1,27 @@
+{
+  "atualizado": "2026-12-05T23:12:16.457Z",
+  "canais": {
+    "cnn-brasil": {
+      "estado": "ao-vivo",
+      "videoId": "ad26O43A-qc",
+      "titulo": "AO VIVO: JAIR BOLSONARO RECEBE ALTA HOSPITALAR NESTE SÁBADO | CNN PRIME TIME - Edição de sábado",
+      "conferido": "2026-12-05T23:12:16.457Z"
+    },
+    "bloomberg": {
+      "estado": "ao-vivo",
+      "videoId": "QB5BNdBFujE",
+      "titulo": "Bloomberg Business News Live",
+      "conferido": "2026-12-05T23:12:16.457Z"
+    },
+    "cnn-money": {
+      "estado": "ao-vivo",
+      "videoId": "mcfve-87NgE",
+      "titulo": "AO VIVO: CNN MONEY - 05/12/2026",
+      "conferido": "2026-12-05T23:12:16.457Z"
+    },
+    "bmc-news": {
+      "estado": "sem-live",
+      "conferido": "2026-12-05T23:12:16.457Z"
+    }
+  }
+}
