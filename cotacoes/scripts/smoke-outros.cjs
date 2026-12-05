@@ -777,7 +777,11 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await busca.fill('recebiveis'); await p.locator('.learn-list button', { hasText: 'FIDC' }).click()
       await p.locator('.learn-detail h2', { hasText: 'FIDC' }).waitFor()
       await openCallouts(p, [/^Onde você pode travar$/, /^Exemplo numérico/, /^Conecta com$/])
-      assert.match(await p.locator('.learn-detail').innerText(), /subordinação[\s\S]*30%[\s\S]*R\$ 1\.000\.000[\s\S]*R\$ 1\.000\.000/)
+      const fichaFidc = await p.locator('.learn-detail').innerText()
+      assert.match(fichaFidc, /R\$ 14 milhões são sênior,\s*R\$ 2 milhões mezanino e R\$ 4 milhões subordinada de primeira perda/i)
+      assert.match(fichaFidc, /Uma perda líquida de R\$ 1 milhão reduz a primeira camada de R\$ 4 milhões para R\$ 3 milhões/i)
+      assert.match(fichaFidc, /sênior só é atingida acima de R\$ 6 milhões de perda líquida/i)
+      assert.match(fichaFidc, /R\$ 480 mil ao ano[\s\S]*a economia é ilustrativa/i)
       // conexões: em cada conceito, "Conecta com" leva ao conceito ligado; o quadro geral cobre todos
       assert.match(await p.locator('.learn-detail').innerText(), /Conecta com[\s\S]*Liquidação antecipada ›[\s\S]*Debênture ›[\s\S]*Nota comercial ›/i)
       await p.locator('.learn-detail .learn-conecta .learn-link', { hasText: 'Debênture' }).click()

@@ -84,7 +84,6 @@ const EX_FUNDING = { fontes: [{ nome: 'CDB', valor: 60, custo: 0.14 }, { nome: '
 const EX_LIQ = { principal: 1_000_000, taxa: 0.15, anosTotal: 2, anosDecorridos: 1, anosRestantes: 1, taxaMercado: 0.12, taxaFunding: 0.13 }
 const EX_DEB = { principal: 1_000_000, cdi: 0.14, spread: 0.02 }
 const EX_NC = { principal: 5_000_000, cdi: 0.14, spread: 0.03, diasUteis: 126 }
-const EX_FIDC = { senior: 7_000_000, subordinada: 3_000_000, perdas: [2_000_000, 4_000_000] }
 const EX_FOCUS = { selic: 0.125, ipca: 0.0452, selicAnterior: 0.1275, emprestimo: 2_000_000 }
 const EX_CRI = { principal: 1_000_000, ipca: 0.045, real: 0.07, ir: 0.15 }
 const EX_CRA = { principal: 1_000_000, cdi: 0.14, spread: 0.005, ir: 0.15 }
@@ -606,36 +605,37 @@ export const CONCEITOS = [
     id: 'fidc',
     topico: 'Operações de crédito',
     nome: 'FIDC (Fundo de Investimento em Direitos Creditórios)',
-    frase: 'É um fundo que compra recebíveis (valores que empresas têm a receber) e financia a compra vendendo cotas a investidores.',
+    frase: 'O FIDC compra direitos de receber de clientes, como duplicatas, com recursos dos cotistas. A empresa recebe antes do vencimento e o fundo passa a ter direito à cobrança.',
     crianca: [
-      'Uma loja vende a prazo e só vai receber daqui a 60 dias, mas precisa do dinheiro hoje. Ela vende esses recebíveis ao FIDC com desconto. O fundo paga hoje e recebe dos clientes no vencimento.',
-      'Para ter o dinheiro, o fundo vende cotas a investidores, em camadas: a cota sênior é paga primeiro; a subordinada (muitas vezes ficando com o próprio vendedor dos recebíveis) absorve as primeiras perdas e protege a sênior.',
+      'Venda a prazo → cessão → caixa hoje → cobrança no vencimento. A empresa que vende o recebível é a cedente. Seu cliente, que deve a duplicata, é o sacado.',
+      'Na cessão, o fundo paga à cedente um valor menor que o da duplicata. Essa diferença é o deságio. No vencimento, o sacado paga conforme a instrução de cobrança, e o dinheiro entra no fundo.',
+      'As cotas têm prioridades diferentes. Se houver as três camadas do exemplo, a subordinada de primeira perda absorve o impacto antes da mezanino, e a sênior é atingida por último. A ordem depende do regulamento.',
     ],
-    analogia: 'É um prédio com andares: a perda entra pelo porão (cota subordinada) e só sobe ao andar de cima (sênior) se o porão encher.',
+    analogia: 'Imagine três colchões: a perda atravessa primeiro o de baixo, depois o do meio e, se ainda sobrar perda, chega ao de cima.',
     lacunas: [
-      'O investidor sênior depende da qualidade da carteira de recebíveis e do tamanho da subordinação, não só de quem vendeu os recebíveis. Mas inadimplência acima da subordinação atinge a sênior.',
-      'Mais subordinação protege mais a sênior, mas obriga o cedente a deixar mais capital no fundo; menos subordinação financia mais com dinheiro de terceiros e é mais arriscada.',
-      'Não é coberto pelo FGC. A liquidez das cotas costuma ser limitada, com amortização e resgate previstos no regulamento do fundo.',
-      'Quem pode investir (público geral ou só profissional) e as regras da carteira vêm da regulamentação da CVM e do regulamento de cada fundo: confira os dois.',
+      'Deságio menor não garante custo menor. Compare propostas com o mesmo prazo e caixa líquido, incluindo custos fixos e variáveis, tributos aplicáveis e o custo de manter capital em cotas subordinadas, quando houver.',
+      'A cedente pode ou não deter cotas subordinadas. Coobrigação, recompra e outras garantias podem manter risco com a empresa. A baixa contábil dos recebíveis não é automática: analise a transferência de riscos e benefícios e, quando aplicável, o controle, conforme o CPC 48.',
+      'Antes de comparar, confira concentração por sacado, atraso e perdas históricas, prazo médio, documentação do lastro e previsibilidade do volume de cessões.',
+      'A cota sênior pode perder dinheiro e cotas do FIDC não têm cobertura do FGC. Resgate, amortização e prioridades seguem a regulamentação e o regulamento.',
     ],
     preciso: {
-      texto: 'Fundo cujo ativo são direitos creditórios (duplicatas, recebíveis de cartão, financiamentos, créditos corporativos etc.) e cujo passivo são cotas seniores, eventualmente mezanino, e subordinadas. A perda da carteira é absorvida primeiro pela cota subordinada. A proteção da sênior é medida pelo índice de subordinação:',
-      formula: 'subordinação = subordinadas ÷ (sênior + subordinadas)   ·   perda na sênior = máx(0, perda − subordinadas)',
+      texto: 'O FIDC investe em direitos creditórios elegíveis conforme seu regulamento. A proteção da sênior depende da carteira e da subordinação prevista para aquela classe. No exemplo abaixo, há duas camadas que absorvem perdas antes da sênior.',
+      tipo: 'conceitual',
+      formula: 'No exemplo: subordinada de primeira perda → mezanino → sênior.',
     },
-    exemplo: (() => {
-      const e = EX_FIDC
-      const sub = indiceSubordinacao(e)
-      const [a, b] = e.perdas.map((perda) => ({ perda, ...perdaNasCotas({ ...e, perda }) }))
-      return {
-        titulo: `FIDC com carteira de ${money(e.senior + e.subordinada, 'R$')}`,
-        passos: [
-          `Cotas: sênior ${money(e.senior, 'R$')} e subordinada ${money(e.subordinada, 'R$')}. Subordinação = ${nf(e.subordinada, 0)} ÷ ${nf(e.senior + e.subordinada, 0)} = ${pct(sub, 0)}.`,
-          `Perda de ${money(a.perda, 'R$')} por inadimplência: a subordinada absorve tudo (${money(a.subordinada, 'R$')}) e fica com ${money(e.subordinada - a.subordinada, 'R$')}; a sênior perde ${money(a.senior, 'R$')}.`,
-          `Perda de ${money(b.perda, 'R$')}: a subordinada zera (${money(b.subordinada, 'R$')}) e a sênior perde ${money(b.senior, 'R$')}.`,
-        ],
-        resultado: `Com ${pct(sub, 0)} de subordinação, a sênior só sofre perda quando a inadimplência passa de ${pct(sub, 0)} da carteira.`,
-      }
-    })(),
+    exemplo: {
+      titulo: 'Quem perde primeiro e quanto custa antecipar',
+      passos: [
+        'Camadas: dos R$ 20 milhões do exemplo, R$ 14 milhões são sênior, R$ 2 milhões mezanino e R$ 4 milhões subordinada de primeira perda. Uma perda líquida de R$ 1 milhão reduz a primeira camada de R$ 4 milhões para R$ 3 milhões. Nessa estrutura simplificada, a sênior só é atingida acima de R$ 6 milhões de perda líquida.',
+        'Banco × FIDC: R$ 10 milhões em novos recebíveis cedidos todo mês, com prazo de 60 dias. No exemplo, o desconto é linear por dois meses: banco a 2,20% ao mês = R$ 440 mil por lote; FIDC a 1,50% ao mês = R$ 300 mil. Com R$ 100 mil mensais de estrutura, o FIDC soma R$ 400 mil por mês.',
+        'Com 12 lotes iguais: banco R$ 5,28 milhões; FIDC R$ 4,80 milhões. A diferença bruta é R$ 480 mil ao ano. Nesse cenário, o volume mensal de equilíbrio é aproximadamente R$ 7,14 milhões: R$ 100 mil ÷ 1,40%.',
+      ],
+      resultado: 'A economia é ilustrativa, antes do custo do capital na subordinada, dos tributos e de outros encargos. Para decidir, coloque os fluxos líquidos das duas propostas na mesma base e meça a exposição que fica com a empresa.',
+    },
+    fontes: [
+      { nome: 'CVM · Resolução 175, Anexo Normativo II (FIDC)', url: 'https://conteudo.cvm.gov.br/legislacao/resolucoes/resol175.html' },
+      { nome: 'CPC 48 · Instrumentos financeiros, itens 3.2.6 e seguintes', url: 'https://www.cpc.org.br/Arquivos/Documentos/530_CPC_48_rev_21.pdf' },
+    ],
     noApp: { texto: 'O app não traz cotas de FIDC. Como referência de custo do crédito, veja o CDI e a curva DI em Juros.', tab: 'juros' },
     teste: {
       pergunta: 'Um FIDC tem 25% de subordinação e a carteira perde 30% por inadimplência. A cota sênior perde?',
