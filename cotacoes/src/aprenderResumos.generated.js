@@ -204,13 +204,13 @@ export const APRENDER_RESUMOS = [
   {
     "id": "fidc",
     "nome": "FIDC (Fundo de Investimento em Direitos Creditórios)",
-    "frase": "É um fundo que compra recebíveis (valores que empresas têm a receber) e financia a compra vendendo cotas a investidores.",
-    "analogia": "É um prédio com andares: a perda entra pelo porão (cota subordinada) e só sobe ao andar de cima (sênior) se o porão encher.",
+    "frase": "O FIDC compra direitos de receber de clientes, como duplicatas, com recursos dos cotistas. A empresa recebe antes do vencimento e o fundo passa a ter direito à cobrança.",
+    "analogia": "Imagine três colchões: a perda atravessa primeiro o de baixo, depois o do meio e, se ainda sobrar perda, chega ao de cima.",
     "lacunas": [
-      "O investidor sênior depende da qualidade da carteira de recebíveis e do tamanho da subordinação, não só de quem vendeu os recebíveis. Mas inadimplência acima da subordinação atinge a sênior.",
-      "Mais subordinação protege mais a sênior, mas obriga o cedente a deixar mais capital no fundo; menos subordinação financia mais com dinheiro de terceiros e é mais arriscada.",
-      "Não é coberto pelo FGC. A liquidez das cotas costuma ser limitada, com amortização e resgate previstos no regulamento do fundo.",
-      "Quem pode investir (público geral ou só profissional) e as regras da carteira vêm da regulamentação da CVM e do regulamento de cada fundo: confira os dois."
+      "Deságio menor não garante custo menor. Compare propostas com o mesmo prazo e caixa líquido, incluindo custos fixos e variáveis, tributos aplicáveis e o custo de manter capital em cotas subordinadas, quando houver.",
+      "A cedente pode ou não deter cotas subordinadas. Coobrigação, recompra e outras garantias podem manter risco com a empresa. A baixa contábil dos recebíveis não é automática: analise a transferência de riscos e benefícios e, quando aplicável, o controle, conforme o CPC 48.",
+      "Antes de comparar, confira concentração por sacado, atraso e perdas históricas, prazo médio, documentação do lastro e previsibilidade do volume de cessões.",
+      "A cota sênior pode perder dinheiro e cotas do FIDC não têm cobertura do FGC. Resgate, amortização e prioridades seguem a regulamentação e o regulamento."
     ]
   },
   {
