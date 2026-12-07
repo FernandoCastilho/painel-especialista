@@ -26,6 +26,11 @@ const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:8787/'
       const toggle = page.getByRole('button', { name: 'Ativar tela cheia', exact: true })
       assert.equal(await nav.isVisible(), true)
       await toggle.waitFor({ timeout: 3000 })
+      if (width < 1000) {
+        const tema = page.getByRole('button', { name: /^Tema:/ })
+        const [botaoTela, botaoTema] = await Promise.all([toggle.boundingBox(), tema.boundingBox()])
+        assert.ok(botaoTela && botaoTema && Math.abs(botaoTela.y - botaoTema.y) <= 2, 'tema e tela cheia na mesma faixa móvel')
+      }
       const originalButton = await toggle.elementHandle()
       const originalPage = page.url()
       const fitaVisivel = await page.locator('.tape').isVisible()

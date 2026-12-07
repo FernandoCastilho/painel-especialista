@@ -65,7 +65,13 @@ export default function FinimpComparacao({ onBack }) {
     <div className="cx-toolbar">
       <button type="button" className="cx-back" onClick={() => { finimpDraftStore.reset(); setTouched({}); setSelectedDays(null); setFocusedField(null) }}>Nova simulação</button>
     </div>
-    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="fi-heading" className="cx-title"><span>FINIMP · comparação de propostas</span></h2></div>{help('simulation')}</div>
+    <div className="bw-heading calc-workspace-heading">
+      <div className="calc-title-row">
+        <CalcBack onBack={onBack} />
+        <h2 id="fi-heading" className="cx-title"><span>FINIMP · comparação de propostas</span></h2>
+        {help('simulation')}
+      </div>
+    </div>
     <div className="fi-inputs">
     <article className="desk-panel cx-panel fi-box"><header><h3 className="cx-heading"><span>{step(1, 'Demanda do cliente')}</span><FinimpHelp title="Como começar"><p>Para começar, informe o principal e, em cada instituição, a taxa anual e o flat. A tabela e a meta de custo se completam sozinhas.</p></FinimpHelp></h3></header>
     {/* Tela recém-aberta: o que preencher aparece no aviso do resultado; "como começar" fica no "?" do título. */}

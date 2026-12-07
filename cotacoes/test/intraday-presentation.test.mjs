@@ -19,6 +19,7 @@ import * as eventosMercado from '../src/eventosMercado.js'
 import * as pregao from '../src/pregao.js'
 import * as simulacaoCambio from '../src/simulacaoCambio.js'
 import * as pregaoFixado from '../src/pregaoFixado.js'
+import * as fxPublicationEvidence from '../src/fxPublicationEvidence.js'
 
 const now = Date.parse('2026-11-09T14:40:00Z'), day = '2026-11-09'
 const first = { t: Date.parse('2026-11-09T10:00:16Z'), bid: 5.5031 }
@@ -29,6 +30,7 @@ function render(points, overrides = {}, chartProps = {}) {
   const state = { status: points.length ? 'ok' : 'empty', generatedAt: now, data: points.length ? { source: 'USD', points, generatedAt: now, resolution: '5 min' } : null, ...overrides }
   const module = { exports: {} }
   const stubs = { './ChartFullscreen.jsx': ({ children }) => children,
+    './fxPublicationEvidence.js': fxPublicationEvidence,
     './useHistory.js': { toInput: (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d)), useIntraday: () => state, useHistory: () => state, useCentralDaily: () => ({}), centralFull: () => [] },
     './useMacro.js': { useMacro: () => ({}) }, './useQuotes.js': { seriesName: () => 'Dólar' },
     './dataTimestamp.js': { dataTimestamp }, './stats.js': { periodChange }, './chartLinePath.js': { chartLinePath },

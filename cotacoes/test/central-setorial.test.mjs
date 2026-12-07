@@ -45,3 +45,11 @@ test('pauta Pet reutiliza o setor existente sem criar entrada duplicada', () => 
   assert.ok(!PAUTAS_SETORIAIS.flatMap(group => group.topics).some(topic => normalizeSector(topic.title) === 'pet'))
   assert.ok(CATALOGO_SETORIAL.some(group => group.id === 'pet'))
 })
+
+test('Malharia preserva seu endereço e Moda é um guia distinto, encontrado também na busca', async () => {
+  const { GUIAS_SETORES } = await import('../src/sectorStyleGuides.js')
+  const { readFile } = await import('node:fs/promises')
+  assert.deepEqual(GUIAS_SETORES.map(g => [g.title, g.route]), [['Malharia', 'topico/textil/2'], ['Moda', 'guia/moda']])
+  assert.equal(CATALOGO_SETORIAL.find(group => group.id === 'textil').topics[2], 'Malharia')
+  for (const f of ['Setores.jsx', 'searchCatalog.js']) assert.match(await readFile(new URL('../src/' + f, import.meta.url), 'utf8'), /GUIAS_SETORES/)
+})

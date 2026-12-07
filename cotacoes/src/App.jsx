@@ -254,7 +254,7 @@ export default function App() {
   const panorama = usePanorama()
   const cenSub = CEN_OLD[sub] ?? sub
   const cenView = CEN_VIEWS.some((v) => v.id === cenSub.split('/')[0]) ? cenSub.split('/')[0] : 'projecoes'
-  const cenAnchor = tab === 'cenarios' ? CEN_SECTIONS[cenSub] : undefined
+  const cenAnchor = tab === 'cenarios' ? CEN_SECTIONS[cenSub] : tab === 'resumo' && sub === 'radar' ? 'radar-impactos-title' : undefined
   const goto = (id, to = '', replace = false) => {
     setTab(id)
     setSub(to)
@@ -280,7 +280,7 @@ export default function App() {
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [cenAnchor])
   // Estas seções têm título próprio ou intencionalmente não exibem título na faixa de controles.
-  const compactHeader = ['calculadora', 'rpn', 'noticias', 'feriados'].includes(tab)
+  const compactHeader = ['rpn', 'noticias', 'feriados'].includes(tab)
   // Troca de tela preservada da atualização publicada em paralelo.
   const viewKey = ['cenarios', 'setores', 'calculadora', 'aprender'].includes(tab) ? `${tab}/${tab !== 'cenarios' ? sub.split('/')[0] : cenView}` : tab
   const mainRef = useRef(null)
@@ -357,7 +357,7 @@ export default function App() {
       <AlertaVariacao quotes={quotes} hideBanner={tab === 'calculadora'} showPermission={tab === 'resumo'} />
       {tab === 'resumo' && !swapFechado && <AlertaSwap onClose={() => setSwapFechado(true)} />}
       <SearchDestination selection={searchSelection?.doc.route === `${tab}${sub ? '/' + sub : ''}` ? searchSelection : null} onClose={() => setSearchSelection(null)} />
-      {tab !== 'resumo' && (
+      {tab !== 'resumo' && tab !== 'calculadora' && (
         <header className={`top${compactHeader ? ' top-min' : ''}`}>
           {!compactHeader && <h1>{tab === 'setores' ? 'Central de setores' : TABS.find((t) => t.id === tab).label}</h1>}
           <AvisosButton className="clocks-info" /><span className="laser-slot laser-slot-m" /><ThemeControl className="theme-mobile" /><MascotSlot className="mascot-slot-m" />
@@ -366,7 +366,7 @@ export default function App() {
 
       {tab === 'resumo' && (
         <>
-          <Resumo conceitoRecolhido={conceitoRecolhido} onFecharConceito={() => setConceitoRecolhido(true)} aviso={<HolidayNotice hol={hol} pracas={['BR', 'NY', 'CN', 'JP']} expanded />} loading={feed === 'loading'} searchTarget={searchSelection?.doc} quotes={quotes} macro={macro} curves={curves} ptax={macro.data?.ptax} onOpen={(code, selection) => { if (code === 'CDS' && (!selection || selection.intraday)) selection = { id: '360', days: 360 }; if (selection) { setPreset(selection.intraday ? 'day' : ({ week: '7', month: '30', year: 'custom' })[selection.id] || selection.id); if (selection.range) setRange(selection.range); else if (!selection.intraday) setRange(rangeFor(selection.days)); else setDay(selection.day ? fromInput(selection.day) : fromInput(marketDate(Date.now()))); setNotice('') } setOpen(code) }} goto={goto} colors={COLORS} status={quoteStatus} quoteRefresh={quoteRefresh} panorama={panorama} />
+          <Resumo radarRoute={sub === 'radar'} conceitoRecolhido={conceitoRecolhido} onFecharConceito={() => setConceitoRecolhido(true)} aviso={<HolidayNotice hol={hol} pracas={['BR', 'NY', 'CN', 'JP']} expanded />} loading={feed === 'loading'} searchTarget={searchSelection?.doc} quotes={quotes} macro={macro} curves={curves} ptax={macro.data?.ptax} onOpen={(code, selection) => { if (code === 'CDS' && (!selection || selection.intraday)) selection = { id: '360', days: 360 }; if (selection) { setPreset(selection.intraday ? 'day' : ({ week: '7', month: '30', year: 'custom' })[selection.id] || selection.id); if (selection.range) setRange(selection.range); else if (!selection.intraday) setRange(rangeFor(selection.days)); else setDay(selection.day ? fromInput(selection.day) : fromInput(marketDate(Date.now()))); setNotice('') } setOpen(code) }} goto={goto} colors={COLORS} status={quoteStatus} quoteRefresh={quoteRefresh} panorama={panorama} />
 
         </>
       )}

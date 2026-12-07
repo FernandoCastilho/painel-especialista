@@ -24,6 +24,7 @@ import { curveTable } from './curveTable.js'
 
 const H = 260
 const M = { t: 14, r: 16, b: 30, l: 52 }
+const EMPTY_COMPARE = []
 const SHADES = ['var(--chart-teal)', 'var(--chart-gold)', 'var(--chart-purple)', 'var(--chart-pink)', 'var(--chart-blue)', 'var(--chart-lime)', 'var(--chart-neutral)']
 const pct = (v) => `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 const day = (iso) => iso.split('-').reverse().join('/')
@@ -42,9 +43,9 @@ export function CurveChart({ title, subtitle, data, mode, source, help, bare = f
   const [announcement, setAnnouncement] = useState('')
   const chartId = useId()
   const clipId = `curva-${chartId.replace(/[^\w-]/g, '')}`
-  const compare = data?.compare ?? []
+  const compare = data?.compare ?? EMPTY_COMPARE
   const periodHelp = { curvaDi: 'periodosDi', cupom: 'periodosCupom', treasuries: 'periodosUst', curvaEuro: 'periodosEuro' }[help]
-  const shown = compare.filter((c) => !off.has(c.date))
+  const shown = useMemo(() => compare.filter((c) => !off.has(c.date)), [compare, off])
 
   const g = useMemo(() => {
     if (!shown.length) return null
@@ -79,7 +80,7 @@ export function CurveChart({ title, subtitle, data, mode, source, help, bare = f
         : [0, 1, 2, 3, 5, 7, 10, 15, 20, 30].filter((y) => y <= x1 + 0.01).map((y) => ({ x: M.l + (y / (x1 || 1)) * iw, t: `${y}a` }))
           .reduce((acc, t) => (!acc.length || t.x - acc.at(-1).x >= 30 ? [...acc, t] : acc), []) // pelo menos 30 px entre rótulos: sem encavalar
     return { series, X, Y, yTicks, xTicks, casas: eixo.casas, iw, ih }
-  }, [shown.map((s) => s.date).join(), width, data, mode, escalaDesde, prazo?.de, prazo?.ate])
+  }, [shown, width, data, mode, escalaDesde, prazo])
 
   const onMove = (e) => {
     if (!g) return

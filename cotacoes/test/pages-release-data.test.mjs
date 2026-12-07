@@ -103,8 +103,8 @@ test('guard sob fila e pré-deploy bloqueia SHA obsoleto, mantendo cron e recupe
   assert.equal(guards.length, 2)
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
   for (const script of guards) {
-    const canonical = 'refs/heads/claude/obsidian-plugin-analysis-bagjz3'
-    for (const [ref, remote, failed] of [[canonical, sha, false], [canonical, blob, true], ['refs/heads/main', sha, true], ['refs/heads/feature', sha, true], ['refs/tags/old', sha, true]]) {
+    const canonical = 'refs/heads/main'
+    for (const [ref, remote, failed] of [[canonical, sha, false], [canonical, blob, true], ['refs/heads/claude/obsidian-plugin-analysis-bagjz3', sha, true], ['refs/heads/feature', sha, true], ['refs/tags/old', sha, true]]) {
       let failure
       let requests = 0
       const github = { rest: { git: { getRef: async opts => { requests++; assert.equal(opts.ref, canonical.slice(5)); return { data: { object: { sha: remote } } } } } } }
@@ -123,7 +123,7 @@ test('guard sob fila e pré-deploy bloqueia SHA obsoleto, mantendo cron e recupe
 test('push somente no ramo canônico e PR inclusive docs-only; recuperação Focus explícita sem IBGE', async () => {
   const load = file => readFile(new URL('../../.github/workflows/' + file + '.yml', import.meta.url), 'utf8')
   const [pages, ci, focus] = await Promise.all(['pages', 'cotacoes-ci', 'focus'].map(load))
-  const branch = 'claude/obsidian-plugin-analysis-bagjz3'
+  const branch = 'main'
   assert.equal(pages.match(/^ {2}push:\n((?: {4}.*\n)+)/m)[1], `    branches: [${branch}]\n`)
   assert.match(ci, /^ {2}pull_request:\npermissions:/m) // sem paths: documentação e workflow-only também são testados
   for (const job of ['verify-source', 'approve-source', 'deploy']) {

@@ -6,7 +6,7 @@ const http = require('node:http')
 const root = path.resolve(__dirname,'../dist')
 const output = process.env.MA_QA_OUTPUT || path.resolve(__dirname,'../../docs/ma-qa')
 // Contagens tiradas do próprio catálogo: o acervo cresce a cada atualização.
-const { transactions } = JSON.parse(fs.readFileSync(path.resolve(__dirname,'../src/ma/transactions.json'),'utf8'))
+const { transactions, reviewedAt } = JSON.parse(fs.readFileSync(path.resolve(__dirname,'../src/ma/transactions.json'),'utf8'))
 const year2026 = transactions.filter(row => (row.announcementDate || row.publicationDate).startsWith('2026')).length
 const page1 = count => String(Math.min(10,count))
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp'}
@@ -34,6 +34,7 @@ const server = http.createServer((req,res) => {
       await page.evaluate(() => document.fonts.ready)
       // abre no ano mais recente (2026)
       assert.equal(await page.locator('.ma-metric strong').first().innerText(),String(year2026))
+      assert.equal(await page.locator('.ma-intro time').getAttribute('datetime'), reviewedAt)
       assert.ok(await page.locator('.ma-bubble').count() > 3)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true,'sem rolagem horizontal na página')
       const nav = page.getByRole('navigation',{name:width >= 1000 ? 'Navegação principal' : 'Seções',exact:true})
@@ -86,6 +87,9 @@ const server = http.createServer((req,res) => {
       await page.locator('.ma-list tbody tr').first().waitFor()
       assert.match(await page.locator('.ma-selection [role="status"]').innerText(),new RegExp(`^${year2026} transações`))
       assert.equal(String(await page.locator('.ma-list tbody tr').count()),page1(year2026))
+      await page.getByRole('searchbox',{name:'Buscar empresa ou transação',exact:true}).fill('sem-resultado-auditoria')
+      await page.getByText('Nenhuma transação encontrada. Ajuste os filtros ou limpe a busca.').waitFor()
+      assert.equal(await page.locator('.ma-empty').count(),0,'uma busca vazia não implica acervo vazio no ano')
       await page.goto(base + '#ma/visao-geral?year=2025&sector=tic')
       await page.locator('.ma-module').waitFor()
       assert.equal(await page.locator('.ma-metric strong').first().innerText(),'3')

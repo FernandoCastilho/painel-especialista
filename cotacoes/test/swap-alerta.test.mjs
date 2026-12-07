@@ -1,13 +1,13 @@
+import { spawnPython } from './helpers/python.mjs'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 test('feed oficial: separa oferta, abertura e resultado e não promove finalidade desconhecida', async () => {
-  const received = spawnSync('python3', [fileURLToPath(new URL('../scripts/fetch-swap-bcb.py', import.meta.url)),
+  const received = spawnPython([fileURLToPath(new URL('../scripts/fetch-swap-bcb.py', import.meta.url)),
     '--fixture', fileURLToPath(new URL('./fixtures/bcb-swap.atom', import.meta.url))], { encoding: 'utf8' })
   assert.equal(received.status, 0, received.stderr)
   const entries = JSON.parse(received.stdout)
@@ -24,7 +24,7 @@ test('não aceita link não oficial e reconhece operação extraordinária quand
   const script = fileURLToPath(new URL('../scripts/fetch-swap-bcb.py', import.meta.url))
   const body = await readFile(new URL('./fixtures/bcb-swap.atom', import.meta.url), 'utf8')
   const changed = body.replace('www.bcb.gov.br/', 'example.com/').replace('o resultado de leilões de swap', 'o resultado de leilão extraordinário de swap cambial')
-  const got = spawnSync('python3', [script, '--fixture', '-'], { encoding: 'utf8', input: changed })
+  const got = spawnPython([script, '--fixture', '-'], { encoding: 'utf8', input: changed })
   assert.equal(got.status, 0, got.stderr)
   const entries = JSON.parse(got.stdout)
   assert.equal(entries.find(x => x.id === '46380'), undefined)
@@ -44,7 +44,7 @@ test('snapshot retém sete dias, atualiza sem duplicar e sinaliza janela incompl
     'current = m["merge_snapshot"](previous, events, ["current"], datetime.fromisoformat("2026-11-28T12:00:00-03:00"))',
     'print(json.dumps(current))',
   ].join('\n')
-  const got = spawnSync('python3', ['-B', '-c', program, script, fixture], { encoding: 'utf8' })
+  const got = spawnPython(['-B', '-c', program, script, fixture], { encoding: 'utf8' })
   assert.equal(got.status, 0, got.stderr)
   const data = JSON.parse(got.stdout)
   assert.deepEqual(data.eventos.map(e => e.id), ['46380', '46377', '46375'])
@@ -59,7 +59,7 @@ test('workflow usa uma agenda isolada de dias úteis e permite validação manua
   assert.doesNotMatch(file, /push -f/)
 })
 
-test('Resumo distingue informação indisponível, desatualizada, incompleta e sem comunicados recentes', async () => {
+test('Resumo oculta o quadro sem resultado confirmado e preserva avisos de coleta', async () => {
   const [app, component] = await Promise.all(
     ['App.jsx', 'AlertaSwap.jsx'].map(file => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8')))
   assert.match(app, /tab === 'resumo' && !swapFechado && <AlertaSwap onClose=\{\(\) => setSwapFechado\(true\)\} \/>/)
@@ -67,9 +67,10 @@ test('Resumo distingue informação indisponível, desatualizada, incompleta e s
   assert.match(app, /const \[swapFechado, setSwapFechado\] = useState\(false\)/)
   assert.match(component, /aria-label="Fechar aviso de leilões de swap"/)
   assert.doesNotMatch(component, /localStorage|sessionStorage/)
-  for (const message of ['Consulta indisponível', 'Consulta desatualizada', 'Nenhum comunicado recente encontrado', 'pode haver comunicados não capturados', 'Rolagem programada']) {
+  for (const message of ['Consulta indisponível', 'Consulta desatualizada', 'pode haver comunicados não capturados', 'confirmados neste mês']) {
     assert.ok(component.toLowerCase().includes(message.toLowerCase()), message)
   }
+  assert.match(component, /if \(!eventos\.length\) return null/)
   assert.match(component, /America\/Sao_Paulo/)
 })
 
@@ -94,7 +95,7 @@ test('modo --snapshot sai com sucesso após baixar, mesclar e gravar o arquivo',
     'sys.argv = ["collector", "--snapshot", sys.argv[3]]',
     'm["main"]()',
   ].join('\n')
-  const got = spawnSync('python3', ['-B', '-c', program, script, fixture, file], { encoding: 'utf8' })
+  const got = spawnPython(['-B', '-c', program, script, fixture, file], { encoding: 'utf8' })
   assert.equal(got.status, 0, got.stderr)
   assert.match(got.stdout, /snapshot: 3/)
   const data = JSON.parse(await readFile(file, 'utf8'))
@@ -108,7 +109,7 @@ test('não confunde ausência de rolagem com indicação oficial de operação n
   const body = await readFile(new URL('./fixtures/bcb-swap.atom', import.meta.url), 'utf8')
   const input = body.replace('para fins de rolagem do vencimento de 04/01/2027', 'sem fins de rolagem')
     .replace('Swap Cambial Tradicional para fins de rolagem', 'Swap Cambial Tradicional para fins de rolagem e novas colocações')
-  const got = spawnSync('python3', [script, '--fixture', '-'], { encoding: 'utf8', input })
+  const got = spawnPython([script, '--fixture', '-'], { encoding: 'utf8', input })
   assert.equal(got.status, 0, got.stderr)
   const entries = JSON.parse(got.stdout)
   assert.equal(entries.find(x => x.id === '46380').finalidade, 'nao-informada')
@@ -162,7 +163,7 @@ test('enriquece só anúncio e abertura verificados; conserva o alerta se o deta
     'assert calls == ["46380","46375","46376","46376"]',
     'print(json.dumps([a["eventos"], c["eventos"]]))',
   ].join('\n')
-  const got = spawnSync('python3', ['-B', '-c', program, script, fixtures], { encoding: 'utf8' })
+  const got = spawnPython(['-B', '-c', program, script, fixtures], { encoding: 'utf8' })
   assert.equal(got.status, 0, got.stderr)
   const [first, retry] = JSON.parse(got.stdout)
   assert.deepEqual(first[0].janelaPropostas, { inicio: '2026-11-30T11:30:00-03:00', fim: '2026-11-30T11:40:00-03:00' })

@@ -12,25 +12,10 @@
 .credit-field{display:flex;flex-direction:column;gap:7px;min-width:0}
 .credit-field input,.credit-field select,.credit-field textarea{box-sizing:border-box;width:100%;min-height:44px;padding:9px;border:1px solid var(--line,#888);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .credit-field .money-wrap input{padding-left:42px}
-.credit-count{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px}
-.credit-count>span{font-weight:700}
-.credit-grid{display:grid;grid-template-columns:repeat(var(--credit-cols,2),minmax(0,1fr));gap:16px;margin:0 0 20px;align-items:start}
 .credit-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line,#888);border-radius:12px;background:var(--surface-2,var(--bg));overflow:hidden}
-.credit-card-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#0b1f4d;color:#fff;border-bottom:3px solid #f26a0f}
-.credit-card-head label{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
-.credit-card-number{font-size:.78rem;opacity:.85}
-.credit-card-head select{box-sizing:border-box;width:100%;min-height:40px;padding:6px 8px;border:1px solid rgba(255,255,255,.4);border-radius:6px;background:#12306b;color:#fff;font:inherit;font-weight:700}
 .credit-card-icon{display:flex}
-.credit-card-body{padding:14px;display:flex;flex-direction:column;gap:12px}
-.credit-fields{display:grid;grid-template-columns:1fr;gap:12px}
 .credit-hint{margin:0;font-size:.85rem;opacity:.8;line-height:1.4}
-.credit-static{margin:0;line-height:1.4}
 .credit-check{display:flex;gap:8px;align-items:flex-start;line-height:1.4}
-.credit-card-result{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;background:rgba(0,117,191,.1);border-top:1px solid var(--line,#888)}
-.credit-card-result div{display:flex;flex-direction:column;gap:2px;min-width:0}
-.credit-card-result span{font-size:.8rem;opacity:.85}
-.credit-card-result b{font-size:1.1rem;overflow-wrap:anywhere}
-.credit-card-result small{opacity:.75}
 .credit-card-error{grid-column:1/-1;margin:0;color:var(--bw-bad-ink);line-height:1.4}
 .credit-controls{padding:20px;margin:16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 .credit-controls p,.credit-controls h3{flex-basis:100%;margin:0}
@@ -53,8 +38,8 @@
 .credit-presentation button,.credit-comparison button{min-height:44px}
 .credit-analysis,.credit-notes{padding:16px;border:1px solid var(--line,#888);margin:16px 0}
 .credit-comparison :focus-visible,.credit-presentation :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media(max-width:1100px){.credit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.credit-shared{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:760px){.credit-grid{grid-template-columns:1fr}.credit-shared{grid-template-columns:1fr;padding:14px}.credit-shared-title{margin:-14px -14px 0;padding:10px 14px}.credit-presentation{padding:12px}.credit-chart{padding:8px}.credit-controls{padding:14px}.credit-controls>.credit-field{width:100%}.credit-compare{width:100%;min-width:0}}
+@media(max-width:1100px){.credit-shared{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.credit-shared{grid-template-columns:1fr;padding:14px}.credit-shared-title{margin:-14px -14px 0;padding:10px 14px}.credit-presentation{padding:12px}.credit-chart{padding:8px}.credit-controls{padding:14px}.credit-controls>.credit-field{width:100%}.credit-compare{width:100%;min-width:0}}
 @media print{.credit-presentation>header button{display:none}}
 
 /* Visual da calculadora BNDES (cabeçalho, abas e destaque vêm de BndesWorkspace.css pela classe .bw). */
@@ -62,17 +47,9 @@
 .credit-bw>.cx-back{margin:12px 16px}
 .credit-bw-body{padding:18px 12px}
 
-.credit-count>.credit-hint{flex-basis:100%;opacity:1;color:var(--bw-mut)}
 .credit-bw .credit-shared{border:2px solid var(--bw-strong-line);border-radius:10px;background:var(--bw-card);color:var(--bw-ink)}
 .credit-bw .credit-shared-title{background:linear-gradient(110deg,var(--p-strong),var(--p-strong));border-bottom:4px solid var(--accent)}
 .credit-bw .credit-card{border:1px solid var(--bw-line);border-radius:10px;background:var(--bw-card);color:var(--bw-ink)}
-.credit-bw .credit-card-head{background:var(--bw-tint);color:var(--bw-ink);border-bottom:3px solid var(--accent)}
-.credit-bw .credit-card-head select{background:var(--bw-card);color:var(--bw-ink);border:1px solid var(--bw-field-line)}
-.credit-bw .credit-card-result{background:var(--bw-soft);border-top:1px solid var(--bw-line)}
-.credit-bw .credit-card-result b{color:var(--bw-ink)}
-/* Rótulos do resumo: cor cheia (sem transparência) e nunca abaixo de 12 px. */
-.credit-bw .credit-card-result span,.credit-bw .credit-card-result small{opacity:1;color:var(--bw-mut)}
-.credit-bw .credit-card-result small{font-size:.75rem}
 .credit-bw .credit-controls,.credit-bw .credit-analysis,.credit-bw .credit-notes,.credit-bw .credit-chart{border:1px solid var(--bw-line);border-radius:10px;background:var(--bw-card);color:var(--bw-ink)}
 .credit-bw .credit-invest{border-left:6px solid #1d8a5a}
 .credit-bw .credit-invest-block{background:var(--bw-good-soft);color:var(--bw-ink)}
@@ -96,8 +73,7 @@
 /* Operação, matriz única e detalhes ampliáveis, sem mudar cálculos. */
 .credit-workspace{max-width:1500px;margin:auto;min-width:0}.credit-back{margin:0 0 12px;min-height:44px}
 .credit-bw .credit-shared{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;padding:16px;margin:12px 0}.credit-bw .credit-shared-title{margin:-16px -16px 0;padding:10px 16px}
-.credit-bw .credit-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.credit-bw .credit-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
-.credit-bw .credit-card-body{padding:12px;gap:10px}.credit-bw .credit-field{gap:5px}.credit-bw .credit-field input,.credit-bw .credit-field select{padding:7px 9px}
+.credit-bw .credit-field{gap:5px}.credit-bw .credit-field input,.credit-bw .credit-field select{padding:7px 9px}
 .credit-bw .credit-field .money-wrap input{padding-left:42px}
 .credit-bw .credit-controls{padding:14px;margin:12px 0;gap:12px}.credit-bw .credit-controls>.credit-field{flex:1 1 180px;width:auto}
 .credit-result-panel{border:1px solid var(--bw-line,var(--line));border-radius:10px;background:var(--bw-card,var(--bg));color:var(--bw-ink,var(--fg));margin:12px 0;padding:14px;min-width:0}
@@ -124,3 +100,69 @@
 .credit-single-matrix .credit-matrix th:first-child{width:48%}
 .credit-single-matrix .credit-matrix th,.credit-single-matrix .credit-matrix td{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .credit-single-matrix .credit-payment-value{white-space:normal;overflow-wrap:anywhere}
+
+/* Matriz das modalidades (desenho aprovado por Fernando em 01/12/2026): rótulos à esquerda, uma coluna por modalidade.
+   Linhas comuns primeiro; as próprias de cada modalidade só quando ela está numa coluna; o custo final embaixo, na hora.
+   No celular a matriz rola de lado com a coluna dos rótulos fixa. Letra mínima de 12 px. */
+.credit-mx-scroll{overflow-x:auto;border:1px solid var(--bw-line);border-radius:8px;margin-top:10px}
+.credit-mx{border-collapse:separate;border-spacing:0;width:100%;min-width:640px;font-size:14px}
+.credit-mx caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.credit-mx th,.credit-mx td{padding:8px 12px;border-bottom:1px solid var(--bw-line);vertical-align:middle;text-align:left;background:var(--bw-card)}
+.credit-mx>thead>tr>th:first-child,.credit-mx>tbody>tr>th:first-child{position:sticky;left:0;z-index:2;border-right:1px solid var(--bw-line);width:230px;min-width:150px}
+.credit-mx tbody th{font-weight:500;font-size:13px;color:var(--bw-ink)}
+.credit-mx tbody th small{display:block;font-weight:400;color:var(--bw-mut);font-size:12px}
+.credit-mx thead th{background:var(--bw-soft);vertical-align:bottom;border-bottom:1px solid var(--bw-field-line)}
+.credit-mx thead th:first-child{font-size:12px;color:var(--bw-mut);font-weight:500}
+.credit-mx-head{display:grid;gap:6px;min-width:170px}
+.credit-mx-head-row{display:flex;gap:6px;align-items:end}
+.credit-mx-head-row .credit-card-icon{align-self:center;color:var(--accent)}
+.credit-mx-head-row label{flex:1;display:grid;gap:4px;font-size:12px;color:var(--bw-mut);font-weight:500}
+.credit-mx-head-row select{font-weight:600}
+.credit-mx-remove{width:36px;height:36px;flex:none;border:1px solid var(--bw-line);border-radius:8px;background:var(--bw-card);color:var(--bw-mut);font-size:18px;cursor:pointer}
+.credit-mx-remove:disabled{opacity:.4;cursor:not-allowed}
+.credit-mx-addcol{width:150px}
+td.credit-mx-addcol{background:var(--bw-page,var(--bw-soft))}
+.credit-mx-add{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px dashed var(--bw-field-line);border-radius:8px;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.credit-mx-sec>th,.credit-mx-sec>td{background:var(--bw-soft);font-size:12px;font-weight:600;color:var(--bw-ink);padding:7px 12px}
+.credit-mx-sec>td{font-weight:400;color:var(--bw-mut)}
+.credit-mx-extra>th,.credit-mx-extra>td{background:var(--bw-tint)}
+.credit-mx-extra-row>th:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.credit-mx-more>th button{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0}
+.credit-mx td select,.credit-mx td textarea,.credit-mx-input{max-width:240px;width:100%}
+.credit-mx td select+select,.credit-mx td input+select{margin-top:4px}
+.credit-mx-input{display:flex;align-items:center;gap:6px}
+.credit-mx-input input{flex:1;min-width:0}
+.credit-mx-input em{font-style:normal;color:var(--bw-mut);font-size:12px;white-space:nowrap}
+.credit-mx-fixed{font-weight:500}
+.credit-mx-calc{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.credit-mx-cap{display:block;font-size:12px;color:var(--bw-mut);font-weight:400;margin-top:2px;white-space:normal}
+td.credit-mx-na{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--bw-soft) 6px 7px);color:var(--bw-mut);font-size:12px}
+.credit-mx-res>th,.credit-mx-res>td{background:var(--bw-soft);font-variant-numeric:tabular-nums}
+.credit-mx-res b{font-size:16px;white-space:nowrap}
+.credit-mx-cost>th,.credit-mx-cost>td{background:var(--bw-tint)}
+.credit-mx-cost b{font-size:19px}
+.credit-mx-pill{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--bw-good-soft);color:var(--up);font-size:12px;font-weight:600;vertical-align:2px;white-space:nowrap}
+.credit-mx>tbody>tr:last-child>*{border-bottom:0}
+.credit-mx-scroll+.credit-hint{margin:8px 0 0}
+
+/* Resultado: o menor custo em destaque e, ao lado, cada uma das outras com custo, total pago e parcela. */
+.credit-final{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,2fr);gap:16px;align-items:start;margin-bottom:16px}
+.credit-final-win{border:2px solid var(--up);border-radius:12px;background:var(--bw-good-soft);padding:16px 18px}
+.credit-final-win>.credit-mx-pill{margin:0;background:var(--up);color:var(--bw-card);font-weight:700}
+.credit-final h4{font-size:15px;margin:8px 0 2px;font-weight:700}
+.credit-final-other h4{margin-top:0;font-size:14px;font-weight:600}
+.credit-final-cost{margin:6px 0 0}
+.credit-final-cost b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.credit-final-other .credit-final-cost b{font-size:20px}
+.credit-final-cost span{display:block;font-size:12px;color:var(--bw-mut);margin-top:2px}
+.credit-final-other .credit-final-cost span{color:var(--bw-warm-ink);font-weight:600}
+.credit-final dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--bw-line)}
+.credit-final-other dl{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px;padding-top:10px}
+.credit-final dt{font-size:12px;color:var(--bw-mut)}
+.credit-final dd{margin:0;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.credit-final dd small{display:block;font-size:12px;color:var(--bw-mut);font-weight:400}
+.credit-final-others{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.credit-final-other{border:1px solid var(--bw-line);border-radius:12px;background:var(--bw-card);padding:14px 16px}
+.credit-final-note{grid-column:1/-1;margin:0;color:var(--bw-mut);font-size:12px}
+@media (max-width:900px){.credit-final{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.credit-mx>thead>tr>th:first-child,.credit-mx>tbody>tr>th:first-child{width:150px}.credit-mx th,.credit-mx td{padding:8px}}

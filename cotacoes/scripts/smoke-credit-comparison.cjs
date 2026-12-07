@@ -43,8 +43,15 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.getByRole('button', { name: 'Comparar operações', exact: true }).click()
     const compare = () => page.getByRole('button', { name: /Comparar modalidades/ }).click()
     const row = label => page.locator('.credit-results').first().locator('tr').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
-    // Duas operações no início; o usuário escolhe de 1 a 5.
-    assert.equal(await page.locator('.credit-card').count(), 2)
+    // Matriz por modalidade (01/12/2026): três colunas no início (Capital de Giro, BNDES e 4131); + Modalidade e × vão de 1 a 5.
+    const heads = page.locator('.credit-mx-head')
+    const setCount = async n => {
+      while (await heads.count() < n) await page.getByRole('button', { name: '+ Modalidade', exact: true }).click()
+      while (await heads.count() > n) await heads.last().locator('.credit-mx-remove').click()
+      assert.equal(await heads.count(), n)
+    }
+    assert.equal(await heads.count(), 3)
+    assert.deepEqual(await page.locator('.credit-mx-head select').evaluateAll(list => list.map(el => el.value)), ['giro-pre', 'bndes', '4131'])
     assert.equal(await page.locator('.credit-results').count(), 0, 'resultado só depois de comparar')
     assert.equal(await page.locator('#credit-title').innerText(), 'Necessidade do Cliente')
     // Roteiro de 21/11/2026: 1 Demanda (com a gaveta de detalhes fechada), 2 Encargos, cenários, e só depois de comparar
@@ -57,7 +64,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.locator('.lm-details > summary').click()
     assert.equal(await page.locator('section.cx > :last-child').getAttribute('class'), 'rm', 'referência de mercado por último')
     const scenarios = page.locator('details.credit-scenarios')
-    assert.equal(await scenarios.evaluate(el => el.open), true, 'cenários abertos com operação pós-CDI')
+    assert.equal(await scenarios.evaluate(el => el.open), false, 'sem pós-CDI no início, cenários fechados')
     const openScenarios = async () => { if (!await scenarios.evaluate(el => el.open)) await scenarios.locator('> summary').click() }
     // Envelope (23/11/2026): um só, no resultado, que baixa um e-mail do Outlook (.eml); antes do resultado, não aparece.
     const singleEnvelope = () => page.getByRole('button', { name: 'Baixar e-mail do Outlook com a cotação', exact: true })
@@ -69,8 +76,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
       return { nome: download.suggestedFilename(), eml, html: Buffer.from(html.replace(/\r\n/g, ''), 'base64').toString('utf8') }
     }
     assert.equal(await page.locator('.credit-email').count(), 0, 'sem resultado, sem envelope')
-    await page.getByRole('button', { name: '1', exact: true }).click()
-    assert.equal(await page.locator('.credit-card').count(), 1)
+    await setCount(1)
     assert.equal(await scenarios.evaluate(el => el.open), false, 'sem pós-CDI e sem opção marcada, cenários e comparações fecham')
     assert.equal(await page.getByRole('button', { name: 'Comparar modalidades', exact: true }).count(), 0)
     await page.getByRole('button', { name: 'Gerar cotação', exact: true }).click()
@@ -131,20 +137,20 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
       assert.ok(valueBounds.x >= regionBounds.x && valueBounds.x + valueBounds.width <= regionBounds.x + regionBounds.width + 1, `single quote value visible/${width}`)
       await page.screenshot({ path: path.join(out, `single-quote-${width}.png`), fullPage: true })
     }
-    await page.getByRole('button', { name: '5', exact: true }).click()
-    assert.equal(await page.locator('.credit-card').count(), 5)
+    await setCount(5)
     await compare()
     assert.equal(await row('Valor contratado').locator('td').count(), 5)
-    // Várias operações: uma coluna por operação no quadro de respostas, com os mesmos números da matriz.
-    assert.equal(await page.locator('.credit-answers thead th').count(), 6)
+    // Várias operações: menor custo em destaque e, ao lado, cada uma das outras; a matriz mostra os mesmos números.
+    assert.equal(await page.locator('.credit-final-win').count(), 1)
+    assert.equal(await page.locator('.credit-final-other').count(), 4)
+    const mxRow = label => page.locator('table.credit-mx tr').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
     for (const [question, label] of [['Quanto entra no caixa', 'Valor líquido recebido'], ['Quanto paga no total', 'Total desembolsado']]) {
-      assert.deepEqual(await row(question).locator('td > b').allInnerTexts(), await row(label).locator('td').allInnerTexts(), question)
+      assert.deepEqual(await mxRow(question).locator('td b').allInnerTexts(), await row(label).locator('td').allInnerTexts(), question)
     }
-    await page.getByRole('button', { name: '1', exact: true }).click()
+    await setCount(1)
     await page.getByRole('button', { name: 'Gerar cotação', exact: true }).click()
     assert.equal(await page.locator('.credit-results').first().innerText(), singleQuote, 'cotação preservada após 1 → 5 → 1')
-    await page.getByRole('button', { name: '4', exact: true }).click()
-    assert.equal(await page.locator('.credit-card').count(), 4)
+    await setCount(4)
     // Modalidade de cada coluna: troca para BNDES e confere os campos próprios.
     await page.locator('#credit-c2-modality').selectOption('bndes')
     await page.locator('#credit-c2-bCost').waitFor()
@@ -161,7 +167,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     assert.ok(await page.locator('.credit-card-error').count() >= 1)
     await page.locator('#credit-c1-rate').fill('1,46')
     assert.equal(await page.locator('.credit-email').count(), 0, 'edição esconde o resultado e o envelope antigo')
-    await page.getByRole('button', { name: '3', exact: true }).click()
+    await setCount(3)
     await compare()
     const link = summaryEnvelope(3)
     assert.equal(await page.locator('.credit-email').count(), 1, 'um envelope só, no resultado')
@@ -180,12 +186,12 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
       await page.emulateMedia({ colorScheme: theme })
       await page.locator(`html[data-theme="${theme}"]`).waitFor({ state: 'attached' })
       assert.equal(Math.round((await link.boundingBox()).width), 32)
-      const grid = page.locator('.credit-grid')
+      const grid = page.locator('.credit-mx-scroll')
       await grid.evaluate(element => element.scrollIntoView({ block: 'center' }))
       await grid.screenshot({ path: path.join(out, `three-quotes-${theme}.png`) })
       await page.locator('.credit-result-head').screenshot({ path: path.join(out, `combined-envelope-${theme}.png`) })
     }
-    await page.getByRole('button', { name: '4', exact: true }).click()
+    await setCount(4)
     // Mesmo valor líquido.
     await openScenarios()
     await page.getByLabel('Comparar pelo mesmo valor líquido', { exact: true }).check()
@@ -200,8 +206,12 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.getByLabel('Informar referência manual', { exact: true }).check()
     await page.getByLabel('CDI base (% a.a.)', { exact: true }).fill('12')
     await page.getByRole('button', { name: 'Base', exact: true }).click()
-    await page.getByRole('button', { name: '2', exact: true }).click()
+    // O 4131 entra na varredura de larguras e temas (390/820/1440, claro e escuro) como 3ª coluna.
+    await setCount(3)
+    await page.locator('#credit-c3-modality').selectOption('4131')
+    await page.locator('#credit-c3-xDi').waitFor({ state: 'attached' })
     await compare()
+    assert.match(await row('CET estimado · parte fixa (regra do BC) · a.a.').locator('td').nth(2).innerText(), /custo efetivo com NDF.*estimado/)
     // Res. CMN 4.881, art. 5º: pós-CDI mostra o CET da parte fixa e, à parte, o custo com CDI projetado (que não é CET).
     const cetFixed = await row('CET estimado · parte fixa (regra do BC) · a.a.').locator('td').allTextContents()
     const projected = await row('Custo com CDI projetado · a.a. (não é CET)').locator('td').allTextContents()
@@ -259,7 +269,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.goBack(); await page.locator('#credit-title').waitFor()
     await page.goForward(); await page.locator('#calc-title').waitFor()
     assert.deepEqual(errors, [])
-    fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ passed: true, checks: ['roteiro: demanda, encargos, linha do tempo e resultado', '1 a 5 operações', 'cotação individual e retorno 1 → 5 → 1', 'cotação individual 390/820/1440', 'modalidade por coluna', 'invalid outputs hidden', 'rascunhos individuais e consolidado', 'net equivalence', 'CDI scenarios', '390/820/1440 light/dark', 'presentation Escape/close/focus/history'], errors }, null, 2))
+    fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ passed: true, checks: ['roteiro: demanda, encargos, linha do tempo e resultado', 'matriz: 3 no início, 1 a 5 com + Modalidade e ×', 'custo final: menor custo e as outras', 'cotação individual e retorno 1 → 5 → 1', 'cotação individual 390/820/1440', 'modalidade por coluna', 'invalid outputs hidden', 'rascunhos individuais e consolidado', 'net equivalence', 'CDI scenarios', '390/820/1440 light/dark', 'presentation Escape/close/focus/history'], errors }, null, 2))
     console.log('Credit comparator browser checks passed')
   } catch (error) {
     if (page) { await page.screenshot({ path: path.join(out, 'failure.png'), fullPage: true }).catch(() => {}); fs.writeFileSync(path.join(out, 'failure.txt'), String(error)) }

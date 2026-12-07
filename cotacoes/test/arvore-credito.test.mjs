@@ -8,6 +8,7 @@ import { transform } from 'esbuild'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as ac from '../src/arvoreCredito.js'
+import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 
 const require = createRequire(import.meta.url)
 const ids = (lista) => lista.map((o) => o.id)
@@ -191,16 +192,14 @@ test('a tela abre com os três passos, o aviso de envio do CNPJ e o padrão das 
   assert.match(fonte, /import '\.\/CalculatorStandard.css'/)
   assert.match(fonte, /className="cx bw calc-standard/)
   assert.doesNotMatch(fonte, /localStorage|sessionStorage/)
-  const calc = await readFile(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
   // Fora do menu e da busca (decisão de Fernando, 18/11/2026): só o endereço e o atalho do terminal abrem a tela.
-  assert.doesNotMatch(calc, /id: 'arvore-credito'/)
+  assert.equal(CALCULATOR_CATALOG.some(calc => calc.id === 'arvore-credito'), false)
   const busca = await readFile(new URL('../src/searchCatalog.js', import.meta.url), 'utf8')
   assert.doesNotMatch(busca, /arvore-credito/)
   const indice = await readFile(new URL('../scripts/build-search-index.mjs', import.meta.url), 'utf8')
   assert.doesNotMatch(indice, /ArvoreCredito/)
   const terminal = await readFile(new URL('../src/terminal.js', import.meta.url), 'utf8')
   assert.match(terminal, /ARVORE: \['calculadora', 'arvore-credito'\]/)
-  assert.match(calc, /view === 'arvore-credito'\) return <ArvoreCredito onBack=\{\(\) => onView\(''\)\} onView=\{onView\} \/>/)
 })
 
 const todosCriterios = { caixa: true, alavancagem: true, repagamento: true }

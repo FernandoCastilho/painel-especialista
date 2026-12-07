@@ -27,6 +27,14 @@
   }
   .term-head:has(.focus-mode-toggle) .topbar { display: flex; flex: none; }
   .term-head:has(.focus-mode-toggle) .topbar > :not(.focus-mode-toggle, .fullscreen-status) { display: none; }
+  .term-head .topbar.topbar-calculators { align-items: center; }
+  .term-head:has(.focus-mode-toggle) .topbar-calculators > :is(.theme-control, .topbar-info, .laser-slot-top, .mascot-slot-top) {
+    display: flex;
+    align-items: center;
+    border-inline-start: 0;
+  }
+  .topbar-calculators .theme-control { position: static; }
+  .topbar-calculators .theme-options { right: 8px; }
   .term-head:has(.focus-mode-toggle) .tape { flex: 1; min-width: 0; border-bottom: 0; }
 }
 

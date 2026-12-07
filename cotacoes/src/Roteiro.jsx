@@ -8,9 +8,10 @@ import './Roteiro.css'
 export const step = (number, text) => <><span className="rt-step">{number}</span> {text}</>
 
 // Quadro do resultado: o único com borda laranja. `alert` é o aviso de quando ainda não há resultado.
-export function Resultado({ id, number = 3, title = 'Resultado · custo final para o cliente', alert, className, children }) {
+export function Resultado({ id, number = 3, title = 'Resultado · custo final para o cliente', alert, className, actions, children }) {
+  const heading = <h3 id={id}>{step(number, title)}</h3>
   return <aside className={['rt-result', className].filter(Boolean).join(' ')} aria-labelledby={id}>
-    <h3 id={id}>{step(number, title)}</h3>
+    {actions ? <header className="rt-result-head">{heading}{actions}</header> : heading}
     <div className="rt-result-body">
       {alert && <small className={`rt-alert${alert.warning ? ' is-warning' : ''}`} role={alert.error ? 'alert' : undefined}>{alert.text}</small>}
       {children}

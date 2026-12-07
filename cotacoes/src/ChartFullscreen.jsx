@@ -72,7 +72,13 @@ export default function ChartFullscreen({ children, disabled = false, compact = 
   </>
   return <>
     <div ref={inline} className={'chart-fullscreen' + (compact ? ' chart-fullscreen-compact' : '')} />
-    <dialog ref={dialog} className="chart-fullscreen is-expanded" aria-label="Gráfico maximizado" onCancel={event => { event.preventDefault(); event.stopPropagation(); esc() }} onClose={() => { if (expanded) setExpanded(false) }} onKeyDown={keepEscapeInside} />
+    <dialog ref={dialog} className="chart-fullscreen is-expanded" aria-label="Gráfico maximizado"
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); esc() }}
+      onClose={event => {
+        // O evento do fechamento anterior pode chegar depois de o diálogo reabrir.
+        if (expanded && !event.currentTarget.open) setExpanded(false)
+      }}
+      onKeyDown={keepEscapeInside} />
     {createPortal(content, host)}
   </>
 }

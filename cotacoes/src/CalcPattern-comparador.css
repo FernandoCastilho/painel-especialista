@@ -15,12 +15,9 @@
 /* Quadros de entrada: faixa azul-marinho, título branco em negrito e linha laranja. Um destaque só: sem contorno azul forte nem barra lateral. */
 :root[data-theme] body .credit-workspace .credit-shared { border:1px solid var(--bw-line); border-radius:10px; }
 :root[data-theme] body .credit-workspace .credit-shared-title,
-:root[data-theme] body .credit-workspace .credit-card-head,
 :root[data-theme] body .credit-workspace .credit-bw .credit-controls > h3 { background:var(--cp-navy); color:#fff; border-bottom:4px solid var(--cp-orange); font-weight:700; }
 :root[data-theme] body .credit-workspace .credit-bw .credit-controls > h3 { min-height:0; margin-bottom:14px; }
 :root[data-theme] body .credit-workspace .credit-shared-title small { color:#c9d6ee; opacity:1; }
-:root[data-theme] body .credit-workspace .credit-card-head .credit-card-number { color:#c9d6ee; opacity:1; }
-:root[data-theme] body .credit-workspace .credit-card-head select { background:var(--bw-card); color:var(--bw-ink); border:1px solid #ffffff66; }
 :root[data-theme] body .credit-workspace .credit-bw .credit-controls > h3 label { color:#fff; min-height:24px; }
 :root[data-theme] body .credit-workspace .credit-invest { border-left:1px solid var(--bw-line); }
 
@@ -35,8 +32,6 @@
 :root[data-theme] body .credit-workspace .credit-field .money-wrap > input { font-size:1rem; }
 :root[data-theme] body .credit-workspace .credit-field .money-wrap > i { font-size:.85rem; }
 
-/* Campos dos cartões alinhados pela base, mesmo quando um rótulo longo quebra (ex.: "Tarifas na liberação (sem IOF)"). */
-:root[data-theme] body .credit-workspace .credit-fields { align-items:end; }
 
 /* Escolhas exclusivas: uma barra segmentada por grupo, só a escolhida em amarelo. */
 :root[data-theme] body .credit-workspace .seg { display:inline-flex; flex-wrap:nowrap; gap:0; min-height:44px; padding:0; border:1px solid var(--bw-field-line); border-radius:8px; overflow:hidden; background:var(--bw-card); }
@@ -48,16 +43,12 @@
 :root[data-theme] body .credit-workspace .credit-bw.credit-comparison .credit-controls .seg button[aria-pressed="true"] { background:var(--accent); color:var(--on-brand); font-weight:700; }
 @media (max-width:760px) {
   :root[data-theme] body .credit-workspace .seg { display:flex; width:100%; }
-  :root[data-theme] body .credit-workspace .credit-count > span:first-child { flex-basis:100%; }
-  :root[data-theme] body .credit-workspace .credit-count > .seg { flex:1 1 0; min-width:0; }
-  :root[data-theme] body .credit-workspace .credit-count > .fi-help { flex:0 0 auto; width:auto; }
 }
 
 /* Aviso de dado faltante: faixa âmbar no topo do quadro. */
 :root[data-theme] body .credit-workspace .credit-alert { position:relative; margin:0; padding:10px 12px 10px 40px; border:0; border-left:4px solid var(--cp-alert-line); border-radius:6px; background:var(--cp-alert-bg); color:var(--cp-alert-ink); font-size:.875rem; line-height:1.45; }
 :root[data-theme] body .credit-workspace .credit-alert::before { content:'!'; position:absolute; left:12px; top:10px; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--cp-alert-line); color:var(--bw-card); font-weight:800; font-size:.8rem; line-height:1; }
 :root[data-theme] body .credit-workspace .credit-bw .credit-controls > .credit-alert { flex:0 0 calc(100% - 2 * var(--cx-space, 20px)); box-sizing:border-box; margin-top:0; }
-:root[data-theme] body .credit-workspace .credit-card-body > .credit-alert { margin:0 0 2px; }
 
 /* Resultado: o único quadro com borda laranja; faixa azul-marinho sem linha laranja.
    Fica abaixo dos dados, em largura total: compara de 2 a 5 modalidades lado a lado e não cabe numa coluna de 400 px. */
@@ -140,36 +131,11 @@
 :root[data-theme] body .credit-workspace .credit-outcome { margin:16px 0 0; }
 :root[data-theme] body .credit-workspace .credit-outcome > .credit-result-box { margin:0; }
 
-/* Quadro de respostas: uma coluna por operação, as perguntas nas linhas; "Quanto custa" em azul-marinho, como no Capital de Giro. */
+/* Quadro de respostas da cotação individual, como no Capital de Giro. */
 :root[data-theme] body .credit-workspace .credit-results :is(.rt-answers, .rt-answers dt, .rt-answers dd) { margin:0; }
-:root[data-theme] body .credit-workspace .credit-answers { width:100%; margin:0; border-collapse:separate; border-spacing:0; table-layout:fixed; border:1px solid var(--bw-line); border-radius:10px; overflow:hidden; background:var(--bw-card); color:var(--bw-ink); }
-:root[data-theme] body .credit-workspace .credit-answers caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-:root[data-theme] body .credit-workspace .credit-answers :is(th, td) { padding:10px 12px; border:0; border-top:1px solid var(--bw-line); text-align:left; vertical-align:top; overflow-wrap:anywhere; }
-:root[data-theme] body .credit-workspace .credit-answers thead th { border-top:0; background:var(--bw-tint); color:var(--bw-ink); font-size:.875rem; font-weight:700; }
-:root[data-theme] body .credit-workspace .credit-answers th:first-child { width:22%; }
-:root[data-theme] body .credit-workspace .credit-answers tbody th { background:var(--bw-soft); color:var(--bw-mut); font-size:.8125rem; font-weight:600; }
-:root[data-theme] body .credit-workspace .credit-answers td > b { display:block; font-size:1.15rem; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; }
-:root[data-theme] body .credit-workspace .credit-answers td > small { display:block; margin-top:3px; color:var(--bw-mut); font-size:.75rem; line-height:1.4; }
-:root[data-theme] body .credit-workspace .credit-answers .credit-answers-op { display:none; }
-:root[data-theme] body .credit-workspace .credit-answers tr.credit-answers-main > * { background:#062e61; color:#fff; border-top-color:#34507f; }
-:root[data-theme] body .credit-workspace .credit-answers tr.credit-answers-main :is(th, td > small) { color:#c9d6ee; }
-:root[data-theme] body .credit-workspace .credit-answers tr.credit-answers-main td > b { font-size:1.35rem; }
 /* O custo em reais é o que compara operações de tipos diferentes de taxa: fica em destaque dentro de "Quanto custa". */
-:root[data-theme] body .credit-workspace .credit-results :is(.credit-answers-main, .rt-answer-main) strong { color:#fff; font-size:.875rem; font-weight:700; }
-:root[data-theme] body .credit-workspace .credit-results > :is(.credit-answers, .rt-answers) + .credit-answer { margin-top:12px; }
-/* Celular: cada pergunta vira um quadro, com as operações uma embaixo da outra (cabem as cinco, sem esconder nenhuma).
-   O slide do modo Apresentar tem largura fixa: lá vale o desenho de computador. */
-@media (max-width:760px) {
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers,
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers :is(tbody, tr, th, td) { display:block; width:auto; }
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers thead { display:none; }
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers tbody th { border-top:0; }
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers tbody tr + tr > th { border-top:1px solid var(--bw-line); }
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers td { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 10px; align-items:baseline; }
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers .credit-answers-op { display:block; font-size:.8125rem; font-weight:600; }
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers td > b { text-align:right; font-size:1.05rem; }
-  :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-answers td > small { grid-column:1 / -1; }
-}
+:root[data-theme] body .credit-workspace .credit-results .rt-answer-main strong { color:#fff; font-size:.875rem; font-weight:700; }
+:root[data-theme] body .credit-workspace .credit-results > .rt-answers + .credit-answer { margin-top:12px; }
 @media (max-width:760px) { :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-scenarios { padding:0 8px; } }
 
 /* Modo Apresentar: as gavetas ficam abertas e sem o título clicável. O slide de resultado mostra a linha do tempo, as respostas
@@ -178,6 +144,6 @@
 .sl-calc .credit-workspace details.credit-scenarios[open] { display:block; }
 :root[data-theme] body .sl-calc .credit-workspace .credit-scenarios > summary,
 :root[data-theme] body .sl-calc .credit-workspace .credit-result-box :is(.credit-result-status, .credit-result-actions, .credit-email, .credit-reading, .credit-results > .credit-result-panel) { display:none; }
-/* Tela limpa (21/11/2026): "?" claro nas faixas azul-marinho (Cenários do CDI e cabeçalho de cada operação). */
-:root[data-theme] body main.app.app-calculators .cx.credit-bw :is(.credit-controls > h3, .credit-card-head) .fi-help > button { background:transparent; color:#fff; border-color:#ffffff88; }
+/* Tela limpa (21/11/2026): "?" claro na faixa azul-marinho dos Cenários do CDI. */
+:root[data-theme] body main.app.app-calculators .cx.credit-bw .credit-controls > h3 .fi-help > button { background:transparent; color:#fff; border-color:#ffffff88; }
 :root[data-theme] body .credit-workspace .credit-bw .credit-controls > h3 .fi-help { margin-left:8px; }

@@ -27,6 +27,13 @@ export function offHoursReference(quote, now = Date.now()) {
   return quote.timestamp >= lastCollectionEnd(now) - HOUR
 }
 const shortStamp = (t) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(t).replace(',', '')
+const dayStamp = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })
+// A reserva diária informa a data. O horário interno é um marcador, não horário da cotação.
+export function quoteTimestampShort(quote, now = Date.now()) {
+  const time = quote?.timestamp
+  if (!Number.isFinite(time) || time <= 0 || time > now + 60000) return null
+  return quote.fallback ? dayStamp.format(time) : shortStamp(time)
+}
 // Só apresentação: a regra de idade (quoteAgeState) não muda. Fora da janela de coleta, mostra o horário da referência em tom neutro.
 export function quoteAgeLabel(quote, now = Date.now()) {
   const state = quoteAgeState(quote, now)

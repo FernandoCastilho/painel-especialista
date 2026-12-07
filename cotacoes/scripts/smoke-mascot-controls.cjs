@@ -71,6 +71,16 @@ fs.mkdirSync(output, { recursive: true })
       await page.evaluate(() => { window.location.hash = '#calculadora/giro' })
       await page.locator('.clocks-top').waitFor({ state: 'detached' })
       await checkSmall('calculadora')
+      if (width < 1000) {
+        const repouso = await small.boundingBox()
+        await small.hover()
+        await page.waitForFunction(base => document.querySelector('.mascot-mini').getBoundingClientRect().width > base * 1.05, repouso.width)
+        const larguraFinal = await small.evaluate(async el => {
+          await Promise.all(el.getAnimations().map(animation => animation.finished))
+          return el.getBoundingClientRect().width
+        })
+        assert.ok(larguraFinal > repouso.width * 1.05 && larguraFinal <= repouso.width * 1.15, 'mascote usa a ampliação móvel no cabeçalho das calculadoras')
+      }
       await page.evaluate(() => { window.location.hash = '#resumo' })
       await page.locator('.clocks-top').waitFor({ state: 'attached' })
       await checkSmall('retorno-mercado')

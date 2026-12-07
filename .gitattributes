@@ -1,0 +1,10 @@
+# Código e rotinas precisam dos mesmos finais de linha no Windows e no CI.
+*.cjs text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.jsx text eol=lf
+*.mjs text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf

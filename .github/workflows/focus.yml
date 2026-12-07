@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   vigia:
-    if: github.ref == 'refs/heads/claude/obsidian-plugin-analysis-bagjz3'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:

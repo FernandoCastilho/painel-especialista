@@ -3,10 +3,46 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '04/12/2026',
+    destaques: ['Faturamento: colagem e gráfico em séries curtas', 'CDC: vigência da tabela de funding', 'Câmbio Futuro: TIR com pagamentos zerados', 'Calculadoras: cabeçalho móvel e ações do CDC'],
+    items: [
+      'Em Setores, ao voltar à lista pelo caminho do setor, a pasta selecionada pelo teclado mantém o foco.',
+      'Os gráficos em tela cheia podem ser fechados e reabertos rapidamente. O gráfico reaberto mantém o foco e continua disponível.',
+      'Em Calculadoras > Faturamento, células vazias ficam na coluna certa, valores com R$ são lidos juntos e linhas com colunas extras recebem aviso.',
+      'Em Calculadoras > CDC, o cálculo pelo spread usa o funding vigente na data da simulação. Se faltar uma vigência, use a taxa digitada ou cadastre um funding vigente.',
+      'Em Calculadoras > Câmbio Futuro, vencimentos com pagamento de R$ 0 continuam no cronograma e a TIR usa os pagamentos que movimentam o caixa.',
+      'O gráfico de Faturamento ficou mais compacto em séries de um ou dois meses e mantém a seleção de período e a exportação em PNG.',
+      'Nas calculadoras, os atalhos do celular ficam na mesma faixa. FINIMP e Capital de Giro têm ajuda ao lado do título, e o resultado do CDC reserva espaço para as ações de e-mail e WhatsApp.',
+      'Dividendos via empréstimo calcula o IRRF acumulado no mês e ajusta o rendimento do caixa à virada de PIS/Cofins. A tela explica a eficiência e a comparação com caixa próprio. A CPR indica como ler o custo efetivo estimado.',
+      'Em Mercado, dólar e euro mostram o horário ou a data da cotação, e os resumos de Aprender carregam primeiro. Em M&A, a cobertura do acervo aparece no cabeçalho. Aprender e Histórias têm atalhos de volta à lista e ao mapa.',
+    ],
+  },
+  {
+    date: '03/12/2026',
+    destaques: ['Notícias: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos', 'CPR: consultas NCM e CNAE e cotação pré e pós'],
+    items: [
+      'Em Notícias, o Radar fica ao lado de Moedas. Traz um resumo do que aconteceu, uma linha de possível impacto no Brasil e o link da fonte.',
+      'No Resumo, o quadro de swap cambial só aparece quando há leilão do Banco Central confirmado neste mês em Brasília. Anúncios e vencimentos não acionam o quadro.',
+      'Em Calculadoras > CPR, consulte NCM e CNAE pelo código ou descrição, acesse pelo botão ! a tabela de funding no padrão CDC, use a tela no padrão Capital de Giro e simule amortizações iguais ou CDI por período com spread em base 360.',
+      'Em Cenários > Commodities, abaixo das cotações, o quadro de oferta e demanda mostra estimativas do USDA e da Conab com data, safra e unidade.',
+      'Em Resumo > Mercado hoje > Dólar > Dia, as bandeiras marcam o horário indicado no feed da notícia, em Brasília. O histórico mostra onde há cobertura parcial, sem atribuir causa ao movimento do dólar.',
+    ],
+  },
+  {
+    date: '02/12/2026',
+    destaques: ['Panorama do dia: cartão compacto para WhatsApp', 'Mercado: variação do dia e do mês na mesma coluna'],
+    items: [
+      'Em Histórias, explore o caso Kibon com vídeo e linha do tempo. A conexão com o iFood mostra como a distribuição pode ser tão importante quanto o produto.',
+      'No Panorama do dia, use o ícone do WhatsApp para compartilhar um cartão compacto com os valores e as variações de dólar, euro, yuan, DI e CDS. A câmera continua disponível para a imagem completa, com gráficos.',
+      'Em Mercado hoje, alterne entre Dia e Mês para conferir a variação percentual do câmbio e do CDS na mesma coluna. Só os percentuais fazem uma onda breve. Com Reduzir movimento, os valores entram direto.',
+    ],
+  },
+  {
     date: '01/12/2026',
     destaques: ['BNDES: simulação em PDF direto no WhatsApp', 'Projeções: números do Itaú BBA de 03/11/2026'],
     items: [
       'Em Calculadoras, os botões de Empréstimo externo (4131), FINIMP e Reforma tributária · caixa mostram “Em construção”. As telas continuam acessíveis e os cálculos não mudaram.',
+      'Em Aprender > Operações de crédito, o conceito de FIDC explica o caminho da duplicata, a ordem em que as cotas absorvem perdas e como comparar o custo total com o desconto bancário. As taxas do exemplo são ilustrativas.',
       'Em Cenários > Projeções, a linha do Itaú BBA passou a usar a planilha Brasil | Projeções de Curto Prazo de 03/11/2026. Em 2026: PIB 1,6%, IPCA 5,2%, Selic 13,75% e dólar R$ 5,40 em dezembro. Em 2027: PIB 0,5%, IPCA 6,1%, Selic 13,75% e dólar R$ 5,60. O link da fonte agora abre a página de projeções do Itaú BBA.',
       'Em Calculadoras > BNDES, o ícone do WhatsApp com PDF envia a simulação em PDF, o mesmo do envelope PDF do Outlook. No celular, abre o compartilhar para escolher o WhatsApp; no computador, baixa o PDF para anexar na conversa. Funciona também na comparação de custos.',
     ],
@@ -35,7 +71,7 @@ export const NOVIDADES_RECENTES = [
       'Na tela inicial, o gráfico Dólar do dia volta a ter o simulador de US$ 100 mil editáveis abaixo do gráfico, sem tabela ou notícias avulsas. As manchetes abrem na bandeira, e a cotação fica na faixa superior ao arrastar.',
       'Em Investimentos, a comparação de ativos abre diretamente. Busca, gráfico, retorno e risco permanecem na mesma tela.',
       'No CDC, Entrada e Resultado ficam lado a lado no computador. Em telas menores, o resultado continua abaixo da entrada.',
-      'Operação x DI foi retirada da lista de calculadoras e da busca. O comparador CDI x Dólar permanece disponível.',
+      'Operação x DI foi retirada da lista de calculadoras e da busca.',
       'Na calculadora BNDES, o topo não repete o nome Finame Materiais. A linha continua disponível no seletor e os cálculos não mudaram.',
       'Em Análise de Desconto, a simulação de giro usa o valor da demanda e a comparação mensal abre em quadro próprio. O IOF usa pessoa jurídica em geral. Na comparação, o giro parte do volume mensal e da taxa do desconto mais 0,10 ponto percentual ao mês.',
       'Em Juros > Brasil, dois quadros novos com a NTN-B (Tesouro IPCA+ com Juros Semestrais), o juro acima do IPCA que o Tesouro paga. O primeiro mostra o histórico da taxa de um vencimento (abre na NTN-B 2035) e o segundo, a curva de hoje por vencimento, de 2030 a 2060, com 1 mês e 1 ano atrás para comparar. Clique para ampliar: dá para trocar o vencimento, escolher o período (até 10 anos) e ver a tabela com a taxa de cada vencimento hoje, há 1 mês e há 1 ano. A fonte é a planilha oficial do Tesouro Direto (taxa de compra da manhã), atualizada 1 vez por dia útil com o dia anterior. É expectativa de mercado para o juro real, não o juro real calculado pela Selic e pela inflação passada.',

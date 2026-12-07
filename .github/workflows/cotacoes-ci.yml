@@ -93,6 +93,8 @@ jobs:
         run: |
           nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
+      - name: Conferir Focus executivo em celular e desktop
+        run: node scripts/smoke-focus-executivo.cjs
       - name: Conferir alerta de swap cambial com dados simulados
         run: node scripts/smoke-swap-bcb.cjs
       - name: Conferir mapas de recuperação judicial, tooltips e rótulos
@@ -788,6 +790,7 @@ jobs:
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
           INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-intraday-state.cjs
           INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-intraday-visual.cjs
+          INTRADAY_QA_OUTPUT="$RUNNER_TEMP/qa-intraday" node scripts/smoke-radar-impactos.cjs
       - name: Capturas, resultado e eventual erro do intraday
         if: always()
         uses: actions/upload-artifact@v4

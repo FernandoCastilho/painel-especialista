@@ -1,3 +1,5 @@
+import { spawnPython } from './helpers/python.mjs'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -134,7 +136,6 @@ test('extrator lê INSERT, UPDATE e DELETE oficiais como texto e para em forma d
   const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
-  const { spawnSync } = await import('node:child_process')
   const raiz = mkdtempSync(join(tmpdir(), 'rtc-'))
   mkdirSync(join(raiz, 'flyway/sql/criacao'), { recursive: true }); mkdirSync(join(raiz, 'flyway/sql/manutencao'))
   writeFileSync(join(raiz, 'pom.xml'), '<artifactId>CalculadorTributo</artifactId><version>9.9.9</version>')
@@ -154,9 +155,9 @@ UPDATE PERCENTUAL_REDUCAO SET PERE_VALOR=40.0 WHERE PERE_ID IN (1, 2, 3);
 DELETE FROM CLASSIFICACAO_TRIBUTARIA WHERE CLTR_ID = 2;
 DELETE FROM ALIQUOTA_REFERENCIA WHERE ALRE_TBTO_ID IN (2, 3, 4) AND ALRE_INICIO_VIGENCIA > '2026-12-31';
 UPDATE ALIQUOTA_REFERENCIA SET ALRE_FIM_VIGENCIA = '2026-12-31' WHERE ALRE_INICIO_VIGENCIA <= '2026-12-31' and ALRE_TBTO_ID IN (2,3,4);`)
-  const script = new URL('../scripts/extract-rtc-oficial.py', import.meta.url).pathname
+  const script = fileURLToPath(new URL('../scripts/extract-rtc-oficial.py', import.meta.url))
   const saida = join(raiz, 'out.json')
-  const ok = spawnSync('python3', ['-I', script, raiz, saida], { encoding: 'utf8' })
+  const ok = spawnPython(['-I', script, raiz, saida], { encoding: 'utf8' })
   assert.equal(ok.status, 0, ok.stderr)
   const out = JSON.parse(readFileSync(saida, 'utf8'))
   assert.equal(out.fonte.versaoCalculadora, '9.9.9')
@@ -164,7 +165,7 @@ UPDATE ALIQUOTA_REFERENCIA SET ALRE_FIM_VIGENCIA = '2026-12-31' WHERE ALRE_INICI
   assert.deepEqual(out.aliquotasReferencia, [{ ano: 2026, inicio: '2026-01-01', fim: '2026-12-31', cbs: 0.9, ibsUf: 0.1, ibsMun: 0 }])
   assert.deepEqual(out.reducoes.map(r => [r.cClassTrib, r.descricao, r.reducao]), [['200001', "Item d'água", { cbs: 40, ibsUf: 40, ibsMun: 40 }]])
   writeFileSync(join(raiz, 'flyway/sql/manutencao/V0003__y.sql'), "UPDATE PERCENTUAL_REDUCAO SET PERE_VALOR=0 WHERE PERE_ID > 1;")
-  const falha = spawnSync('python3', ['-I', script, raiz, saida], { encoding: 'utf8' })
+  const falha = spawnPython(['-I', script, raiz, saida], { encoding: 'utf8' })
   assert.notEqual(falha.status, 0)
   assert.match(falha.stderr, /UPDATE não reconhecido/)
 })

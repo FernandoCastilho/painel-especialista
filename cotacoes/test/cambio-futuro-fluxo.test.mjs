@@ -66,6 +66,19 @@ test('TAC reduz o valor recebido e encarece a TIR', () => {
   assert.ok(com.tirPct > sem.tirPct)
 })
 
+test('vencimento sem pagamento permanece no cronograma e não altera a TIR', () => {
+  const base = { inicio: '2026-08-03', valorUsd: 100000, spot: 5.30,
+    taxas: { externa: 0, ir: 0, local: 0 } }
+  const pagamento = { prazo: 4, amortizacao: 100000, futuro: 5.31 }
+  const comZero = calcularFluxoCambio({ ...base, parcelas: [{ prazo: 2, amortizacao: 0, futuro: 5.31 }, pagamento] })
+  assert.equal(comZero.completo, true)
+  assert.deepEqual(comZero.linhas.map(linha => linha.fcBrl), [0, 531000])
+  assert.ok(Number.isFinite(comZero.tirPct))
+  near(comZero.tirPct, ((531000 / 530000) ** (252 / 4) - 1) * 100, 1e-9)
+  assert.equal(tirBase252(100, [{ valor: 0, du: 252 }]), null)
+  assert.equal(tirBase252(100, [{ valor: 110, du: 252 }, { valor: -1, du: 250 }]), null)
+})
+
 test('sem câmbio futuro calcula a tabela, mas não a TIR', () => {
   const r = calcularFluxoCambio({ inicio: '2026-11-23', valorUsd: 100000, spot: 5.916, taxas: { externa: 6, ir: 2, local: 2 },
     parcelas: [{ prazo: 91, amortizacao: 50000, futuro: 6 }, { prazo: 182, amortizacao: 50000 }] })
@@ -141,6 +154,8 @@ test('tela: bullet da planilha preenchido campo a campo e abertura de parcelas',
   // Colando a linha do bullet, o início vira 13/11/2026 e a TIR fica a da planilha.
   await fill('colar', '361\t09/11/2027\t100.000,00\t100.000,00\t6.676,59\t2.225,57\t2.326,85\t111.229,01')
   assert.match(text(ui.value), /13\/11\/2026/)
+  const resumoColado = nodes(ui.value).find(n => n.type === 'small' && /Tabela colada:/.test(text(n)))
+  assert.match(text(resumoColado), /comissão externa\s+6,66%\s*, IR\s+2,22%\s+e local\s+2,32%\s+a\.a\./)
   assert.equal(field('ir').props.value, '2,2194') // preenchido sozinho: 1/3 da externa
   assert.match(field('ir').props.hint, /1\/3 da comissão externa/)
   // Seção 3 só com as seis colunas pedidas por Fernando (27/11/2026); sem os atalhos do topo.

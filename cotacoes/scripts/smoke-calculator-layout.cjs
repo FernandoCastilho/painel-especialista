@@ -224,6 +224,12 @@ async function fillScenario(page, section, route) {
       assert.ok(encargos.x >= demanda.x + demanda.width && Math.abs(encargos.y - demanda.y) < 2, 'demanda e encargos lado a lado no computador largo')
     }
   } else if (route === 'conta-garantida') {
+    assert.equal(await section.getByRole('button', { name: 'Tabela do mês', exact: true }).getAttribute('aria-pressed'), 'true')
+    await section.locator('#cg-month').fill('2026-11')
+    assert.equal(await section.locator('.cg-month-table tbody tr').count(), 30)
+    const monthlyBounds = await section.locator('.cg-month-wrap').evaluate(el => ({ width: el.clientWidth, content: el.scrollWidth }))
+    assert.ok(monthlyBounds.content <= monthlyBounds.width + 1, 'a tabela do mês cabe sem rolagem lateral')
+    await section.getByRole('button', { name: 'Utilização única', exact: true }).click()
     assert.equal(await section.locator('#cg-status, #cg-rateBase, #cg-conversion').count(), 0)
     assert.equal(await section.getByText('Situação da operação', { exact: true }).count(), 0)
     // Abre sem vermelho; o erro de um campo só aparece depois de a pessoa passar por ele e sair.
@@ -287,6 +293,13 @@ async function fillScenario(page, section, route) {
     assert.equal(await section.getByLabel('Taxa do contrato (% a.m.)', { exact: true }).count(), 1)
     const [dadosL, resultadoL] = [await section.locator('.cg-inputs').boundingBox(), await section.locator('.rt-result').boundingBox()]
     assert.ok(resultadoL.y >= dadosL.y + dadosL.height, 'lançamentos: dados e resultado nesta ordem')
+    await section.getByRole('button', { name: 'Tabela do mês', exact: true }).click()
+    await section.locator('#cg-rate').fill('3')
+    await section.getByRole('textbox', { name: 'Tomada em 05/11/2026', exact: true }).fill('100000')
+    await section.getByRole('textbox', { name: 'Amortização em 10/11/2026', exact: true }).fill('40000')
+    await section.getByRole('textbox', { name: 'Amortização em 15/11/2026', exact: true }).fill('60000')
+    await section.getByRole('heading', { name: /^resultado estimado do período$/i }).waitFor({ state: 'visible' })
+    assert.match(await section.locator('dl > div').filter({ has: page.getByText('Custo total', { exact: true }) }).locator('dd').first().innerText(), /1\.245,60/)
     await section.getByRole('button', { name: 'Utilização única', exact: true }).click()
   } else if (route === 'analise-desconto') {
     // A tela abre pelo prazo médio (24/11/2026): confere a largura como ela abre; o cenário fixo abaixo é do borderô título a título.
@@ -417,9 +430,8 @@ async function assertGroupedCatalog(browser, report, failures) {
   const expected = [
     // Desde 25/11/2026 as três mais usadas ficam em destaque no topo e saem dos grupos.
     ['Mais usadas', ['BNDES', 'Necessidade do Cliente', 'Capital de Giro']],
-    ['Crédito e capital de giro', ['CDC', 'Conta Garantida', 'Análise de desconto']],
+    ['Crédito e capital de giro', ['CDC', 'CPR', 'Conta Garantida', 'Análise de desconto']],
     ['Crédito internacional', ['FINIMP', 'Empréstimo externo (4131)', 'Câmbio futuro']],
-    ['Taxas e câmbio', ['CDI x Dólar']],
     ['Planejamento e análise', ['Faturamento', 'Dividendos via empréstimo', 'Reforma tributária · caixa']],
     ['Investimentos', ['Investimentos']],
   ]
@@ -487,6 +499,13 @@ async function assertGroupedCatalog(browser, report, failures) {
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label + ': investimentos sem rolagem lateral')
         await page.screenshot({ path: path.join(out, `investimentos-${width}-${theme}.png`), fullPage: true })
+        // Favoritos antigos devem voltar ao catálogo, não renderizar a calculadora retirada.
+        await page.goto(base + '/#calculadora/cdi-dolar')
+        await page.reload()
+        await catalog.getByRole('heading', { name: 'Calculadoras', exact: true }).waitFor()
+        assert.ok(await catalog.getByRole('button', { name: 'Câmbio futuro: abrir calculadora', exact: true }).isVisible(), label + ': catálogo disponível no endereço antigo')
+        assert.equal(await catalog.getByRole('button', { name: 'CDI x Dólar: abrir calculadora', exact: true }).count(), 0, label + ': cartão retirado')
+        assert.equal(await page.locator('#cd-heading').count(), 0, label + ': formulário retirado')
       }
       assert.deepEqual(errors, [], label + ': sem erros do navegador')
       report.push({ route:'catalogo-grupos', width, theme, status:'pass', screenshot:path.basename(screenshot) })
@@ -1066,6 +1085,14 @@ async function assertCambioFuturo(browser) {
   const report = [], failures = []
   try {
     await assertGroupedCatalog(browser, report, failures)
+    for (const width of [390, 1366]) {
+      const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block' })
+      try {
+        await fixtures(page)
+        await require('./smoke-cpr-preview.cjs')(page, base, width, out)
+        await require('./smoke-cpr-classificacoes.cjs')(page, base)
+      } finally { await page.close() }
+    }
     for (const width of widths) {
       const directory = path.join(out, String(width)); fs.mkdirSync(directory, { recursive: true })
       for (const route of routes) {

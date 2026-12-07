@@ -7,7 +7,7 @@ export const TEMAS_HISTORIAS = [
   {
     id: 'logistica',
     titulo: 'Como a entrega escala',
-    leitura: 'Para crescer, o iFood passou a coordenar entregas em redes locais. A Netflix começou pelos Correios e depois passou a distribuir vídeo pela internet. No primeiro caso contam densidade e distância; no segundo, capacidade de rede e direitos de distribuição.',
+    leitura: 'Para crescer, o iFood passou a coordenar entregas em redes locais. A Netflix começou pelos Correios e depois passou a distribuir vídeo pela internet. No primeiro caso contam densidade e distância; no segundo, capacidade de rede e direitos de distribuição. Na Kibon, a rede é física: a entrega precisa manter o sorvete congelado até o ponto de venda.',
   },
   {
     id: 'locacao-video',
@@ -227,6 +227,49 @@ export const HISTORIAS = [
       { titulo: 'BaresSP: peso da linha profissional no faturamento', url: 'https://baressp.com.br/noticias/catupiry-profissional-fortalece-presenca-no-food-service-com-nova-estrategia-de-embaixadores' },
       { titulo: 'CNN Brasil: compra da operação da Leprino Foods', url: 'https://www.cnnbrasil.com.br/agro/catupiry-compra-operacoes-da-leprino-foods-no-brasil/' },
       { titulo: 'Tribuna PR: aval do Cade, fábrica no Paraná e faturamento', url: 'https://www.tribunapr.com.br/noticias/parana/catupiry-compra-operacao-laticinios-assume-fabrica-parana/' },
+    ],
+  },
+  {
+    id: 'kibon',
+    nome: 'Kibon',
+    fundacao: '1941',
+    local: 'Rio de Janeiro, Brasil',
+    setor: 'Sorvetes e distribuição refrigerada',
+    titulo: 'Dos carrinhos de rua à rede de freezers',
+    origem: 'Ulysses Harkson atuava no ramo de sorvetes na China. Com a guerra entre China e Japão, a empresa buscou outro mercado. Em 1941, a Harkson do Brasil começou a operar no Rio de Janeiro. Carrinhos refrigerados ajudaram a levar o produto ao consumidor num mercado com pouca infraestrutura de refrigeração.',
+    virada: 'A rede de venda cresceu junto com a estrutura para conservar o sorvete: carrinhos, transporte refrigerado e freezers no comércio. A marca passou pela General Foods e pela Philip Morris antes de ser adquirida pela Unilever, em 1997. Em dezembro de 2025, o negócio de sorvetes foi separado da Unilever e passou a integrar a The Magnum Ice Cream Company como companhia listada independente.',
+    leitura: 'O freezer no ponto de venda dá alcance à marca, mas um equipamento instalado não garante retorno. A pergunta é quanto cada ponto vende e deixa de margem depois de logística, manutenção e sazonalidade. É o mesmo desafio de densidade de rede visto no iFood, com uma diferença: na Kibon, a refrigeração é parte da própria entrega.',
+    marcos: [
+      ['1941', 'A Harkson do Brasil começa a fabricar sorvetes no Rio de Janeiro.'],
+      ['1942', 'Eski-bon e Chicabon chegam às ruas em carrinhos refrigerados.'],
+      ['1997', 'A Unilever adquire a Kibon da Philip Morris.'],
+      ['2025', 'O negócio de sorvetes é separado da Unilever; a Magnum Ice Cream Company estreia na bolsa em dezembro.'],
+      ['2026', 'A Kibon apresenta novos produtos para o verão 2026/27.'],
+    ],
+    conexoes: {
+      logistica: 'Carrinhos e freezers aproximaram o sorvete do consumidor; cada novo ponto precisa justificar o custo de manter a cadeia refrigerada.',
+    },
+    video: {
+      id: 'ow-yg98zXkw',
+      autor: 'Fernando Miranda',
+      duracao: '2 min 32 s',
+      resumo: [
+        ['0:00', 'O vídeo começa com a origem na China, a guerra e a instalação da fábrica no Rio de Janeiro.'],
+        ['0:28', 'Explica como os carrinhos ajudaram a vender sorvete mesmo onde faltavam geladeiras e freezers.'],
+        ['0:49', 'Relaciona as mudanças de controle ao valor da rede de distribuição, não só à notoriedade da marca.'],
+        ['1:23', 'Mostra o outro lado da rede: energia, armazenagem e transporte pesam na margem de um negócio sazonal.'],
+        ['1:34', 'Aborda a separação da operação de sorvetes da Unilever e a retomada de lançamentos, investimentos e novos pontos de venda.'],
+        ['2:06', 'Fecha com o espaço para ampliar o consumo e a concorrência de gelaterias e marcas premium.'],
+      ],
+    },
+    fontes: [
+      { titulo: 'USDA: história da indústria brasileira de sorvetes', url: 'https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=The+ice-cream+industry+in+Brazil_Sao+Paulo+ATO_Brazil_06-28-2007.pdf' },
+      { titulo: 'Conselho de Contribuintes: histórico societário e aquisição da Kibon', url: 'https://acordaos.economia.gov.br/acordaos2/pdfs/processados/138080015340019_5765364.pdf' },
+      { titulo: 'Academia Brasileira de Marketing: 85 anos da Kibon, Eski-bon e Chicabon', url: 'https://abramark.com.br/inteligemcia/noticias/kibon-faz-85-anos-com-embalagens-retro-de-chicabon-e-eski-bon/' },
+      { titulo: 'Unilever: relatório anual de 1997, aquisição da Kibon', url: 'https://www.unilever.com/files/origin/9ea226c292f09397aab49e4b7f1bfb27622dc0a5.pdf/Annual%20Review%201997.pdf#page=10' },
+      { titulo: 'Unilever: separação do negócio de sorvetes', url: 'https://www.unilever.com/investors/the-magnum-ice-cream-company-demerger/' },
+      { titulo: 'The Magnum Ice Cream Company: listagem em dezembro de 2025', url: 'https://corporate.magnumicecream.com/en/investors/faq.html' },
+      { titulo: 'ASSERJ: lançamentos Kibon para o verão 2026/27', url: 'https://www.asserj.com.br/pt/w/kibon-anuncia-lancamentos-para-o-verao-de-olho-no-natal-e-nas-ferias-escolares' },
     ],
   },
 ]

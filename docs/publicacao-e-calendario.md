@@ -96,3 +96,10 @@ Como fica:
 - Se uma agenda anterior já entrou na fila, ela só pode publicar se o SHA continuar atual e aprovado. Tanto o deploy de
   código quanto o de dados conferem a ponta do ramo sob o lock e novamente antes de publicar.
 - Testes: `test/publication-gates.test.mjs` e `test/pages-release-data.test.mjs`.
+
+## Agenda própria das bases e notícias (02/12/2026)
+
+- **Problema:** o GitHub dispara só 2 a 6 das cerca de 22 agendas horárias do `pages.yml` por dia neste repositório (desde 13/11/2026). Em 02/12/2026 nenhuma agenda rodou das 7h43 às 10h, e notícias e bases ficaram paradas desde 6h11.
+- **Bases e notícias:** no pregão, a partir das 9h30, a coleta de cotações (`quotes.yml`, que fica ligada o pregão inteiro) dispara `pages.yml` com `dados_horarios=true` quando a última execução que não foi só publicação de código tem 55 min ou mais. Esse disparo coleta o mesmo que a agenda horária, sem Google Trends e sem IBGE CBS, e passa pelas verificações completas de código antes de publicar.
+- **Abertura:** uma partida da coleta de cotações entre 4h e 9h04, em dia de pregão, fica ligada até as 9h05 (coletando uma vez por hora enquanto espera), em vez de terminar e depender da agenda das 9h05.
+- As agendas do GitHub continuam valendo; quando uma delas roda, conta como a atualização da hora.

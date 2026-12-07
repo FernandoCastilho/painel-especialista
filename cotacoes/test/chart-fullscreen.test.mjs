@@ -13,7 +13,7 @@ test('dialog modal preserva host e restaura por botão, cancel e rota', async t 
   const window={addEventListener:(k,f)=>listeners.set(k,f),removeEventListener:k=>listeners.delete(k)}
   let shown=false,focus=0,parent
   const origin={appendChild:h=>{assert.equal(h,host);parent='inline'}}
-  const modal={appendChild:h=>{assert.equal(h,host);parent='modal'},showModal:()=>{shown=true},close:()=>{shown=false}}
+  const modal={get open(){return shown},appendChild:h=>{assert.equal(h,host);parent='modal'},showModal:()=>{shown=true},close:()=>{shown=false}}
   const trigger={focus:()=>focus++},module={exports:{}}
   runInNewContext(code,{module,exports:module.exports,document,window,queueMicrotask,setTimeout,clearTimeout,require:n=>n.endsWith('.css')?{}:n==='./ExpandIcon.jsx'?{default:()=>null}:n==='./ChartFilters.jsx'?{useFiltros:()=>null}:n==='react-dom'?{createPortal:(content,target)=>({content,target})}:require(n)})
   const children={content:'mesma instância'}
@@ -41,6 +41,20 @@ test('dialog modal preserva host e restaura por botão, cancel e rota', async t 
     assert.equal(shown,false);assert.equal(parent,'inline');assert.equal(document.body.style.overflow,'auto')
   }
   assert.equal(focus,4)
+  await click()
+  await click()
+  await click()
+  const notifyClose = async () => {
+    h.value.props.children[1].props.onClose({currentTarget:modal})
+    await h.settle()
+  }
+  await notifyClose()
+  assert.equal(shown,true,'o aviso do fechamento anterior mantém o gráfico reaberto')
+  assert.equal(parent,'modal')
+  modal.close()
+  await notifyClose()
+  assert.equal(parent,'inline','um fechamento nativo efetivo devolve o gráfico à página')
+  assert.equal(document.body.style.overflow,'auto')
   h.close();assert.equal(listeners.size,0)
 })
 

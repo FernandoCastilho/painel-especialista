@@ -129,6 +129,7 @@ function Concept({ c, goto }) {
 export default function Aprender({ view = '', goto }) {
   const chosen = CONCEITOS.find((c) => c.id === view)
   const detail = useRef(null)
+  const search = useRef(null)
   const [termo, setTermo] = useState('')
   const [abertos, setAbertos] = useState(() => new Set(chosen ? [chosen.topico] : []))
   const antesDaBusca = useRef(null)
@@ -171,7 +172,7 @@ export default function Aprender({ view = '', goto }) {
         <nav className="learn-list" aria-label="Conceitos">
           <h2 className="learn-list-title">Conceitos</h2>
           <div className="learn-search" role="search">
-            <input type="search" value={termo} onChange={(e) => buscar(e.target.value)} placeholder="Buscar conceito…" aria-label="Buscar conceito" autoComplete="off" />
+            <input ref={search} type="search" value={termo} onChange={(e) => buscar(e.target.value)} placeholder="Buscar conceito…" aria-label="Buscar conceito" autoComplete="off" />
             {termo && <button type="button" className="learn-clear" onClick={() => buscar('')} aria-label="Limpar busca">×</button>}
           </div>
           <p className="learn-count" role="status">{termo.trim() ? (achados.length ? `${achados.length} ${achados.length === 1 ? 'conceito encontrado' : 'conceitos encontrados'}` : 'Nenhum conceito encontrado. Tente outra palavra.') : `${CONCEITOS.length} conceitos em ${grupos.length} tópicos`}</p>
@@ -196,7 +197,10 @@ export default function Aprender({ view = '', goto }) {
           ))}
         </nav>
         <section className="learn-detail" ref={detail} tabIndex={-1} aria-live="polite" aria-label="Explicação do conceito">
-          {chosen ? <Concept key={chosen.id} c={chosen} goto={goto} /> : (
+          {chosen ? <>
+            <button type="button" className="learn-link" onClick={() => { goto('aprender', 'conceitos'); search.current?.focus() }}>← Voltar aos conceitos</button>
+            <Concept key={chosen.id} c={chosen} goto={goto} />
+          </> : (
             <Panel title={CONEXAO.titulo} note="escolha um conceito ao lado">
               <div className="learn-body">
                 <ul className="learn-links">

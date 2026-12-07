@@ -13,6 +13,7 @@ const { transform } = require('esbuild')
 const { hookRenderer } = await import(pathToFileURL(root + 'test/helpers/hooks.mjs'))
 const catalog = await import(pathToFileURL(root + 'src/centralSetorial.js'))
 const history = await import(pathToFileURL(root + 'src/centralHistory.js'))
+const styleGuides = await import(pathToFileURL(root + 'src/sectorStyleGuides.js'))
 const insumos = await import(pathToFileURL(root + 'src/insumos.js'))
 const { code } = await transform(readFileSync(root + 'src/Setores.jsx', 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
 // Load the extracted image component through the same JSX transform as Setores.
@@ -39,19 +40,21 @@ async function setup(t, initial = 'central', state = { unrelatedFeature: { prese
     cancelAnimationFrame(id) { frames.delete(id) },
     scrollTo(options) { calls.push({ scroll: options.top }); window.scrollY = options.top },
   }
-  const deps = { './MaSectorLink.jsx': () => null, './SectorImage.jsx': imageModule.exports, './sectorHighlights.js': highlights, react: { ...React, useId: () => 'search-review' }, './insumos.js': insumos, './centralSetorial.js': catalog, './centralHistory.js': history, './SetoresLegado.jsx': () => null, './SectorStudy.jsx': () => null, './SectorStudyLoader.jsx': () => null, './CentralSetorial.css': {} }
+  const deps = { './sectorStyleGuides.js': styleGuides, './ModaSetorial.jsx': () => null, './MaSectorLink.jsx': () => null, './SectorImage.jsx': imageModule.exports, './sectorHighlights.js': highlights, react: { ...React, useId: () => 'search-review' }, './insumos.js': insumos, './centralSetorial.js': catalog, './centralHistory.js': history, './SetoresLegado.jsx': () => null, './SectorStudy.jsx': () => null, './SectorStudyLoader.jsx': () => null, './CentralSetorial.css': {} }
   const module = { exports: {} }
   runInNewContext(code, { module, exports: module.exports, window, document, require: name => deps[name] ?? require(name) })
   const render = () => {
-    renderer = hookRenderer(() => module.exports.default({ view, onView(next) { entries = entries.slice(0, index + 1); entries.push({ view: next, state: null }); index++; view = next; window.scrollTo({ top: 0 }) } }))
+    renderer = hookRenderer(() => module.exports.default({ view, onView(next) { entries = entries.slice(0, index + 1); entries.push({ view: next, state: null }); index++; view = next; window.scrollTo({ top: 0 }) } }), {
+      onCommit: tree => syncDom(tree),
+    })
   }
   render()
   t.after(() => renderer.close())
   const key = node => node.props?.id || (String(node.props?.className).includes('central-surface') ? 'surface' : `${node.type}:${node.props?.['aria-label'] || text(node)}`)
-  const syncDom = () => {
+  const syncDom = (tree = renderer.value) => {
     const previous = new Map(elements)
     elements.clear()
-    for (const node of nodes(renderer.value).filter(node => typeof node.type === 'string')) {
+    for (const node of nodes(tree).filter(node => typeof node.type === 'string')) {
       const k = key(node), dom = previous.get(k) || { id: node.props?.id || '', key: k, closest: () => null }
       dom.focus = () => { document.activeElement = dom; calls.push({ focus: k }) }
       dom.scrollIntoView = () => calls.push({ scrollIntoView: k })

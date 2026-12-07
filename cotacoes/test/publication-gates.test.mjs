@@ -9,8 +9,8 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 
 test('code releases require reusable actual CI; hourly schedules avoid the browser suite', () => {
   assert.match(ci, /on:\n {2}workflow_call:/)
-  assert.match(pages, /verify-source:\n[\s\S]*?if: github\.ref == 'refs\/heads\/claude\/obsidian-plugin-analysis-bagjz3' && github\.event_name != 'schedule'\n {4}uses: \.\/\.github\/workflows\/cotacoes-ci.yml/)
-  assert.match(pages, /deploy:\n {4}needs: \[approve-source, institutional-news\]\n {4}if: \$\{\{ always\(\) && !cancelled\(\) && github\.ref == 'refs\/heads\/claude\/obsidian-plugin-analysis-bagjz3' && needs\.approve-source\.outputs\.pular != 'true' \}\}/)
+  assert.match(pages, /verify-source:\n[\s\S]*?if: github\.ref == 'refs\/heads\/main' && github\.event_name != 'schedule'\n {4}uses: \.\/\.github\/workflows\/cotacoes-ci.yml/)
+  assert.match(pages, /deploy:\n {4}needs: \[approve-source, institutional-news\]\n {4}if: \$\{\{ always\(\) && !cancelled\(\) && github\.ref == 'refs\/heads\/main' && needs\.approve-source\.outputs\.pular != 'true' \}\}/)
   const gate = pages.indexOf('name: Exigir verificações antes de publicar código')
   assert.ok(gate > 0 && gate < pages.indexOf('uses: actions/checkout@v4'))
   assert.match(pages, /if: github.event_name != 'schedule' && needs.verify-source.result != 'success'/)
@@ -112,7 +112,7 @@ test('institutional live collection waits for exact source approval and cannot g
   const deploy = pages.split('  deploy:\n')[1]
   const global = pages.split('permissions:\n')[1].split('\njobs:')[0]
   assert.match(approve, /needs: verify-source/)
-  assert.match(approve, /if: \$\{\{ always\(\) && !cancelled\(\) && github\.ref == 'refs\/heads\/claude\/obsidian-plugin-analysis-bagjz3' \}\}/)
+  assert.match(approve, /if: \$\{\{ always\(\) && !cancelled\(\) && github\.ref == 'refs\/heads\/main' \}\}/)
   assert.match(collect, /needs: approve-source/)
   assert.match(collect, /needs.approve-source.result == 'success'/)
   assert.match(collect, /needs.approve-source.outputs.pular != 'true'/)

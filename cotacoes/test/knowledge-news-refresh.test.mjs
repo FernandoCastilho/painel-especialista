@@ -118,7 +118,7 @@ test('coletas retêm o histórico antes do build; release sem coleta preserva e 
   const sector = find('node scripts/sector-news-live.mjs --snapshot')
 
   // Todo schedule (inclusive Trends e Focus) e as recuperações explícitas rodam este passo.
-  assert.match(text, /^ {6}PAGES_REFRESH_DATA: \$\{\{ github\.event_name == 'schedule' \|\| inputs\.refresh_data == true \|\| inputs\.focus_retry == true \}\}$/m)
+  assert.match(text, /^ {6}PAGES_REFRESH_DATA: \$\{\{ github\.event_name == 'schedule' \|\| inputs\.refresh_data == true \|\| inputs\.focus_retry == true \|\| inputs\.dados_horarios == true \}\}$/m)
   assert.ok(capture > 0 && refresh > capture && sector > refresh && build > sector && verify > build)
   const condition = step => steps[step].split('\n').filter(line => line.trimStart().startsWith('if:'))
   assert.deepEqual(condition(refresh), ["        if: env.PAGES_REFRESH_DATA == 'true'"])

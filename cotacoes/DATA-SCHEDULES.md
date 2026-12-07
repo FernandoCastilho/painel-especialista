@@ -53,3 +53,53 @@ Regra única em `scripts/data-schedules.mjs` (`fxSessionOpen`): dia de pregão d
 - vigia (`quotes-watch.mjs`): não religa a coleta em feriado;
 - navegador (`useQuotes.js`): a consulta direta automática de 10 em 10 min só roda com o câmbio aberto; fora disso vale a coleta central (leitura do arquivo publicado, sem gastar a cota da fonte). Em feriado, a cotação central vale por até 4 h.
 Ano sem calendário B3 conferido (2028 em diante): dia útil segue tratado como aberto, para nunca deixar de coletar.
+
+## Limiares de desatualização por indicador — BNDES (05/12/2026)
+
+O alerta "Dados da página de cotações desatualizados" (`scripts/check-stale.mjs`, limiar
+padrão de 6 h) usava um único limiar para todos os indicadores. As fontes do BNDES têm
+cadências próprias; com 6 h, todo fim de semana gerava alerta — em 05/12/2026, sábado,
+a validação comentou na issue #297 com 44 itens (TLP, TFB, SELIC, TFC) com 10,1 h,
+todos taxas que só atualizam em dia útil. Por isso `scripts/stale-lib.mjs` aplica um
+limiar por indicador (`STALE_LIMIT_HOURS` e `businessDayLimitHours`).
+
+Regra geral do portal Moedas Contratuais do BNDES: os arquivos são atualizados no site
+às 00:00, 11:20, 13:00, 16:00 e 17:00, e a atualização depende da divulgação pela fonte
+original, podendo atrasar. No fim do mês, se o último dia for útil, a valorização usa o
+PTAX-800 do BCB. Fonte: https://www.bndes.gov.br/SiteBNDES/bndes/bndes_pt/Galerias/Convivencia/Moedas_Contratuais/index.html
+
+| Indicador | Arquivo-fonte | Regra de divulgação (BNDES) | Limiar |
+|---|---|---|---|
+| US$ (604) | `Moedas/um604.txt` | Dias úteis, nos 5 horários do portal | Dia útil |
+| SELIC ACUM. D-2 (143) | `Moedas/um143.txt` | Diária, com defasagem de 2 dias úteis (D-2); existe a D-10 (código 052, 10 dias úteis) | Dia útil |
+| TLP-IPCA (236) | `Moedas/um236.txt` | Mensal, componente IPCA da TLP | Dia útil |
+| SOBRETAXA LCD (LD1) | `Moedas/umLD1.txt` | Trimestral, até o 1º dia útil de jan/abr/jul/out; fixada na contratação; operações indiretas (LD2 é a direta). Última vigência 01/10/2026, −0,11% a.a.; próxima em jan/2027. Lei 14.937/2024 | 2160 h (90 dias) |
+| SOBRETAXA FIXA SELIC (024) | `Moedas/um024.txt` | Segue os horários do portal (regra específica não localizada) | Dia útil |
+| TLP (777) | `Moedas/um777.txt` ("TLP - TAXA PRE-FIXADA") | Mensal, parcela prefixada vigente a partir do 1º dia útil do mês, divulgada mensalmente pelo BCB; TLP = IPCA + taxa real (NTN-B 5 anos). Lei 13.483/2017 | 840 h (35 dias) |
+| TFB 36/60/84/120, liberação 30/90 | `apoioFinanceiro/rest/taxas/TFB_{prazo}_{liberacao}.txt` | Diária em dias úteis ("os valores das taxas mudam diariamente, porém com pouca oscilação"); vale a taxa do dia da aprovação/assinatura. Última cotação na página do BNDES: 27/11/2026 (sexta) | Dia útil |
+| TFBD (TD1/TD2/TD3) | Moedas Contratuais | Semanal ("os valores da Taxa Fixa são atualizados semanalmente") | 192 h (8 dias) |
+| TFC (C01–C26) | `Moedas/umC01.txt` etc. | Taxa Fixa Composta, ex.: TR + LCD (grandes empresas 70% TR + 30% LCD; MPME 80% TR + 20% LCD); valores consultados em `bndes.gov.br/moedas` pelos códigos TFC_* | Dia útil |
+| TFBTR (TR1/TR2) | Moedas Contratuais | TFB baseada em TR; TR divulgada diariamente pelo BCB | Dia útil |
+
+**Séries diárias ("Dia útil" na tabela):** o limiar é o tempo desde as 17h do último dia
+útil (Brasília) até o momento da verificação, mais 12 h de margem, usando o calendário
+B3 conferido (`b3ClosedDay`). Exemplos: sábado 08:15, limiar 27,3 h; segunda 08:00,
+75 h; segunda 08:00 após feriado de sexta (20/11/2026), 99 h. Ano sem calendário
+conferido (2028 em diante): limiar fixo de 72 h.
+
+**Título da issue:** o passo de alerta em `pages.yml` usa o campo `hours` de `stale.json`
+(limiar padrão, 6 h) no título da issue. O título continua "desatualizados há mais de
+6 horas" para não quebrar o vínculo com a issue #297, que fecha sozinha quando o
+relatório normaliza. O limiar de cada item vai no detalhe do item (`limite X h`) e em
+`stale.json` (`limitHours`).
+
+**LD1 desligada:** a coleta automática do LD1 continua deliberadamente desabilitada,
+pendente de revisão de segurança e termos (`SOURCE_STATUS` em `scripts/moedas-lib.mjs`),
+mesmo com o endpoint validado em 05/11/2026. Como o valor só muda por trimestre, o
+limiar de 2160 h mantém a LD1 fora do relatório até a próxima vigência (jan/2027);
+idade, motivo e pontos do snapshot oficial continuam preservados e testados.
+
+Fontes: página Moedas Contratuais do BNDES; página Selic – Taxa LCD do BNDES
+(https://www.bndes.gov.br/wps/portal/site/home/financiamento/guia/custos-financeiros/selic-taxa-lcd);
+página TFB – Taxa Fixa do BNDES; página Taxa Fixa BNDES em Dólar; página Custos
+Financeiros do BNDES (https://www.bndes.gov.br/wps/portal/site/home/financiamento/guia/custos-financeiros).

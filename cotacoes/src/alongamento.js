@@ -1,4 +1,4 @@
-import { cgDate, cgToday } from './contaGarantida.js'
+import { cgDate, cgToday, CG_MAX_DAYS } from './contaGarantida.js'
 import { IOF_SOURCE, resolveCreditIof } from './iofRules.js'
 import { parseMoneyInput } from './moneyInput.js'
 
@@ -172,6 +172,15 @@ export function parseAlongamentoForm(form) {
   const result = simulateAlongamento(params)
   if (!result.ok) errors.calculation = result.error
   return { errors, params, result: result.ok ? result : null }
+}
+
+// Estimates interest already accrued at a constant average used balance.
+// Deliberately independent of the forward comparison, IOF and repayment schedule.
+export function estimateUsedCgInterest({ balance, rate, days }) {
+  if (!finiteMoney(balance) || balance <= 0) return fail('Informe o saldo médio efetivamente usado, maior que zero.')
+  if (!Number.isFinite(rate) || rate < 0 || rate > 100) return fail('Informe uma taxa mensal de 0% a 100%.')
+  if (!Number.isInteger(days) || days < 0 || days > CG_MAX_DAYS) return fail('Informe de 0 a 3.660 dias corridos inteiros.')
+  return { ok: true, days, interest: balance * rate / 100 / 30 * days }
 }
 
 // A diagnostic stock of operating investment, not the amount of a new loan.
