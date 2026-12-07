@@ -1,4 +1,4 @@
-import { parseDecimal } from './cdiDolar.js'
+import { lerDecimal as parseDecimal } from './numeroBr.js'
 import { fromInput, useCentralDaily, useIntraday } from './useHistory.js'
 import { explicacaoFaixa, explicacaoPonto, mesaDailyEur, mesaIntradayCnh, mesaSpotRange, mesaUsdReference } from './cambioFuturoSpot.js'
 

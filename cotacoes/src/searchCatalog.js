@@ -6,6 +6,7 @@ import { makeSearchDoc, plainContent } from './globalSearch.js'
 import { BANKING_TOPICS } from './bankingSectors.js'
 import { CURADORIA_TOPICS } from './curadoria.js'
 import { CATALOGO_SETORIAL, PAUTAS_SETORIAIS, rotaPautaSetorial } from './centralSetorial.js'
+import { GUIAS_SETORES, MODA } from './sectorStyleGuides.js'
 import { sectorEntitySearchEntries } from './sectorEntities.js'
 import generated from './searchContent.generated.json'
 export function staticSearchDocuments() {
@@ -22,6 +23,7 @@ export function staticSearchDocuments() {
     makeSearchDoc({id:'learning:map',title:'Mapa do conhecimento',body:'Grafo interativo de setores, subsetores, conceitos e notícias dos últimos 7 dias. Explorar conexões com zoom e arraste.',route:'aprender/mapa',kind:'Área do painel'}),
     ...CURADORIA_TOPICS.map(topic => makeSearchDoc({ id: 'curadoria:' + topic.id, title: topic.label + ': notícias dos últimos sete dias', body: 'Curadoria automática de notícias em fontes oficiais e imprensa selecionada. Janela de 7 dias, 168 horas de publicação.', route: 'resumo', context: { newsTab: topic.id }, kind: 'Área do painel' })),
     ...CATALOGO_SETORIAL.flatMap(group => group.topics.map((topic, index) => makeSearchDoc({id:`sector-topic:${group.id}:${index}`,title:topic,body:`${group.label}. Catálogo setorial. Abra o tópico para consultar o estudo ou o status da pesquisa.`,route:`setores/topico/${group.id}/${index}`,kind:'Subsetor'}))),
+    ...GUIAS_SETORES.filter(guia => guia.route.startsWith('guia/')).map(guia => makeSearchDoc({id:'sector-guide:' + guia.title, title:guia.title, body:[guia.description, guia.keywords, MODA.headline].join(' '), route:'setores/' + guia.route, kind:'Guia setorial'})),
     ...PAUTAS_SETORIAIS.flatMap(group => group.topics.map(topic => makeSearchDoc({
       id: `sector-research:${topic.id}`, title: topic.title, body: `${group.label}. Pesquisa pendente. ${topic.scope}`,
       route: `setores/${rotaPautaSetorial(topic)}`, kind: 'Pauta setorial',

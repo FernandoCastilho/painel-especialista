@@ -1,3 +1,5 @@
+import { liquidarParcelaFlexCpr } from './cprFlex.js'
+
 // Simulação didática de CPR-F, não cotação oficial. Valores monetários em centavos.
 const DIA = 86400000
 const MAX = 100000000000000n // R$ 1 trilhão, com centavos representáveis na saída.
@@ -63,24 +65,28 @@ function jurosPre(saldo, n, base, pre, taxaOriginal) {
   const direita = (escala / g) ** num * (saldo2 + 2n * BigInt(baixo) + 1n) ** den
   return BigInt(baixo) + (esquerda >= direita ? 1n : 0n)
 }
-function jurosDi(saldo, n, di, pct, spread) {
+function jurosDi(saldo, n, di, pct, spread, corridos = null) {
   // Constante por cenário. Percentual do DI com duas casas; multiplicação com precisão explícita.
   const diaria = BigInt(Math.round(Math.expm1(Math.log1p(di) / 252) * F8))
   const fatorDia = S16 + diaria * pct * 10000n
   let produt = S16
   for (let k = 0; k < n; k++) produt = produt * fatorDia / S16 // Trunca em 16 casas.
   const fatorDi8 = meiaParaCima(produt, E8)
-  const spread9 = BigInt(Math.round(Math.exp(Math.log1p(spread) * n / 252) * Number(S9)))
+  const spread9 = BigInt(Math.round(Math.exp(Math.log1p(spread) * (corridos === null ? n / 252 : corridos / 360)) * Number(S9)))
   const composto9 = meiaParaCima(fatorDi8 * spread9, E8)
   // Para Q=1 e juros não negativos, truncar em 8 casas monetárias e depois em 2
   // tem o mesmo resultado em centavos que esta divisão inteira.
   return (composto9 - S9) * saldo / S9
 }
 
-function jurosDiPeriodo(saldo, uteis, corridos, diAnual, spread) {
+function jurosDiPeriodo(saldo, uteis, corridos, diAnual, spread, trechos = null) {
   // CDI informado por período (100%, base 252 DU) e spread Exp360 (dias corridos).
   // Fatores DI (8), spread (9) e composto (9); juros pós truncados em centavos.
-  const fatorDi8 = BigInt(Math.round(Math.exp(Math.log1p(diAnual) * uteis / 252) * F8))
+  const taxaUnica = trechos && trechos.every(t => t.taxa === trechos[0].taxa) ? trechos[0].taxa : diAnual
+  const expoente = trechos && taxaUnica === null
+    ? trechos.reduce((total, t) => total + Math.log1p(t.taxa) * t.diasUteis / 252, 0)
+    : Math.log1p(taxaUnica) * uteis / 252
+  const fatorDi8 = BigInt(Math.round(Math.exp(expoente) * F8))
   const spread9 = BigInt(Math.round(Math.exp(Math.log1p(spread) * corridos / 360) * Number(S9)))
   const composto9 = meiaParaCima(fatorDi8 * spread9, E8)
   return (composto9 - S9) * saldo / S9
@@ -119,8 +125,16 @@ export function simularCpr(x) {
   const amortizacaoIgual = x.baseAmort === 'igual'
   const cota = amortizacaoIgual ? principal / BigInt(x.parcelas.length) : 0n
   if (amortizacaoIgual && cota === 0n) throw new Error('Cada parcela deve amortizar pelo menos um centavo. Reduza o número de parcelas.')
+  const ajustes = x.ajustesFlex ?? (x.ajusteFlex == null ? [] : [x.ajusteFlex])
+  if (!Array.isArray(ajustes) || (ajustes.length && !amortizacaoIgual) ||
+      ajustes.some(a => !Number.isInteger(a?.indice) || a.indice < 0 || a.indice >= x.parcelas.length) ||
+      new Set(ajustes.map(a => a.indice)).size !== ajustes.length) {
+    throw new Error('Informe parcelas distintas e válidas no fluxo flexível da CPR.')
+  }
+  const ajustesPorParcela = new Map(ajustes.map(a => [a.indice, a]))
+  const primeiroAjuste = ajustes.length ? Math.min(...ajustesPorParcela.keys()) : Infinity
   const inicio = data(x.emissao)
-  let anterior = inicio, saldo = principal, pgtos = 0n
+  let anterior = inicio, saldo = principal, pgtos = 0n, carrego = 0n, cotaFlex = null
   const parcelas = x.parcelas.map((p, idx) => {
     const atual = data(p.data), corridos = (atual - anterior) / DIA
     if (corridos < 1) throw new Error('Datas das parcelas devem ser posteriores à emissão e em ordem crescente.')
@@ -130,11 +144,40 @@ export function simularCpr(x) {
     if (saldo === 0n) throw new Error('Não deve haver parcela após a quitação.')
     // Só no modo igual a última parcela amortiza o saldo exato, incluindo o resto dos centavos.
     const amort = amortizacaoIgual
-      ? (idx === x.parcelas.length - 1 ? saldo : cota)
+      ? (idx === x.parcelas.length - 1 ? saldo : (cotaFlex ?? cota))
       : meiaParaCima((x.baseAmort === 'emissao' ? principal : saldo) * ap, 10000n)
     if (amort > saldo) throw new Error('Parcela ' + (idx + 1) + ' excede o saldo em ' + ptMoeda.format(numero(amort - saldo)) + '. Ajuste a amortização.')
-    const juros = porPeriodo ? jurosDiPeriodo(saldo, n, corridos, taxa(p.diAnual, 'CDI anual da parcela ' + (idx + 1), 0, 100), spreadDi)
-      : di ? jurosDi(saldo, n, diAnual, pct, spreadDi) : jurosPre(saldo, n, base, pre, x.taxaPre)
+    let trechos = null
+    if (porPeriodo && p.cdiTrechos !== undefined) {
+      if (!Array.isArray(p.cdiTrechos) || !p.cdiTrechos.length) throw new Error('Informe o CDI anual de todos os períodos utilizados.')
+      trechos = p.cdiTrechos.map(t => {
+        if (!Number.isInteger(t.diasUteis) || t.diasUteis < 0 || t.diasUteis > n) throw new Error('Dias úteis inválidos nos trechos de CDI.')
+        return { diasUteis: t.diasUteis, taxa: taxa(t.diAnual, 'CDI anual do trecho', 0, 100) }
+      })
+      if (trechos.reduce((total, t) => total + t.diasUteis, 0) !== n) throw new Error('Dias úteis dos trechos de CDI não conferem com a parcela.')
+    }
+    const jurosCalculados = porPeriodo ? jurosDiPeriodo(saldo, n, corridos, trechos ? null : taxa(p.diAnual, 'CDI anual da parcela ' + (idx + 1), 0, 100), spreadDi, trechos)
+      : di ? jurosDi(saldo, n, diAnual, pct, spreadDi, x.spreadExp360 === true ? corridos : null) : jurosPre(saldo, n, base, pre, x.taxaPre)
+    const ajuste = ajustesPorParcela.get(idx)
+    const editada = Boolean(ajuste)
+    const juros = editada && texto(ajuste.juros) !== ''
+      ? inteiroComDois(ajuste.juros, 'Juros informados') : jurosCalculados
+    if (idx >= primeiroAjuste) {
+      const ultima = idx === x.parcelas.length - 1
+      const liquidacao = liquidarParcelaFlexCpr({ saldo, carrego, juros, amortizacao: amort,
+        pagamento: editada && texto(ajuste.pagamento) !== '' ? inteiroComDois(ajuste.pagamento, 'Pagamento') : null,
+        intermediaria: idx > 0 && !ultima, ultima })
+      saldo = liquidacao.saldo
+      carrego = liquidacao.carregoFinal
+      pgtos += liquidacao.pagamento
+      anterior = atual
+      if (editada && !ultima && liquidacao.amortizacao !== amort) cotaFlex = saldo / BigInt(x.parcelas.length - idx - 1)
+      return { data: p.data, dias: n, diasDesdeEmissao: (atual - inicio) / DIA,
+        amortizacao: numero(liquidacao.amortizacao), juros: numero(juros), total: numero(liquidacao.pagamento), saldo: numero(saldo),
+        jurosPagos: numero(liquidacao.jurosPagos), carregoAnteriorPago: numero(liquidacao.carregoAnteriorPago),
+        carregoNovo: numero(liquidacao.carregoNovo), carregoFinal: numero(carrego), editada,
+        jurosManuais: editada && texto(ajuste.juros) !== '' }
+    }
     if (amort + juros <= 0n) throw new Error('Cada parcela precisa ter pagamento positivo.')
     saldo -= amort
     pgtos += amort + juros

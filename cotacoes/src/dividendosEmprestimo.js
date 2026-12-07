@@ -1,26 +1,13 @@
-// Dividendos via empréstimo: a empresa de lucro real toma crédito, paga ao sócio o dividendo já aprovado em ata,
-// o sócio aplica e deixa a aplicação como garantia. Mede a eficiência total da operação.
-// Lógica combinada com Fernando em 19/11/2026.
-//
-// Eficiência (na data final) = ganho líquido da aplicação do sócio − imposto sobre o dividendo (se não houver ata)
-//                              − custo da empresa com o empréstimo.
-// Custo da empresa = IOF e cada pagamento, líquidos da economia de IR/CSLL sobre juros e IOF, levados à data final pelo
-// CDI líquido que o caixa da empresa renderia (PIS/Cofins 4,65% e IR/CSLL), menos o valor recebido no empréstimo.
-// Assim, pagar antes custa o rendimento que o caixa da empresa deixa de ter, e os formatos ficam comparáveis.
-//
-// Premissas:
-// - Meses de 30 dias para juros e IOF; juros dedutíveis no mês em que correm (regime de competência, lucro real),
-//   inclusive quando são pagos só no fim.
-// - IOF de crédito PJ opcional: 0,38% + 0,0082% ao dia sobre cada amortização do principal, até 365 dias (IOF_PJ, a mesma
-//   regra das outras calculadoras), pago na contratação.
-// - Aplicação do sócio em % do CDI, CDI constante, 21 dias úteis por mês, sem resgates; IR regressivo por dias corridos
-//   reais (meses × 365/12): 22,5% / 20% / 17,5% / 15%.
-// - Dividendo: isento com ata de distribuição aprovada até 31/12/2025 (regra de transição da Lei 15.270/2025);
-//   sem ata, o imposto informado (padrão 10%) sai do valor que o sócio aplica.
+// Dividendos via empréstimo para PF residente e empresa não financeira no Lucro Real.
+// Modelo de 19/11/2026. Vigência, interpretação e fontes em docs/regras-calculadoras.md.
+import { PIS_COFINS, PIS_COFINS_END } from './aplicacaoPj.js'
+import { irrfMes } from './dividendos.js'
 import { IOF_PJ } from './emprestimo.js'
+import { shiftMonths, t12 } from './format.js'
+import { addDays, isBusinessDay } from './holidays.js'
 
 export const PRAZOS = [12, 24, 36, 48, 60]
-export const PIS_COFINS_FINANCEIRO = 0.0465
+export const INICIO_IRRF_DIVIDENDOS = '2026-01-01'
 export const FORMATOS = [
   { id: 'price', label: 'Parcelas iguais (Price)' },
   { id: 'sac', label: 'Amortização constante (SAC)' },
@@ -67,51 +54,115 @@ export function iofCredito(valor, fluxo, iof = IOF_PJ) {
   return valor * (iof.fixed / 100) + fluxo.reduce((a, f) => a + f.amortizacao * (iof.daily / 100) * Math.min(30 * f.mes, iof.maxDays), 0)
 }
 
-export function simularOperacao(p, n, formato) {
-  const { valor, taxaMes, cdi, pctCdi = 1, aliquotaPj = 0.34, comIof = true, temAta = true, aliquotaDividendos = 0.1 } = p
+function calcularRetencao(p, atual) {
+  if (p.transicaoConfirmada === true) {
+    return { baseMensal: null, impostoDividendo: 0, valorAplicado: atual / 100, insuficiencia: 0 }
+  }
+
+  const anterior = Math.round((p.dividendoAnterior ?? 0) * 100)
+  const retido = Math.round((p.irrfAnterior ?? 0) * 100)
+  const total = anterior + atual
+  if (anterior < 0 || !Number.isSafeInteger(total)) {
+    return { error: 'Informe um total válido de dividendos tributáveis anteriores do mês.' }
+  }
+  if (!Number.isSafeInteger(retido) || retido < 0 || retido > anterior) {
+    return { error: 'O IRRF já retido deve estar entre zero e o valor dos dividendos anteriores.' }
+  }
+
+  const imposto = Math.max(0, irrfMes(total) - retido)
+  return {
+    baseMensal: total / 100,
+    impostoDividendo: imposto / 100,
+    valorAplicado: Math.max(0, atual - imposto) / 100,
+    insuficiencia: Math.max(0, imposto - atual) / 100,
+  }
+}
+
+// Mantém 21 dias úteis equivalentes por mês. Só o período que cruza o fim de 2026 é repartido pelo calendário.
+function diasEquivalentesTributados(inicio, fim) {
+  if (fim <= PIS_COFINS_END) return 21
+  if (inicio >= PIS_COFINS_END) return 0
+  let uteis = 0
+  let ateCorte = 0
+  for (let dia = addDays(inicio, 1); dia <= fim; dia = addDays(dia, 1)) {
+    if (!isBusinessDay(dia, 'BR')) continue
+    uteis++
+    if (dia <= PIS_COFINS_END) ateCorte++
+  }
+  return 21 * ateCorte / uteis
+}
+
+// Fator que leva um desembolso do mês m ao fim da operação, com os tributos de cada período futuro.
+function fatoresCaixa({ dataInicio, aliquotaPj }, n, rendimentoDia) {
+  const brutoMensal = (1 + rendimentoDia) ** 21 - 1
+  const fatores = Array(n + 1)
+  fatores[n] = 1
+  for (let m = n - 1; m >= 0; m--) {
+    const dias = dataInicio < PIS_COFINS_END
+      ? diasEquivalentesTributados(shiftMonths(dataInicio, m), shiftMonths(dataInicio, m + 1))
+      : 0
+    const pisCofins = ((1 + rendimentoDia) ** dias - 1) * PIS_COFINS
+    const liquido = (brutoMensal - pisCofins) * (1 - aliquotaPj)
+    fatores[m] = fatores[m + 1] * (1 + liquido)
+  }
+  return fatores
+}
+
+function simularOperacao(p, n, formato, retencao, rendimentoDia, fatores) {
+  const { valor, taxaMes, aliquotaPj, comIof = true } = p
   const fluxo = fluxoEmprestimo(valor, taxaMes, n, formato)
   const juros = fluxo.reduce((a, f) => a + f.juros, 0)
   const iof = comIof ? iofCredito(valor, fluxo) : 0
   const economiaIr = aliquotaPj * (juros + iof)
 
   // Sócio.
-  const impostoDividendo = temAta ? 0 : valor * aliquotaDividendos
-  const aplicado = valor - impostoDividendo
-  const rendimentoDia = ((1 + cdi) ** (1 / 252) - 1) * pctCdi
   const bruto = (1 + rendimentoDia) ** (21 * n) - 1
   const ir = irPessoaFisica(diasCorridos(n))
-  const ganhoSocio = aplicado * bruto * (1 - ir)
+  const ganhoSocio = retencao.valorAplicado * bruto * (1 - ir)
 
   // Empresa: valor futuro dos desembolsos líquidos de IR pelo CDI líquido do caixa da empresa.
-  const rEmpresa = ((1 + rendimentoDia) ** 21 - 1) * (1 - PIS_COFINS_FINANCEIRO) * (1 - aliquotaPj)
-  const vf = (m) => (1 + rEmpresa) ** m
-  let custoEmpresa = iof * (1 - aliquotaPj) * vf(n) - valor
-  for (const f of fluxo) custoEmpresa += (f.pagamento - aliquotaPj * f.juros) * vf(n - f.mes)
+  let custoEmpresa = iof * (1 - aliquotaPj) * fatores[0] - valor
+  for (const f of fluxo) custoEmpresa += (f.pagamento - aliquotaPj * f.juros) * fatores[f.mes]
   const custoNominal = juros + iof - economiaIr
   const efeitoTempo = custoEmpresa - custoNominal
 
-  const eficiencia = ganhoSocio - impostoDividendo - custoEmpresa
+  const eficiencia = ganhoSocio - retencao.impostoDividendo - custoEmpresa
   // Se a empresa pagasse o dividendo com caixa próprio: o sócio teria o mesmo ganho e a empresa perderia o rendimento do caixa.
-  const custoCaixaProprio = valor * (vf(n) - 1)
+  const custoCaixaProprio = valor * (fatores[0] - 1)
   const emprestimoVsCaixa = custoCaixaProprio - custoEmpresa // positivo: o empréstimo sai mais barato que usar o caixa
 
   return {
     n, formato, juros, iof, economiaIr, primeiroPagamento: fluxo[0].pagamento,
-    impostoDividendo, ir, ganhoSocio, efeitoTempo, eficiencia, emprestimoVsCaixa,
+    impostoDividendo: retencao.impostoDividendo, ir, ganhoSocio, efeitoTempo, eficiencia, emprestimoVsCaixa,
   }
 }
 
 export function simularDividendosEmprestimo(p) {
-  if (!(p.valor > 0)) return { ok: false, error: 'Informe o valor do dividendo (valor da operação).' }
+  const centavos = Math.round(p.valor * 100)
+  if (!Number.isSafeInteger(centavos) || centavos <= 0) return { ok: false, error: 'Informe um valor válido para o dividendo.' }
+  const data = t12(p.dataInicio)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.dataInicio) || !Number.isFinite(data) || p.dataInicio < INICIO_IRRF_DIVIDENDOS || new Date(data).toISOString().slice(0, 10) !== p.dataInicio) {
+    return { ok: false, error: 'Informe uma data válida a partir de janeiro de 2026.' }
+  }
   if (!(p.taxaMes > 0 && p.taxaMes < 0.2)) return { ok: false, error: 'Informe a taxa do empréstimo ao mês, entre 0% e 20%. Ex.: 1,31.' }
   if (!(p.cdi > 0 && p.cdi < 1)) return { ok: false, error: 'Informe o CDI ao ano. Ex.: 14,15.' }
   if (!(p.pctCdi >= 0.01 && p.pctCdi <= 2)) return { ok: false, error: 'Informe o % do CDI da aplicação entre 1% e 200%.' }
   if (!(p.aliquotaPj >= 0 && p.aliquotaPj < 1)) return { ok: false, error: 'Informe a alíquota de IR/CSLL da empresa. Ex.: 34.' }
-  if (!p.temAta && !(p.aliquotaDividendos >= 0 && p.aliquotaDividendos < 1)) return { ok: false, error: 'Informe o imposto sobre o dividendo. Ex.: 10.' }
+  const retencao = calcularRetencao(p, centavos)
+  if (retencao.error) return { ok: false, error: retencao.error }
+  if (retencao.valorAplicado === 0) {
+    const error = retencao.insuficiencia > 0
+      ? 'O IRRF supera o pagamento atual. A eficiência fica suspensa até o ajuste da diferença.'
+      : 'O IRRF consome todo o pagamento atual. A simulação exige saldo para a aplicação do sócio.'
+    return { ok: false, retencao, error }
+  }
+  const rendimentoDia = ((1 + p.cdi) ** (1 / 252) - 1) * p.pctCdi
+  const operacao = { ...p, valor: centavos / 100 }
   const prazos = (p.prazos ?? PRAZOS).map((n) => {
-    const formatos = FORMATOS.map((f) => simularOperacao(p, n, f.id))
+    const fatores = fatoresCaixa(operacao, n, rendimentoDia)
+    const formatos = FORMATOS.map((f) => simularOperacao(operacao, n, f.id, retencao, rendimentoDia, fatores))
     const melhor = formatos.reduce((a, b) => (b.eficiencia > a.eficiencia ? b : a))
     return { n, formatos, melhor: melhor.formato }
   })
-  return { ok: true, prazos }
+  return { ok: true, prazos, retencao }
 }

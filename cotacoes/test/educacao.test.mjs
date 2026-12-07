@@ -322,3 +322,17 @@ test('TVM e BR GAAP: conceitos separados, com contas do exemplo e fontes oficiai
   assert.ok(buscarConceitos('títulos e valores mobiliários').some(x => x.id === 'tvm'))
   assert.ok(conexoesDe('tvm').some(x => x.id === 'br-gaap'))
 })
+
+test('FIDC ensina fluxo, ordem de perdas e comparação de custos com ressalvas', () => {
+  const c = CONCEITOS.find(item => item.id === 'fidc')
+  const simples = c.crianca.join(' ')
+  const conta = c.exemplo.passos.join(' ')
+  assert.match(simples, /cedente.*sacado/i)
+  assert.match(simples, /venda a prazo.*cessão.*caixa hoje.*cobrança/i)
+  assert.match(conta, /R\$ 20 milhões/)
+  assert.match(conta, /R\$ 6 milhões/)
+  for (const valor of ['440 mil', '400 mil', '480 mil', '7,14 milhões']) assert.ok(conta.includes(valor), valor)
+  assert.match(c.exemplo.resultado, /custo do capital/i)
+  assert.ok(c.fontes.some(f => f.url.includes('resol175')))
+  assert.match(c.lacunas.join(' '), /não é automática/i)
+})

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import './Calendario.css'
 import Flag from './Flag.jsx'
 import Help from './Help.jsx'
@@ -46,9 +46,9 @@ export default function Calendario({ impactoInicial = ['high', 'medium'] }) {
   const [country, setCountry] = useState('all')
   const now = Date.now()
   const today = dayKey(now)
-  const events = useMemo(() => mergeEvents(file.data, now), [file.data])
-  const shown = useMemo(() => filterEvents(events, { period, impacts: impacts.includes('low') ? [...impacts, 'holiday'] : impacts, country, now }), [events, period, impacts, country])
-  const days = useMemo(() => groupByDay(shown), [shown])
+  const events = mergeEvents(file.data, now)
+  const shown = filterEvents(events, { period, impacts: impacts.includes('low') ? [...impacts, 'holiday'] : impacts, country, now })
+  const days = groupByDay(shown)
   const toggle = (id) => setImpacts((cur) => (cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : [...cur, id]))
   const failed = file.status === 'error'
   const stale = Object.keys(file.data?.stale ?? {})

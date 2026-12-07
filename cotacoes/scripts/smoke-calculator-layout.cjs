@@ -224,6 +224,12 @@ async function fillScenario(page, section, route) {
       assert.ok(encargos.x >= demanda.x + demanda.width && Math.abs(encargos.y - demanda.y) < 2, 'demanda e encargos lado a lado no computador largo')
     }
   } else if (route === 'conta-garantida') {
+    assert.equal(await section.getByRole('button', { name: 'Tabela do mês', exact: true }).getAttribute('aria-pressed'), 'true')
+    await section.locator('#cg-month').fill('2026-11')
+    assert.equal(await section.locator('.cg-month-table tbody tr').count(), 30)
+    const monthlyBounds = await section.locator('.cg-month-wrap').evaluate(el => ({ width: el.clientWidth, content: el.scrollWidth }))
+    assert.ok(monthlyBounds.content <= monthlyBounds.width + 1, 'a tabela do mês cabe sem rolagem lateral')
+    await section.getByRole('button', { name: 'Utilização única', exact: true }).click()
     assert.equal(await section.locator('#cg-status, #cg-rateBase, #cg-conversion').count(), 0)
     assert.equal(await section.getByText('Situação da operação', { exact: true }).count(), 0)
     // Abre sem vermelho; o erro de um campo só aparece depois de a pessoa passar por ele e sair.
@@ -287,6 +293,13 @@ async function fillScenario(page, section, route) {
     assert.equal(await section.getByLabel('Taxa do contrato (% a.m.)', { exact: true }).count(), 1)
     const [dadosL, resultadoL] = [await section.locator('.cg-inputs').boundingBox(), await section.locator('.rt-result').boundingBox()]
     assert.ok(resultadoL.y >= dadosL.y + dadosL.height, 'lançamentos: dados e resultado nesta ordem')
+    await section.getByRole('button', { name: 'Tabela do mês', exact: true }).click()
+    await section.locator('#cg-rate').fill('3')
+    await section.getByRole('textbox', { name: 'Tomada em 05/11/2026', exact: true }).fill('100000')
+    await section.getByRole('textbox', { name: 'Amortização em 10/11/2026', exact: true }).fill('40000')
+    await section.getByRole('textbox', { name: 'Amortização em 15/11/2026', exact: true }).fill('60000')
+    await section.getByRole('heading', { name: /^resultado estimado do período$/i }).waitFor({ state: 'visible' })
+    assert.match(await section.locator('dl > div').filter({ has: page.getByText('Custo total', { exact: true }) }).locator('dd').first().innerText(), /1\.245,60/)
     await section.getByRole('button', { name: 'Utilização única', exact: true }).click()
   } else if (route === 'analise-desconto') {
     // A tela abre pelo prazo médio (24/11/2026): confere a largura como ela abre; o cenário fixo abaixo é do borderô título a título.

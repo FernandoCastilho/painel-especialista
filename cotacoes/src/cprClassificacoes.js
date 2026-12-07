@@ -1,4 +1,6 @@
 const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+// Classif inclui marcação de itálico e índices nas descrições oficiais.
+const semMarcacaoClassif = texto => texto.replace(/<\/?(?:i|sub|sup)>/gi, '')
 const digitos = texto => texto.replace(/[^0-9]/g, '')
 const formatoCnae = numero => numero.replace(/^(\d{4})(\d)(\d{2})$/, '$1-$2/$3')
 
@@ -15,9 +17,11 @@ export function lerClassificacao(pacote, tipo) {
     const numero = digitos(codigo)
     if (numeros.has(numero)) throw Error('Código de classificação duplicado.')
     numeros.add(numero)
+    const descricaoLimpa = tipo === 'ncm' ? semMarcacaoClassif(descricao) : descricao
+    const contextoLimpo = tipo === 'ncm' && contexto ? semMarcacaoClassif(contexto) : contexto
     return {
-      numero, codigo: tipo === 'cnae' ? formatoCnae(numero) : codigo, descricao, contexto,
-      busca: normalizar([contexto, descricao].filter(Boolean).join(' ')),
+      numero, codigo: tipo === 'cnae' ? formatoCnae(numero) : codigo, descricao: descricaoLimpa, contexto: contextoLimpo,
+      busca: normalizar([contextoLimpo, descricaoLimpa].filter(Boolean).join(' ')),
     }
   })
   return { itens, referencia: pacote.referencia, obtidaEm: pacote.obtidaEm }

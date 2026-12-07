@@ -33,6 +33,13 @@ module.exports = async function conferirConsultasCpr(p, base) {
     await ncm.getByText('1201.90.00', { exact: true }).waitFor()
     assert.equal(await consultas.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, 'sem rolagem horizontal')
     assert.equal(await consultas.getByText(/não confirma elegibilidade para CPR/).count(), 1)
+    await campoNcm.fill('2007.99.22')
+    const acerola = ncm.getByRole('listitem').filter({ hasText: '2007.99.22' })
+    await acerola.waitFor()
+    assert.match(await acerola.innerText(), /De acerola \(Malpighia spp\.\)/)
+    assert.doesNotMatch(await acerola.innerText(), /<\/?(?:i|sub|sup)>/i)
+    await campoNcm.fill('acerola malpi')
+    await acerola.waitFor()
     assert.deepEqual(externas, [], 'nenhuma chamada às fontes externas para pesquisar')
   } finally {
     p.off('request', onRequest)

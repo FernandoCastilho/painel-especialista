@@ -27,18 +27,30 @@ const FOOT = 'Valor e data valem também nas outras calculadoras de empréstimo,
 // Tela limpa (21/11/2026): explicações ficam nos "?"; na tela, campos, valores, respostas e avisos.
 // Só ordem, nomes e apresentação: os números são os que parseContaGarantidaForm já devolvia.
 export default function ContaGarantida({ onBack }) {
-  const [form, setForm] = useState(cgInitialForm)
+  const [form, setForm] = useState(() => {
+    const initial = cgInitialForm()
+    return { ...initial, mode: 'month', month: initial.start.slice(0, 7) }
+  })
+  const [movements, setMovements] = useState({})
   // Linha mestra comum (19/11/2026): na utilização única, o valor e a data vêm dela e passam para as outras calculadoras.
   const [lm, setLm, clearLm] = useLinhaMestra(cgToday())
   const single = form.mode === 'single'
-  const filled = single ? { ...form, amount: lm.value, start: lm.start } : form
+  const monthly = form.mode === 'month'
+  const monthStart = `${form.month}-01`
+  const monthRows = monthly && /^\d{4}-\d{2}$/.test(form.month) ? Array.from({ length: 31 }, (_, i) => cgAddDays(monthStart, i))
+    .filter(date => date?.slice(0, 7) === form.month)
+    .map(date => ({ id: date, date, draw: '', payment: '', ...movements[date] })) : []
+  const noMonthlyInput = monthly && !monthRows.some(row => row.draw.trim() || row.payment.trim())
+  const filled = single ? { ...form, amount: lm.value, start: lm.start } : monthly
+    ? { ...form, mode: 'ledger', start: monthStart, end: monthRows.at(-1)?.date ?? '', rows: monthRows }
+    : form
   const [comparing, setComparing] = useState(false)
   const [page, setPage] = useState(0)
   const nextId = useRef(0)
   const [visited, setVisited] = useState({})
   const { errors: found, warnings, params, result: calculation, cet } = parseContaGarantidaForm({ ...filled, rateBase: '30', conversion: 'proportional', status: 'performing' })
   const avisosVisiveis = warnings.map(aviso => aviso.startsWith('Dias úteis =') ? 'Informe os feriados locais do contrato.' : aviso)
-  const result = calculation?.ok ? calculation : null
+  const result = calculation?.ok && !noMonthlyInput ? calculation : null
   // A tela abre sem vermelho: o erro de um campo só aparece depois que a pessoa passa por ele e sai.
   // Erros que dependem de outros campos (IOF, data final, data do lançamento) aparecem quando um desses campos já foi visitado.
   // A validação e o cálculo usam sempre a lista completa (found); só a exibição é adiada.
@@ -47,7 +59,7 @@ export default function ContaGarantida({ onBack }) {
   const errors = Object.fromEntries(Object.entries(found).filter(([key]) => visited[key] || sources(key).some(source => visited[source])))
   const pending = Object.keys(found).length > 0, flagged = Object.keys(errors).length > 0
   const missing = Object.keys(found)
-  const guide = form.mode === 'single' && missing.every(key => ['amount', 'rate', 'duration', 'end', 'taxProfile'].includes(key)) ? 'Preencha valor, taxa e prazo para ver o resultado.'
+  const guide = monthly ? 'Preencha as tomadas e a taxa do contrato para ver o resultado.' : form.mode === 'single' && missing.every(key => ['amount', 'rate', 'duration', 'end', 'taxProfile'].includes(key)) ? 'Preencha valor, taxa e prazo para ver o resultado.'
     : form.mode === 'ledger' && missing.every(key => key === 'rate' || key.startsWith('row-')) ? 'Preencha os lançamentos e a taxa do contrato para ver o resultado.'
       : 'Preencha os campos que faltam para ver o resultado.'
   const set = (key, value) => { setForm(old => ({ ...old, [key]: value })); setPage(0) }
@@ -58,6 +70,10 @@ export default function ContaGarantida({ onBack }) {
     onBlur={key === 'rate' ? e => { visit(key); formatarAoSair(parseDecimal, v => setForm(old => ({ ...old, [key]: v })))(e) } : () => visit(key)} />, hint, status)
   const select = (key, label, choices, hint) => field(key, label, <select {...control(key)} value={form[key]} onChange={e => set(key, e.target.value)}>{choices.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>, hint)
   const money = (key, label, hint) => field(key, label, <MoneyInput {...control(key)} value={form[key]} onChange={value => set(key, value)} />, hint)
+  const changeMovement = (date, key, value) => {
+    setMovements(old => ({ ...old, [date]: { ...old[date], [key]: value } }))
+    setPage(0)
+  }
   const changeRow = (id, key, value) => { setForm(old => ({ ...old, rows: old.rows.map(row => row.id === id ? { ...row, [key]: value } : row) })); setPage(0) }
   const addRow = () => {
     const id = `entry-${++nextId.current}`
@@ -109,7 +125,7 @@ export default function ContaGarantida({ onBack }) {
   // Para cobrir a conta: devolve o valor utilizado (amortização na data da quitação) e paga juros e IOF, cobrados à parte.
   const cover = totals && totals.payment + totals.cost
   const rateAnswer = cet?.ok ? { question: 'Qual é a taxa efetiva', value: `${pct(cet.annual)} a.a.`, note: `CET: ${pct(cet.monthly)} a.m. · 30 dias` }
-    : { question: 'Qual é a taxa', value: result ? `${form.rate}% a.m.` : '—', note: `Taxa do contrato. ${cet ? 'CET não calculado' : 'CET: informe o limite'}` }
+    : { question: 'Qual é a taxa', value: result ? `${pct(params.rate / 100)} a.m.` : '—', note: `Taxa do contrato. ${cet ? 'CET não calculado' : 'CET: informe o limite'}` }
   const answers = <>
     <Respostas items={[
       single ? { question: 'Quanto usou', value: reais(totals?.draw), note: result ? `Utilização em ${dateLabel(params.start)}` : 'Valor utilizado do limite' }
@@ -143,6 +159,7 @@ export default function ContaGarantida({ onBack }) {
   return <section className="cx cx-cg bw calc-standard calc-workspace" aria-labelledby="cg-heading">
     <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="cg-heading" className="cx-title"><span>Conta Garantida</span></h2></div><CalculatorHelp title="Conta Garantida"><p>Simule uma utilização por prazo ou registre utilizações e amortizações por data. Veja o saldo diário, os juros e as duas parcelas do IOF.</p><p>Estimativa para crédito rotativo adimplente, com reutilização contratualmente prevista. Juros e IOF são pagos à parte, nunca incorporados ao saldo. Informe a taxa mensal da proposta e confira as convenções. Não é extrato nem cotação bancária.</p><p>CET: informe o limite contratado. Pela Resolução CMN 4.881/2020, art. 6º, o crédito rotativo calcula o CET com prazo de 30 dias e o limite pactuado. Regra aplicada conforme o resumo do painel; confira no texto da norma.</p><p>Os modos Utilização única e Lançamentos por dia simulam o rotativo. Comparar com parcelado estima sua substituição por um novo giro de principal definido. Nenhum modo calcula inadimplência ou renegociação.</p><p>Estimativa para operação adimplente e rotativa. Não é extrato nem cotação bancária. O CET aparece quando você informa o limite contratado.</p><p>Para começar, confira a demanda do cliente e informe a taxa de juros. O resultado aparece logo abaixo. Em Lançamentos por dia, confira a linha mestra e informe a taxa do contrato.</p><p>Comparar com parcelado: compare encargos, parcelas e capacidade de pagamento. Estimativa, sem contratação ou CET.</p></CalculatorHelp></div>
     <div className="cg-modes" role="group" aria-label="Tipo de simulação">
+      <button type="button" aria-pressed={!comparing && monthly} onClick={() => { setComparing(false); set('mode', 'month') }}>Tabela do mês</button>
       <button type="button" aria-pressed={!comparing && form.mode === 'single'} onClick={() => { setComparing(false); set('mode', 'single') }}>Utilização única</button>
       <button type="button" aria-pressed={!comparing && form.mode === 'ledger'} onClick={() => { setComparing(false); set('mode', 'ledger') }}>Lançamentos por dia</button>
       <button type="button" aria-pressed={comparing} onClick={() => setComparing(true)}>Comparar com parcelado</button>
@@ -158,7 +175,24 @@ export default function ContaGarantida({ onBack }) {
       {select('dateMode', 'Como informar o prazo?', [['duration', 'Quantidade de dias corridos'], ['end', 'Data da quitação']], 'A quitação é simulada no início da data final, antes dos encargos desse dia. O saldo inicial anterior à utilização é zero.')}
       {form.dateMode === 'duration' ? input('duration', 'Dias corridos de uso', 'Exemplo: 10 dias = data inicial + 10. A quitação ocorre antes da apuração do dia final.', 'text', `Quitação: ${dateLabel(params.end)}.`) : input('end', 'Data da quitação', 'O saldo é liquidado antes da apuração do dia.', 'date')}
       {errors.end && form.dateMode === 'duration' && <p className="cx-error lm-wide">{errors.end}</p>}
-    </LinhaMestra> : <article className="desk-panel cx-panel">
+    </LinhaMestra> : monthly ? <article className="desk-panel cx-panel cg-month-panel">
+      <header className="cx-heading"><h3>{step(1, 'Lançamentos do mês')}</h3><CalculatorHelp title="Lançamentos do mês"><p>Preencha a tomada e a amortização do principal nos dias em que acontecerem. Campos em branco valem zero. O mês é simulado com saldo inicial zero. Se já havia dívida antes deste mês, use Lançamentos por dia para incluir a tomada original e o histórico, sem repetir o IOF adicional.</p></CalculatorHelp></header>
+      <div className="cx-form">{input('month', 'Mês de simulação', 'Selecione o mês para ver todos os dias.', 'month')}</div>
+      <p className="cx-hint cg-month-hint">Valores em R$. A simulação mensal começa com saldo zero. Para incluir saldo de meses anteriores, use Lançamentos por dia.</p>
+      {monthRows.length ? <div className="cx-wrap cg-month-wrap" role="region" aria-label="Tabela de tomadas e amortizações do mês" tabIndex={0}>
+        <table className="cx-matrix cg-entry cg-month-table"><caption className="sr-only">Uma linha para cada dia do mês; valores em reais</caption><thead><tr><th scope="col">Dia</th><th scope="col">Tomada de recurso</th><th scope="col">Amortização</th></tr></thead><tbody>
+          {monthRows.map(row => <tr key={row.date}>
+            <th scope="row"><time dateTime={row.date} aria-label={dateLabel(row.date)}>{row.date.slice(-2)}</time></th>
+            {['draw', 'payment'].map(key => {
+              const id = `row-${row.date}-${key}`
+              const label = key === 'draw' ? 'Tomada' : 'Amortização'
+              return <td key={key}><MoneyInput {...control(id)} prefix="" aria-label={`${label} em ${dateLabel(row.date)}`} aria-describedby={errors[id] ? `cg-${id}-error` : undefined} value={row[key]} onChange={value => changeMovement(row.date, key, value)} />
+                {errors[id] && <p id={`cg-${id}-error`} className="cx-error" role="alert">{errors[id]}</p>}</td>
+            })}
+          </tr>)}
+        </tbody></table>
+      </div> : <p className="cx-hint cg-month-hint">Selecione um mês válido entre 1900 e 2199.</p>}
+    </article> : <article className="desk-panel cx-panel">
       <header className="cx-heading"><h3>{step(1, 'Período e lançamentos')}</h3><CalculatorHelp title="Período e lançamentos"><p>Valores em branco na tabela valem zero. Várias linhas da mesma data são somadas antes do cálculo, sem ordem intradia. Amortização reduz somente o valor utilizado; os pagamentos de juros e IOF ficam fora desta tabela. Para ver o IOF correto de uma conta existente, traga o histórico, não trate o saldo antigo como novo saque.</p></CalculatorHelp></header>
         <div className="cx-form">{input('start', 'Primeiro dia apurado', 'Saldo anterior: zero. Para saldo já utilizado, inclua o histórico desde a utilização original.', 'date')}{input('end', 'Último dia apurado, inclusive', 'Não gera amortização automática. O saldo final pode continuar em aberto.', 'date')}</div>
         <div className="cx-wrap cg-entry-wrap" role="region" aria-label="Tabela editável de utilizações e amortizações" tabIndex={0}>
@@ -187,7 +221,7 @@ export default function ContaGarantida({ onBack }) {
     </div>
     {/* O quadro de resultado é o que o modo Apresentar mostra em "Resultado". */}
     <div className="rt-outcome calc-result-shell" aria-live="polite">
-      <Resultado id="cg-result-title" number={3} alert={status}>
+      <Resultado id="cg-result-title" number={3} alert={noMonthlyInput && !flagged ? guide : status}>
         {result ? <ExpandablePanel title="Resultado estimado do período" help={envelope}>{alerts}{answers}{notes}</ExpandablePanel> : <>{alerts}{answers}</>}
       </Resultado>
     </div>

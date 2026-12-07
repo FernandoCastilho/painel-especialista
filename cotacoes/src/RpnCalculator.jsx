@@ -16,6 +16,7 @@ const mobileLandscape = '(orientation: landscape) and (pointer: coarse) and (hov
 const options = [['day', 'Ao dia'], ['month', 'Ao mês'], ['year', 'Ao ano']]
 const suffix = { day: 'a.d.', month: 'a.m.', year: 'a.a.' }
 const fmt = new Intl.NumberFormat('pt-BR', { maximumSignificantDigits: 12 })
+const rateFmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const show = value => Number.isFinite(value) ? fmt.format(value) : '—'
 const engineError = 'Não foi possível usar a calculadora. Abra a seção novamente para reiniciar.'
 
@@ -126,18 +127,18 @@ function RatePanel({ id, open, onClose, onUse, canUse }) {
     <div className="rpn-rate-result" aria-live="polite" aria-atomic="true">
       <strong>Taxa equivalente</strong>
       {error ? <p id={`${id}-issue`} className="rpn-rate-error">{error}</p>
-        : result?.ok ? <output aria-label="Taxa equivalente">{show(result.value)}% {suffix[to]}</output>
+        : result?.ok ? <output aria-label="Taxa equivalente">{rateFmt.format(result.value)}% {suffix[to]}</output>
           : <p>{needsBasis && !basis ? 'Escolha a base diária para converter.' : 'Digite a taxa de origem.'}</p>}
     </div>
     {equivalences.length > 0 && <section className="rpn-rate-equivalences" aria-label="Equivalências por período" aria-live="polite" aria-atomic="true">
       <strong>Equivalências por período</strong>
       <dl>{equivalences.map(([unit, value]) => <div key={unit}>
         <dt>{options.find(([key]) => key === unit)[1]}</dt>
-        <dd>{value?.ok ? `${show(value.value)}% ${suffix[unit]}`
+        <dd>{value?.ok ? `${rateFmt.format(value.value)}% ${suffix[unit]}`
           : value ? 'Fora da precisão disponível' : 'Escolha a base diária'}</dd>
       </div>)}</dl>
       {basis && <small>Taxa ao dia: base {basis === '252' ? '252 dias úteis' : '365 dias corridos'} por ano.</small>}
-      <p>As taxas têm o mesmo efeito acumulado sob juros compostos. “Usar no visor” usa só a taxa escolhida em Para.</p>
+      <p>As taxas têm o mesmo efeito acumulado sob juros compostos. As duas casas são só de exibição. “Usar no visor” usa só a taxa escolhida em Para.</p>
     </section>}
     <button type="button" className="rpn-use-rate" disabled={!result?.ok || !canUse} onClick={() => onUse(result.value, { from, to, basis: needsBasis ? basis : null })}>Usar no visor</button>
     <small>Não altera o registro i. O visor usa suas casas decimais configuradas.</small>

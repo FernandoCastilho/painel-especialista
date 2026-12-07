@@ -1,4 +1,4 @@
-/* Dividendos via empréstimo: complementos do padrão visual do CDI x Dólar (.cd-pattern). Só apresentação. */
+/* Dividendos via empréstimo: complementos do padrão de comparação financeira. */
 :root[data-theme] body .cx.de-pattern .de-prazos { display:flex; flex-wrap:wrap; gap:6px; }
 :root[data-theme] body .cx.de-pattern .de-prazos button { min-height:36px; padding:6px 12px; border:1px solid var(--bw-line); border-radius:8px; background:var(--bw-card); color:var(--bw-ink); font:inherit; font-size:.85rem; cursor:pointer; }
 :root[data-theme] body .cx.de-pattern .de-prazos button[aria-pressed="true"] { border-color:var(--cd-orange); background:var(--cd-orange); color:#fff; font-weight:700; }

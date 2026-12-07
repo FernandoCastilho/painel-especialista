@@ -97,8 +97,8 @@ export function compareSystems(params) {
   }
 }
 
-// UTC civil dates avoid DST shifts. Monthly anniversaries clamp to the month end.
-export function loanDates(start, firstDue, n) {
+// UTC civil dates avoid DST shifts. Each anniversary clamps to the end of its month.
+export function loanDates(start, firstDue, n, periodMonths = 1) {
   const parse = text => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(text ?? '')) return null
     const d = new Date(`${text}T00:00:00Z`)
@@ -106,9 +106,10 @@ export function loanDates(start, firstDue, n) {
   }
   const from = parse(start), first = parse(firstDue)
   if (!from || !first || first <= from || !Number.isInteger(n) || n < 1 || n > 600) return null
+  if (!Number.isInteger(periodMonths) || periodMonths < 1) return null
   const dates = []
   for (let k = 0; k < n; k++) {
-    const absoluteMonth = first.getUTCFullYear() * 12 + first.getUTCMonth() + k
+    const absoluteMonth = first.getUTCFullYear() * 12 + first.getUTCMonth() + k * periodMonths
     const year = Math.floor(absoluteMonth / 12), monthIndex = absoluteMonth % 12
     if (year > 9999) return null
     const month = new Date(0)

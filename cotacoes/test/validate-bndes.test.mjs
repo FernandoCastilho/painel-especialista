@@ -56,8 +56,8 @@ test('validateAll só inclui BNDES quando os arquivos são passados', () => {
 })
 
 test('relatório de dados desatualizados reconhece bndes e moedas', () => {
-  const since = NOW - 10 * 36e5
-  const items = staleReport({ bndes: { stale: { TFB_60_90: since, TLP: since } }, moedas: { stale: { C01: since } }, indexadores: { stale: { TLP: since } } }, NOW, 6)
+  // NOW é quinta 12:00 (Brasília); o limiar diário é 31 h e o da TLP é 840 h.
+  const items = staleReport({ bndes: { stale: { TFB_60_90: NOW - 48 * 36e5, TLP: NOW - 900 * 36e5 } }, moedas: { stale: { C01: NOW - 48 * 36e5 } }, indexadores: { stale: { TLP: NOW - 900 * 36e5 } } }, NOW, 6)
   assert.deepEqual(items.map((i) => i.label).sort(), ['TFB 60 meses, liberação em 90 dias', 'TFC_60.90 (C01)', 'TLP', 'TLP (BNDES)'].sort())
 })
 

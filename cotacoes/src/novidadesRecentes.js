@@ -3,12 +3,27 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '04/12/2026',
+    destaques: ['Faturamento: colagem e gráfico em séries curtas', 'CDC: vigência da tabela de funding', 'Câmbio Futuro: TIR com pagamentos zerados', 'Calculadoras: cabeçalho móvel e ações do CDC'],
+    items: [
+      'Em Setores, ao voltar à lista pelo caminho do setor, a pasta selecionada pelo teclado mantém o foco.',
+      'Os gráficos em tela cheia podem ser fechados e reabertos rapidamente. O gráfico reaberto mantém o foco e continua disponível.',
+      'Em Calculadoras > Faturamento, células vazias ficam na coluna certa, valores com R$ são lidos juntos e linhas com colunas extras recebem aviso.',
+      'Em Calculadoras > CDC, o cálculo pelo spread usa o funding vigente na data da simulação. Se faltar uma vigência, use a taxa digitada ou cadastre um funding vigente.',
+      'Em Calculadoras > Câmbio Futuro, vencimentos com pagamento de R$ 0 continuam no cronograma e a TIR usa os pagamentos que movimentam o caixa.',
+      'O gráfico de Faturamento ficou mais compacto em séries de um ou dois meses e mantém a seleção de período e a exportação em PNG.',
+      'Nas calculadoras, os atalhos do celular ficam na mesma faixa. FINIMP e Capital de Giro têm ajuda ao lado do título, e o resultado do CDC reserva espaço para as ações de e-mail e WhatsApp.',
+      'Dividendos via empréstimo calcula o IRRF acumulado no mês e ajusta o rendimento do caixa à virada de PIS/Cofins. A tela explica a eficiência e a comparação com caixa próprio. A CPR indica como ler o custo efetivo estimado.',
+      'Em Mercado, dólar e euro mostram o horário ou a data da cotação, e os resumos de Aprender carregam primeiro. Em M&A, a cobertura do acervo aparece no cabeçalho. Aprender e Histórias têm atalhos de volta à lista e ao mapa.',
+    ],
+  },
+  {
     date: '03/12/2026',
     destaques: ['Notícias: Radar de possíveis impactos no Brasil', 'Commodities: oferta e demanda de grãos', 'CPR: consultas NCM e CNAE e cotação pré e pós'],
     items: [
       'Em Notícias, o Radar fica ao lado de Moedas. Traz um resumo do que aconteceu, uma linha de possível impacto no Brasil e o link da fonte.',
       'No Resumo, o quadro de swap cambial só aparece quando há leilão do Banco Central confirmado neste mês em Brasília. Anúncios e vencimentos não acionam o quadro.',
-      'Em Calculadoras > CPR, consulte NCM e CNAE pelo código ou descrição, acesse o funding pelo botão ! e simule amortizações iguais ou CDI por período com spread em base 360.',
+      'Em Calculadoras > CPR, consulte NCM e CNAE pelo código ou descrição, acesse pelo botão ! a tabela de funding no padrão CDC, use a tela no padrão Capital de Giro e simule amortizações iguais ou CDI por período com spread em base 360.',
       'Em Cenários > Commodities, abaixo das cotações, o quadro de oferta e demanda mostra estimativas do USDA e da Conab com data, safra e unidade.',
       'Em Resumo > Mercado hoje > Dólar > Dia, as bandeiras marcam o horário indicado no feed da notícia, em Brasília. O histórico mostra onde há cobertura parcial, sem atribuir causa ao movimento do dólar.',
     ],
@@ -26,6 +41,8 @@ export const NOVIDADES_RECENTES = [
     date: '01/12/2026',
     destaques: ['BNDES: simulação em PDF direto no WhatsApp', 'Projeções: números do Itaú BBA de 03/11/2026'],
     items: [
+      'Em Calculadoras, os botões de Empréstimo externo (4131), FINIMP e Reforma tributária · caixa mostram “Em construção”. As telas continuam acessíveis e os cálculos não mudaram.',
+      'Em Aprender > Operações de crédito, o conceito de FIDC explica o caminho da duplicata, a ordem em que as cotas absorvem perdas e como comparar o custo total com o desconto bancário. As taxas do exemplo são ilustrativas.',
       'Em Cenários > Projeções, a linha do Itaú BBA passou a usar a planilha Brasil | Projeções de Curto Prazo de 03/11/2026. Em 2026: PIB 1,6%, IPCA 5,2%, Selic 13,75% e dólar R$ 5,40 em dezembro. Em 2027: PIB 0,5%, IPCA 6,1%, Selic 13,75% e dólar R$ 5,60. O link da fonte agora abre a página de projeções do Itaú BBA.',
       'Em Calculadoras > BNDES, o ícone do WhatsApp com PDF envia a simulação em PDF, o mesmo do envelope PDF do Outlook. No celular, abre o compartilhar para escolher o WhatsApp; no computador, baixa o PDF para anexar na conversa. Funciona também na comparação de custos.',
     ],

@@ -1,3 +1,5 @@
+import { taxaExibida } from './taxaExibicao.js'
+
 // E-mail do resultado do Capital de Giro (21/11/2026), no mesmo padrão do envelope da Necessidade do Cliente: abre um
 // rascunho no Outlook com assunto e corpo em texto. Três blocos, nesta ordem: Resumo, Taxas e encargos, Parcelas.
 // Só apresentação: todos os números vêm prontos da conta (giroConta).
@@ -6,7 +8,6 @@
 // e o cronograma completo vai para a área de transferência, para colar no e-mail.
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const num = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const rate = v => `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}%`
 const dmy = iso => iso.split('-').reverse().join('/')
 const months = m => `${m} ${m === 1 ? 'mês' : 'meses'}`
 
@@ -31,18 +32,19 @@ export function giroEmailText({ result, request }) {
     `${q.paymentLabel}: ${brl(bullet ? r.rows.at(-1).payment : r.installment)}`,
     `Total pago: ${brl(r.total)}`,
     `Custo total: ${brl(r.cost)}`,
-    `CET: ${rate(r.cet * 100)} a.a.`,
+    `CET: ${taxaExibida(r.cet * 100, { cet: true })} a.a.`,
+    ...(r.rows.some(row => row.jurosCarregados > 0) ? ['Fluxo simulado com juros não pagos levados às parcelas seguintes, sem capitalização.'] : []),
     ...(r.earlyEnd ? [`Quitação antecipada pelos ajustes: parcela ${r.earlyEnd.number}, em ${dmy(r.earlyEnd.date)}`] : []),
   ]
   const taxas = [
-    `Taxa de juros: ${rate(monthly)} a.m. (${rate(annual)} a.a.), prefixada`,
+    `Taxa de juros: ${taxaExibida(monthly)} a.m. (${taxaExibida(annual)} a.a.), prefixada`,
     ...q.charges.map(c => `${c.label}: ${brl(c.value)}${c.note ? ` (${c.note})` : ''} · ${c.timing}`),
     `Perfil tributário: ${q.profileLabel}`,
   ]
   const cronograma = [
     'Nº | Vencimento | Amortização | Juros | Pagamento | Saldo (R$)',
     ...r.rows.map(row => [`${row.number}${row.juros ? ' (só juros)' : ''}${row.fixed ? ' (ajustada)' : ''}`, dmy(row.date),
-      num(row.amortization), num(row.interest), num(row.payment), num(row.balance)].join(' | ')),
+      num(row.amortization), num(row.jurosPagos ?? row.interest), num(row.payment), num(row.balance)].join(' | ')),
     `Total das parcelas: ${brl(r.paid)}`,
   ]
   // Resumo das parcelas, para quando o cronograma não cabe no endereço do rascunho.

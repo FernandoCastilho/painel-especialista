@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { hookRenderer } from './helpers/hooks.mjs'
 import * as model from '../src/contaGarantida.js'
 import * as lm from '../src/linhaMestra.js'
+import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 
 const require = createRequire(import.meta.url)
 // Isolate product state tests from the expansion shell; dialog behavior has separate tests.
@@ -53,8 +54,33 @@ async function setup(t) {
   }
 }
 
+test('abre na tabela do mês e aplica o mesmo custo a tomadas e amortizações', async t => {
+  const h = await setup(t)
+  assert.equal(h.button('Tabela do mês')?.props['aria-pressed'], true)
+  assert.equal(h.field('month').props.value, '2026-11')
+  assert.equal(h.fields().filter(node => /^cg-row-2026-11-..-draw$/.test(node.props.id)).length, 30)
+  await h.change('rate', '3')
+  assert.doesNotMatch(h.text(), /Resultado estimado do período/)
+  await h.change('row-2026-11-05-draw', '100.000')
+  await h.change('row-2026-11-10-payment', '40.000')
+  await h.change('row-2026-11-15-payment', '60.000')
+  assert.match(h.text(), /Resultado estimado do período/)
+  assert.match(h.text(), /1\.245,60/)
+  await h.change('row-2026-11-15-payment', '60.001')
+  assert.match(h.text(), /supera o saldo utilizado/)
+  assert.doesNotMatch(h.text(), /Resultado estimado do período/)
+  await h.change('row-2026-11-15-payment', '60.000')
+  await h.change('month', '2028-02')
+  assert.equal(h.fields().filter(node => /^cg-row-2028-02-..-draw$/.test(node.props.id)).length, 29)
+  assert.doesNotMatch(h.text(), /Resultado estimado do período/)
+  await h.change('month', '2026-11')
+  assert.equal(h.field('row-2026-11-05-draw').props.value, '100.000')
+  assert.match(h.text(), /1\.245,60/)
+})
+
 test('inicia com o valor da linha mestra e sem taxa presumida, taxa vazia impede resultado e não oferece capitalização', async t => {
   const h = await setup(t)
+  await h.click('Utilização única')
   assert.equal(h.field('rate').props.value, '')
   // Valor utilizado vem da linha mestra comum: padrão de R$ 3.000.000,00 (pedido de 21/11/2026; antes, R$ 1.000.000,00).
   assert.equal(h.field('amount').props.value, '3.000.000,00')
@@ -98,6 +124,7 @@ test('inicia com o valor da linha mestra e sem taxa presumida, taxa vazia impede
 
 test('trocar modos, editar, adicionar/remover repetidamente e voltar sem efeitos externos', async t => {
   const h = await setup(t)
+  await h.click('Utilização única')
   await h.change('amount', '100.000')
   await h.change('rate', '3')
   await h.click('Lançamentos por dia')
@@ -122,6 +149,7 @@ test('trocar modos, editar, adicionar/remover repetidamente e voltar sem efeitos
 
 test('prazo por data, erros inline, feriados e IOF automático operam sem resultados antigos', async t => {
   const h = await setup(t)
+  await h.click('Utilização única')
   await h.change('amount', '1000')
   await h.change('rate', '3')
   await h.change('dateMode', 'end')
@@ -148,6 +176,7 @@ test('prazo por data, erros inline, feriados e IOF automático operam sem result
 
 test('Simples exige confirmação e a validação continua rejeitando operação não suportada', async t => {
   const h = await setup(t)
+  await h.click('Utilização única')
   await h.change('amount', '1000')
   await h.change('rate', '0')
   await h.change('taxProfile', 'simples')
@@ -162,6 +191,7 @@ test('Simples exige confirmação e a validação continua rejeitando operação
 
 test('taxa mensal simplificada preserva os encargos de 2% por 10 dias e o enquadramento de IOF', async t => {
   const h = await setup(t)
+  await h.click('Utilização única')
   for (const id of ['status', 'rateBase', 'conversion']) assert.equal(h.field(id), undefined, id)
   const rateLabel = nodes(h.render.value).find(node => node.type === 'label' && node.props.htmlFor === 'cg-rate')
   assert.equal(textOf(rateLabel), 'Taxa de juros (% a.m.)') // nome padrão dos encargos no roteiro (21/11/2026)
@@ -196,6 +226,7 @@ test('taxa mensal simplificada preserva os encargos de 2% por 10 dias e o enquad
 
 test('paginação diária e estrutura acessível renderizada sem navegador', async t => {
   const h = await setup(t)
+  await h.click('Utilização única')
   await h.change('amount', '1000')
   await h.change('rate', '1')
   await h.change('duration', '70')
@@ -217,9 +248,7 @@ test('paginação diária e estrutura acessível renderizada sem navegador', asy
 })
 
 test('rota e documento de busca apontam à calculadora certa', async () => {
-  const source = await readFile(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  assert.match(source, /id: 'conta-garantida', title: 'Conta Garantida'/)
-  assert.match(source, /view === 'conta-garantida'.*<ContaGarantida/)
+  assert.equal(CALCULATOR_CATALOG.find(calc => calc.id === 'conta-garantida')?.title, 'Conta Garantida')
   const { buildSearchIndex } = await import('../scripts/build-search-index.mjs')
   const index = await buildSearchIndex()
   const entry = index.documents.find(d => d.id === 'page:ContaGarantida.jsx')
@@ -229,7 +258,11 @@ test('rota e documento de busca apontam à calculadora certa', async () => {
 
 test('CET do art. 6º: sem limite pede o limite; com limite mostra 30 dias ao ano e ao mês, com aviso de conferir a norma', async t => {
   const h = await setup(t)
+  await h.click('Utilização única')
   await h.change('amount', '100.000')
+  await h.change('rate', '2,0049')
+  assert.match(h.text(), /Qual é a taxa\s*2,00% a\.m\./)
+  assert.equal(h.field('rate').props.value, '2,0049')
   await h.change('rate', '3')
   assert.match(h.text(), /Sem CET: informe o limite contratado/)
   assert.doesNotMatch(h.text(), /CET \(art\. 6º · 30 dias sobre o limite\)/)

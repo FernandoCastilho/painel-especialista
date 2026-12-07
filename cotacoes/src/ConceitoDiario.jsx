@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { conceitoDoDia } from './conceitoDiario.js'
+import { conceitoBreveDoDia } from './insightAprender.js'
 import './AvisoInicial.css'
 
 // Conceito do dia: não abre mais sozinho. Abre pelo botão "Conceito do dia" da faixa "Aprender" no Mercado (InsightAprender.jsx).
@@ -21,7 +21,7 @@ export default function ConceitoDiario({ open, onClose, goto }) {
     }
   }, [open])
   if (!open) return null
-  const entrada = conceitoDoDia()
+  const entrada = conceitoBreveDoDia()
   return (
     <dialog ref={ref} className="conceito-diario" aria-labelledby="conceito-dia-title" aria-describedby="conceito-dia-text" onCancel={(e) => { e.preventDefault(); onClose() }} onKeyDown={(e) => {
       if (e.key !== 'Tab') return

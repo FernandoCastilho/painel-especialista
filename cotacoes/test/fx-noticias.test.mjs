@@ -127,3 +127,15 @@ test('iene e yuan exigem o nome da moeda; mercado do dia prioriza bolsa, dólar 
   const m = escolherDoDia([item('Minério de ferro recua em Dalian', '2026-10-15T12:00:01Z'), item('Ibovespa cai com fiscal', '2026-10-15T18:00:01Z')], '2026-10-15', 'MERCADO')
   assert.equal(m[0].title, 'Ibovespa cai com fiscal')
 })
+
+test('a coleta e a leitura do arquivo descartam conversores antes de contar o limite', () => {
+  const dia = '2026-12-03'
+  const hora = dia + 'T19:03:00Z'
+  const p = item('1 FBEQon em TWD: Taxa de câmbio em tempo real', hora, 'WEEX')
+  const q = item('1 USD para BRL — cotação em tempo real', hora, 'Feed de conversão')
+  const n = item('Dólar segue em alta ante o real com juros americanos', hora)
+  const artigo = item('Como converter dólares para reais: o que muda no fechamento do câmbio', hora)
+  assert.deepEqual(escolherDoDia([p, q, n, artigo], dia, 'USD', 2).map(x => x.title), [n.title, artigo.title])
+  const arquivo = { moedas: { USD: { dias: { [dia]: { itens: [p, q, n] } } } } }
+  assert.deepEqual(itensDoDia(arquivo, 'USD', dia, 1), [n])
+})

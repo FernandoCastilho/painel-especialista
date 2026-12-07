@@ -24,3 +24,14 @@ test('arquivo histórico só confirma dias com horário em Brasília, sem extrap
   assert.deepEqual(janelaNoticiasPublicadas(arquivo, '2021-12-03', '2025-12-03'), [])
   assert.deepEqual(arquivoComHorario(arquivo, [dia]).moedas.USD.dias[dia].itens, [boas])
 })
+
+test('conversores de moedas não criam bandeira nem contaminam uma notícia do mesmo horário', () => {
+  const pontos = [{ t: t('15:55'), bid: 5.65 }, { t: t('16:15'), bid: 5.66 }]
+  const conversores = ['1 TWD em USPXon', '1 FBEQon em TWD', '1 FLCBon em TWD'].map((titulo, i) => noticia('conversor-' + i, '16:03', { title: titulo + ': Taxa de câmbio em tempo real', source: 'WEEX' }))
+  const legitima = noticia('real', '16:04', { title: 'Câmbio em tempo real: dólar sobe frente ao real após dado dos EUA' })
+  assert.deepEqual(bandeirasPublicadas(pontos, [conversores], dia), [])
+  assert.deepEqual(bandeirasPublicadas(pontos, [conversores, [legitima]], dia).map(({ t, itens }) => [t, itens]), [[legitima.t, [legitima]]])
+  const arquivo = { moedas: { USD: { dias: { [dia]: { itens: conversores } } } } }
+  assert.deepEqual(janelaNoticiasPublicadas(arquivo, dia, dia), [])
+  assert.deepEqual(arquivoComHorario(arquivo, [dia]).moedas.USD.dias[dia].itens, [])
+})

@@ -13,10 +13,11 @@ test('corpo com Resumo, Taxas e encargos e Parcelas, nesta ordem, e os números 
   const result = giroConta({ ...base, flex: { 5: { payment: 100000 } } })
   const { subject, body } = giroEmailText({ result, request: request() })
   assert.match(subject, /Capital de Giro/)
+  assert.match(body, /(?:^|\r\n)CET: \d+,\d{2}% a\.a\.\r\n/)
   const [resumo, taxas, parcelas] = ['RESUMO', 'TAXAS E ENCARGOS', 'PARCELAS'].map(title => body.indexOf(title))
   assert.ok(resumo > 0 && taxas > resumo && parcelas > taxas)
   for (const text of ['Valor solicitado: R$ 1.000.000,00', 'Prazo: 24 meses', 'Carência: Sem carência', 'Periodicidade: Mensal', 'Amortização: Price',
-    `Quanto entra no caixa: ${result.net.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`, 'Taxa de juros: 2,00% a.m. (26,8242% a.a.), prefixada',
+    `Quanto entra no caixa: ${result.net.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`, 'Taxa de juros: 2,00% a.m. (26,82% a.a.), prefixada',
     'Fee: R$ 15.000,00 (1,5% do valor solicitado) · à vista, na liberação', 'Perfil tributário: Pessoa jurídica geral', '5 (ajustada) | 22/04/2027 | 82.126,80 | 17.873,20 | 100.000,00 | 782.419,30']) {
     // 21/04/2027 é feriado: a parcela 5 vence no dia 22. O espaço depois de R$ é o espaço fixo do formato brasileiro.
     assert.ok(body.replace(/\u00a0/g, ' ').includes(text.replace(/\u00a0/g, ' ')), text)

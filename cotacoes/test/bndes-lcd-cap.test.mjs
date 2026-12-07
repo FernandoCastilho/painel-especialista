@@ -127,8 +127,6 @@ test('referência LD1 requer fonte validada e data de vigência, não usa futuro
 
 test('UI mantém modalidade separada, estado sem dados, distinção de143 e projeção explícita', () => {
   const ui = readFileSync(new URL('../src/BndesLcdCap.jsx', import.meta.url), 'utf8')
-  const calc = readFileSync(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  assert.match(calc, /view === 'bndes-selic-lcd'/)
   assert.match(ui, /Dados ausentes não são tratados como zero/)
   assert.match(ui, /É um índice, não uma taxa de 143%/)
   assert.match(ui, /TLP exigível é uma modalidade diferente/)
@@ -179,4 +177,12 @@ test('UI LCD começa em IOF PJ geral, oferece zero com enquadramento confirmado 
   assert.match(ui, /Confirmo a opção pelo Simples\/MEI/); assert.match(ui, /o painel não verifica/)
   assert.match(ui, /art\. 8º, IX/); assert.match(ui, /IOF na liberação/)
   assert.doesNotMatch(ui, /não há IOF nesta calculadora|Sem IOF/i)
+})
+
+test('LCDCAP: aplica duas casas só às quatro taxas exibidas e preserva o índice Selic 143', () => {
+  const ui = readFileSync(new URL('../src/BndesLcdCap.jsx', import.meta.url), 'utf8')
+  assert.match(ui, /nf\(Number\(quote\.annualPct\)\)/)
+  assert.match(ui, /nf\(result\.fixedAnnualPct\)/)
+  assert.equal([...ui.matchAll(/nf\(result\.annualSelicScenarioPct\)/g)].length, 2)
+  assert.match(ui, /number\(lastSelic\[1\]\)/)
 })

@@ -4,8 +4,7 @@ import CalculatorHelp from './CalculatorHelp.jsx'
 import { marketDate } from './marketReturns.js'
 import { isBusinessDay } from './holidays.js'
 import { formatMoneyText, parseMoneyInput } from './moneyInput.js'
-import { parseDecimal } from './cdiDolar.js'
-import { formatarNumeroBr } from './numeroBr.js'
+import { formatarNumeroBr, lerDecimal as parseDecimal } from './numeroBr.js'
 import { lerTabelaMesa } from './cambioFuturoColar.js'
 import { MAX_PARCELAS_FLUXO, MAX_PRAZO_DIAS, amortizacoesIguais, calcularFluxoCambio, irRemissivelPadrao, vencimentoPorPrazo } from './cambioFuturoFluxo.js'
 import './CalculatorStandard.css'
@@ -122,7 +121,7 @@ export default function CambioFuturoFluxo({ onBack }) {
             aria-describedby="cf-f-colar-status" aria-invalid={erroColar ? true : undefined} />
           <div id="cf-f-colar-status" role="status">
             {erroColar && <small className="cf-j-error">{erroColar}</small>}
-            {lidoOk && <small className="cx-hint">Tabela colada: {lidoOk.parcelas.length} {lidoOk.parcelas.length === 1 ? 'parcela' : 'parcelas'}, início {dataBrasil(lidoOk.inicio)}, comissão externa {taxaTexto(lidoOk.taxas.externa)}%, IR {taxaTexto(lidoOk.taxas.ir)}% e local {taxaTexto(lidoOk.taxas.local)}% a.a.{r.falta ? ' Falta o spot e o câmbio futuro de cada parcela.' : ''}</small>}
+            {lidoOk && <small className="cx-hint">Tabela colada: {lidoOk.parcelas.length} {lidoOk.parcelas.length === 1 ? 'parcela' : 'parcelas'}, início {dataBrasil(lidoOk.inicio)}, comissão externa {pct(lidoOk.taxas.externa)}, IR {pct(lidoOk.taxas.ir)} e local {pct(lidoOk.taxas.local)} a.a.{r.falta ? ' Falta o spot e o câmbio futuro de cada parcela.' : ''}</small>}
             {lidoOk?.avisos.length > 0 && <ul className="cf-f-avisos">{lidoOk.avisos.map(a => <li key={a}>{a}</li>)}</ul>}
           </div>
         </div>
@@ -201,6 +200,7 @@ export default function CambioFuturoFluxo({ onBack }) {
         <div><dt>TIR ao ano (base 252)</dt><dd id="cf-f-tir">{pct(r.tirPct)}</dd></div>
         {bullet && <div><dt>Custo no período (sem anualizar)</dt><dd id="cf-f-periodo">{pct(r.periodoPct)}</dd></div>}
       </dl>
+      {r.completo && r.tirPct === null && <p className="cf-notice" role="status">TIR indisponível para este fluxo.</p>}
       <p className="cf-notice">TIR ao ano pelas datas do fluxo: dias úteis ÷ 252. Não substitui o CET contratual.</p>
     </article>
   </section>

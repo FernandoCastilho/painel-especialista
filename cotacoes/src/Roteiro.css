@@ -8,6 +8,8 @@
 :root[data-theme] body main.app .cx .rt-outcome.calc-result-shell { padding: 0; border: 0; background: transparent; }
 :root[data-theme] body .cx .rt-result { border: 2px solid var(--cp-orange); border-radius: 12px; }
 :root[data-theme] body .cx .rt-result > h3 { border-bottom: 0; padding: 12px 16px; }
+:root[data-theme] body .cx .rt-result-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 12px 0 16px; }
+:root[data-theme] body .cx .rt-result-head > h3 { margin: 0; padding: 12px 0; border-bottom: 0; overflow-wrap: anywhere; }
 
 
 /* Resultado: quatro respostas, depois a composição do custo. */

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 // Aviso de cotação parada no pregão (vigia) e leitura segura da branch `data` na coleta. Nada aqui usa a rede.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -124,13 +125,13 @@ test('vigia: o script lê o arquivo baixado e publica as duas decisões', () => 
     const saida = join(dir, 'out.txt'), arquivo = join(dir, 'quotes.txt')
     writeFileSync(arquivo, JSON.stringify({ generatedAt: Date.now() - 60000, quotes: {} }))
     writeFileSync(saida, '')
-    execFileSync(process.execPath, [new URL('../scripts/quotes-watch.mjs', import.meta.url).pathname], { env: { ...process.env, QUOTES_FILE: arquivo, RUNNING: 'false', GITHUB_OUTPUT: saida } })
+    execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/quotes-watch.mjs', import.meta.url))], { env: { ...process.env, QUOTES_FILE: arquivo, RUNNING: 'false', GITHUB_OUTPUT: saida } })
     const out = readFileSync(saida, 'utf8')
     assert.match(out, /^run=false\nalert=false\nalert_reason=cotações em dia/) // coleta de 1 min atrás: em dia a qualquer hora
     // arquivo vazio (leitura falhou): nunca pede aviso
     writeFileSync(arquivo, '')
     writeFileSync(saida, '')
-    execFileSync(process.execPath, [new URL('../scripts/quotes-watch.mjs', import.meta.url).pathname], { env: { ...process.env, QUOTES_FILE: arquivo, RUNNING: 'false', GITHUB_OUTPUT: saida } })
+    execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/quotes-watch.mjs', import.meta.url))], { env: { ...process.env, QUOTES_FILE: arquivo, RUNNING: 'false', GITHUB_OUTPUT: saida } })
     assert.match(readFileSync(saida, 'utf8'), /\nalert=\nalert_reason=/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

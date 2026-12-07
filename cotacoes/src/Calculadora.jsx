@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
-import { CALCULATOR_GROUPS } from './calculatorGroups.js'
-import { FinameIcon, CreditIcon, OperacaoDiIcon, CbsIcon, ContaGarantidaIcon,
-  DividendosEmprestimoIcon, Emprestimo4131Icon, CambioFuturoIcon, FinimpIcon, GiroIcon, CdcIcon, DescontoIcon, FaturamentoIcon } from './CalculatorIcons.jsx'
+import { CALCULATOR_CATALOG, CALCULATOR_GROUPS } from './calculatorGroups.js'
+import * as CalculatorIcons from './CalculatorIcons.jsx'
 import './CalculatorStandard.css'
 import './Calculadora.css'
 import './CalculatorWorkspace.css'
@@ -29,54 +28,41 @@ const CambioFuturo = lazy(() => import('./CambioFuturo.jsx'))
 const CambioFuturoCenario = lazy(() => import('./CambioFuturoCenario.jsx'))
 const DividendosEmprestimo = lazy(() => import('./DividendosEmprestimo.jsx'))
 
-export const CALCS = [
-  { id: 'finame-materiais', title: 'BNDES', sub: 'Simular Finame, comparar custos e consultar taxas', Icon: FinameIcon },
-  { id: 'comparador-credito', title: 'Necessidade do Cliente', sub: 'De 1 a 5 operações: cotação, custo, CET e fluxo', Icon: CreditIcon },
-  { id: 'cbs-caixa', title: 'Reforma tributária · caixa', sub: 'CBS, IBS, créditos e necessidade adicional de giro', Icon: CbsIcon },
-  { id: 'conta-garantida', title: 'Conta Garantida', sub: 'Juros e IOF sobre saldos', Icon: ContaGarantidaIcon },
-  { id: 'dividendos-emprestimo', title: 'Dividendos via empréstimo', sub: 'Lucro real: eficiência de pagar o dividendo com crédito na empresa', Icon: DividendosEmprestimoIcon },
-  { id: 'emprestimo-4131', title: 'Empréstimo externo (4131)', sub: 'No formato da cotação: dólar ou euro, parcelas e NDF', Icon: Emprestimo4131Icon },
-  { id: 'cambio-futuro', title: 'Câmbio futuro', sub: 'Bullet ou parcelado, com comissões e TIR base 252', Icon: CambioFuturoIcon },
-  { id: 'finimp', title: 'FINIMP', sub: 'Compare propostas e atinja sua meta', Icon: FinimpIcon },
-  { id: 'giro', title: 'Capital de Giro', sub: 'Parcelas, juros e total a pagar', Icon: GiroIcon },
-  { id: 'cdc', title: 'CDC', sub: 'Financiamento de veículo: parcela, IOF e cronograma', Icon: CdcIcon },
-  { id: 'cpr', title: 'CPR', sub: 'Prévia da cotação de CPR Financeira em reais', Icon: CreditIcon },
-  { id: 'analise-desconto', title: 'Análise de desconto', sub: 'Compare títulos com giro Price', Icon: DescontoIcon },
-  { id: 'investimentos', title: 'Investimentos', sub: 'Compare rentabilidade e risco de ativos', Icon: OperacaoDiIcon },
-  { id: 'faturamento', title: 'Faturamento', sub: 'Cole o faturamento e o endividamento e compare com o ano anterior', Icon: FaturamentoIcon },
-]
+const telas = {
+  CapitalDeGiro, Cdc, CprCotacao, FinimpComparacao, BndesWorkspace, Investimentos, ContaGarantida,
+  AnaliseDesconto, CreditComparison, CbsCaixa, Emprestimo4131, Faturamento, CambioFuturoFluxo, DividendosEmprestimo,
+}
+const EM_CONSTRUCAO = new Set(['cbs-caixa', 'emprestimo-4131', 'finimp'])
+export const CALCS = CALCULATOR_CATALOG.map(calc => ({
+  ...calc, ...(EM_CONSTRUCAO.has(calc.id) ? { emConstrucao: true } : {}), Icon: CalculatorIcons[calc.icon], Tela: telas[calc.component],
+}))
+
+const perfisBndes = new Set(['finame-materiais', 'bndes-tlp-exigivel', 'bndes-credito-tfb', 'bndes-selic-lcd'])
+const telasCambio = new Map([
+  ['cambio-futuro/euro-yuan', CambioFuturoJornada],
+  ['cambio-futuro/cenarios', CambioFuturoCenario],
+  ['cambio-futuro/tir-usd', CambioFuturo],
+])
 
 // Aba Calculadoras: lista de calculadoras (ícones) e a calculadora aberta, com endereço próprio (#calculadora/giro).
 function formulario({ view, onView, quotes, apresentacao = false }) {
-  if (view === 'cbs-caixa') return <CbsCaixa onBack={() => onView('')} />
-  if (view === 'bndes-tlp-exigivel') return <BndesWorkspace profile={view} onView={onView} onBack={() => onView('')} />
-  if (view === 'bndes-credito-tfb') return <BndesWorkspace profile={view} onView={onView} onBack={() => onView('')} />
-  if (view === 'bndes-selic-lcd') return <BndesWorkspace profile={view} onView={onView} onBack={() => onView('')} />
-  if (view === 'finimp') return <FinimpComparacao onBack={() => onView('')} />
-  if (view === 'investimentos' || view?.startsWith('investimentos?')) {
-    return <Investimentos key={view} comparisonLink={view.slice('investimentos?'.length)} onBack={() => onView('')} />
+  const onBack = () => onView('')
+  if (perfisBndes.has(view)) {
+    return <BndesWorkspace profile={view} onView={onView} onBack={onBack} apresentacao={view === 'finame-materiais' ? apresentacao : undefined} />
   }
-  if (view === 'conta-garantida') return <ContaGarantida onBack={() => onView('')} />
-  if (view === 'comparador-credito') return <CreditComparison onBack={() => onView('')} apresentacao={apresentacao} />
-  if (view === 'emprestimo-4131') return <Emprestimo4131 onBack={() => onView('')} quotes={quotes} apresentacao={apresentacao} />
-  if (view === 'cambio-futuro') return <CambioFuturoFluxo onBack={() => onView('')} />
-  if (view === 'cambio-futuro/euro-yuan') return <CambioFuturoJornada onBack={() => onView('cambio-futuro')} quotes={quotes} />
-  if (view === 'cambio-futuro/cenarios') return <CambioFuturoCenario onBack={() => onView('cambio-futuro')} quotes={quotes} />
-  if (view === 'cambio-futuro/tir-usd') return <CambioFuturo onBack={() => onView('cambio-futuro')} quotes={quotes} />
-  if (view === 'dividendos-emprestimo') return <DividendosEmprestimo onBack={() => onView('')} />
-  if (view === 'giro') return <CapitalDeGiro onBack={() => onView('')} apresentacao={apresentacao} />
-  if (view === 'cdc') return <Cdc onBack={() => onView('')} />
-  if (view === 'cpr') return <CprCotacao onBack={() => onView('')} />
-  if (view === 'analise-desconto') return <AnaliseDesconto onBack={() => onView('')} apresentacao={apresentacao} />
-  if (view === 'faturamento') return <Faturamento onBack={() => onView('')} />
+  if (view === 'investimentos' || view?.startsWith('investimentos?')) {
+    return <Investimentos key={view} comparisonLink={view.slice('investimentos?'.length)} onBack={onBack} />
+  }
+  const TelaCambio = telasCambio.get(view)
+  if (TelaCambio) return <TelaCambio onBack={() => onView('cambio-futuro')} quotes={quotes} />
   // Árvore de Crédito: fora do menu e da busca (decisão de Fernando, 18/11/2026); abre só pelo endereço #calculadora/arvore-credito ou pelo atalho ARVORE.
-  if (view === 'arvore-credito') return <ArvoreCredito onBack={() => onView('')} onView={onView} />
-  if (view === 'finame-materiais') return <BndesWorkspace profile={view} onView={onView} onBack={() => onView('')} apresentacao={apresentacao} />
-  return null
+  if (view === 'arvore-credito') return <ArvoreCredito onBack={onBack} onView={onView} />
+  const Tela = byId(view)?.Tela
+  return Tela ? <Tela onBack={onBack} quotes={quotes} apresentacao={apresentacao} /> : null
 }
 
 // As três em destaque no topo (premissa: as primeiras da lista; ajustar quando houver dado de uso).
-export const MAIS_USADAS = ['finame-materiais', 'comparador-credito', 'giro']
+export const MAIS_USADAS = CALCS.filter(calc => calc.featured).map(calc => calc.id)
 const semAcento = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const byId = id => CALCS.find(calc => calc.id === id)
 // Grupos da primeira tela sem repetir as "Mais usadas"; grupo que ficar vazio sai da lista.
@@ -84,10 +70,12 @@ const GRUPOS_SEM_DESTAQUE = CALCULATOR_GROUPS
   .map(group => ({ ...group, calculators: group.calculators.filter(id => !MAIS_USADAS.includes(id)) }))
   .filter(group => group.calculators.length)
 
-function Tile({ calc: { id, title, sub, Icon }, onView }) {
-  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`}>
+const STATUS_EM_CONSTRUCAO = 'Em construção'
+
+function Tile({ calc: { id, title, sub, Icon, emConstrucao }, onView }) {
+  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`} aria-describedby={emConstrucao ? `cx-status-${id}` : undefined}>
     <span className="cx-icon" aria-hidden="true"><Icon /></span>
-    <span className="cx-tile-text"><b>{title}</b><small>{sub}</small></span>
+    <span className="cx-tile-text"><b>{title}</b>{emConstrucao && <span id={`cx-status-${id}`} className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}<small>{sub}</small></span>
     <span className="cx-go" aria-hidden="true">›</span>
   </button>
 }

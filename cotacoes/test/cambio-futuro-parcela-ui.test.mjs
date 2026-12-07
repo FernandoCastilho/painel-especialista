@@ -17,7 +17,6 @@ test('parcela única: formulário da mesa só em CNH/EUR e resultado independent
     './CalculatorStandard.css': {}, './CambioFuturo.css': {},
     './CalculatorHelp.jsx': () => null, './CalcBack.jsx': () => null,
     './Flag.jsx': function Flag() { return null },
-    './cdiDolar.js': await import('../src/cdiDolar.js'),
     './moneyInput.js': await import('../src/moneyInput.js'),
     './numeroBr.js': await import('../src/numeroBr.js'),
     './ReferenciaMesa.jsx': () => null,

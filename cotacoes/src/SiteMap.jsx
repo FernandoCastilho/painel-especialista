@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CALCS } from './Calculadora.jsx'
+import { CALCULATOR_CATALOG } from './calculatorGroups.js'
 import { ATALHOS } from './Juros.jsx'
 import { ALIASES, PROFILES } from './BndesWorkspace.jsx'
 import { buildSiteMap, flattenSiteMap, siteMapHref } from './siteMap.js'
@@ -120,7 +120,7 @@ function useCurvas(board, centro, cards) {
 }
 
 export default function SiteMap({ goto }) {
-  const mapa = useMemo(() => buildSiteMap({ calcs: CALCS, jurosAtalhos: ATALHOS, bndesProfiles: PROFILES, bndesAliases: ALIASES }), [])
+  const mapa = useMemo(() => buildSiteMap({ calcs: CALCULATOR_CATALOG, jurosAtalhos: ATALHOS, bndesProfiles: PROFILES, bndesAliases: ALIASES }), [])
   const [mercado, calculadoras, empresas, conteudo] = mapa.children
   const board = useRef(null), centro = useRef(null), cards = useRef({})
   const curvas = useCurvas(board, centro, cards)

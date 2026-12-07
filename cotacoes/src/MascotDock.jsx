@@ -32,13 +32,14 @@ export default function MascotDock({ children, icon, onSearch, section }) {
     try { localStorage.setItem(MASCOT_PREFERENCE_KEY, JSON.stringify(preferences)) } catch { /* Private browsing may disable storage. */ }
   }, [preferences])
   useEffect(() => { setTop(parkTop()) }, [large, section])
+  // A faixa do topo pode se tornar visível após a troca de seção.
   useLayoutEffect(() => {
     const find = () => setSlot(currentMascotSlot())
     find()
     const off = subscribeMascotSlot(find)
     window.addEventListener('resize', find)
     return () => { off(); window.removeEventListener('resize', find) }
-  }, [])
+  }, [section])
   useEffect(() => {
     if (previousLarge.current !== large) {
       (large ? handle : mini).current?.focus({ preventScroll: true })

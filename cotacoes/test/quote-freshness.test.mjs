@@ -61,3 +61,13 @@ test('fora da janela de coleta, a referência do fim da janela aparece em tom ne
   assert.equal(quoteAgeLabel({ timestamp: meioDia - 11 * 60000 }, meioDia).tone, 'alert')
   assert.deepEqual(quoteAgeLabel({ timestamp: meioDia }, meioDia), { text: '', tone: '', state: '' })
 })
+
+test('compact quotes show real time in Brasília, but no simulated time for daily reserve', async () => {
+  const { quoteTimestampShort } = await import('../src/quoteFreshness.js')
+  const timestamp = Date.parse('2026-12-04T02:30:00Z')
+  const now = timestamp + 60000
+  assert.match(quoteTimestampShort({ timestamp }, now), /^03\/12\s23:30$/)
+  assert.equal(quoteTimestampShort({ timestamp: Date.parse('2026-12-03T15:00:00Z'), fallback: true }, now), '03/12')
+  assert.equal(quoteTimestampShort({}, now), null)
+  assert.equal(quoteTimestampShort({ timestamp: now + 120000 }, now), null)
+})

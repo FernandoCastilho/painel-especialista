@@ -1,3 +1,4 @@
+import { isFxConverterPage } from './fxEditorialNews.js'
 import { useEffect, useState } from 'react'
 import { DATA_BASE } from './useQuotes.js'
 import { DATA_POLL_MS, startVisiblePolling } from './visiblePolling.js'
@@ -14,7 +15,7 @@ const chave = (n) => String(n.title ?? '').toLowerCase().normalize('NFD').replac
 const CONVERSOR = /\bconverter\b|\bpara usd\b|\bem usd\b/i
 // Propaganda com o dólar no título (abra sua conta, cashback, cupom...).
 const PROPAGANDA = /\babra sua conta\b|\bcashback\b|\bcupom\b|\bmelhores apps\b/i
-export const descartavel = (title, faixa) => CONVERSOR.test(title) || PROPAGANDA.test(title) || citaOutroNivel(title, faixa)
+export const descartavel = (title, faixa) => isFxConverterPage(title) || CONVERSOR.test(title) || PROPAGANDA.test(title) || citaOutroNivel(title, faixa)
 // Cotação citada no título (ex.: "fecha a R$ 5,91"): fora da faixa do dia, a manchete é de outro dia, reindexada.
 const COTACAO = /R\$\s?(\d+,\d{2,4})/g
 export function citaOutroNivel(title, faixa) {
