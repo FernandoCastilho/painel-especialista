@@ -48,3 +48,35 @@ export function cvmYearOverYear(series, frequency = 'annual') {
     return (point.value / previous.value - 1) * 100
   })
 }
+
+// Diferenças abaixo de R$ 1 milhão são arredondamento de milhares da fonte e não
+// aparecem na tela (em R$ bilhões, dariam 0,00). Só divergências materiais ganham aviso.
+export const CVM_MISMATCH_MATERIAL = 1_000_000
+
+// Anos em que os 4 trimestres somados não fecham com o total anual publicado.
+// A CVM diverge entre a coluna "trimestre" e a coluna "acumulado" após reapresentações,
+// então a soma pode diferir do ano exibido sem que nenhum número esteja errado: os valores
+// são publicados exatamente como a CVM os divulga. Só faz sentido para indicadores de
+// fluxo (receita e lucro); saldos de fim de período não somam.
+// Retorna [{ year, quarterlySum, annual, diff }] com diff = soma dos trimestres − ano.
+export function cvmQuarterlyMismatch(bank, metric) {
+  if (CVM_METRICS[metric]?.kind !== 'flow') return []
+  const annual = new Map((bank?.annual || []).map(p => [p.year, p.metrics?.[metric]]))
+  const byYear = new Map()
+  for (const p of bank?.quarterly || []) {
+    const value = p.metrics?.[metric]
+    if (!Number.isFinite(value)) continue
+    const year = Number(String(p.period).slice(0, 4)), q = Number(String(p.period).slice(4))
+    if (!byYear.has(year)) byYear.set(year, new Map())
+    byYear.get(year).set(q, value)
+  }
+  const out = []
+  for (const [year, quarters] of [...byYear.entries()].sort((a, b) => a[0] - b[0])) {
+    if (quarters.size !== 4) continue
+    const annualValue = annual.get(year)
+    if (!Number.isFinite(annualValue)) continue
+    const sum = [...quarters.values()].reduce((a, b) => a + b, 0)
+    if (sum !== annualValue) out.push({ year, quarterlySum: sum, annual: annualValue, diff: sum - annualValue })
+  }
+  return out
+}

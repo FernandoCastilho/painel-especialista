@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { readCvmRows, cvmValue, buildBankCvm, mergeBankCvm, cvmZipUrl } from '../scripts/cvm-lib.mjs'
-import { cvmSeries, cvmYearOverYear, CVM_BANKS, CVM_METRICS } from '../src/bancosCvm.js'
+import { cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, CVM_MISMATCH_MATERIAL, CVM_BANKS, CVM_METRICS } from '../src/bancosCvm.js'
 
 const header = 'CNPJ_CIA;DT_REFER;VERSAO;DENOM_CIA;CD_CVM;GRUPO_DFP;MOEDA;ESCALA_MOEDA;ORDEM_EXERC;DT_INI_EXERC;DT_FIM_EXERC;CD_CONTA;DS_CONTA;VL_CONTA;ST_CONTA_FIXA'
 const line = (cvm, version, order, ini, end, code, name, value, scale = 'MIL') => `1;${end};${version};X;${String(cvm).padStart(6, '0')};g;REAL;${scale};${order};${ini};${end};${code};${name};${value};S`
@@ -115,4 +115,35 @@ test('base publicada: bancos do catálogo, contas fecham e valores são plausív
   }
   const itau = data.banks.find(b => b.id === 'itau')
   assert.equal(Math.round(itau.annual.find(p => p.year === 2025).metrics.assets / 1e9), 3066)
+})
+
+test('divergência trimestral: só conta ano com 4 trimestres e anual, só fluxo', () => {
+  const b = { annual: [{ year: 2025, metrics: { profit: 100, assets: 50 } }],
+    quarterly: [{ period: 202503, metrics: { profit: 25, assets: 10 } }, { period: 202506, metrics: { profit: 25, assets: 20 } }, { period: 202509, metrics: { profit: 25, assets: 30 } }, { period: 202512, metrics: { profit: 24, assets: 50 } }] }
+  assert.deepEqual(cvmQuarterlyMismatch(b, 'profit'), [{ year: 2025, quarterlySum: 99, annual: 100, diff: -1 }])
+  assert.deepEqual(cvmQuarterlyMismatch(b, 'assets'), [], 'saldos de fim de período não somam')
+  const incomplete = { annual: [{ year: 2025, metrics: { profit: 100 } }], quarterly: [{ period: 202503, metrics: { profit: 25 } }] }
+  assert.deepEqual(cvmQuarterlyMismatch(incomplete, 'profit'), [], 'ano sem os 4 trimestres não entra')
+})
+
+test('base publicada: trimestres que não somam o ano são exatamente os conhecidos da CVM', async () => {
+  const data = JSON.parse(await readFile(new URL('../public/bancos-cvm.json', import.meta.url)))
+  const found = []
+  for (const b of data.banks) for (const metric of ['revenue', 'profit']) {
+    for (const m of cvmQuarterlyMismatch(b, metric)) found.push({ bank: b.id, metric, ...m })
+  }
+  // Valores exatos como a CVM publica (conferidos na fonte em 05/12/2026): qualquer
+  // divergência nova — ou ajuste nos números — faz este teste falhar de propósito.
+  assert.deepEqual(found, [
+    { bank: 'santander', metric: 'revenue', year: 2025, quarterlySum: 162494638000, annual: 162494639000, diff: -1000 },
+    { bank: 'santander', metric: 'profit', year: 2023, quarterlySum: 10478976000, annual: 9498812000, diff: 980164000 },
+    { bank: 'santander', metric: 'profit', year: 2025, quarterlySum: 12965122000, annual: 12965123000, diff: -1000 },
+    { bank: 'btg', metric: 'revenue', year: 2023, quarterlySum: 24745956000, annual: 24617325000, diff: 128631000 },
+    { bank: 'btg', metric: 'revenue', year: 2024, quarterlySum: 35072736000, annual: 34660017000, diff: 412719000 },
+    { bank: 'btg', metric: 'revenue', year: 2025, quarterlySum: 29625630000, annual: 28145817000, diff: 1479813000 },
+    { bank: 'btg', metric: 'profit', year: 2024, quarterlySum: 11080446000, annual: 11080445000, diff: 1000 },
+  ])
+  // Só as 4 divergências materiais ganham aviso na tela; as de R$ 1.000 são arredondamento.
+  const material = found.filter(m => Math.abs(m.diff) >= CVM_MISMATCH_MATERIAL)
+  assert.deepEqual(material.map(m => [m.bank, m.metric, m.year]), [['santander', 'profit', 2023], ['btg', 'revenue', 2023], ['btg', 'revenue', 2024], ['btg', 'revenue', 2025]])
 })
