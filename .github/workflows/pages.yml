@@ -1,0 +1,693 @@
+name: Deploy do PEME (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 11,18 * * *' # Trends: 08h e 15h de Brasília; demais fontes preservadas
+    # Só de segunda a sexta no horário de Brasília (UTC-3): segunda 00h a sexta 23h. Sem coleta no sábado e no domingo.
+    - cron: '17 3-23 * * 1-5' # segunda a sexta, 0h a 20h de Brasília
+    - cron: '17 0-2 * * 2-6' # terça a sábado UTC = segunda a sexta, 21h a 23h de Brasília
+    - cron: '30 11 * * 1,2' # Cenários/Focus: segunda 08:30 Brasília e repete terça 08:30 (Focus sai na terça quando segunda é feriado)
+  workflow_dispatch:
+    inputs:
+      refresh_data:
+        description: 'Recolher as bases neste release manual (recuperação explícita)'
+        type: boolean
+        required: false
+        default: false
+      focus_retry:
+        description: 'Recuperar coleta do Focus (usado pelo vigia; não consulta IBGE CBS)'
+        type: boolean
+        required: false
+        default: false
+      dados_horarios:
+        description: 'Atualização horária das bases e notícias (disparada pela coleta de cotações no pregão; sem Trends e sem IBGE CBS)'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+  issues: write
+
+# A fila de publicação fica só no passo que publica (deploy, abaixo). Antes ela valia para a execução inteira: uma
+# atualização de hora em hora que chegava enquanto uma publicação de código esperava na fila tomava o lugar dela (o GitHub
+# guarda só uma execução em espera por fila), a publicação era cancelada e as agendas seguintes ficavam bloqueadas por falta
+# de código aprovado (17/11 e 18/11/2026). Agora a agenda que encontra publicação de código em andamento não entra na fila.
+
+jobs:
+  verify-source:
+    # The complete browser suite gates code releases, not hourly data refreshes.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+    uses: ./.github/workflows/cotacoes-ci.yml
+    permissions:
+      contents: read
+  approve-source:
+    needs: verify-source
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      pular: ${{ steps.fila.outputs.pular }}
+    steps:
+      - name: Exigir verificações antes de publicar código
+        if: github.event_name != 'schedule' && needs.verify-source.result != 'success'
+        uses: actions/github-script@v7
+        with:
+          script: core.setFailed('Verificações de código ou interface não passaram. Publicação bloqueada.')
+      - name: Agenda espera a publicação de código em andamento
+        id: fila
+        if: github.event_name == 'schedule'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.ref.replace('refs/heads/', '')
+            const { data } = await github.rest.actions.listWorkflowRuns({ ...context.repo, workflow_id: 'pages.yml', branch, per_page: 50 })
+            const emCurso = data.workflow_runs.find(run => run.id !== context.runId && run.status !== 'completed' && ['push', 'workflow_dispatch'].includes(run.event))
+            if (!emCurso) return core.setOutput('pular', 'false')
+            core.setOutput('pular', 'true')
+            core.notice(`Publicação de código em andamento (execução ${emCurso.id}); esta agenda não entra na fila para não cancelá-la. Não houve coleta neste disparo; uma agenda futura poderá coletar após a publicação de código aprovada.`)
+      - name: Exigir código já aprovado nas agendas de dados
+        if: github.event_name == 'schedule' && steps.fila.outputs.pular != 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.ref.slice(11)
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              ...context.repo, workflow_id: 'pages.yml', branch, head_sha: context.sha, per_page: 100,
+            })
+            const required = ['test-build', 'smoke', 'bndes-workspace']
+            for (const run of runs) {
+              if (run.id === context.runId || run.head_branch !== branch || run.head_sha !== context.sha || run.status !== 'completed' || run.conclusion !== 'success' || !['push', 'workflow_dispatch'].includes(run.event)) continue
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                ...context.repo, run_id: run.id, filter: 'latest', per_page: 100,
+              })
+              if (!required.every(id => jobs.some(job => job.name === `verify-source / ${id}` && job.conclusion === 'success'))) continue
+              core.info(`Código ${context.sha} aprovado e publicado na execução ${run.id}.`)
+              return
+            }
+            core.setFailed(`Agenda bloqueada: o código ${context.sha} ainda não possui publicação aprovada com todos os testes de código e interface. Execute a publicação manual ou corrija a falha do push; nenhum código será publicado por esta agenda.`)
+  institutional-news:
+    needs: approve-source
+    if: ${{ !cancelled() && needs.approve-source.result == 'success' && needs.approve-source.outputs.pular != 'true' && github.event.schedule != '0 11,18 * * *' && github.event.schedule != '30 11 * * 1,2' && (github.event_name == 'schedule' || inputs.refresh_data == true || inputs.focus_retry == true || inputs.dados_horarios == true) }}
+    uses: ./.github/workflows/institutional-news.yml
+    permissions:
+      contents: write
+  deploy:
+    needs: [approve-source, institutional-news]
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && needs.approve-source.outputs.pular != 'true' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      queue: max # A fila não substitui outro release por uma coleta concorrente.
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # Declaração de uso dos dados do Banco do Japão (decisão do responsável pelo projeto, 27/10/2026): uso não comercial.
+      # Hoje só habilita o leitor opcional de comunicados em PDF; a taxa do BoJ vem do BIS e não depende desta variável.
+      POLICY_BOJ_USE: noncommercial
+      PAGES_REFRESH_DATA: ${{ github.event_name == 'schedule' || inputs.refresh_data == true || inputs.focus_retry == true || inputs.dados_horarios == true }}
+      # Saída de emergência (variável do repositório, normalmente ausente): com "true", um arquivo publicado ilegível volta a ser
+      # tratado como inexistente em macro, curvas e histórico do Focus. Ver docs/publicacao-e-calendario.md.
+      PREV_IGNORAR_ILEGIVEL: ${{ vars.PREV_IGNORAR_ILEGIVEL }}
+    defaults:
+      run:
+        working-directory: cotacoes
+    steps:
+      - name: Bloquear publicação sem aprovação do código
+        if: needs.approve-source.result != 'success'
+        uses: actions/github-script@v7
+        with:
+          script: core.setFailed('Aprovação do código ausente ou falhou. Publicação bloqueada.')
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cotacoes/package-lock.json
+      - run: npm ci
+      - name: Confirmar SHA atual sob o lock de Pages
+        uses: actions/github-script@v7
+        with:
+          script: |
+            if (context.ref !== 'refs/heads/main') return core.setFailed('A publicação exige o ramo canônico.')
+            const { data } = await github.rest.git.getRef({ ...context.repo, ref: context.ref.slice(5) })
+            if (data.object.sha !== context.sha) core.setFailed('SHA obsoleto: o ramo avançou antes da publicação.')
+      - name: Preparar snapshot IBGE CBS e conferir código ativo no cron
+        run: |
+          export CBS_BLOB="$(git rev-parse HEAD:cotacoes/src/ibgeCbsSnapshot.json)"
+          node scripts/pages-release-data.mjs preparar-cbs
+      - name: Preservar bases publicadas no release sem coleta
+        if: env.PAGES_REFRESH_DATA != 'true'
+        timeout-minutes: 8
+        run: node scripts/pages-release-data.mjs capturar "$RUNNER_TEMP/pages-release-data.json"
+      - name: Conferir referências setoriais do IBGE para CBS (preserva base em falha)
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_data == true
+        run: python3 scripts/fetch-ibge-cbs.py
+        timeout-minutes: 2
+      - name: Google Trends (08h e 15h; preserva nas demais execuções)
+        if: env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-trends.mjs
+        timeout-minutes: 2
+        env:
+          TRENDS_COLLECT: ${{ github.event.schedule == '0 11,18 * * *' || inputs.refresh_data == true || inputs.focus_retry == true }}
+      - name: Preservar as demais bases na atualização exclusiva de Trends
+        if: github.event.schedule == '0 11,18 * * *'
+        run: node scripts/preserve-for-trends.mjs "$RUNNER_TEMP/weekly-data-snapshot.json"
+      - name: Testes (parsers e lógica)
+        run: npm test
+      - name: Validar lote documental sem áudio conforme publicação autorizada
+        run: node scripts/validate-sector-release.mjs --require-audio --allow-no-audio
+      - name: Atualizar Focus semanal preservando os demais dados publicados
+        if: github.event.schedule == '30 11 * * 1,2'
+        run: node scripts/refresh-scenarios.mjs "$RUNNER_TEMP/weekly-data-snapshot.json"
+        timeout-minutes: 5
+      - name: Histórico do Focus (52 semanas; de hora em hora só preserva o publicado)
+        if: github.event.schedule != '0 11,18 * * *' && env.PAGES_REFRESH_DATA == 'true'
+        # Sem "continuar em caso de erro": o arquivo não está no git. Se o passo falhasse e a publicação seguisse, o histórico sumiria do site.
+        run: node scripts/fetch-focus-history.mjs
+        timeout-minutes: 5
+        env:
+          FOCUS_WEEKLY: ${{ github.event.schedule == '30 11 * * 1,2' }}
+      - name: Registrar o histórico do Focus renovado na conferência semanal
+        if: github.event.schedule == '30 11 * * 1,2'
+        run: node scripts/accept-focus-history.mjs "$RUNNER_TEMP/weekly-data-snapshot.json"
+      - name: Atualizar ou preservar o Radar de impactos no Brasil
+        timeout-minutes: 2
+        run: |
+          if [ "$RADAR_REFRESH" = "true" ]; then
+            node scripts/fetch-radar-impactos.mjs
+          else
+            node scripts/fetch-radar-impactos.mjs --preservar
+          fi
+        env:
+          RADAR_REFRESH: ${{ github.event.schedule != '0 11,18 * * *' && github.event.schedule != '30 11 * * 1,2' && env.PAGES_REFRESH_DATA == 'true' }}
+      - name: Coletar notícias
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-news.mjs
+        env:
+          NEWS_STRICT: ${{ github.event_name == 'schedule' }}
+      - name: Coletar manchetes por dia para as bolinhas dos gráficos de câmbio (acumula no arquivo publicado)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        # Sem "continuar em caso de erro": o acumulado só existe no site. Se o arquivo publicado não puder ser lido, a rodada para
+        # e o site fica como está; publicar só a base do git apagaria os dias acumulados depois dela.
+        run: node scripts/fetch-fx-noticias.mjs
+        timeout-minutes: 8
+      - name: Preservar as manchetes de câmbio nas rodadas de Trends e Focus (sem nova busca)
+        if: github.event.schedule == '0 11,18 * * *' || github.event.schedule == '30 11 * * 1,2'
+        run: node scripts/preserve-fx-noticias.mjs
+        timeout-minutes: 2
+      - name: Coletar dados do Banco Central (CDI, Selic, Focus, PTAX)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-macro.mjs
+        timeout-minutes: 15
+        env:
+          MACRO_STRICT: ${{ github.event_name == 'schedule' }}
+      - name: Coletar curvas de juros (DI x pré e Treasuries)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-curves.mjs
+        env:
+          CURVES_STRICT: ${{ github.event_name == 'schedule' }}
+      - uses: actions/setup-python@v5
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2' || env.POLICY_BOJ_USE == 'noncommercial' || env.POLICY_BOJ_USE == 'permission-confirmed') && env.PAGES_REFRESH_DATA == 'true'
+        continue-on-error: true
+        with:
+          python-version: '3.12'
+      - name: Preparar leitura dos comunicados oficiais em PDF
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2' || env.POLICY_BOJ_USE == 'noncommercial' || env.POLICY_BOJ_USE == 'permission-confirmed') && env.PAGES_REFRESH_DATA == 'true'
+        continue-on-error: true
+        run: python -m pip install -r scripts/requirements-policy.txt
+      - name: Coletar juros de política monetária (Fed, BCE, BoE e BoJ)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-policy-rates.mjs
+        timeout-minutes: 5
+      - name: Coletar €STR (Banco Central Europeu)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-estr.mjs
+        timeout-minutes: 2
+      - name: Coletar curva de juros do euro (Banco Central Europeu)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-euro-curve.mjs
+        timeout-minutes: 3
+      - name: Coletar indexadores TR, TBF e TLP (Banco Central)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-indexadores.mjs
+        continue-on-error: true
+        timeout-minutes: 5
+      - name: Coletar Taxa Fixa do BNDES (TFB, 4 prazos, liberação em 30 e 90 dias)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-bndes.mjs
+        continue-on-error: true
+        timeout-minutes: 5
+      - name: Coletar TFC e moedas contratuais do BNDES
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-moedas.mjs
+        continue-on-error: true
+        timeout-minutes: 8
+      - name: Recuperar somente séries TFC ausentes com snapshot oficial validado
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/recover-tfc.mjs
+        timeout-minutes: 2
+      - name: Recuperar nove moedas ausentes sem alterar TFC ou LD1
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/recover-nine-moedas.mjs
+        timeout-minutes: 2
+      - name: Gerar CSV das séries do BNDES (Power Query)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        # Bloqueia publicação se não houver CSV atual nem cópia publicada válida.
+        run: node scripts/export-csv.mjs
+        timeout-minutes: 2
+      - name: Coletar feriados da China (dados oficiais)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-holidays.mjs
+        continue-on-error: true
+      - name: Curadoria de tributos e escala 6x1 (últimos sete dias)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-curadoria.mjs
+        timeout-minutes: 2
+        continue-on-error: true
+      - name: Coletar matérias da semana sobre a reforma tributária (Google Notícias)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-reforma.mjs
+        timeout-minutes: 3
+        continue-on-error: true
+      - name: Coletar matérias da semana por setor e insumo (Google Notícias)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-temas.mjs
+        timeout-minutes: 4
+        continue-on-error: true
+      - name: Reter matérias do mapa por sete dias sem nova coleta
+        if: env.PAGES_REFRESH_DATA == 'true'
+        # Também roda nos pacotes de Trends/Focus sem alterar dados preservados.
+        # Antecede a poda setorial de cinco dias para guardar itens ainda válidos.
+        run: node scripts/refresh-knowledge-news.mjs
+        timeout-minutes: 2
+      - name: Consumir snapshot institucional confirmado (preserva anterior em falha)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/sector-news-live.mjs --snapshot
+        timeout-minutes: 2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Coletar acessos ao app (Umami, link de compartilhamento)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-acessos.mjs
+        timeout-minutes: 2
+        continue-on-error: true
+      - name: Coletar preço diário aproximado do cobre (COMEX via Yahoo)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-insumos-precos.mjs
+        timeout-minutes: 2
+        continue-on-error: true
+      - name: Coletar fechamento diário do Ibovespa (Yahoo)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-indices.mjs
+        timeout-minutes: 2
+        continue-on-error: true
+      - name: Coletar referência diária de petróleo Brent (EIA)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-oil.mjs
+        timeout-minutes: 2
+      - name: Coletar commodities diárias e mensais (EIA e Banco Mundial)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-commodities.mjs
+        timeout-minutes: 3
+      - name: Coletar commodities em reais (IC-Br e soja em R$/saca)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-commodities-brl.mjs
+        timeout-minutes: 3
+      - name: Coletar preços de combustíveis ao consumidor (ANP)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-fuels.mjs
+        timeout-minutes: 8
+      - name: Coletar referência mensal de transporte marítimo (BLS, EUA)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-freight.mjs
+      - name: Coletar referência mensal de transporte marítimo do Japão (Banco do Japão)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-freight-jp.mjs
+        timeout-minutes: 2
+      - name: Coletar IPCA oficial e histórico (IBGE)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-ipca.mjs
+        timeout-minutes: 2
+      - name: Coletar dívida bruta do governo geral (Banco Central)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-divida.mjs
+        timeout-minutes: 4
+      - name: Coletar IPCA por grupos (IBGE)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-ipca-groups.mjs
+        timeout-minutes: 2
+      - name: Coletar calendário econômico (Forex Factory, BLS, BEA e Fed)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-calendar.mjs
+        timeout-minutes: 3
+      - name: Coletar veículos pesados (Carta mensal da ANFAVEA)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-heavy-vehicles.mjs
+      - name: Coletar inadimplência PF e PJ (Banco Central)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-inadimplencia.mjs
+        timeout-minutes: 10
+      - name: Coletar balanços e carteiras dos bancos (IF.data)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-bancos.mjs
+        timeout-minutes: 8
+      - name: Coletar balanço histórico dos bancos (CVM)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2')
+        run: node scripts/fetch-cvm-bancos.mjs
+        timeout-minutes: 10
+        continue-on-error: true
+      - name: Coletar juros bancários por banco e modalidade, PJ e PF, e média do mercado (Banco Central)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-taxas-juros.mjs
+        timeout-minutes: 10
+      - name: Conferir referências de recuperação judicial (semanal, sem contagens)
+        if: github.event.schedule != '0 11,18 * * *' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-recuperacao.mjs
+        timeout-minutes: 2
+      - name: Verificar dados desatualizados
+        run: node scripts/check-stale.mjs
+        continue-on-error: true
+      - name: Validar coerência dos dados publicados
+        run: node scripts/validate-data.mjs
+        continue-on-error: true
+      - name: Build
+        run: npm run build
+        env:
+          VITE_DATA_BASE: https://raw.githubusercontent.com/${{ github.repository }}/data
+      - name: Conferir todas as bases preservadas no pacote semanal
+        if: github.event.schedule == '30 11 * * 1,2' || github.event.schedule == '0 11,18 * * *'
+        run: node scripts/weekly-data.mjs dist "$RUNNER_TEMP/weekly-data-snapshot.json"
+      - name: Conferir integridade das bases preservadas no pacote de código
+        if: env.PAGES_REFRESH_DATA != 'true'
+        run: node scripts/pages-release-data.mjs conferir "$RUNNER_TEMP/pages-release-data.json" dist
+      - name: Empacotar snapshot IBGE CBS e identificar o código publicado
+        run: |
+          export CBS_BLOB="$(git rev-parse HEAD:cotacoes/src/ibgeCbsSnapshot.json)"
+          node scripts/pages-release-data.mjs empacotar-cbs dist
+      - name: Definir competência da coleta de fundos
+        id: cvm-dia
+        run: |
+          echo "data=$(TZ=America/Sao_Paulo date +%F)" >> "$GITHUB_OUTPUT"
+          echo "hora=$(TZ=America/Sao_Paulo date +%H)" >> "$GITHUB_OUTPUT"
+      - name: Restaurar base de fundos da CVM
+        uses: actions/cache/restore@v4
+        id: cvm-cache
+        with:
+          path: ${{ runner.temp }}/cvm-cache
+          key: fundos-cvm-v1-${{ steps.cvm-dia.outputs.data }}
+          restore-keys: fundos-cvm-v1-
+      - name: Preparar cotas da CVM para publicação
+        id: cvm-dados
+        timeout-minutes: 10
+        env:
+          CVM_DATA: ${{ steps.cvm-dia.outputs.data }}
+          CVM_HORA: ${{ steps.cvm-dia.outputs.hora }}
+        run: |
+          origem="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          args=()
+          if [[ "$PAGES_REFRESH_DATA" == "true" ]] && (( 10#$CVM_HORA >= 8 )); then args+=(--atualizar); fi
+          python3 scripts/coletar-fundos-cvm.py dist/cvm --cache "$RUNNER_TEMP/cvm-cache" --origem "$origem" --hoje "$CVM_DATA" "${args[@]}"
+          echo "data=$(python3 -c 'import json; print(json.load(open("dist/cvm/manifest.json"))["collected"])')" >> "$GITHUB_OUTPUT"
+      - name: Guardar a coleta válida da CVM
+        if: steps.cvm-cache.outputs.cache-hit != 'true' && steps.cvm-dados.outputs.data == steps.cvm-dia.outputs.data
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/cvm-cache
+          key: fundos-cvm-v1-${{ steps.cvm-dia.outputs.data }}
+      - name: Restaurar lâminas e fichas da CVM
+        uses: actions/cache/restore@v4
+        id: fichas-cache
+        with:
+          path: ${{ runner.temp }}/fichas-cache
+          key: fichas-cvm-v1-${{ steps.cvm-dia.outputs.data }}
+          restore-keys: fichas-cvm-v1-
+      - name: Preparar lâminas e fichas da CVM
+        id: fichas-dados
+        timeout-minutes: 10
+        env:
+          CVM_DATA: ${{ steps.cvm-dia.outputs.data }}
+          CVM_HORA: ${{ steps.cvm-dia.outputs.hora }}
+        run: |
+          origem="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          args=()
+          if [[ "$PAGES_REFRESH_DATA" == "true" ]] && (( 10#$CVM_HORA >= 8 )); then args+=(--atualizar); fi
+          # A lâmina é complemento: se a coleta travar ou quebrar, o site sai sem ela.
+          if ! timeout 480 python3 scripts/coletar-fichas-cvm.py dist/cvm/fichas --catalogo dist/cvm --cache "$RUNNER_TEMP/fichas-cache" --origem "$origem" --hoje "$CVM_DATA" "${args[@]}"; then
+            echo "::warning::Lâminas da CVM fora desta publicação: a coleta falhou ou passou do tempo."
+            rm -rf dist/cvm/fichas
+          fi
+          if [[ -f dist/cvm/fichas/manifest.json ]]; then
+            echo "data=$(python3 -c 'import json; print(json.load(open("dist/cvm/fichas/manifest.json"))["collected"])')" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Guardar a coleta válida das fichas
+        if: steps.fichas-cache.outputs.cache-hit != 'true' && steps.fichas-dados.outputs.data == steps.cvm-dia.outputs.data
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/fichas-cache
+          key: fichas-cvm-v1-${{ steps.cvm-dia.outputs.data }}
+      - uses: actions/upload-pages-artifact@v3
+        id: pages-package
+        with:
+          path: cotacoes/dist
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Confirmar disponibilidade do pacote desta tentativa
+        timeout-minutes: 2
+        uses: actions/github-script@v7
+        env:
+          PAGES_ARTIFACT_ID: ${{ steps.pages-package.outputs.artifact_id }}
+          PAGES_ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        with:
+          script: |
+            const { waitForPagesArtifact } = require('./cotacoes/scripts/wait-pages-artifact.cjs')
+            const artifact = await waitForPagesArtifact({
+              id: process.env.PAGES_ARTIFACT_ID,
+              name: process.env.PAGES_ARTIFACT_NAME,
+              list: async name => {
+                const { data } = await github.rest.actions.listWorkflowRunArtifacts({ ...context.repo, run_id: context.runId, name })
+                return data.artifacts
+              },
+            })
+            core.info(`Pacote da tentativa confirmado: ${artifact.name} (ID ${artifact.id}).`)
+      - name: Confirmar SHA atual imediatamente antes de publicar
+        uses: actions/github-script@v7
+        with:
+          script: |
+            if (context.ref !== 'refs/heads/main') return core.setFailed('A publicação exige o ramo canônico.')
+            const { data } = await github.rest.git.getRef({ ...context.repo, ref: context.ref.slice(5) })
+            if (data.object.sha !== context.sha) core.setFailed('SHA obsoleto: o ramo avançou antes da publicação.')
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Confirmar marcador servido no endereço publicado
+        timeout-minutes: 4
+        env:
+          SMOKE_PUBLISHED_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node scripts/pages-release-data.mjs conferir-publicado dist
+      - name: Conferir a interface no endereço publicado
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        timeout-minutes: 5
+        env:
+          SMOKE_PUBLISHED_URL: ${{ steps.deployment.outputs.page_url }}
+          PUBLISHED_QA_OUTPUT: ${{ runner.temp }}/qa-published
+          SMOKE_CHANNEL: chrome
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: |
+          npm install --no-save playwright@1.63.0
+          node scripts/smoke-published.cjs
+      - name: Capturas da versão publicada
+        if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@v4
+        with:
+          name: publicado-verificado
+          path: ${{ runner.temp }}/qa-published
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Avisar falha do deploy (issue + Teams, se configurado)
+        if: failure()
+        uses: actions/github-script@v7
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          DEPLOYMENT_OUTCOME: ${{ steps.deployment.outcome }}
+        with:
+          script: |
+            // Aviso ao Teams: nunca falha em silêncio, nunca derruba a rotina e nunca mostra o endereço do segredo.
+            const avisarTeams = async (text) => {
+              const naoEnviado = (motivo) => { core.warning(`Aviso ao Teams NÃO enviado: ${motivo}`); return { ok: false, motivo } }
+              const url = process.env.TEAMS_WEBHOOK_URL
+              if (!url) return naoEnviado('o segredo TEAMS_WEBHOOK_URL não está configurado neste repositório.')
+              try {
+                const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(15000) })
+                if (!res.ok) return naoEnviado(`o Teams respondeu com erro (código ${res.status}).`)
+                const corpo = await res.text().catch(() => '')
+                if (/failed|error/i.test(corpo)) return naoEnviado('o Teams recebeu a mensagem, mas avisou que a entrega falhou.')
+                return { ok: true }
+              } catch (e) {
+                return naoEnviado(`falha de rede ou tempo esgotado (${e?.name ?? 'erro'}).`)
+              }
+            }
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            const title = 'Deploy da página de cotações falhou'
+            const outcome = process.env.DEPLOYMENT_OUTCOME
+            const status = outcome === 'success'
+              ? 'A publicação foi concluída, mas uma verificação posterior falhou. A nova versão pode estar no ar; confira o endereço publicado e o relatório antes de decidir restaurar uma versão.'
+              : outcome === 'failure'
+                ? 'O serviço de publicação retornou falha. O estado no ar precisa ser conferido; não é possível garantir que a versão anterior foi preservada.'
+                : 'A atualização falhou antes da publicação. Esta execução não enviou uma nova versão ao serviço de publicação.'
+            const body = `${status}\n\nExecução: ${run}\nGatilho: ${context.eventName}`
+            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 50 })
+            const prev = open.data.find((i) => i.title === title && !i.pull_request)
+            if (prev) await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body })
+            else await github.rest.issues.create({ ...context.repo, title, body })
+            await avisarTeams(`${title}: ${run}`)
+      - name: Alertar dados desatualizados há mais de 6 horas (issue + Teams, se configurado)
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        with:
+          script: |
+            // Aviso ao Teams: nunca falha em silêncio, nunca derruba a rotina e nunca mostra o endereço do segredo.
+            const avisarTeams = async (text) => {
+              const naoEnviado = (motivo) => { core.warning(`Aviso ao Teams NÃO enviado: ${motivo}`); return { ok: false, motivo } }
+              const url = process.env.TEAMS_WEBHOOK_URL
+              if (!url) return naoEnviado('o segredo TEAMS_WEBHOOK_URL não está configurado neste repositório.')
+              try {
+                const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(15000) })
+                if (!res.ok) return naoEnviado(`o Teams respondeu com erro (código ${res.status}).`)
+                const corpo = await res.text().catch(() => '')
+                if (/failed|error/i.test(corpo)) return naoEnviado('o Teams recebeu a mensagem, mas avisou que a entrega falhou.')
+                return { ok: true }
+              } catch (e) {
+                return naoEnviado(`falha de rede ou tempo esgotado (${e?.name ?? 'erro'}).`)
+              }
+            }
+            const fs = require('fs')
+            const file = `${process.env.RUNNER_TEMP}/stale.json`
+            if (!fs.existsSync(file)) return
+            const { hours, items } = JSON.parse(fs.readFileSync(file, 'utf8'))
+            const title = `Dados da página de cotações desatualizados há mais de ${hours} horas`
+            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 50 })
+            const prev = open.data.find((i) => i.title === title && !i.pull_request)
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            if (items.length) {
+              const list = items.map((i) => `- ${i.detail ?? `${i.label}: ${i.hours == null ? 'data da coleta desconhecida' : `${i.hours} h sem atualizar`}`}`).join('\n')
+              const body = `A página conserva dados anteriores. Consulte o motivo de cada item; a idade do dado, isoladamente, não comprova indisponibilidade da fonte:\n\n${list}\n\nExecução: ${run}`
+              if (prev) await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body })
+              else {
+                await github.rest.issues.create({ ...context.repo, title, body })
+                await avisarTeams(`${title}: ${items.map((i) => i.label).join(', ')}. ${run}`)
+              }
+            } else if (prev) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `Normalizado: nenhum bloco desatualizado há mais de ${hours} horas.\n\nExecução: ${run}` })
+              await github.rest.issues.update({ ...context.repo, issue_number: prev.number, state: 'closed', state_reason: 'completed' })
+            }
+      - name: Alertar dados incoerentes (issue + Teams, se configurado)
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        with:
+          script: |
+            // Aviso ao Teams: nunca falha em silêncio, nunca derruba a rotina e nunca mostra o endereço do segredo.
+            const avisarTeams = async (text) => {
+              const naoEnviado = (motivo) => { core.warning(`Aviso ao Teams NÃO enviado: ${motivo}`); return { ok: false, motivo } }
+              const url = process.env.TEAMS_WEBHOOK_URL
+              if (!url) return naoEnviado('o segredo TEAMS_WEBHOOK_URL não está configurado neste repositório.')
+              try {
+                const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(15000) })
+                if (!res.ok) return naoEnviado(`o Teams respondeu com erro (código ${res.status}).`)
+                const corpo = await res.text().catch(() => '')
+                if (/failed|error/i.test(corpo)) return naoEnviado('o Teams recebeu a mensagem, mas avisou que a entrega falhou.')
+                return { ok: true }
+              } catch (e) {
+                return naoEnviado(`falha de rede ou tempo esgotado (${e?.name ?? 'erro'}).`)
+              }
+            }
+            const fs = require('fs')
+            const file = `${process.env.RUNNER_TEMP}/validation.json`
+            if (!fs.existsSync(file)) return
+            const { items } = JSON.parse(fs.readFileSync(file, 'utf8'))
+            const title = 'Dados da página de cotações com problema de validação'
+            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 50 })
+            const prev = open.data.find((i) => i.title === title && !i.pull_request)
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            if (items.length) {
+              const list = items.map((i) => `- [${i.area}] ${i.message}`).join('\n')
+              const body = `A validação automática encontrou incoerências nos dados publicados:\n\n${list}\n\nExecução: ${run}`
+              if (prev) await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body })
+              else {
+                await github.rest.issues.create({ ...context.repo, title, body })
+                await avisarTeams(`${title}: ${items.length} problema(s). ${run}`)
+              }
+            } else if (prev) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `Normalizado: dados consistentes.\n\nExecução: ${run}` })
+              await github.rest.issues.update({ ...context.repo, issue_number: prev.number, state: 'closed', state_reason: 'completed' })
+            }
+      - name: Lembrar do calendário da B3 perto do fim da cobertura (issue única + Teams, se configurado)
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        with:
+          script: |
+            // Aviso ao Teams: nunca falha em silêncio, nunca derruba a rotina e nunca mostra o endereço do segredo.
+            const avisarTeams = async (text) => {
+              const naoEnviado = (motivo) => { core.warning(`Aviso ao Teams NÃO enviado: ${motivo}`); return { ok: false, motivo } }
+              const url = process.env.TEAMS_WEBHOOK_URL
+              if (!url) return naoEnviado('o segredo TEAMS_WEBHOOK_URL não está configurado neste repositório.')
+              try {
+                const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(15000) })
+                if (!res.ok) return naoEnviado(`o Teams respondeu com erro (código ${res.status}).`)
+                const corpo = await res.text().catch(() => '')
+                if (/failed|error/i.test(corpo)) return naoEnviado('o Teams recebeu a mensagem, mas avisou que a entrega falhou.')
+                return { ok: true }
+              } catch (e) {
+                return naoEnviado(`falha de rede ou tempo esgotado (${e?.name ?? 'erro'}).`)
+              }
+            }
+            const fs = require('fs')
+            const file = `${process.env.RUNNER_TEMP}/stale.json`
+            if (!fs.existsSync(file)) return
+            const c = JSON.parse(fs.readFileSync(file, 'utf8')).calendarioB3
+            if (!c) return
+            const br = (iso) => iso.split('-').reverse().join('/')
+            const PREFIXO = 'Calendário da B3 no painel termina em '
+            const title = c.coverageEnd ? `${PREFIXO}${br(c.coverageEnd)}: incluir o de ${c.nextYear}` : `${PREFIXO}data desconhecida: incluir o de ${c.nextYear}`
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 100 })
+            const abertas = open.data.filter((i) => i.title.startsWith(PREFIXO) && !i.pull_request)
+            if (!c.due) {
+              // calendário novo incluído (ou ainda longe do fim): fecha o lembrete que estiver aberto
+              for (const i of abertas) {
+                await github.rest.issues.createComment({ ...context.repo, issue_number: i.number, body: `Resolvido: o calendário da B3 no painel agora vai até ${br(c.coverageEnd)}.\n\nExecução: ${run}` })
+                await github.rest.issues.update({ ...context.repo, issue_number: i.number, state: 'closed', state_reason: 'completed' })
+              }
+              return
+            }
+            // Uma pendência só: se já existe (aberta, ou fechada à mão pelo dono), não abre outra nem comenta a cada rodada.
+            if (abertas.some((i) => i.title === title)) return
+            const fechadas = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: 'closed', per_page: 100 })
+            if (fechadas.some((i) => i.title === title && !i.pull_request)) return
+            const prazo = c.daysLeft == null ? 'O painel não tem nenhum calendário de pregão da B3 conferido.'
+              : c.daysLeft >= 0 ? `Faltam ${c.daysLeft} dias para o fim do calendário de pregão da B3 que o painel conhece (vai até ${br(c.coverageEnd)}).`
+                : `O calendário de pregão da B3 que o painel conhece terminou em ${br(c.coverageEnd)}.`
+            const body = [
+              prazo,
+              `**O que acontece se nada for feito:** a partir de 01/01/${c.nextYear}, as curvas de juros da B3 (DI x pré e cupom cambial) param de atualizar e ficam com o último dado disponível. É de propósito: o painel não inventa feriado.`,
+              `**O que fazer quando a B3 publicar o calendário de ${c.nextYear}:**\n1. Incluir os dias sem pregão de ${c.nextYear} em \`cotacoes/scripts/data-schedules.mjs\` (coleta das curvas).\n2. Atualizar apenas a visão B3 em Feriados, distinguindo pregão listado de Balcão e liquidação. Não copiar esse calendário para os dias úteis contratuais das calculadoras.\n3. Conferir as datas na publicação oficial da B3 e registrar a fonte, como em \`docs/publicacao-e-calendario.md\`.`,
+              `Esta pendência é aberta uma vez só e fecha sozinha quando o calendário novo entrar. Se for fechada à mão antes disso, o lembrete não volta.\n\nExecução: ${run}`,
+            ].join('\n\n')
+            await github.rest.issues.create({ ...context.repo, title, body })
+            await avisarTeams(`${title}. ${prazo} ${run}`)
