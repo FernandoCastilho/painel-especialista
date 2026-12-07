@@ -17,6 +17,7 @@ main.app.app-calculators .calc-catalog-v2 .cx-tiles { grid-template-columns:repe
 main.app.app-calculators .calc-catalog-v2 .cx-tile { min-width:0; min-height:64px; padding:10px 14px; }
 main.app.app-calculators .calc-catalog-v2 .cx-tile-text { overflow-wrap:anywhere; }
 main.app.app-calculators .calc-catalog-v2 .cx-tile-text small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+main.app.app-calculators .calc-catalog-v2 .cx-tile-status { align-self:flex-start; color:var(--bw-warm-ink); font-size:.78rem; font-weight:600; }
 main.app.app-calculators .calc-catalog-v2 .calc-catalog-top .cx-tiles { gap:16px; }
 main.app.app-calculators .calc-catalog-v2 .calc-catalog-top .cx-tile { min-height:120px; padding:20px; border-color:var(--bw-strong-line); }
 main.app.app-calculators .calc-catalog-v2 .calc-catalog-top .cx-tile-text b { font-size:1.2rem; }
