@@ -76,3 +76,13 @@ Quinze decisões aplicadas (detalhe e origem em `arvore-decisao-credito.md`, "Pe
 Escolhas do Claude ao aplicar (sem regra financeira nova): os efeitos das perguntas da Conta Garantida se somam (uso recorrente e falta de caixa no atraso podem valer juntos; o reforço sazonal só vale sozinho); a ordem do ciclo curto quando os prazos não são informados; na N19 sem sentido escolhido, só o capital de giro; ACC/ACE continua exigindo marcar "Exporta".
 
 Conferências: testes da árvore (27), `npm test`, `npm run lint` (0 erros), `npm run build` e teste de tela em celular e computador, claro e escuro, incluindo as perguntas da Conta Garantida, a N19 e a ausência de orientações internas na visão do cliente. Simplificador e revisão de excesso aplicados. Auditor (01/12/2026): primeiro parecer pediu correção (orientações internas na visão do cliente, N19 marcada como confirmada, efeito combinado das perguntas da Conta Garantida); corrigido e reenviado para novo parecer.
+
+## Atualização de 07/12/2026 (gap de caixa curto, N03)
+
+Decisões de Fernando de 07/12/2026, a partir das respostas de 03 a 05/12 registradas no Obsidian. Aplicadas no ramo da sessão; ainda não publicadas.
+
+- Gap de caixa ganha a pergunta "O déficit é curto (dias) e tem entrada certa para cobrir?". Com "sim", a Conta Garantida vai para o primeiro lugar e a preparação mostra dois lembretes: negociar prazo com o fornecedor antes e o aumento do limite depende de aprovação (sem financiar duas vezes o mesmo déficit).
+- Com "sim", aparecem mais duas perguntas: se a sobra se liquida inteira em até 5 dias corridos e se a entrada costuma atrasar. Com 5 dias e sem atraso, entra o Limite da Conta (cheque especial PJ), com avisos de IOF desde o primeiro dia, dias somados no ciclo e juros sobre todo o período se passar da franquia. Com atraso, ele sai com o motivo: preferir prazo que absorva o atraso.
+- O Limite da Conta só aparece na preparação: a franquia de dias é condição do banco e não vai para a visão do cliente. Por isso, nesse caso, o cliente vê uma opção a menos na folha.
+- Escolhas do Claude: a Conta Garantida continua saindo com prazo acima de 12 meses (regra que já existia); a página pública do Itaú recusou a leitura automática, então a fonte aparece como "não conferido" e a regra como prática relatada por Fernando. A pergunta do atraso da Conta Garantida passou a usar o mesmo mecanismo de pergunta condicional, sem mudar o comportamento.
+- Conferido: 28 testes da Árvore e os 3.003 do Painel, lint e build sem erro, teste de tela em celular e computador (temas claro e escuro) incluindo a nova ordem e a ausência do Limite da Conta na visão do cliente. Falta, antes de publicar: Simplificador, Auditor, CI e autorização de Fernando.

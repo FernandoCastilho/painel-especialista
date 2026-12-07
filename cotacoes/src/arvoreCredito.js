@@ -36,6 +36,7 @@ const F = {
   lei6404: fonte('Lei 6.404/1976 (debêntures)', 'https://www2.camara.leg.br/legin/fed/lei/1970-1979/lei-6404-15-dezembro-1976-368447-normaatualizada-pl.html'),
   facil: fonte('Resolução CVM 232/2025 (regime FÁCIL)', 'https://conteudo.cvm.gov.br/legislacao/resolucoes/anexos/200/resol232.htm', 'busca'),
   res4815: fonte('Resolução 4.815 (recebíveis e duplicatas)', 'https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o&numero=4815'),
+  limiteConta: fonte('Itaú Empresas: Limite da Conta', 'https://www.itau.com.br/empresas/emprestimos-financiamentos/limite-da-conta', 'nc'),
   res2325: fonte('Resolução CMN 2.325/1996 (garantias)', 'https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o&p2=2325'),
   cnaeCpr: fonte('Lista de CNAEs emitentes de CPR (leitura da lei, a conferir)', 'https://concla.ibge.gov.br/busca-online-cnae.html', 'nc'),
   lei14133: fonte('Lei 14.133/2021 (garantia em contrato público)', 'https://www2.camara.leg.br/legin/fed/lei/2021/lei-14133-1-abril-2021-791222-normaatualizada-pl.html'),
@@ -237,6 +238,22 @@ export const OPERACOES = {
     requisito: (ctx) => (ctx.prazoMeses > 12 ? 'Prazo acima de 12 meses: a necessidade não é pontual.' : null),
     avisos: () => ['A renovação do limite não é garantida.'],
   },
+  // Fernando, 04 e 05/12/2026 (decisão de 07/12): ponte de até 5 dias, só na preparação (a franquia de dias é condição do banco).
+  'limite-conta': {
+    nome: 'Limite da Conta (cheque especial PJ)',
+    resumo: 'Ponte de poucos dias na própria conta, para a sobra que se liquida logo.',
+    cobre: 'A sobra que se liquida inteira em até 5 dias corridos, com o benefício de dias sem juros ativo.',
+    foraDeCobertura: 'Descasamento mais longo ou com entrada que costuma atrasar.',
+    impostos: 'IOF de crédito desde o primeiro dia de uso.',
+    parcelaAjustavel: false,
+    marca: 'fernando',
+    soPreparo: true,
+    fontes: [F.limiteConta, F.iof],
+    avisos: () => [
+      'Confira se o cliente tem o benefício ativo e quantos dias sem juros restam no ciclo: os dias usados, seguidos ou não, somam no ciclo de renovação.',
+      'Passar dos dias sem juros gera juros sobre todo o período usado, inclusive os dias do benefício. Se o primeiro dia fora da franquia cair em fim de semana ou feriado, deixe o valor disponível até o dia útil anterior.',
+    ],
+  },
   desconto: {
     nome: 'Desconto de duplicatas',
     resumo: 'O banco antecipa o valor de vendas a prazo já faturadas.',
@@ -367,10 +384,30 @@ export const OPERACOES = {
 // 01/12/2026, em docs/arvore-decisao-credito.md); as demais são proposta. Campos opcionais de cada necessidade:
 // `perguntas` (respostas em `entrada.respostas`), `ordemPor(ctx)` (ordem que depende das respostas, sempre dentro de `ordem`),
 // `requisitos` (motivos de saída próprios da necessidade), `soOutras` (nunca na frente) e `avisos(ctx)`.
+// Pergunta com `se(respostas)` só aparece quando a condição vale. Operação com `soPreparo` não vai para a visão do cliente.
 const SIM_NAO = [['', 'Escolha'], ['sim', 'Sim'], ['nao', 'Não']]
+const curto = (r) => r.deficitCurto === 'sim'
 const ciclo90 = (ctx) => (ctx.cicloDias == null ? null : ctx.cicloDias > 90)
 export const NECESSIDADES = [
-  { id: 'gap-caixa', nome: 'Gap de caixa (capital de giro)', confirmada: true, ordem: ['4131', 'finame-materiais', 'cpr', 'giro', 'conta-garantida', 'desconto', 'giro-bndes'] },
+  // N03 (07/12/2026): déficit curto com entrada certa põe a Conta Garantida primeiro e o Limite da Conta para a sobra de até 5 dias.
+  { id: 'gap-caixa', nome: 'Gap de caixa (capital de giro)', confirmada: true, ordem: ['4131', 'finame-materiais', 'cpr', 'giro', 'conta-garantida', 'desconto', 'giro-bndes', 'limite-conta'],
+    perguntas: [
+      { id: 'deficitCurto', texto: 'O déficit é curto (dias) e tem entrada certa para cobrir?', opcoes: SIM_NAO },
+      { id: 'sobraCinco', texto: 'Depois de negociar prazo com o fornecedor, a sobra se liquida inteira em até 5 dias corridos?', opcoes: SIM_NAO, se: curto },
+      { id: 'entradaAtrasa', texto: 'A entrada que cobre essa sobra costuma atrasar?', opcoes: SIM_NAO, se: curto },
+    ],
+    ordemPor: (ctx) => (curto(ctx.respostas)
+      ? ['conta-garantida', 'limite-conta', '4131', 'finame-materiais', 'cpr', 'giro', 'desconto', 'giro-bndes']
+      : ['4131', 'finame-materiais', 'cpr', 'giro', 'conta-garantida', 'desconto', 'giro-bndes']),
+    requisitos: {
+      'limite-conta': (ctx) => (ctx.respostas.sobraCinco !== 'sim' ? 'Só para a sobra que se liquida inteira em até 5 dias corridos.'
+        : ctx.respostas.entradaAtrasa === 'sim' ? 'A entrada costuma atrasar: prefira uma operação com prazo que absorva o atraso, mesmo com custo maior.'
+          : ctx.respostas.entradaAtrasa !== 'nao' ? 'Confirme se a entrada que cobre a sobra costuma atrasar.' : null),
+    },
+    avisos: (ctx) => (curto(ctx.respostas) ? [
+      'Antes, negocie prazo com o fornecedor para alinhar o pagamento à entrada prevista.',
+      'O aumento do limite da Conta Garantida depende de aprovação. Confirme no fluxo a entrada que liquida o saldo e o efeito de um atraso. Usando mais de uma linha, não financie duas vezes o mesmo déficit.',
+    ] : []) },
   { id: 'maquina-importada', nome: 'Máquina importada', confirmada: true, ordem: ['4131', 'finimp', 'cpr', 'finame-materiais', 'giro', 'carta-credito'], importa: true },
   { id: 'maquina-nacional', nome: 'Máquina nacional (investimento)', confirmada: true, ordem: ['finame', '4131', 'giro', 'bndes-automatico'] },
   { id: 'materia-prima-importada', nome: 'Importação de matéria-prima', confirmada: true, ordem: ['finimp', '4131', 'giro', 'carta-credito'], importa: true },
@@ -437,7 +474,7 @@ export const CRITERIOS_ALONGAMENTO = CRITERIOS_4131
 export const PERGUNTAS_CG = [
   { id: 'cgRecorrente', texto: 'A empresa volta a usar a Conta Garantida poucos dias depois de zerar?', opcoes: SIM_NAO },
   { id: 'cgSazonal', texto: 'O uso é só no pico sazonal e se liquida com os recebimentos desse período?', opcoes: SIM_NAO },
-  { id: 'cgAtraso', texto: 'Se o principal comprador atrasar, a empresa tem caixa para zerar a Conta Garantida?', opcoes: SIM_NAO },
+  { id: 'cgAtraso', texto: 'Se o principal comprador atrasar, a empresa tem caixa para zerar a Conta Garantida?', opcoes: SIM_NAO, se: (r) => r.cgSazonal === 'sim' },
 ]
 // Leitura das respostas. Os efeitos se somam; o reforço sazonal só vale sozinho.
 export function usoContaGarantida(r = {}) {

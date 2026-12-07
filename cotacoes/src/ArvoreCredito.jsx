@@ -73,6 +73,7 @@ function Cartao({ op, posicao, onView, cliente }) {
     <li className="ac-card">
       <h4>{posicao != null && <span className="ac-pos" aria-hidden="true">{posicao}</span>}{op.nome}</h4>
       <p className="ac-resumo">{op.resumo}</p>
+      {op.soPreparo && <p className="cx-hint">Só na preparação: não aparece na visão do cliente.</p>}
       <dl className="ac-dl">
         <dt>Cobre</dt><dd>{op.cobre}</dd>
         {op.foraDeCobertura !== '—' && <><dt>Fica de fora</dt><dd>{op.foraDeCobertura}</dd></>}
@@ -133,11 +134,11 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   }) : null
   const porte = porteBndes(receitaAnual)
   const tem4131 = Boolean(folha?.ordem.includes('4131'))
-  // Perguntas da necessidade e, onde a Conta Garantida está na folha, as três da Conta Garantida (a do atraso só no uso sazonal).
+  // Perguntas da necessidade e, onde a Conta Garantida está na folha, as da Conta Garantida; cada uma só aparece quando a condição `se` vale.
   const perguntas = [
     ...(folha?.necessidade.perguntas ?? []),
-    ...(folha?.ordem.includes('conta-garantida') ? PERGUNTAS_CG.filter((p) => p.id !== 'cgAtraso' || respostas.cgSazonal === 'sim') : []),
-  ]
+    ...(folha?.ordem.includes('conta-garantida') ? PERGUNTAS_CG : []),
+  ].filter((p) => !p.se || p.se(respostas))
   const mudarCiclo = (k, v) => setCiclo((c) => ({ ...c, [k]: v }))
   const marcar = (k) => (e) => setMarcas((m) => ({ ...m, [k]: e.target.checked }))
   const invalidarRepagamento = () => {
@@ -165,6 +166,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   }
 
   if (visaoCliente && folha) {
+    const frenteCliente = folha.frente.filter((op) => !op.soPreparo)
     return (
       <section className="cx bw calc-standard calc-workspace ac ac-cliente" aria-labelledby="ac-cli-h">
         <button type="button" className="cx-back" onClick={() => setVisaoCliente(false)}><span aria-hidden="true">‹</span> Voltar à preparação</button>
@@ -176,7 +178,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
               {nec.nome}{valor.ok && valor.value > 0 && <> · {brl(valor.value)}</>}{prazo > 0 && <> · {prazo} meses</>}
               {finalidade.trim() && <> · {finalidade.trim()}</>}
             </p>
-            {folha.frente.length ? <ol className="ac-cards">{folha.frente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} cliente />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados.</p>}
+            {frenteCliente.length ? <ol className="ac-cards">{frenteCliente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} cliente />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados.</p>}
             <OpcoesComplementares opcoes={folha.complementares} onView={onView} cliente />
             {folha.observacoes.length > 0 && <ul className="ac-avisos">{folha.observacoes.map((o) => <li key={o}>{o}</li>)}</ul>}
             <p className="cx-hint">Possibilidades para análise. Não é oferta, aprovação nem cotação: prazos, taxas e enquadramento dependem da análise de crédito.</p>
