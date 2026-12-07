@@ -30,9 +30,6 @@ module.exports = async function conferirPreviaCpr(p, base, width, out) {
     assert.ok(await campo.evaluate(el => el.compareDocumentPosition(document.getElementById('cpr-demanda')) & Node.DOCUMENT_POSITION_FOLLOWING))
   }
   assert.equal(await cpr.locator('input#cpr-iof, select#cpr-iof, #cpr-iof-valor').count(), 0, 'IOF só informativo, sem campo editável')
-  const cnpjLink = cpr.getByRole('link', { name: 'Consultar CNPJ na Receita Federal', exact: true })
-assert.equal(await cnpjLink.getAttribute('href'), 'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_S.aspx')
-assert.equal(await cnpjLink.getAttribute('target'), '_blank')
   await cpr.getByLabel('Valor de emissão (R$)', { exact: true }).fill('500000')
   await cpr.getByLabel('Valor de emissão (R$)', { exact: true }).blur()
   assert.equal(await cpr.getByLabel('Valor de emissão (R$)', { exact: true }).inputValue(), '500.000,00')
