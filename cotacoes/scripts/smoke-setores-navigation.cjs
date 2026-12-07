@@ -28,7 +28,7 @@ const studies = require('../src/sectorStudies/studies.json')
       })
       try {
         await page.goto(base + '/#setores')
-        await page.locator('.central-setorial').getByRole('heading', { name: 'Explore por setor', exact: true }).waitFor()
+        await page.locator('.central-setorial').getByText('Entenda como cada negócio funciona e onde estão as oportunidades.', { exact: true }).waitFor()
         assert.equal(await page.getByRole('button', { name: 'Visão bancária', exact: true }).count(), 0)
         assert.equal(await page.getByRole('button', { name: 'Referência B3', exact: true }).count(), 0)
         const search = page.getByLabel('Buscar setor ou subsetor')

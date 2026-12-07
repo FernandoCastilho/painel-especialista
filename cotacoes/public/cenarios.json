@@ -1,31 +1,31 @@
 {
-  "reviewedAt": "2026-11-16",
+  "reviewedAt": "2026-11-23",
   "institutions": [
     {
       "name": "Itaú BBA",
-      "date": "2026-09-25",
-      "url": "https://www.itau.com.br/relacoes-com-investidores/informacoes-ao-mercado/contexto-economico/",
+      "date": "2026-11-03",
+      "url": "https://www.itau.com.br/itaubba-pt/portal/macro?tab=others",
       "note": "juros e câmbio de dezembro",
       "years": {
         "2026": {
-          "pib": 1.7,
-          "ipca": 5.1,
+          "pib": 1.6,
+          "ipca": 5.2,
           "selic": 13.75,
-          "usd": 5.3
+          "usd": 5.4
         },
         "2027": {
-          "pib": 1.2,
-          "ipca": 4.6,
-          "selic": 12.5,
-          "usd": 5.5
+          "pib": 0.5,
+          "ipca": 6.1,
+          "selic": 13.75,
+          "usd": 5.6
         }
       }
     },
     {
       "name": "Bradesco",
       "date": "2026-11-06",
-      "url": "https://www.economiaemdia.com.br/home/projecoes/longo-prazo",
-      "note": "câmbio no fim do período",
+      "url": "https://www.economiaemdia.com.br/home/projecoes/curto-prazo",
+      "note": "Pesquisa Econômica Bradesco · Selic e câmbio no fim do período",
       "years": {
         "2026": {
           "pib": 1.5,
@@ -39,31 +39,33 @@
           "selic": 12.75,
           "usd": 5.5
         }
-      }
+      },
+      "checkedAt": "2026-11-24"
     },
     {
       "name": "Santander",
-      "date": "2026-09-25",
-      "url": "https://assets.santandermedia.com/adobe/assets/urn:aaid:aem:deb0d3f7-f0e6-45e9-937a-66588a2b4f79/original/as/BR_PF_PDF_Br_Cenario_Macro_250926_20261009.pdf",
-      "note": "PDF, p. 6 · câmbio no fim do período",
+      "date": null,
+      "url": "https://www.santander.com.br/investimentos/analise-economica/",
+      "note": "Análise Econômica Santander · Selic e câmbio no fim do período",
       "years": {
         "2026": {
-          "pib": 1.8,
-          "ipca": 5,
-          "selic": 13.5,
+          "pib": 1.6,
+          "ipca": 5.3,
+          "selic": 13.75,
           "usd": 5.3
         },
         "2027": {
-          "pib": 1.3,
-          "ipca": 4,
+          "pib": 0.8,
+          "ipca": 5,
           "selic": 12.5,
           "usd": 5.4
         }
-      }
+      },
+      "checkedAt": "2026-11-24"
     },
     {
       "name": "BB",
-      "date": "2026-11-13",
+      "date": "2026-11-19",
       "url": "https://www.bb.com.br/docs/portal/utg/CenarioEconomico.pdf",
       "note": "PDF, p. 1 · câmbio no fim do período, publicado com uma casa decimal",
       "years": {
@@ -83,23 +85,25 @@
     },
     {
       "name": "BTG",
-      "date": "2026-10-19",
-      "url": "https://content.btgpactual.com/research/files/file/pt-BR/2026-10-19T101654.297_Spoiler_Macro_19out26_BTGPactual.pdf",
-      "note": "PDF, p. 6 · câmbio no fim do período",
+      "date": "2026-11-16",
+      "url": "https://content.btgpactual.com/research/files/file/pt-BR/2026-11-16T111042.549_Spoiler_Macro_16nov26_BTGPactual.pdf",
+      "note": "Spoiler Macro, PDF, p. 6 · Selic e câmbio no fim do período",
       "years": {
         "2026": {
-          "pib": 1.8,
-          "ipca": 5.3,
+          "pib": 1.7,
+          "ipca": 5.4,
           "selic": 13.75,
           "usd": 5.4
         },
         "2027": {
-          "pib": 1.1,
-          "ipca": 4.8,
-          "selic": 12.5,
+          "pib": 0.6,
+          "ipca": 5.9,
+          "selic": 13.75,
           "usd": 5.5
         }
-      }
+      },
+      "portalUrl": "https://content.btgpactual.com/research/home/macro-e-estrategia",
+      "checkedAt": "2026-11-24"
     }
   ]
 }

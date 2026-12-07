@@ -1,65 +1,145 @@
-import { useState } from 'react'
+import { FinameIcon } from './CalculatorIcons.jsx'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useHolidays } from './useHolidays.js'
 import MoneyInput from './MoneyInput.jsx'
+import PracaContratoBusca from './PracaContratoBusca.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { parseDecimal } from './emprestimo.js'
+import { formatarAoSair } from './numeroBr.js'
 import { useDataFile } from './useDataFile.js'
 import { useMacro } from './useMacro.js'
 import { keyOf, pointsOf } from './bndes.js'
-import { CUSTOS_FIXOS, FGI, FONTES, PERIODICIDADES, PORTES, REGRAS, ecgFgi, erroPercentualFgi, fatorKFgi, TFC_NOMES, codigoTfc, faixaTfb, faixaTfc, periodos30Datas, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
-import { FINAME_FUNDING_OPTIONS, FINAME_FUNDING_SOURCES, finameFundingOption, compareFinameFunding, FINAME_PREMISES, resolveFinameRate, finameSimulationParams, validFinameQuote, finameCet } from './finameFunding.js'
+import { CUSTOS_FIXOS, FGI, FONTES, PERIODICIDADES, PORTES, ecgFgi, erroDatasFiname, erroPercentualFgi, fatorKFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
+import { finameFundingOptionsDo, siglaCusto, FINAME_FUNDING_SOURCES, finameFundingOption, compareFinamePair, FINAME_PREMISES, resolveFinameRate, resolvePosRate, isFinamePos, parseSignedDecimal, finameSimulationParams, validFinameQuote, validPosQuote, finameCet } from './finameFunding.js'
+import { CUSTOS_POS, INDICE_POS, codigoTfbd, simularPos, trajetoriaFocus, trajetoriaSelicMedia } from './finamePosFixado.js'
 import { nf, nbr5891 } from './format.js'
 import Estado from './Estado.jsx'
 import { GLOSSARY } from './glossary.js'
 import Help from './CalculatorHelp.jsx'
-import BndesPresentation from './BndesPresentation.jsx'
-import BndesPrint from './BndesPrint.jsx'
-import BndesIcon from './BndesIcon.jsx'
 import ExpandablePanel from './ExpandablePanel.jsx'
+import BndesDetails from './BndesDetails.jsx'
+import BndesExecutiveResult from './BndesExecutiveResult.jsx'
 import ComparaSeries from './BndesCompare.jsx'
+import { step } from './Roteiro.jsx'
 import { PRACAS_CONTRATO, PRACA_AJUDA, PRACA_PADRAO, PRACA_RESSALVA, pracaCalendars } from './pracaContrato.js'
+import { linhasDoFluxoBndes } from './bndesFluxo.js'
+import FluxoPagamentos from './FluxoPagamentos.jsx'
+import EmailEnvelope, { EmailEnvelopePdf } from './EmailEnvelope.jsx'
+import WhatsAppCotacao, { WhatsAppPdf } from './WhatsAppCotacao.jsx'
+import ReferenciaMercado from './ReferenciaMercado.jsx'
+import { useCurves } from './useCurves.js'
+import { bndesDiNoPrazo, bndesSerie, historicoIndexadores, historicoParaPdf, serieDiPre } from './bndesHistorico.js'
+import { viewRange } from './multiSeries.js'
+import './BndesPecas.css'
 
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const pct = (v, d = 2) => `${nf(nbr5891(v, d), d)}%` // NBR 5891 (Res. CMN 4.881, art. 4º, par. único)
+const parcelaDoCusto = (valor, resultado) => {
+  const custo = resultado.total - resultado.liberado
+  return <><span>{brl(valor)}</span>{custo > 0 && <><br /><small>{pct(100 * valor / custo)} do custo</small></>}</>
+}
+const notaDoCusto = (valor, resultado) => { const custo = resultado.total - resultado.liberado; return custo > 0 ? `${pct(100 * valor / custo)} do custo` : null }
 const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '—')
 const data = (d) => d.toLocaleDateString('pt-BR')
 // Exemplos da ajuda do ECG: [valor liberado em R$, % garantido, prazo total em meses], calculados pela fórmula do Anexo V.
 const ECG_EXEMPLOS = [[500000, 80, 60], [1000000, 80, 84], [300000, 50, 36]]
 
-// Ícone: caixa de materiais com a marca do BNDES (barras) ao lado.
-export function FinameIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 8l9-4 9 4-9 4-9-4z" /><path d="M3 8v8l9 4 9-4V8" /><path d="M12 12v8" />
-    </svg>
-  )
-}
-
 // Calculadoras › BNDES Finame Materiais: condições do produto (prazo, carência, custo financeiro, taxas), resultado e fluxo
 // parcela a parcela. O custo financeiro vem do painel: TFC ou TFB da faixa de prazo (aba BNDES). TLP exigível tem projeção própria.
 // As explicações ficam no "?" ao lado de cada rótulo; na tela só os valores.
-export default function FinameMateriais({ onBack, onFundingView, profileControl }) {
+// Valores que já vêm preenchidos (pedido do Fernando, 18/11/2026): operação de R$ 1.000.000,00, 48 meses de prazo e 3 de carência.
+// Roteiro das calculadoras (21/11/2026): 1 Demanda do cliente, 2 Encargos, 3 Resultado (a linha do tempo saiu em 21/11/2026).
+// Só ordem, nomes e apresentação: os números são os mesmos que a conta já devolvia. Tela limpa (21/11/2026): explicações no "?".
+// Textos das linhas Finame BK e Brasil Soberano (26/11/2026); Materiais e Veículos mantêm os textos de antes.
+const TEXTO_LINHA = {
+  'bk-maquinas': {
+    valor: 'Valor das máquinas e equipamentos',
+    dicaValor: 'Máquinas, equipamentos, sistemas industriais, componentes e bens de informática e automação nacionais, credenciados no CFI do BNDES.',
+    limites: 'até 100% dos itens. A página do produto (lida em 26/11/2026) não traz teto por operação nem por cliente; confirme com o agente.',
+    prazo: 'até 120 meses, com até 24 de carência (12 com TFB). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.',
+    taxa: 'custo financeiro + taxa do BNDES (0,75% a.a. para investimento no Norte ou Nordeste; 0,95% a.a. nas demais regiões, para qualquer porte) + spread da instituição financeira, negociado. Para máquinas e equipamentos o BNDES aceita TFB, TFBD, TLP, Taxa LCD, Taxa Pré FAT ou Taxa Pré FAT MPME; esta linha oferece TFB, Pré 5, Pré 3 (só MPME), TLP e Taxa LCD, sem a TFBD, que não está disponível no Itaú. A TFC, pedida na sugestão de 23/11/2026, não é aceita pelo BNDES para máquinas. TFB com a taxa do painel; Pré 5 e Pré 3 com a taxa da proposta do agente (o painel ainda não coleta a Pré FAT); TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Página do produto BNDES Finame BK Aquisição e Comercialização, lida em 26/11/2026.',
+    porte: '0,75% a.a. para investimento no Norte ou Nordeste e 0,95% a.a. nas demais regiões, para qualquer porte (página do produto em 26/11/2026). Grande empresa com investimento no Norte ou Nordeste: ajuste a taxa do BNDES para 0,75%. O porte também define se a Pré 3 vale. Editável.',
+  },
+  'brasil-soberano-bk': {
+    valor: 'Valor dos bens de capital',
+    dicaValor: 'Bens de capital novos, nacionais e credenciados no CFI do BNDES, comprados a partir de 24/03/2026.',
+    quemPede: 'empresas de todos os portes enquadradas no Plano Brasil Soberano; operação indireta, por agente financeiro credenciado, que confere o enquadramento.',
+    limites: 'até 100% dos itens e até R$ 50 milhões por cliente final, todos os portes. Acima do teto, a calculadora só avisa.',
+    prazo: 'até 60 meses, com até 12 de carência, sem capitalização de juros: na carência os juros são pagos a cada trimestre ou semestre; depois, SAC mensal com juros junto do principal. Prazo e carência vêm da página da modalidade lida pelo buscador em 26/11/2026 (a página não abriu nesta rede); confirme com o agente.',
+    taxa: 'custo fixo de 8% a.a. (3% a.a. para empresas de minerais críticos, AIT) + taxa do BNDES de 1,5% a.a. + taxa do agente prefixada, com teto de 5% a.a. (Resolução CMN nº 5.336/2026). Taxa final de 9,6% a 15,1% a.a. nos demais setores. Perguntas e Respostas do Plano Brasil Soberano Competitividade, lidas em 26/11/2026.',
+    porte: 'Taxa do BNDES de 1,5% a.a. para todos os portes (Perguntas e Respostas do programa, lidas em 26/11/2026). Editável.',
+    agente: '; neste programa ela é prefixada e tem teto de 5% a.a. (Resolução CMN nº 5.336/2026)',
+  },
+}
+// Pré 5 e Pré 3 não têm cotação no painel: a taxa digitada não se perde ao mudar prazo ou porte.
+const SEM_COTACAO = new Set(['pre5', 'pre3'])
+const CUSTOS_INLINE = ['tfc', 'tfb', 'pre5', 'pre3', 'cf']
+
+// `produto`: 'materiais' (padrão) ou 'veiculos-onibus' (Finame Veículos · Ônibus e caminhões, pedido de 26/11/2026): mesma conta,
+// com o prazo, os limites, o texto de regras e os custos de cada produto.
+export default function FinameMateriais({ onBack, onFundingView, profileControl, apresentacao, produto = 'materiais' }) {
+  const REGRAS = regrasFiname(produto)
+  const veiculos = produto === 'veiculos-onibus'
+  const soberano = produto === 'brasil-soberano-bk'
+  const texto = TEXTO_LINHA[produto] ?? null
+  const FINAME_FUNDING_OPTIONS = finameFundingOptionsDo(produto)
   const bndes = useDataFile('bndes.json')
   const moedas = useDataFile('moedas.json')
   const macro = useMacro()
+  const curvas = useCurves()
   const { ctx: holidayCtx } = useHolidays()
-  const [valorText, setValorText] = useState('500.000,00')
+  const [valorText, setValorText] = useState('1.000.000,00')
   const [partText, setPartText] = useState('100')
-  const [prazoText, setPrazoText] = useState('60')
-  const [carText, setCarText] = useState('12')
+  const [prazoText, setPrazoText] = useState('48')
+  const [carText, setCarText] = useState('3')
   const [custo, setCusto] = useState('tfc')
   const [comparar, setComparar] = useState(false)
-  const [parcelasAbertas, setParcelasAbertas] = useState(false)
-  // Cotação ampliada: o mesmo quadro do resultado vira uma janela sobre a tela (sem duplicar conteúdo). Esc ou o fundo fecham.
-  const [ampliada, setAmpliada] = useState(false)
-  const [chartPreset, setChartPreset] = useState(12)
-  const [chartCustom, setChartCustom] = useState(null)
+  const [outro, setOutro] = useState('tfb') // segundo custo do comparativo (qualquer par, pedido de 19/11/2026)
+  const [trajetoriaManual, setTrajetoriaManual] = useState({}) // { tlp: { 2027: '5,00' }, ... }: projeção editada por ano
+  const [cambioManual, setCambioManual] = useState(null) // dólar do dia da liberação editado (TFBD)
+  const [fluxoOpcao, setFluxoOpcao] = useState(0)
+  const parcelasRef = useRef(null)
+  const [cotacaoAmpliada, setCotacaoAmpliada] = useState(false)
+  const abrirAposRecolher = useRef(false)
+  const mostrarParcelas = useCallback(() => {
+    const detalhes = parcelasRef.current
+    if (!detalhes) return
+    detalhes.open = true
+    detalhes.querySelector('summary')?.focus({ preventScroll: true })
+    detalhes.scrollIntoView({ block: 'start' })
+  }, [])
+  const abrirParcelas = () => {
+    if (!cotacaoAmpliada) return mostrarParcelas()
+    abrirAposRecolher.current = true
+    setCotacaoAmpliada(false)
+  }
+  useEffect(() => {
+    if (cotacaoAmpliada || !abrirAposRecolher.current) return
+    // Depois de fechar o diálogo nativo e da restauração de foco do acordeão ampliável.
+    const frame = requestAnimationFrame(() => {
+      abrirAposRecolher.current = false
+      mostrarParcelas()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [cotacaoAmpliada, mostrarParcelas])
   const { sistema, composicao, liberacao } = FINAME_PREMISES
   const [manualRates, setManualRates] = useState({})
+  const [serieTfc, setSerieTfc] = useState('geral') // só Finame Veículos
+  const [setorSoberano, setSetorSoberano] = useState('demais') // só Brasil Soberano: 'demais' (8%) ou 'ait' (minerais críticos, 3%)
   const [porte, setPorte] = useState('mpme')
   const [bndesText, setBndesText] = useState(String(REGRAS.taxaBndes.mpme).replace('.', ','))
   const [agenteText, setAgenteText] = useState('3,00')
   const [periodicidade, setPeriodicidade] = useState(3)
+  // Ao trocar de linha: taxas digitadas à mão não passam de uma linha para outra, a taxa do BNDES volta à da linha e a periodicidade
+  // da carência fica entre as aceitas (Brasil Soberano: trimestral ou semestral).
+  const [produtoVisto, setProdutoVisto] = useState(produto)
+  if (produtoVisto !== produto) {
+    setProdutoVisto(produto)
+    setManualRates({})
+    setBndesText(String(REGRAS.taxaBndes[porte]).replace('.', ','))
+    if (REGRAS.periodicidadesCarencia && !REGRAS.periodicidadesCarencia.includes(periodicidade)) setPeriodicidade(REGRAS.periodicidadesCarencia[0])
+  }
+  const limparCotacoes = () => setManualRates(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => SEM_COTACAO.has(id))))
   const [tacText, setTacText] = useState('2.600,00') // TAC: tarifa de contratação, paga à vista; pré-preenchida e editável
   const [fgiOn, setFgiOn] = useState(false)
   const [praca, setPraca] = useState(PRACA_PADRAO) // praça do contrato: feriados locais que adiam vencimentos
@@ -67,7 +147,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl 
   const [fgiText, setFgiText] = useState(String(FGI.padraoPercentual))
   const [liberacaoText, setLiberacaoText] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })
   // Data da liberação: base do calendário real (vencimentos dia 15 ou próximo dia útil), dos juros por dias corridos e do CET.
-  const hoje = /^\d{4}-\d{2}-\d{2}$/.test(liberacaoText) ? (([y, m, d]) => { const date = new Date(y, m - 1, d, 12); return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d && y >= 2000 && y <= 2100 ? date : null })(liberacaoText.split('-').map(Number)) : null
+  const parseDataContrato = textoData => /^\d{4}-\d{2}-\d{2}$/.test(textoData) ? (([y, m, d]) => { const date = new Date(y, m - 1, d, 12); return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d && y >= 2000 && y <= 2100 ? date : null })(textoData.split('-').map(Number)) : null
+  const hoje = parseDataContrato(liberacaoText)
+  const [formalizacaoText, setFormalizacaoText] = useState('')
+  const formalizacao = parseDataContrato(formalizacaoText || liberacaoText)
 
   const money = parseMoneyInput(valorText)
   const participacao = parseDecimal(partText)
@@ -78,55 +161,115 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl 
   const tac = tacText.trim() === '' ? { ok: true, value: 0 } : parseMoneyInput(tacText)
   const fgiPct = parseDecimal(fgiText)
   // P do ECG: períodos de 30 dias completos entre a liberação ilustrativa e o último vencimento (dia 15, próximo dia útil).
-  const fgiPeriodos = prazo && hoje ? periodos30Datas(hoje, vencimentoDia15(hoje, prazo, holidayCtx, calendarios)) : undefined
+  const fgiPeriodos = prazo && hoje && formalizacao ? periodos30Datas(hoje, vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao)) : undefined
 
   // Custo financeiro do painel
   const faixa = prazo ? faixaTfb(prazo) : 60
   const tfbPts = pointsOf(bndes.data, keyOf(faixa, liberacao))
   const rawTfb = tfbPts.length ? { data: tfbPts.at(-1)[0], valor: tfbPts.at(-1)[1], codigo: keyOf(faixa, liberacao) } : null
-  const tfcCodigo = codigoTfc(porte, prazo ?? 60)
+  const tfcCodigo = codigoTfcSerie(porte, prazo ?? 60, veiculos ? serieTfc : 'geral')
   const tfcPts = Array.isArray(moedas.data?.series?.[tfcCodigo]?.points) ? moedas.data.series[tfcCodigo].points : []
-  const rawTfc = tfcPts.length ? { data: tfcPts.at(-1)[0], valor: tfcPts.at(-1)[1], codigo: tfcCodigo, nome: TFC_NOMES[tfcCodigo], faixa: faixaTfc(prazo ?? 60) } : null
+  const rawTfc = tfcPts.length ? { data: tfcPts.at(-1)[0], valor: tfcPts.at(-1)[1], codigo: tfcCodigo, nome: nomeTfc(tfcCodigo), faixa: faixaTfc(prazo ?? 60) } : null
   const tfc = validFinameQuote(rawTfc) ? rawTfc : null
   const tfb = validFinameQuote(rawTfb) ? rawTfb : null
-  const fixa = CUSTOS_FIXOS.has(custo)
+  // Pós-fixados: J da TLP (moeda 777, mensal), LD1 (sobretaxa LCD, trimestral) e TFBD (TD1/TD2/TD3 pela faixa de prazo).
+  const ultimo = (pts, codigo, extra = {}) => (Array.isArray(pts) && pts.length ? { data: pts.at(-1)[0].slice(0, 10), valor: pts.at(-1)[1], codigo, ...extra } : null)
+  const tlpPts = Array.isArray(bndes.data?.tlp?.points) ? bndes.data.tlp.points : []
+  const rawTlp = ultimo(tlpPts, '777', { nome: 'TLP · parte prefixada (J)' })
+  const ld1Pts = Array.isArray(moedas.data?.series?.LD1?.points) ? moedas.data.series.LD1.points : []
+  const rawLcd = ultimo(ld1Pts, 'LD1', { nome: 'Sobretaxa LCD' })
+  const tdCodigo = codigoTfbd(prazo ?? 60)
+  const tdPts = Array.isArray(moedas.data?.series?.[tdCodigo]?.points) ? moedas.data.series[tdCodigo].points : []
+  const rawTfbd = ultimo(tdPts, tdCodigo, { nome: `TFBD ${tdCodigo}` })
+  const dolarPts = Array.isArray(moedas.data?.series?.['604']?.points) ? moedas.data.series['604'].points : []
+  const dolarPainel = ultimo(dolarPts, '604')
+  // Carência de até 12 meses quando algum custo em uso é prefixado (TFB, TFC); só pós-fixados vão até 24.
+  const fixa = (comparar ? [custo, outro] : [custo]).some(id => CUSTOS_FIXOS.has(id))
   const cdi = Array.isArray(macro.data?.cdi) && macro.data.cdi.length ? macro.data.cdi.at(-1)[1] : null
   // Na TFB, o custo financeiro é a própria TFB (nominal). A TLP exigível usa motor próprio, sem correção capitalizada do saldo.
   const funding = finameFundingOption(custo)
-  const quotes = { tfc, tfb }
-  const rates = Object.fromEntries(['tfc', 'tfb'].map(id => [id, resolveFinameRate(id, quotes[id], manualRates[id] ?? null)]))
+  // Ao trocar de linha, um custo que a linha não oferece volta para o primeiro da linha; com um custo só, não há comparação.
+  const podeComparar = FINAME_FUNDING_OPTIONS.length > 1
+  useEffect(() => {
+    const oferece = id => FINAME_FUNDING_OPTIONS.some(option => option.id === id)
+    const novoCusto = oferece(custo) ? custo : FINAME_FUNDING_OPTIONS[0].id
+    if (novoCusto !== custo) setCusto(novoCusto)
+    if (!oferece(outro) || outro === novoCusto) setOutro((FINAME_FUNDING_OPTIONS.find(option => option.id !== novoCusto) ?? FINAME_FUNDING_OPTIONS[0]).id)
+    if (!podeComparar && comparar) setComparar(false)
+  }, [FINAME_FUNDING_OPTIONS, custo, outro, podeComparar, comparar])
+  // Custo fixo do Brasil Soberano: regra do programa, não cotação de mercado.
+  const cf = REGRAS.custoFixo ? { data: REGRAS.conferidoEm, valor: REGRAS.custoFixo[setorSoberano], codigo: 'CF', nome: setorSoberano === 'ait' ? 'Custo fixo · minerais críticos' : 'Custo fixo · demais setores', origem: 'programa' } : null
+  const quotes = { tfc, tfb, pre5: null, pre3: null, cf, tlp: validPosQuote(rawTlp) ? rawTlp : null, lcd: validPosQuote(rawLcd) ? rawLcd : null, tfbd: validPosQuote(rawTfbd) ? rawTfbd : null }
+  const rates = Object.fromEntries([...CUSTOS_INLINE, ...CUSTOS_POS].map(id => [id, isFinamePos(id) ? resolvePosRate(id, quotes[id], manualRates[id] ?? null) : resolveFinameRate(id, quotes[id], manualRates[id] ?? null)]))
+  const emUso = comparar ? [custo, outro] : [custo]
+  const ipca = useDataFile('ipca.json')
+  // Projeção do índice (Focus ano a ano, editável): do ano da liberação até o último ano do Focus.
+  const anoLib = hoje ? hoje.getFullYear() : new Date().getFullYear()
+  const projecoes = Object.fromEntries(CUSTOS_POS.map(id => {
+    const selicAtual = Array.isArray(macro.data?.selic) && macro.data.selic.length ? macro.data.selic.at(-1)[1] : null
+    const focus = id === 'lcd' ? trajetoriaSelicMedia(macro.data?.focus, anoLib, selicAtual) : trajetoriaFocus(macro.data?.focus, INDICE_POS[id].focus, anoLib)
+    const editada = trajetoriaManual[id] ?? {}
+    const lista = focus.map(item => {
+      const texto = editada[item.ano]
+      const valor = texto == null ? item.valor : parseSignedDecimal(texto)
+      return { ano: item.ano, valor, focus: item.valor, texto: texto ?? String(item.valor).replace('.', ','), manual: texto != null }
+    })
+    return [id, lista]
+  }))
+  const cambioInicial = cambioManual == null ? dolarPainel?.valor ?? null : parseDecimal(cambioManual)
+  const trajetoriaDe = id => projecoes[id].map(({ ano, valor }) => ({ ano, valor }))
   const custoFinanceiro = rates[custo]?.value ?? null
 
   const erros = {
     valor: money.ok && money.value > 0 ? null : money.error || 'Informe um valor maior que zero.',
     part: participacao !== null && participacao >= REGRAS.participacaoMinPct && participacao <= 100 ? null : 'Participação de 1 a 100%.',
-    prazo: prazo !== null && prazo >= 1 && prazo <= REGRAS.prazoMaxMeses ? null : `Prazo de 1 a ${REGRAS.prazoMaxMeses} meses (7 anos).`,
-    car: carencia !== null && carencia >= 0 && carencia <= (fixa ? REGRAS.carenciaMaxTfbMeses : REGRAS.carenciaMaxMeses) && (prazo === null || carencia < prazo) ? null : `Carência de 0 a ${fixa ? REGRAS.carenciaMaxTfbMeses : REGRAS.carenciaMaxMeses} meses${fixa ? ` com ${custo.toUpperCase()}` : ''}, menor que o prazo.`,
+    prazo: prazo !== null && prazo >= 1 && prazo <= REGRAS.prazoMaxMeses ? null : `Prazo de 1 a ${REGRAS.prazoMaxMeses} meses (${REGRAS.prazoMaxMeses / 12} anos).`,
+    car: carencia !== null && carencia >= 0 && carencia <= (fixa ? REGRAS.carenciaMaxTfbMeses : REGRAS.carenciaMaxMeses) && (prazo === null || carencia < prazo) ? null : `Carência de 0 a ${fixa ? REGRAS.carenciaMaxTfbMeses : REGRAS.carenciaMaxMeses} meses${fixa ? ` com ${(comparar ? [custo, outro] : [custo]).filter(id => CUSTOS_FIXOS.has(id)).map(id => siglaCusto(id)).join(' e ')}` : ''}, menor que o prazo.`,
     bndes: taxaBndes !== null && taxaBndes <= 100 ? null : 'Informe a taxa do BNDES em % a.a.',
     agente: taxaAgente !== null && taxaAgente <= 100 ? null : 'Informe o spread da instituição em % a.a.',
     tac: tac.ok ? null : tac.error || 'Informe a TAC em R$ (zero se não houver).',
     'data-lib': hoje ? null : 'Informe a data da liberação (entre 2000 e 2100).',
-    fgi: !fgiOn ? null : PORTES.find((p) => p.id === porte)?.mpme === false ? 'O FGI atende micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões no ano anterior). Para grande empresa, desmarque a garantia.' : erroPercentualFgi(fgiPct ?? Number.NaN),
-    'rate-tfc': (custo === 'tfc' || comparar) ? rates.tfc.error : null,
-    'rate-tfb': (custo === 'tfb' || comparar) ? rates.tfb.error : null,
+    'data-form': hoje ? (formalizacao ? erroDatasFiname(hoje, formalizacao) : 'Informe uma data de formalização válida.') : null,
+    fgi: !fgiOn ? null : emUso.some(id => ['lcd', 'tfbd'].includes(id)) ? 'O FGI Tradicional não aceita Selic/LCD capitalizada nem TFBD (Anexo I do Regulamento, item 1). Desmarque a garantia.' : PORTES.find((p) => p.id === porte)?.mpme === false ? 'O FGI atende micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões no ano anterior). Para grande empresa, desmarque a garantia.' : erroPercentualFgi(fgiPct ?? Number.NaN),
+    ...Object.fromEntries([...CUSTOS_INLINE, ...CUSTOS_POS].map(id => [`rate-${id}`, !emUso.includes(id) ? null : SEM_COTACAO.has(id) && !rates[id].manual ? 'Informe a taxa da proposta do agente: o painel ainda não coleta a Pré FAT.' : rates[id].error])),
+    custo: emUso.includes('pre3') && PORTES.find(p => p.id === porte)?.mpme === false ? 'A Pré 3 vale só para micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões). Escolha outro custo ou o porte MPME.' : null,
+    projecao: emUso.filter(isFinamePos).map(id => !projecoes[id].length ? `${INDICE_POS[id].rotulo}: projeção do Focus indisponível.` : projecoes[id].some(item => !Number.isFinite(item.valor) || (id === 'tfbd' ? item.valor <= 0 || item.valor > 100 : item.valor <= -50 || item.valor > 100)) ? `${INDICE_POS[id].rotulo}: revise a projeção de cada ano.` : null).find(Boolean) ?? (emUso.includes('tfbd') && !(cambioInicial > 0 && cambioInicial <= 100) ? 'Informe o dólar do dia da liberação (R$ por US$).' : null),
+    comparar: comparar && outro === custo ? 'Escolha um segundo custo diferente do primeiro.' : null,
   }
+  // A gaveta "Detalhes do contrato" abre sozinha quando a data da liberação tem erro, para o aviso não ficar escondido.
+  const contratoRef = useRef(null)
+  const erroContrato = erros['data-lib'] || erros['data-form']
+  useEffect(() => { if (erroContrato && contratoRef.current) contratoRef.current.open = true }, [erroContrato])
   const garantiaFgi = fgiOn && !erros.fgi ? { percentual: fgiPct, incorporar: false, periodos: fgiPeriodos } : null
   const custosExtras = { tac: tac.ok ? tac.value : 0, fgi: garantiaFgi }
-  const pronto = funding?.mode === 'inline' && !Object.values(erros).some(Boolean) && Number.isFinite(custoFinanceiro)
-  const params = finameSimulationParams({ valor: money.value, participacao, prazo, carencia, custo, custoFinanceiro, ipca: 0, taxaBndes, taxaAgente, periodicidade, dataLiberacao: hoje, feriados: holidayCtx, calendarios, ...custosExtras })
-  const r = pronto ? simular(params) : null
+  const pronto = ['inline', 'pos'].includes(funding?.mode) && !Object.values(erros).some(Boolean) && Number.isFinite(custoFinanceiro)
+  const params = finameSimulationParams({ valor: money.value, participacao, prazo, carencia, custo, custoFinanceiro, ipca: 0, taxaBndes, taxaAgente, periodicidade, dataLiberacao: hoje, feriados: holidayCtx, calendarios, dataFormalizacao: formalizacao, produto, ...custosExtras })
+  // Pós-fixados: mesmo cronograma (dia 15, praça do contrato, SAC, periodicidade da carência) com o motor de finamePosFixado.js.
+  const simularPara = (id, taxa) => isFinamePos(id)
+    ? simularPos({ custo: id, valor: params.valor, participacao, prazo, carencia, taxaFixa: taxa, taxaBndes, taxaAgente, trajetoria: trajetoriaDe(id), cambioInicial, periodicidade, composicao, tac: params.tac, fgi: params.fgi, dataLiberacao: hoje, feriados: holidayCtx, calendarios, dataFormalizacao: formalizacao, produto })
+    : simular({ ...params, custo: id, custoFinanceiro: taxa })
+  const r = pronto ? simularPara(custo, custoFinanceiro) : null
   const res = r?.ok ? r : null
-  const comparison = comparar && pronto ? compareFinameFunding(params, quotes, manualRates) : null
-  const spread = res ? spreadSobreCdi(res.taxaNominal, cdi) : null
+  const comparison = comparar && pronto ? compareFinamePair([custo, outro], params, quotes, manualRates, id => {
+    const rate = rates[id]
+    if (rate.value === null) return null
+    const result = simularPara(id, rate.value)
+    return result.ok ? { custo: id, quote: quotes[id], rate, result } : null
+  }) : null
+  // TFBD acompanha o dólar: a equivalência em CDI não se aplica.
+  const spread = res && res.perfil !== 'tfbd' ? spreadSobreCdi(res.taxaNominal, cdi) : null
   const financiadoTela = res ? res.liberado : !erros.valor && !erros.part ? money.value * participacao / 100 : null
   // CET estimado do fluxo projetado (Res. CMN 4.881: dias corridos/365 desde a data da liberação informada).
   const cet = res ? finameCet(res, hoje, holidayCtx, calendarios) : null
   const cets = comparison?.ok ? comparison.alternatives.map(item => finameCet(item.result, hoje, holidayCtx, calendarios)) : []
   const cetTexto = (c, unidade = 'anual') => c ? `${pct(unidade === 'anual' ? c.anual : c.mensal, 2)} ${unidade === 'anual' ? 'a.a.' : 'a.m.'}` : 'Não mensurável'
+  // Somente apresentação: reutiliza as equivalências já calculadas, sem conta nova.
+  const parTaxas = (anual, mensal) => <span className="fm-rate-pair"><span>{anual}</span><span aria-hidden="true">·</span><span>{mensal}</span></span>
+  const taxaResumo = resultado => parTaxas(`${pct(resultado.taxa, 2)} a.a.`, `${pct(resultado.taxaMensal)} a.m.`)
+  const cetResumo = valor => valor ? parTaxas(cetTexto(valor), cetTexto(valor, 'mensal')) : 'Não mensurável'
   const cetAjuda = 'CET estimado (Resolução CMN 4.881/2020): taxa anual que iguala o valor líquido recebido na liberação (valor liberado menos TAC, ECG do FGI à vista e IOF) às parcelas do cronograma, em dias corridos/365. Usa as datas hipotéticas do fluxo (dia 15 ou próximo dia útil) e não inclui seguros nem outras tarifas: o CET do contrato, informado pelo agente, prevalece.'
-  const referenceRetained = !!(((custo === 'tfc' || comparar) && (moedas.stale || moedas.status === 'error' || moedas.data?.stale?.[tfcCodigo])) || ((custo === 'tfb' || comparar) && (bndes.stale || bndes.status === 'error' || bndes.data?.stale?.[keyOf(faixa, liberacao)])))
+  const referenceRetained = !!((emUso.some(id => ['lcd', 'tfbd'].includes(id)) && (moedas.stale || moedas.status === 'error')) || (emUso.includes('tlp') && (bndes.stale || bndes.status === 'error')) || ((emUso.includes('tfc')) && (moedas.stale || moedas.status === 'error' || moedas.data?.stale?.[tfcCodigo])) || ((emUso.includes('tfb')) && (bndes.stale || bndes.status === 'error' || bndes.data?.stale?.[keyOf(faixa, liberacao)])))
 
-  const conditions = { valor: money.value, participacao, prazo, carencia, custo, quote: custo === 'tfc' ? tfc : tfb, liberacao, porte: PORTES.find(item => item.id === porte).label, taxaBndes, taxaAgente, sistema, periodicidade: PERIODICIDADES.find(item => item.id === periodicidade).label, composicao, finameEligible: true, rate: rates[custo], rulesDate: REGRAS.conferidoEm, retained: referenceRetained }
 
   const ajuda = (label, texto) => (texto ? <Help label={`Ajuda: ${label}`}>{texto}</Help> : null)
   const field = (key, label, control, hint, valor) => (
@@ -144,28 +287,37 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl 
       {extra}
     </div>
   )
-  const input = (key, value, onChange, extra = {}) => <input id={`fm-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()} {...extra} />
+  // fixar: grava o texto no padrão brasileiro ao sair do campo (só nos campos de taxa e percentual).
+  const input = (key, value, onChange, { fixar, ...extra } = {}) => <input id={`fm-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
+    onBlur={fixar ? formatarAoSair(parseDecimal, fixar) : undefined} {...extra} />
 
   // Quadros do resultado. Os destaques do topo e a "Composição do resultado" usam esta mesma lista: mesmo rótulo, mesmo valor, mesma nota.
   const quadros = res ? [
-    { id: 'taxa', rotulo: 'Taxa final', ajuda: <><p>{`Taxa final composta: (1 + custo financeiro) × (1 + taxa do BNDES) × (1 + spread da instituição) − 1. A taxa mensal é a equivalente em meses de 1/12 do ano.`}</p><p>{pct(res.taxaMensal, 3)} a.m. · {pct(custoFinanceiro, 2)} {custo.toUpperCase()} + {pct(taxaBndes, 2)} BNDES + {pct(taxaAgente, 2)} spread da instituição, capitalizadas</p></>, valor: <>{pct(res.taxa, 2)} a.a.</>, nota: <>{pct(res.taxaMensal, 3)} a.m.</> },
+    { id: 'taxa', rotulo: 'Taxa final', ajuda: <><p>{`Taxa final composta: (1 + custo financeiro) × (1 + taxa do BNDES) × (1 + spread da instituição) − 1. A taxa mensal é a equivalente em meses de 1/12 do ano.`}</p><p>{pct(res.taxaMensal)} a.m. · {pct(custoFinanceiro, 2)} {siglaCusto(custo)} + {pct(taxaBndes, 2)} BNDES + {pct(taxaAgente, 2)} spread da instituição, capitalizadas</p></>, valor: <>{pct(res.taxa, 2)} a.a.</>, nota: <>{pct(res.taxaMensal)} a.m.</> },
     { id: 'cet', rotulo: 'CET estimado', ajuda: cetAjuda, valor: cetTexto(cet), nota: cet ? <>{cetTexto(cet, 'mensal')} · líquido {brl(cet.liquido)}</> : 'fluxo sem solução' },
+    res.indice && { id: 'indice', rotulo: `${res.indice.rotulo} projetado`, ajuda: `Hipótese usada na projeção: ${res.indice.trajetoria.map(item => `${item.ano} ${res.perfil === 'tfbd' ? `R$ ${nf(item.valor, 2)}` : pct(item.valor, 2)}`).join(' · ')}${res.perfil === 'tfbd' ? `; parte do dólar de R$ ${nf(res.indice.cambioInicial, 4)} na liberação` : ''}. Juros em ${res.baseJuros}.`, valor: res.perfil === 'tfbd' ? `${res.indice.primeiroAno >= 0 ? '+' : '−'}${pct(Math.abs(res.indice.primeiroAno), 2)} em 12 meses` : `${pct(res.indice.primeiroAno, 2)} a.a.`, nota: res.perfil === 'tfbd' ? 'variação do dólar projetada' : `Focus ${res.indice.trajetoria[0]?.ano ?? ''}` },
+    res.cetFixo !== undefined && { id: 'cetfixo', rotulo: 'CET · parte fixa', ajuda: `Res. CMN 4.881/2020, art. 5º: o CET do contrato não inclui o índice (${res.indice?.rotulo ?? 'índice'}), só a parte fixa. Mesmo cronograma, com o índice zerado.`, valor: cetTexto(res.cetFixo), nota: `sem ${res.indice?.rotulo ?? 'índice'}` },
+    res.correcao !== 0 && Number.isFinite(res.correcao) && { id: 'correcao', rotulo: 'Correção do saldo', ajuda: res.perfil === 'lcd' ? 'Selic capitalizada no saldo devedor ao longo da operação, devolvida nas amortizações.' : 'Variação do dólar aplicada ao saldo em reais, devolvida nas amortizações. Negativa quando o dólar projetado cai.', valor: brl(res.correcao), nota: res.perfil === 'lcd' ? 'Selic no saldo' : 'variação cambial' },
     { id: 'financiado', rotulo: 'Valor financiado', ajuda: 'Valor dos materiais × participação do BNDES; o restante é recursos próprios do cliente.', valor: brl(res.liberado), nota: <>{res.recursosProprios > 0 ? `${brl(res.recursosProprios)} de recursos próprios` : '100% dos itens financiáveis'}</> },
     { id: 'carencia', rotulo: 'Juros na carência', ajuda: 'Juros do período de carência, pagos na periodicidade escolhida (dentro do período, capitalizados mês a mês); sem amortização nesse período.', valor: brl(res.jurosCarencia), nota: <>{carencia} {carencia === 1 ? 'mês' : 'meses'} · {PERIODICIDADES.find((p) => p.id === periodicidade).label.toLowerCase()}</> },
     { id: 'parcelas', rotulo: 'Parcelas', ajuda: 'Primeira parcela após a carência (juros + amortização). No SAC as parcelas caem; cada parcela tem os juros dos dias corridos desde o vencimento anterior.', valor: brl(res.primeiraParcela), nota: <>{res.parcelasAmortizacao}x mensais{` · última ${brl(res.ultimaParcela)}`}</> },
     { id: 'spread', rotulo: 'Spread da instituição', ajuda: <><p>{'Remuneração do banco (a "taxa do agente financeiro" do BNDES). Em R$: juros com a taxa completa menos juros com custo financeiro + taxa do BNDES, no mesmo cronograma; a parte do BNDES é juros com custo + BNDES menos juros só com o custo, e o custo financeiro é o restante. Em pontos: quanto o spread acrescenta à taxa final, que na composição capitalizada é o spread multiplicado por (1 + custo) × (1 + BNDES).'}</p><p>{brl(res.atribuicao.agente)} dos juros ({pct(res.juros > 0 ? (res.atribuicao.agente / res.juros) * 100 : 0, 1)}) · +{nf(res.spreadAgentePp, 2)} p.p. sobre custo + BNDES · BNDES {brl(res.atribuicao.bndes)} · custo financeiro {brl(res.atribuicao.custoFinanceiro)}</p></>, valor: <>{pct(taxaAgente, 2)} a.a.</>, nota: <>+{nf(res.spreadAgentePp, 2)} p.p. na taxa final</> },
-    { id: 'juros', rotulo: 'Juros totais', ajuda: 'Soma dos juros da carência e das parcelas da projeção TFC/TFB.', valor: brl(res.juros), nota: <>{pct((res.juros / res.financiado) * 100, 1)} do saldo financiado</> },
+    { id: 'juros', rotulo: 'Juros totais', ajuda: 'Soma dos juros da carência e das parcelas desta projeção.', valor: brl(res.juros), nota: <>{pct((res.juros / res.financiado) * 100, 1)} do saldo financiado</> },
     { id: 'iof', rotulo: 'IOF', ajuda: 'Alíquota zero condicionada à confirmação de recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX).', valor: brl(res.iof), nota: res.iof > 0 ? `${brl(res.iofFixo)} adicional + ${brl(res.iofDiario)} diário` : 'Alíquota zero' },
     { id: 'tac', rotulo: 'TAC', ajuda: 'Tarifa de contratação paga à vista na liberação, pelo valor informado. Não entra no cronograma de juros.', valor: brl(res.tac), nota: res.tac > 0 ? 'paga à vista' : 'sem TAC' },
     res.fgi && { id: 'fgi', rotulo: 'FGI · ECG', ajuda: <><p>{`Encargo por Concessão de Garantia do FGI Tradicional: %G × K × VL × P, com %G = ${nf(res.fgi.percentual, 0)}%, K = ${nf(res.fgi.k, 2)}% por período de 30 dias, VL = ${brl(res.liberado)} e P = ${res.fgi.periodos} períodos de 30 dias até o último vencimento.`}</p><p>Pago à vista na liberação (item 2.1.3 do Anexo V), sem financiar o encargo. O cliente só paga se o agente repassar o custo. Garantia não é seguro de crédito.</p><p>{`Por que parece alto: o ECG é cobrado de uma vez, na liberação, pelo prazo inteiro da operação. Nesta simulação ele equivale a ${pct((res.fgi.ecg / res.liberado) * 100, 2)} do valor liberado. Com 80% de garantia, fica perto de 5% do valor liberado em quase qualquer prazo acima de 24 meses, porque o fator K cai quando o prazo aumenta.`}</p><p>Exemplos pela mesma fórmula (à vista):</p><ul>{ECG_EXEMPLOS.map(([v, g, n]) => { const a = ecgFgi({ valor: v, percentual: g, prazo: n, incorporar: false }); return <li key={`${v}-${g}-${n}`}>{`${brl(v)}, ${n} meses, ${g}% garantido: ${brl(a.ecg)} (${pct((a.ecg / v) * 100, 2)})`}</li> })}</ul><p>Os exemplos contam o prazo em períodos de 30 dias a partir do número de meses; na simulação, o P usa as datas, e o valor muda com o dia da liberação. Só FGI Tradicional: o FGI PEAC e a tabela comercial de cada banco têm regras próprias. A tabela de custo mensal do site do BNDES é ilustrativa e pode não coincidir com esta conta.</p></>, valor: brl(res.fgi.ecg), nota: <>{nf(res.fgi.percentual, 0)}% garantido · à vista</> },
-    { id: 'total', rotulo: 'Pagamento final', ajuda: 'Valor financiado + juros totais + IOF + TAC + ECG do FGI (quando marcado): tudo o que o cliente paga nesta projeção TFC/TFB, sem outras tarifas ou seguros.', valor: brl(res.total), nota: null },
+    { id: 'total', rotulo: 'Pagamento final', ajuda: 'Valor financiado + juros totais + IOF + TAC + ECG do FGI (quando marcado): tudo o que o cliente paga nesta projeção, sem outras tarifas ou seguros. Em LCD e TFBD inclui também a correção do saldo pela Selic ou pelo dólar.', valor: brl(res.total), nota: null },
   ].filter(Boolean) : []
   const alternatives = comparison?.ok ? comparison.alternatives : res ? [{ custo, result: res }] : []
+  const fluxoAlternatives = alternatives.map(item => ({ ...item.result, custo: item.custo }))
+  const fluxoResult = fluxoAlternatives[fluxoOpcao] || fluxoAlternatives[0]
+  const referenciaTipos = [...new Set(alternatives.map(item => CUSTOS_FIXOS.has(item.custo) ? 'pre' : 'pos'))]
+  const emailAlternatives = fluxoAlternatives.map(item => ({ ...item, valor: item.financiado, custoFinanceiro: rates[item.custo]?.value, taxaBndes, taxaAgente, prazo, carencia, periodicidade: PERIODICIDADES.find(p => p.id === periodicidade)?.label, amortizacao: sistema, formalizacao: dmy(formalizacaoText || liberacaoText), liberacao: dmy(liberacaoText), cet: finameCet(item, hoje, holidayCtx, calendarios)?.anual }))
   // Tabelas de opções ocupam só o necessário e crescem a cada alternativa comparada (largura em FinameComparisonLayout.css).
   const fitStyle = { '--fm-opcoes': Math.max(1, alternatives.length) }
   // Comparação executiva: só apresenta os resultados já calculados (nenhuma conta nova além da diferença entre as colunas).
   const resumida = comparar && !!comparison?.ok
-  const opcao = index => `Opção ${String.fromCharCode(65 + index)} · ${alternatives[index].custo.toUpperCase()}`
+  const opcao = index => `Opção ${String.fromCharCode(65 + index)} · ${siglaCusto(alternatives[index].custo)}`
   const cetsOk = cets.length === alternatives.length && cets.every(Boolean)
   const custoDe = index => cetsOk ? cets[index].anual : alternatives[index].result.total
   const melhor = resumida ? alternatives.reduce((best, _, index) => custoDe(index) < custoDe(best) - .005 ? index : best, 0) : 0
@@ -188,21 +340,61 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl 
     return [juros && ['1º pagamento de juros', juros.vencimento], amort && ['1ª parcela após carência', amort.vencimento], ultima && ultima !== amort && ['Última parcela', ultima.vencimento]].filter(Boolean)
   })() : []
   const parcelDates = [...new Set(alternatives.flatMap(item => item.result.parcelas.map(row => row.vencimento)))].filter(Boolean).sort()
-  const historyItems = [
-    { id: 'tfc', name: `TFC · ${tfcCodigo}`, short: 'TFC', unit: '% a.a.', decimals: 2, list: tfcPts.map(([period, value]) => ({ period, value })) },
-    { id: 'tfb', name: `TFB · ${keyOf(faixa, liberacao)}`, short: 'TFB', unit: '% a.a.', decimals: 2, list: tfbPts.map(([period, value]) => ({ period, value })) },
-  ].filter(item => comparar || item.id === custo)
+  // Imagem para o WhatsApp: os mesmos textos do quadro executivo (só cotação única; o comparativo segue no e-mail).
+  const imagemDados = res && !comparar ? {
+    titulo: `Cotação BNDES ${produto === 'materiais' ? 'Finame' : REGRAS.nome} · ${siglaCusto(custo)}`,
+    subtitulo: `Simulação de ${new Date().toLocaleDateString('pt-BR')} · CET estimado · valores em R$`,
+    cet: { rotulo: res.indice ? 'Custo com índice projetado' : 'CET estimado', anual: cetTexto(cet), mensal: cet ? cetTexto(cet, 'mensal') : null },
+    total: brl(res.total),
+    fatos: [['Taxa final', `${pct(res.taxa, 2)} a.a. · ${pct(res.taxaMensal)} a.m.`],
+      res.indice && [`${res.indice.rotulo} projetado`, quadros.find(item => item.id === 'indice')?.valor],
+      res.cetFixo !== undefined && ['CET · parte fixa', cetTexto(res.cetFixo)]].filter(Boolean),
+    equivalencia: spread != null ? { valor: `CDI + ${pct(spread, 2)} a.a.`, nota: cdi != null ? `CDI de ${pct(cdi, 2)} a.a. em ${new Date(macro.data.cdi.at(-1)[0]).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}` : null } : null,
+    parcelas: [['Primeira parcela após carência', brl(res.primeiraParcela)], ['Última parcela', brl(res.ultimaParcela)]],
+    despesas: [['Juros totais', res.juros], res.correcao !== 0 && Number.isFinite(res.correcao) && ['Correção do saldo', res.correcao],
+      ['TAC à vista', res.tac], ['IOF', res.iof], res.fgi && ['ECG à vista', res.fgi.ecg]].filter(Boolean).map(([rotulo, valor]) => [rotulo, brl(valor), notaDoCusto(valor, res)]),
+    referencia: { nome: siglaCusto(custo), serie: quotes[custo]?.codigo ? `Série ${quotes[custo].codigo}` : null, taxa: `${pct(custoFinanceiro)} a.a.`,
+      nota: `${rates[custo].manual ? 'Taxa manual' : 'Painel BNDES'}${quotes[custo]?.data ? ` · referência do painel em ${dmy(quotes[custo].data)}` : ''}` },
+    condicoes: [['Valor financiado', brl(res.liberado)], ['Prazo total', `${prazo} meses`], ['Carência', `${carencia} meses`],
+      ['Amortização', sistema.toUpperCase()], ['Parcelas com amortização', String(res.parcelasAmortizacao)],
+      ['Porte e região', PORTES.find(item => item.id === porte).label], ['Formalização', dmy(formalizacaoText || liberacaoText)], ['Liberação', dmy(liberacaoText)]],
+    rodape: 'Simulação indicativa, sujeita à análise e aprovação. CET estimado; o CET e a proposta da instituição financeira prevalecem.',
+  } : null
+  const taxasHistoricas = {
+    tfc: [`TFC · ${tfcCodigo}`, tfcPts], tfb: [`TFB · ${keyOf(faixa, liberacao)}`, tfbPts],
+    tlp: ['TLP · parte fixa J (777)', tlpPts], lcd: ['LCD · sobretaxa (LD1)', ld1Pts], tfbd: [`TFBD · taxa fixa (${tdCodigo})`, tdPts],
+  }
+  const historyItems = emUso.filter(id => taxasHistoricas[id]).map(id => {
+    const [name, points] = taxasHistoricas[id]
+    return bndesSerie(id, name, points)
+  })
+  const seriesIndices = historicoIndexadores(emUso, { ipca: ipca.data, selic: macro.data?.selic, dolar: dolarPts })
+  const historyRates = [...historyItems, ...seriesIndices.filter(serie => serie.unit === '% a.a.')]
+  const historyCurrency = seriesIndices.filter(serie => serie.unit === 'R$')
+  const diNoPrazo = bndesDiNoPrazo(curvas.data?.br, prazo)
+  // Um gráfico só, com o DI x pré no prazo (última curva da B3) e o indexador da operação, em % a.a. (pedido de 25/11/2026).
+  const historyChart = [serieDiPre(res ? diNoPrazo : null, prazo), ...historyRates]
+  const historicoPdf = historyItems.length ? historicoParaPdf(historyChart, viewRange(historyChart.map(item => item.list), 12, null)) : null
+  // Vencimento de cada linha do fluxo: o que a conta devolve ou, sem ele, o dia 15 do mês (ou o próximo dia útil).
+  const venceEm = p => p.vencimento ? dmy(p.vencimento) : data(vencimentoDia15(hoje, p.mes, holidayCtx, calendarios, formalizacao))
   const quadro = (q) => <div className="fm-kpi" key={q.id}><span className="fm-rotulo">{q.rotulo}{ajuda(q.rotulo, q.ajuda)}</span><b>{q.valor}</b>{q.nota && <small>{q.nota}</small>}</div>
-  const detalhamento = <details className="fm-details"><summary>Detalhamento · {custo.toUpperCase()}</summary><div className="fm-grade">{quadros.map(quadro)}</div></details>
+  const detalhamento = <details className="fm-details"><summary>Detalhamento · {siglaCusto(custo)}</summary><div className="fm-grade">{quadros.map(quadro)}</div></details>
 
   const regrasAjuda = (
     <>
+        <p>Regras do produto conferidas em {dmy(REGRAS.conferidoEm)}. Base de regras: {dmy(REGRAS.conferidoEm)} · Custos: painel BNDES · Fontes em Configurações &gt; Base de dados.</p>
         <ul>
-          <li><b>O que financia:</b> {REGRAS.itens}. Fora: {REGRAS.foraDoProduto}. Nacionalização: {REGRAS.nacionalizacao}.</li>
-          <li><b>Quem pede:</b> empresas de qualquer porte sediadas no país, empresário individual, MEI, produtor rural pessoa física, administração pública, cooperativas, fundações e associações; operação indireta, por agente financeiro credenciado.</li>
-          <li><b>Limites:</b> até {REGRAS.participacaoMaxPct}% dos itens; {brl(REGRAS.tetoCliente12m)} por cliente a cada 12 meses (da homologação); reembolso de notas emitidas até {REGRAS.reembolsoMeses} meses antes do protocolo. O teto de {brl(REGRAS.tetoOperacao)} por operação aparece em materiais do BNDES e da CNI (2020 a 2025), mas não consta na página oficial em 04/11/2026: a calculadora só avisa; confirme com o agente.</li>
-          <li><b>Prazo:</b> até {REGRAS.prazoMaxMeses} meses, com até {REGRAS.carenciaMaxMeses} de carência ({REGRAS.carenciaMaxTfbMeses} com TFB, TFC ou TFC MPME). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.</li>
-          <li><b>Taxa:</b> custo financeiro (TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME; Selic suspensa pela {REGRAS.selicSuspensa}) + taxa do BNDES ({pct(REGRAS.taxaBndes['mpme-nne'])} MPME N/NE; {pct(REGRAS.taxaBndes.mpme)} MPME nas demais regiões e grandes) + spread da instituição financeira (a "taxa do agente financeiro" do BNDES), negociado. TFC e TFB usam este cronograma aproximado; TLP exigível e Taxa LCD abrem projeções próprias, e TFBD identifica os dados e o modelo ainda necessários.</li>
+          <li><b>O que financia:</b> {REGRAS.itens}.{REGRAS.foraDoProduto ? ` Fora: ${REGRAS.foraDoProduto}.` : ''} Nacionalização: {REGRAS.nacionalizacao}.</li>
+          <li><b>Quem pede:</b> {texto?.quemPede ?? <>empresas de qualquer porte sediadas no país, empresário individual, MEI, produtor rural pessoa física, administração pública, cooperativas, fundações e associações; operação indireta, por agente financeiro credenciado.</>}</li>
+          {texto ? <li><b>Limites:</b> {texto.limites}</li> : veiculos
+            ? <li><b>Limites:</b> até {REGRAS.participacaoMaxPct}% dos itens. A página do produto (lida em 26/11/2026) não traz teto por operação nem por cliente; confirme com o agente.</li>
+            : <li><b>Limites:</b> até {REGRAS.participacaoMaxPct}% dos itens; {brl(REGRAS.tetoCliente12m)} por cliente a cada 12 meses (da homologação); reembolso de notas emitidas até {REGRAS.reembolsoMeses} meses antes do protocolo. Teto de {brl(REGRAS.tetoOperacao)} por operação, pela Circular BNDES 14/2022 (item 6.2.2, com a redação da Circular 64/2023); a página do produto não repete esse teto. Acima dele, a calculadora só avisa; confirme com o agente.</li>}
+          {REGRAS.notaReembolso && <li><b>Nota fiscal no reembolso:</b> {REGRAS.notaReembolso}.</li>}
+          <li><b>Prazo:</b> {texto?.prazo ?? <>até {REGRAS.prazoMaxMeses} meses, com até {REGRAS.carenciaMaxMeses} de carência ({REGRAS.carenciaMaxTfbMeses} com TFB, TFC ou TFC MPME). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.</>}</li>
+          {REGRAS.protocolo && <li><b>Protocolo:</b> {REGRAS.protocolo}</li>}
+          {texto ? <li><b>Taxa:</b> {texto.taxa}</li> : veiculos
+            ? <li><b>Taxa:</b> custo financeiro + taxa do BNDES ({pct(REGRAS.taxaBndes['mpme-nne'])} MPME N/NE; {pct(REGRAS.taxaBndes.mpme)} MPME nas demais regiões e grandes) + spread da instituição financeira, negociado. Para ônibus e caminhões o BNDES aceita TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME (Selic suspensa pela {REGRAS.selicSuspensa}); esta linha oferece os custos vinculados na sugestão de 23/11/2026 (TFB, TFC, TFC MPME pelo porte, TLP e Taxa LCD), sem a TFBD, que não está disponível no Itaú. TFC e TFB com a taxa do painel (séries gerais C01 a C04 da TFC); TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Página do produto BNDES Finame BK Aquisição e Comercialização, lida em 26/11/2026.</li>
+            : <li><b>Taxa:</b> custo financeiro (TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME; Selic suspensa pela {REGRAS.selicSuspensa}) + taxa do BNDES ({pct(REGRAS.taxaBndes['mpme-nne'])} MPME N/NE; {pct(REGRAS.taxaBndes.mpme)} MPME nas demais regiões e grandes) + spread da instituição financeira (a "taxa do agente financeiro" do BNDES), negociado. Todos usam este cronograma: TFC e TFB com a taxa do painel; TLP, Taxa LCD e TFBD com a taxa do painel mais o índice projetado pelo Focus (editável). As telas próprias de TLP exigível e Selic + LCD continuam disponíveis para cronogramas informados à mão.</li>}
           <li><b>IOF:</b> Premissa de recursos FINAME elegíveis e alíquota zero (art. 8º, IX); confirmar o enquadramento na contratação.</li>
           <li><b>Garantias:</b> livre negociação entre o agente e o cliente, observadas as normas do Banco Central; admitida a garantia do FGI (Tradicional ou PEAC) ou do FG BNDES-SEBRAE. Seguro conforme a política do agente.</li>
           <li><b>Conta:</b> taxa composta das três parcelas (capitalizada, padrão do BNDES: o exemplo oficial da página "Taxa de juros" é 1,07 × 1,015 × 1,03 − 1 = 11,86%); juros de cada período por dias corridos entre vencimentos reais (dia 15 ou próximo dia útil, feriados nacionais), em juros compostos sobre os dias do ano civil (365 ou 366); a taxa mensal exibida é só a equivalente de 1/12 do ano. O contrato do agente prevalece: diferenças de dias podem alterar os juros totais mesmo que a soma anual de dias úteis coincida, pois o saldo muda; juros da carência capitalizados dentro do período e pagos no fim dele; a parte dos juros que remunera cada um é apurada em camadas, no mesmo cronograma: custo financeiro = juros só com o custo; BNDES = juros com custo + BNDES menos juros só com o custo; spread da instituição = juros com a taxa completa menos juros com custo + BNDES; SAC mensal apenas em TFC/TFB nesta tela. TLP exigível tem perfil próprio, sem capitalizar IPCA positivo no principal. Esta tela presume recursos FINAME elegíveis e IOF zero; confirme o enquadramento na contratação.</li>
@@ -222,173 +414,239 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl 
 
   return (
     <section className="cx cx-finame" aria-labelledby="calc-h">
-      <button type="button" className="cx-back" onClick={onBack}><span aria-hidden="true">‹</span> Calculadoras</button>
-      <h2 id="calc-h" className="cx-title"><span className="cx-icon" aria-hidden="true"><FinameIcon /></span>BNDES Finame Materiais</h2>
+      <h2 id="calc-h" className="cx-title"><span className="cx-icon" aria-hidden="true"><FinameIcon /></span>BNDES {REGRAS.nome}</h2>
 
-      <div className="fm-workspace">
+      <div className={`fm-workspace fm-quote-layout${comparar ? ' fm-cmp' : ''}`}>
       <article className="desk-panel cx-panel fm-input-panel">
-        <header className="fm-rules"><h3 className="cx-heading sr-only">Dados da operação</h3><small>Regras do produto conferidas em {dmy(REGRAS.conferidoEm)}</small>{ajuda('Regras do produto e fontes', regrasAjuda)}</header>
+        <header className="fm-rules"><h3 className="cx-heading sr-only">Dados da operação</h3>{ajuda('Regras do produto e fontes', regrasAjuda)}</header>
         <div className="cx-form">
-          <section className="fm-group fm-operation" aria-labelledby="fm-operation-h"><h3 id="fm-operation-h"><BndesIcon kind="operation" />Operação</h3><div className="fm-group-fields">
+          <section className="fm-group fm-operation" aria-labelledby="fm-operation-h"><h3 id="fm-operation-h">{step(1, 'Demanda do cliente')}</h3><div className="fm-group-fields">
           {profileControl && <div className="fm-field-linha">{profileControl}</div>}
-          {field('valor', 'Valor dos materiais', <MoneyInput id="fm-valor" aria-invalid={!!erros.valor} aria-describedby="fm-valor-err" value={valorText} onChange={setValorText} />, 'Bens industrializados novos, nacionais, enquadrados na lista NCM e nos critérios CST/CSOSN do Finame Materiais; não se trata do credenciamento CFI do Finame tradicional. Notas de até 12 meses antes do protocolo.')}
-          {field('part', 'BNDES financia (%)', input('part', partText, setPartText), 'Até 100% dos itens financiáveis.')}
+          {field('valor', texto?.valor ?? (veiculos ? 'Valor dos veículos' : 'Valor dos materiais'), <MoneyInput id="fm-valor" aria-invalid={!!erros.valor} aria-describedby="fm-valor-err" value={valorText} onChange={setValorText} />, texto?.dicaValor ?? (veiculos ? 'Ônibus, caminhões, chassis, carrocerias, reboques e semirreboques nacionais, credenciados no CFI do BNDES.' : 'Bens industrializados nacionais, enquadrados na lista NCM e nos critérios CST/CSOSN do Finame Materiais; não se trata do credenciamento CFI do Finame tradicional. Notas de até 12 meses antes do protocolo.'))}
+          {field('part', 'BNDES financia (%)', input('part', partText, setPartText, { fixar: setPartText }), 'Até 100% dos itens financiáveis.')}
           <p className="fm-financed" aria-live="polite"><span>Valor financiado</span><b>{financiadoTela === null ? '—' : brl(financiadoTela)}</b></p>
-          {field('prazo', 'Prazo total (meses)', input('prazo', prazoText, value => { setPrazoText(value); setManualRates({}) }, { inputMode: 'numeric' }), 'Até 84 meses (7 anos).')}
-          {field('car', 'Carência (meses)', input('car', carText, setCarText, { inputMode: 'numeric' }), fixa ? `Até 12 meses com ${custo.toUpperCase()}; juros exigíveis durante a carência.` : 'Até 24 meses; juros exigíveis durante a carência.')}
-          {field('data-lib', 'Data da liberação', input('data-lib', liberacaoText, setLiberacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Data em que o dinheiro é liberado. Os vencimentos caem todo dia 15 a partir do mês seguinte (ou no próximo dia útil, considerando os feriados nacionais e os da praça do contrato); os juros de cada parcela contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil (365 ou 366). Mudar a data muda os juros e o CET.')}
-          {field('praca', 'Praça do contrato (feriados)', <select id="fm-praca" value={praca} onChange={event => setPraca(event.target.value)}>{PRACAS_CONTRATO.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>, `${PRACA_AJUDA} ${PRACA_RESSALVA}`)}
-          {seg('porte' , 'Porte e região', '0,95% a.a. para MPMEs no Norte e Nordeste; 1,25% a.a. para MPMEs nas demais regiões e para grandes empresas (página do produto em 04/11/2026; a mudança de 1,15% para 1,25% em 22/01/2026 é informada pela Abimaq). O porte também escolhe a série da TFC. Editável.',
-            PORTES.map((p) => <button key={p.id} type="button" aria-pressed={porte === p.id} onClick={() => { setPorte(p.id); setManualRates({}); setBndesText(String(p.taxa).replace('.', ',')) }}>{p.label}</button>))}
+          {field('prazo', 'Prazo total (meses)', input('prazo', prazoText, value => { setPrazoText(value); limparCotacoes() }, { inputMode: 'numeric' }), `Até ${REGRAS.prazoMaxMeses} meses (${REGRAS.prazoMaxMeses / 12} anos).`)}
+          {field('car', 'Carência (meses)', input('car', carText, setCarText, { inputMode: 'numeric' }), fixa ? `Até ${REGRAS.carenciaMaxTfbMeses} meses com ${siglaCusto(custo)}; juros exigíveis durante a carência.` : `Até ${REGRAS.carenciaMaxMeses} meses; juros exigíveis durante a carência.`)}
+          {seg('porte' , 'Porte e região', texto?.porte ?? '0,95% a.a. para MPMEs no Norte e Nordeste; 1,25% a.a. para MPMEs nas demais regiões e para grandes empresas (página do produto em 04/11/2026; a mudança de 1,15% para 1,25% em 22/01/2026 é informada pela Abimaq). O porte também escolhe a série da TFC. Editável.',
+            PORTES.map((p) => <button key={p.id} type="button" aria-pressed={porte === p.id} onClick={() => { setPorte(p.id); limparCotacoes(); setBndesText(String(REGRAS.taxaBndes[p.id]).replace('.', ',')) }}>{p.label}</button>))}
+          {/* O que quase nunca muda fica guardado, com o resumo do que está valendo no título. */}
+          <details className="fm-contrato" ref={contratoRef} open={apresentacao}>
+            <summary>Detalhes do contrato<small> · liberação em {hoje ? dmy(liberacaoText) : '—'} · {PRACAS_CONTRATO.find(p => p.id === praca)?.label}</small></summary>
+            <div className="fm-contrato-campos">
+            {field('data-lib', 'Data da liberação', input('data-lib', liberacaoText, setLiberacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Data em que o dinheiro é liberado. Essa data inicia a contagem dos juros e do CET. O calendário das parcelas é definido pela data de formalização.')}
+            {field('data-form', 'Data da formalização', input('data-form', formalizacaoText, setFormalizacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Use a data da assinatura do contrato. Se deixar em branco, a simulação assume a mesma data da liberação. A data-base é o dia 15 seguinte à formalização; não há pagamento na data-base.')}
+            {field('praca', 'Praça do contrato (feriados)', <PracaContratoBusca id="fm-praca" value={praca} onChange={setPraca} />, `${PRACA_AJUDA} ${PRACA_RESSALVA}`)}
+            </div>
+          </details>
           </div></section>
-          <section className="fm-group fm-costs" aria-labelledby="fm-costs-h"><h3 id="fm-costs-h"><BndesIcon kind="costs" />Custos</h3><div className="fm-group-fields">
-          {field('custo', 'Custo financeiro', <select id="fm-custo" value={custo} onChange={event => { const next = finameFundingOption(event.target.value); if (next) { setCusto(next.id); if (next.mode !== 'inline') setComparar(false) } }}>{FINAME_FUNDING_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.label}{option.mode === 'dedicated' ? ' · projeção própria' : option.mode === 'unavailable' ? ' · indisponível' : ''}</option>)}</select>,
-            <><p>{funding?.hint} Selic pura suspensa como custo financeiro ({REGRAS.selicSuspensa}).</p><p>As moedas contratuais já exibidas pelo painel têm unidades diferentes: US$ (604) é nível cambial; 143 é índice Selic; LD1 é a sobretaxa LCD; 024 é sobretaxa Selic; 236 é o componente mensal TLP-IPCA; TR1 e TR2 são referências ligadas à TR; TD1, TD2 e TD3 são a taxa TFBD em % ao ano, sem a variação do dólar. Esses valores não podem substituir indistintamente uma taxa anual do Finame.</p><ul>{FINAME_FUNDING_SOURCES.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul></>)}
-          {funding?.mode === 'inline' ? <div className="fm-rates">{(comparar ? ['tfc', 'tfb'] : [custo]).map(id => <div className={`fm-rate-row fm-field-rate-${id}`} key={id}>
-            <label htmlFor={`fm-rate-${id}`}>{id.toUpperCase()}<span className="sr-only"> · taxa de referência em % a.a.</span></label>
+          <section className="fm-group fm-costs" aria-labelledby="fm-costs-h"><h3 id="fm-costs-h">{step(2, 'Encargos')}</h3><div className="fm-group-fields">
+          {field('custo', 'Custo financeiro', <select id="fm-custo" value={custo} onChange={event => { const next = finameFundingOption(event.target.value); if (next) { setCusto(next.id); if (outro === next.id) setOutro(next.id === 'tfc' ? 'tfb' : 'tfc') } }}>{FINAME_FUNDING_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</select>,
+            <><p>{funding?.hint}{REGRAS.selicSuspensa ? ` Selic pura suspensa como custo financeiro (${REGRAS.selicSuspensa}).` : ''}</p><p>As moedas contratuais já exibidas pelo painel têm unidades diferentes: US$ (604) é nível cambial; 143 é índice Selic; LD1 é a sobretaxa LCD; 024 é sobretaxa Selic; 236 é o componente mensal TLP-IPCA; TR1 e TR2 são referências ligadas à TR; TD1, TD2 e TD3 são a taxa TFBD em % ao ano, sem a variação do dólar. Esses valores não podem substituir indistintamente uma taxa anual do Finame.</p><ul>{FINAME_FUNDING_SOURCES.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul></>)}
+          {['inline', 'pos'].includes(funding?.mode) ? <><div className="fm-rates">{emUso.filter((id, k, all) => all.indexOf(id) === k).map(id => <div className={`fm-rate-row fm-field-rate-${id}`} key={id}>
+            <label htmlFor={`fm-rate-${id}`}>{siglaCusto(id)}<span className="sr-only"> · taxa de referência em % a.a.</span></label>
             {input(`rate-${id}`, manualRates[id] ?? (quotes[id] ? String(quotes[id].valor).replace('.', ',') : ''), value => setManualRates(previous => ({ ...previous, [id]: value })))}
-            <span className={`fm-chip ${rates[id].manual ? 'fm-chip-manual' : quotes[id] ? 'fm-chip-painel' : 'fm-chip-falta'}`}>{rates[id].manual ? <>Taxa manual{quotes[id] && <button type="button" className="fm-rate-reset" onClick={() => setManualRates(previous => ({ ...previous, [id]: null }))}>Usar cotação<span className="sr-only"> {id.toUpperCase()}</span></button>}</> : quotes[id] ? `Painel · ${dmy(quotes[id].data)}` : 'Sem cotação'}</span>
-            {ajuda(`Taxa ${id.toUpperCase()}`, <><p>Taxa de referência usada na simulação, em % a.a. Você pode digitar outra para refletir uma proposta: ela vale só nesta simulação e não altera a cotação do painel. Ao mudar prazo ou porte e região, a taxa volta à referência do painel.</p><p>{quotes[id] ? <>Cotação do painel: {pct(quotes[id].valor, 4)} a.a. em {dmy(quotes[id].data)} · {quotes[id].nome || 'TFB'} ({quotes[id].codigo}) · faixa {id === 'tfc' ? (quotes[id].faixa === 60 ? 'até 60' : '61 a 120') : faixa} meses.</> : 'Cotação do painel indisponível: informe a taxa manualmente ou aguarde a referência.'}</p></>)}
-            <p className="sr-only fm-custo-valor">{quotes[id] ? <>Painel: {pct(quotes[id].valor, 4)} a.a. em {dmy(quotes[id].data)} · {quotes[id].nome || 'TFB'} ({quotes[id].codigo}) · faixa {id === 'tfc' ? (quotes[id].faixa === 60 ? 'até 60' : '61 a 120') : faixa} meses</> : 'Cotação do painel indisponível.'}</p>
+            <span className={`fm-chip ${rates[id].manual ? 'fm-chip-manual' : quotes[id] ? 'fm-chip-painel' : 'fm-chip-falta'}`}>{rates[id].manual ? <>Taxa manual{quotes[id] && <button type="button" className="fm-rate-reset" onClick={() => setManualRates(previous => ({ ...previous, [id]: null }))}>Usar cotação<span className="sr-only"> {siglaCusto(id)}</span></button>}</> : quotes[id] ? (quotes[id].origem === 'programa' ? 'Regra do programa' : `Painel · ${dmy(quotes[id].data)}`) : 'Sem cotação'}</span>
+            {ajuda(`Taxa ${siglaCusto(id)}`, <><p>Taxa de referência usada na simulação, em % a.a. Você pode digitar outra para refletir uma proposta: ela vale só nesta simulação e não altera a cotação do painel. Ao mudar prazo ou porte e região, a taxa volta à referência do painel.</p><p>{quotes[id]?.origem === 'programa' ? <>Custo do programa: {pct(quotes[id].valor, 2)} a.a. · {quotes[id].nome} (regra conferida em {dmy(quotes[id].data)}).</> : quotes[id] ? <>Cotação do painel: {pct(quotes[id].valor)} a.a. em {dmy(quotes[id].data)} · {quotes[id].nome || 'TFB'} ({quotes[id].codigo}){['tfc', 'tfb'].includes(id) ? <> · faixa {id === 'tfc' ? (quotes[id].faixa === 60 ? 'até 60' : '61 a 120') : faixa} meses</> : ''}.</> : SEM_COTACAO.has(id) ? 'O painel ainda não coleta a Taxa Prefixada FAT: informe a taxa da proposta do agente.' : 'Cotação do painel indisponível: informe a taxa manualmente ou aguarde a referência.'}</p></>)}
+            <p className="sr-only fm-custo-valor">{quotes[id]?.origem === 'programa' ? <>Programa: {pct(quotes[id].valor, 2)} a.a. · {quotes[id].nome}</> : quotes[id] ? <>Painel: {pct(quotes[id].valor)} a.a. em {dmy(quotes[id].data)} · {quotes[id].nome || 'TFB'} ({quotes[id].codigo}){['tfc', 'tfb'].includes(id) ? <> · faixa {id === 'tfc' ? (quotes[id].faixa === 60 ? 'até 60' : '61 a 120') : faixa} meses</> : ''}</> : 'Cotação do painel indisponível.'}</p>
             <p className="cx-error" id={`fm-rate-${id}-err`} role={erros[`rate-${id}`] ? 'alert' : undefined}>{erros[`rate-${id}`] ?? ''}</p>
-          </div>)}</div> : <div className="cx-field"><span className="cx-label">{funding?.label}</span><p className="cx-hint" role="status">{funding?.notice}</p>{funding?.mode === 'dedicated' && <><p className="cx-hint">Usa condições próprias; os dados do Finame não serão transferidos.</p><a className="cx-action" href={`#calculadora/${funding.calculatorId}`} onClick={event => { if (onFundingView) { event.preventDefault(); onFundingView(funding.calculatorId) } }}>{custo === 'lcd' ? 'Abrir projeção Selic + LCD' : 'Abrir projeção TLP exigível'}</a></>}</div>}
+            {id === 'tfc' && veiculos && <div className="fm-serie-tfc"><label htmlFor="fm-serie-tfc">Série da TFC</label><select id="fm-serie-tfc" value={serieTfc} onChange={event => { setSerieTfc(event.target.value); setManualRates(previous => ({ ...previous, tfc: null })) }}>
+              <option value="geral">Geral · C01 a C04, pelo porte e prazo (padrão)</option>
+              {Object.entries(TFC_SERIES_ONIBUS).map(([codigo, nome]) => <option key={codigo} value={codigo} disabled={prazo !== null && prazo <= 60}>Ônibus · {codigo} ({nome})</option>)}
+            </select>{ajuda('Série da TFC', 'A série geral (C01 a C04) é o padrão desta linha. As séries de ônibus C25 e C26 são publicadas pelo BNDES nas Moedas Contratuais só para 120 meses, por isso valem com prazo acima de 60 meses. Não há fonte oficial que ligue a série ao produto Finame BK, e a sigla delas não traz o prazo de liberação (as gerais são de até 90 dias): confirme com o agente qual vale na operação.')}{prazo !== null && serieTfc !== 'geral' && tfcCodigo !== serieTfc && <p className="cx-hint">Com prazo de até 60 meses vale a série geral ({tfcCodigo}).</p>}</div>}
+            {id === 'cf' && soberano && <div className="fm-serie-tfc"><label htmlFor="fm-setor-cf">Setor</label><select id="fm-setor-cf" value={setorSoberano} onChange={event => { setSetorSoberano(event.target.value); setManualRates(previous => ({ ...previous, cf: null })) }}>
+              <option value="demais">Demais setores · {pct(REGRAS.custoFixo.demais)} a.a.</option>
+              <option value="ait">Minerais críticos (AIT) · {pct(REGRAS.custoFixo.ait)} a.a.</option>
+            </select>{ajuda('Setor', 'O custo fixo do Brasil Soberano é de 8% a.a. para a maioria dos setores e de 3% a.a. para empresas de minerais críticos (AIT), segundo as Perguntas e Respostas do programa, lidas em 26/11/2026. O agente confere o enquadramento.')}</div>}
+          </div>)}</div>
+          {emUso.filter((id, k, all) => isFinamePos(id) && all.indexOf(id) === k).map(id => <div className="cx-field fm-projecao" key={`proj-${id}`}>
+            <span className="fm-rotulo"><span className="cx-label" id={`fm-proj-${id}-l`}>{id === 'tfbd' ? 'Dólar projetado (fim de ano)' : `${INDICE_POS[id].rotulo} projetado`} · {siglaCusto(id)}</span>{ajuda(`Projeção ${INDICE_POS[id].rotulo}`, <><p>{id === 'tfbd' ? 'Dólar de fim de cada ano, em R$ por US$: mediana do Focus (Banco Central). A trajetória parte do dólar do dia (moeda 604 do BNDES) e passa por esses valores; depois do último ano, fica constante.' : id === 'lcd' ? 'Selic média de cada ano, em % a.a.: no ano da liberação, a Selic atual; nos seguintes, a média entre a Selic de fim do ano anterior e a de fim do ano (mediana do Focus), porque o BNDES capitaliza a média diária. Depois do último ano, vale o último valor.' : `${INDICE_POS[id].rotulo} de cada ano, em % a.a.: mediana do Focus (Banco Central). Depois do último ano, vale o último valor.`}</p><p>É hipótese de projeção: edite para testar outro cenário. Não altera o Focus do painel. O CET da parte fixa tira o índice, como pede a Res. CMN 4.881/2020 (art. 5º).</p>{macro.data?.focus?.date && <p>Focus de {dmy(macro.data.focus.date)}.</p>}</>)}</span>
+            <div className="fm-proj-anos" role="group" aria-labelledby={`fm-proj-${id}-l`}>
+              {id === 'tfbd' && <label className="fm-proj-ano"><span>Hoje</span><input inputMode="decimal" autoComplete="off" aria-label="Dólar do dia da liberação (R$ por US$)" value={cambioManual ?? (dolarPainel ? String(dolarPainel.valor).replace('.', ',') : '')} onChange={event => setCambioManual(event.target.value)} onBlur={cambioManual == null ? undefined : formatarAoSair(parseDecimal, setCambioManual)} /></label>}
+              {projecoes[id].map(item => <label key={item.ano} className={`fm-proj-ano${item.manual ? ' fm-proj-manual' : ''}`}><span>{item.ano}</span><input inputMode="decimal" autoComplete="off" aria-label={`${INDICE_POS[id].rotulo} ${item.ano}${id === 'tfbd' ? ' (R$ por US$)' : ' (% a.a.)'}`} value={item.texto} onChange={event => setTrajetoriaManual(previous => ({ ...previous, [id]: { ...previous[id], [item.ano]: event.target.value } }))}
+                onBlur={item.manual ? formatarAoSair(parseSignedDecimal, texto => setTrajetoriaManual(previous => ({ ...previous, [id]: { ...previous[id], [item.ano]: texto } }))) : undefined} /></label>)}
+            </div>
+            {(trajetoriaManual[id] && Object.keys(trajetoriaManual[id]).length > 0 || (id === 'tfbd' && cambioManual != null)) && <button type="button" className="fm-rate-reset" onClick={() => { setTrajetoriaManual(previous => ({ ...previous, [id]: {} })); if (id === 'tfbd') setCambioManual(null) }}>Usar Focus</button>}
+            <p className="cx-hint">{projecoes[id].length ? `Focus ${macro.data?.focus?.date ? `de ${dmy(macro.data.focus.date)}` : ''} · ${id === 'tfbd' ? 'R$ por US$' : '% a.a.'}${id === 'tfbd' ? ' · não disponível no Itaú' : ''}` : 'Focus indisponível agora.'}</p>
+          </div>)}
+          {erros.projecao && <p className="cx-error" role="alert">{erros.projecao}</p>}
+          {/* As telas próprias continuam disponíveis para cronogramas informados à mão (combinado de 19/11/2026). */}
+          {['tlp', 'lcd'].includes(custo) && <p className="cx-hint fm-projecao-propria">Cronograma do contrato em mãos? <a className="cx-action" href={`#calculadora/${funding.calculatorId}`} onClick={event => { if (onFundingView) { event.preventDefault(); onFundingView(funding.calculatorId) } }}>{custo === 'lcd' ? 'Abrir projeção Selic + LCD' : 'Abrir projeção TLP exigível'}</a> (não transfere as condições do Finame).</p>}
+          </> : <div className="cx-field"><span className="cx-label">{funding?.label}</span><p className="cx-hint" role="status">{funding?.notice}</p>{funding?.mode === 'dedicated' && <><p className="cx-hint">Usa condições próprias; os dados do Finame não serão transferidos.</p><a className="cx-action" href={`#calculadora/${funding.calculatorId}`} onClick={event => { if (onFundingView) { event.preventDefault(); onFundingView(funding.calculatorId) } }}>{custo === 'lcd' ? 'Abrir projeção Selic + LCD' : 'Abrir projeção TLP exigível'}</a></>}</div>}
           <div className="fm-compare-control">
-            <label htmlFor="fm-compare"><input id="fm-compare" type="checkbox" role="switch" checked={comparar} disabled={funding?.mode !== 'inline'} onChange={event => setComparar(event.target.checked)} />Comparar TFC e TFB</label>
-            {comparar && <p className="cx-hint">Mesma faixa e data de referência; liberação em até 90 dias.</p>}
+            <label htmlFor="fm-compare"><input id="fm-compare" type="checkbox" role="switch" checked={comparar} disabled={!podeComparar || !['inline', 'pos'].includes(funding?.mode)} onChange={event => setComparar(event.target.checked)} />Comparar com outro custo</label>
+            {comparar && <div className="fm-compare-outro"><label htmlFor="fm-outro">Comparar {siglaCusto(custo)} com</label><select id="fm-outro" value={outro} onChange={event => setOutro(event.target.value)}>{FINAME_FUNDING_OPTIONS.filter(option => option.id !== custo).map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</select></div>}
+            {comparar && erros.comparar && <p className="cx-error" role="alert">{erros.comparar}</p>}
+            {comparar && [custo, outro].every(id => ['tfc', 'tfb'].includes(id)) && ajuda('Comparar TFC e TFB', 'Mesma faixa e data de referência; liberação em até 90 dias.')}
           </div>
-          {field('bndes', 'Taxa BNDES', <div className="cx-rate">{input('bndes', bndesText, setBndesText, { 'aria-label': 'Taxa do BNDES (% a.a.)' })}<span className="fm-unidade">% a.a.</span></div>, 'Taxa do BNDES conforme porte e região; editável para refletir a proposta da instituição.')}
-          {field('agente', 'Spread do agente', <div className="cx-rate">{input('agente', agenteText, setAgenteText)}<span className="fm-unidade">% a.a.</span></div>, 'É a "taxa do agente financeiro" na nomenclatura do BNDES: a remuneração do banco, negociada com o cliente conforme risco, garantias e relacionamento; não há teto público. Compõe a taxa final junto com o custo financeiro e a taxa do BNDES.')}
+          {field('bndes', 'Taxa BNDES', <div className="cx-rate">{input('bndes', bndesText, setBndesText, { 'aria-label': 'Taxa do BNDES (% a.a.)', fixar: setBndesText })}<span className="fm-unidade">% a.a.</span></div>, 'Taxa do BNDES conforme porte e região; editável para refletir a proposta da instituição.')}
+          {field('agente', 'Spread do agente', <div className="cx-rate">{input('agente', agenteText, setAgenteText, { fixar: setAgenteText })}<span className="fm-unidade">% a.a.</span></div>, `É a "taxa do agente financeiro" na nomenclatura do BNDES: a remuneração do banco, negociada com o cliente conforme risco, garantias e relacionamento${texto?.agente ?? '; não há teto público'}. Compõe a taxa final junto com o custo financeiro e a taxa do BNDES.`)}
           {field('tac', 'TAC (R$)', <MoneyInput id="fm-tac" aria-invalid={!!erros.tac} aria-describedby="fm-tac-err" value={tacText} onChange={setTacText} />, 'Tarifa de abertura de crédito cobrada pelo agente financeiro na contratação. Pré-preenchida com R$ 2.600,00 e editável; use zero se não houver. É somada ao custo total como despesa à vista, na liberação, e não entra no cronograma de juros. Confirme o valor na proposta do agente.')}
           {seg('per', 'Juros na carência', 'Juros exigíveis durante a carência, pagos em vencimentos contados retroativamente desde o fim da carência (Anexo I, item 5.3). Exemplo: 5 meses com periodicidade trimestral paga nos meses 2 e 5. Dentro de cada período, capitalizados mês a mês.',
-            PERIODICIDADES.map((p) => <button key={p.id} type="button" aria-pressed={periodicidade === p.id} onClick={() => setPeriodicidade(p.id)}>{p.label}</button>))}
+            PERIODICIDADES.filter(p => !REGRAS.periodicidadesCarencia || REGRAS.periodicidadesCarencia.includes(p.id)).map((p) => <button key={p.id} type="button" aria-pressed={periodicidade === p.id} onClick={() => setPeriodicidade(p.id)}>{p.label}</button>))}
           <div className="fm-fgi">
             <label htmlFor="fm-fgi"><input id="fm-fgi" type="checkbox" role="switch" checked={fgiOn} onChange={e => setFgiOn(e.target.checked)} />FGI Tradicional</label>
             {fgiOn && field('fgipct', '% garantido', <select id="fm-fgipct" aria-invalid={!!erros.fgi} aria-describedby="fm-fgipct-err" value={fgiText} onChange={event => setFgiText(event.target.value)}>{Array.from({ length: (FGI.percentualMax - FGI.percentualMin) / FGI.percentualMultiplo + 1 }, (_, k) => String(FGI.percentualMin + k * FGI.percentualMultiplo)).map(v => <option key={v} value={v}>{v}%</option>)}</select>,
-              <><p>{`De ${FGI.percentualMin} a ${FGI.percentualMax}% do financiamento, em múltiplos de ${FGI.percentualMultiplo} (art. 15 do Regulamento do FGI Tradicional). O agente define o percentual dentro do regulamento.`}</p><p>O FGI cobre parte da perda do banco. O agente pode repassar o ECG (Encargo por Concessão de Garantia) ao cliente, e aqui ele entra no custo total e no CET como despesa à vista, sem financiamento.</p>{prazo ? <p>{`Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${fgiPeriodos} períodos de 30 dias entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx))}); o ECG muda com a data da liberação.${fgiPeriodos === 0 ? ' Com P zero o ECG é zero: o prazo é menor que 30 dias.' : ''}`}</p> : null}<p>O ECG é pago à vista na liberação (item 2.1.3 do Anexo V), sem incorporar ao saldo devedor e sem juros sobre o encargo. Só vale o FGI Tradicional; o FGI PEAC tem regras próprias e não é calculado aqui. A garantia não é seguro de crédito e não isenta o cliente de pagar. Limites: crédito garantido de até {brl(FGI.limiteCredito)} por cliente em cada agente, somadas as outras operações; não há teto para o valor do ECG. {FGI.vedacoes} Por isso a garantia vale aqui para TFC e TFB, com juros pagos na carência.</p></>)}
+              <><p>{`De ${FGI.percentualMin} a ${FGI.percentualMax}% do financiamento, em múltiplos de ${FGI.percentualMultiplo} (art. 15 do Regulamento do FGI Tradicional). O agente define o percentual dentro do regulamento.`}</p><p>O FGI cobre parte da perda do banco. O agente pode repassar o ECG (Encargo por Concessão de Garantia) ao cliente, e aqui ele entra no custo total e no CET como despesa à vista, sem financiamento.</p>{prazo ? <p>{`Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${fgiPeriodos} períodos de 30 dias entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao))}); o ECG muda com a data da liberação.${fgiPeriodos === 0 ? ' Com P zero o ECG é zero: o prazo é menor que 30 dias.' : ''}`}</p> : null}<p>O ECG é pago à vista na liberação (item 2.1.3 do Anexo V), sem incorporar ao saldo devedor e sem juros sobre o encargo. Só vale o FGI Tradicional; o FGI PEAC tem regras próprias e não é calculado aqui. A garantia não é seguro de crédito e não isenta o cliente de pagar. Limites: crédito garantido de até {brl(FGI.limiteCredito)} por cliente em cada agente, somadas as outras operações; não há teto para o valor do ECG. {FGI.vedacoes} Por isso a garantia vale aqui para TFC e TFB, com juros pagos na carência.</p></>)}
             {fgiOn && erros.fgi && <p className="cx-error" role="alert">{erros.fgi}</p>}
           </div>
           <ul className="fm-pills" aria-label="Condições fixas"><li>Amortização <b>SAC</b></li><li>Liberação <b>até 90 dias</b></li><li>ECG <b>à vista{res?.fgi ? ` · ${brl(res.fgi.ecg)}` : ''}</b></li></ul>
           </div></section>
-          <button type="button" className="fm-show-result" disabled={!res} onClick={() => setAmpliada(true)}>{res ? <><span>{comparar && cets.every(Boolean) && cets.length ? 'Menor CET' : 'CET estimado'} <b>{comparar && cets.every(Boolean) && cets.length ? cetTexto(cets.reduce((best, item) => item.anual < best.anual ? item : best)) : cetTexto(cet)}</b></span><span>Abrir comparação ⤢</span></> : 'Ver resultado da simulação'}</button>
         </div>
       </article>
 
+      {/* O quadro de resultado é o que o modo Apresentar mostra em "Resultado". */}
       <div className="fm-results">
-      <ExpandablePanel brand={<img className="bndes-official-logo" src="./brands/bndes.png" alt="BNDES · O banco nacional do desenvolvimento" />} title={comparar ? 'Cotação comparativa' : 'Cotação da operação'} open={ampliada} onOpenChange={setAmpliada} className="fm-result-workspace">
-      {res && <ExpandablePanel title="Dados básicos da operação"><dl className="fm-operation-summary">{[
-        ['Valor financiado', brl(res.liberado)], ['Prazo total', `${prazo} meses`], ['Carência', `${carencia} meses`],
-        ['Data da liberação', dmy(liberacaoText)], ['Porte e região', conditions.porte], ['Amortização', sistema.toUpperCase()],
-      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></ExpandablePanel>}
+      <ExpandablePanel title="Resultado · custo final para o cliente" heading={step(3, 'Resultado · custo final para o cliente')} className="fm-result-workspace" toggleLabel="Modo apresentação" open={cotacaoAmpliada} onOpenChange={setCotacaoAmpliada}>
       <article className="desk-panel cx-panel" aria-live="polite" id="fm-result" tabIndex={-1}>
-        <header className={comparar ? 'fm-hero' : undefined}><h3 className="cx-heading">{comparar ? 'Cotação comparativa' : 'Cotação da operação'}</h3><small>Projeção · CET estimado</small>{ajuda('Limites da projeção', 'Estimativa com as regras do produto e os custos financeiros do painel. Inclui a TAC e o custo da garantia FGI quando informados; sem outras tarifas ou seguros. O CET mostrado é estimado a partir deste fluxo e não substitui o CET do contrato. A proposta do agente financeiro prevalece.')}</header>
+        <header className={comparar ? 'fm-hero' : undefined}><div><h3 className="cx-heading">{comparar ? 'Cotação comparativa' : 'Cotação da operação'}</h3><small>Projeção · CET estimado</small></div>{res && <><EmailEnvelope result={emailAlternatives[0]} alternatives={comparar ? emailAlternatives : undefined} linha={produto !== 'materiais' ? REGRAS.nome : undefined} />{(!comparar || comparison?.ok) && <><EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} /><WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} /></>}</>}{res && !comparar && <WhatsAppCotacao dados={imagemDados} />}{ajuda('Limites da projeção', 'Estimativa com as regras do produto e os custos financeiros do painel. Inclui a TAC e o custo da garantia FGI quando informados; sem outras tarifas ou seguros. O CET mostrado é estimado a partir deste fluxo e não substitui o CET do contrato. A proposta do agente financeiro prevalece. O envelope baixa um arquivo de e-mail do Outlook (.eml), já formatado e com o cronograma completo: aberto, vira um rascunho pronto para enviar. O envelope PDF baixa outro rascunho: resumo no corpo e cronograma no PDF anexo. O WhatsApp com PDF envia o mesmo PDF: no celular abre o compartilhar; no computador baixa o arquivo para anexar na conversa.')}</header>
 
         {!resumida && <p className="fm-iof-premise">IOF zero presume recursos FINAME elegíveis. Confirme o enquadramento com a instituição.</p>}
         {!res && <div className="fm-quote-empty cx-wrap"><table className="cx-matrix"><thead><tr><th scope="col">Indicador</th><th scope="col">TFC</th><th scope="col">TFB</th></tr></thead><tbody>{['Taxa de referência', 'Taxa final', 'CET estimado', 'Primeira parcela', 'Última parcela', 'Custo total estimado'].map(label => <tr key={label}><th scope="row">{label}</th><td>—</td><td>—</td></tr>)}</tbody></table></div>}
         {!res && <p className="cx-hint cx-pad" role="status">{funding?.mode !== 'inline' ? funding?.notice : r?.erros?.length ? r.erros.join(' ') : 'Complete os campos indicados para calcular.'}</p>}
         {res && (
           <>
-            {referenceRetained && !resumida && <p className="status stale cx-pad" role="status">Referência retida ou atualização indisponível. Confira as datas em Taxas e históricos antes de cotar.</p>}
-            {!comparar && <section className="fm-destaques" aria-labelledby="fm-destaques-h">
-              <h4 id="fm-destaques-h" className="sr-only">Principais números · {custo.toUpperCase()}</h4>
-              <div className="fm-quote-empty cx-wrap"><table className="cx-matrix"><thead><tr><th scope="col">Resultado</th><th scope="col" className={`fm-result-${custo}`}>{custo.toUpperCase()}</th></tr></thead><tbody>
-                <tr><th scope="row">Taxa de referência</th><td>{pct(custoFinanceiro, 2)}</td></tr>
-                <tr><th scope="row">Taxa final</th><td>{pct(res.taxa, 2)}</td></tr>
-                <tr className="fm-cet-row"><th scope="row">CET estimado{ajuda('CET estimado', cetAjuda)}</th><td>{cetTexto(cet)}</td></tr>
-                <tr className="fm-summary-row"><th scope="row">Primeira parcela após carência{ajuda('Primeira parcela', 'Primeira parcela com amortização. Quando houver carência com juros, podem existir cobranças anteriores conforme a periodicidade informada.')}</th><td>{brl(res.primeiraParcela)}</td></tr>
-                <tr><th scope="row">Última parcela</th><td>{brl(res.ultimaParcela)}</td></tr>
-                <tr className="fm-total-row"><th scope="row">Custo total estimado{ajuda('Custo total estimado', quadros.find(item => item.id === 'total')?.ajuda)}</th><td>{brl(res.total)}</td></tr>
-              </tbody></table></div>
-            </section>}
-            {comparar && <div className="fm-comparison" aria-label="Comparação TFC e TFB">
+            {!comparar && <BndesExecutiveResult
+              annualCet={cetTexto(cet)} monthlyCet={cet ? cetTexto(cet, 'mensal') : null}
+              cetLabel={res.indice ? 'Custo com índice projetado' : 'CET estimado'}
+              total={brl(res.total)} tax={taxaResumo(res)} help={ajuda('CET estimado', cetAjuda)}
+              totalHelp={ajuda('Custo total estimado', quadros.find(item => item.id === 'total')?.ajuda)}
+              equivalent={spread != null ? `CDI + ${pct(spread, 2)} a.a.` : null}
+              cdiReference={cdi != null ? `CDI de ${pct(cdi, 2)} a.a. em ${new Date(macro.data.cdi.at(-1)[0]).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}` : null}
+              reference={{ name: siglaCusto(custo), code: quotes[custo]?.codigo,
+                rate: `${pct(custoFinanceiro)} a.a.`, date: quotes[custo]?.data ? dmy(quotes[custo].data) : null,
+                source: 'Painel BNDES', manual: rates[custo].manual, retained: referenceRetained }}
+              conditions={[
+                ['Valor financiado', brl(res.liberado)], ['Prazo total', `${prazo} meses`], ['Carência', `${carencia} meses`],
+                ['Amortização', sistema.toUpperCase()], ['Parcelas com amortização', res.parcelasAmortizacao],
+                ['Porte e região', PORTES.find(item => item.id === porte).label], ['Formalização', dmy(formalizacaoText || liberacaoText)], ['Liberação', dmy(liberacaoText)],
+              ]}
+              installments={[['Primeira parcela após carência', brl(res.primeiraParcela)], ['Última parcela', brl(res.ultimaParcela)]]}
+              expenses={[
+                ['Juros totais', parcelaDoCusto(res.juros, res)],
+                res.correcao !== 0 && Number.isFinite(res.correcao) && ['Correção do saldo', parcelaDoCusto(res.correcao, res)],
+                ['TAC à vista', parcelaDoCusto(res.tac, res)], ['IOF', parcelaDoCusto(res.iof, res)],
+                res.fgi && ['ECG à vista', parcelaDoCusto(res.fgi.ecg, res)],
+              ]}
+              extraMetrics={[
+                res.indice && [`${res.indice.rotulo} projetado`, quadros.find(item => item.id === 'indice')?.valor],
+                res.cetFixo !== undefined && ['CET · parte fixa', cetResumo(res.cetFixo)],
+              ].filter(Boolean)}
+            />}
+            {comparar && <section className="be-comparison-context" aria-label="Condições da operação comparada"><h4>Condições da operação</h4><dl className="fm-operation-summary">{[
+              ['Valor financiado', brl(res.liberado)], ['Prazo total', `${prazo} meses`], ['Carência', `${carencia} meses`],
+              ['Formalização', dmy(formalizacaoText || liberacaoText)], ['Liberação', dmy(liberacaoText)], ['Porte e região', PORTES.find(item => item.id === porte).label], ['Amortização', sistema.toUpperCase()],
+            ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
+            {comparar && <div className="fm-comparison" aria-label={`Comparação ${siglaCusto(custo)} e ${siglaCusto(outro)}`}>
               {comparison?.ok ? <>
                 <div className="fm-verdict">
                   <div className="fm-verdict-main"><small>{empate ? 'Resultado' : 'Menor custo'}</small><strong>{empate ? 'Custos iguais nas opções' : opcao(melhor)}</strong></div>
                   <div className="fm-verdict-kpi"><small>CET estimado</small><b>{cetsOk ? pct(cets[melhor].anual, 2) : 'Não mensurável'}</b>{cetsOk && <span>a.a.</span>}</div>
-                  {comDiferenca && !empate && <div className="fm-verdict-kpi"><small>Custo total {alternatives[melhor].result.total <= alternatives[1 - melhor].result.total ? 'a menos' : 'a mais'} que a {alternatives[1 - melhor].custo.toUpperCase()}</small><b>{brl(Math.abs(alternatives[1 - melhor].result.total - alternatives[melhor].result.total))}</b></div>}
-                  {comDiferenca && !empate && cetsOk && <div className="fm-verdict-kpi"><small>CET abaixo da {alternatives[1 - melhor].custo.toUpperCase()}</small><b>{nf(Math.abs(cets[1 - melhor].anual - cets[melhor].anual), 2)}</b><span>p.p.</span></div>}
+                  {comDiferenca && !empate && <div className="fm-verdict-kpi"><small>Custo total {alternatives[melhor].result.total <= alternatives[1 - melhor].result.total ? 'a menos' : 'a mais'} que a {siglaCusto(alternatives[1 - melhor].custo)}</small><b>{brl(Math.abs(alternatives[1 - melhor].result.total - alternatives[melhor].result.total))}</b></div>}
+                  {comDiferenca && !empate && cetsOk && <div className="fm-verdict-kpi"><small>CET abaixo da {siglaCusto(alternatives[1 - melhor].custo)}</small><b>{nf(Math.abs(cets[1 - melhor].anual - cets[melhor].anual), 2)}</b><span>p.p.</span></div>}
                 </div>
                 {referenceRetained && <p className="status stale" role="status">Referência retida ou atualização indisponível. Confira as datas em Taxas e históricos antes de cotar.</p>}
                 <div className="fm-exec" style={matrizStyle}>
-                  <div className="cx-wrap" role="region" tabIndex={0} aria-label="Resultados TFC e TFB"><table className="cx-matrix fm-fit fm-exec-matrix" style={matrizStyle}><thead><tr><th scope="col">% a.a. ou R$</th>{alternatives.map((item, index) => <th key={item.custo} scope="col" className={`fm-opt fm-result-${item.custo}${!empate && index === melhor ? ' fm-best' : ''}`}>{!empate && index === melhor && <span className="fm-badge">{cetsOk ? 'Menor CET' : 'Menor custo'}</span>}<span className="fm-opt-name">{opcao(index)}</span><b>{cetsOk ? pct(cets[index].anual, 2) : '—'}</b><span className="fm-opt-unit">CET estimado a.a.</span></th>)}{comDiferenca && <th scope="col" className="fm-delta-head">Diferença<br />B − A</th>}</tr></thead><tbody>
+                  <div className="cx-wrap" role="region" tabIndex={0} aria-label={`Resultados ${siglaCusto(custo)} e ${siglaCusto(outro)}`}><table className="cx-matrix fm-fit fm-exec-matrix" style={matrizStyle}><thead><tr><th scope="col">Taxas e valores</th>{alternatives.map((item, index) => <th key={item.custo} scope="col" className={`fm-opt fm-result-${item.custo}${!empate && index === melhor ? ' fm-best' : ''}`}>{!empate && index === melhor && <span className="fm-badge">{cetsOk ? 'Menor CET' : 'Menor custo'}</span>}<span className="fm-opt-name">{opcao(index)}</span><b>{cetsOk ? pct(cets[index].anual, 2) : '—'}</b><span className="fm-opt-unit">CET estimado a.a.</span></th>)}{comDiferenca && <th scope="col" className="fm-delta-head">Diferença<br />B − A<br /><small>Taxas em p.p. a.a.</small></th>}</tr></thead><tbody>
                     {grupoComparado('Taxas')}
-                    {linhaComparada('Taxa de referência', alternatives.map(item => item.rate.value), 'pct')}
-                    {linhaComparada('Taxa final', alternatives.map(item => item.result.taxa), 'pct')}
-                    {linhaComparada('CET estimado', cets.map(item => item?.anual), 'pct', { className: 'fm-cet-row', textos: cets.map(item => cetTexto(item).replace(' a.a.', '')), extra: ajuda('CET estimado', cetAjuda) })}
+                    {linhaComparada('Taxa de referência a.a.', alternatives.map(item => item.rate.value), 'pct')}
+                    {linhaComparada('Taxa final', alternatives.map(item => item.result.taxa), 'pct', { textos: alternatives.map(item => taxaResumo(item.result)) })}
+                    {linhaComparada('CET estimado', cets.map(item => item?.anual), 'pct', { className: 'fm-cet-row', textos: cets.map(item => cetResumo(item)), extra: ajuda('CET estimado', cetAjuda) })}
                     {grupoComparado('Parcelas')}
                     {[['Primeira parcela após carência', 'primeiraParcela'], ['Última parcela', 'ultimaParcela']].map(([label, key]) => linhaComparada(label, alternatives.map(item => item.result[key]), 'brl'))}
                     {grupoComparado('Composição do custo')}
-                    {[['Juros totais', 'juros'], ['TAC à vista', 'tac'], ['IOF', 'iof'], ['ECG à vista', 'ecg']].map(([label, key]) => linhaComparada(label, alternatives.map(item => key === 'ecg' ? item.result.fgi?.ecg ?? 0 : item.result[key]), 'brl'))}
+                    {[['Juros totais', 'juros'], ...(alternatives.some(item => item.result.correcao) ? [['Correção do saldo', 'correcao']] : []), ['TAC à vista', 'tac'], ['IOF', 'iof'], ['ECG à vista', 'ecg']].map(([label, key]) => {
+                      const valores = alternatives.map(item => key === 'ecg' ? item.result.fgi?.ecg ?? 0 : item.result[key])
+                      return linhaComparada(label, valores, 'brl', { textos: alternatives.map((item, index) => parcelaDoCusto(valores[index], item.result)) })
+                    })}
                     {linhaComparada('Custo total estimado', alternatives.map(item => item.result.total), 'brl', { className: 'fm-total-row' })}
                   </tbody></table></div>
                   <div className="fm-exec-side">
                     {marcos.length > 0 && <section className="fm-marcos" aria-labelledby="fm-marcos-h">
                       <h4 id="fm-marcos-h">Parcelas · marcos</h4>
                       <div className="fm-marcos-grid" style={fitStyle}>
-                        <span className="fm-marcos-head">Momento</span>{alternatives.map(item => <span key={item.custo} className="fm-marcos-head fm-marcos-valor">{item.custo.toUpperCase()}</span>)}
+                        <span className="fm-marcos-head">Momento</span>{alternatives.map(item => <span key={item.custo} className="fm-marcos-head fm-marcos-valor">{siglaCusto(item.custo)}</span>)}
                         {marcos.map(([rotulo, data]) => [<span key={rotulo} className="fm-marcos-rotulo">{rotulo} · {dmy(data)}</span>, ...alternatives.map(item => { const row = item.result.parcelas.find(p => p.vencimento === data); return <span key={rotulo + item.custo} className="fm-marcos-valor">{row ? brl(row.parcela) : '—'}</span> })])}
                       </div>
-                      <button type="button" className="fm-marcos-todas" onClick={() => setParcelasAbertas(true)}>Ver todas as parcelas <BndesIcon kind="expand" /></button>
+                      <button type="button" className="fm-marcos-todas" onClick={abrirParcelas} aria-controls="fm-parcelas">Ver todas as parcelas</button>
                     </section>}
                     <section className="fm-leitura" aria-labelledby="fm-leitura-h">
                       <h4 id="fm-leitura-h">Leitura</h4>
-                      <p className="fm-difference">{Math.abs(comparison.totalDifference) < .005 ? 'Os totais projetados são iguais.' : <>Na TFB, o total fica <b>{brl(Math.abs(comparison.totalDifference))} {comparison.totalDifference > 0 ? 'maior' : 'menor'}</b></>}{cets.every(Boolean) && <>{Math.abs(comparison.totalDifference) < .005 ? ' O CET' : ' e o CET'} {Math.abs(cets[1].anual - cets[0].anual) < .005 ? 'é igual nas duas' : <><b>{nf(Math.abs(cets[1].anual - cets[0].anual), 2)} p.p. {cets[1].anual > cets[0].anual ? 'acima' : 'abaixo'}</b></>}</>}. Mesmas condições; inclui TAC e ECG do FGI quando informados, sem outras tarifas ou seguros.</p>
+                      <p className="fm-difference">{Math.abs(comparison.totalDifference) < .005 ? 'Os totais projetados são iguais.' : <>Na {siglaCusto(alternatives[1].custo)}, o total fica <b>{brl(Math.abs(comparison.totalDifference))} {comparison.totalDifference > 0 ? 'maior' : 'menor'}</b></>}{cets.every(Boolean) && <>{Math.abs(comparison.totalDifference) < .005 ? ' O CET' : ' e o CET'} {Math.abs(cets[1].anual - cets[0].anual) < .005 ? 'é igual nas duas' : <><b>{nf(Math.abs(cets[1].anual - cets[0].anual), 2)} p.p. {cets[1].anual > cets[0].anual ? 'acima' : 'abaixo'}</b></>}</>}.{ajuda('Como ler a comparação', 'Mesmas condições; inclui TAC e ECG do FGI quando informados, sem outras tarifas ou seguros.')}</p>
                       <p className="fm-iof-premise">IOF zero presume recursos FINAME elegíveis. Confirme o enquadramento com a instituição.</p>
                     </section>
                   </div>
                 </div>
-                <p className="fm-reference-sources">Referências do painel: {comparison.alternatives.map(item => `${item.custo.toUpperCase()} ${pct(item.rate.value, 4)} a.a.${item.rate.manual ? ' (taxa manual)' : ''} · referência ${item.quote.codigo} de ${dmy(item.quote.data)}`).join('; ')}. Taxas manuais, quando indicadas, substituem a referência apenas nesta simulação.</p>
+                <p className="fm-reference-sources">Referências do painel: {comparison.alternatives.map(item => `${siglaCusto(item.custo)} ${pct(item.rate.value)} a.a.${item.rate.manual ? ' (taxa manual)' : ''} · ${item.quote ? `referência ${item.quote.codigo} de ${dmy(item.quote.data)}` : 'sem cotação do painel'}`).join('; ')}.{ajuda('Taxas manuais da comparação', 'Taxas manuais, quando indicadas, substituem a referência apenas nesta simulação.')}</p>
               </> : <p className="status stale" role="status">{comparison?.error || 'Complete os dados para comparar as alternativas.'}</p>}
             </div>}
-            {comparar && comparison?.ok && <details className="fm-comparison-details fm-details"><summary>Taxas com mais casas</summary><div className="cx-wrap"><table className="cx-matrix fm-fit" style={fitStyle}><thead><tr><th scope="col">Indicador</th>{comparison.alternatives.map(item => <th scope="col" key={item.custo}>{item.custo.toUpperCase()}</th>)}</tr></thead><tbody>{[['Taxa final a.a.', 'taxa'], ['CET estimado a.m.', 'cet']].map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{comparison.alternatives.map(item => <td key={item.custo}>{key === 'cet' ? cetTexto(cets[comparison.alternatives.indexOf(item)], 'mensal') : key === 'taxa' ? `${pct(item.result.taxa)} a.a.` : brl(key === 'ecg' ? item.result.fgi?.ecg ?? 0 : item.result[key])}</td>)}</tr>)}</tbody></table></div></details>}
-            {!comparar && <p className="fm-reference-sources">{custo.toUpperCase()}: {pct(custoFinanceiro, 4)} a.a. · {rates[custo].manual ? 'Taxa manual' : `Cotação de ${dmy(quotes[custo]?.data)}`}</p>}
-            {resumida ? detalhamento : <ExpandablePanel title="Composição do resultado">
-              <div className="fm-parcel-scroll fm-composicao" role="region" tabIndex={0} aria-label="Composição das alternativas"><table className="cx-matrix fm-fit" style={fitStyle}><thead><tr><th scope="col">Indicador</th>{alternatives.map((item, index) => <th key={item.custo} scope="col">Opção {index === 0 ? 'A' : 'B'} · {item.custo.toUpperCase()}</th>)}</tr></thead><tbody>{[
-                ['Juros totais', 'juros'], ['IOF', 'iof'], ['TAC à vista', 'tac'], ['ECG à vista', 'ecg'], ['Total projetado', 'total'],
-              ].map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{alternatives.map(item => <td key={item.custo}>{brl(key === 'ecg' ? item.result.fgi?.ecg ?? 0 : item.result[key])}</td>)}</tr>)}</tbody></table></div>
-              {detalhamento}
-            </ExpandablePanel>}
-            {spread != null && <p className="cx-hint cx-pad fm-rotulo">Equivale a <b>CDI + {pct(spread, 2)} a.a.</b>{ajuda('Equivale a CDI +', `Spread capitalizado sobre o CDI de hoje (${pct(cdi, 2)}) que dá a mesma taxa nominal: serve para comparar com o capital de giro.`)}</p>}
+            {comparar && comparison?.ok && <details className="fm-comparison-details fm-details"><summary>Detalhes das taxas</summary><div className="cx-wrap"><table className="cx-matrix fm-fit" style={fitStyle}><thead><tr><th scope="col">Indicador</th>{comparison.alternatives.map(item => <th scope="col" key={item.custo}>{siglaCusto(item.custo)}</th>)}</tr></thead><tbody>{[['Taxa final a.a.', 'taxa'], ['CET estimado a.m.', 'cet']].map(([label, key]) => <tr key={key}><th scope="row">{label}</th>{comparison.alternatives.map(item => <td key={item.custo}>{key === 'cet' ? cetTexto(cets[comparison.alternatives.indexOf(item)], 'mensal') : key === 'taxa' ? `${pct(item.result.taxa)} a.a.` : brl(key === 'ecg' ? item.result.fgi?.ecg ?? 0 : item.result[key])}</td>)}</tr>)}</tbody></table></div></details>}
+            {detalhamento}
+            {comparar && spread != null && <p className="cx-hint cx-pad fm-rotulo">Equivale a <b>CDI + {pct(spread, 2)} a.a.</b>{ajuda('Equivale a CDI +', `Spread capitalizado sobre o CDI de hoje (${pct(cdi, 2)}) que dá a mesma taxa nominal: serve para comparar com o capital de giro.`)}</p>}
             {res.avisos.map((a) => <Estado key={a} tipo="aviso">{a}</Estado>)}
           </>
         )}
       </article>
 
-      {res && <ExpandablePanel title="Parcelas · opções lado a lado" className={`fm-parcels-callout${resumida ? ' fm-parcels-resumidas' : ''}`} {...(resumida ? { open: parcelasAbertas, onOpenChange: setParcelasAbertas } : {})}>
-        <p className="cx-hint">Datas projetadas · inclui juros na carência.{ajuda('Leitura das parcelas', 'Despesas à vista permanecem na composição e na memória completa. Traço significa ausência de parcela nessa data. Os valores A e B estão alinhados pelo vencimento para comparação.')}</p>
-        <div className="fm-parcel-scroll" role="region" tabIndex={0} aria-label="Datas e parcelas das alternativas"><table className="cx-matrix fm-fit" style={fitStyle}><thead><tr><th scope="col">Data</th>{alternatives.map((item, index) => <th key={item.custo} scope="col">Opção {index === 0 ? 'A' : 'B'} · {item.custo.toUpperCase()}</th>)}</tr></thead><tbody>{parcelDates.map(date => <tr key={date}><th scope="row">{dmy(date)}</th>{alternatives.map(item => { const row = item.result.parcelas.find(p => p.vencimento === date); return <td key={item.custo}>{row ? brl(row.parcela) : '—'}</td> })}</tr>)}</tbody></table></div>
-      </ExpandablePanel>}
-      {funding?.mode === 'inline' && <ExpandablePanel title="Histórico dos indexadores" className="fm-indexers-callout">
-        <p className="cx-hint">Histórico, não projeção futura.{ajuda('Histórico dos indexadores', 'Referências TFC/TFB carregadas no painel. Taxas manuais informadas na simulação não alteram estes históricos.')}</p>
-        {referenceRetained && <p className="status stale">Referência retida ou atualização indisponível; confira as datas abaixo.</p>}
-        <ComparaSeries compactHelp items={historyItems} loading={bndes.status === 'loading' || moedas.status === 'loading'} period={{ preset: chartPreset, setPreset: setChartPreset, custom: chartCustom, setCustom: setChartCustom }} />
-      </ExpandablePanel>}
-
-      <div className="fm-print-actions"><BndesPresentation result={res} comparison={comparison} conditions={conditions} /><BndesPrint result={res} comparison={comparison} conditions={conditions} compareRequested={comparar} releaseDate={hoje} holidayCtx={holidayCtx} /></div>
-
-      {res && (
-        <ExpandablePanel title="Memória completa do fluxo"><details className="desk-panel cx-panel fm-fluxo-panel">
-          <summary>Cronograma ilustrativo · {custo.toUpperCase()}</summary>
-          <header><h3 className="cx-heading">Fluxo parcela a parcela{ajuda('Fluxo parcela a parcela', `Liberação em ${data(hoje)}. Vencimentos todo dia 15; se não for dia útil (fim de semana ou feriado nacional), no próximo dia útil. Os juros de cada linha contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil; não é memória contratual. O indexador (TFC ou TFB) é o da cotação em uso. "Juros pagos" é o que vence no mês: na carência, os juros acumulam e são pagos na periodicidade escolhida. IOF zero pela premissa de recursos FINAME elegíveis. Na linha de liberação, "Total pago" soma as despesas à vista: IOF, TAC e ECG do FGI quando pago à vista.`)}</h3></header>
-          <p className="cx-hint cx-pad" id="fm-calendario-hipotetico">Calendário estimado. Não use como memória contratual.{ajuda('Calendário do fluxo', 'Calendário pela data da liberação: vencimento todo dia 15, ou no próximo dia útil, com juros por dias corridos.')}</p>
-          <div className="cx-wrap fm-fluxo" role="region" aria-label="Fluxo parcela a parcela" aria-describedby="fm-calendario-hipotetico" tabIndex={0}>
-            <table className="cx-matrix fm-tabela">
-              <thead><tr><th scope="col">Nº</th><th scope="col">Vencimento</th><th scope="col">Saldo inicial</th><th scope="col">Juros pagos</th><th scope="col">Amortização</th><th scope="col">Parcela</th><th scope="col">Total pago</th><th scope="col">Saldo final</th></tr></thead>
-              <tbody>
-                <tr className="fm-liberacao"><th scope="row">0 · liberação</th><td>{data(hoje)}</td><td>—</td><td>—</td><td>—</td><td>—</td><td>{brl(res.iofFixo + res.tac + (res.fgi && !res.fgi.incorporado ? res.fgi.ecg : 0))}</td><td>{brl(res.financiado)}</td></tr>
-                {res.parcelas.map((p) => <tr key={p.mes} className={p.carencia ? 'fm-carencia' : undefined}><th scope="row">{p.mes}{p.carencia ? ' · carência' : ''}</th><td>{p.vencimento ? dmy(p.vencimento) : data(vencimentoDia15(hoje, p.mes, holidayCtx))}</td><td>{brl(p.saldoInicial)}</td><td>{brl(p.juros)}</td><td>{brl(p.amortizacao)}</td><td>{brl(p.parcela)}</td><td>{brl(p.pago)}</td><td>{brl(p.saldo)}</td></tr>)}
-              </tbody>
-              <tfoot><tr><th scope="row">Total</th><td>{res.parcelas.length} meses</td><td>—</td><td>{brl(res.juros)}</td><td>{brl(res.financiado)}</td><td>{brl(res.juros + res.financiado)}</td><td>{brl(res.total)}</td><td>—</td></tr></tfoot>
-            </table>
-          </div>
-        </details></ExpandablePanel>
-      )}
-
-      <details className="fm-premises"><summary>Premissas e limites da simulação</summary><p>SAC · taxa capitalizada · liberação em até 90 dias para TFC e TFB · ECG à vista, quando houver FGI.</p><p>Recursos FINAME elegíveis e IOF zero (Decreto 6.306/2007, art. 8º, IX). Confirme o enquadramento com a instituição na contratação; outras origens de recursos exigem análise tributária.</p><p>Simulação indicativa, sujeita à análise e aprovação. Não constitui proposta ou compromisso de crédito.</p></details>
       </ExpandablePanel>
       </div>
       </div>
 
-      <p className="status">Base de regras: {dmy(REGRAS.conferidoEm)} · Custos: painel BNDES · Fontes em Configurações &gt; Base de dados.</p>
+      {/* Depois do resultado, em largura total: parcelas e memória do fluxo (recolhidos). Premissas e limites fecham a página. */}
+      <div className="fm-secondary">
+      {res && <details id="fm-parcelas" ref={parcelasRef} className="desk-panel cx-panel fm-parcels-callout fm-fluxo-panel">
+        <summary>{resumida ? 'Parcelas · opções lado a lado' : 'Parcelas da operação'}</summary>
+        <div className="fm-installments-content">
+        <p className="cx-hint">Datas projetadas{ajuda('Leitura das parcelas', 'A tabela inclui juros na carência. Despesas à vista permanecem na composição e na memória completa. Traço significa ausência de parcela nessa data. Os valores A e B estão alinhados pelo vencimento para comparação.')}</p>
+        <div className="fm-parcel-scroll" role="region" tabIndex={0} aria-label="Datas e parcelas das alternativas"><table className="cx-matrix fm-fit" style={fitStyle}><thead><tr><th scope="col">Data</th>{alternatives.map((item, index) => <th key={item.custo} scope="col">Opção {index === 0 ? 'A' : 'B'} · {siglaCusto(item.custo)}</th>)}</tr></thead><tbody>{parcelDates.map(date => <tr key={date}><th scope="row">{dmy(date)}</th>{alternatives.map(item => { const row = item.result.parcelas.find(p => p.vencimento === date); return <td key={item.custo}>{row ? brl(row.parcela) : '—'}</td> })}</tr>)}</tbody></table></div>
+        </div>
+      </details>}
+      {res && (
+        <BndesDetails title="Memória completa do fluxo"><div className="desk-panel cx-panel fm-fluxo-panel">
+          <header><h3 className="cx-heading">Fluxo parcela a parcela{ajuda('Fluxo parcela a parcela', `Formalização em ${data(formalizacao)}; liberação em ${data(hoje)}. Vencimentos todo dia 15; se não for dia útil (fim de semana ou feriado nacional), no próximo dia útil. Os juros de cada linha contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil; não é memória contratual. O indexador é o da cotação em uso. Em TLP e LCD, os juros usam os dias úteis do período sobre 252 (feriados nacionais e da praça); em TFBD, os dias corridos sobre 360. "Juros pagos" é o que vence no mês: na carência, os juros acumulam e são pagos na periodicidade escolhida. IOF zero pela premissa de recursos FINAME elegíveis. Na linha de liberação, "Total pago" soma as despesas à vista: IOF, TAC e ECG do FGI quando pago à vista.`)}</h3></header>
+          <p className="cx-hint cx-pad" id="fm-calendario-hipotetico">Calendário estimado. Não use como memória contratual.{ajuda('Calendário do fluxo', 'Vencimentos definidos pela formalização, com ajuste para o próximo dia útil. Juros a partir da liberação.')}</p>
+          <div className="cx-wrap fm-fluxo" role="region" aria-label="Fluxo parcela a parcela" aria-describedby="fm-calendario-hipotetico" tabIndex={0}>
+            <table className="cx-matrix fm-tabela">
+              <thead><tr><th scope="col">Nº</th><th scope="col">Vencimento</th><th scope="col">Saldo inicial</th>{res.correcao !== 0 && <th scope="col">Correção</th>}<th scope="col">Juros pagos</th><th scope="col">Amortização</th><th scope="col">Parcela</th><th scope="col">Total pago</th><th scope="col">Saldo final</th></tr></thead>
+              <tbody>
+                <tr className="fm-liberacao"><th scope="row">0 · liberação</th><td>{data(hoje)}</td><td>—</td>{res.correcao !== 0 && <td>—</td>}<td>—</td><td>—</td><td>—</td><td>{brl(res.iofFixo + res.tac + (res.fgi && !res.fgi.incorporado ? res.fgi.ecg : 0))}</td><td>{brl(res.financiado)}</td></tr>
+                {res.parcelas.map((p) => <tr key={p.mes} className={p.carencia ? 'fm-carencia' : undefined}><th scope="row">{p.mes}{p.carencia ? ' · carência' : ''}</th><td>{venceEm(p)}</td><td>{brl(p.saldoInicial)}</td>{res.correcao !== 0 && <td>{brl(p.correcao)}</td>}<td>{brl(p.juros)}</td><td>{brl(p.amortizacao)}</td><td>{brl(p.parcela)}</td><td>{brl(p.pago)}</td><td>{brl(p.saldo)}</td></tr>)}
+              </tbody>
+              <tfoot><tr><th scope="row">Total</th><td>{res.parcelas.length} meses</td><td>—</td>{res.correcao !== 0 && <td>{brl(res.correcao)}</td>}<td>{brl(res.juros)}</td><td>{brl(res.financiado + res.correcao)}</td><td>{brl(res.juros + res.financiado + res.correcao)}</td><td>{brl(res.total)}</td><td>—</td></tr></tfoot>
+            </table>
+          </div>
+        </div></BndesDetails>
+      )}
+      </div>
+
+      {historyItems.length > 0 && <BndesDetails title="Histórico dos indexadores" className="fm-indexers-callout">
+        <p className="cx-hint">DI x pré no prazo da operação e indexador no mesmo gráfico, nos últimos 12 meses, em % a.a.{ajuda('Histórico dos indexadores', 'A linha do DI é a taxa DI x pré da última curva publicada pela B3, no prazo desta operação (21 dias úteis por mês). Ela fica reta porque usa só a curva mais recente: é a referência de mercado de hoje, não o histórico do DI. A outra linha é a referência pública do indexador escolhido, publicada pelo BNDES em cada data. As duas usam a mesma escala; ao passar o mouse, cada uma mostra o último valor até aquela data. Taxas manuais não mudam o histórico. Para TLP, LCD e TFBD, entram também a parte fixa e o indexador observado: IPCA em 12 meses ou meta Selic. O dólar tem gráfico separado porque não é uma taxa. A curva por vencimento aparece logo abaixo.')}</p>
+        {referenceRetained && <p className="status stale">Referência retida ou atualização indisponível; confira as datas abaixo.</p>}
+        <ComparaSeries compactHelp fixo items={historyChart} destaque={historyItems[0]?.id} loading={bndes.status === 'loading' || moedas.status === 'loading' || ipca.status === 'loading' || macro.status === 'loading' || curvas.status === 'loading'} period={{ preset: 12, custom: null }} />
+        {historyCurrency.length > 0 && <><h4>Dólar · R$ por US$</h4><ComparaSeries compactHelp fixo items={historyCurrency} loading={moedas.status === 'loading'} period={{ preset: 12, custom: null }} /></>}
+        {res && <><div className="fm-di-resumo">
+          {diNoPrazo ? <>
+            <p><b>DI no prazo de {prazo} meses:</b> {pct(diNoPrazo.taxa)} a.a. · curva de {dmy(diNoPrazo.data)}.{ajuda('Comparação com o DI', 'Referência DI x pré no prazo final da operação (21 dias úteis por mês), interpolada entre vértices, quando necessário. Compara somente as taxas anuais brutas de referência, sem encargos ou diferenças no fluxo. Não equivale ao CET nem entra no cálculo.')}</p>
+            <ul>{emailAlternatives.map(item => {
+              const fixa = CUSTOS_FIXOS.has(item.custo)
+              const dif = item.custoFinanceiro - diNoPrazo.taxa
+              return <li key={item.custo}><b>{siglaCusto(item.custo)}:</b> {pct(item.custoFinanceiro)} a.a.{fixa ? ` · diferença de ${Math.abs(dif) < .005 ? '' : dif > 0 ? '+' : '−'}${nf(Math.abs(dif), 2)} p.p. frente ao DI` : ' · componente fixo, sem comparação direta ao DI'}</li>
+            })}</ul>
+          </> : <p role="status">DI indisponível para o prazo informado. A taxa não é estimada fora da curva.</p>}
+        </div><ReferenciaMercado tipos={['pre', ...referenciaTipos.filter(tipo => tipo !== 'pre')]} prazoMeses={prazo ?? undefined} /></>}
+      </BndesDetails>}
+      {res && <BndesDetails title="Fluxo de pagamentos da cotação" className="bndes-flow-callout">
+        {comparar && <label className="bndes-choice">Fluxo exibido <select value={fluxoOpcao} onChange={event => setFluxoOpcao(Number(event.target.value))}>{alternatives.map((item, index) => <option key={item.custo} value={index}>{opcao(index)}</option>)}</select></label>}
+        <FluxoPagamentos rows={linhasDoFluxoBndes(fluxoResult?.parcelas)} nota="Nos custos pós-fixados (TLP, LCD, TFBD), o principal de cada parcela inclui a correção do saldo." inicio={liberacaoText} />
+      </BndesDetails>}
+      {/* Premissas e limites por último, depois do fluxo de pagamentos (pedido do Fernando em 25/11/2026). */}
+      <BndesDetails title="Premissas e limites da simulação" className="fm-premises-callout">
+        <p role="status">Recursos FINAME elegíveis e IOF zero (Decreto 6.306/2007, art. 8º, IX). Confirme o enquadramento com a instituição na contratação; outras origens de recursos exigem análise tributária.</p>
+        <div className="fm-rotulo">Método da projeção{ajuda('Método da projeção', <>
+          <p>SAC · taxa capitalizada · liberação em até 90 dias para TFC e TFB · ECG à vista, quando houver FGI.</p>
+          <p>TLP, Taxa LCD e TFBD: taxa do painel (J, LD1 ou TFBD) mais a hipótese do índice pelo Focus ano a ano, editável. TLP: IPCA cobrado com os juros, sem corrigir o saldo, dias úteis/252. LCD: Selic capitalizada no saldo (média dos fins de ano do Focus; no ano da liberação, a Selic atual), dias úteis/252. TFBD: saldo pela variação do dólar e juros proporcionais, dias corridos/360; não disponível no Itaú. FGI Tradicional só na TLP (o regulamento veda Selic/LCD capitalizada e TFBD). Projeção, não memória contratual: o contrato usa índices mensais defasados e arredondamentos próprios.</p>
+          <p>Simulação indicativa, sujeita à análise e aprovação. Não constitui proposta ou compromisso de crédito.</p>
+        </>)}</div>
+      </BndesDetails>
     </section>
   )
 }

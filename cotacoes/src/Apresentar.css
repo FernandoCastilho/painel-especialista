@@ -35,7 +35,7 @@
 .apz-grupo-nota { margin: 0 14px 8px; color: var(--mut); font-size: .82rem; line-height: 1.4; }
 .apz-todos { margin: 0 14px 6px; padding: 6px 0; background: none; border: 0; color: var(--blue); font: 600 .82rem system-ui, sans-serif; cursor: pointer; text-decoration: underline; }
 .apz-sub { padding: 0 6px 8px; }
-.apz-sub-nome { margin: 6px 8px 2px; color: var(--mut); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.apz-sub-nome { margin: 6px 8px 2px; color: var(--mut); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .apz-opcao { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: .92rem; }
 .apz-opcao:hover { background: var(--surface-2); }
 .apz-opcao input { width: 18px; height: 18px; accent-color: var(--navy); flex: none; }
@@ -114,7 +114,7 @@
 .sl-corpo .focus-hist-grade:has(> :only-child) { grid-template-columns: 1fr; }
 .sl-calendario .cal-filters, .sl-calendario .cal-row .help { display: none; }
 .sl-inadimplencia .credit-controls, .sl-inadimplencia .credit-panel > details ~ p.muted { display: none; }
-.sl-rj .rj-records, .sl-rj .rj-intro { display: none; }
+.sl-rj .rj-records, .sl-rj .rj-intro, .sl-rj .rj-lookup { display: none; }
 .sl-rj-numeros .rj-viz-grid { display: none; }
 .sl-rj-uf .rj-kpis, .sl-rj-setor .rj-kpis { display: none; }
 .sl-rj-uf .rj-viz-grid, .sl-rj-setor .rj-viz-grid { grid-template-columns: 1fr; }
@@ -213,7 +213,7 @@
 .sl-calc-faturamento .ft-compare .cx-hint { margin: 6px 0 0; font-size: 12px; }
 .sl-calc-faturamento .expandable-content:has(.ft-compare) .ft-chart { max-height: 200px; }
 .sl-calc-faturamento .ft-range { margin: 8px 0; }
-.sl-calc-faturamento :is(.ft-tools, .ft-kpis, .ft-cresc) { display: none; } /* botões da calculadora e indicadores de 12 meses ficam fora do slide; o slide mantém o desenho aprovado */
+.sl-calc-faturamento .ft :is(.ft-tools, .ft-kpis, .ft-cresc, .ft-analise) { display: none; } /* botões da calculadora e indicadores de 12 meses ficam fora do slide; o slide mantém o desenho aprovado */
 .sl-corpo .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; grid-auto-columns: auto; gap: 10px; overflow: visible; }
 .sl-corpo .kpis > * { min-width: 0; width: auto; flex: none; }
 
@@ -249,7 +249,7 @@
 
 /* Gráfico de moeda: as bolinhas de notícia e de maiores altas e baixas (e o quadro de manchetes que elas abrem) ficam só no painel.
    No slide, as notícias entram pelo bloco de Notícias, onde dá para escolher as manchetes. */
-.sl-corpo .fx-dots, .sl-corpo .fx-legend, .sl-corpo .fx-news { display: none; }
+.sl-corpo .fx-dots, .sl-corpo .fx-haste, .sl-corpo .fx-mov-corda, .sl-corpo .fx-legend, .sl-corpo .fx-news, .sl-corpo .fx-balao-camada, .sl-corpo .fx-perto { display: none; }
 
 /* O botão de maximizar gráfico do painel não entra no slide: o slide já é a visão ampliada. */
 .sl-corpo .chart-fullscreen-toolbar { display: none; }

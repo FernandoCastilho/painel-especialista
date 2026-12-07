@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
@@ -182,7 +183,7 @@ test('CLI recusa live local e CI antes de ler estado, inclusive com --offline ju
   for (const ci of [undefined, 'true', 'false']) for (const extra of [[], ['--offline']]) {
     const env = { ...process.env }
     if (ci === undefined) delete env.CI; else env.CI = ci
-    const child = spawnSync(process.execPath, [new URL('../scripts/fetch-sector-news.mjs', import.meta.url).pathname, '--live', ...extra, '--input', '/definitely-missing-sector-state.json'], { env, encoding: 'utf8' })
+    const child = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/fetch-sector-news.mjs', import.meta.url)), '--live', ...extra, '--input', '/definitely-missing-sector-state.json'], { env, encoding: 'utf8' })
     assert.equal(child.status, 1)
     assert.match(child.stderr, /Coleta externa desativada em todos os ambientes/)
     assert.doesNotMatch(child.stderr, /ENOENT/)

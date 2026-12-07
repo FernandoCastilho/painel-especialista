@@ -6,6 +6,20 @@ import { FONTES } from '../src/governanca.js'
 
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')
 
+// Estes caminhos são insumos do empacotamento, não arquivos servidos pelo painel.
+const metadadosInternos = new Set(['$RUNNER_TEMP/pages-release-data.json', 'HEAD:cotacoes/src/ibgeCbsSnapshot.json'])
+function workflowJsonFiles(text) {
+  return [...text.matchAll(/(?:[a-zA-Z0-9_$:{}.-]+\/)*([a-zA-Z0-9_-]+\.json)\b/g)]
+    .filter(([reference]) => !metadadosInternos.has(reference))
+    .map(([, file]) => file)
+}
+
+test('base de dados: distingue caminhos internos dos mesmos nomes publicados, sem truncar maiúsculas', () => {
+  assert.deepEqual(workflowJsonFiles('"$RUNNER_TEMP/pages-release-data.json" HEAD:cotacoes/src/ibgeCbsSnapshot.json'), [])
+  assert.deepEqual(workflowJsonFiles('public/pages-release-data.json cotacoes/public/ibgeCbsSnapshot.json public/outro.json'),
+    ['pages-release-data.json', 'ibgeCbsSnapshot.json', 'outro.json'])
+})
+
 test('base de dados: toda referência traz quem publica, endereço, série, arquivo e coleta', () => {
   assert.ok(BASE_DADOS.length >= 6)
   const nomes = new Set()
@@ -20,7 +34,7 @@ test('base de dados: toda referência traz quem publica, endereço, série, arqu
 })
 test('base de dados: todo arquivo de dados publicado ou lido pelo app tem referência', () => {
   const publicados = new Set()
-  for (const f of ['pages.yml', 'quotes.yml']) for (const m of readFileSync(new URL(`../../.github/workflows/${f}`, import.meta.url), 'utf8').matchAll(/([a-z-]+\.json)/g)) publicados.add(m[1])
+  for (const f of ['pages.yml', 'quotes.yml']) for (const file of workflowJsonFiles(readFileSync(new URL(`../../.github/workflows/${f}`, import.meta.url), 'utf8'))) publicados.add(file)
   for (const f of readdirSync(new URL('../scripts/', import.meta.url)).filter((x) => /^fetch-.*\.mjs$/.test(x))) for (const m of readFileSync(new URL(`../scripts/${f}`, import.meta.url), 'utf8').matchAll(/public\/([a-z-]+\.json)/g)) publicados.add(m[1])
   for (const f of readdirSync(new URL('../src/', import.meta.url)).filter((x) => /\.(js|jsx)$/.test(x))) for (const m of src(f).matchAll(/(?:useDataFile|loadDataFile)\('([a-z-]+\.json)'/g)) publicados.add(m[1])
   const faltam = [...publicados].filter((a) => !ARQUIVOS_COBERTOS.includes(a) && !['package.json', 'package-lock.json', 'manifest.json', 'tsconfig.json', 'stale.json', 'validation.json', 'weekly-data-snapshot.json'].includes(a))
@@ -56,6 +70,10 @@ test('fontes detalhadas ficam na Base de dados, com exceções contextuais de At
     if (f === 'Apresentar.jsx') t = t.replace(/<footer className="sl-rodape">[\s\S]*?<\/footer>/g, '')
     // O PDF autônomo solicitado precisa levar consigo as referências do cálculo.
     if (f === 'BndesPrint.jsx') t = t.replace(/<p className="bnprint-sources">[\s\S]*?<\/p>/, '')
+    // CDS Brasil 5 anos: fonte gratuita e não oficial, por isso o nome e o horário ficam na própria linha (decisão de Fernando, 27/11/2026).
+    if (f === 'Resumo.jsx') t = t.replace(/<td colSpan=\{3\} className="market-cds-source">[\s\S]*?<\/td>/, '')
+    // Na CPR, o guia de enquadramento oferece apenas a lei da cédula e a consulta NCM solicitada.
+    if (f === 'CprCotacao.jsx') t = t.replace(/href="https:\/\/(www\.planalto\.gov\.br\/ccivil_03\/leis\/l8929\.htm|portalunico\.siscomex\.gov\.br\/classif\/#\/sumario)"/g, '')
     assert.doesNotMatch(t, /Fontes?: /, `${f}: texto "Fonte:" em painel`)
     assert.doesNotMatch(t, /href="https?:\/\/(?!wa\.me)/, `${f}: link externo fixo em painel`)
     assert.doesNotMatch(t, /\{[^}]*sourceName[^}]*\}\s*[·<]/, `${f}: nome da fonte exibido`)

@@ -5,6 +5,16 @@ import { Aviso } from './Avisos.jsx'
 import { useEffect, useState } from 'react'
 import { FOCUS_MARK, INDICATORS, INSTITUTIONS, PROJECAO_ANTIGA_DIAS, compareToFocus, idadeProjecao, scenarioValue, textoHaDias } from './scenarios.js'
 import FocusHistorico from './FocusHistorico.jsx'
+import ChartFullscreen from './ChartFullscreen.jsx'
+import FocusExecutivo from './FocusExecutivo.jsx'
+import Flag from './Flag.jsx'
+
+// Marca de cada linha: bandeira do Brasil no Focus (boletim do Banco Central) e o logotipo oficial de cada banco,
+// das cópias locais em public/bank-logos (origem no README da pasta). Decorativas: o nome vem logo ao lado.
+const LOGOS = { 'Itaú BBA': 'itau', Bradesco: 'bradesco', Santander: 'santander', BB: 'bb', BTG: 'btg' }
+const Marca = ({ name }) => name === 'FOCUS'
+  ? <Flag code="BRL" width={20} height={14} className="sc-logo sc-flag" />
+  : LOGOS[name] ? <img className="sc-logo" src={`bank-logos/${LOGOS[name]}.png`} alt="" width={20} height={20} loading="lazy" decoding="async" /> : null
 
 const date = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value.split('-').reverse().join('/') : 'data não informada'
 const YEARS = ['2026', '2027']
@@ -29,7 +39,8 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
     return () => { off(); ctrl.abort() }
   }, [])
   const focus = macro?.data?.focus
-  const idades = Object.fromEntries(INSTITUTIONS.slice(1).map((name) => [name, idadeProjecao(banks?.institutions?.find((item) => item.name === name)?.date)]))
+  const bancoPorNome = Object.fromEntries((banks?.institutions ?? []).map((bank) => [bank.name, bank]))
+  const idades = Object.fromEntries(INSTITUTIONS.slice(1).map((name) => [name, idadeProjecao(bancoPorNome[name]?.date)]))
   // Referência do Focus: data de publicação do boletim (lida na página do Banco Central). Sem ela, vale a data da coleta ("até").
   const publicado = Boolean(focus?.link && idadeProjecao(focus?.release))
   const refFocus = idadeProjecao(publicado ? focus.release : focus?.date)?.data // dd/mm; sem data válida, a linha do Focus não mostra data
@@ -39,11 +50,13 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
       <div className="history-head">
         <h2 id="scenarios-heading">Cenário econômico</h2>
         <RefreshButton files={['cenarios.json', 'macro.json', 'focus-history.json']} label="Cenário econômico" />
+
+      </div>
+      {!semHistorico && <FocusExecutivo focus={focus} backup={macro?.data?.stale?.focus} />}
+      <article className="chart">
         <div className="seg scenario-year" role="group" aria-label="Ano das projeções">
           {YEARS.map((y) => <button key={y} type="button" aria-pressed={year === y} onClick={() => setYear(y)}>{y}</button>)}
         </div>
-      </div>
-      <article className="chart">
         <div className="scroll scenario-scroll" tabIndex={0} role="region" aria-label="Comparação das projeções por instituição">
           <table className="focus-table scenario-table" data-year={year}>
             <caption>Projeções por instituição, comparadas com o Focus da mesma coluna: <b className="fm up">▲</b> acima · <b className="fm down">▼</b> abaixo · <b className="fm same">=</b> igual (2 casas) · — sem projeção.</caption>
@@ -55,10 +68,10 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
               const ref = name === 'FOCUS'
               const idade = idades[name]
               return <tr key={name} className={ref ? 'sc-ref' : undefined}>
-                <th scope="row">{ref ? 'Focus' : name}
+                <th scope="row"><span className="sc-inst"><Marca name={name} />{ref ? 'Focus' : name}</span>
                   {ref
                     ? <small>mediana<span className="sc-wide"> do mercado</span>{refFocus && <><span className="sc-sep"> · </span><span className="sc-age">{publicado ? '' : 'até '}{refFocus}</span></>}</small>
-                    : banks && <small>{idade?.antiga && <span className="sc-warn" aria-hidden="true">⚠ </span>}{idade ? <>{idade.data}<span className="sc-sep"> · </span><span className="sc-age">{textoHaDias(idade)}</span></> : 'fonte pendente'}{idade?.antiga && <span className="sc-sr"> · pode estar desatualizada</span>}</small>}
+                    : banks && <small>{idade?.antiga && <span className="sc-warn" aria-hidden="true">⚠ </span>}{idade ? <>{idade.data}<span className="sc-sep"> · </span><span className="sc-age">{textoHaDias(idade)}</span></> : bancoPorNome[name]?.checkedAt ? `conferido em ${date(bancoPorNome[name].checkedAt).slice(0, 5)}` : 'fonte pendente'}{idade?.antiga && <span className="sc-sr"> · pode estar desatualizada</span>}</small>}
                 </th>
                 {YEARS.map((y) => INDICATORS.map((indicator, i) => {
                   const value = scenarioValue(name, indicator, y, focus, banks)
@@ -76,15 +89,15 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
         <div className="scenario-sources">
           <p>Focus: {!focus ? 'indisponível' : publicado ? <><a href={focus.link} target="_blank" rel="noopener noreferrer">boletim publicado em {date(focus.release)}</a> · coleta até {date(focus.date)}</> : `coleta até ${date(focus.date)}`}{macro?.data?.stale?.focus ? ' · dado de reserva' : ''}.</p>
           {INSTITUTIONS.slice(1).map((name) => {
-            const bank = banks?.institutions?.find((item) => item.name === name)
-            return <p key={name}>{name}: {bank?.date ? date(bank.date) : 'fonte pendente'}{bank?.note ? ` · ${bank.note}` : ''}.</p>
+            const bank = bancoPorNome[name]
+            return <p key={name}>{name}: {bank?.date ? date(bank.date) : bank?.checkedAt ? 'data-base não informada' : 'fonte pendente'}{bank?.checkedAt && ` · conferido em ${date(bank.checkedAt)}`}{bank?.note ? ` · ${bank.note}` : ''}{bank?.url?.startsWith('https://') && <> · <a href={bank.url} target="_blank" rel="noopener noreferrer">Fonte dos números de {name}</a></>}{bank?.portalUrl?.startsWith('https://') && <> · <a href={bank.portalUrl} target="_blank" rel="noopener noreferrer">Portal {name}</a></>}.</p>
           })}
           <p>Projeções dos bancos são revisadas manualmente; datas e metodologias podem diferir.{banks?.reviewedAt ? ` Conferidas em ${date(banks.reviewedAt)}.` : ''} Sujeitas a revisão, não constituem recomendação.</p>
         </div>
         </Aviso>
           {failed && <p role="status">Não foi possível carregar as projeções dos bancos.</p>}
       </article>
-      {!semHistorico && <article className="chart"><FocusHistorico /></article>}
+      {!semHistorico && <article className="chart focus-hist-card"><ChartFullscreen><FocusHistorico /></ChartFullscreen></article>}
     </section>
   )
 }

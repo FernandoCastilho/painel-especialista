@@ -21,10 +21,11 @@ export default function SeriesHistory({ item, points, onClose, embutido = false 
   const list = useMemo(() => points.filter((p) => Number.isFinite(p.value)).sort((a, b) => a.period.localeCompare(b.period)), [points])
   const daily = list.length > 0 && isDay(list.at(-1).period)
   const range = custom ?? (list.length ? { start: preset === 'all' ? list[0].period : startFor(list.at(-1).period, preset), end: list.at(-1).period } : null)
-  const shown = useMemo(() => (range ? list.filter((p) => p.period >= range.start && p.period <= range.end) : []), [list, range?.start, range?.end])
+  const { start, end } = range ?? {}
+  const shown = useMemo(() => (start != null && end != null ? list.filter(p => p.period >= start && p.period <= end) : []), [list, start, end])
   const plot = useMemo(() => shown.map((p) => ({ t: tOf(p.period), bid: p.value })), [shown])
   const history = useMemo(() => list.map((p) => ({ t: tOf(p.period), bid: p.value })), [list])
-  const label = (p) => (daily ? contextDate(p) : contextDate(p))
+  const label = contextDate
   const fmt = (v) => `${nf(v)} ${item.unit}`
   const bad = range && range.start > range.end
   if (embutido) return (

@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ZONES } from './Clock.jsx'
+import Flag from './Flag.jsx'
 import { OnlineBadge } from './Acessos.jsx'
 import { DESK_TABS } from './terminal.js'
 import ThemeControl from './ThemeControl.jsx'
 import { AvisosButton } from './Avisos.jsx'
 import MascotSlot from './MascotSlot.jsx'
 import './TopBar.css'
+import Nav from './Nav.jsx'
 
 const CLOCKS = [
   ['BRL', 'BRT'],
@@ -25,8 +27,9 @@ function Clocks() {
   }, [])
   return (
     <div className="topbar-clocks" role="timer" aria-label="Horários de São Paulo, Nova York, Londres e Tóquio">
-      {CLOCKS.map(([code, short], i) => (
-        <span key={code} className={i === 2 ? 'opt' : undefined} title={ZONES[code].city}>
+      {CLOCKS.map(([code, short]) => (
+        <span key={code} className="topbar-clock" title={ZONES[code].city}>
+          <Flag code={ZONES[code].flag} width={13} height={9} className="topbar-clock-flag" />
           <b>{short}</b>
           {part(now, ZONES[code].tz, { hour: '2-digit', minute: '2-digit', ...(code === 'BRL' ? { second: '2-digit' } : {}) })}
         </span>
@@ -49,37 +52,32 @@ export default function TopBar({ tab, onTab, feed, feedAt, feedLabel, feedTitle 
     return () => document.removeEventListener('keydown', onKey)
   }, [onTab])
 
-  // Traço sob a seção aberta: desliza de uma aba para a outra (o tempo fica no CSS). Segue a aba também quando a largura
-  // muda ou quando as abas quebram em duas linhas; sem aba aberta à vista (rota oculta, barra escondida), some.
-  const tabsRef = useRef(null)
-  const [mark, setMark] = useState(null)
-  useLayoutEffect(() => {
-    const nav = tabsRef.current
-    if (!nav) return undefined
-    const place = () => {
-      const on = nav.querySelector('button.on')
-      setMark(on && on.offsetWidth ? { x: on.offsetLeft, y: on.offsetTop + on.offsetHeight - 2, w: on.offsetWidth } : null)
+  const [telaCheia, setTelaCheia] = useState(() => document.fullscreenElement === document.documentElement)
+  const [erroTelaCheia, setErroTelaCheia] = useState(false)
+  useEffect(() => {
+    const sincronizar = () => setTelaCheia(document.fullscreenElement === document.documentElement)
+    document.addEventListener('fullscreenchange', sincronizar)
+    return () => document.removeEventListener('fullscreenchange', sincronizar)
+  }, [])
+  const telaCheiaDisponivel = telaCheia || Boolean(document.fullscreenEnabled && document.documentElement.requestFullscreen)
+  const alternarTelaCheia = async () => {
+    setErroTelaCheia(false)
+    try {
+      if (document.fullscreenElement === document.documentElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      setErroTelaCheia(true)
     }
-    place()
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
-    watch?.observe(nav)
-    document.fonts?.ready?.then(place).catch(() => {})
-    return () => watch?.disconnect()
-  }, [tab])
+  }
+  const focusLabel = telaCheia ? 'Sair da tela cheia' : 'Ativar tela cheia'
+  const calculadoras = tab === 'calculadora'
 
   return (
-    <div className="topbar">
+    <div className={calculadoras ? 'topbar topbar-calculators' : 'topbar'}>
       <div className="topbar-brand" title="Painel Especializado no Mercado">
         <abbr title="Painel Especializado no Mercado" style={{ textDecoration: 'none', cursor: 'help' }}>PME</abbr>
       </div>
-      <nav className="topbar-tabs" aria-label="Navegação principal" ref={tabsRef}>
-        {DESK_TABS.filter((t) => !t.oculto).map((t, i) => (
-          <button key={t.id} type="button" className={t.id === tab ? 'on' : ''} aria-current={t.id === tab ? 'page' : undefined} onClick={() => onTab(t.id)} title={i < 10 ? `Alt+${(i + 1) % 10}` : undefined}>
-            {t.label}
-          </button>
-        ))}
-        <span className="topbar-mark" aria-hidden="true" hidden={!mark} style={mark ? { width: mark.w, translate: `${mark.x}px ${mark.y}px` } : undefined} />
-      </nav>
+      <Nav desktop tab={tab} onTab={onTab} />
       <Clocks />
       <OnlineBadge />
       <div className={`topbar-feed ${feed}`} role="status" title={feedTitle || 'Estado das referências de câmbio'}>
@@ -90,7 +88,13 @@ export default function TopBar({ tab, onTab, feed, feedAt, feedLabel, feedTitle 
       <ThemeControl />
       <AvisosButton className="topbar-info" />
       <span className="laser-slot laser-slot-top" />
-      <MascotSlot className="mascot-slot-top" />
+      <MascotSlot className={calculadoras ? 'mascot-slot-top mascot-slot-m' : 'mascot-slot-top'} />
+      <button type="button" className="focus-mode-toggle" aria-label={focusLabel} aria-pressed={telaCheia} title={telaCheiaDisponivel ? focusLabel : 'Tela cheia indisponível neste navegador'} disabled={!telaCheiaDisponivel} onClick={alternarTelaCheia}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d={telaCheia ? 'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5' : 'M4 9V4h5m11 5V4h-5M4 15v5h5m11-5v5h-5'} />
+        </svg>
+      </button>
+      {erroTelaCheia && <span className="fullscreen-status" role="status">O navegador não permitiu a tela cheia.</span>}
     </div>
   )
 }

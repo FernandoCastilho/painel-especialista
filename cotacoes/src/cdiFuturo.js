@@ -1,3 +1,9 @@
+// Último CDI publicado na coleta do painel. macro.cdi contém [instante, % a.a.].
+export function latestCdi(macro) {
+  const last = macro?.cdi?.at?.(-1)
+  return last && Number.isFinite(last[1]) && last[1] > 0 ? { rate: last[1], date: new Date(last[0]).toISOString().slice(0, 10) } : null
+}
+
 // CDI futuro implícito na curva DI x pré da B3. Vértices: [dias úteis (base 252), taxa % a.a. composta desde hoje].
 // Taxa a termo entre dois vértices: ((1+r2)^(d2/252) / (1+r1)^(d1/252))^(252/(d2-d1)) − 1.
 export function forwardCurve(pts) {
@@ -84,3 +90,7 @@ export function forwardSeries(pts, d1, d2, windows = 24) {
   }
   return out
 }
+
+// Horizonte padrão do gráfico de CDI futuro, em dias corridos: o prazo da operação (calculadoras de crédito, regra de
+// 23/11/2026) ou 12 meses quando não há prazo.
+export const diasDoHorizonte = prazoMeses => Number.isFinite(prazoMeses) && prazoMeses > 0 ? Math.round(prazoMeses * 365 / 12) : 365

@@ -20,3 +20,12 @@ export function rollPlan(from, to) {
     at: (p) => (p >= 1 ? String(to) : `${b.prefix}${fmt(a.value + (b.value - a.value) * Math.max(0, p))}${b.suffix}`),
   }
 }
+
+// Plano da contagem de entrada: do zero até `to`, no mesmo formato (casas, prefixo, sufixo). `at(1)` é sempre o texto original.
+// Texto que não é número (ou é zero) não conta: devolve null e o valor aparece direto.
+export function countPlan(to) {
+  const b = parse(to)
+  if (!b || b.value === 0) return null
+  const fmt = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: b.decimals, maximumFractionDigits: b.decimals, useGrouping: b.grouped })
+  return { at: (p) => (p >= 1 ? String(to) : `${b.prefix}${fmt(b.value * Math.max(0, p) || 0)}${b.suffix}`) }
+}

@@ -5,7 +5,10 @@ import RefreshButton from './RefreshButton.jsx'
 import { UF_NAMES, UNKNOWN_UF, UNKNOWN_SECTOR, validateRecoveryHistory, recoveryPeriod, filterRecovery, groupRecovery, shortSectorNames } from './recoveryHistory.js'
 import geography from './recovery-geography.json'
 import RecoveryMapTooltip, { useRecoveryMapTooltip } from './RecoveryMapTooltip.jsx'
+import RecoveryLookup from './RecoveryLookup.jsx'
 import './RecoveryHistoryPanel.css'
+import CountUp from './CountUp.jsx'
+import { cascade } from './motion.js'
 
 const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
 const integer = new Intl.NumberFormat('pt-BR')
@@ -82,7 +85,7 @@ function SectorRanking({ records, selected, onSelect }) {
     {groups.length > 0 ? <>
       <p className="rj-map-instructions">Do maior para o menor. Selecione uma barra para filtrar o mapa e a tabela.</p>
       <ol className="rj-sector-ranking" id="rj-sector-ranking" aria-label="Ranking de setores por menções">
-        {visibleGroups.map(({ label, count }) => {
+        {visibleGroups.map(({ label, count }, i) => {
           const active = label === selected
           const mentions = count === 1 ? 'menção' : 'menções'
           return <li key={label}>
@@ -93,7 +96,7 @@ function SectorRanking({ records, selected, onSelect }) {
               <span className="rj-sector-metric"><strong>{integer.format(count)} {mentions}</strong>
                 <small>{percentage.format(count / records.length)}</small></span>
               <span className="rj-sector-track" aria-hidden="true">
-                <span className={label === UNKNOWN_SECTOR ? 'rj-sector-fill unknown' : 'rj-sector-fill'} style={{width:`${count / maxCount * 100}%`}} />
+                <span className={label === UNKNOWN_SECTOR ? 'rj-sector-fill bar-grow unknown' : 'rj-sector-fill bar-grow'} style={{width:`${count / maxCount * 100}%`, ...cascade(i)}} />
               </span>
             </button>
           </li>
@@ -150,10 +153,10 @@ function HistoryDashboard({ data }) {
     </div>
     <div className="rj-kpis" aria-live="polite">
       {filtered
-        ? <div><span>Menções no recorte</span><strong>{integer.format(visible.length)}</strong><small>De {integer.format(total)} no período</small></div>
-        : <div><span>Menções no período</span><strong>{integer.format(total)}</strong></div>}
+        ? <div><span>Menções no recorte</span><strong><CountUp value={integer.format(visible.length)} /></strong><small>De {integer.format(total)} no período</small></div>
+        : <div><span>Menções no período</span><strong><CountUp value={integer.format(total)} /></strong></div>}
       {filtered && <div><span>Participação na base</span><strong>{share}</strong><small>Inclui menções sem UF no total</small></div>}
-      <div><span>Cobertura de UF</span><strong>{total ? percentage.format(coveredUf / total) : '—'}</strong><small>{integer.format(total - coveredUf)} sem UF no período</small></div>
+      <div><span>Cobertura de UF</span><strong><CountUp value={total ? percentage.format(coveredUf / total) : '—'} /></strong><small>{integer.format(total - coveredUf)} sem UF no período</small></div>
       <div><span>Variação anual de menções</span><strong className={trend.includes('%') ? undefined : 'rj-kpi-text'}>{trend}</strong>
         <small>{result.previousEditionCount ? `${integer.format(previous)} menções em ${result.previousEditionCount} edições · ${dateLabel(result.previousStart)} a ${dateLabel(result.previousEnd)}` : 'Ano anterior sem edições no recorte'}</small>
         <small className="rj-kpi-note">Compara com o mesmo período do ano anterior, na mesma base parcial. Não mede o total de pedidos do país.</small></div>
@@ -196,12 +199,14 @@ export default function RecoveryHistoryPanel() {
   return <section className="rj-history" aria-labelledby="rj-history-heading">
     <div className="history-head"><h2 id="rj-history-heading">Recuperação judicial</h2><RefreshButton files={['recuperacao-historico.json']}/></div>
     <p className="rj-intro">Empresas citadas em pedidos de recuperação judicial. Cobertura parcial: não é o total do país.</p>
+    {data && <p className="rj-card-note">Última edição disponível: {dateLabel(data.editions.at(-1))}. Se o mês ainda estiver em aberto, selecione-o no campo Até para ver o recorte parcial.</p>}
     <details className="rj-read">
       <summary>Como ler estes números</summary>
       <p>Menções empresariais em pedidos de recuperação judicial · Base histórica do painel</p>
       <p>Cobertura parcial das edições analisadas, não um total nacional. Uma mesma ação pode envolver várias empresas; menções não equivalem a processos únicos. Datas indicam publicação, não protocolo.</p>
       {data && <p>Última edição na base: {dateLabel(data.editions.at(-1))} · {integer.format(data.editions.length)} edições no histórico.</p>}
     </details>
+    <RecoveryLookup/>
     {resource.status === 'loading' && <p role="status">Carregando a base histórica.</p>}
     {resource.status !== 'loading' && !data && <p role="status">Base histórica indisponível. Use Atualizar para tentar novamente.</p>}
     {resource.stale && data && <p role="status">Exibindo a última base disponível.</p>}

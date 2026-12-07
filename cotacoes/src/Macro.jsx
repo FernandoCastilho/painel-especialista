@@ -32,9 +32,9 @@ export function RateChart({ id, title, subtitle, color, points, history, step, s
           {help && <Explain id={help} grafico />}
         </h3>
         <div className="parity-actions">
-          <RefreshButton files={refresh} label={title} />
+          {refresh && <RefreshButton files={refresh} label={title} />}
           {ok && (
-            <div className={`pct ${trend}`}>
+            <div className={`pct${trend === 'flat' ? ' flat' : ''}`}>{/* juro em alta ou queda não é bom ou ruim para todos: sem cor, a seta mostra a direção */}
               {trend === 'up' ? '▲' : trend === 'down' ? '▼' : '■'} {Math.abs(diff).toFixed(2).replace('.', ',')} p.p.
               <small>no período</small>
             </div>
@@ -44,7 +44,7 @@ export function RateChart({ id, title, subtitle, color, points, history, step, s
       {actions && <div className="chart-actions">{actions}</div>}
       <div ref={ref}>
         {ok ? (
-          <Plot points={points} history={history} step={step} scales={scales} width={width} color={color} code={id} fmt={fmt} label={label} nice />
+          <Plot points={points} history={history} step={step} scales={scales} width={width} color={color} code={id} fmt={fmt} label={label} nice labels />
         ) : (
           <div className="placeholder" style={{ height: 120 }}>Sem dados no período.</div>
         )}

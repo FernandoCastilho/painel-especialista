@@ -18,7 +18,7 @@ const grp = (id, name, a, b) => ({ id, name, byPeriod: { '2026-08': a, '2026-09'
 const ipcaGroups = { schemaVersion: 1, generatedAt: new Date().toISOString(), series: { id: 'ipca-groups', sourceName: 'IBGE · SIDRA (fixture de teste)', sourceUrl: 'https://sidra.ibge.gov.br/tabela/7060', checkedAt: new Date().toISOString(), stale: false, periods: ['2026-08', '2026-09'], groups: [
   grp(7169, 'Índice geral', { mom: 0.2, weight: 100, ytd: 3, y12: 4.5 }, { mom: 0.5, weight: 100, ytd: 3.5, y12: 4.7 }),
   grp(7170, 'Alimentação e bebidas', { mom: 0.2, weight: 21 }, { mom: 1.0, weight: 21.5, y12: 6 }),
-  grp(7625, 'Transportes', { mom: 0.1, weight: 20 }, { mom: -0.5, weight: 20, y12: 3 })] } }
+  grp(7625, 'Transportes', { mom: 0.1, weight: 20 }, { mom: -0.5, weight: 20, y12: 0 })] } }
 const jp = { schemaVersion: 1, generatedAt: new Date().toISOString(), series: { id: 'freight-jp-sppi', unit: 'pontos · média de 2020 = 100', frequency: 'monthly', sourceName: 'Banco do Japão (fixture de teste)', sourceUrl: 'https://www.boj.or.jp/en/statistics/pi/sppi_2020/index.htm', checkedAt: new Date().toISOString(), stale: false, releaseDate: null,
   points: Array.from({ length: 40 }, (_, i) => ({ period: `${2023 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, value: 100 + i * 1.5 })) } }
 const monthly = (v0) => Array.from({ length: 60 }, (_, i) => { const d = new Date(Date.UTC(2026, 8, 15)); d.setUTCMonth(d.getUTCMonth() - (59 - i)); return { period: d.toISOString().slice(0, 7), value: +(v0 * (1 + 0.1 * Math.sin(i / 8) + i / 600)).toFixed(2) } })
@@ -34,30 +34,97 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
   const topicCount = porTopico(CONCEITOS).length
   const b = await chromium.launch(require('./smoke-launch.cjs')()), base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5216'
   const out = process.env.SMOKE_OUT
+  // A matriz de navegador fornece SEARCH_QA_OUTPUT, não SMOKE_OUT.
+  const economiaOut = out || path.join(process.env.SEARCH_QA_OUTPUT || 'workspace-qa', 'economia-contexto')
+  await mkdir(economiaOut, { recursive: true })
   if (out) await mkdir(out, { recursive: true })
   const offline = async (p) => { await p.route('**/*', (r) => r.request().url().startsWith(base) ? r.continue() : r.abort()); return p }
   const openPage = async (options) => offline(await b.newPage(options))
   try {
+    // Economia em contexto: links locais verificados; nenhuma navegação aos veículos.
+    for (const width of [320, 390, 820, 1280]) for (const theme of ['light', 'dark']) {
+      const p = await openPage({ viewport: { width, height: 950 }, colorScheme: theme, reducedMotion: 'reduce', serviceWorkers: 'block' })
+      const label = `Economia em contexto ${width}px ${theme}`
+      const shot = path.join(economiaOut, `economia-contexto-${width}-${theme}.png`)
+      try {
+        const now = Date.now()
+        await p.route('**/news.json*', r => r.fulfill({ json: {
+          generatedAt: now, stale: {}, news: { USD: [{ title:'Manchete sintética para conferir a ordem', source:'Fixture local', link:'https://example.invalid/manchete', t:now - 60000 }] },
+        } }))
+        await p.goto(base + '/#noticias')
+        const section = p.getByRole('region', { name:'Economia em contexto', exact:true })
+        await section.waitFor()
+        await p.locator('.news .feed li').first().waitFor()
+        await p.evaluate(() => document.fonts.ready)
+        const links = await section.locator('h3 a').evaluateAll(anchors => anchors.map(a => ({ href:a.href, target:a.target, rel:a.rel })))
+        assert.deepEqual(links.map(a => a.href), [
+          'https://braziljournal.com/como-acabar-com-a-jabuticaba-dos-juros-sem-truque',
+          'https://braziljournal.com/custo-brasil-chega-a-27-5-do-pib-ainda-maior-do-que-se-imaginava',
+          'https://braziljournal.com/o-split-payment-pode-acabar-com-a-sonegacao-mas-vai-ser-bem-confuso',
+        ], label + ': três destinos corretos sem duplicidade')
+        assert.ok(links.every(a => a.target === '_blank' && a.rel.includes('noopener') && a.rel.includes('noreferrer')), label + ': links externos seguros')
+        const geometry = await section.evaluate(el => {
+          const prior = el.previousElementSibling, r = el.getBoundingClientRect()
+          return { theme:document.documentElement.dataset.theme, viewport:document.documentElement.clientWidth, document:document.documentElement.scrollWidth,
+            priorIsNews:prior?.matches('.news'), below:prior && r.top >= prior.getBoundingClientRect().bottom - 1,
+            left:r.left, right:r.right, cards:[...el.querySelectorAll('li')].map(li => {
+              const b=li.getBoundingClientRect(), a=li.querySelector('a').getBoundingClientRect()
+              return {left:b.left,right:b.right,top:b.top,clipped:li.scrollWidth > li.clientWidth + 1,touch:a.width >= 44 && a.height >= 44}
+            }) }
+        })
+        assert.equal(geometry.theme,theme,label + ': tema aplicado')
+        assert.ok(geometry.priorIsNews && geometry.below,label + ': imediatamente abaixo de Manchetes carregadas')
+        assert.ok(geometry.document <= geometry.viewport + 1 && geometry.left >= -1 && geometry.right <= geometry.viewport + 1,label + ': sem rolagem horizontal')
+        assert.equal(geometry.cards.length,3)
+        assert.ok(geometry.cards.every(c => !c.clipped && c.touch && c.left >= geometry.left - 1 && c.right <= geometry.right + 1),label + ': cartões legíveis e links tocáveis')
+        assert.equal(new Set(geometry.cards.map(c => Math.round(width < 1000 ? c.left : c.top))).size,1,label + ': coluna móvel/tablet ou linha desktop')
+        const text = await section.innerText()
+        assert.match(text,/opiniões do entrevistado/)
+        assert.match(text,/27\/07\/2026/)
+        assert.match(text,/Não use como cronograma vigente/)
+        assert.match(text,/Não é um feed em tempo real/)
+        await section.locator('h3 a').first().focus()
+        assert.equal(await section.locator('h3 a').first().evaluate(el => el === document.activeElement),true,label + ': foco disponível')
+        if (shot) await p.screenshot({path:shot,fullPage:true})
+        console.log('PASS ' + label)
+      } catch (error) {
+        if (shot) await p.screenshot({path:shot,fullPage:true}).catch(()=>{})
+        throw error
+      } finally { await p.close() }
+    }
     const { FONTES } = await import('../src/governanca.js')
     assert.equal(new Set(FONTES.map((fonte) => fonte.id)).size, FONTES.length, 'catálogo não duplica fonte por id')
     const expectedSources = FONTES.map((fonte) => fonte.nome)
     assert.equal(new Set(expectedSources).size, expectedSources.length, 'catálogo não duplica nome de fonte')
-    // aviso de entrada: aparece na primeira visita, não volta nas seguintes, volta se o texto mudar e continua acessível pelo "i"
+    // aviso de entrada: aparece na primeira entrada do dia, não repete e volta no dia seguinte e continua acessível pelo "i"
     for (const width of [390, 1280]) {
       const ctx = await b.newContext({ viewport: { width, height: 800 }, serviceWorkers: 'block' })
       await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
       const p = await offline(await ctx.newPage())
+      await p.clock.setFixedTime(new Date('2026-11-24T15:00:00Z'))
       await p.goto(base + '/#resumo')
       const aviso = p.getByRole('dialog', { name: 'Aviso', exact: true }); await aviso.waitFor()
-      const texto = /aplicativo educacional[\s\S]*informação ilustrativa[\s\S]*Não é recomendação de crédito[\s\S]*Quase ao vivo[\s\S]*Diário[\s\S]*Manual/i
+      const texto = /aplicativo educacional[\s\S]*informação ilustrativa[\s\S]*Não é recomendação de crédito/i
       assert.match(await aviso.innerText(), texto)
-      // linha das novidades da semana logo abaixo do aviso, antes do botão (o conteúdo depende da data; só confere a estrutura)
-      const nov = aviso.locator('.aviso-novidades'); if (await nov.count()) { assert.match(await nov.innerText(), /NOVIDADES DA SEMANA|Novidades da semana/i); assert.ok((await nov.locator('li').count()) <= 4) }
-      const box = await aviso.boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 800, 'aviso cabe na tela')
-      assert.equal(await p.evaluate(() => localStorage.getItem('aviso-inicial-visto')), null, 'só marca como lido ao fechar')
-      await aviso.getByRole('button', { name: 'Entendi' }).click(); await aviso.waitFor({ state: 'hidden' })
-      const marca = await p.evaluate(() => localStorage.getItem('aviso-inicial-visto'))
-      assert.match(marca, /^v1-[0-9a-f]{8}$/, 'marca tirada do texto do aviso')
+      // O resumo tem cinco destaques e os detalhes técnicos abrem sob demanda.
+      const nov = aviso.locator('.aviso-novidades')
+      assert.match(await nov.innerText(), /Novidades da semana/i)
+      assert.equal(await nov.locator('li').count(), 5, 'aviso lista cinco destaques quando ha conteudo suficiente')
+      const box = await aviso.boundingBox()
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 800 && box.height <= 401, 'aviso compacto, sem tomar a tela')
+      const fontes = aviso.locator('.aviso-fontes-detalhes')
+      assert.equal(await fontes.evaluate(el => el.open), false)
+      assert.equal(await fontes.locator('li').first().isVisible(), false)
+      await fontes.locator('summary').click()
+      assert.match(await fontes.locator('ul').innerText(), /Quase ao vivo[\s\S]*Diário[\s\S]*Semanal[\s\S]*Manual/)
+      await fontes.locator('summary').click()
+      assert.equal(await p.evaluate(() => localStorage.getItem('aviso-inicial-visto')), '2026-11-24', 'marca a exibição antes de fechar')
+      await aviso.getByRole('link', { name: 'Ver todas as atualizações' }).click()
+      await aviso.waitFor({ state: 'hidden' })
+      await p.waitForURL('**/#novidades')
+      await p.getByRole('heading', { level: 1, name: 'Novidades da semana' }).waitFor()
+      await p.getByText('Novidades anteriores', { exact: true }).click()
+      await p.locator('.novidades-antigas time').first().waitFor()
       await p.goto(base + '/#juros'); assert.equal(await aviso.count(), 0, 'não reaparece ao trocar de aba')
       // segunda visita: nenhum pop-up
       await p.reload(); await p.locator('main#conteudo').waitFor(); await p.waitForTimeout(1500)
@@ -74,13 +141,25 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await p.keyboard.press('Escape'); await aviso.waitFor({ state: 'hidden' })
       assert.equal(await info.isVisible(), true, 'volta para a janela de avisos')
       await info.getByRole('button', { name: 'Fechar' }).click(); await info.waitFor({ state: 'hidden' })
-      // marca de outro texto (o aviso mudou desde a última visita): volta uma vez e regrava a marca atual
-      await p.evaluate(() => localStorage.setItem('aviso-inicial-visto', 'v1-00000000'))
+      // Em UTC já é dia 25; em Brasília ainda é dia 24.
+      await p.clock.setFixedTime(new Date('2026-11-25T02:59:59Z'))
+      await p.reload(); await p.locator('main#conteudo').waitFor()
+      assert.equal(await aviso.count(), 0, 'não volta antes da meia-noite em Brasília')
+      // A primeira entrada do dia seguinte mostra, mas o reload sem clicar em Entendi não repete.
+      await p.clock.setFixedTime(new Date('2026-11-25T03:00:00Z'))
       await p.reload(); await aviso.waitFor()
-      await p.keyboard.press('Escape'); await aviso.waitFor({ state: 'hidden' })
-      assert.equal(await p.evaluate(() => localStorage.getItem('aviso-inicial-visto')), marca)
-      await p.reload(); await p.locator('main#conteudo').waitFor(); await p.waitForTimeout(1500)
-      assert.equal(await p.locator('dialog:modal').count(), 0, 'lido de novo, não volta')
+      assert.equal(await p.evaluate(() => localStorage.getItem('aviso-inicial-visto')), '2026-11-25')
+      await p.reload(); await p.locator('main#conteudo').waitFor()
+      assert.equal(await aviso.count(), 0, 'já exibido hoje, mesmo sem fechar')
+      // Duas abas que entram juntas na próxima data dividem a mesma marca.
+      const outra = await offline(await ctx.newPage())
+      await Promise.all([p, outra].map(page => page.clock.setFixedTime(new Date('2026-11-26T03:00:00Z'))))
+      await Promise.all([p.reload(), outra.goto(base + '/#resumo')])
+      await Promise.all([p, outra].map(page => page.locator('main#conteudo').waitFor()))
+      await Promise.any([p, outra].map(page => page.getByRole('dialog', { name: 'Aviso', exact: true }).waitFor()))
+      await Promise.all([p, outra].map(page => page.evaluate(() => navigator.locks.request('aviso-inicial-visto', () => {}))))
+      const visiveis = await Promise.all([p, outra].map(page => page.getByRole('dialog', { name: 'Aviso', exact: true }).isVisible()))
+      assert.equal(visiveis.filter(Boolean).length, 1, 'duas abas abertas juntas exibem um aviso só')
       await ctx.close()
     }
     // Juros: sem Reino Unido e com a bandeira de cada país nas linhas e nos títulos dos gráficos
@@ -105,7 +184,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await p.goto(base + '/#juros'); await p.locator('.juros-grafico .chart h3').first().waitFor()
       await p.locator('.juros-grafico .chart h3', { hasText: '€STR' }).waitFor() // o arquivo simulado chega depois da primeira renderização
       // indicadores de referência: os seis gráficos de série no tempo (CDI futuro e curvas são conferidos no smoke-cupom)
-      const REF = '.juros-grafico:not(#juros-cdif):not([id^="juros-curva-"])'
+      const REF = '.juros-grafico:not(#juros-cdif):not([id^="juros-curva-"]):not([id^="juros-ntnb"])'
       const titulos = (await p.locator(`${REF} .chart h3`).allInnerTexts()).map((t) => t.replace(/\s+/g, ' '))
       const n = titulos.length
       assert.equal(n, 6, `CDI, SOFR, Fed, €STR, BCE e BoJ em gráfico (${titulos.join(' | ')})`)
@@ -179,6 +258,9 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       const p = await openPage({ viewport: { width, height: 900 }, serviceWorkers: 'block' })
       await p.goto(base + '/#config')
       const gov = p.locator('.desk-panel', { has: p.getByRole('heading', { name: 'Governança dos dados' }) }); await gov.waitFor()
+      assert.equal(await gov.locator('.config-gov').count(), 0)
+      await gov.getByRole('button', { name: 'Consultar estado das fontes' }).click()
+      await gov.locator('.config-gov').waitFor()
       const sourceNames = (await gov.locator('.config-gov tbody tr > th[scope="row"]').allTextContents()).map((name) => name.trim())
       assert.deepEqual(sourceNames, expectedSources, 'uma linha para cada fonte do catálogo, sem omissões ou duplicatas')
       assert.equal(new Set(sourceNames).size, sourceNames.length, 'cada fonte aparece uma única vez na tabela')
@@ -212,7 +294,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.equal(await painel.locator('.sector-news-list > li').count(), 1, 'somente publicação industrial dentro de 120h')
       assert.doesNotMatch(await painel.locator('.sector-news').innerText(), /Produção industrial expirada/)
       const central = p.locator('.central-setorial')
-      await central.getByRole('heading', { name: 'Explore por setor', exact: true }).waitFor()
+      await central.getByText('Entenda como cada negócio funciona e onde estão as oportunidades.', { exact: true }).waitFor({ state: 'attached' }) // com o subsetor aberto, a frase fica oculta
       assert.equal(await central.locator('.central-catalog').count(), 0, 'conteúdo setorial usa a largura sem catálogo lateral')
       assert.equal(await central.getByLabel('Trocar subsetor', { exact: true }).count(), 1)
       assert.equal(await central.getByRole('button', { name: 'Referência B3', exact: true }).count(), 0)
@@ -435,7 +517,9 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       }
       // menu na ordem pedida
       const names = await p.getByRole('navigation', { name: /Navegação principal|Seções/ }).getByRole('button').allInnerTexts()
-      if (width >= 700) assert.deepEqual(names.slice(0, 3).map((t) => t.trim().toLowerCase().split(' ')[0]), ['mercado', 'juros', 'cenários'])
+      assert.deepEqual(names.map((t) => t.trim()), width >= 1000
+        ? ['', 'Mercado', 'Cenários', 'Juros', 'Calculadoras', 'Setores', 'M&A', 'Notícias', 'Podcast', 'Mais', 'TV']
+        : ['Mercado', 'Cenários', 'Juros', 'Calculadoras', 'RPN', 'Setores', 'Mais'], 'ordem completa dos destinos prioritários em cada tela')
       // card do topo do Mercado: IPCA 12m no lugar do Brent; clique leva a Cenários › Inflação
       await p.route('**/indices.json*', (r) => r.fulfill({ json: { schemaVersion: 1, generatedAt: Date.now(), stale: false, errors: [], series: { ibov: { symbol: '^BVSP', unit: 'pontos', points: Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 864e5, 130000 - (i === 9 ? 2600 : 0)]), stale: false } } } }))
       await p.goto(base + '/#resumo')
@@ -461,6 +545,20 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       const g = infl.locator('table').first()
       assert.equal(await g.locator('tbody tr').count(), 2, 'só os grupos: o índice geral já está na tabela Inflação · IPCA')
       assert.doesNotMatch(await g.innerText(), /Índice geral/)
+      assert.match(await g.locator('tr', { hasText: 'Alimentação e bebidas' }).locator('td.pct.down').nth(1).innerText(), /0,22/)
+      assert.match(await g.locator('tr', { hasText: 'Transportes' }).locator('td.pct.up').nth(1).innerText(), /0,10/)
+      const groupColors = await g.evaluate(el => [['up', '--up'], ['down', '--down'], ['flat', '--mut']].map(([tone, token]) => {
+        const cell = el.querySelector('td.pct.' + tone)
+        const actual = getComputedStyle(cell).color
+        const probe = document.createElement('span')
+        probe.style.color = 'var(' + token + ')'
+        cell.appendChild(probe)
+        const expected = getComputedStyle(probe).color
+        probe.remove()
+        return { actual, expected }
+      }))
+      assert.equal(new Set(groupColors.map(entry => entry.actual)).size, 3)
+      assert.ok(groupColors.every(entry => entry.actual === entry.expected), 'alta, queda e zero usam o token correto')
       assert.match(await g.innerText(), /Alimentação e bebidas[\s\S]*\+0,22[\s\S]*Transportes[\s\S]*−0,10/)
       assert.equal(await g.getByRole('img', { name: 'acima do mês anterior' }).count(), 1, 'alimentação acelera; transportes cai')
       assert.equal(await g.getByRole('img', { name: 'abaixo do mês anterior' }).count(), 1)
@@ -540,7 +638,13 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       // atividade e emprego: tabela; a linha abre o gráfico em tela cheia
       await p.goto(base + '/#cenarios/atividade')
       const at = p.locator('.ind-table', { hasText: 'Payroll' }); await at.waitFor()
-      assert.equal(await at.locator('tbody').count(), 5, 'cinco indicadores de atividade e emprego')
+      assert.equal(await at.locator('tbody').count(), 6, 'seis indicadores de atividade e emprego')
+      const icc = at.getByRole('button', { name: /Confiança do consumidor .* Brasil: abrir gráfico e histórico/ })
+      await icc.waitFor()
+      await icc.click()
+      const iccDialog = p.getByRole('dialog', { name: /histórico de Confiança do consumidor/i })
+      await iccDialog.waitFor()
+      await p.keyboard.press('Escape'); await iccDialog.waitFor({ state: 'hidden' })
       assert.match(await at.innerText(), /Anterior[\s\S]*Variação[\s\S]*Ano anterior/)
       await at.getByRole('button', { name: /Payroll . EUA: abrir gráfico/ }).click()
       const ad = p.getByRole('dialog', { name: /histórico de Payroll/i }); await ad.waitFor()
@@ -576,6 +680,23 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.match(await p.locator('.refresh-stamp').first().innerText(), /\d{2}\/\d{2}\/\d{4}/)
       assert.doesNotMatch(await p.locator('.market-context').innerText(), /Fonte:|AwesomeAPI|SGS \d|EIA|Banco Mundial|ANP/)
       assert.equal(await p.getByText(/Cobertura parcial/).count(), 1, 'só a tabela de commodities em dólar está incompleta (fixture sem os novos ids)')
+      const buscaCommodity = p.getByRole('textbox', { name: 'Buscar commodity' })
+      await buscaCommodity.fill('  SOJA  ')
+      await p.getByRole('table', { name: 'Em reais · IC-Br e soja' }).getByRole('button', { name: /Soja.*abrir gráfico/i }).waitFor()
+      assert.equal(await p.locator('section[aria-labelledby=commodities-context-heading] .ind-table tbody').count(), 2, 'soja em dólar e em reais')
+      await buscaCommodity.fill('petroleo')
+      await p.getByRole('button', { name: /Petróleo Brent: abrir gráfico/i }).click()
+      const brentHistory = p.getByRole('dialog', { name: /histórico de Petróleo Brent/i })
+      await brentHistory.waitFor()
+      await p.keyboard.press('Escape'); await brentHistory.waitFor({ state: 'hidden' })
+      await buscaCommodity.fill('banana')
+      await p.getByRole('status').filter({ hasText: 'Nenhuma commodity encontrada' }).waitFor()
+      assert.equal(await p.locator('section[aria-labelledby=commodities-context-heading] .ind-table').count(), 0)
+      await p.getByRole('button', { name: 'Limpar', exact: true }).click()
+      assert.equal(await buscaCommodity.inputValue(), '')
+      assert.ok(await buscaCommodity.evaluate(e => e === document.activeElement))
+      await fuT.waitFor()
+      assert.equal(await fuT.locator('tbody').count(), 4, 'limpar restaura a tabela de combustíveis')
       // feriados: Londres, Tóquio e China entram na aba, com a bandeira do país em cada linha
       // O recorte móvel precisa de data conhecida; os escopos locais não herdam feriados nacionais.
       await p.clock.setFixedTime(Date.parse('2026-11-05T15:00:00Z'))
@@ -606,6 +727,18 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.match(await p.locator('.feriados [role="status"]').textContent(), /Cobertura parcial: Estado do Paraná \(2026, 2027\) sem calendário completo verificado nesta base\. A ausência de registros não permite afirmar que não haverá feriados ou suspensões\./)
       assert.match(await p.locator('.feriados').innerText(), /Não há datas cadastradas nesta seleção\. Consulte a fonte oficial: a cobertura incompleta não indica ausência de feriados\./)
       assert.doesNotMatch(await p.locator('.feriados').innerText(), /Emancipação Política do Paraná/, '19 de dezembro não volta a ser apresentado como feriado civil estadual')
+      // B3 2027: a sessão especial é informativa, não uma linha de fechamento.
+      await p.clock.setFixedTime(Date.parse('2027-01-05T15:00:00Z'))
+      await p.reload(); await p.locator('.fer-filter select').waitFor()
+      await p.locator('.fer-filter select').selectOption('B3')
+      assert.match(await p.locator('.fer-months').innerText(), /08\/02\/27[\s\S]*09\/02\/27/)
+      assert.doesNotMatch(await p.locator('.fer-months').innerText(), /10\/02\/27/)
+      const horarios = p.locator('details', { has: p.locator('summary', { hasText: 'Horários especiais da B3 em 2027' }) })
+      await horarios.locator('summary').click()
+      assert.match(await horarios.innerText(), /Cinzas:[\s\S]*derivativos listados a partir das 13h/)
+      assert.match(await horarios.innerText(), /24 e 31\/12:[\s\S]*sem pregão listado[\s\S]*sem contraparte central[\s\S]*13h30/)
+      assert.equal(await horarios.getByRole('link', { name: 'Ofício 057/2026-VNC da B3' }).count(), 1)
+      await p.clock.setFixedTime(Date.parse('2026-11-05T15:00:00Z'))
       // aprender: lista de conceitos de um lado, explicação do outro, sem texto sobre o método
       await p.goto(base + '/#aprender/conceitos')
       await p.locator('.learn-list').waitFor()
@@ -630,7 +763,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await openCallouts(p)
       assert.match(await p.locator('.learn-detail').innerText(), /9,62%[\s\S]*R\$ 5,48/)
       // tópicos e busca
-      assert.deepEqual((await p.locator('.learn-topic > span').allTextContents()).map((t) => t.trim()), ['Juros e câmbio', 'Funding e risco', 'Operações de crédito', 'Comércio exterior', 'Inflação', 'Commodities', 'Tributos e trabalho', 'História e instituições'])
+      assert.deepEqual((await p.locator('.learn-topic > span').allTextContents()).map((t) => t.trim()), ['Juros e câmbio', 'Funding e risco', 'Operações de crédito', 'Comércio exterior', 'Inflação', 'Commodities', 'Tributos e trabalho', 'História e instituições', 'Gestão e estratégia'])
       const busca = p.getByRole('searchbox', { name: 'Buscar conceito' })
       await busca.fill('FIDC')
       assert.equal(await p.locator('.learn-list li').count(), 2) // FIDC e CRA (que cita a subordinação como num FIDC)
@@ -644,7 +777,11 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await busca.fill('recebiveis'); await p.locator('.learn-list button', { hasText: 'FIDC' }).click()
       await p.locator('.learn-detail h2', { hasText: 'FIDC' }).waitFor()
       await openCallouts(p, [/^Onde você pode travar$/, /^Exemplo numérico/, /^Conecta com$/])
-      assert.match(await p.locator('.learn-detail').innerText(), /subordinação[\s\S]*30%[\s\S]*R\$ 1\.000\.000[\s\S]*R\$ 1\.000\.000/)
+      const fichaFidc = await p.locator('.learn-detail').innerText()
+      assert.match(fichaFidc, /R\$ 14 milhões são sênior,\s*R\$ 2 milhões mezanino e R\$ 4 milhões subordinada de primeira perda/i)
+      assert.match(fichaFidc, /Uma perda líquida de R\$ 1 milhão reduz a primeira camada de R\$ 4 milhões para R\$ 3 milhões/i)
+      assert.match(fichaFidc, /sênior só é atingida acima de R\$ 6 milhões de perda líquida/i)
+      assert.match(fichaFidc, /R\$ 480 mil ao ano[\s\S]*a economia é ilustrativa/i)
       // conexões: em cada conceito, "Conecta com" leva ao conceito ligado; o quadro geral cobre todos
       assert.match(await p.locator('.learn-detail').innerText(), /Conecta com[\s\S]*Liquidação antecipada ›[\s\S]*Debênture ›[\s\S]*Nota comercial ›/i)
       await p.locator('.learn-detail .learn-conecta .learn-link', { hasText: 'Debênture' }).click()

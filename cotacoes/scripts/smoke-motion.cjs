@@ -12,6 +12,19 @@ const out = process.env.SMOKE_OUT || '/tmp'
   const b = await chromium.launch(require('./smoke-launch.cjs')()), base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5216'
   // animações em curso num elemento (nome, duração e atraso), lidas do próprio navegador
   const anims = (loc) => loc.evaluate((el) => el.getAnimations().map((a) => ({ name: a.animationName || 'js', dur: a.effect.getTiming().duration, delay: a.effect.getTiming().delay, iter: a.effect.getTiming().iterations })))
+  // marcador das abas de Cenários: visível e embaixo do assunto aberto (com ou sem reduzir movimento)
+  const marca = async (p, nome) => {
+    await p.waitForFunction(() => document.querySelector('.cen-nav[data-marca]'), null, { timeout: 5000 })
+    await p.waitForTimeout(700)
+    const r = await p.evaluate(() => {
+      const m = document.querySelector('.cen-nav .aba-mark'), on = document.querySelector('.cen-nav [aria-current="true"]')
+      const a = m.getBoundingClientRect(), b = on.getBoundingClientRect()
+      return { nome: on.textContent, w: a.width, bw: b.width, x: a.left, bx: b.left, y: a.bottom, by: b.bottom, cor: getComputedStyle(m).backgroundColor }
+    })
+    assert.equal(r.nome, nome)
+    assert.ok(r.w > 0 && Math.abs(r.w - r.bw) <= 1 && Math.abs(r.x - r.bx) <= 1 && Math.abs(r.y - r.by) <= 1, `marcador embaixo de ${nome}: ${JSON.stringify(r)}`)
+    assert.notEqual(r.cor, 'rgba(0, 0, 0, 0)')
+  }
   try {
     for (const width of [390, 1280]) {
       for (const reducedMotion of ['no-preference', 'reduce']) {
@@ -44,7 +57,7 @@ const out = process.env.SMOKE_OUT || '/tmp'
         await p.getByRole('button', { name: 'Fechar detalhes' }).click(); await p.locator('dialog.is-modal').waitFor({ state: 'detached' })
         if (width < 700) {
           // celular: balão do "?" de um gráfico de juros fica na frente do que vem abaixo (nada o cobre)
-          const ajudas = p.locator('.juros-grafico:not(#juros-cdif):not([id^="juros-curva-"]) .chart h3 .help > button'); await ajudas.first().waitFor()
+          const ajudas = p.locator('.juros-grafico:not(#juros-cdif):not([id^="juros-curva-"]):not([id^="juros-ntnb"]) .chart h3 .help > button'); await ajudas.first().waitFor()
           await ajudas.nth(2).scrollIntoViewIfNeeded(); await ajudas.nth(2).click()
           const pop = p.locator('.pop').first(); await pop.waitFor(); await p.waitForTimeout(250)
           const bb = await pop.boundingBox()
@@ -59,6 +72,7 @@ const out = process.env.SMOKE_OUT || '/tmp'
         await p.waitForTimeout(1000)
         // 2) detalhe do indicador: janela que surge no centro (no computador) ou em tela toda (no celular)
         await p.goto(base + '/#cenarios/commodities')
+        await marca(p, 'Commodities') // abertura direta: a faixa surge depois do carregamento da seção
         const tr0 = Date.now()
         await p.getByRole('button', { name: 'Petróleo Brent: abrir gráfico e histórico' }).click()
         const d = p.getByRole('dialog', { name: /histórico de Petróleo Brent/i }); await d.waitFor()
@@ -80,6 +94,7 @@ const out = process.env.SMOKE_OUT || '/tmp'
         else assert.ok(fa && fa.dur < 500 && fa.iter === 1, `troca < 0,5 s: ${JSON.stringify(fa)}`)
         await p.waitForTimeout(400)
         assert.equal((await anims(p.locator('main.app'))).length, 0, 'nada fica animando depois da troca')
+        await marca(p, 'Inflação') // troca de assunto: o marcador acompanha
         assert.deepEqual(errors, [])
         await ctx.close()
       }

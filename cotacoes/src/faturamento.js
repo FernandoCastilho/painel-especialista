@@ -32,10 +32,15 @@ export function parseMes(token) {
 // Retorna undefined quando o texto não é número.
 export function parseNumero(token) {
   // Traço comum, meia-risca (–), travessão (—) ou sinal de menos (−) sozinhos = sem dado.
-  let t = String(token ?? '').replace(/R\$/gi, '').replace(/\s/g, '').replace(/[–−]/g, '-')
+  let t = String(token ?? '').trim().replace(/[–−]/g, '-')
+  t = t.replace(/^([(-]?\s*)R\$\s*/i, '$1').trim()
   if (t === '' || /^[-—]+$/.test(t)) return null
   const negativo = /^\(.*\)$/.test(t) || t.startsWith('-')
-  t = t.replace(/^[(-]|\)$/g, '')
+  t = t.replace(/^[(-]|\)$/g, '').trim()
+  // Espaços tipográficos podem agrupar milhares dentro de uma única célula.
+  if (/^\d{1,3}(?:[\u00a0\u2007\u2009\u202f]\d{3})+(?:[,.]\d+)?$/.test(t)) {
+    t = t.replace(/[\u00a0\u2007\u2009\u202f]/g, '')
+  }
   if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '')
   if (!/^\d+(\.\d+)?$/.test(t)) return undefined
@@ -46,7 +51,7 @@ export function parseNumero(token) {
 export const chaveMes = (ano, mes) => ano * 12 + (mes - 1)
 export const rotuloMes = (chave) => `${MESES[((chave % 12) + 12) % 12]}/${String(Math.floor(chave / 12)).slice(-2)}`
 
-const INICIO = /^\s*([A-Za-zÀ-ÿ]{3,9}\.?\s*[/-]?\s*\d{2,4}|\d{1,2}[/-]\d{2,4}|\d{4}-\d{1,2})(?=\s|;|\t|$)(.*)$/
+const INICIO = /^\s*([A-Za-zÀ-ÿ]{3,9}\.?\s*[/-]?\s*\d{2,4}|\d{1,2}[/-]\d{2,4}|\d{4}-\d{1,2})(?=\s|[;|]|$)(.*)$/
 
 // Lê o texto colado. Cabeçalho e linhas vazias são ignorados; o resto que não for mês + números vira aviso.
 export function parseFaturamento(texto) {
@@ -54,10 +59,10 @@ export function parseFaturamento(texto) {
   const porChave = new Map()
   const avisos = []
   linhas.forEach((bruta, i) => {
-    // Tabela em formato de texto com barras (| Jan/25 | 350 | 2.235 |): barra vira separador
-    // e a linha de traços (|---|---:|) é ignorada.
+    // A barra externa abre uma tabela Markdown. A linha entre cabeçalho e dados é ignorada.
     if (/^\s*\|?[\s:|-]+\|?\s*$/.test(bruta) && bruta.includes('-') && bruta.includes('|')) return
-    const linha = bruta.replace(/\|/g, ' ').trim()
+    const semMargem = bruta.trimStart()
+    const linha = semMargem.replace(/^\|\s*/, '')
     if (!linha) return
     const m = linha.match(INICIO)
     const mes = m && parseMes(m[1])
@@ -66,9 +71,24 @@ export function parseFaturamento(texto) {
       avisos.push({ linha: i + 1, texto: linha, motivo: 'Mês não reconhecido (use o formato out/24).' })
       return
     }
-    const partes = m[2].split(/[\t; ]+/).filter(Boolean)
+    const dados = m[2]
+    const separador = dados.match(/^[^\S\t]*([\t;|])/)
+    let partes
+    if (separador) {
+      const [inicio, coluna] = separador
+      const valores = dados.slice(inicio.length)
+      // Split preserva as células vazias. No Markdown, a última barra só fecha a linha.
+      partes = (coluna === '|' ? valores.trimEnd().replace(/\|$/, '') : valores).split(coluna)
+    } else {
+      partes = dados.trim().replace(/R\$ +/gi, 'R$').split(/[\t; ]+/)
+    }
+    const colunaAntesDoMes = separador?.[1] === '\t' && bruta.slice(0, bruta.length - semMargem.length).includes('\t')
+    if (colunaAntesDoMes || partes.length > 2) {
+      avisos.push({ linha: i + 1, texto: linha, motivo: 'Colunas extras. Use só competência, faturamento e endividamento.' })
+      return
+    }
     const nums = partes.map(parseNumero)
-    if (nums.length === 0 || nums.some((n) => n === undefined)) {
+    if (!partes.some((parte) => parte.trim()) || nums.some((n) => n === undefined)) {
       avisos.push({ linha: i + 1, texto: linha, motivo: 'Valor não reconhecido.' })
       return
     }
@@ -202,6 +222,244 @@ export function leituraCrescimento(c) {
   const razao = (1 + div) / (1 + fat)
   const relacao = Math.abs(razao - 1) < 0.0005 ? 'estavel' : razao > 1 ? 'piorou' : 'melhorou'
   return { fat, div, diferencaPp, relacao }
+}
+
+// Análise automática da série colada: tendência, sazonalidade, estabilidade, meses fora do padrão e
+// endividamento. Só estatística descritiva dos números colados; os limites usados para os alertas estão
+// nas constantes abaixo e na ajuda da tela. Não é parecer de crédito.
+export const LIMITES_ANALISE = {
+  sazonalForte: 0.05,      // mês ≥ 5% acima (ou abaixo) do nível normal entra como forte (ou fraco)
+  sazonalRelevante: 0.15,  // diferença entre o mês mais forte e o mais fraco para chamar de sazonal
+  atipico: 0.25,           // mês 25% fora do esperado (média dos 12 anteriores ajustada pela sazonalidade)
+  instavel: 0.25,          // coeficiente de variação acima de 25% em 12 meses
+  estavel: 0.10,           // abaixo de 10%
+  quedaForte: -0.10,       // queda de 10% ou mais em 12 meses
+}
+const desvio = (xs) => { const m = media(xs); return Math.sqrt(media(xs.map((x) => (x - m) ** 2))) }
+// Inclinação da reta (mínimos quadrados) por passo, sobre pares [x, y].
+function inclinacao(pares) {
+  if (pares.length < 3) return null
+  const mx = media(pares.map(([x]) => x)), my = media(pares.map(([, y]) => y))
+  const num = soma(pares.map(([x, y]) => (x - mx) * (y - my)))
+  const den = soma(pares.map(([x]) => (x - mx) ** 2))
+  return den ? num / den : null
+}
+const mesDoAno = (k) => ((k % 12) + 12) % 12
+
+export function analisarSerie(meses) {
+  const L = LIMITES_ANALISE
+  const fat = meses.filter((m) => m.faturamento != null)
+  if (fat.length < 6) return { suficiente: false, motivo: 'Cole pelo menos 6 meses de faturamento para a análise.' }
+  const valoresHistoricos = fat.map((m) => m.faturamento)
+  const val = new Map(fat.map((m) => [m.chave, m.faturamento]))
+  const ini = fat[0].chave, fim = fat.at(-1).chave
+
+  // Sazonalidade: cada mês dividido pela média móvel centrada de 12 meses (método clássico de razão à média
+  // móvel). Precisa de 6 meses completos antes e depois; a média por mês do ano vira o índice sazonal.
+  const razoes = Array.from({ length: 12 }, () => [])
+  for (let k = ini + 6; k <= fim - 6; k++) {
+    const janela = []
+    for (let j = -6; j <= 6; j++) janela.push(val.get(k + j))
+    if (janela.some((x) => x == null)) continue
+    const mm = (janela[0] / 2 + soma(janela.slice(1, 12)) + janela[12] / 2) / 12
+    if (mm > 0) razoes[mesDoAno(k)].push(janela[6] / mm)
+  }
+  let indices = razoes.map((r, i) => ({ mes: i, rotulo: MESES[i], n: r.length, indice: r.length ? media(r) : null }))
+  const cobertos = indices.filter((x) => x.indice != null)
+  let sazonalidade = null
+  if (cobertos.length === 12) {
+    const f = media(cobertos.map((x) => x.indice))
+    indices = indices.map((x) => ({ ...x, indice: x.indice / f }))
+    const ordem = [...indices].sort((a, b) => b.indice - a.indice)
+    const amplitude = ordem[0].indice - ordem.at(-1).indice
+    sazonalidade = {
+      indices,
+      anos: Math.max(...indices.map((x) => x.n)),
+      observacoes: soma(indices.map((x) => x.n)),
+      amplitude,
+      relevante: amplitude >= L.sazonalRelevante,
+      fortes: ordem.filter((x) => x.indice >= 1 + L.sazonalForte).slice(0, 3),
+      fracos: [...ordem].reverse().filter((x) => x.indice <= 1 - L.sazonalForte).slice(0, 3),
+    }
+  }
+
+  // Série dessazonalizada (valor ÷ índice do mês do ano) quando há sazonalidade: tendência, estabilidade,
+  // ritmo recente, quedas seguidas e meses fora do padrão olham a série sem o efeito do calendário.
+  // Só desconta a sazonalidade se todos os índices forem positivos (mês do ano sempre zerado = série sem ajuste).
+  const ajustada = sazonalidade != null && sazonalidade.indices.every((x) => x.indice > 0)
+  const aj = (m) => (ajustada ? m.faturamento / sazonalidade.indices[mesDoAno(m.chave)].indice : m.faturamento)
+  const valAj = new Map(fat.map((m) => [m.chave, aj(m)]))
+
+  // Últimos 12 meses (ou os que houver): tendência (reta), estabilidade (coeficiente de variação), melhor e pior mês.
+  const ult = fat.filter((m) => m.chave > fim - 12)
+  const mUlt = media(ult.map(aj))
+  const inc = inclinacao(ult.map((m) => [m.chave, aj(m)]))
+  const tendenciaAno = inc != null && mUlt > 0 ? Math.max(-1, (inc * 12) / mUlt) : null
+  const cv = mUlt > 0 && ult.length >= 6 ? desvio(ult.map(aj)) / mUlt : null
+  const melhor = ult.reduce((a, b) => (b.faturamento > a.faturamento ? b : a))
+  const pior = ult.reduce((a, b) => (b.faturamento < a.faturamento ? b : a))
+  const tres = fat.filter((m) => m.chave > fim - 3)
+  const ritmoRecente = mUlt > 0 && tres.length === 3 ? media(tres.map(aj)) / mUlt - 1 : null
+
+  // Sequência atual de quedas ou altas seguidas (só meses vizinhos), na série dessazonalizada.
+  let quedas = 0, altas = 0
+  for (let k = fim; valAj.has(k) && valAj.has(k - 1); k--) {
+    if (valAj.get(k) < valAj.get(k - 1) && altas === 0) quedas++
+    else if (valAj.get(k) > valAj.get(k - 1) && quedas === 0) altas++
+    else break
+  }
+
+  // Meses fora do padrão: o esperado vem da reta dos 12 meses anteriores (mínimo 6) na série dessazonalizada,
+  // projetada para o mês; assim o crescimento normal da empresa não vira "anomalia".
+  const atipicos = []
+  for (const m of fat) {
+    const ant = fat.filter((x) => x.chave < m.chave && x.chave >= m.chave - 12)
+    if (ant.length < 6) continue
+    const pares = ant.map((x) => [x.chave, aj(x)])
+    const b = inclinacao(pares) ?? 0
+    const mx = media(pares.map(([x]) => x)), my = media(pares.map(([, y]) => y))
+    const esperado = my + b * (m.chave - mx)
+    if (esperado <= 0) continue
+    const desvioPct = aj(m) / esperado - 1
+    if (Math.abs(desvioPct) >= L.atipico) atipicos.push({ rotulo: m.rotulo, chave: m.chave, desvio: desvioPct })
+  }
+
+  // Endividamento: só meses com saldo (zero ou vazio = sem informação).
+  const saldos = meses.filter((m) => temSaldo(m.endividamento))
+  let endividamento = null
+  if (saldos.length >= 1) {
+    const ultS = saldos.at(-1)
+    const ano = saldos.find((m) => m.chave === ultS.chave - 12) ?? null
+    const maxS = saldos.reduce((a, b) => (b.endividamento > a.endividamento ? b : a))
+    // Alavancagem mês a mês: saldo ÷ média do faturamento dos 12 meses até aquele mês (mínimo 6 meses).
+    const alav = saldos.map((m) => {
+      const jan = fat.filter((x) => x.chave <= m.chave && x.chave > m.chave - 12)
+      const mf = jan.length >= 6 ? media(jan.map((x) => x.faturamento)) : null
+      return mf > 0 ? { rotulo: m.rotulo, chave: m.chave, valor: m.endividamento / mf } : null
+    }).filter(Boolean)
+    const alavAno = alav.find((a) => a.chave === ultS.chave - 12) ?? null
+    const semSaldoNoFim = meses.filter((m) => m.chave > ultS.chave && m.chave <= fim).length
+    endividamento = {
+      ultimo: ultS.endividamento, ultimoRotulo: ultS.rotulo, ultimoChave: ultS.chave,
+      anoAntes: ano?.endividamento ?? null, anoAntesRotulo: ano?.rotulo ?? null,
+      variacao12m: ano ? variacao(ultS.endividamento, ano.endividamento) : null,
+      maximo: maxS.endividamento, maximoRotulo: maxS.rotulo,
+      alavancagemAtual: alav.at(-1)?.chave === ultS.chave ? alav.at(-1).valor : null,
+      alavancagemAnoAntes: alavAno?.valor ?? null,
+      alavancagemMax: alav.length ? alav.reduce((a, b) => (b.valor > a.valor ? b : a)) : null,
+      semSaldoNoFim,
+    }
+  }
+
+  // Faturamento 12 meses contra os 12 anteriores (mesmo critério de indicadores12m).
+  const i12 = indicadores12m(meses)
+
+  // Pontos de atenção, nos limites de LIMITES_ANALISE.
+  const atencao = []
+  if (i12?.variacao != null && i12.variacao <= L.quedaForte) atencao.push(`Faturamento dos últimos 12 meses ${Math.round(Math.abs(i12.variacao) * 100)}% menor que nos 12 anteriores.`)
+  if (tendenciaAno != null && tendenciaAno <= L.quedaForte) atencao.push(`Tendência de queda do faturamento nos últimos ${ult.length} meses${ajustada ? ', já descontada a sazonalidade' : ''}.`)
+  if (cv != null && cv > L.instavel) atencao.push(`Faturamento instável: os meses variam muito em torno da média${ajustada ? ', mesmo descontada a sazonalidade' : ''}.`)
+  if (quedas >= 3) atencao.push(`${quedas} quedas seguidas de faturamento até ${fat.at(-1).rotulo}${ajustada ? ', descontada a sazonalidade' : ''}.`)
+  const recentesBaixo = atipicos.filter((a) => a.desvio < 0 && a.chave > fim - 6)
+  if (recentesBaixo.length) atencao.push(`Mês recente bem abaixo do esperado: ${recentesBaixo.map((a) => a.rotulo).join(', ')}.`)
+  // Dívida x faturamento na mesma janela: saldo do último mês com saldo contra 12 meses antes, e faturamento
+  // dos 12 meses até esse mês contra os 12 anteriores (só com as duas janelas completas).
+  let fatMesmaJanela = null
+  if (endividamento?.variacao12m != null) {
+    const k = endividamento.ultimoChave
+    const j1 = fat.filter((m) => m.chave > k - 12 && m.chave <= k), j0 = fat.filter((m) => m.chave > k - 24 && m.chave <= k - 12)
+    if (j1.length === 12 && j0.length === 12) fatMesmaJanela = variacao(soma(j1.map((m) => m.faturamento)), soma(j0.map((m) => m.faturamento)))
+    if (endividamento) endividamento.faturamentoMesmaJanela = fatMesmaJanela
+  }
+  if (fatMesmaJanela != null && endividamento.variacao12m > fatMesmaJanela + 0.05) atencao.push(`Endividamento evoluiu pior que o faturamento em 12 meses até ${endividamento.ultimoRotulo} (dívida ${Math.round(endividamento.variacao12m * 100)}%, faturamento ${Math.round(fatMesmaJanela * 100)}%).`)
+  if (endividamento?.alavancagemAtual != null && endividamento.alavancagemAnoAntes != null && endividamento.alavancagemAtual > endividamento.alavancagemAnoAntes * 1.1) atencao.push('Alavancagem subiu mais de 10% em 12 meses.')
+  if (endividamento?.semSaldoNoFim) atencao.push(`${endividamento.semSaldoNoFim} ${endividamento.semSaldoNoFim === 1 ? 'mês final sem' : 'meses finais sem'} saldo de endividamento (provável mês ainda não fechado).`)
+
+  return {
+    suficiente: true,
+    meses: fat.length, de: fat[0].rotulo, ate: fat.at(-1).rotulo,
+    historico: {
+      total: soma(valoresHistoricos), media: media(valoresHistoricos), lacunas: fim - ini + 1 - fat.length,
+      melhor: fat.reduce((a, b) => b.faturamento > a.faturamento ? b : a),
+      pior: fat.reduce((a, b) => b.faturamento < a.faturamento ? b : a),
+    },
+    tendenciaAno, ritmoRecente, cv, melhor, pior, quedas, altas,
+    variacao12m: i12?.variacao ?? null,
+    sazonalidade, sazonalidadeCobertura: cobertos.length, sazonalidadeObservacoes: soma(cobertos.map((x) => x.n)),
+    atipicos: atipicos.slice(-4), atipicosTotal: atipicos.length,
+    mesesJanela: ult.length, ajustada,
+    endividamento,
+    atencao,
+  }
+}
+
+export function baseDaSazonalidade(a) {
+  return `${a.meses} meses informados, de ${a.de} a ${a.ate}; ${a.sazonalidadeObservacoes} ${a.sazonalidadeObservacoes === 1 ? 'observação com janela completa' : 'observações com janela completa'} para o índice sazonal.`
+}
+
+// A imagem mantém o tamanho mínimo de slide e cresce se a análise não couber.
+export function prepararAnaliseParaImagem(blocos, medir, { inicio, largura, alturaMinima }) {
+  const gap = 20, entreLinhas = 23
+  const colW = (largura - gap * (blocos.length - 1)) / Math.max(1, blocos.length)
+  const quebrar = (texto) => {
+    const linhas = []
+    let atual = ''
+    for (const palavra of texto.split(' ')) {
+      const candidata = atual ? `${atual} ${palavra}` : palavra
+      if (atual && medir(candidata) > colW - 30) { linhas.push(atual); atual = palavra }
+      else atual = candidata
+    }
+    if (atual) linhas.push(atual)
+    return linhas
+  }
+  const colunas = blocos.map((b) => ({ ...b, linhas: b.itens.map((item) => quebrar(`• ${item}`)) }))
+  const alturaQuadro = colunas.length ? 62 + Math.max(...colunas.map((b) => soma(b.linhas.map((ls) => ls.length * entreLinhas + 5)))) : 0
+  return { colunas, colW, gap, entreLinhas, alturaQuadro, altura: Math.max(alturaMinima, Math.ceil(inicio + alturaQuadro + 56)) }
+}
+
+// Texto da análise em blocos simples, para a imagem exportada (mesma leitura do quadro da tela).
+export function blocosAnalise(a, fmt = (v) => v.toLocaleString('pt-BR')) {
+  if (!a?.suficiente) return []
+  const p0 = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`)
+  const vz = (v) => `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`
+  const L = LIMITES_ANALISE
+  const janela = a.mesesJanela === 12 ? 'últimos 12 meses' : `últimos ${a.mesesJanela} meses`
+  const semSaz = a.ajustada ? ', descontada a sazonalidade' : ''
+  const h = a.historico
+  const fatur = [
+    `Histórico completo: ${a.meses} meses, de ${a.de} a ${a.ate}.${h.lacunas ? ` Meses sem faturamento informado: ${h.lacunas}.` : ''}`,
+    `Total informado: ${fmt(h.total)}. Média mensal: ${fmt(h.media)}.`,
+    `Maior faturamento: ${h.melhor.rotulo} (${fmt(h.melhor.faturamento)}); menor: ${h.pior.rotulo} (${fmt(h.pior.faturamento)}).`,
+  ]
+  if (a.variacao12m != null) fatur.push(`12 meses contra os 12 anteriores: ${p0(a.variacao12m)}.`)
+  if (a.tendenciaAno != null) fatur.push(`Tendência nos ${janela}${semSaz}: ${Math.abs(a.tendenciaAno) < 0.05 ? 'estável' : a.tendenciaAno > 0 ? `alta, perto de ${p0(a.tendenciaAno)} ao ano` : `queda, perto de ${p0(a.tendenciaAno)} ao ano`}.`)
+  if (a.ritmoRecente != null) fatur.push(`Últimos 3 meses: ${p0(a.ritmoRecente)} sobre a média dos ${janela}.`)
+  if (a.cv != null) fatur.push(`Mês a mês: ${a.cv < L.estavel ? 'estável' : a.cv <= L.instavel ? 'oscilação moderada' : 'instável'} (variação típica de ${Math.round(a.cv * 100)}%).`)
+  if (a.quedas >= 2) fatur.push(`${a.quedas} quedas seguidas até ${a.ate}${semSaz}.`)
+  if (a.altas >= 2) fatur.push(`${a.altas} altas seguidas até ${a.ate}${semSaz}.`)
+  const s = a.sazonalidade
+  const saz = !s ? [baseDaSazonalidade(a), `Dados insuficientes: ${a.sazonalidadeCobertura} de 12 meses do ano cobertos. São precisos cerca de 24 meses seguidos.`] : [
+    `${s.relevante ? 'Há sazonalidade' : 'Sazonalidade fraca'}: o mês mais forte fica ${Math.round(s.amplitude * 100)} p.p. acima do mais fraco.`,
+    ...(s.fortes.length ? [`Mais fortes: ${s.fortes.map((x) => `${x.rotulo} (${p0(x.indice - 1)})`).join(', ')}.`] : []),
+    ...(s.fracos.length ? [`Mais fracos: ${s.fracos.map((x) => `${x.rotulo} (${p0(x.indice - 1)})`).join(', ')}.`] : []),
+    baseDaSazonalidade(a),
+    `Índices: ${s.indices.map((x) => `${x.rotulo} ${p0(x.indice - 1)}`).join(' · ')}.`,
+    ...(s.indices.some((x) => x.n < 2) ? ['Alguns meses têm só uma observação: leitura preliminar.'] : []),
+  ]
+  if (a.atipicos?.length) saz.push(`Fora do padrão: ${a.atipicos.map((x) => `${x.rotulo} (${p0(x.desvio)})`).join(', ')}${a.atipicosTotal > a.atipicos.length ? ` e mais ${a.atipicosTotal - a.atipicos.length}` : ''}.`)
+  const e = a.endividamento
+  const div = !e ? ['Sem saldos suficientes de endividamento.'] : [
+    `Último saldo: ${fmt(e.ultimo)} em ${e.ultimoRotulo}${e.variacao12m != null ? ` (${p0(e.variacao12m)} contra ${e.anoAntesRotulo})` : ''}.`,
+    `Maior saldo: ${fmt(e.maximo)} em ${e.maximoRotulo}.`,
+    ...(e.alavancagemAtual != null ? [`Alavancagem em ${e.ultimoRotulo}: ${vz(e.alavancagemAtual)}${e.alavancagemAnoAntes != null ? ` (era ${vz(e.alavancagemAnoAntes)} um ano antes)` : ''}.`] : []),
+    ...(e.alavancagemMax ? [`Maior alavancagem: ${vz(e.alavancagemMax.valor)} em ${e.alavancagemMax.rotulo}.`] : []),
+  ]
+  return [
+    { titulo: 'Faturamento', itens: fatur },
+    { titulo: 'Sazonalidade', itens: saz },
+    { titulo: 'Endividamento', itens: div },
+    { titulo: 'Pontos de atenção', itens: a.atencao.length ? a.atencao : ['Nenhum ponto de atenção pelos critérios da análise.'], alerta: a.atencao.length > 0 },
+  ]
 }
 
 // Total curto para o quadro do período, como em apresentação: 23.400 (R$ mil) -> "R$ 23,4 MM".

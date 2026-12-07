@@ -8,7 +8,7 @@
 .market-terminal .summary-period-controls { width:100%; justify-content:space-between; gap:10px; }
 .market-terminal .seg { border-radius:0; border-color:#66542f; }
 .market-terminal .seg button { min-height:44px; color:var(--terminal-amber); background:#101115; }
-.market-terminal .seg button[aria-pressed="true"] { background:#332a18; color:#ffe0a1; }
+.market-terminal .seg button[aria-pressed="true"] { background:var(--p-accent-soft); color:var(--accent); }
 .market-terminal .summary-dates label { color:var(--terminal-amber); }
 .market-terminal .summary-dates input { min-height:44px; border-radius:0; background:#101115; border-color:#66542f; color:var(--fg); }
 .terminal-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-bottom:1px solid #343a43; }
@@ -27,8 +27,9 @@
 .market-terminal .market-meta td > span { display:block; }
 .market-terminal .market-meta td > span + span::before { content:none; }
 .market-terminal .market-record.is-selected { background:#142236; }
-.market-terminal .market-record.is-selected .market-open b { color:#ffe0a1; }
+.market-terminal .market-record.is-selected .market-open b { color:var(--accent); }
 .market-terminal .market-record:hover { background:#19202a; }
+.terminal-quotes > .status.src { margin:6px 0 0; }
 .terminal-quotes > .market-instruction { padding:6px 0 0; font-size:.75rem; line-height:1.5; }
 .terminal-chart { border-top:1px solid #343a43; }
 .terminal-chart > .resumo-chart { margin:0; padding:12px; height:100%; box-sizing:border-box; border:0; border-radius:0; background:transparent; }
@@ -61,7 +62,13 @@
 .market-terminal .pair-tile .more { min-width:76px; scroll-margin-block:100px; }
 @media (min-width:1000px) { .market-terminal > .market-secondary { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
-/* Seven financial columns retain precision; narrow screens scroll the table only. */
+/* O período fica acima da tabela, sempre ao alcance mesmo durante a rolagem horizontal. */
+.market-variation-controls { display:flex; align-items:center; gap:8px; padding-block:6px; color:var(--mut); font-size:.8rem; }
+.market-variation-controls .seg button { min-width:44px; }
+.market-variation-controls .seg button:focus-visible { outline-offset:-3px; }
+.market-variation-value { display:inline-block; }
+
+/* Em telas estreitas, a rolagem horizontal fica contida na tabela. */
 .market-terminal .market-table-wrap { overflow-x:auto; overscroll-behavior-inline:contain; }
 .market-terminal .market-table-wrap:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .market-terminal .market-table { min-width:600px; }
@@ -106,6 +113,11 @@
 .market-scroll-hint { display:none; margin:8px 0; font-size:.75rem; color:var(--terminal-amber); }
 @media (max-width:650px) {
   .market-scroll-hint { display:block; }
+  .market-terminal .market-table-period { min-width:500px; }
+  .market-terminal .market-table.market-table-period thead th { width:14%; }
+  .market-terminal .market-table.market-table-period thead th:first-child { width:26%; }
+  .market-terminal .market-table.market-table-period thead th:nth-child(2),
+  .market-terminal .market-table.market-table-period thead th:nth-child(3) { width:16%; }
   .market-terminal .market-table thead th:first-child, .market-terminal .market-values th { position:sticky; left:0; z-index:1; background:#080b10; }
   .market-terminal .market-record.is-selected .market-values th { background:#142236; }
   .market-terminal .market-table thead th:first-child { z-index:2; background:#191c23; }
@@ -150,3 +162,9 @@
 .other-market .oil-eia-table .oil-spot-value { background:transparent; border:0; color:var(--fg); width:100%; text-align:right; padding:6px 0; }
 .market-open:disabled { cursor:default; }
 .market-ptax small.ptax-kind { display:block; color:var(--mut); font-size:.75rem; font-weight:400; }
+
+/* Independent viewport budget: news no longer inherits the currency table height. */
+@media(min-width:1000px){
+  .market-terminal .terminal-main > .terminal-news.market-news-adaptive{height:var(--market-news-height,auto);min-height:0;align-self:start;overflow-y:auto}
+  .market-terminal .market-news-adaptive .market-news ul,.market-terminal .market-news-adaptive .reforma-list{max-height:none;overflow-y:visible}
+}

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildSync } from 'esbuild'
@@ -7,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 const require = createRequire(import.meta.url)
 function loadComponent(name) {
-  const result = buildSync({ entryPoints: [new URL(`../src/${name}.jsx`, import.meta.url).pathname], bundle: true, write: false, platform: 'node', format: 'cjs', jsx: 'automatic', external: ['react', 'react/jsx-runtime'], loader: { '.css': 'empty' } })
+  const result = buildSync({ entryPoints: [fileURLToPath(new URL(`../src/${name}.jsx`, import.meta.url))], bundle: true, write: false, platform: 'node', format: 'cjs', jsx: 'automatic', external: ['react', 'react/jsx-runtime'], loader: { '.css': 'empty' } })
   const module = { exports: {} }
   new Function('require', 'module', 'exports', result.outputFiles[0].text)(require, module, module.exports)
   return module.exports

@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { withCalcBack } from './helpers/calcBack.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -7,6 +8,7 @@ import { transform } from 'esbuild'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as fat from '../src/faturamento.js'
+import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 
 const require = createRequire(import.meta.url)
 // Números fictícios, no mesmo formato do texto copiado do DAC.
@@ -29,6 +31,53 @@ test('lê o texto colado do DAC, com cabeçalho, espaços ou tabulação', () =>
   assert.equal(meses.at(-1).endividamento, 0)
   const tab = fat.parseFaturamento('Mês\tFaturamento\tEndividamento\nset/26\t4.647\t0\n01/2026;5.584,50;10.349')
   assert.deepEqual(tab.meses.map((m) => [m.rotulo, m.faturamento, m.endividamento]), [['jan/26', 5584.5, 10349], ['set/26', 4647, 0]])
+})
+
+test('mantém dívida e receita em suas colunas com células vazias ou valores em R$', () => {
+  const texto = [
+    'Competência\tFaturamento (R$ mil)\tEndividamento (R$ mil)',
+    'jan/26\t\t2.235',
+    'fev/26\tR$ 350\tR$ 2.235',
+    'mar/26;;2.400',
+    'abr/26;R$ 440;',
+    '| mai/26 | | 2.350 |',
+    'jun/26 R$ 550 R$ 2.500',
+    'jul/26\t0\t',
+  ].join('\n')
+  const { meses, avisos, unidade } = fat.parseFaturamento(texto)
+  assert.deepEqual(avisos, [])
+  assert.equal(unidade, 'R$ mil')
+  assert.deepEqual(meses.map(({ faturamento, endividamento }) => [faturamento, endividamento]), [
+    [null, 2235], [350, 2235], [null, 2400], [440, null], [null, 2350], [550, 2500], [0, null],
+  ])
+})
+
+test('avisa quando uma linha colada tem mais colunas de valores que o esperado', () => {
+  const { meses, avisos } = fat.parseFaturamento('jan/26\t350\t2.235\t100\nfev/26\t440\t2.300')
+  assert.deepEqual(meses.map(m => m.rotulo), ['fev/26'])
+  assert.equal(avisos.length, 1)
+  assert.equal(avisos[0].linha, 1)
+  assert.match(avisos[0].motivo, /colunas/i)
+})
+
+test('não junta dois números separados por espaço na mesma célula', () => {
+  const { meses, avisos } = fat.parseFaturamento('jan/26\t350 2.235\nfev/26;700 200\nmar/26\tR$ 440\t2.300')
+  assert.deepEqual(meses.map(({ faturamento, endividamento }) => [faturamento, endividamento]), [[440, 2300]])
+  assert.deepEqual(avisos.map(a => a.linha), [1, 2])
+})
+
+test('preserva espaços de milhar e avisa sobre tabulação extra ou R$ no meio do número', () => {
+  const texto = [
+    'jan/26 1\u00a0234,56',
+    'fev/26\tR$\u00a02\u202f345,67\t(R$ 3\u00a0456,78)',
+    'mar/26\t350R$2.235,00\t2.500',
+    '\tabr/26\t350\t2.235',
+  ].join('\n')
+  const { meses, avisos } = fat.parseFaturamento(texto)
+  assert.deepEqual(meses.map(({ faturamento, endividamento }) => [faturamento, endividamento]), [
+    [1234.56, null], [2345.67, -3456.78],
+  ])
+  assert.deepEqual(avisos.map(a => a.linha), [3, 4])
 })
 
 // Modelo do DAC enviado por Fernando (números inventados): título, cabeçalho com (R$ mil) e meia-risca (–) sem dado.
@@ -140,14 +189,12 @@ test('tela abre vazia, sem dados de cliente, e está no catálogo de calculadora
   const { code } = await transform(raw, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   const stub = ({ children }) => createElement('div', null, children)
-  runInNewContext(code, { module, exports: module.exports, require: (n) => n === './ChartFullscreen.jsx' || n === './ExpandablePanel.jsx' || n === './CalculatorHelp.jsx' ? stub : n === './faturamento.js' ? fat : require(n) })
+  runInNewContext(code, { module, exports: module.exports, require: withCalcBack((n) => n === './ChartFullscreen.jsx' || n === './ExpandablePanel.jsx' || n === './CalculatorHelp.jsx' ? stub : n === './faturamento.js' ? fat : require(n)) })
   const html = renderToStaticMarkup(createElement(module.exports.default, { onBack: () => {} }))
   assert.match(html, /Cole aqui: Competência \(mês\), Faturamento e Endividamento/)
   assert.match(html, /Nenhum mês lido ainda/)
   assert.doesNotMatch(html, /<svg[^>]*ft-chart/)
-  const calc = await readFile(new URL('../src/Calculadora.jsx', import.meta.url), 'utf8')
-  assert.match(calc, /id: 'faturamento', title: 'Faturamento'/)
-  assert.match(calc, /view === 'faturamento'\) return <Faturamento/)
+  assert.equal(CALCULATOR_CATALOG.find(calc => calc.id === 'faturamento')?.title, 'Faturamento')
 })
 
 test('total curto do quadro do período segue a unidade colada', () => {
@@ -212,4 +259,134 @@ test('crescimento do faturamento x endividamento no período escolhido', () => {
   assert.equal(fat.leituraCrescimento({ faturamento: { variacao: 0.1 }, endividamento: { variacaoMedia: 0.1 } }).relacao, 'estavel')
   // Sem saldo nos dois períodos: mostra só o faturamento, sem conclusão.
   assert.equal(fat.leituraCrescimento({ faturamento: { variacao: 0.1 }, endividamento: { variacaoMedia: null } }).relacao, null)
+})
+
+test('análise automática: sazonalidade, tendência, meses fora do padrão e endividamento', () => {
+  // 36 meses fictícios: base 1.000 crescendo 1% ao mês, dezembro +30% e fevereiro -20%; saldo de dívida estável.
+  const linhas = ['Mês Faturamento Endividamento']
+  for (let i = 0; i < 36; i++) {
+    const k = fat.chaveMes(2023, 11) + i
+    const m = ((k % 12) + 12) % 12
+    const efeito = m === 11 ? 1.3 : m === 1 ? 0.8 : 1
+    linhas.push(`${fat.rotuloMes(k)} ${Math.round(1000 * 1.01 ** i * efeito)} ${i >= 34 ? 0 : 2000}`)
+  }
+  const a = fat.analisarSerie(fat.parseFaturamento(linhas.join('\n')).meses)
+  assert.equal(a.suficiente, true)
+  assert.equal(a.meses, 36)
+  assert.ok(a.sazonalidade, 'com 36 meses há sazonalidade')
+  assert.equal(a.sazonalidade.fortes[0].rotulo, 'dez')
+  assert.equal(a.sazonalidade.fracos[0].rotulo, 'fev')
+  assert.ok(Math.abs(a.sazonalidade.indices[11].indice - 1.3 / 1.0083) < 0.05)
+  assert.equal(a.sazonalidade.relevante, true)
+  assert.ok(a.tendenciaAno > 0, 'tendência de alta')
+  // Com a sazonalidade descontada, dezembro e fevereiro não viram "fora do padrão".
+  assert.equal(a.atipicos.filter((x) => /^(dez|fev)/.test(x.rotulo)).length, 0)
+  assert.equal(a.endividamento.ultimoRotulo, 'ago/26')
+  assert.equal(a.endividamento.semSaldoNoFim, 2)
+  assert.ok(a.atencao.some((t) => /sem saldo/.test(t)))
+})
+
+test('análise com poucos meses avisa e não inventa sazonalidade', () => {
+  assert.equal(fat.analisarSerie(fat.parseFaturamento('jan/26 1 1\nfev/26 2 2').meses).suficiente, false)
+  const curta = fat.analisarSerie(fat.parseFaturamento(['jan/26 1.000 500', 'fev/26 900 500', 'mar/26 800 500', 'abr/26 700 500', 'mai/26 600 500', 'jun/26 500 500', 'jul/26 400 500'].join('\n')).meses)
+  assert.equal(curta.sazonalidade, null)
+  assert.ok(curta.quedas >= 3)
+  assert.ok(curta.atencao.some((t) => /quedas seguidas/.test(t)))
+  assert.ok(curta.tendenciaAno < 0)
+})
+
+test('análise desconta a sazonalidade: agro e varejo sem crescimento não geram alarme falso', () => {
+  const agro = [0.6, 0.8, 1.6, 1.9, 1.7, 1.3, 0.9, 0.7, 0.6, 0.6, 0.6, 0.7]
+  const varejo = [0.85, 0.85, 0.9, 0.95, 1, 0.95, 1, 1, 0.95, 1, 1.15, 1.4]
+  for (const [nome, perfil] of [['agro', agro], ['varejo', varejo]]) {
+    for (let fimMes = 0; fimMes < 12; fimMes++) {
+      const linhas = []
+      for (let i = 0; i < 36; i++) {
+        const k = fat.chaveMes(2023, 1) + fimMes + 1 + i
+        linhas.push(`${fat.rotuloMes(k)} ${Math.round(1000 * perfil[((k % 12) + 12) % 12])} 2.000`)
+      }
+      const a = fat.analisarSerie(fat.parseFaturamento(linhas.join('\n')).meses)
+      assert.ok(a.ajustada, `${nome}: sazonalidade detectada`)
+      assert.ok(Math.abs(a.tendenciaAno) < 0.05, `${nome} terminando no mês ${fimMes}: tendência ${a.tendenciaAno}`)
+      assert.ok(a.cv < 0.05, `${nome}: estável depois de descontar a sazonalidade`)
+      assert.ok(a.quedas < 3, `${nome}: sem quedas seguidas falsas`)
+      assert.equal(a.atipicosTotal, 0, `${nome}: nenhum mês fora do padrão`)
+      assert.deepEqual(a.atencao, [], `${nome}: sem alertas`)
+    }
+  }
+})
+
+test('crescimento constante não vira mês fora do padrão e o alerta de dívida usa a mesma janela', () => {
+  const linhas = []
+  for (let i = 0; i < 30; i++) {
+    const k = fat.chaveMes(2024, 1) + i
+    // Faturamento crescendo 3% ao mês; dívida estável: não pode dizer que a dívida "cresceu".
+    linhas.push(`${fat.rotuloMes(k)} ${Math.round(1000 * 1.03 ** i)} 5.000`)
+  }
+  const a = fat.analisarSerie(fat.parseFaturamento(linhas.join('\n')).meses)
+  assert.equal(a.atipicosTotal, 0)
+  assert.ok(!a.atencao.some((t) => /pior que o faturamento/.test(t)))
+  // Agora a dívida sobe 50% e o faturamento cai: o alerta aparece com os dois números.
+  const l2 = []
+  for (let i = 0; i < 30; i++) {
+    const k = fat.chaveMes(2024, 1) + i
+    l2.push(`${fat.rotuloMes(k)} ${1000 - i * 5} ${i >= 18 ? '7.500' : '5.000'}`)
+  }
+  const b = fat.analisarSerie(fat.parseFaturamento(l2.join('\n')).meses)
+  assert.ok(b.atencao.some((t) => /Endividamento evoluiu pior que o faturamento em 12 meses até jun\/26 \(dívida 50%/.test(t)), b.atencao.join(' | '))
+  // Um saldo só já aparece na análise.
+  const c = fat.analisarSerie(fat.parseFaturamento('jan/26 1.000 0\nfev/26 1.000 0\nmar/26 1.000 0\nabr/26 1.000 0\nmai/26 1.000 0\njun/26 1.000 3.000').meses)
+  assert.equal(c.endividamento.ultimo, 3000)
+})
+
+test('mês do ano sempre zerado não apaga a análise: usa a série sem ajuste', () => {
+  const linhas = []
+  for (let i = 0; i < 36; i++) {
+    const k = fat.chaveMes(2023, 11) + i
+    const m = ((k % 12) + 12) % 12
+    linhas.push(`${fat.rotuloMes(k)} ${m <= 1 ? 0 : Math.round(1000 * 0.98 ** i)} 1.000`)
+  }
+  const a = fat.analisarSerie(fat.parseFaturamento(linhas.join('\n')).meses)
+  assert.equal(a.ajustada, false)
+  assert.ok(a.tendenciaAno != null && a.cv != null, "tendência e estabilidade não somem")
+  assert.ok(a.atencao.some((t) => /12 meses .*menor/.test(t)))
+})
+
+test('blocos da análise para a imagem exportada', () => {
+  const a = fat.analisarSerie(fat.parseFaturamento(fat.EXEMPLO).meses)
+  const b = fat.blocosAnalise(a)
+  assert.deepEqual(b.map((x) => x.titulo), ['Faturamento', 'Sazonalidade', 'Endividamento', 'Pontos de atenção'])
+  assert.ok(b[0].itens.some((t) => /^Tendência nos últimos 12 meses, descontada a sazonalidade: alta/.test(t)))
+  assert.ok(b[1].itens.some((t) => /^Há sazonalidade/.test(t)))
+  assert.ok(b[2].itens.some((t) => /^Alavancagem em jun\/26: 0,99x/.test(t)))
+  assert.equal(b[3].alerta, true)
+  assert.deepEqual(fat.blocosAnalise({ suficiente: false }), [])
+})
+
+test('o resumo e a composição sazonal consideram o histórico inteiro, inclusive antes de doze meses', () => {
+  const months = Array.from({ length: 36 }, (_, i) => {
+    const chave = fat.chaveMes(2023, 1) + i
+    return { chave, rotulo: fat.rotuloMes(chave), faturamento: i === 5 ? 450 : i === 17 ? 0 : 100 }
+  })
+  const a = fat.analisarSerie(months)
+  assert.equal(a.historico.total, 3850)
+  assert.equal(a.historico.melhor.rotulo, 'jun/23')
+  assert.equal(a.historico.pior.rotulo, 'jun/24')
+  assert.equal(a.sazonalidade.observacoes, 24)
+  assert.equal(a.sazonalidade.indices[5].n, 2)
+  assert.equal(a.mesesJanela, 12)
+  const [hist, saz] = fat.blocosAnalise(a)
+  assert.ok(hist.itens.some(t => /jun\/23.*jun\/24/.test(t)))
+  assert.ok(saz.itens.some(t => /36 meses informados.*24 observações/.test(t)))
+  const gap = fat.analisarSerie(months.filter((_, i) => i !== 5))
+  assert.equal(gap.historico.lacunas, 1)
+  assert.equal(gap.sazonalidadeObservacoes, 18)
+})
+
+test('a imagem ganha espaço para todas as linhas de análise, sem reduzir a letra até ficar ilegível', () => {
+  const blocos = [{ titulo: 'Longo', itens: Array.from({ length: 70 }, () => 'Teste completo com diversas palavras na linha') }]
+  const p = fat.prepararAnaliseParaImagem(blocos, text => text.length * 10, { inicio: 690, largura: 600, alturaMinima: 1080 })
+  assert.equal(p.colunas[0].linhas.length, 70)
+  assert.ok(p.altura > 1080)
+  assert.ok(p.altura > 690 + p.alturaQuadro + 40)
 })

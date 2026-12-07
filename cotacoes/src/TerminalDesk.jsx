@@ -5,19 +5,21 @@ import { marketDate } from './marketReturns.js'
 import { marketPreviews } from './marketPreviews.js'
 import { upcoming } from './agenda.js'
 import Sparkline from './Sparkline.jsx'
-import { FINIMP_MARGEM, FINIMP_MODOS, SPARK_NOTE, finimpConverte, finimpParidade, ibovSpark, kpiItems, kpiSparks, sparkTone, tapeItems } from './terminal.js'
+import { formatoComo } from './chartMarcas.js'
+import { FINIMP_MARGEM, FINIMP_MODOS, SPARK_NOTE, finimpConverte, finimpParidade, ibovSpark, kpiItems, kpiSparks, rangeText, sparkTone, tapeItems } from './terminal.js'
 import HelpDialog from './HelpDialog.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import Flag from './Flag.jsx'
 import InsightAprender from './InsightAprender.jsx'
 import RollingNumber from './RollingNumber.jsx'
-import { manchete } from './manchete.js'
+import { quoteAgeLabel, quoteTimestampShort } from './quoteFreshness.js'
 
+const KPI_CURRENCY_PAIRS = { USD: ['USD', 'BRL'], EUR: ['EUR', 'BRL'], PAR: ['EUR', 'USD'] }
 const MARK = { up: '▲', down: '▼', flat: '■' }
 
 // Faixa corrida sob a barra superior (só no computador). Se os itens não cabem, ela rola devagar e pausa sob o mouse.
-export function Tape({ quotes, rates, oil }) {
+export function Tape({ quotes, rates, oil, showFxFlags = false }) {
   const items = tapeItems(quotes, rates, oil)
   const box = useRef(null)
   const set = useRef(null)
@@ -35,13 +37,16 @@ export function Tape({ quotes, rates, oil }) {
     const ro = new ResizeObserver(check)
     if (box.current) ro.observe(box.current)
     return () => ro.disconnect()
-  }, [sig])
+  }, [sig, showFxFlags])
   if (!items.length) return <div className="tape" aria-hidden="true" />
   const list = (hidden) => (
     <div className="tape-set" ref={hidden ? undefined : set} aria-hidden={hidden || undefined}>
       {items.map((i) => (
         <span key={i.key} className="tape-item">
-          <b>{i.label}</b>
+          <b className={showFxFlags && (i.code === 'USD' || i.code === 'EUR') ? 'tape-fx-label' : undefined}>
+            {showFxFlags && (i.code === 'USD' || i.code === 'EUR') && <Flag code={i.code} width={16} height={11} />}
+            {i.label}
+          </b>
           {i.value}
           {i.text && <em className={i.tone}>{i.text}</em>}
           {i.note && <em className="flat">{i.note}</em>}
@@ -68,12 +73,14 @@ function useDaySeries() {
   return marketPreviews(usd.retainedPoints, eur.retainedPoints, marketDate(Date.now()))
 }
 
-// Indicadores do topo do Mercado: a tela abre pelo número. Primeiro a manchete (frase montada com os números dos próprios quadros),
-// depois os quadros com o título "Mapa de variação – dia", a linha da última consulta (`status`) e, por último, os avisos
-// (`aviso`: feriados; e a linha "Aprender"). Clique num quadro abre o gráfico da moeda ou a aba de juros.
+// Indicadores do topo do Mercado: a linha "Aprender" (com o Conceito do dia), os avisos (`aviso`: feriados)
+// e os quadros com o título "Mapa de variação – dia". A linha da última consulta (`status`)
+// fica abaixo da tabela do Mercado hoje; aqui só aparece se for passada. Clique num quadro abre o gráfico da moeda ou a aba de juros.
 // Enquanto as cotações não chegam (`loading`), os quadros aparecem como formas vazias no lugar de um texto de espera.
-export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading }) {
+export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading, conceitoRecolhido, onFecharConceito }) {
   const series = useDaySeries()
+  const titulo = useRef(null)
+  const referenceId = useId()
   const items = kpiItems(quotes, rates, ipca, ibov)
   const sparks = { ...kpiSparks({ macro, ipca }), IBOV: ibovSpark(ibov) }
   if (!items.length) {
@@ -81,30 +88,42 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
     return (
       <section className="kpi-block" aria-busy="true">
         <p className="sr-only" role="status">Carregando cotações…</p>
+        {aviso}
         <div className="kpis kpis-espera" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((n) => <span key={n} className="kpi kpi-espera" />)}</div>
         {status}
-        {aviso}
       </section>
     )
   }
-  const frase = manchete(items)
   return (
     <section className="kpi-block" aria-labelledby="kpi-title">
-      {frase && <p className="manchete">{frase.map((f, n) => (f.tone || f.num ? <span key={n} className={`${f.num ? 'manchete-num' : ''}${f.tone ? ` ${f.tone}` : ''}`}>{f.text}</span> : f.text))}</p>}
-      <h2 id="kpi-title" className="kpi-title">Mapa de variação – dia</h2>
+      {/* Faixa "Aprender" com o Conceito do dia acima do Mapa de variação (pedido de Fernando, 28/11/2026). */}
+      {!conceitoRecolhido && <InsightAprender goto={goto} onClose={onFecharConceito && (() => { onFecharConceito(); titulo.current?.focus() })} />}
+      {/* Feriados acima do Mapa de variação (pedido de Fernando, 30/11/2026). */}
+      {aviso}
+      <h2 ref={titulo} id="kpi-title" className="kpi-title" tabIndex={-1}>Mapa de variação – dia</h2>
     <div className="kpis" role="group" aria-label="Indicadores principais">
       {items.map((i, ordem) => {
+        const pair = KPI_CURRENCY_PAIRS[i.code]
         const preview = series[i.code]
         const points = preview?.points ?? sparks[i.key]
         const note = !series[i.code] && sparks[i.key]?.length && SPARK_NOTE[i.key] ? `${i.label.replace(/ 12m$/, '')}: ${SPARK_NOTE[i.key]}` : null
+        const quote = i.code === 'USD' || i.code === 'EUR' ? quotes?.[i.code] : i.direct ? quotes?.EURUSD : null
+        const stamp = quoteTimestampShort(quote)
+        const age = quote ? quoteAgeLabel(quote) : null
+        const referenceLabel = quote?.stale ? 'Última válida' : age?.tone === 'alert' ? age.text : 'Cotação'
+        const id = quote ? `${referenceId}-${i.code}` : undefined
+        // Máxima e mínima do dia, só quando a fonte do card as informa (câmbio, paridade direta e Ibovespa).
+        const faixa = rangeText(i.range)
         const card = (
-          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`}>
-            <span className="kpi-label"><span className="kpi-name"><Flag code={i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'BRL' : i.code} width={16} height={11} />{i.label}</span>{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</span>
+          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
+            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? pair.map(code => <Flag key={code} code={code} width={16} height={11} />) : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</span>
             <RollingNumber className="kpi-value" value={i.value} />
             <span className={`kpi-change ${i.tone}`}>
               {i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}
             </span>
-            {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : {})}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={preview || note ? sparkTone(points) : i.tone} height={30} /></span>}
+            {faixa && <span className="kpi-range" title="Máxima e mínima do dia informadas pela fonte; amplitude é a máxima menos a mínima, em % sobre a mínima"><span>{faixa}</span><span>{i.range.amplitude}</span></span>}
+            {quote && <span className="kpi-reference" id={id}>{referenceLabel}{stamp && <> · <time dateTime={new Date(quote.timestamp).toISOString().slice(0, quote.fallback ? 10 : undefined)}>{stamp}</time></>}</span>}
+            {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : {})}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={preview || note ? sparkTone(points) : i.tone} height={44} fmt={formatoComo(i.value)} /></span>}
             {['USD', 'EUR', 'PAR'].includes(i.code) && <span className="kpi-chart-date" title={preview ? `${preview.source} · amostras observadas; a cor indica a variação do gráfico` : undefined}>{preview ? `Gráfico: ${preview.day.split('-').reverse().join('/')}${i.code === 'PAR' ? ' · cruzado' : ''}` : 'Gráfico sem amostras suficientes'}</span>}
           </button>
         )
@@ -120,8 +139,6 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
       })}
     </div>
       {status}
-      {aviso}
-      <InsightAprender goto={goto} />
     </section>
   )
 }
@@ -179,6 +196,15 @@ export function Panel({ title, note, className = '', refresh, tabs, tab, onTab, 
     e.preventDefault()
     onTab(tabs[next].id)
     tabRefs.current[next]?.focus()
+    const nextTab = tabRefs.current[next]
+    const row = nextTab?.parentElement
+    if (row?.closest('.terminal-news') && row.scrollWidth > row.clientWidth) {
+      const bounds = row.getBoundingClientRect()
+      const button = nextTab.getBoundingClientRect()
+      const right = bounds.left + row.clientWidth
+      const dx = button.left < bounds.left ? button.left - bounds.left : Math.max(0, button.right - right)
+      if (dx) row.scrollBy({ left: dx, behavior: 'instant' })
+    }
   }
   return (
     <section className={`desk-panel ${className}`}>

@@ -1,5 +1,6 @@
 // Arquivo de manchetes por dia para as bolinhas do gráfico de câmbio (fx-noticias.json).
 // Sem dependências: as funções puras daqui são testadas em test/fx-noticias.test.mjs.
+import { isFxConverterPage } from '../src/fxEditorialNews.js'
 import { FILING, canonicalSource, mentionsCurrency } from './news-lib.mjs'
 
 export const FX_ARQUIVO = 'fx-noticias.json'
@@ -63,7 +64,7 @@ export function escolherDoDia(itens, dia, code, limite = FX_ITENS_POR_DIA) {
   const vistos = new Set()
   const validos = []
   for (const it of itens) {
-    if (!it?.title || !/^https?:\/\//.test(it.link ?? '') || !Number.isFinite(it.t) || it.t <= 0) continue
+    if (!it?.title || isFxConverterPage(it.title) || !/^https?:\/\//.test(it.link ?? '') || !Number.isFinite(it.t) || it.t <= 0) continue
     if (diaBrasilia(it.t) !== dia || FILING.test(it.title) || !mentionsCurrency(code, it.title) || VALOR_EM_DOLAR.test(plano(it.title)) || OUTRO_ASSUNTO[code]?.test(plano(it.title).trim()) || (PROPRIO_NOME[code] && !PROPRIO_NOME[code].test(plano(it.title)))) continue
     const k = chave(it.title)
     if (vistos.has(k)) continue
@@ -98,3 +99,16 @@ export function juntar(arquivos, agora = Date.now(), retencao = FX_RETENCAO_DIAS
 }
 
 export const contarDias = (arq) => Object.values(arq?.moedas ?? {}).reduce((n, m) => n + Object.keys(m?.dias ?? {}).length, 0)
+
+// Manchetes do dia com horário, para "notícias perto da máxima" (fx-agora.json, na coleta de cotações de 15 em 15 minutos).
+export const FX_AGORA_ARQUIVO = 'fx-agora.json'
+export const FX_AGORA_LIMITE = 40
+// Junta o arquivo anterior com a busca nova: só manchetes do `dia`, com horário confiável, sem repetir; em ordem de horário.
+export function juntarAgora(anterior, novos, dia, code = 'USD', limite = FX_AGORA_LIMITE) {
+  const antes = anterior?.dia === dia && Array.isArray(anterior.itens) ? anterior.itens : []
+  return escolherDoDia([...novos, ...antes], dia, code, Infinity)
+    .filter((n) => !n.semHora)
+    .sort((a, b) => b.t - a.t)
+    .slice(0, limite)
+    .sort((a, b) => a.t - b.t)
+}

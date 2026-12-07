@@ -1,73 +1,120 @@
-import CapitalDeGiro from './CapitalDeGiro.jsx'
+import { lazy, Suspense, useState } from 'react'
+import { CALCULATOR_CATALOG, CALCULATOR_GROUPS } from './calculatorGroups.js'
+import * as CalculatorIcons from './CalculatorIcons.jsx'
 import './CalculatorStandard.css'
 import './Calculadora.css'
-import FinimpComparacao, { FinimpIcon } from './FinimpComparacao.jsx'
-import { FinameIcon } from './FinameMateriais.jsx'
-import BndesWorkspace from './BndesWorkspace.jsx'
-import ContaGarantida, { ContaGarantidaIcon } from './ContaGarantida.jsx'
-import AnaliseDesconto, { DescontoIcon } from './AnaliseDesconto.jsx'
+import './CalculatorWorkspace.css'
 import './CalculatorLayout.css'
-import CreditComparison, { CreditIcon } from './CreditComparison.jsx'
-import CbsCaixa, { CbsIcon } from './CbsCaixa.jsx'
-import OperacaoDi, { OperacaoDiIcon } from './OperacaoDi.jsx'
-import Emprestimo4131, { Emprestimo4131Icon } from './Emprestimo4131.jsx'
-import Faturamento, { FaturamentoIcon } from './Faturamento.jsx'
 import './CalculatorTheme.css'
+import './CalcUnificado.css'
+import './CalcCatalogo.css'
 
-// Ícone do Capital de Giro: pilha de moedas com a seta de retorno do caixa.
-function GiroIcon() {
+const CapitalDeGiro = lazy(() => import('./CapitalDeGiro.jsx'))
+const Cdc = lazy(() => import('./Cdc.jsx'))
+const CprCotacao = lazy(() => import('./CprCotacao.jsx'))
+const FinimpComparacao = lazy(() => import('./FinimpComparacao.jsx'))
+const BndesWorkspace = lazy(() => import('./BndesWorkspace.jsx'))
+const Investimentos = lazy(() => import('./Investimentos.jsx'))
+const ContaGarantida = lazy(() => import('./ContaGarantida.jsx'))
+const AnaliseDesconto = lazy(() => import('./AnaliseDesconto.jsx'))
+const CreditComparison = lazy(() => import('./CreditComparison.jsx'))
+const CbsCaixa = lazy(() => import('./CbsCaixa.jsx'))
+const Emprestimo4131 = lazy(() => import('./Emprestimo4131.jsx'))
+const Faturamento = lazy(() => import('./Faturamento.jsx'))
+const ArvoreCredito = lazy(() => import('./ArvoreCredito.jsx'))
+const CambioFuturoFluxo = lazy(() => import('./CambioFuturoFluxo.jsx'))
+const CambioFuturoJornada = lazy(() => import('./CambioFuturoJornada.jsx'))
+const CambioFuturo = lazy(() => import('./CambioFuturo.jsx'))
+const CambioFuturoCenario = lazy(() => import('./CambioFuturoCenario.jsx'))
+const DividendosEmprestimo = lazy(() => import('./DividendosEmprestimo.jsx'))
+
+const telas = {
+  CapitalDeGiro, Cdc, CprCotacao, FinimpComparacao, BndesWorkspace, Investimentos, ContaGarantida,
+  AnaliseDesconto, CreditComparison, CbsCaixa, Emprestimo4131, Faturamento, CambioFuturoFluxo, DividendosEmprestimo,
+}
+export const CALCS = CALCULATOR_CATALOG.map(calc => ({
+  ...calc, Icon: CalculatorIcons[calc.icon], Tela: telas[calc.component],
+}))
+
+const perfisBndes = new Set(['finame-materiais', 'bndes-tlp-exigivel', 'bndes-credito-tfb', 'bndes-selic-lcd'])
+const telasCambio = new Map([
+  ['cambio-futuro/euro-yuan', CambioFuturoJornada],
+  ['cambio-futuro/cenarios', CambioFuturoCenario],
+  ['cambio-futuro/tir-usd', CambioFuturo],
+])
+
+// Aba Calculadoras: lista de calculadoras (ícones) e a calculadora aberta, com endereço próprio (#calculadora/giro).
+function formulario({ view, onView, quotes, apresentacao = false }) {
+  const onBack = () => onView('')
+  if (perfisBndes.has(view)) {
+    return <BndesWorkspace profile={view} onView={onView} onBack={onBack} apresentacao={view === 'finame-materiais' ? apresentacao : undefined} />
+  }
+  if (view === 'investimentos' || view?.startsWith('investimentos?')) {
+    return <Investimentos key={view} comparisonLink={view.slice('investimentos?'.length)} onBack={onBack} />
+  }
+  const TelaCambio = telasCambio.get(view)
+  if (TelaCambio) return <TelaCambio onBack={() => onView('cambio-futuro')} quotes={quotes} />
+  // Árvore de Crédito: fora do menu e da busca (decisão de Fernando, 18/11/2026); abre só pelo endereço #calculadora/arvore-credito ou pelo atalho ARVORE.
+  if (view === 'arvore-credito') return <ArvoreCredito onBack={onBack} onView={onView} />
+  const Tela = byId(view)?.Tela
+  return Tela ? <Tela onBack={onBack} quotes={quotes} apresentacao={apresentacao} /> : null
+}
+
+// As três em destaque no topo (premissa: as primeiras da lista; ajustar quando houver dado de uso).
+export const MAIS_USADAS = CALCS.filter(calc => calc.featured).map(calc => calc.id)
+const semAcento = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const byId = id => CALCS.find(calc => calc.id === id)
+// Grupos da primeira tela sem repetir as "Mais usadas"; grupo que ficar vazio sai da lista.
+const GRUPOS_SEM_DESTAQUE = CALCULATOR_GROUPS
+  .map(group => ({ ...group, calculators: group.calculators.filter(id => !MAIS_USADAS.includes(id)) }))
+  .filter(group => group.calculators.length)
+
+function Tile({ calc: { id, title, sub, Icon }, onView }) {
+  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`}>
+    <span className="cx-icon" aria-hidden="true"><Icon /></span>
+    <span className="cx-tile-text"><b>{title}</b><small>{sub}</small></span>
+    <span className="cx-go" aria-hidden="true">›</span>
+  </button>
+}
+
+// Lista da primeira tela, sem estado próprio: a busca filtra por nome e descrição, sem acento.
+export function CatalogoLista({ query = '', onQuery = () => {}, onView }) {
+  const term = semAcento(query.trim())
+  const found = term ? CALCS.filter(calc => semAcento(`${calc.title} ${calc.sub}`).includes(term)) : []
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <ellipse cx="9" cy="6.5" rx="5.5" ry="2.5" />
-      <path d="M3.5 6.5v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5v-4" />
-      <path d="M3.5 10.5v4c0 1.4 2.5 2.5 5.5 2.5 1 0 1.9-.1 2.7-.4" />
-      <path d="M21 13.5a4.5 4.5 0 10-1.3 3.2" />
-      <path d="M21 10.5v3h-3" />
-    </svg>
+    <section className="cx bw calc-workspace calc-catalog calc-catalog-v2" aria-labelledby="calc-title">
+      <div className="bw-heading calc-workspace-heading calc-catalog-head">
+        <h2 id="calc-title">Calculadoras</h2>
+        <input className="calc-catalog-search" type="search" value={query} onChange={event => onQuery(event.target.value)}
+          placeholder="Buscar calculadora (ex.: giro, 4131, câmbio)" aria-label="Buscar calculadora" autoComplete="off" />
+      </div>
+      <p className="cx-construcao" role="note"><strong>Em construção!</strong> Os cálculos podem conter erros. Use somente para estudo.</p>
+      {term ? <section className="calc-catalog-group calc-catalog-found" aria-labelledby="calc-group-busca">
+        <h3 id="calc-group-busca">{found.length ? `Resultado da busca (${found.length})` : 'Nenhuma calculadora encontrada'}</h3>
+        <div className="cx-tiles">{found.map(calc => <Tile key={calc.id} calc={calc} onView={onView} />)}</div>
+      </section> : <div className="calc-catalog-groups">
+        <section className="calc-catalog-group calc-catalog-top" aria-labelledby="calc-group-mais-usadas">
+          <div className="calc-catalog-group-head"><h3 id="calc-group-mais-usadas">Mais usadas</h3><a className="calc-bndes-rates" aria-label="Taxas BNDES · consultar séries e históricos" href="#bndes">Taxas BNDES ›</a></div>
+          <div className="cx-tiles">{MAIS_USADAS.map(id => <Tile key={id} calc={byId(id)} onView={onView} />)}</div>
+        </section>
+        {GRUPOS_SEM_DESTAQUE.map(group => (
+          <section key={group.id} className="calc-catalog-group" aria-labelledby={`calc-group-${group.id}`}>
+            <h3 id={`calc-group-${group.id}`}>{group.title}</h3>
+            <div className="cx-tiles">{group.calculators.map(id => <Tile key={id} calc={byId(id)} onView={onView} />)}</div>
+          </section>
+        ))}
+      </div>}
+    </section>
   )
 }
 
-const CALCS = [
-  { id: 'comparador-credito', title: 'Comparador de Crédito', sub: 'De 2 a 5 modalidades lado a lado: custo, CET e fluxo', Icon: CreditIcon },
-  { id: 'operacao-di', title: 'Operação x DI', sub: 'Pré, % do CDI ou CDI + spread contra o DI da curva B3', Icon: OperacaoDiIcon },
-  { id: 'cbs-caixa', title: 'Reforma tributária · caixa', sub: 'CBS, créditos e necessidade adicional de giro', Icon: CbsIcon },
-  { id: 'finame-materiais', title: 'BNDES', sub: 'Simular, comparar custos e consultar taxas', Icon: FinameIcon },
-  { id: 'conta-garantida', title: 'Conta Garantida', sub: 'Juros e IOF sobre saldos', Icon: ContaGarantidaIcon },
-  { id: 'emprestimo-4131', title: 'Empréstimo externo (4131)', sub: 'No formato da cotação: dólar ou euro, parcelas e NDF', Icon: Emprestimo4131Icon },
-  { id: 'finimp', title: 'FINIMP', sub: 'Compare propostas e atinja sua meta', Icon: FinimpIcon },
-  { id: 'giro', title: 'Capital de Giro', sub: 'Parcelas, juros e total a pagar', Icon: GiroIcon },
-  { id: 'analise-desconto', title: 'Análise de desconto', sub: 'Compare títulos com giro Price', Icon: DescontoIcon },
-  { id: 'faturamento', title: 'Faturamento', sub: 'Cole o faturamento e o endividamento e compare com o ano anterior', Icon: FaturamentoIcon },
-]
+function Catalogo({ onView }) {
+  const [query, setQuery] = useState('')
+  return <CatalogoLista query={query} onQuery={setQuery} onView={onView} />
+}
 
-// Aba Calculadoras: lista de calculadoras (ícones) e a calculadora aberta, com endereço próprio (#calculadora/giro).
-export default function Calculadora({ view, onView, quotes, apresentacao = false }) {
-  if (view === 'cbs-caixa') return <CbsCaixa onBack={() => onView('')} />
-  if (view === 'bndes-tlp-exigivel') return <BndesWorkspace profile={view} onView={onView} onBack={() => onView('')} />
-  if (view === 'bndes-credito-tfb') return <BndesWorkspace profile={view} onView={onView} onBack={() => onView('')} />
-  if (view === 'bndes-selic-lcd') return <BndesWorkspace profile={view} onView={onView} onBack={() => onView('')} />
-  if (view === 'finimp') return <FinimpComparacao onBack={() => onView('')} />
-  if (view === 'conta-garantida') return <ContaGarantida onBack={() => onView('')} />
-  if (view === 'comparador-credito') return <CreditComparison onBack={() => onView('')} />
-  if (view === 'operacao-di') return <OperacaoDi onBack={() => onView('')} />
-  if (view === 'emprestimo-4131') return <Emprestimo4131 onBack={() => onView('')} quotes={quotes} />
-  if (view === 'giro') return <CapitalDeGiro onBack={() => onView('')} apresentacao={apresentacao} />
-  if (view === 'analise-desconto') return <AnaliseDesconto onBack={() => onView('')} />
-  if (view === 'faturamento') return <Faturamento onBack={() => onView('')} />
-  if (view === 'finame-materiais') return <BndesWorkspace profile={view} onView={onView} onBack={() => onView('')} />
-  return (
-    <section className="cx bw calc-workspace calc-catalog" aria-labelledby="calc-title">
-      <div className="bw-heading calc-workspace-heading"><h2 id="calc-title"><strong aria-hidden="true">{'PME'}</strong><span>Calculadoras</span></h2></div>
-      <p className="cx-construcao" role="note"><strong>Em construção!</strong> Os cálculos podem conter erros. Use somente para estudo.</p>
-      <div className="cx-tiles">
-        {CALCS.map(({ id, title, sub, Icon }) => (
-          <button key={id} type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`}>
-            <span className="cx-icon" aria-hidden="true"><Icon /></span>
-            <span className="cx-tile-text"><b>{title}</b><small>{sub}</small></span>
-            <span className="cx-go" aria-hidden="true">›</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  )
+export default function Calculadora(props) {
+  const form = formulario(props)
+  if (form) return <Suspense fallback={<p className="status" role="status">Carregando calculadora…</p>}>{form}</Suspense>
+  return <Catalogo onView={props.onView} />
 }
