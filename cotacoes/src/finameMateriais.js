@@ -24,6 +24,7 @@ const somar = values => {
 
 export const REGRAS = {
   conferidoEm: '2026-11-04',
+  nome: 'Finame Materiais',
   prazoMaxMeses: 84, // até 7 anos
   carenciaMaxMeses: 24, // até 2 anos
   carenciaMaxTfbMeses: 12, // com TFB, Taxa Fixa Composta ou Taxa Fixa Composta MPME, carência de até 1 ano
@@ -34,7 +35,9 @@ export const REGRAS = {
   taxaBndes: { 'mpme-nne': 0.95, mpme: 1.25, grande: 1.25 }, // % a.a. (página do produto, lida em 04/11/2026); 1,25% desde 22/01/2026 segundo a Abimaq
   selicSuspensa: 'Circular SUP/ADIG nº 09/2026, de 22/01/2026 (altera a Circular SUP/ADIG nº 13/2022)',
   reembolsoMeses: 12, // notas fiscais emitidas até 12 meses antes do protocolo
-  itens: 'bens industrializados novos, de fabricação nacional, enquadrados na lista NCM do Finame Materiais Industrializados e nos critérios de origem CST/CSOSN, usados na atividade do cliente; o produto não exige credenciamento dos materiais no CFI',
+  itens: 'bens industrializados de fabricação nacional, enquadrados na lista NCM do Finame Materiais Industrializados e nos critérios de origem CST/CSOSN, empregados na atividade econômica do cliente; o produto não exige credenciamento dos materiais no CFI',
+  // O que a nota fiscal precisa ter no reembolso (texto; não entra na conta). Validações de notas do BNDES, versão 2026, e Anexo I da Circular 13, item 9.1.3.
+  notaReembolso: 'nota fiscal eletrônica ativa (sem cancelamento) e de saída, emitida para o CNPJ do cliente (vale matriz e filiais, pela raiz do CNPJ), nunca usada em outro financiamento do BNDES; operação de venda ou de entrega de bem vendido: nota de venda para entrega futura não serve, e nesse caso vale a nota de remessa da mercadoria; cada item com NCM e CST/CSOSN aceitos na linha. Valor financiável de cada nota: valor do produto + IPI + ICMS-ST recolhido sobre ele − descontos',
   foraDoProduto: 'alimentos, bebidas, combustíveis, lubrificantes e máquinas ou equipamentos credenciáveis no CFI (esses vão para o Finame tradicional)',
   nacionalizacao: 'conteúdo importado de até 40% ou cumprimento do Processo Produtivo Básico (PPB), verificado pelo CST ou CSOSN da nota (códigos iniciados em 0, 4 e 5)',
   // IOF: alíquota zero. O Finame Materiais é operação "efetuada com recursos da Agência Especial de Financiamento Industrial - FINAME"
@@ -45,17 +48,93 @@ export const REGRAS = {
   // vale o IOF de crédito PJ: 0,38% + 0,0082% ao dia sobre o principal de cada parcela, até 365 dias (Decreto 12.499/2025).
   iof: 'Sem IOF: a operação é feita com recursos da FINAME e tem alíquota zero (Decreto 6.306/2007, art. 8º, IX, vigente), sem o adicional de 0,38% do § 5º, que só alcança os incisos que ele lista. É assim que o mercado contrata (informativo da Abimaq de janeiro de 2026 sobre as condições do produto: sem incidência de IOF); a revogação da alíquota zero geral do BNDES (art. 8º, XXX, pelo Decreto 8.511/2015) não afeta o inciso IX. Risco residual: o § 4º do art. 8º cobra o imposto se houver desvio de finalidade ou descumprimento de condição. Só se o agente cobrar, por funding diverso, vale o IOF de crédito de pessoa jurídica: 0,38% sobre o valor, uma vez, mais 0,0082% ao dia sobre o principal de cada parcela, até 365 dias (Decreto 12.499/2025, com eficácia restabelecida pelo STF em julho de 2025; optante do Simples Nacional até R$ 30 mil: 0,00274% ao dia)',
 }
+
+// Finame Veículos · Ônibus e caminhões (pedido de 26/11/2026): produto BNDES Finame BK Aquisição e Comercialização, mesma conta da
+// operação indireta. Muda só o que a página do produto diz de diferente: prazo de até 10 anos, sem o teto por operação e sem o
+// reembolso de notas do Finame Materiais. Custos aceitos para ônibus e caminhões: TFB, TFBD, TLP, Taxa LCD, TFC ou TFC MPME (Selic
+// suspensa); a linha do painel oferece os que a sugestão de 23/11/2026 vinculou (sem TFBD, que não está disponível no Itaú).
+// Taxa do BNDES: 0,95% a.a. (MPME N/NE) ou 1,25% a.a. (MPME nas demais regiões e grandes), a mesma do Finame Materiais.
+export const REGRAS_VEICULOS = Object.freeze({
+  ...REGRAS,
+  conferidoEm: '2026-11-26',
+  nome: 'Finame Veículos · Ônibus e caminhões',
+  prazoMaxMeses: 120, // até 10 anos
+  tetoOperacao: null, // a página do produto não traz teto por operação
+  tetoCliente12m: null,
+  reembolsoMeses: null,
+  itens: 'ônibus, chassis e carrocerias para ônibus; caminhonetes, caminhões, caminhões-tratores, cavalos-mecânicos, reboques e semirreboques, de fabricação nacional e credenciados no CFI do BNDES; capital de giro associado para MPME (até 30% do valor financiado)',
+  foraDoProduto: null,
+  nacionalizacao: 'item credenciado no CFI (Credenciamento de Fornecedores Informatizado) do BNDES, que confere o índice de nacionalização',
+  notaReembolso: null,
+})
+// Finame BK · Máquinas e equipamentos (pedido de 23/11/2026, feito em 26/11/2026): produto BNDES Finame BK Aquisição e Comercialização,
+// mesma conta da operação indireta. Página do produto lida em 26/11/2026: custos TFB, TFBD, TLP, Taxa LCD, Taxa Pré FAT ou Taxa Pré FAT
+// MPME (sem TFC, que a sugestão pedia); taxa do BNDES de 0,75% a.a. para investimento no Norte ou Nordeste e 0,95% a.a. nas demais
+// regiões, sem diferença por porte; prazo de até 10 anos, carência de até 2 anos (1 com TFB; até 24 meses com Taxa LCD); até 100%.
+export const REGRAS_BK = Object.freeze({
+  ...REGRAS,
+  conferidoEm: '2026-11-26',
+  nome: 'Finame BK · Máquinas e equipamentos',
+  prazoMaxMeses: 120, // até 10 anos
+  carenciaMaxTfbMeses: 12, // com TFB, carência de até 1 ano
+  tetoOperacao: null, // a página do produto não traz teto por operação
+  tetoCliente12m: null,
+  reembolsoMeses: null,
+  // A página não separa por porte: grande empresa com investimento no Norte ou Nordeste também paga 0,75% (campo editável).
+  taxaBndes: Object.freeze({ 'mpme-nne': 0.75, mpme: 0.95, grande: 0.95 }),
+  custosMotor: Object.freeze(['tfb', 'pre5', 'pre3', 'tlp']),
+  itens: 'máquinas e equipamentos, sistemas industriais, componentes e bens de informática e automação, de fabricação nacional e credenciados no CFI do BNDES; capital de giro associado para MPME (até 30% do valor financiado)',
+  foraDoProduto: null,
+  nacionalizacao: 'item credenciado no CFI (Credenciamento de Fornecedores Informatizado) do BNDES, que confere o índice de nacionalização',
+  notaReembolso: null,
+})
+// Brasil Soberano · Bens de capital (apoio indireto), pedido de 23/11/2026, feito em 26/11/2026. Perguntas e Respostas do Plano Brasil
+// Soberano Competitividade, lidas em 26/11/2026: custo fixo de 8% a.a. (3% a.a. para empresas de minerais críticos, AIT), taxa do BNDES
+// de 1,5% a.a., taxa do agente prefixada com teto de 5% a.a. (Resolução CMN nº 5.336/2026), até R$ 50 milhões por cliente final, todos
+// os portes, sem capitalização de juros na carência (juros trimestrais, semestrais ou anuais na carência; depois, com o principal).
+// Prazo de até 60 meses com até 12 de carência: página da modalidade, lida pelo buscador em 26/11/2026 (a página não abriu nesta rede).
+export const REGRAS_SOBERANO = Object.freeze({
+  ...REGRAS,
+  conferidoEm: '2026-11-26',
+  nome: 'Brasil Soberano · Bens de capital',
+  prazoMaxMeses: 60,
+  carenciaMaxMeses: 12,
+  carenciaMaxTfbMeses: 12,
+  tetoOperacao: null,
+  tetoCliente12m: null,
+  tetoClienteFinal: 50_000_000, // por cliente final, todos os portes
+  reembolsoMeses: null,
+  taxaBndes: Object.freeze({ 'mpme-nne': 1.5, mpme: 1.5, grande: 1.5 }),
+  taxaAgenteMax: 5, // Resolução CMN nº 5.336/2026
+  custoFixo: Object.freeze({ demais: 8, ait: 3 }), // % a.a.
+  custosMotor: Object.freeze(['cf']),
+  periodicidadesCarencia: Object.freeze([3, 6]), // trimestral ou semestral (o programa também aceita anual, fora deste cronograma)
+  selicSuspensa: null,
+  protocolo: 'O BNDES informou o fechamento do protocolo de novas operações indiretas em 11/11/2026 (até 17/11/2026 sem documentação adicional), nas Perguntas e Respostas lidas em 26/11/2026; outra página do programa fala em 30/12/2026, sujeito a recursos. Confirme com o agente se ainda há protocolo.',
+  itens: 'bens de capital novos, de fabricação nacional e credenciados no CFI do BNDES, nas regras do produto BNDES Finame; não financia itens adquiridos antes de 24/03/2026',
+  foraDoProduto: null,
+  nacionalizacao: 'item credenciado no CFI (Credenciamento de Fornecedores Informatizado) do BNDES, que confere o índice de nacionalização',
+  notaReembolso: null,
+})
+// Perfis da calculadora Finame: 'materiais' (padrão), 'veiculos-onibus', 'bk-maquinas' e 'brasil-soberano-bk'.
+const REGRAS_DO_PRODUTO = { 'veiculos-onibus': REGRAS_VEICULOS, 'bk-maquinas': REGRAS_BK, 'brasil-soberano-bk': REGRAS_SOBERANO }
+export const regrasFiname = produto => REGRAS_DO_PRODUTO[produto] ?? REGRAS
+// Limite técnico do motor (maior prazo entre os perfis); o limite de cada produto é conferido em `conferir`.
+const PRAZO_MAX_MOTOR = Math.max(REGRAS.prazoMaxMeses, ...Object.values(REGRAS_DO_PRODUTO).map(regras => regras.prazoMaxMeses))
 // Base legal e fontes de cada regra (o que foi confirmado e como). "indexada": trecho da página oficial lido pelo buscador; a página em si não abriu nesta rede.
 export const FONTES = [
   { regra: 'FGI Tradicional: custo da garantia (ECG = %G × K × VL × P, com fator K pelo prazo total); o índice de garantia contratada varia de 10% a 80% e o produto atende micro, pequenas e médias empresas', fonte: 'BNDES, Anexo V ao Regulamento do FGI Tradicional (Circular SUP/ADIG nº 65/2026) e páginas do BNDES FGI (ECG, informações a empresas e a instituições financeiras), lidas em 09/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/garantias/bndes-fgi/informacoes-a-instituicoes-financeiras/encargo-concessao-garantia-ecg' },
   { regra: 'Custo financeiro: TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME; taxa do BNDES de 0,95% a.a. (MPME N/NE) ou 1,25% a.a. (MPME nas demais regiões e grandes); taxa do agente negociada; Selic suspensa (Circular SUP/ADIG nº 09/2026, de 22/01/2026)', fonte: 'Página do produto BNDES Finame Materiais Industrializados, lida em 04/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados' },
   { regra: 'Prazo total de até 7 anos, com até 2 anos de carência (1 ano com TFB, Taxa Fixa Composta ou Taxa Fixa Composta MPME); participação de até 100% dos itens financiáveis; limite de R$ 150 milhões por cliente a cada 12 meses da homologação; notas emitidas até 12 meses antes do protocolo; garantia livre, FGI admitido', fonte: 'Página do produto, lida em 04/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados' },
-  { regra: 'Teto de R$ 20 milhões por operação; itens, exclusões e nacionalização (conteúdo importado até 40% ou PPB)', fonte: 'Itens e nacionalização na página do produto; o teto por operação vem de Observatório da Indústria RS, Fomento Paraná e e-book CNI 2025 (secundárias; não consta na página oficial lida em 04/11/2026)', url: 'https://observatoriodaindustriars.org.br/solucao/bndes-finame-materiais/' },
+  { regra: 'Teto de R$ 20 milhões por operação, além do limite de R$ 150 milhões por cliente a cada 12 meses; itens financiáveis (bens industrializados de fabricação nacional, sem exigência de serem novos) e exclusões (alimentos, bebidas, combustíveis, lubrificantes e itens credenciáveis no CFI)', fonte: 'Circular BNDES nº 14/2022 (BNDES Finame), texto consolidado: item 6.2.2 para o teto por operação, com a redação da Circular SUP/ADIG nº 64/2023, e itens 2.3 e 5.5.1 para os itens; lida em 18/11/2026. A página do produto não repete o teto por operação', url: 'https://www.bndes.gov.br/wps/wcm/connect/site/0992576f-dd8a-46e3-bcd0-b1ca9a007a01/22Cir14+BNDES+Finame.pdf?MOD=AJPERES&CVID=pR0sh1Y' },
+  { regra: 'Nacionalização: conteúdo importado até 40% ou PPB, verificado pelo CST ou CSOSN da nota', fonte: 'Página do produto e Circular BNDES nº 14/2022, item 5.5.2', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados' },
+  { regra: 'Nota fiscal no reembolso: eletrônica, ativa, de saída, emitida nos 12 meses anteriores ao protocolo para o CNPJ do cliente (raiz do CNPJ: matriz e filiais), nunca usada em outro financiamento do BNDES; operação de venda ou de entrega de bem vendido (venda para entrega futura não é aceita; vale a nota de remessa); itens com NCM e CST/CSOSN elegíveis; valor financiável = produto + IPI + ICMS-ST − descontos', fonte: 'BNDES, Finame Materiais Industrializados: validações na Consulta NFe e no pedido de liberação, versão 2026, itens 1 e 2 e Anexo I (CFOPs aceitos), lida em 18/11/2026', url: 'https://www.bndes.gov.br/sbn/BNDES_online/Arquivos/Validacoes-na-Consulta-e-PL-FINAME-Materiais-Industrializados-v2026.pdf' },
+  { regra: 'Pedido de liberação com as chaves das notas eletrônicas de compra, inclusive as notas de remessa; no Finame Materiais o dinheiro vai ao cliente ou, por ordem dele, ao fornecedor', fonte: 'BNDES, Anexo I da Circular nº 13/2022 (Procedimentos Operacionais), versão de 21/08/2026, itens 9.1.3 e 6.16.1.2, lida em 18/11/2026', url: 'https://www.bndes.gov.br/sbn/BNDES_online/Arquivos/01-22Cir13-Anexo-I-Procedimentos-Operacionais20260821.pdf' },
   { regra: 'TFC (Taxa Fixa Composta): prefixada, combinação de duas taxas fixas; séries TFC_60.90, TFC_120.90, TFC_MPME_60.90 e TFC_MPME_120.90 (códigos C01 a C04); a faixa de prazo (até 60 ou 61 a 120 meses) e a liberação em 90 dias vêm da denominação das séries; TFB por faixa de prazo e liberação em 30 ou 90 dias', fonte: 'Guia de custos financeiros (definição da TFC) e Moedas Contratuais do BNDES (nomes, códigos e valores), lidos em 04/11/2026; séries coletadas pelo painel (aba BNDES); a página própria da TFC não pôde ser lida', url: 'https://www.bndes.gov.br/moedas' },
   { regra: 'Composição da taxa final: fator do custo financeiro × fator da taxa do BNDES × fator da taxa do agente − 1 (exemplo oficial: 1,07 × 1,015 × 1,03 − 1 = 11,86% a.a.)', fonte: 'Guia "Taxa de juros" do BNDES, lido em 04/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/guia/taxa-de-juros' },
   { regra: 'TLP: parcela prefixada (taxa real) mais IPCA', fonte: 'Lei 13.483/2017 e Resolução CMN 4.600/2017; guia de custos financeiros do BNDES', url: 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2017/lei/l13483.htm' },
   { regra: 'TLP exigível e TLPCAP são perfis distintos; esta interface encaminha TLP exigível à projeção própria', fonte: 'BNDES, Anexo IV: Condições a serem observadas na contratação, seções 1 e 2', url: 'https://www.bndes.gov.br/sbn/BNDES_online/Arquivos/04-22Cir13-Anexo-IV-Condicoes-a-Serem-Observadas-na-Contratacao.pdf' },
-  { regra: 'Cobranças na carência contadas retroativamente desde seu fim; calendário contratual tem data-base e ajustes próprios, não reproduzidos pelas datas ilustrativas desta tela', fonte: 'BNDES, Anexo I: Procedimentos Operacionais, itens 5.1–5.4', url: 'https://www.bndes.gov.br/sbn/BNDES_online/Arquivos/01-22Cir13-Anexo-I-Procedimentos-Operacionais.pdf' },
+  { regra: 'Cobranças na carência contadas retroativamente desde seu fim; data-base no primeiro dia 15 após a formalização; o simulador considera uma única liberação anterior ao primeiro mês do fluxo', fonte: 'BNDES, Anexo I: Procedimentos Operacionais, itens 5.1–5.4', url: 'https://www.bndes.gov.br/sbn/BNDES_online/Arquivos/01-22Cir13-Anexo-I-Procedimentos-Operacionais.pdf' },
   { regra: 'IOF: alíquota zero na operação com recursos da FINAME (art. 8º, IX), sem o adicional de 0,38% (§ 5º não lista o inciso IX); se cobrado por funding diverso, crédito PJ 0,38% + 0,0082% ao dia sobre o principal de cada parcela, até 365 dias', fonte: 'Decreto 6.306/2007, texto consolidado na Câmara dos Deputados, lido em 04/11/2026: art. 8º, IX vigente, XXX revogado pelo Decreto 8.511/2015, §§ 4º e 5º; art. 7º, I, b e § 1º; Decreto 12.499/2025 (STF, ADI 7827 e ADC 96, jul/2025); informativo da Abimaq de janeiro de 2026 sobre o Finame Materiais ("sem incidência de IOF"; página não lida diretamente)', url: 'https://www2.camara.leg.br/legin/fed/decret/2007/decreto-6306-14-dezembro-2007-566561-normaatualizada-pe.html' },
 ]
 export const PORTES = [
@@ -91,7 +170,20 @@ export const faixaTfc = (prazoMeses) => (prazoMeses <= 60 ? 60 : 120)
 export const TFC_CODIGOS = { grande: { 60: 'C01', 120: 'C02' }, mpme: { 60: 'C03', 120: 'C04' } }
 export const TFC_NOMES = { C01: 'TFC_60.90', C02: 'TFC_120.90', C03: 'TFC_MPME_60.90', C04: 'TFC_MPME_120.90' }
 export const codigoTfc = (porte, prazoMeses) => TFC_CODIGOS[PORTES.find((p) => p.id === porte)?.mpme ? 'mpme' : 'grande'][faixaTfc(prazoMeses)]
+// Finame Veículos (ônibus): a série geral (C01 a C04) é o padrão, escolhido por Fernando em 26/11/2026. Quem simula pode trocar para
+// as séries de ônibus publicadas nas Moedas Contratuais (C25 e C26, só 120 meses; siglas como o BNDES publica). Com prazo de até
+// 60 meses, ou série desconhecida, vale a geral.
+export const TFC_SERIES_ONIBUS = Object.freeze({ C25: 'TFC_MOB_ONIB_REC_120', C26: 'TFC_MOB_ONIB_NV_120' })
+export const codigoTfcSerie = (porte, prazoMeses, serie = 'geral') => (TFC_SERIES_ONIBUS[serie] && faixaTfc(prazoMeses) === 120 ? serie : codigoTfc(porte, prazoMeses))
+export const nomeTfc = codigo => TFC_NOMES[codigo] ?? TFC_SERIES_ONIBUS[codigo] ?? codigo
 export const CUSTOS_FIXOS = new Set(['tfb', 'tfc'])
+// Custos prefixados das linhas Finame BK e Brasil Soberano (26/11/2026). Ficam fora de CUSTOS, que é o catálogo do Finame Materiais.
+// O painel ainda não coleta as Taxas Prefixadas FAT: a taxa vem da proposta do agente. O custo fixo é o do programa.
+export const CUSTOS_EXTRAS = Object.freeze([
+  Object.freeze({ id: 'pre5', label: 'Pré 5 · Taxa Prefixada FAT', sigla: 'Pré 5', hint: 'Taxa Prefixada FAT (FA5, código TAXA.PRE.FAT.5A): prefixada, baseada na estrutura a termo das LTN e NTN-F para 5 anos (Lei 13.483/2017). O painel ainda não coleta essa taxa: informe a da proposta do agente. Carência de até 24 meses.' }),
+  Object.freeze({ id: 'pre3', label: 'Pré 3 · Taxa Prefixada FAT MPME', sigla: 'Pré 3', soMpme: true, hint: 'Taxa Prefixada FAT MPME (FA3, código TAXA.PRE.FAT.MPME.3A): prefixada, baseada nas LTN e NTN-F para 3 anos, só para micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões). O painel ainda não coleta essa taxa: informe a da proposta do agente. Carência de até 24 meses.' }),
+  Object.freeze({ id: 'cf', label: 'Custo fixo do programa', sigla: 'Custo fixo', hint: 'Custo financeiro fixo do Brasil Soberano: 8% a.a. (3% a.a. para empresas de minerais críticos, AIT), definido pelo programa, não por cotação de mercado.' }),
+])
 
 // Taxa final da operação indireta (todas em % a.a.).
 export const taxaFinal = (custo, bndes, agente, composicao = 'capitalizada') => (composicao === 'somada' ? custo + bndes + agente : Math.expm1(Math.log1p(custo / 100) + Math.log1p(bndes / 100) + Math.log1p(agente / 100)) * 100)
@@ -100,24 +192,29 @@ export const taxaFinal = (custo, bndes, agente, composicao = 'capitalizada') => 
 export const tlpNominal = (tlp, ipca) => Math.expm1(Math.log1p(tlp / 100) + Math.log1p(ipca / 100)) * 100
 
 // Conferência das regras do produto. Devolve { erros: [...], avisos: [...] }: erro impede a conta; aviso só alerta.
-export function conferir({ valor, participacao, prazo, carencia, custo }) {
+export function conferir({ valor, participacao, prazo, carencia, custo, produto = 'materiais' }) {
+  const REGRAS = regrasFiname(produto)
   const erros = [], avisos = []
   if (!Number.isFinite(valor) || !(valor > 0)) erros.push('Informe um valor finito e positivo dos materiais.')
   else if (!dentroDoLimite(valor)) erros.push(erroNumerico)
   if (!Number.isFinite(participacao) || !(participacao >= REGRAS.participacaoMinPct && participacao <= REGRAS.participacaoMaxPct)) erros.push(`A participação do BNDES vai de ${REGRAS.participacaoMinPct}% a ${REGRAS.participacaoMaxPct}% dos itens financiáveis.`)
-  if (!CUSTOS.some(option => option.id === custo)) erros.push('Escolha um custo financeiro suportado: TFC, TFB ou TLPCAP explícita.')
+  if (REGRAS.custosMotor) {
+    if (!REGRAS.custosMotor.includes(custo)) erros.push(`Escolha um custo financeiro aceito em ${REGRAS.nome}.`)
+  } else if (!CUSTOS.some(option => option.id === custo)) erros.push('Escolha um custo financeiro suportado: TFC, TFB ou TLPCAP explícita.')
   if (!Number.isInteger(prazo) || prazo < 1) erros.push('Informe o prazo total em meses.')
-  else if (prazo > REGRAS.prazoMaxMeses) erros.push(`Prazo total acima do máximo do produto: ${REGRAS.prazoMaxMeses} meses (7 anos).`)
+  else if (prazo > REGRAS.prazoMaxMeses) erros.push(`Prazo total acima do máximo do produto: ${REGRAS.prazoMaxMeses} meses (${REGRAS.prazoMaxMeses / 12} anos).`)
   if (!Number.isInteger(carencia) || carencia < 0) erros.push('Informe a carência em meses (0 se não houver).')
   else {
     const fixa = CUSTOS_FIXOS.has(custo)
     const max = fixa ? REGRAS.carenciaMaxTfbMeses : REGRAS.carenciaMaxMeses
-    if (carencia > max) erros.push(`Carência acima do máximo: ${max} meses${fixa ? ` com ${custo.toUpperCase()} (1 ano)` : ' (2 anos)'}.`)
+    if (carencia > max) erros.push(`Carência acima do máximo: ${max} meses${fixa ? ` com ${custo.toUpperCase()}` : ''} (${max / 12 === 1 ? '1 ano' : `${max / 12} anos`}).`)
     if (Number.isInteger(prazo) && prazo >= 1 && carencia >= prazo) erros.push('A carência precisa ser menor que o prazo total.')
   }
   const financiado = Number.isFinite(valor) && valor > 0 && Number.isFinite(participacao) && participacao > 0 ? valor * (participacao / 100) : 0
-  if (financiado > REGRAS.tetoOperacao) avisos.push(`Valor financiado acima de R$ 20 milhões por operação: teto citado em materiais de divulgação de terceiros (Observatório da Indústria RS, Fomento Paraná e CNI, 2020 a 2025) que não consta na página oficial do produto em 04/11/2026; confirme com o agente.`)
-  if (financiado > REGRAS.tetoCliente12m) avisos.push(`Valor acima do limite por cliente em 12 meses (R$ 150 milhões).`)
+  if (REGRAS.tetoOperacao && financiado > REGRAS.tetoOperacao) avisos.push(`Valor financiado acima de R$ 20 milhões, o teto por operação do Finame Materiais (Circular BNDES 14/2022, item 6.2.2, com a redação da Circular 64/2023). A calculadora só avisa; confirme com o agente como enquadrar a operação.`)
+  if (REGRAS.tetoCliente12m && financiado > REGRAS.tetoCliente12m) avisos.push(`Valor acima do limite por cliente em 12 meses (R$ 150 milhões).`)
+  if (REGRAS.tetoClienteFinal && financiado > REGRAS.tetoClienteFinal) avisos.push('Valor financiado acima de R$ 50 milhões, o teto por cliente final do Brasil Soberano. A calculadora só avisa; confirme com o agente.')
+  if (REGRAS.protocolo) avisos.push(REGRAS.protocolo)
   return { erros, avisos, financiado }
 }
 
@@ -134,7 +231,7 @@ const taxaValida = t => Number.isFinite(t) && t >= 0 && t <= 700
 // e cada vencimento real. Com ela, os juros de cada período são (1 + taxa anual)^(fração) − 1: juros pelos dias reais entre vencimentos.
 // Sem ela, vale o modelo legado de meses iguais (1/12 do ano), usado só em chamadas programáticas e testes antigos.
 export function cronograma({ financiado, prazo, carencia, taxaAnual, sistema, periodicidade = 1, ipcaAnual = 0, anos = null }) {
-  if (!dentroDoLimite(financiado) || financiado <= 0 || !Number.isInteger(prazo) || prazo < 1 || prazo > REGRAS.prazoMaxMeses
+  if (!dentroDoLimite(financiado) || financiado <= 0 || !Number.isInteger(prazo) || prazo < 1 || prazo > PRAZO_MAX_MOTOR
     || !Number.isInteger(carencia) || carencia < 0 || carencia >= prazo || carencia > REGRAS.carenciaMaxMeses
     || !(Array.isArray(taxaAnual) ? taxaAnual.length === prazo && taxaAnual.every(taxaValida) : taxaValida(taxaAnual)) || !validIpcaProjection(ipcaAnual)
     || !SISTEMAS.some(option => option.id === sistema) || !PERIODICIDADES.some(option => option.id === periodicidade)
@@ -209,6 +306,7 @@ const FATOR_K = [[3, 1.42], [6, 0.62], [9, 0.42], [12, 0.31], [15, 0.27], [18, 0
 export const erroPercentualFgi = (percentual) => (Number.isFinite(percentual) && percentual >= FGI.percentualMin && percentual <= FGI.percentualMax && percentual % FGI.percentualMultiplo === 0
   ? null : `Informe o percentual garantido pelo FGI de ${FGI.percentualMin} a ${FGI.percentualMax}%, em múltiplos de ${FGI.percentualMultiplo}.`)
 export const fatorKFgi = (prazoMeses) => (FATOR_K.find(([max]) => prazoMeses <= max)?.[1] ?? 0.05)
+// Igual ou acima de 103 meses (só no Finame Veículos, até 120): fator K de 0,05%, conforme o Anexo V (Circular SUP/ADIG nº 65/2026), conferido em 27/11/2026.
 // Períodos de 30 dias completos entre a liberação e o vencimento ordinário (P). Sem datas, usa meses de 365/12 dias.
 export const periodos30 = (prazoMeses) => Math.floor((prazoMeses * 365) / 12 / 30)
 // P pelas datas: períodos de 30 dias completos entre a liberação e o último vencimento (Date ou número em ms).
@@ -220,26 +318,42 @@ export function ecgFgi({ valor, percentual, prazo, periodos, incorporar }) {
   return { k: k * 100, p, ecg: (g * k * valor * p) / denominador }
 }
 
-// Vencimento contratual da parcela `mes`: todo dia 15 do mês (a contar do mês da liberação). Se o dia 15 não for dia útil
+// Vencimento contratual da parcela `mes`: todo dia 15 do mês, a contar da data-base (o dia 15 seguinte à formalização). Se o dia 15 não for dia útil
 // (fim de semana, feriado nacional ou feriado da praça do contrato), vence no próximo dia útil. Devolve Date ao meio-dia,
 // como o restante da tela. `calendarios`: calendários da praça (padrão só 'BR', feriados nacionais).
-export function vencimentoDia15(liberacao, mes, ctx = {}, calendarios = ['BR']) {
+export function vencimentoDia15(liberacao, mes, ctx = {}, calendarios = ['BR'], formalizacao = null) {
   const cals = contractCalendars(calendarios)
   if (!cals) throw new Error('Praça do contrato inválida.')
-  const ref = new Date(liberacao.getFullYear(), liberacao.getMonth() + mes, 15, 12)
+  // Anexo I, itens 5.1 e 5.4: data-base no dia 15 estritamente posterior à formalização. Sem data de formalização
+  // (Comparador de Crédito e chamadas antigas), vale a da liberação, como na tela do BNDES com o campo em branco:
+  // até o dia 14, 1º vencimento no dia 15 do mês seguinte; do dia 15 em diante, dois meses à frente.
+  const origem = formalizacao ?? liberacao
+  const deslocamento = origem.getDate() >= 15 ? 1 : 0
+  const ref = new Date(origem.getFullYear(), origem.getMonth() + mes + deslocamento, 15, 12)
   const util = nextBusinessDay(iso(ref.getFullYear(), ref.getMonth() + 1, 15), cals, ctx)
   const [y, m, d] = util.split('-').map(Number)
   return new Date(y, m - 1, d, 12)
 }
 
-// Calendário real da operação: vencimentos no dia 15 (ou no próximo dia útil, feriados nacionais e da praça) contados da liberação.
+// Calendário real da operação: vencimentos no dia 15 (ou no próximo dia útil, feriados nacionais e da praça) contados da data-base.
 // Devolve as datas (AAAA-MM-DD), os dias corridos desde a liberação e a fração de ano ACT/ACT de cada período
 // (dias corridos sobre 365 ou 366, separados por ano civil), base dos juros de cada parcela.
 const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-export function calendarioFiname(liberacao, prazo, ctx = {}, calendarios = ['BR']) {
-  if (Object.prototype.toString.call(liberacao) !== '[object Date]' || Number.isNaN(+liberacao) || !Number.isInteger(prazo) || prazo < 1 || prazo > REGRAS.prazoMaxMeses || !contractCalendars(calendarios)) return null
+const dataFinameValida = d => d instanceof Date && Number.isFinite(+d)
+export function erroDatasFiname(liberacao, formalizacao) {
+  if (!dataFinameValida(liberacao)) return 'Informe uma data de liberação válida.'
+  if (formalizacao == null) return null // chamadas antigas sem data de formalização
+  if (!dataFinameValida(formalizacao)) return 'Informe uma data de formalização válida.'
+  if (isoLocal(formalizacao) > isoLocal(liberacao)) return 'A formalização não pode ser posterior à liberação.'
+  const primeiroMes = new Date(formalizacao.getFullYear(), formalizacao.getMonth() + (formalizacao.getDate() >= 15 ? 2 : 1), 1, 12)
+  if (isoLocal(liberacao) >= isoLocal(primeiroMes)) return 'A liberação está no mês do primeiro vencimento ou depois. O simulador não cobre esse cronograma; confirme as datas com o agente financeiro.'
+  return null
+}
+
+export function calendarioFiname(liberacao, prazo, ctx = {}, calendarios = ['BR'], formalizacao = null) {
+  if (erroDatasFiname(liberacao, formalizacao) || !Number.isInteger(prazo) || prazo < 1 || prazo > PRAZO_MAX_MOTOR || !contractCalendars(calendarios)) return null
   const inicio = isoLocal(liberacao)
-  const datas = Array.from({ length: prazo }, (_, k) => isoLocal(vencimentoDia15(liberacao, k + 1, ctx, calendarios)))
+  const datas = Array.from({ length: prazo }, (_, k) => isoLocal(vencimentoDia15(liberacao, k + 1, ctx, calendarios, formalizacao)))
   const civil = t => Date.parse(`${t}T00:00:00Z`) / 86400000
   const dias = datas.map(d => civil(d) - civil(inicio))
   if (dias[0] <= 0 || dias.some((d, k) => k && d <= dias[k - 1])) return null
@@ -264,8 +378,12 @@ export function parseIpcaProjection(text) {
   const parsed = parseDecimal(negative ? value.slice(1) : value)
   return parsed === null ? null : negative ? -parsed : parsed
 }
-export function simular({ valor, participacao = 100, prazo, carencia = 0, custo, custoFinanceiro, custoPorMes, ipca = 0, perfilTlp, taxaBndes, taxaAgente, sistema = 'sac', periodicidade = 1, composicao = 'capitalizada', iof = IOF_ZERO, tac = 0, fgi = null, dataLiberacao = null, feriados = {}, calendarios = ['BR'] }) {
-  const check = conferir({ valor, participacao, prazo, carencia, custo })
+export function simular({ valor, participacao = 100, prazo, carencia = 0, custo, custoFinanceiro, custoPorMes, ipca = 0, perfilTlp, taxaBndes, taxaAgente, sistema = 'sac', periodicidade = 1, composicao = 'capitalizada', iof = IOF_ZERO, tac = 0, fgi = null, dataLiberacao = null, dataFormalizacao = null, feriados = {}, calendarios = ['BR'], produto = 'materiais' }) {
+  const check = conferir({ valor, participacao, prazo, carencia, custo, produto })
+  const regras = regrasFiname(produto)
+  if (regras.taxaAgenteMax != null && Number.isFinite(taxaAgente) && taxaAgente > regras.taxaAgenteMax) check.erros.push(`Taxa do agente acima de ${String(regras.taxaAgenteMax).replace('.', ',')}% a.a., o teto do programa (Resolução CMN nº 5.336/2026).`)
+  if (regras.periodicidadesCarencia && Number.isInteger(carencia) && carencia > 0 && !regras.periodicidadesCarencia.includes(periodicidade)) check.erros.push('Neste programa os juros da carência são trimestrais ou semestrais.')
+  if (regras.custoFixo && custo === 'cf' && Number.isFinite(custoFinanceiro) && !Object.values(regras.custoFixo).includes(custoFinanceiro)) check.avisos.push('Custo fixo diferente do programa (8% a.a., ou 3% a.a. para minerais críticos). Confira a proposta do agente.')
   const iofOk = iof && [iof.fixed, iof.daily].every((v) => Number.isFinite(v) && v >= 0 && v <= 100)
     && (iof.maxDays == null || (Number.isInteger(iof.maxDays) && iof.maxDays >= 0 && iof.maxDays <= IOF_PJ.maxDays))
   const ipcaOk = custo !== 'tlp' || validIpcaProjection(ipca)
@@ -286,12 +404,12 @@ export function simular({ valor, participacao = 100, prazo, carencia = 0, custo,
   // `calendarios`: feriados da praça do contrato que também adiam o vencimento (padrão só os nacionais, 'BR').
   const pracaOk = !!contractCalendars(calendarios)
   if (!pracaOk) check.erros.push('Escolha a praça do contrato entre as praças disponíveis.')
-  const calendario = pracaOk && dataLiberacao !== null && Number.isInteger(prazo) ? calendarioFiname(dataLiberacao, prazo, feriados, calendarios) : null
-  if (pracaOk && dataLiberacao !== null && !calendario) check.erros.push('Informe uma data de liberação válida.')
+  const calendario = pracaOk && dataLiberacao !== null && Number.isInteger(prazo) ? calendarioFiname(dataLiberacao, prazo, feriados, calendarios, dataFormalizacao) : null
+  if (pracaOk && (dataLiberacao !== null || dataFormalizacao !== null) && !calendario) check.erros.push(erroDatasFiname(dataLiberacao, dataFormalizacao) ?? 'Confira as datas e o prazo do contrato.')
   if (check.erros.length) return { ok: false, ...check }
   const anos = calendario?.anos ?? null
   const liberado = check.financiado
-  const ecgCalc = fgi ? ecgFgi({ valor: liberado, percentual: fgi.percentual, prazo, periodos: fgi.periodos, incorporar: !!fgi.incorporar }) : null
+  const ecgCalc = fgi ? ecgFgi({ valor: liberado, percentual: fgi.percentual, prazo, periodos: fgi.periodos ?? (calendario && dataFormalizacao ? Math.floor(calendario.dias.at(-1) / 30) : undefined), incorporar: !!fgi.incorporar }) : null
   const ecg = ecgCalc?.ecg ?? 0
   const ecgIncorporado = !!(fgi && fgi.incorporar)
   const financiado = liberado + (ecgIncorporado ? ecg : 0) // principal do cronograma: valor liberado mais o ECG financiado

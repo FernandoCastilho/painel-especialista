@@ -1,0 +1,44 @@
+.cpr-cotacao .cpr-consultas, .cpr-cotacao > .cpr-card { margin: 0 16px 14px; }
+.cpr-cotacao .cpr-card { min-width: 0; padding: 14px; border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-card); color: var(--bw-ink); }
+.cpr-cotacao .cpr-card h3 { margin: 0 0 8px; }
+.cpr-cotacao .cpr-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cpr-cotacao .cpr-fields > *, .cpr-cotacao .cpr-evento { min-width: 0; }
+.cpr-cotacao .cpr-card :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 7px 10px; font: inherit; color: var(--bw-ink); background: var(--bw-field); border: 1px solid var(--bw-field-line); border-radius: 8px; }
+.cpr-cotacao .cpr-card summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.cpr-cotacao .cpr-evento { border: 1px solid var(--bw-line); border-radius: 8px; margin-bottom: 8px; }
+.cpr-cotacao .cpr-evento button, .cpr-cotacao .cpr-acao { margin-top: 8px; }
+.cpr-cotacao #cpr-iof { grid-column: 1 / -1; }
+.cpr-cotacao .giro-installments .giro-table-scroll { max-width: 100%; }
+@media (max-width: 540px) {
+  .cpr-cotacao .cpr-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+:root[data-theme] body .cpr-cotacao .cpr-funding-trigger > button { font-weight: 700; opacity: .75; }
+
+/* A grade externa da CPR é a mesma .giro-flow/.giro-form do Capital de Giro. */
+.cpr-cotacao .cpr-demanda-fields > :first-child { grid-column: 1 / -1; }
+.cpr-cotacao .cpr-encargos { margin-top: 12px; }
+.cpr-cotacao .cpr-encargo-unidade { flex: 0 0 auto; padding-inline: 6px; color: var(--bw-mut); font-size: .75rem; white-space: nowrap; }
+.cpr-cotacao .cpr-iof-nota { margin-bottom: 0; }
+.cpr-cotacao .cpr-adicionar { align-self: flex-start; min-height: 44px; }
+
+.cpr-cotacao .cpr-funding-dialog {
+  box-sizing: border-box;
+  width: min(640px, calc(100% - 24px));
+  max-height: min(88vh, 88dvh);
+  overflow-y: auto;
+  padding: clamp(14px, 3vw, 24px);
+  color: var(--bw-ink);
+  background: var(--bw-card);
+  border: 1px solid var(--bw-line);
+  border-radius: 12px;
+}
+.cpr-cotacao .cpr-funding-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.cpr-cotacao .cpr-funding-dialog h3 { margin: 0; }
+.cpr-cotacao .cpr-funding-dialog :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 44px; }
+.cpr-funding-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cpr-funding-acoes button { min-height: 44px; margin: 0; }
+.cpr-cotacao .cdc-funding-extra { margin-block-start: 10px; }
+
+.cpr-cotacao .cpr-exemplos { display: flex; flex-wrap: wrap; gap: 8px; }
+.cpr-cotacao .cpr-exemplos button { min-height: 44px; }

@@ -11,7 +11,8 @@ const dmy = (d) => d.split('-').reverse().join('/')
 
 // Cenários › Projeções: abaixo da tabela, a mediana do Focus semana a semana (52 semanas) para cada indicador, com uma linha
 // por ano de referência. Os dados vêm de focus-history.json (coleta semanal, junto com o boletim).
-export default function FocusHistorico() {
+// `so` (aba Apresentar): id de um indicador (selic, ipca, pib ou usd) para mostrar só o gráfico dele.
+export default function FocusHistorico({ so = '' }) {
   const file = useDataFile('focus-history.json')
   const ref = useRef(null)
   const [width, setWidth] = useState(560)
@@ -23,7 +24,7 @@ export default function FocusHistorico() {
   }, [])
   const series = file.data?.series ?? {}
   const anos = file.data?.anos ?? []
-  const graficos = INDICATORS.map((ind) => ({
+  const graficos = INDICATORS.filter((ind) => !so || ind.id === so).map((ind) => ({
     ind,
     series: anos.map((ano, i) => ({ key: `${ind.focus}-${ano}`, name: ano, unit: ind.id==='usd'?'R$':ind.unit, color: COR[i % COR.length], points: (series[ind.focus]?.[ano] ?? []).map((p) => ({ t: Date.parse(`${p.d}T12:00:00Z`), v: p.v })) })).filter((s) => s.points.length > 1),
   })).filter((g) => g.series.length)
@@ -32,7 +33,7 @@ export default function FocusHistorico() {
     <section className="focus-hist" aria-labelledby="focus-hist-title" ref={ref}>
       <h3 id="focus-hist-title">Histórico do Focus · {file.data?.semanas ?? 52} semanas</h3>
       <p className="muted">Mediana das expectativas a cada semana (coleta até sexta, boletim de segunda), por ano de referência{ultima ? ` · última semana: ${dmy(ultima)}` : ''}.</p>
-      <p className="muted">Cada linha mantém o mesmo ano de referência da previsão. A janela carregada pode não alcançar o trecho do ano anterior; nesse caso, a comparação fica indisponível.</p>
+      <p className="muted">Cada linha é a previsão para um ano. Se faltar histórico, a comparação com o ano anterior não aparece.</p>
       {file.status === 'loading' && <Estado>Carregando o histórico do Focus…</Estado>}
       {file.status === 'error' && <Estado tipo="erro" erro={file.error}>Histórico do Focus indisponível no momento.</Estado>}
       {file.data?.stale && <Estado tipo="aviso">Última coleta do histórico falhou; mantida a versão anterior.</Estado>}

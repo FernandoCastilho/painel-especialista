@@ -46,10 +46,13 @@ main.app.app-calculators .cx :is(.seg button, .cg-modes button, .cbs-month-butto
   border: 1px solid var(--cx-select-bg);
   font-weight: 700;
 }
-main.app.app-calculators .cx :is(.cg-modes button, .cbs-month-buttons button) { border-color: var(--cx-line-strong); }
+/* Um só desenho de escolha nas calculadoras: pílula redonda, como os chips da Operação x DI e do Capital de Giro.
+   Desmarcado = fundo transparente e texto discreto; marcado = amarelo (regra acima). */
+main.app.app-calculators .cx :is(.cg-modes button, .cbs-month-buttons button) { border-color: var(--cx-line-strong); border-radius: 999px; }
+main.app.app-calculators .cx :is(.cg-modes button, .cbs-month-buttons button):not([aria-pressed=true]) { background: transparent; color: var(--mut); }
 
 /* Botões secundários: iguais em todas. A ação principal (laranja) é só uma por tela. */
-main.app.app-calculators .cx :is(.cx-action, .cg-button, .desconto-titles button, .fi-goal button, .cx-lcd .cx-field button:not(.fi-help > button), .credit-comparison > button:not(.cx-back), .credit-controls button, .fi-help-close) {
+main.app.app-calculators .cx :is(.cx-action, .cg-button, .desconto-titles button:not(.fi-help > button), .fi-goal button, .cx-lcd .cx-field button:not(.fi-help > button), .credit-comparison > button:not(.cx-back), .credit-controls button, .fi-help-close) {
   background: var(--surface-2);
   color: var(--fg);
   border: 1px solid var(--cx-line-strong);
@@ -87,6 +90,9 @@ main.app.app-calculators .cx :is(.cg-notice, .desconto-notice, .credit-notice, .
   line-height: 1.5;
 }
 
+/* Orientação neutra (tela aberta, nada preenchido): mesma caixa, com barra cinza no lugar da barra de aviso. */
+main.app.app-calculators .cx :is(.cg-guide, .desconto-guide) { border-left-color: var(--mut); }
+
 /* Comparador de Crédito: mesmo painel com cabeçalho cinza das outras calculadoras. */
 main.app.app-calculators .credit-comparison { max-width: none; margin: 0; display: flex; flex-direction: column; gap: 24px; }
 main.app.app-calculators .credit-comparison > p { margin: 0; color: var(--mut); font-size: .8125rem; line-height: 1.5; }
@@ -115,3 +121,8 @@ main.app.app-calculators .credit-comparison :is(.credit-proposal, .credit-contro
 }
 main.app.app-calculators .credit-comparison .credit-controls > :first-child:not(h3) { margin-top: var(--cx-space, 20px); }
 main.app.app-calculators .credit-comparison .credit-field > span { color: var(--mut); font-size: .8125rem; line-height: 1.4; }
+
+/* Comparador: os cenários do CDI (Queda, Base, Alta) ficam dentro de um painel cujos botões são secundários
+   (regra dos botões secundários acima); aqui eles voltam a ser escolha, com o mesmo desenho das outras. */
+main.app.app-calculators section.cx.credit-comparison .credit-controls .seg button { border-radius: 999px; background: transparent; color: var(--mut); border: 1px solid var(--cx-line-strong); }
+main.app.app-calculators section.cx.credit-comparison .credit-controls .seg button[aria-pressed=true] { background: var(--cx-select-bg); color: var(--cx-select-fg); border-color: var(--cx-select-bg); font-weight: 700; }

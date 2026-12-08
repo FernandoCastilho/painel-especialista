@@ -18,7 +18,7 @@ const grp = (id, name, a, b) => ({ id, name, byPeriod: { '2026-08': a, '2026-09'
 const ipcaGroups = { schemaVersion: 1, generatedAt: new Date().toISOString(), series: { id: 'ipca-groups', sourceName: 'IBGE · SIDRA (fixture de teste)', sourceUrl: 'https://sidra.ibge.gov.br/tabela/7060', checkedAt: new Date().toISOString(), stale: false, periods: ['2026-08', '2026-09'], groups: [
   grp(7169, 'Índice geral', { mom: 0.2, weight: 100, ytd: 3, y12: 4.5 }, { mom: 0.5, weight: 100, ytd: 3.5, y12: 4.7 }),
   grp(7170, 'Alimentação e bebidas', { mom: 0.2, weight: 21 }, { mom: 1.0, weight: 21.5, y12: 6 }),
-  grp(7625, 'Transportes', { mom: 0.1, weight: 20 }, { mom: -0.5, weight: 20, y12: 3 })] } }
+  grp(7625, 'Transportes', { mom: 0.1, weight: 20 }, { mom: -0.5, weight: 20, y12: 0 })] } }
 const jp = { schemaVersion: 1, generatedAt: new Date().toISOString(), series: { id: 'freight-jp-sppi', unit: 'pontos · média de 2020 = 100', frequency: 'monthly', sourceName: 'Banco do Japão (fixture de teste)', sourceUrl: 'https://www.boj.or.jp/en/statistics/pi/sppi_2020/index.htm', checkedAt: new Date().toISOString(), stale: false, releaseDate: null,
   points: Array.from({ length: 40 }, (_, i) => ({ period: `${2023 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, value: 100 + i * 1.5 })) } }
 const monthly = (v0) => Array.from({ length: 60 }, (_, i) => { const d = new Date(Date.UTC(2026, 8, 15)); d.setUTCMonth(d.getUTCMonth() - (59 - i)); return { period: d.toISOString().slice(0, 7), value: +(v0 * (1 + 0.1 * Math.sin(i / 8) + i / 600)).toFixed(2) } })
@@ -34,30 +34,97 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
   const topicCount = porTopico(CONCEITOS).length
   const b = await chromium.launch(require('./smoke-launch.cjs')()), base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5216'
   const out = process.env.SMOKE_OUT
+  // A matriz de navegador fornece SEARCH_QA_OUTPUT, não SMOKE_OUT.
+  const economiaOut = out || path.join(process.env.SEARCH_QA_OUTPUT || 'workspace-qa', 'economia-contexto')
+  await mkdir(economiaOut, { recursive: true })
   if (out) await mkdir(out, { recursive: true })
   const offline = async (p) => { await p.route('**/*', (r) => r.request().url().startsWith(base) ? r.continue() : r.abort()); return p }
   const openPage = async (options) => offline(await b.newPage(options))
   try {
+    // Economia em contexto: links locais verificados; nenhuma navegação aos veículos.
+    for (const width of [320, 390, 820, 1280]) for (const theme of ['light', 'dark']) {
+      const p = await openPage({ viewport: { width, height: 950 }, colorScheme: theme, reducedMotion: 'reduce', serviceWorkers: 'block' })
+      const label = `Economia em contexto ${width}px ${theme}`
+      const shot = path.join(economiaOut, `economia-contexto-${width}-${theme}.png`)
+      try {
+        const now = Date.now()
+        await p.route('**/news.json*', r => r.fulfill({ json: {
+          generatedAt: now, stale: {}, news: { USD: [{ title:'Manchete sintética para conferir a ordem', source:'Fixture local', link:'https://example.invalid/manchete', t:now - 60000 }] },
+        } }))
+        await p.goto(base + '/#noticias')
+        const section = p.getByRole('region', { name:'Economia em contexto', exact:true })
+        await section.waitFor()
+        await p.locator('.news .feed li').first().waitFor()
+        await p.evaluate(() => document.fonts.ready)
+        const links = await section.locator('h3 a').evaluateAll(anchors => anchors.map(a => ({ href:a.href, target:a.target, rel:a.rel })))
+        assert.deepEqual(links.map(a => a.href), [
+          'https://braziljournal.com/como-acabar-com-a-jabuticaba-dos-juros-sem-truque',
+          'https://braziljournal.com/custo-brasil-chega-a-27-5-do-pib-ainda-maior-do-que-se-imaginava',
+          'https://braziljournal.com/o-split-payment-pode-acabar-com-a-sonegacao-mas-vai-ser-bem-confuso',
+        ], label + ': três destinos corretos sem duplicidade')
+        assert.ok(links.every(a => a.target === '_blank' && a.rel.includes('noopener') && a.rel.includes('noreferrer')), label + ': links externos seguros')
+        const geometry = await section.evaluate(el => {
+          const prior = el.previousElementSibling, r = el.getBoundingClientRect()
+          return { theme:document.documentElement.dataset.theme, viewport:document.documentElement.clientWidth, document:document.documentElement.scrollWidth,
+            priorIsNews:prior?.matches('.news'), below:prior && r.top >= prior.getBoundingClientRect().bottom - 1,
+            left:r.left, right:r.right, cards:[...el.querySelectorAll('li')].map(li => {
+              const b=li.getBoundingClientRect(), a=li.querySelector('a').getBoundingClientRect()
+              return {left:b.left,right:b.right,top:b.top,clipped:li.scrollWidth > li.clientWidth + 1,touch:a.width >= 44 && a.height >= 44}
+            }) }
+        })
+        assert.equal(geometry.theme,theme,label + ': tema aplicado')
+        assert.ok(geometry.priorIsNews && geometry.below,label + ': imediatamente abaixo de Manchetes carregadas')
+        assert.ok(geometry.document <= geometry.viewport + 1 && geometry.left >= -1 && geometry.right <= geometry.viewport + 1,label + ': sem rolagem horizontal')
+        assert.equal(geometry.cards.length,3)
+        assert.ok(geometry.cards.every(c => !c.clipped && c.touch && c.left >= geometry.left - 1 && c.right <= geometry.right + 1),label + ': cartões legíveis e links tocáveis')
+        assert.equal(new Set(geometry.cards.map(c => Math.round(width < 1000 ? c.left : c.top))).size,1,label + ': coluna móvel/tablet ou linha desktop')
+        const text = await section.innerText()
+        assert.match(text,/opiniões do entrevistado/)
+        assert.match(text,/27\/07\/2026/)
+        assert.match(text,/Não use como cronograma vigente/)
+        assert.match(text,/Não é um feed em tempo real/)
+        await section.locator('h3 a').first().focus()
+        assert.equal(await section.locator('h3 a').first().evaluate(el => el === document.activeElement),true,label + ': foco disponível')
+        if (shot) await p.screenshot({path:shot,fullPage:true})
+        console.log('PASS ' + label)
+      } catch (error) {
+        if (shot) await p.screenshot({path:shot,fullPage:true}).catch(()=>{})
+        throw error
+      } finally { await p.close() }
+    }
     const { FONTES } = await import('../src/governanca.js')
     assert.equal(new Set(FONTES.map((fonte) => fonte.id)).size, FONTES.length, 'catálogo não duplica fonte por id')
     const expectedSources = FONTES.map((fonte) => fonte.nome)
     assert.equal(new Set(expectedSources).size, expectedSources.length, 'catálogo não duplica nome de fonte')
-    // aviso de entrada: aparece na primeira visita, não volta nas seguintes, volta se o texto mudar e continua acessível pelo "i"
+    // aviso de entrada: aparece na primeira entrada do dia, não repete e volta no dia seguinte e continua acessível pelo "i"
     for (const width of [390, 1280]) {
       const ctx = await b.newContext({ viewport: { width, height: 800 }, serviceWorkers: 'block' })
       await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
       const p = await offline(await ctx.newPage())
+      await p.clock.setFixedTime(new Date('2026-11-24T15:00:00Z'))
       await p.goto(base + '/#resumo')
       const aviso = p.getByRole('dialog', { name: 'Aviso', exact: true }); await aviso.waitFor()
-      const texto = /aplicativo educacional[\s\S]*informação ilustrativa[\s\S]*Não é recomendação de crédito[\s\S]*Quase ao vivo[\s\S]*Diário[\s\S]*Manual/i
+      const texto = /aplicativo educacional[\s\S]*informação ilustrativa[\s\S]*Não é recomendação de crédito/i
       assert.match(await aviso.innerText(), texto)
-      // linha das novidades da semana logo abaixo do aviso, antes do botão (o conteúdo depende da data; só confere a estrutura)
-      const nov = aviso.locator('.aviso-novidades'); if (await nov.count()) { assert.match(await nov.innerText(), /NOVIDADES DA SEMANA|Novidades da semana/i); assert.ok((await nov.locator('li').count()) <= 4) }
-      const box = await aviso.boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 800, 'aviso cabe na tela')
-      assert.equal(await p.evaluate(() => localStorage.getItem('aviso-inicial-visto')), null, 'só marca como lido ao fechar')
-      await aviso.getByRole('button', { name: 'Entendi' }).click(); await aviso.waitFor({ state: 'hidden' })
-      const marca = await p.evaluate(() => localStorage.getItem('aviso-inicial-visto'))
-      assert.match(marca, /^v1-[0-9a-f]{8}$/, 'marca tirada do texto do aviso')
+      // O resumo tem cinco destaques e os detalhes técnicos abrem sob demanda.
+      const nov = aviso.locator('.aviso-novidades')
+      assert.match(await nov.innerText(), /Novidades da semana/i)
+      assert.equal(await nov.locator('li').count(), 5, 'aviso lista cinco destaques quando ha conteudo suficiente')
+      const box = await aviso.boundingBox()
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 800 && box.height <= 401, 'aviso compacto, sem tomar a tela')
+      const fontes = aviso.locator('.aviso-fontes-detalhes')
+      assert.equal(await fontes.evaluate(el => el.open), false)
+      assert.equal(await fontes.locator('li').first().isVisible(), false)
+      await fontes.locator('summary').click()
+      assert.match(await fontes.locator('ul').innerText(), /Quase ao vivo[\s\S]*Diário[\s\S]*Semanal[\s\S]*Manual/)
+      await fontes.locator('summary').click()
+      assert.equal(await p.evaluate(() => localStorage.getItem('aviso-inicial-visto')), '2026-11-24', 'marca a exibição antes de fechar')
+      await aviso.getByRole('link', { name: 'Ver todas as atualizações' }).click()
+      await aviso.waitFor({ state: 'hidden' })
+      await p.waitForURL('**/#novidades')
+      await p.getByRole('heading', { level: 1, name: 'Novidades da semana' }).waitFor()
+      await p.getByText('Novidades anteriores', { exact: true }).click()
+      await p.locator('.novidades-antigas time').first().waitFor()
       await p.goto(base + '/#juros'); assert.equal(await aviso.count(), 0, 'não reaparece ao trocar de aba')
       // segunda visita: nenhum pop-up
       await p.reload(); await p.locator('main#conteudo').waitFor(); await p.waitForTimeout(1500)
@@ -74,13 +141,25 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await p.keyboard.press('Escape'); await aviso.waitFor({ state: 'hidden' })
       assert.equal(await info.isVisible(), true, 'volta para a janela de avisos')
       await info.getByRole('button', { name: 'Fechar' }).click(); await info.waitFor({ state: 'hidden' })
-      // marca de outro texto (o aviso mudou desde a última visita): volta uma vez e regrava a marca atual
-      await p.evaluate(() => localStorage.setItem('aviso-inicial-visto', 'v1-00000000'))
+      // Em UTC já é dia 25; em Brasília ainda é dia 24.
+      await p.clock.setFixedTime(new Date('2026-11-25T02:59:59Z'))
+      await p.reload(); await p.locator('main#conteudo').waitFor()
+      assert.equal(await aviso.count(), 0, 'não volta antes da meia-noite em Brasília')
+      // A primeira entrada do dia seguinte mostra, mas o reload sem clicar em Entendi não repete.
+      await p.clock.setFixedTime(new Date('2026-11-25T03:00:00Z'))
       await p.reload(); await aviso.waitFor()
-      await p.keyboard.press('Escape'); await aviso.waitFor({ state: 'hidden' })
-      assert.equal(await p.evaluate(() => localStorage.getItem('aviso-inicial-visto')), marca)
-      await p.reload(); await p.locator('main#conteudo').waitFor(); await p.waitForTimeout(1500)
-      assert.equal(await p.locator('dialog:modal').count(), 0, 'lido de novo, não volta')
+      assert.equal(await p.evaluate(() => localStorage.getItem('aviso-inicial-visto')), '2026-11-25')
+      await p.reload(); await p.locator('main#conteudo').waitFor()
+      assert.equal(await aviso.count(), 0, 'já exibido hoje, mesmo sem fechar')
+      // Duas abas que entram juntas na próxima data dividem a mesma marca.
+      const outra = await offline(await ctx.newPage())
+      await Promise.all([p, outra].map(page => page.clock.setFixedTime(new Date('2026-11-26T03:00:00Z'))))
+      await Promise.all([p.reload(), outra.goto(base + '/#resumo')])
+      await Promise.all([p, outra].map(page => page.locator('main#conteudo').waitFor()))
+      await Promise.any([p, outra].map(page => page.getByRole('dialog', { name: 'Aviso', exact: true }).waitFor()))
+      await Promise.all([p, outra].map(page => page.evaluate(() => navigator.locks.request('aviso-inicial-visto', () => {}))))
+      const visiveis = await Promise.all([p, outra].map(page => page.getByRole('dialog', { name: 'Aviso', exact: true }).isVisible()))
+      assert.equal(visiveis.filter(Boolean).length, 1, 'duas abas abertas juntas exibem um aviso só')
       await ctx.close()
     }
     // Juros: sem Reino Unido e com a bandeira de cada país nas linhas e nos títulos dos gráficos
@@ -101,40 +180,77 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       const euroCurve = { schemaVersion: 1, generatedAt: new Date().toISOString(), curve: { id: 'euro-curve', sourceName: 'BCE (fixture de teste)', sourceUrl: 'https://www.ecb.europa.eu/', checkedAt: new Date().toISOString(), stale: false, sourceDate: datas[0].date, compare: datas,
         curves: Object.fromEntries(datas.map((d, k) => [d.date, prazos.map(([anos, rot], j) => [anos, +(2.5 + j * 0.12 - k * 0.1).toFixed(4), rot])])) } }
       await p.route('**/euro-curve.json*', (r) => r.fulfill({ json: euroCurve }))
-      await p.goto(base + '/#juros'); await p.locator('.executive-rates__table tbody tr').first().waitFor()
-      const linhas = p.locator('.executive-rates__table tbody tr .executive-rates__name')
-      const n = await linhas.count()
-      assert.ok(n >= 7, 'Selic, CDI, SOFR, Fed, €STR, BCE e BoJ')
-      await p.locator('.executive-rates__table tbody tr', { hasText: '€STR' }).filter({ hasText: /\d,\d{3}%/ }).first().waitFor() // o arquivo simulado chega depois da primeira renderização
-      assert.match(await p.locator('.executive-rates__table tbody tr', { hasText: '€STR' }).first().innerText(), /Área do euro · €STR overnight[\s\S]*\d,\d{3}%/)
-      assert.equal(await p.locator('.executive-rates__table tbody tr .executive-rates__name .flag').count(), n, 'bandeira em cada linha')
-      // tooltips: toda linha do quadro tem o "?" e o balão abre inteiro (não cortado pela rolagem da tabela)
-      const helps = p.locator('.executive-rates__table tbody tr .executive-rates__name .help button')
-      assert.equal(await helps.count(), n, 'tooltip em cada linha do quadro')
-      for (const [rot, rx] of [['Selic meta', /meta é definida pelo Copom/], ['CDI overnight', /B3 calcula a média/], ['SOFR overnight', /mediana, ponderada pelo volume/], ['Fed', /faixa/], ['€STR', /sem os 25% menores/], ['BCE', /piso do juro/], ['Japão', /Banco do Japão/]]) {
-        const btn = p.locator('.executive-rates__table tbody tr', { hasText: rot }).first().locator('.help button')
-        await btn.hover(); const tip = p.locator('[role="tooltip"]'); await tip.waitFor()
+      // Juros de referência voltaram ao formato de gráfico (pedido de 17/11/2026); a Selic meta saiu da aba.
+      await p.goto(base + '/#juros'); await p.locator('.juros-grafico .chart h3').first().waitFor()
+      await p.locator('.juros-grafico .chart h3', { hasText: '€STR' }).waitFor() // o arquivo simulado chega depois da primeira renderização
+      // indicadores de referência: os seis gráficos de série no tempo (CDI futuro e curvas são conferidos no smoke-cupom)
+      const REF = '.juros-grafico:not(#juros-cdif):not([id^="juros-curva-"]):not([id^="juros-ntnb"])'
+      const titulos = (await p.locator(`${REF} .chart h3`).allInnerTexts()).map((t) => t.replace(/\s+/g, ' '))
+      const n = titulos.length
+      assert.equal(n, 6, `CDI, SOFR, Fed, €STR, BCE e BoJ em gráfico (${titulos.join(' | ')})`)
+      assert.equal(await p.locator('main table').count(), 0, 'nenhuma tabela na página de Juros')
+      for (const rot of ['Brasil · CDI', 'SOFR', 'Fed (faixa-alvo)', '€STR', 'BCE (depósito)', 'Japão']) assert.ok(titulos.some((t) => t.includes(rot)), `gráfico de ${rot}`)
+      assert.doesNotMatch(await p.locator('main').innerText(), /Selic meta/i, 'Selic meta fora da aba Juros')
+      assert.equal(await p.getByRole('button', { name: /Ampliar gráfico: Selic/ }).count(), 0)
+      assert.equal(await p.locator(`${REF} .chart h3 .flag`).count(), n, 'bandeira em cada gráfico')
+      assert.equal(await p.locator(`${REF} .plot svg[role=img]`).count(), n, 'um gráfico por indicador na página')
+      // tooltips: todo gráfico tem o "?" e o balão abre inteiro
+      const helps = p.locator(`${REF} .chart h3 .help button`)
+      assert.equal(await helps.count(), n, 'tooltip em cada gráfico')
+      for (const [rot, rx] of [['Brasil · CDI', /B3 calcula a média/], ['SOFR', /mediana, ponderada pelo volume/], ['Fed', /faixa/], ['€STR', /sem os 25% menores/], ['BCE (depósito)', /piso do juro/], ['Japão', /Banco do Japão/]]) {
+        const btn = p.locator(`${REF} .chart h3`, { hasText: rot }).first().locator('.help button')
+        await btn.scrollIntoViewIfNeeded()
+        // A folha móvel abre por acionamento explícito; hover é o contrato desktop.
+        if (width <= 560) await btn.click()
+        else await btn.hover()
+        const tip = p.locator('[role="tooltip"]'); await tip.waitFor()
         assert.match(await tip.innerText(), rx, rot)
         const box = await tip.boundingBox()
         assert.ok(box.x >= 0 && box.x + box.width <= width + 1 && box.y >= 0, `balão de ${rot} dentro da tela`)
         const topo = await tip.evaluate((el) => { const r = el.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 30)); return !!e?.closest('[role="tooltip"]') })
         assert.ok(topo, `balão de ${rot} visível por inteiro, sem ficar atrás ou cortado`)
-        if (width < 700) { await tip.locator('.pop-close').click(); assert.equal(await p.locator('[role="tooltip"]').count(), 0, `no celular o balão de ${rot} fecha pelo botão Fechar`) }
+        // O "?" do gráfico não tem botão Fechar: no celular, o balão fecha com Esc ou ao tocar fora.
+        if (width < 700) { await p.keyboard.press('Escape'); await p.locator('[role="tooltip"]').waitFor({ state: 'detached' }) }
         await p.mouse.move(2, 2)
       }
       const corpo = await p.locator('main').innerText()
       assert.doesNotMatch(corpo, /Reino Unido|Bank Rate|Bank of England|BoE/, 'sem Reino Unido em Juros')
-      assert.match(await p.locator('.executive-rates__table tbody').innerText(), /Área do euro · BCE[\s\S]*Japão/)
-      await p.locator('.chart h3', { hasText: 'Área do euro · €STR' }).first().waitFor()
-      await p.locator('.chart h3', { hasText: 'Brasil · CDI' }).first().waitFor()
-      const curvaEuro = p.locator('.chart', { has: p.locator('h3', { hasText: 'Área do euro · Curva soberana AAA' }) })
+      assert.match(await p.locator('section[aria-labelledby="juros-exterior"]').innerText(), /Área do euro · BCE[\s\S]*Japão/)
+      // cada gráfico amplia no centro da tela, com período, leitura e comparação por datas fixas
+      const abrir = async (botao, titulo) => {
+        await p.getByRole('button', { name: botao, exact: true }).click()
+        const d = p.locator('dialog.is-modal'); await d.locator('.chart h3', { hasText: titulo }).first().waitFor()
+        return d
+      }
+      const fechar = async (d) => { await d.getByRole('button', { name: 'Fechar detalhes' }).click(); await d.waitFor({ state: 'detached' }) }
+      for (const [botao, titulo] of [['Ampliar gráfico: €STR', 'Área do euro · €STR'], ['Ampliar gráfico: CDI', 'Brasil · CDI'], ['Ampliar gráfico: SOFR', 'SOFR']]) {
+        const d = await abrir(botao, titulo)
+        assert.equal(await d.locator('.chart h3 .flag').count(), 1, `bandeira no título do gráfico: ${titulo}`)
+        assert.ok(await d.locator('.chart-filters').count() === 1, `período dentro da tela: ${titulo}`)
+        assert.equal(await d.locator('.executive-rates__table tbody tr').count(), 1, `comparação por datas fixas no detalhe: ${titulo}`)
+        if (width >= 900) {
+          const box = await d.boundingBox()
+          assert.ok(Math.abs((box.x + box.width / 2) - width / 2) <= 2 && box.width < width - 40, `janela no centro, sem ocupar a tela toda (${JSON.stringify(box)})`)
+        }
+        await fechar(d)
+      }
+      // juros de política do exterior: linha em degraus a partir da série oficial; o Fed mostra o limite superior da faixa
+      const fed = await abrir('Ampliar gráfico: Fed (faixa-alvo)', 'EUA · Fed (faixa-alvo)')
+      await fed.locator('.plot svg').first().waitFor(); await fechar(fed)
+      const bce = await abrir('Ampliar gráfico: BCE (depósito)', 'Área do euro · BCE (depósito)'); await fechar(bce)
+      // curva do euro: gráfico na página; no detalhe, o gráfico e, abaixo, a tabela com uma coluna por data de comparação
+      await p.locator('#juros-curva-eu .plot svg').first().waitFor()
+      await p.getByRole('button', { name: 'Ampliar gráfico: Curva do euro', exact: true }).click()
+      const tabEuro = p.locator('dialog.is-modal .curve-table', { hasText: 'Área do euro · Curva soberana AAA' }); await tabEuro.waitFor()
+      assert.equal(await tabEuro.locator('h2 .flag').count(), 1, 'bandeira da zona do euro na tabela da curva')
+      assert.equal(await tabEuro.locator('thead th').count(), 1 + 3, 'uma coluna por data de comparação')
+      const curvaEuro = p.locator('dialog.is-modal .chart', { has: p.locator('h3', { hasText: 'Área do euro · Curva soberana AAA' }) })
       await curvaEuro.waitFor()
       assert.ok(await curvaEuro.locator('h3 .flag').count() === 1, 'bandeira da zona do euro na curva')
       assert.equal(await curvaEuro.locator('.curve-legend > button').count(), 3, 'três datas de comparação')
       assert.ok(await curvaEuro.locator('svg path').count() >= 3, 'uma linha por data')
       const eixo = await curvaEuro.locator('svg text.tick').allTextContents()
       assert.ok(eixo.includes('3M') && eixo.includes('30A'), 'eixo do 3M ao 30A')
-      assert.ok(await p.locator('.chart h3 .flag').count() >= 4, 'bandeira nos títulos dos gráficos (CDI, Selic, SOFR e €STR)')
       await p.close()
     }
     // governança dos dados em Configurações: tabela por fonte, regras e nenhuma rolagem lateral da página
@@ -142,6 +258,9 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       const p = await openPage({ viewport: { width, height: 900 }, serviceWorkers: 'block' })
       await p.goto(base + '/#config')
       const gov = p.locator('.desk-panel', { has: p.getByRole('heading', { name: 'Governança dos dados' }) }); await gov.waitFor()
+      assert.equal(await gov.locator('.config-gov').count(), 0)
+      await gov.getByRole('button', { name: 'Consultar estado das fontes' }).click()
+      await gov.locator('.config-gov').waitFor()
       const sourceNames = (await gov.locator('.config-gov tbody tr > th[scope="row"]').allTextContents()).map((name) => name.trim())
       assert.deepEqual(sourceNames, expectedSources, 'uma linha para cada fonte do catálogo, sem omissões ou duplicatas')
       assert.equal(new Set(sourceNames).size, sourceNames.length, 'cada fonte aparece uma única vez na tabela')
@@ -175,7 +294,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.equal(await painel.locator('.sector-news-list > li').count(), 1, 'somente publicação industrial dentro de 120h')
       assert.doesNotMatch(await painel.locator('.sector-news').innerText(), /Produção industrial expirada/)
       const central = p.locator('.central-setorial')
-      await central.getByRole('heading', { name: 'Explore por setor', exact: true }).waitFor()
+      await central.getByText('Entenda como cada negócio funciona e onde estão as oportunidades.', { exact: true }).waitFor({ state: 'attached' }) // com o subsetor aberto, a frase fica oculta
       assert.equal(await central.locator('.central-catalog').count(), 0, 'conteúdo setorial usa a largura sem catálogo lateral')
       assert.equal(await central.getByLabel('Trocar subsetor', { exact: true }).count(), 1)
       assert.equal(await central.getByRole('button', { name: 'Referência B3', exact: true }).count(), 0)
@@ -297,6 +416,8 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await p.goto(base + '/#config')
       const bd = p.locator('.desk-panel', { has: p.getByRole('heading', { name: 'Base de dados' }) }); await bd.waitFor()
       assert.ok(await bd.locator('.config-base tbody tr').count() >= 40, 'uma linha por referência')
+      assert.equal(await bd.locator('details.base-grupo[open]').count(), 0, 'grupos começam recolhidos')
+      await bd.locator('details.base-grupo').evaluateAll(ds => ds.forEach(d => { d.open = true }))
       const t = await bd.innerText()
       assert.match(t, /economia\.awesomeapi\.com\.br\/json\/last/); assert.match(t, /SGS 432/); assert.match(t, /resumo_semanal_lpc/); assert.match(t, /BLS\.gov não pode atestar/)
       await bd.getByLabel('Buscar na base de dados').fill('SGS 4389')
@@ -318,6 +439,9 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
         await p.route('**/macro.json*', (r) => r.fulfill({ json: macro }))
         await p.goto(base + '/#resumo')
         const cards = p.locator('.kpis .kpi'); await cards.first().waitFor()
+        // FX cards can render before the independent macro fixture. Wait for its
+        // observed Selic value in both cases before checking presence or absence.
+        await p.waitForFunction(() => [...document.querySelectorAll('.kpis .kpi')].some(card => card.querySelector('.kpi-name')?.textContent.includes('Selic') && /14,50/.test(card.querySelector('.kpi-value')?.textContent || '')))
         const spark = (name) => cards.filter({ hasText: name }).first().locator('.kpi-spark[role="img"]')
         for (const name of ['Selic', 'CDI']) assert.equal(await spark(name).count(), expected ? 1 : 0, `${name} ${label}`)
         assert.equal(await spark('IPCA 12m').count(), 1, 'IPCA sempre tem 12 meses divulgados')
@@ -360,18 +484,42 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.match(await foc.locator('.ml-legend').first().innerText(), /2026[\s\S]*2027/)
       const tabelaBox = await sc.boundingBox(), focBox = await foc.boundingBox()
       assert.ok(focBox.y > tabelaBox.y, 'histórico abaixo da tabela')
+      // uma linha por instituição, uma coluna por indicador; o Focus abre a tabela e não recebe sinal
       const rowOf = (name) => sc.locator('tbody tr', { hasText: name }).first()
-      await rowOf('PIB').locator('.fm').first().waitFor()
-      assert.equal(await rowOf('PIB').getByRole('img', { name: 'acima do Focus' }).count(), 1, 'Itaú acima no PIB')
-      assert.equal(await rowOf('PIB').getByRole('img', { name: 'igual ao Focus' }).count(), 1, 'Bradesco igual no PIB')
-      assert.equal(await rowOf('IPCA').getByRole('img', { name: 'abaixo do Focus' }).count(), 1, 'Itaú abaixo no IPCA')
-      assert.equal(await rowOf('Selic').getByRole('img', { name: 'igual ao Focus' }).count(), 1)
-      assert.equal(await sc.locator('tbody tr', { hasText: 'IPCA' }).first().locator('td').first().locator('.fm').count(), 0, 'a coluna FOCUS não recebe sinal')
-      assert.equal(await rowOf('USD').getByRole('img', { name: 'igual ao Focus' }).count(), 1)
+      const cell = (name, indicador, ano = '2026') => rowOf(name).locator(`td[data-y="${ano}"]`).nth(['PIB', 'IPCA', 'Selic', 'USD'].indexOf(indicador))
+      await cell('Itaú BBA', 'PIB').locator('.fm').waitFor()
+      assert.deepEqual((await sc.locator('tbody tr th[scope="row"]').allInnerTexts()).map((t) => t.split('\n')[0].trim()), ['Focus', 'Itaú BBA', 'Bradesco', 'Santander', 'BB', 'BTG'])
+      assert.equal(await cell('Itaú BBA', 'PIB').getByRole('img', { name: 'acima do Focus' }).count(), 1, 'Itaú acima no PIB')
+      assert.equal(await cell('Bradesco', 'PIB').getByRole('img', { name: 'igual ao Focus' }).count(), 1, 'Bradesco igual no PIB')
+      assert.equal(await cell('Itaú BBA', 'IPCA').getByRole('img', { name: 'abaixo do Focus' }).count(), 1, 'Itaú abaixo no IPCA')
+      assert.equal(await cell('Itaú BBA', 'Selic').getByRole('img', { name: 'igual ao Focus' }).count(), 1)
+      assert.equal(await cell('Itaú BBA', 'USD').getByRole('img', { name: 'igual ao Focus' }).count(), 1)
+      assert.equal(await rowOf('Focus').locator('.fm').count(), 0, 'a linha do Focus não recebe sinal')
+      assert.match(await cell('Focus', 'IPCA').innerText(), /4,50/)
+      assert.match(await cell('Bradesco', 'Selic').innerText(), /—/, 'projeção ausente é travessão, nunca zero')
       assert.match(await sc.locator('caption').innerText(), /▲[\s\S]*acima[\s\S]*▼[\s\S]*abaixo[\s\S]*=[\s\S]*igual/)
+      // a idade da projeção fica na linha do banco (20/10 já passou de 14 dias) e há uma só nota de aviso
+      assert.match(await rowOf('Itaú BBA').locator('th').innerText(), /20\/10[\s\S]*há \d+ dias/)
+      assert.equal(await p.locator('.scenarios .scenario-note').count(), 1)
+      // computador: 2026 e 2027 lado a lado, sem botão de ano; celular: um ano por vez, tabela inteira na tela
+      const anos = p.getByRole('group', { name: 'Ano das projeções' })
+      if (width >= 1100) {
+        assert.equal(await anos.isVisible(), false, 'botões de ano só em tela estreita')
+        assert.equal(await cell('Focus', 'PIB', '2027').isVisible(), true)
+        assert.match(await cell('Focus', 'PIB', '2027').innerText(), /2,00/)
+      } else {
+        assert.equal(await cell('Focus', 'PIB', '2027').isVisible(), false)
+        assert.equal(await sc.evaluate((t) => t.parentElement.scrollWidth <= t.parentElement.clientWidth + 1), true, 'a tabela cabe na tela do celular sem deslizar')
+        await anos.getByRole('button', { name: '2027' }).click()
+        assert.equal(await anos.getByRole('button', { name: '2027' }).getAttribute('aria-pressed'), 'true')
+        assert.equal(await cell('Focus', 'PIB', '2027').isVisible(), true)
+        assert.equal(await cell('Focus', 'PIB', '2026').isVisible(), false)
+      }
       // menu na ordem pedida
       const names = await p.getByRole('navigation', { name: /Navegação principal|Seções/ }).getByRole('button').allInnerTexts()
-      if (width >= 700) assert.deepEqual(names.slice(0, 3).map((t) => t.trim().toLowerCase().split(' ')[0]), ['mercado', 'juros', 'cenários'])
+      assert.deepEqual(names.map((t) => t.trim()), width >= 1000
+        ? ['', 'Mercado', 'Cenários', 'Juros', 'Calculadoras', 'Setores', 'M&A', 'Notícias', 'Podcast', 'Mais', 'TV']
+        : ['Mercado', 'Cenários', 'Juros', 'Calculadoras', 'RPN', 'Setores', 'Mais'], 'ordem completa dos destinos prioritários em cada tela')
       // card do topo do Mercado: IPCA 12m no lugar do Brent; clique leva a Cenários › Inflação
       await p.route('**/indices.json*', (r) => r.fulfill({ json: { schemaVersion: 1, generatedAt: Date.now(), stale: false, errors: [], series: { ibov: { symbol: '^BVSP', unit: 'pontos', points: Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 864e5, 130000 - (i === 9 ? 2600 : 0)]), stale: false } } } }))
       await p.goto(base + '/#resumo')
@@ -397,6 +545,20 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       const g = infl.locator('table').first()
       assert.equal(await g.locator('tbody tr').count(), 2, 'só os grupos: o índice geral já está na tabela Inflação · IPCA')
       assert.doesNotMatch(await g.innerText(), /Índice geral/)
+      assert.match(await g.locator('tr', { hasText: 'Alimentação e bebidas' }).locator('td.pct.down').nth(1).innerText(), /0,22/)
+      assert.match(await g.locator('tr', { hasText: 'Transportes' }).locator('td.pct.up').nth(1).innerText(), /0,10/)
+      const groupColors = await g.evaluate(el => [['up', '--up'], ['down', '--down'], ['flat', '--mut']].map(([tone, token]) => {
+        const cell = el.querySelector('td.pct.' + tone)
+        const actual = getComputedStyle(cell).color
+        const probe = document.createElement('span')
+        probe.style.color = 'var(' + token + ')'
+        cell.appendChild(probe)
+        const expected = getComputedStyle(probe).color
+        probe.remove()
+        return { actual, expected }
+      }))
+      assert.equal(new Set(groupColors.map(entry => entry.actual)).size, 3)
+      assert.ok(groupColors.every(entry => entry.actual === entry.expected), 'alta, queda e zero usam o token correto')
       assert.match(await g.innerText(), /Alimentação e bebidas[\s\S]*\+0,22[\s\S]*Transportes[\s\S]*−0,10/)
       assert.equal(await g.getByRole('img', { name: 'acima do mês anterior' }).count(), 1, 'alimentação acelera; transportes cai')
       assert.equal(await g.getByRole('img', { name: 'abaixo do mês anterior' }).count(), 1)
@@ -418,12 +580,15 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       for (const label of ['Câmbio', 'Petróleo', 'Soja', 'Milho', 'Expectativas', 'Juros']) await ft.getByRole('rowheader', { name: new RegExp(label) }).waitFor()
       assert.match(await ft.locator('tr', { hasText: 'Expectativas' }).innerText(), /4,50%.*meta 3,0%/)
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
-      // dívida bruta do governo geral: assunto próprio (Cenários › Fiscal), fora da tela de inflação; a linha abre o histórico
-      assert.equal(await p.locator('.ind-table').count(), 1, 'a tela de Inflação não traz a dívida')
-      await p.locator('.cen-nav button', { hasText: 'Fiscal' }).click(); await p.waitForURL('**/#cenarios/fiscal')
-      assert.equal((await p.locator('#outros-title').textContent()).trim(), 'Fiscal')
-      assert.equal(await p.locator('section.infl').count(), 0, 'o quadro da inflação fica em Inflação')
-      const dt = p.locator('.ind-table').first(); await dt.waitFor()
+      // dívida bruta do governo geral: seção "Fiscal · dívida pública" dentro da tela de Inflação, abaixo do IPCA; a linha abre o histórico
+      assert.equal(await p.locator('.cen-nav button', { hasText: 'Fiscal' }).count(), 0, 'Fiscal não é mais um assunto à parte')
+      assert.equal((await p.locator('#fiscal-heading').textContent()).trim(), 'Fiscal · dívida pública')
+      assert.ok(await p.evaluate(() => document.querySelector('section.infl').compareDocumentPosition(document.getElementById('cen-fiscal')) & Node.DOCUMENT_POSITION_FOLLOWING), 'Fiscal vem depois da inflação')
+      // endereço antigo #cenarios/fiscal abre Inflação já rolada até a seção Fiscal, e o endereço vira o novo
+      await p.goto(base + '/#cenarios/fiscal'); await p.waitForURL('**/#cenarios/inflacao/fiscal')
+      await p.locator('.cen-nav [aria-current="true"]', { hasText: /^Inflação$/ }).waitFor()
+      await p.waitForFunction(() => { const top = document.getElementById('cen-fiscal')?.getBoundingClientRect().top; const fim = scrollY + innerHeight >= document.documentElement.scrollHeight - 2; return top !== undefined && (Math.abs(top) < 60 || (fim && top < innerHeight)) })
+      const dt = p.locator('#cen-fiscal .ind-table').first(); await dt.waitFor()
       assert.equal(await dt.locator('tbody').count(), 2, 'duas leituras da dívida bruta')
       assert.match(await dt.innerText(), /Máxima da série[\s\S]*DBGG · % do PIB[\s\S]*DBGG · saldo em R\$ bilhões/)
       assert.match(await dt.locator('tbody').first().innerText(), /82,93%[\s\S]*82,87%[\s\S]*\+0,06 p\.p\./, '% do PIB com duas casas, como o BCB publica: variação de 0,06 p.p. visível')
@@ -453,8 +618,12 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.match(await trig.innerText(), /^[a-zç]{3}\/\d{2} → [a-zç]{3}\/\d{2}$/)
       await p.keyboard.press('Escape'); await d.waitFor({ state: 'hidden' })
       // frete marítimo: mesma tabela; a linha abre o gráfico
-      await p.goto(base + '/#cenarios/frete')
-      const f = p.locator('.ind-table', { hasText: 'Transporte marítimo' })
+      // seção própria dentro de Commodities; o endereço antigo abre Commodities rolada até ela
+      await p.goto(base + '/#cenarios/frete'); await p.waitForURL('**/#cenarios/commodities/frete')
+      await p.locator('.cen-nav [aria-current="true"]', { hasText: /^Commodities$/ }).waitFor()
+      assert.equal(await p.locator('.cen-nav button', { hasText: 'Frete' }).count(), 0, 'Frete não é mais um assunto à parte')
+      await p.waitForFunction(() => { const top = document.getElementById('cen-frete')?.getBoundingClientRect().top; const fim = scrollY + innerHeight >= document.documentElement.scrollHeight - 2; return top !== undefined && (Math.abs(top) < 60 || (fim && top < innerHeight)) })
+      const f = p.locator('#cen-frete .ind-table', { hasText: 'Transporte marítimo' })
       await f.waitFor()
       assert.match(await f.innerText(), /Δ mês %[\s\S]*12 meses %[\s\S]*Ano %/)
       assert.equal(await f.locator('tbody').count(), 2, 'EUA e Japão')
@@ -469,7 +638,13 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       // atividade e emprego: tabela; a linha abre o gráfico em tela cheia
       await p.goto(base + '/#cenarios/atividade')
       const at = p.locator('.ind-table', { hasText: 'Payroll' }); await at.waitFor()
-      assert.equal(await at.locator('tbody').count(), 5, 'cinco indicadores de atividade e emprego')
+      assert.equal(await at.locator('tbody').count(), 6, 'seis indicadores de atividade e emprego')
+      const icc = at.getByRole('button', { name: /Confiança do consumidor .* Brasil: abrir gráfico e histórico/ })
+      await icc.waitFor()
+      await icc.click()
+      const iccDialog = p.getByRole('dialog', { name: /histórico de Confiança do consumidor/i })
+      await iccDialog.waitFor()
+      await p.keyboard.press('Escape'); await iccDialog.waitFor({ state: 'hidden' })
       assert.match(await at.innerText(), /Anterior[\s\S]*Variação[\s\S]*Ano anterior/)
       await at.getByRole('button', { name: /Payroll . EUA: abrir gráfico/ }).click()
       const ad = p.getByRole('dialog', { name: /histórico de Payroll/i }); await ad.waitFor()
@@ -505,11 +680,31 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.match(await p.locator('.refresh-stamp').first().innerText(), /\d{2}\/\d{2}\/\d{4}/)
       assert.doesNotMatch(await p.locator('.market-context').innerText(), /Fonte:|AwesomeAPI|SGS \d|EIA|Banco Mundial|ANP/)
       assert.equal(await p.getByText(/Cobertura parcial/).count(), 1, 'só a tabela de commodities em dólar está incompleta (fixture sem os novos ids)')
+      const buscaCommodity = p.getByRole('textbox', { name: 'Buscar commodity' })
+      await buscaCommodity.fill('  SOJA  ')
+      await p.getByRole('table', { name: 'Em reais · IC-Br e soja' }).getByRole('button', { name: /Soja.*abrir gráfico/i }).waitFor()
+      assert.equal(await p.locator('section[aria-labelledby=commodities-context-heading] .ind-table tbody').count(), 2, 'soja em dólar e em reais')
+      await buscaCommodity.fill('petroleo')
+      await p.getByRole('button', { name: /Petróleo Brent: abrir gráfico/i }).click()
+      const brentHistory = p.getByRole('dialog', { name: /histórico de Petróleo Brent/i })
+      await brentHistory.waitFor()
+      await p.keyboard.press('Escape'); await brentHistory.waitFor({ state: 'hidden' })
+      await buscaCommodity.fill('banana')
+      await p.getByRole('status').filter({ hasText: 'Nenhuma commodity encontrada' }).waitFor()
+      assert.equal(await p.locator('section[aria-labelledby=commodities-context-heading] .ind-table').count(), 0)
+      await p.getByRole('button', { name: 'Limpar', exact: true }).click()
+      assert.equal(await buscaCommodity.inputValue(), '')
+      assert.ok(await buscaCommodity.evaluate(e => e === document.activeElement))
+      await fuT.waitFor()
+      assert.equal(await fuT.locator('tbody').count(), 4, 'limpar restaura a tabela de combustíveis')
       // feriados: Londres, Tóquio e China entram na aba, com a bandeira do país em cada linha
       // O recorte móvel precisa de data conhecida; os escopos locais não herdam feriados nacionais.
       await p.clock.setFixedTime(Date.parse('2026-11-05T15:00:00Z'))
       await p.goto(base + '/#feriados')
       await p.locator('.fer-filter select').waitFor()
+      // abre em "Brasil e B3"; a escolha fica guardada ao recarregar
+      assert.equal(await p.locator('.fer-filter select').inputValue(), 'CIVBR+B3')
+      assert.doesNotMatch(await p.locator('.fer-months').innerText(), /Cascavel|Londrina/, 'padrão sem aniversários de cidades')
       const opts = await p.locator('.fer-filter option').allInnerTexts()
       for (const praca of ['Londres', 'Tóquio', 'China (continental)', 'Curitiba']) assert.ok(opts.includes(praca), praca)
       assert.ok(await p.locator('.fer-where .flag').count() > 0, 'bandeiras nas linhas de feriado')
@@ -523,11 +718,27 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.doesNotMatch(await p.locator('.fer-months').innerText(), /Aniversário de Curitiba/, 'aniversário não é feriado municipal')
       await p.locator('.fer-filter select').selectOption('PRE')
       assert.equal(await p.locator('.fer-filter select').inputValue(), 'PRE')
+      await p.reload(); await p.locator('.fer-filter select').waitFor()
+      assert.equal(await p.locator('.fer-filter select').inputValue(), 'PRE', 'escolha guardada')
       assert.equal(await p.locator('.fer-list li').count(), 0, 'sem datas estaduais inventadas ou herdadas dos calendários nacionais e municipais')
       assert.match(await p.locator('.fer-count').innerText(), /^0 datas cadastradas nesta seleção · cobertura parcial$/)
-      assert.match(await p.locator('.feriados [role="status"]').innerText(), /Cobertura parcial: Estado do Paraná \(2026, 2027\) sem calendário completo verificado nesta base\. A ausência de registros não permite afirmar que não haverá feriados ou suspensões\./)
+      // aviso de cobertura parcial: uma linha; o texto completo fica dentro de "detalhes"
+      assert.equal(await p.locator('.feriados details.fer-partial summary').innerText(), 'Cobertura parcial em 1 calendário')
+      assert.match(await p.locator('.feriados [role="status"]').textContent(), /Cobertura parcial: Estado do Paraná \(2026, 2027\) sem calendário completo verificado nesta base\. A ausência de registros não permite afirmar que não haverá feriados ou suspensões\./)
       assert.match(await p.locator('.feriados').innerText(), /Não há datas cadastradas nesta seleção\. Consulte a fonte oficial: a cobertura incompleta não indica ausência de feriados\./)
       assert.doesNotMatch(await p.locator('.feriados').innerText(), /Emancipação Política do Paraná/, '19 de dezembro não volta a ser apresentado como feriado civil estadual')
+      // B3 2027: a sessão especial é informativa, não uma linha de fechamento.
+      await p.clock.setFixedTime(Date.parse('2027-01-05T15:00:00Z'))
+      await p.reload(); await p.locator('.fer-filter select').waitFor()
+      await p.locator('.fer-filter select').selectOption('B3')
+      assert.match(await p.locator('.fer-months').innerText(), /08\/02\/27[\s\S]*09\/02\/27/)
+      assert.doesNotMatch(await p.locator('.fer-months').innerText(), /10\/02\/27/)
+      const horarios = p.locator('details', { has: p.locator('summary', { hasText: 'Horários especiais da B3 em 2027' }) })
+      await horarios.locator('summary').click()
+      assert.match(await horarios.innerText(), /Cinzas:[\s\S]*derivativos listados a partir das 13h/)
+      assert.match(await horarios.innerText(), /24 e 31\/12:[\s\S]*sem pregão listado[\s\S]*sem contraparte central[\s\S]*13h30/)
+      assert.equal(await horarios.getByRole('link', { name: 'Ofício 057/2026-VNC da B3' }).count(), 1)
+      await p.clock.setFixedTime(Date.parse('2026-11-05T15:00:00Z'))
       // aprender: lista de conceitos de um lado, explicação do outro, sem texto sobre o método
       await p.goto(base + '/#aprender/conceitos')
       await p.locator('.learn-list').waitFor()
@@ -552,7 +763,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await openCallouts(p)
       assert.match(await p.locator('.learn-detail').innerText(), /9,62%[\s\S]*R\$ 5,48/)
       // tópicos e busca
-      assert.deepEqual((await p.locator('.learn-topic > span').allTextContents()).map((t) => t.trim()), ['Juros e câmbio', 'Funding e risco', 'Operações de crédito', 'Comércio exterior', 'Inflação', 'Commodities', 'Tributos e trabalho'])
+      assert.deepEqual((await p.locator('.learn-topic > span').allTextContents()).map((t) => t.trim()), ['Juros e câmbio', 'Funding e risco', 'Operações de crédito', 'Comércio exterior', 'Inflação', 'Commodities', 'Tributos e trabalho', 'História e instituições', 'Gestão e estratégia'])
       const busca = p.getByRole('searchbox', { name: 'Buscar conceito' })
       await busca.fill('FIDC')
       assert.equal(await p.locator('.learn-list li').count(), 2) // FIDC e CRA (que cita a subordinação como num FIDC)
@@ -566,7 +777,11 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       await busca.fill('recebiveis'); await p.locator('.learn-list button', { hasText: 'FIDC' }).click()
       await p.locator('.learn-detail h2', { hasText: 'FIDC' }).waitFor()
       await openCallouts(p, [/^Onde você pode travar$/, /^Exemplo numérico/, /^Conecta com$/])
-      assert.match(await p.locator('.learn-detail').innerText(), /subordinação[\s\S]*30%[\s\S]*R\$ 1\.000\.000[\s\S]*R\$ 1\.000\.000/)
+      const fichaFidc = await p.locator('.learn-detail').innerText()
+      assert.match(fichaFidc, /R\$ 14 milhões são sênior,\s*R\$ 2 milhões mezanino e R\$ 4 milhões subordinada de primeira perda/i)
+      assert.match(fichaFidc, /Uma perda líquida de R\$ 1 milhão reduz a primeira camada de R\$ 4 milhões para R\$ 3 milhões/i)
+      assert.match(fichaFidc, /sênior só é atingida acima de R\$ 6 milhões de perda líquida/i)
+      assert.match(fichaFidc, /R\$ 480 mil ao ano[\s\S]*a economia é ilustrativa/i)
       // conexões: em cada conceito, "Conecta com" leva ao conceito ligado; o quadro geral cobre todos
       assert.match(await p.locator('.learn-detail').innerText(), /Conecta com[\s\S]*Liquidação antecipada ›[\s\S]*Debênture ›[\s\S]*Nota comercial ›/i)
       await p.locator('.learn-detail .learn-conecta .learn-link', { hasText: 'Debênture' }).click()

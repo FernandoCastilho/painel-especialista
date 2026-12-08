@@ -2,20 +2,22 @@ import { APP_SECTIONS } from './appSections.js'
 import { inNewsWindow, recentNews } from './newsWindow.js'
 import { GROUPS } from './moedas.js'
 import { creditStats } from './inadimplencia.js'
+import { bankBrand, brDate, modalityLabel, pct } from './taxasJuros.js'
 // Pesquisa local: não lê campos, armazenamento pessoal ou páginas de terceiros.
 export const normalizeSearch = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
-export const SEARCH_SECTIONS = Object.fromEntries(APP_SECTIONS.filter(section => !section.oculto || section.id === 'calculadora').map(({ id, label }) => [id, label]))
+// Apresentar monta slides com o conteúdo das outras abas: não é destino de busca.
+export const SEARCH_SECTIONS = Object.fromEntries(APP_SECTIONS.filter(section => (!section.oculto || section.id === 'calculadora') && section.id !== 'apresentar').map(({ id, label }) => [id, label]))
 export const SEARCH_SOURCES = [
   ['quotes.json','resumo','Cotações de câmbio'], ['history.json','resumo','Histórico de câmbio'], ['intraday.json','resumo','Câmbio intradiário'],
   ['macro.json','juros','Juros e projeções'], ['curves.json','juros','Curvas de juros'], ['curves-history.json','juros','Histórico das curvas'],
   ['news.json','noticias','Manchetes'], ['temas.json','resumo','Notícias por tema'], ['reforma-tributaria.json','resumo','Reforma tributária'],
   ['focus-history.json','cenarios/projecoes','Histórico semanal do Focus'], ['cenarios.json','cenarios/projecoes','Projeções por instituição'], ['projecoes.json','cenarios/projecoes','Projeções'],
-  ['heavy-vehicles.json','setores/veiculos-pesados','Veículos pesados — ANFAVEA'], ['recuperacao.json','cenarios/recuperacao','Recuperação judicial: cobertura e lacunas'], ['calendar.json','cenarios/calendario','Calendário econômico'], ['inadimplencia.json','cenarios/inadimplencia','Inadimplência PF e PJ'],
+  ['heavy-vehicles.json','setores/veiculos-pesados','Veículos pesados — ANFAVEA'], ['calendar.json','cenarios/calendario','Calendário econômico'], ['taxas-juros.json','cenarios/juros-bancarios','Juros bancários'], ['inadimplencia.json','cenarios/inadimplencia','Inadimplência PF e PJ'],
   ['market-indicators.json','cenarios/atividade','Atividade e emprego'], ['indicator-history.json','cenarios/atividade','Histórico de atividade'],
   ['commodities.json','cenarios/commodities','Commodities'], ['commodities-brl.json','cenarios/commodities','Commodities em reais'],
   ['oil.json','cenarios/commodities','Petróleo Brent'], ['fuels.json','cenarios/commodities','Combustíveis'],
-  ['freight.json','cenarios/frete','Frete marítimo'], ['freight-jp.json','cenarios/frete','Frete marítimo do Japão'],
-  ['ipca.json','cenarios/inflacao','IPCA'], ['ipca-groups.json','cenarios/inflacao','IPCA por grupos'], ['divida.json','cenarios/fiscal','Dívida bruta'],
+  ['freight.json','cenarios/commodities/frete','Frete marítimo'], ['freight-jp.json','cenarios/commodities/frete','Frete marítimo do Japão'],
+  ['ipca.json','cenarios/inflacao','IPCA'], ['ipca-groups.json','cenarios/inflacao','IPCA por grupos'], ['divida.json','cenarios/inflacao/fiscal','Dívida bruta'],
   ['indexadores.json','cenarios/indexadores','Indexadores'], ['bndes.json','bndes','Taxas do BNDES'], ['moedas.json','bndes/moedas','Moedas contratuais'],
   ['policy-rates.json','juros','Taxas dos bancos centrais'], ['estr.json','juros','Taxa €STR'], ['euro-curve.json','juros','Curva de juros do euro'],
   ['feriados.json','feriados','Feriados'], ['recado.json','resumo','Recado publicado'], ['insumos-precos.json','setores/cobre','Preços de insumos'], ['indices.json','resumo','Índices de mercado'],
@@ -57,7 +59,7 @@ export function currentSearchDocument(doc, now = Date.now()) {
 // Prune before recursive indexing: parent bodies must not retain expired headlines.
 function currentSearchNews(file, data, now) {
   if (file === 'news.json') return { generatedAt: data.generatedAt, news: Object.fromEntries(Object.entries(data.news ?? {}).map(([code, items]) => [code, recentNews(items, now)])) }
-  if (file === 'temas.json') return { generatedAt: data.generatedAt, temas: Object.fromEntries(Object.entries(data.temas ?? {}).filter(([, topic]) => topic && typeof topic === 'object').map(([id, topic]) => [id, { label: topic.label, grupo: topic.grupo, items: recentNews(topic.items, now) }])) }
+  if (file === 'temas.json') return { generatedAt: data.generatedAt, temas: Object.fromEntries(Object.entries(data.temas ?? {}).filter(([id, topic]) => id !== 'eleicoes-eua' && topic && typeof topic === 'object').map(([id, topic]) => [id, { label: topic.label, grupo: topic.grupo, items: recentNews(topic.items, now) }])) }
   return { generatedAt: data.generatedAt, items: recentNews(data.items, now) }
 }
 // Named records retain their own context, route and snapshot. No HTML is interpreted.
@@ -68,6 +70,15 @@ export function indexSearchData(file, data, route, label, now = Date.now()) {
   const docs = [], stamp = data.generatedAt || data.updatedAt || null
   if(file==='focus-history.json' && data.series) {
     for(const [indicator,byYear] of Object.entries(data.series))for(const [year,points] of Object.entries(byYear))docs.push(makeSearchDoc({id:`${file}:${indicator}:${year}`,title:`Focus · ${indicator} · referência ${year}`,context:{year},body:`Histórico semanal da mediana do Focus para ${indicator}, ano de referência ${year}. `+plainContent(points.slice().reverse()),route,file,stamp,kind:'Dado publicado'}))
+    return {docs,limited:false}
+  }
+  if(file==='taxas-juros.json' && Array.isArray(data.segments)) {
+    // Um resultado por público e modalidade: a tela abre já nele.
+    for(const seg of data.segments)for(const m of seg.modalities ?? []){
+      const label=modalityLabel(m.name), rows=m.rows ?? []
+      const body=`Juros bancários de ${seg.label.toLowerCase()} em ${label}: taxa média por instituição, de ${pct(rows[0]?.[1])} a ${pct(rows.at(-1)?.[1])} ao mês, operações de ${brDate(seg.period?.inicio)} a ${brDate(seg.period?.fim)}. Instituições: ${rows.map(r=>[bankBrand(r[0]).short,r[0]].filter(Boolean).join(' ')).join(', ')}.`
+      docs.push(makeSearchDoc({id:`${file}:${seg.id}:${m.name}`,title:`Juros bancários · ${seg.label} · ${label}`,body,route,file,stamp,kind:'Dado publicado',context:{segment:seg.id,modality:m.name}}))
+    }
     return {docs,limited:false}
   }
   if(file==='inadimplencia.json'  && Array.isArray(data.series)) {
@@ -97,7 +108,7 @@ export function indexSearchData(file, data, route, label, now = Date.now()) {
     if (typeof title === 'string' && title.trim()) {
       const newsNode = isNewsSearchFile(file) ? currentNewsNode(node, now) : null
       const body = isNewsSearchFile(file) ? (newsNode ? plainContent(newsNode) : '') : plainContent(node)
-      if (body) docs.push(makeSearchDoc({ id:file+':'+path.join('/'), title:title.slice(0,200), body, route:target, file, stamp, kind:'Dado publicado', ...(newsNode ? { newsNode } : {}), context:file==='reforma-tributaria.json'?{newsTab:'reforma'}:file==='temas.json' && target==='resumo'?{newsTab:path.includes('eleicoes-eua')?'eleicoes':'moedas'}:undefined }))
+      if (body) docs.push(makeSearchDoc({ id:file+':'+path.join('/'), title:title.slice(0,200), body, route:target, file, stamp, kind:'Dado publicado', ...(newsNode ? { newsNode } : {}), context:file==='reforma-tributaria.json'?{newsTab:'reforma'}:file==='temas.json' && target==='resumo'?{newsTab:'moedas'}:undefined }))
       if(Array.isArray(node.points))return
     }
     const entries = Array.isArray(node) ? node.map((v,i)=>[String(i),v]) : Object.entries(node)
@@ -113,6 +124,18 @@ export function searchDocuments(docs, query) {
   const seen=new Set()
   return docs.filter(d=>{if(!SEARCH_SECTIONS[d.route?.split('/')[0]])return false;const key=d.route+'|'+d.titleNormalized+'|'+d.body;if(seen.has(key))return false;seen.add(key);return tokens.every(t=>d.normalized.includes(t))}).map(d=>({...d, score:(d.titleNormalized === q ? 100 : d.titleNormalized.includes(q) ? 30 : 0) + tokens.filter(t=>d.titleNormalized.includes(t)).length * 5 + (d.kind==='Conceito' ? 2 : 0)})).sort((a,b)=>b.score-a.score || a.title.localeCompare(b.title,'pt-BR'))
 }
+// Preserve the search ranking when presenting results by section. The menu
+// order can change independently of the relevance of a search result.
+export function groupSearchResults(results) {
+  const groups = new Map()
+  for (const result of results) {
+    const { section } = result
+    if (!groups.has(section)) groups.set(section, { section, items: [] })
+    groups.get(section).items.push(result)
+  }
+  return [...groups.values()]
+}
+
 export function highlightParts(text, query) {
   const tokens = [...new Set(normalizeSearch(query).trim().split(/\s+/).filter(Boolean))]
   let normalized = '', offset = 0

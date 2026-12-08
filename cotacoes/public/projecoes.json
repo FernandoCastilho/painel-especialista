@@ -1,7 +1,7 @@
 {
  "_como_editar": "Preencha 'source', 'date' e 'tables'. Cada tabela: title, unit (opcional), note (opcional), columns (texto ou {label, group, strong}), e rows [{label, decimals, values}] ou sections [{title, rows}]. Use null para célula vazia. O painel só aparece quando há tabelas.",
  "source": "Itaú BBA",
- "date": "2026-10-09",
+ "date": "2026-11-03",
  "tables": [
   {
    "title": "Cenário macroeconômico do Brasil",
@@ -51,10 +51,10 @@
         3.2,
         3.4,
         2.3,
+        1.6,
         1.7,
-        1.9,
-        1.2,
-        1.5
+        0.5,
+        1.2
        ]
       },
       {
@@ -65,10 +65,10 @@
         10943,
         11779,
         12739,
+        13528,
         13529,
-        13469,
-        14318,
-        14284
+        14352,
+        14318
        ]
       },
       {
@@ -79,10 +79,10 @@
         2192,
         2186,
         2278,
+        2608,
         2615,
-        2600,
-        2647,
-        2641
+        2605,
+        2647
        ]
       },
       {
@@ -107,10 +107,10 @@
         10356,
         10281,
         10676,
+        12166,
         12205,
-        12138,
-        12316,
-        12287
+        12389,
+        12316
        ]
       },
       {
@@ -137,8 +137,8 @@
         5.4,
         5.7,
         5.7,
-        6.2,
-        6.1
+        6.5,
+        6.2
        ]
       }
      ]
@@ -154,10 +154,10 @@
         4.6,
         4.8,
         4.3,
+        5.2,
         5.1,
-        5.1,
-        4.6,
-        4.4
+        6.1,
+        4.6
        ]
       },
       {
@@ -168,10 +168,10 @@
         -3.2,
         6.5,
         -1.0,
+        5.8,
         4.5,
-        4.2,
-        3.5,
-        4.4
+        5.8,
+        3.5
        ]
       }
      ]
@@ -189,7 +189,7 @@
         15.0,
         13.75,
         13.75,
-        12.5,
+        13.75,
         12.5
        ]
       }
@@ -206,9 +206,9 @@
         4.86,
         6.18,
         5.47,
+        5.4,
         5.3,
-        5.3,
-        5.5,
+        5.6,
         5.5
        ]
       },
@@ -220,9 +220,9 @@
         4.99,
         5.39,
         5.59,
+        null,
         5.17,
-        5.18,
-        5.41,
+        null,
         5.41
        ]
       },
@@ -234,10 +234,10 @@
         99,
         75,
         68,
+        93,
         89,
-        84,
-        84,
-        80
+        97,
+        84
        ]
       },
       {
@@ -247,11 +247,11 @@
         -2.2,
         -1.2,
         -3.0,
-        -2.9,
+        -3.0,
         -2.4,
-        -2.5,
-        -2.8,
-        -2.7
+        -2.4,
+        -2.4,
+        -2.8
        ]
       },
       {
@@ -264,7 +264,7 @@
         3.4,
         3.5,
         3.5,
-        3.9,
+        4.0,
         3.9
        ]
       },
@@ -310,8 +310,8 @@
         -8.5,
         -8.3,
         -9.1,
-        -9.0,
-        -8.9,
+        -9.1,
+        -9.4,
         -8.9
        ]
       },
@@ -323,9 +323,9 @@
         73.8,
         76.3,
         78.6,
+        83.1,
         83.0,
-        83.2,
-        87.4,
+        87.9,
         87.4
        ]
       },
@@ -337,9 +337,9 @@
         60.4,
         61.3,
         65.2,
+        70.2,
         70.4,
-        70.6,
-        75.0,
+        75.3,
         75.0
        ]
       },
@@ -351,16 +351,16 @@
         7.6,
         3.2,
         4.2,
-        5.5,
         5.4,
-        0.4,
-        1.2
+        5.5,
+        2.7,
+        0.4
        ]
       }
      ]
     }
    ],
-   "note": "Fontes: IBGE, FGV, BCB e Itaú. (*) Taxa de desemprego nacional medida pela PNADC, com ajuste sazonal. (**) Não considera o pagamento extraordinário de precatórios em 2023; incluindo-o, o gasto cresceu 12,5% em 2023 e caiu 0,9% em 2024."
+   "note": "Fontes: IBGE, FGV, BCB e Itaú. (*) Taxa de desemprego nacional medida pela PNADC, com ajuste sazonal. (**) Não considera o pagamento extraordinário de precatórios em 2023; incluindo-o, o gasto cresceu 12,5% em 2023 e caiu 0,9% em 2024. R$/US$ média de 2026 e 2027: a planilha do Itaú BBA de 03/11/2026 não traz; fica em branco até a próxima revisão."
   }
  ]
 }

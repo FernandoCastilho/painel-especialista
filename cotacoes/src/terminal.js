@@ -2,7 +2,7 @@
 // Só formata o que o app já coleta; não consulta fontes nem calcula taxas novas.
 import { liveCross } from './parity.js'
 import { brentReturns } from './oilReference.js'
-import { nf } from './format.js'
+import { amplitudeText, nf } from './format.js'
 import { sourceHealth } from './dataHealth.js'
 
 import { APP_SECTIONS } from './appSections.js'
@@ -19,23 +19,31 @@ const norm = (s) =>
 const CURRENCY = { USD: 'USD', USDBRL: 'USD', DOLAR: 'USD', EUR: 'EUR', EURBRL: 'EUR', EURO: 'EUR', JPY: 'JPY', JPYBRL: 'JPY', IENE: 'JPY', CNH: 'CNH', CNHBRL: 'CNH', CNY: 'CNH', YUAN: 'CNH' }
 const PAIR = new Set(['EURUSD', 'PARIDADE', 'PAR'])
 const TAB = {
+  MA: ['ma'], 'M&A': ['ma'], FUSOESEAQUISICOES: ['ma'],
+  RPN: ['rpn'], CALCULADORARPN: ['rpn'],
+  PODCAST: ['podcast'], PODCASTS: ['podcast'],
+  NOVIDADES: ['novidades'], NOVIDADESDASEMANA: ['novidades'], ATUALIZACOES: ['novidades'],
   MERCADO: ['resumo'], RESUMO: ['resumo'], HOME: ['resumo'],
   JUROS: ['juros'], DI: ['juros'], SELIC: ['juros'], CDI: ['juros'], CURVA: ['juros'], CURVAS: ['juros'], SOFR: ['juros'], TREASURY: ['juros'], UST: ['juros'],
   CENARIOS: ['cenarios'], FOCUS: ['cenarios', 'projecoes'], PROJECOES: ['cenarios', 'projecoes'],
   ATIVIDADE: ['cenarios', 'atividade'], PMI: ['cenarios', 'atividade'], PAYROLL: ['cenarios', 'atividade'], EMPREGO: ['cenarios', 'atividade'],
   COMMODITIES: ['cenarios', 'commodities'], PETROLEO: ['cenarios', 'commodities'], BRENT: ['cenarios', 'commodities'], OURO: ['cenarios', 'commodities'],
-  FRETE: ['cenarios', 'frete'],
+  FRETE: ['cenarios', 'commodities/frete'],
   BNDES: ['bndes'], TFB: ['bndes'],
   BANCOS: ['bancos'], BASILEIA: ['bancos'],
   SETORES: ['setores'], COBRE: ['setores', 'cobre'], ALUMINIO: ['setores', 'aluminio'], ACO: ['setores', 'aco'], TELECOM: ['setores', 'telecom'], INDUSTRIA: ['setores', 'industria'], VAREJO: ['setores', 'comercio'],
   TLPEXIGIVEL: ['calculadora', 'bndes-tlp-exigivel'], CREDITOTFB: ['calculadora', 'bndes-credito-tfb'],
   COMPARADORDECREDITO: ['calculadora', 'comparador-credito'],
   EMPRESTIMO4131: ['calculadora', 'emprestimo-4131'], LEI4131: ['calculadora', 'emprestimo-4131'], 4131: ['calculadora', 'emprestimo-4131'],
-  OPERACAODI: ['calculadora', 'operacao-di'], OPERACAOXDI: ['calculadora', 'operacao-di'], OPXDI: ['calculadora', 'operacao-di'],
-  CALC: ['calculadora'], CALCULADORA: ['calculadora'], CALCULADORAS: ['calculadora'], GIRO: ['calculadora', 'giro'], DESCONTO: ['calculadora', 'analise-desconto'], ANALISEDEDESCONTO: ['calculadora', 'analise-desconto'], FINIMP: ['calculadora', 'finimp'], FINAME: ['calculadora', 'finame-materiais'], FINAMEMATERIAIS: ['calculadora', 'finame-materiais'],
+  DIVIDENDOS: ['calculadora', 'dividendos-emprestimo'], DIVIDENDO: ['calculadora', 'dividendos-emprestimo'], DIVIDENDOSVIAEMPRESTIMO: ['calculadora', 'dividendos-emprestimo'],
+  CAMBIOFUTURO: ['calculadora', 'cambio-futuro'],
+  CALC: ['calculadora'], CALCULADORA: ['calculadora'], CALCULADORAS: ['calculadora'], GIRO: ['calculadora', 'giro'], CDC: ['calculadora', 'cdc'], DESCONTO: ['calculadora', 'analise-desconto'], ANALISEDEDESCONTO: ['calculadora', 'analise-desconto'], FATURAMENTO: ['calculadora', 'faturamento'], ARVORE: ['calculadora', 'arvore-credito'], ARVOREDECREDITO: ['calculadora', 'arvore-credito'], FINIMP: ['calculadora', 'finimp'], FINAME: ['calculadora', 'finame-materiais'], FINAMEMATERIAIS: ['calculadora', 'finame-materiais'],
   NEWS: ['noticias'], NOTICIAS: ['noticias'], AGENDA: ['noticias'],
   FERIADOS: ['feriados'], APRESENTAR: ['apresentar'], APRESENTACAO: ['apresentar'], CONFIG: ['config'], AJUDA: ['config'], HELP: ['config'],
-  APRENDER: ['aprender'], EDU: ['aprender'], EDUCACAO: ['aprender'], ESTUDAR: ['aprender'], CUPOM: ['aprender', 'cupom-cambial'], CUPOMCAMBIAL: ['aprender', 'cupom-cambial'], EURIBOR: ['aprender', 'euribor'], FUNDING: ['aprender', 'custo-de-funding'], CUSTODEFUNDING: ['aprender', 'custo-de-funding'], CDS: ['aprender', 'cds'],
+  GROSSUP: ['aprender', 'gross-up'], 'GROSS-UP': ['aprender', 'gross-up'],
+  AMBIDESTRIA: ['aprender', 'ambidestria-organizacional'], AMBIDESTRIAORGANIZACIONAL: ['aprender', 'ambidestria-organizacional'],
+  FASCISMO: ['aprender', 'fascismo'], FACISMO: ['aprender', 'fascismo'], APRENDER: ['aprender'], EDU: ['aprender'], EDUCACAO: ['aprender'], ESTUDAR: ['aprender'], CUPOM: ['aprender', 'cupom-cambial'], CUPOMCAMBIAL: ['aprender', 'cupom-cambial'], EURIBOR: ['aprender', 'euribor'], FUNDING: ['aprender', 'custo-de-funding'], CUSTODEFUNDING: ['aprender', 'custo-de-funding'], CDS: ['aprender', 'cds'],
+  ACC: ['aprender', 'acc'], ADIANTAMENTOSOBRECONTRATODECAMBIO: ['aprender', 'acc'], ADIANTAMENTODECONTRATODECAMBIO: ['aprender', 'acc'],
   MAQUILA: ['aprender', 'lei-de-maquila'], LEIDEMAQUILA: ['aprender', 'lei-de-maquila'], MAQUILAPARAGUAI: ['aprender', 'lei-de-maquila'], LEIDEMAQUILANOPARAGUAI: ['aprender', 'lei-de-maquila'],
 }
 
@@ -65,6 +73,20 @@ export function changeText(change, unit = 'pct') {
 
 const priceDigits = (code) => (code === 'JPY' ? 5 : 4)
 
+// Máxima e mínima do dia informadas pela fonte, com o horário da cotação (`at`) para saber de que dia são.
+// Sem os dois números coerentes, não há faixa: nada é estimado nem preenchido.
+export function dayRange(high, low, at, digits) {
+  if (!Number.isFinite(high) || !Number.isFinite(low) || !(low > 0) || low > high || !Number.isFinite(at)) return null
+  return { high: nf(high, digits), low: nf(low, digits), amplitude: amplitudeText(high, low, digits), at }
+}
+const brDay = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+// "Máx. 5,6525 · Mín. 5,6513"; quando a cotação não é de hoje (Brasília), leva a data: "… · 26/11".
+export function rangeText(range, now = Date.now()) {
+  if (!range) return null
+  const day = brDay(range.at)
+  return `Máx. ${range.high} · Mín. ${range.low}${day === brDay(now) ? '' : ` · ${day}`}`
+}
+
 // Itens do tipo { key, label, value, change, unit, tone } usados pela faixa, pelos indicadores e pelo mapa de variação.
 function fxItems(quotes) {
   const out = []
@@ -72,7 +94,9 @@ function fxItems(quotes) {
     const q = quotes?.[code]
     if (!q || !(q.bid > 0)) continue
     const hasDay = !q.fallback && Number.isFinite(q.pct)
-    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct' })
+    // Yuan: máxima e mínima do cruzamento seriam só limites calculados, não negócios; ficam de fora. Referência de reserva (BCE) não tem faixa.
+    const range = code === 'CNH' || q.fallback ? null : dayRange(q.high, q.low, q.timestamp, priceDigits(code))
+    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range })
   }
   return out
 }
@@ -110,7 +134,8 @@ export function finimpConverte(valor, modo, fin) {
 
 function parityItem(quotes) {
   const d = directParity(quotes)
-  if (d) return { key: 'EURUSD', code: 'PAR', label: 'EUR/USD', raw: d.bid, direct: true, comparable: true, at: { PAR: d.timestamp }, value: nf(d.bid, 4), change: Number.isFinite(d.pct) ? d.pct : null, unit: 'pct', reason: null }
+  if (d) return { key: 'EURUSD', code: 'PAR', label: 'EUR/USD', raw: d.bid, direct: true, comparable: true, at: { PAR: d.timestamp }, value: nf(d.bid, 4), change: Number.isFinite(d.pct) ? d.pct : null, unit: 'pct', reason: null, range: dayRange(d.high, d.low, d.timestamp, 4) }
+  // Paridade cruzada (EUR/BRL ÷ USD/BRL): sem máxima e mínima, que não se obtêm dividindo as faixas das duas moedas.
   const p = liveCross(quotes?.EUR, quotes?.USD)
   if (!p || quotes.EUR.fallback || quotes.USD.fallback) return null
   return { key: 'EURUSD', code: 'PAR', label: 'EUR/USD', raw: p.main, direct: false, comparable: p.comparable !== false, at: { EUR: Number(quotes.EUR.timestamp), USD: Number(quotes.USD.timestamp) }, value: nf(p.main, 4), change: p.comparable === false ? null : p.pct, unit: 'pct', reason: p.comparable === false ? 'cotações de horários distintos' : null }
@@ -150,8 +175,10 @@ export function ibovItem(file) {
   const pts = (s?.points ?? []).filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[1] > 0)
   const last = pts.at(-1), prev = pts.at(-2)
   if (!last) return null
-  const note = new Date(last[0]).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
-  return { key: 'IBOV', code: 'IBOV', label: 'Ibovespa', value: nf(last[1], 0), change: prev ? (last[1] / prev[1] - 1) * 100 : null, unit: 'pct', note, stale: !!s.stale }
+  const note = brDay(last[0])
+  // Máxima e mínima só quando a coleta trouxe a barra do mesmo pregão do último ponto.
+  const range = s.lastDay?.t === last[0] ? dayRange(s.lastDay.high, s.lastDay.low, last[0], 0) : null
+  return { key: 'IBOV', code: 'IBOV', label: 'Ibovespa', value: nf(last[1], 0), change: prev ? (last[1] / prev[1] - 1) * 100 : null, unit: 'pct', note, stale: !!s.stale, range }
 }
 // Minigráfico do Ibovespa: os últimos 30 fechamentos.
 export const ibovSpark = (file) => (file?.series?.ibov?.points ?? []).slice(-30).map(([t, v]) => ({ t, bid: v }))
@@ -243,6 +270,6 @@ export function ageText(ageMs) {
 
 export const SHORTCUTS = [
   ['Ctrl + Shift + F', 'Buscar em todo o painel; o botão Buscar também está disponível no celular'],
-  ['Alt + 1 … 9', DESK_TABS.filter(tab => !tab.oculto).map(tab => tab.label).join(', ')],
+  ['Alt + 1 … 9', DESK_TABS.filter(tab => !tab.oculto).slice(0, 10).map(tab => tab.label).join(', ')],
   ['Ctrl + ~  ou  Ctrl + "', 'Laser pointer (Alt + L também vale): liga e desliga (Esc também para). Ligado, o mouse segue normal: clique clica; arrastar risca; Ctrl + arrastar faz um retângulo; Shift + arrastar, uma seta. Tudo se apaga sozinho'],
 ]

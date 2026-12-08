@@ -10,9 +10,15 @@
   --accent:#0131ff; --down:#b82030; --surface-2:#edf2fa; --amber:#b94700;
 }
 main.app.app-calculators {
+  /* Decisão de 28/11/2026: as calculadoras usam a mesma letra do resto do Painel (Inter), igual em todo aparelho. */
+  --sans:'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --mono:ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  font-family:var(--sans);
   --cx-space:clamp(16px, 1.6vw, 24px);
   width:100%;
-  max-width:none;
+  /* Pedido de 27/11/2026: em monitor grande a calculadora não estica. Fica na largura de um notebook (1366 px), centralizada.
+     Em notebook e celular nada muda. O cabeçalho e a faixa de cotações ficam fora daqui e seguem na largura toda. */
+  max-width:1366px;
   padding:24px clamp(16px, 2vw, 32px) calc(96px + env(safe-area-inset-bottom));
 }
 
@@ -24,13 +30,15 @@ main.app.app-calculators {
 }
 .cx-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 20px; }
 .cx .cx-back { margin:0; padding:0 12px 0 0; min-height:44px; font-size:.875rem; }
+/* O link de voltar tem 44 px de altura (alvo de toque); o título vem logo abaixo, sem o vão inteiro da grade. */
+.cx:not(.bw) > :is(.cx-back, .cx-toolbar) + :is(.cx-heading, h2) { margin-top:-14px; }
 .cx .cx-action {
   display:inline-flex; align-items:center; justify-content:center; align-self:flex-start;
   min-height:44px; padding:10px 16px; border:1px solid var(--line); border-radius:8px;
   background:var(--surface-2); color:var(--fg); font:inherit; font-size:.875rem;
   line-height:1.4; text-decoration:none; cursor:pointer;
 }
-.cx .cx-action:focus-visible { outline:2px solid var(--amber, #ffb000); outline-offset:2px; }
+.cx .cx-action:focus-visible { outline:2px solid var(--amber, var(--accent)); outline-offset:2px; }
 .cx .cx-title {
   display:flex; align-items:center; flex-wrap:wrap; gap:10px;
   margin:0; min-width:0; color:var(--fg); font-size:clamp(1.5rem, 1.7vw, 1.75rem);
@@ -39,6 +47,9 @@ main.app.app-calculators {
 .cx-heading, .cx-heading-text { display:flex; align-items:center; gap:10px; min-width:0; }
 .cx-heading { flex-wrap:wrap; }
 .cx-heading-text { overflow-wrap:anywhere; }
+/* Título da tela: o "?" fica ao lado do texto mesmo quando o título quebra em duas linhas no celular. */
+.cx h2.cx-heading { flex-wrap:nowrap; }
+.cx h2.cx-heading > :not(.cx-heading-text) { flex:none; }
 .cx-title > svg, .cx-heading-text > svg { flex:none; }
 .cx .cx-icon { width:44px; height:44px; border-radius:10px; }
 .cx .cx-panel { width:100%; max-width:none; padding:0; border-radius:12px; background:var(--card); }
@@ -74,7 +85,7 @@ main.app.app-calculators {
 .cx .cx-field input:not([type=checkbox]):focus-visible,
 .cx .cx-field select:focus-visible, .cx .cx-field textarea:focus-visible, .cx .cx-iof > select:focus-visible,
 .cx .cx-wrap:focus-visible, .cx .fi-scroll:focus-visible {
-  outline:2px solid var(--amber, #ffb000); outline-offset:2px;
+  outline:2px solid var(--amber, var(--accent)); outline-offset:2px;
 }
 .cx .cx-field [aria-invalid=true] { border-color:var(--down); }
 .cx .cx-field textarea { min-height:180px; resize:vertical; }
@@ -171,8 +182,8 @@ main.app.app-calculators {
   border:1px solid currentColor; border-radius:50%; pointer-events:none;
 }
 .cx .fi-help > button:hover { color:var(--fg); background:color-mix(in srgb, var(--fg) 5%, transparent); }
-.cx .fi-help > button:focus-visible { outline:2px solid var(--amber, #ffb000); outline-offset:0; }
-.cx .fi-help > button[aria-expanded=true] { color:var(--amber, #ffb000); }
+.cx .fi-help > button:focus-visible { outline:2px solid var(--amber, var(--accent)); outline-offset:0; }
+.cx .fi-help > button[aria-expanded=true] { color:var(--amber, var(--accent)); }
 .cx-help-preview {
   position:fixed; z-index:90; display:grid; gap:8px; width:min(340px, calc(100vw - 24px));
   max-height:calc(100dvh - 24px); overflow:auto; box-sizing:border-box;
@@ -186,7 +197,7 @@ main.app.app-calculators {
 .cx-help-preview > small { color:var(--mut, #9aa4af); font-size:12px; line-height:1.4; }
 .fi-help-dialog {
   position:fixed; inset:auto; margin:0; left:16px; top:80px;
-  width:480px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 32px);
+  width:480px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 96px);
   overflow:auto; overscroll-behavior:contain; box-sizing:border-box;
   background:var(--surface-2, #161b22); color:var(--fg, #e6edf3);
   border:1px solid var(--line, #30363d); border-radius:14px; padding:24px;
@@ -198,14 +209,14 @@ main.app.app-calculators {
 .fi-help-dialog p:last-child { margin-bottom:0; }
 .fi-help-dialog ul, .fi-help-dialog ol { padding-left:20px; margin:10px 0 16px; }
 .fi-help-dialog li + li { margin-top:8px; }
-.fi-help-dialog a { color:var(--amber, #ffb000); overflow-wrap:anywhere; }
+.fi-help-dialog a { color:var(--amber, var(--accent)); overflow-wrap:anywhere; }
 .fi-help-close {
   display:block; width:100%; min-height:44px; margin-top:20px; padding:10px 16px;
   border:1px solid var(--line, #30363d); border-radius:8px; background:var(--card, #161b22);
   color:var(--fg, #e6edf3); font:inherit; font-weight:600; cursor:pointer;
 }
 .fi-help-close:hover { border-color:var(--mut); }
-.fi-help-close:focus-visible, .fi-help-dialog a:focus-visible { outline:2px solid var(--amber, #ffb000); outline-offset:3px; }
+.fi-help-close:focus-visible, .fi-help-dialog a:focus-visible { outline:2px solid var(--amber, var(--accent)); outline-offset:3px; }
 
 @media (min-width:1100px) {
   .cx .cx-form { grid-template-columns:repeat(3, minmax(0, 1fr)); }
@@ -255,3 +266,6 @@ main.app.app-calculators {
 }
 .cx .cx-error, .cx .cx-hint, .cx > .status { font-size:.95rem; }
 .cx :focus-visible { outline-color:var(--amber); }
+/* Aviso da primeira tela das calculadoras: em construção, uso só para estudo. */
+.cx.bw .cx-construcao { margin:14px 0 16px; padding:10px 14px; border:1px solid var(--bw-warm-tint); border-left:4px solid var(--accent); border-radius:8px; background:var(--bw-warm-soft); color:var(--bw-warn-ink); font-size:.9rem; line-height:1.45; }
+.cx.bw .cx-construcao strong { color:var(--bw-warm-ink); }

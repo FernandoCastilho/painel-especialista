@@ -1,0 +1,67 @@
+.radar-impactos {
+  min-width: 0;
+  padding: .18rem .18rem .55rem;
+  color: var(--fg, inherit);
+  overflow-wrap: anywhere;
+}
+.radar-impactos > h2 {
+  margin: 0 0 .75rem;
+  font-size: .81rem;
+  line-height: 1.35;
+  font-weight: 650;
+  scroll-margin-block-start: 7rem;
+}
+.radar-impactos ul {
+  display: grid;
+  gap: 1.125rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.radar-impactos li + li {
+  border-block-start: 1px solid var(--line, currentColor);
+  padding-block-start: 1rem;
+}
+.radar-noticia h3 {
+  margin: 0;
+  max-inline-size: 34ch;
+  font-size: clamp(1.06rem, .92rem + .5vw, 1.23rem);
+  font-weight: 700;
+  line-height: 1.28;
+  text-wrap: pretty;
+}
+.radar-noticia p { margin: 0; }
+.radar-noticia .radar-resumo {
+  margin-block: .55rem .75rem;
+  max-inline-size: 58ch;
+  font-size: .91rem;
+  line-height: 1.52;
+}
+.radar-impacto {
+  display: grid;
+  gap: .25rem;
+  background: var(--surface-2, transparent);
+  border-inline-start: 2px solid var(--accent, currentColor);
+  border-radius: 0 var(--r-ctl, .5rem) var(--r-ctl, .5rem) 0;
+  padding: .6rem .72rem;
+  font-size: .86rem;
+  line-height: 1.48;
+}
+.radar-impacto h4 { margin: 0; font-size: .79rem; line-height: 1.3; font-weight: 700; }
+.radar-fonte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .8rem;
+  margin-block-start: .35rem;
+  font-size: .79rem;
+  line-height: 1.4;
+}
+.radar-impactos a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .19em;
+}
+.radar-fonte a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.radar-impactos a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+.radar-status { margin: .45rem 0 .65rem; font-size: .86rem; line-height: 1.48; }

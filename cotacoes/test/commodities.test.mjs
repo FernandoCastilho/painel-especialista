@@ -1,6 +1,6 @@
+import { spawnPython } from './helpers/python.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { buildWti, parsePinkRows, discoverPinkSheetUrl, commodityFallback, validCommodity } from '../scripts/commodities-lib.mjs'
 const now = new Date('2026-10-23T14:00:00Z')
@@ -53,7 +53,7 @@ test('fallback preserva último positivo e checkedAt original mesmo após falhas
 })
 test('XLSX reader resolves named sheet, sparse columns and shared strings using stdlib', () => {
  const script = fileURLToPath(new URL('../scripts/read-pink-sheet.py',import.meta.url))
- const fixture = spawnSync('python3',['-c',`import io,zipfile,sys
+ const fixture = spawnPython(['-c',`import io,zipfile,sys
 b=io.BytesIO()
 with zipfile.ZipFile(b,'w') as z:
  z.writestr('xl/workbook.xml','<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Monthly Prices" r:id="rId2"/></sheets></workbook>')
@@ -62,7 +62,7 @@ with zipfile.ZipFile(b,'w') as z:
  z.writestr('xl/worksheets/sheet2.xml','<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row><c r="BR5" t="s"><v>0</v></c><c r="A5" t="inlineStr"><is><t>2026M09</t></is></c><c r="C5"><v>4319</v></c></row></sheetData></worksheet>')
 sys.stdout.buffer.write(b.getvalue())`])
  assert.equal(fixture.status,0)
- const parsed=spawnSync('python3',[script],{input:fixture.stdout,encoding:'utf8'})
+ const parsed=spawnPython([script],{input:fixture.stdout,encoding:'utf8'})
  assert.equal(parsed.status,0,parsed.stderr)
  assert.deepEqual(JSON.parse(parsed.stdout),[{BR:'Gold',A:'2026M09',C:'4319'}])
 })
@@ -90,4 +90,21 @@ test('commodities: série histórica acompanha cada referência (mensal do Banco
   const gold = items.find(i => i.id === 'gold')
   assert.deepEqual(gold.history, [{ period: '2026-08', value: 4300 }, { period: '2026-09', value: 4319 }]) // julho sem valor fica de fora
   assert.equal(items.find(i => i.id === 'corn').history.length, 3)
+})
+
+test('laranja usa média mensal em dólares por kg e ignora unidade diferente', () => {
+  const data = rows()
+  data[3].F = 'Oranges'
+  data[4].F = '($/kg)'
+  data[5].F = '0.79'
+  data[6].F = '0.75'
+  const orange = parsePinkRows(data, url, now).find(item => item.id === 'orange')
+  assert.equal(orange.value, 0.75)
+  assert.equal(orange.previousValue, 0.79)
+  assert.equal(orange.unit, 'USD/kg')
+  assert.equal(orange.nature, 'média mensal')
+  assert.equal(orange.history.length, 2)
+  assert.ok(validCommodity(orange, 'orange'))
+  data[4].F = '($/mt)'
+  assert.equal(parsePinkRows(data, url, now).some(item => item.id === 'orange'), false)
 })

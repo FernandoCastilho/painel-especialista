@@ -2,7 +2,7 @@
 .credit-shared{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;padding:20px;margin:20px 0}
 .credit-shared-title{grid-column:1/-1;margin:-20px -20px 0;padding:10px 20px;background:#0b1f4d;color:#fff;font-size:1rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-bottom:3px solid #f26a0f}
 .credit-shared-title small{font-weight:400;opacity:.85}
-.credit-shared{border:2px solid #0b1f4d;overflow:hidden}
+.credit-shared{border:2px solid var(--bw-strong-line);overflow:hidden}
 .credit-shared-wide{grid-column:1/-1}
 .credit-invest{border-left:4px solid #1d8a5a}
 .credit-invest h3 label{display:flex;gap:8px;align-items:center;font-weight:700}
@@ -12,26 +12,11 @@
 .credit-field{display:flex;flex-direction:column;gap:7px;min-width:0}
 .credit-field input,.credit-field select,.credit-field textarea{box-sizing:border-box;width:100%;min-height:44px;padding:9px;border:1px solid var(--line,#888);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .credit-field .money-wrap input{padding-left:42px}
-.credit-count{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px}
-.credit-count>span{font-weight:700}
-.credit-grid{display:grid;grid-template-columns:repeat(var(--credit-cols,2),minmax(0,1fr));gap:16px;margin:0 0 20px;align-items:start}
 .credit-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line,#888);border-radius:12px;background:var(--surface-2,var(--bg));overflow:hidden}
-.credit-card-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#0b1f4d;color:#fff;border-bottom:3px solid #f26a0f}
-.credit-card-head label{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
-.credit-card-number{font-size:.78rem;opacity:.85}
-.credit-card-head select{box-sizing:border-box;width:100%;min-height:40px;padding:6px 8px;border:1px solid rgba(255,255,255,.4);border-radius:6px;background:#12306b;color:#fff;font:inherit;font-weight:700}
 .credit-card-icon{display:flex}
-.credit-card-body{padding:14px;display:flex;flex-direction:column;gap:12px}
-.credit-fields{display:grid;grid-template-columns:1fr;gap:12px}
 .credit-hint{margin:0;font-size:.85rem;opacity:.8;line-height:1.4}
-.credit-static{margin:0;line-height:1.4}
 .credit-check{display:flex;gap:8px;align-items:flex-start;line-height:1.4}
-.credit-card-result{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;background:rgba(0,117,191,.1);border-top:1px solid var(--line,#888)}
-.credit-card-result div{display:flex;flex-direction:column;gap:2px;min-width:0}
-.credit-card-result span{font-size:.8rem;opacity:.85}
-.credit-card-result b{font-size:1.1rem;overflow-wrap:anywhere}
-.credit-card-result small{opacity:.75}
-.credit-card-error{grid-column:1/-1;margin:0;color:#c33;line-height:1.4}
+.credit-card-error{grid-column:1/-1;margin:0;color:var(--bw-bad-ink);line-height:1.4}
 .credit-controls{padding:20px;margin:16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 .credit-controls p,.credit-controls h3{flex-basis:100%;margin:0}
 .credit-actions{display:flex;justify-content:center;margin:20px 0}
@@ -42,7 +27,7 @@
 .credit-scroll caption{text-align:left;font-weight:700;padding:10px 0}
 .credit-scroll td,.credit-scroll th{padding:12px;text-align:left;border-bottom:1px solid var(--line,#888);overflow-wrap:anywhere}
 .credit-scroll thead th{font-weight:700}.credit-scroll tbody th{font-weight:500}
-.credit-results p,.credit-method p,.credit-notes li{line-height:1.6}
+.credit-results p,.credit-notes li{line-height:1.6}
 .credit-chart{margin:24px 0;padding:20px;border:1px solid var(--line,#888);border-radius:8px}
 .credit-chart svg{width:100%;max-height:350px}.credit-chart text{fill:currentColor;font-size:14px}.credit-chart figcaption{font-weight:700}
 .credit-errors{border-left:3px solid #c33;padding:12px}
@@ -53,40 +38,131 @@
 .credit-presentation button,.credit-comparison button{min-height:44px}
 .credit-analysis,.credit-notes{padding:16px;border:1px solid var(--line,#888);margin:16px 0}
 .credit-comparison :focus-visible,.credit-presentation :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media(max-width:1100px){.credit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.credit-shared{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:760px){.credit-grid{grid-template-columns:1fr}.credit-shared{grid-template-columns:1fr;padding:14px}.credit-shared-title{margin:-14px -14px 0;padding:10px 14px}.credit-presentation{padding:12px}.credit-chart{padding:8px}.credit-controls{padding:14px}.credit-controls>.credit-field{width:100%}.credit-compare{width:100%;min-width:0}}
+@media(max-width:1100px){.credit-shared{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.credit-shared{grid-template-columns:1fr;padding:14px}.credit-shared-title{margin:-14px -14px 0;padding:10px 14px}.credit-presentation{padding:12px}.credit-chart{padding:8px}.credit-controls{padding:14px}.credit-controls>.credit-field{width:100%}.credit-compare{width:100%;min-width:0}}
 @media print{.credit-presentation>header button{display:none}}
 
 /* Visual da calculadora BNDES (cabeçalho, abas e destaque vêm de BndesWorkspace.css pela classe .bw). */
-.credit-bw{color-scheme:light;color:#15253d;padding:0;border:1px solid #c6d5e9;border-radius:10px;overflow:hidden;background:#fafbfd}
+.credit-bw{color-scheme:var(--bw-scheme,light);color:var(--bw-ink);padding:0;border:1px solid var(--bw-line);border-radius:10px;overflow:hidden;background:var(--bw-page)}
 .credit-bw>.cx-back{margin:12px 16px}
 .credit-bw-body{padding:18px 12px}
-.credit-hero{display:flex;gap:18px;align-items:center;padding:18px 22px;border-radius:10px;background:#062a5c;border-left:6px solid #ff7900;color:#fff;margin-bottom:12px}
-.credit-hero h3{margin:0;font-size:clamp(1.2rem,2.2vw,1.75rem);color:#fff}
-.credit-hero p{margin:4px 0 0;opacity:.92;line-height:1.45}
-.credit-hero-icon{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:8px;background:#ff7900;color:#fff}
-.credit-intro{margin:0 0 12px;color:#4a5a70;font-size:.875rem}
-.credit-bw .credit-shared{border:2px solid #0b2e63;border-radius:10px;background:#fff;color:#15253d}
-.credit-bw .credit-shared-title{background:linear-gradient(110deg,#052956,#07336b);border-bottom:4px solid #ff7900}
-.credit-bw .credit-card{border:1px solid #c6d5e9;border-radius:10px;background:#fff;color:#15253d}
-.credit-bw .credit-card-head{background:#e5f0fd;color:#0b2e63;border-bottom:3px solid #ff7900}
-.credit-bw .credit-card-head select{background:#fff;color:#0b2e63;border:1px solid #7a8fac}
-.credit-bw .credit-card-result{background:#f2f6fc;border-top:1px solid #c6d5e9}
-.credit-bw .credit-card-result b{color:#092e60}
-.credit-bw .credit-controls,.credit-bw .credit-analysis,.credit-bw .credit-notes,.credit-bw .credit-chart{border:1px solid #c6d5e9;border-radius:10px;background:#fff;color:#15253d}
+
+.credit-bw .credit-shared{border:2px solid var(--bw-strong-line);border-radius:10px;background:var(--bw-card);color:var(--bw-ink)}
+.credit-bw .credit-shared-title{background:linear-gradient(110deg,var(--p-strong),var(--p-strong));border-bottom:4px solid var(--accent)}
+.credit-bw .credit-card{border:1px solid var(--bw-line);border-radius:10px;background:var(--bw-card);color:var(--bw-ink)}
+.credit-bw .credit-controls,.credit-bw .credit-analysis,.credit-bw .credit-notes,.credit-bw .credit-chart{border:1px solid var(--bw-line);border-radius:10px;background:var(--bw-card);color:var(--bw-ink)}
 .credit-bw .credit-invest{border-left:6px solid #1d8a5a}
-.credit-bw .credit-invest-block{background:#f3faf6;color:#15253d}
-.credit-bw .credit-field input,.credit-bw .credit-field select,.credit-bw .credit-field textarea{border:1px solid #7a8fac;background:#fff;color:#15253d}
-.credit-bw .credit-compare{background:#ff7900;border-radius:8px}
-.credit-bw .credit-table{border:1px solid #c6d5e9}
-.credit-bw .credit-table caption{color:#092e60}
-.credit-bw .credit-table thead th{background:#d3e3f9;color:#10284c;border:1px solid #c6d5e9}
+.credit-bw .credit-invest-block{background:var(--bw-good-soft);color:var(--bw-ink)}
+.credit-bw .credit-field input,.credit-bw .credit-field select,.credit-bw .credit-field textarea{border:1px solid var(--bw-field-line);background:var(--bw-card);color:var(--bw-ink)}
+.credit-bw .credit-compare{background:var(--accent);color:var(--on-brand);border-radius:8px}
+.credit-bw .credit-table{border:1px solid var(--bw-line)}
+.credit-bw .credit-table caption{color:var(--bw-ink)}
+.credit-bw .credit-table thead th{background:var(--bw-tint);color:var(--bw-ink);border:1px solid var(--bw-line)}
 .credit-bw .credit-table thead th:first-child{background:#0b2e63;color:#fff;font-size:1.05rem}
-.credit-bw .credit-table tbody th,.credit-bw .credit-table td{border:1px solid #c6d5e9;color:#10284c}
+.credit-bw .credit-table tbody th,.credit-bw .credit-table td{border:1px solid var(--bw-line);color:var(--bw-ink)}
 .credit-bw .credit-table tbody th{font-weight:700}
-.credit-bw .credit-table tbody tr:nth-child(odd){background:#f2f6fc}
-.credit-bw .credit-table tbody tr:nth-child(even){background:#fff}
-.credit-bw .credit-method{margin:0 0 12px;border:1px solid #c6d5e9;border-radius:8px;background:#f5f8fd;padding:0 14px;color:#15253d}
-.credit-bw .credit-method>summary{font-weight:700;color:#092e60;padding:14px 0}
-.credit-bw .credit-notice{background:#fff7e8;color:#4a3300}
-@media(max-width:760px){.credit-bw-body{padding:12px 6px}.credit-hero{padding:14px;gap:12px}.credit-hero-icon{width:44px;height:44px}}
+.credit-bw .credit-table tbody tr:nth-child(odd){background:var(--bw-soft)}
+.credit-bw .credit-table tbody tr:nth-child(even){background:var(--bw-card)}
+.credit-bw .credit-method{margin:0 0 12px;border:1px solid var(--bw-line);border-radius:8px;background:var(--bw-soft);padding:0 14px;color:var(--bw-ink)}
+.credit-bw .credit-method>header{display:flex;align-items:center;gap:8px;padding:14px 0}
+.credit-bw .credit-method h3{margin:0;font-size:1rem;color:var(--bw-ink)}
+.credit-bw .credit-method .fi-help{flex:none}
+.credit-bw .credit-notice{background:var(--bw-warm-soft);color:var(--bw-warn-ink)}
+@media(max-width:760px){.credit-bw-body{padding:12px 6px}}
+
+/* Operação, matriz única e detalhes ampliáveis, sem mudar cálculos. */
+.credit-workspace{max-width:1500px;margin:auto;min-width:0}.credit-back{margin:0 0 12px;min-height:44px}
+.credit-bw .credit-shared{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;padding:16px;margin:12px 0}.credit-bw .credit-shared-title{margin:-16px -16px 0;padding:10px 16px}
+.credit-bw .credit-field{gap:5px}.credit-bw .credit-field input,.credit-bw .credit-field select{padding:7px 9px}
+.credit-bw .credit-field .money-wrap input{padding-left:42px}
+.credit-bw .credit-controls{padding:14px;margin:12px 0;gap:12px}.credit-bw .credit-controls>.credit-field{flex:1 1 180px;width:auto}
+.credit-result-panel{border:1px solid var(--bw-line,var(--line));border-radius:10px;background:var(--bw-card,var(--bg));color:var(--bw-ink,var(--fg));margin:12px 0;padding:14px;min-width:0}
+.credit-result-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--bw-line,var(--line));padding-bottom:8px;margin-bottom:12px}
+.credit-result-panel>header h3{margin:0;font-size:1rem;line-height:1.4}.credit-result-panel>header button{flex:none;min-height:44px;border:1px solid var(--bw-field-line,var(--line));border-radius:6px;background:var(--bw-soft,var(--surface-2));color:var(--bw-ink,var(--fg));padding:6px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.credit-operation-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:0 0 10px}.credit-operation-summary div{min-width:0}.credit-operation-summary dt{color:var(--bw-mut,var(--fg));font-size:.85rem}.credit-operation-summary dd{margin:4px 0 0;font-weight:700;overflow-wrap:anywhere}
+.credit-matrix-scroll{margin:0}.credit-matrix-scroll .credit-matrix{min-width:0;table-layout:fixed}.credit-matrix th,.credit-matrix td{font-size:.875rem;line-height:1.4;vertical-align:top}.credit-matrix th:first-child{width:27%}.credit-matrix thead th{position:sticky;top:0;z-index:1}
+.credit-pair-picker{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-bottom:12px}.credit-pair-picker>span{flex-basis:100%;font-size:.85rem;color:var(--bw-mut,var(--fg))}.credit-pair-picker label{display:flex;flex-direction:column;gap:4px;flex:1 1 180px;font-size:.85rem}.credit-pair-picker select{width:100%;min-height:44px;background:var(--bw-card,var(--bg));color:var(--bw-ink,var(--fg));border:1px solid var(--bw-field-line,var(--line));border-radius:6px;padding:6px;font:inherit}
+.credit-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px;align-items:start}.credit-result-grid>.credit-result-panel{margin:0}
+.credit-payment-scroll{max-height:320px;overflow:auto}
+/* Ao ampliar só as parcelas, a rolagem vertical pertence ao diálogo. */
+.credit-presentation>.credit-payment-scroll{max-height:none}
+.credit-payment-matrix td{text-align:right;font-variant-numeric:tabular-nums}.credit-payment-value{display:block;white-space:nowrap}.credit-payment-matrix th:first-child{width:24%}.credit-payment-matrix thead th{background:var(--bw-tint,var(--bg))}.credit-payment-matrix tbody th{font-variant-numeric:tabular-nums}
+
+.credit-result-panel .credit-chart{padding:0;margin:0;border:0;background:transparent}.credit-presentation{background:var(--bw-page,var(--bg));color:var(--bw-ink,var(--fg));padding:16px}.credit-presentation>header{position:sticky;top:-16px;z-index:3;background:var(--bw-page,var(--bg));padding:12px 0;border-bottom:1px solid var(--bw-line,var(--line));margin-bottom:12px}.credit-presentation>header h2{font-size:1.25rem;margin:0}.credit-presentation>header button{flex:none}
+@media(max-width:900px){.credit-matrix .credit-extra-column{display:none}.credit-matrix th:first-child{width:34%}.credit-matrix-scroll td,.credit-matrix-scroll th{padding:8px}.credit-result-panel{padding:12px}}
+@media(max-width:420px){.credit-matrix-scroll{overflow:auto}.credit-matrix-scroll .credit-matrix{min-width:410px}.credit-result-panel{padding:10px}.credit-presentation{padding:10px}.credit-presentation>header{top:-10px}.credit-bw .credit-shared{grid-template-columns:1fr}}
+@media print{.credit-result-panel>header button,.credit-pair-picker{display:none}.credit-matrix .credit-extra-column{display:table-cell}.credit-payment-scroll{max-height:none;overflow:visible}}
+
+.credit-help-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.875rem;line-height:1.5;color:var(--bw-mut,var(--fg))}.credit-help-line>.fi-help{flex:none}.credit-analysis>.credit-help-line{margin:12px 0}
+
+/* Cotação única: indicador e valor cabem juntos, inclusive no painel ampliado. */
+.credit-single-matrix.credit-matrix-scroll .credit-matrix{width:100%;min-width:0;table-layout:fixed}
+.credit-single-matrix .credit-matrix th:first-child{width:48%}
+.credit-single-matrix .credit-matrix th,.credit-single-matrix .credit-matrix td{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.credit-single-matrix .credit-payment-value{white-space:normal;overflow-wrap:anywhere}
+
+/* Matriz das modalidades (desenho aprovado por Fernando em 01/12/2026): rótulos à esquerda, uma coluna por modalidade.
+   Linhas comuns primeiro; as próprias de cada modalidade só quando ela está numa coluna; o custo final embaixo, na hora.
+   No celular a matriz rola de lado com a coluna dos rótulos fixa. Letra mínima de 12 px. */
+.credit-mx-scroll{overflow-x:auto;border:1px solid var(--bw-line);border-radius:8px;margin-top:10px}
+.credit-mx{border-collapse:separate;border-spacing:0;width:100%;min-width:640px;font-size:14px}
+.credit-mx caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.credit-mx th,.credit-mx td{padding:8px 12px;border-bottom:1px solid var(--bw-line);vertical-align:middle;text-align:left;background:var(--bw-card)}
+.credit-mx>thead>tr>th:first-child,.credit-mx>tbody>tr>th:first-child{position:sticky;left:0;z-index:2;border-right:1px solid var(--bw-line);width:230px;min-width:150px}
+.credit-mx tbody th{font-weight:500;font-size:13px;color:var(--bw-ink)}
+.credit-mx tbody th small{display:block;font-weight:400;color:var(--bw-mut);font-size:12px}
+.credit-mx thead th{background:var(--bw-soft);vertical-align:bottom;border-bottom:1px solid var(--bw-field-line)}
+.credit-mx thead th:first-child{font-size:12px;color:var(--bw-mut);font-weight:500}
+.credit-mx-head{display:grid;gap:6px;min-width:170px}
+.credit-mx-head-row{display:flex;gap:6px;align-items:end}
+.credit-mx-head-row .credit-card-icon{align-self:center;color:var(--accent)}
+.credit-mx-head-row label{flex:1;display:grid;gap:4px;font-size:12px;color:var(--bw-mut);font-weight:500}
+.credit-mx-head-row select{font-weight:600}
+.credit-mx-remove{width:36px;height:36px;flex:none;border:1px solid var(--bw-line);border-radius:8px;background:var(--bw-card);color:var(--bw-mut);font-size:18px;cursor:pointer}
+.credit-mx-remove:disabled{opacity:.4;cursor:not-allowed}
+.credit-mx-addcol{width:150px}
+td.credit-mx-addcol{background:var(--bw-page,var(--bw-soft))}
+.credit-mx-add{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px dashed var(--bw-field-line);border-radius:8px;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.credit-mx-sec>th,.credit-mx-sec>td{background:var(--bw-soft);font-size:12px;font-weight:600;color:var(--bw-ink);padding:7px 12px}
+.credit-mx-sec>td{font-weight:400;color:var(--bw-mut)}
+.credit-mx-extra>th,.credit-mx-extra>td{background:var(--bw-tint)}
+.credit-mx-extra-row>th:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.credit-mx-more>th button{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0}
+.credit-mx td select,.credit-mx td textarea,.credit-mx-input{max-width:240px;width:100%}
+.credit-mx td select+select,.credit-mx td input+select{margin-top:4px}
+.credit-mx-input{display:flex;align-items:center;gap:6px}
+.credit-mx-input input{flex:1;min-width:0}
+.credit-mx-input em{font-style:normal;color:var(--bw-mut);font-size:12px;white-space:nowrap}
+.credit-mx-fixed{font-weight:500}
+.credit-mx-calc{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.credit-mx-cap{display:block;font-size:12px;color:var(--bw-mut);font-weight:400;margin-top:2px;white-space:normal}
+td.credit-mx-na{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--bw-soft) 6px 7px);color:var(--bw-mut);font-size:12px}
+.credit-mx-res>th,.credit-mx-res>td{background:var(--bw-soft);font-variant-numeric:tabular-nums}
+.credit-mx-res b{font-size:16px;white-space:nowrap}
+.credit-mx-cost>th,.credit-mx-cost>td{background:var(--bw-tint)}
+.credit-mx-cost b{font-size:19px}
+.credit-mx-pill{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--bw-good-soft);color:var(--up);font-size:12px;font-weight:600;vertical-align:2px;white-space:nowrap}
+.credit-mx>tbody>tr:last-child>*{border-bottom:0}
+.credit-mx-scroll+.credit-hint{margin:8px 0 0}
+
+/* Resultado: o menor custo em destaque e, ao lado, cada uma das outras com custo, total pago e parcela. */
+.credit-final{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,2fr);gap:16px;align-items:start;margin-bottom:16px}
+.credit-final-win{border:2px solid var(--up);border-radius:12px;background:var(--bw-good-soft);padding:16px 18px}
+.credit-final-win>.credit-mx-pill{margin:0;background:var(--up);color:var(--bw-card);font-weight:700}
+.credit-final h4{font-size:15px;margin:8px 0 2px;font-weight:700}
+.credit-final-other h4{margin-top:0;font-size:14px;font-weight:600}
+.credit-final-cost{margin:6px 0 0}
+.credit-final-cost b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.credit-final-other .credit-final-cost b{font-size:20px}
+.credit-final-cost span{display:block;font-size:12px;color:var(--bw-mut);margin-top:2px}
+.credit-final-other .credit-final-cost span{color:var(--bw-warm-ink);font-weight:600}
+.credit-final dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--bw-line)}
+.credit-final-other dl{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px;padding-top:10px}
+.credit-final dt{font-size:12px;color:var(--bw-mut)}
+.credit-final dd{margin:0;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.credit-final dd small{display:block;font-size:12px;color:var(--bw-mut);font-weight:400}
+.credit-final-others{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.credit-final-other{border:1px solid var(--bw-line);border-radius:12px;background:var(--bw-card);padding:14px 16px}
+.credit-final-note{grid-column:1/-1;margin:0;color:var(--bw-mut);font-size:12px}
+@media (max-width:900px){.credit-final{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.credit-mx>thead>tr>th:first-child,.credit-mx>tbody>tr>th:first-child{width:150px}.credit-mx th,.credit-mx td{padding:8px}}

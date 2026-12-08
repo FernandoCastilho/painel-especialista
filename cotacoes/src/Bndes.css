@@ -4,12 +4,13 @@
 .bn-table th, .bn-table td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line, #2a2a2a); vertical-align:top; white-space:nowrap; font-weight:400; }
 .bn-table thead th { color:var(--mut, #8a8a8a); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
 .bn-table caption { text-align:left; color:var(--mut, #8a8a8a); font-size:12px; padding:6px 0; }
-.bn-table .num { font-family:var(--mono, ui-monospace, monospace); color:var(--amber, #ffb000); }
-.bn-table .old { color:var(--amber, #ffb000); font-style:normal; }
-.bn-table tr.bn-on { background:var(--surface-2, #14110a); }
+.bn-table .num { font-family:var(--mono, ui-monospace, monospace); color:var(--amber, var(--accent)); }
+.bn-table .old { color:var(--amber, var(--accent)); font-style:normal; }
+.bn-table tr.bn-on { background:var(--surface-2, var(--surface-2)); }
 .bn-pick { background:none; border:0; color:var(--fg); font:inherit; text-align:left; cursor:pointer; padding:0; min-height:36px; }
 .bn-pick small { display:block; color:var(--mut, #8a8a8a); font-size:12px; }
-.bn-pick:hover, .bn-pick:focus-visible { color:var(--amber, #ffb000); }
+.bn-pick .bn-reference-date { display:none; }
+.bn-pick:hover, .bn-pick:focus-visible { color:var(--amber, var(--accent)); }
 .bn-delta { font-family:var(--mono, ui-monospace, monospace); }
 .bn-def { margin:8px 0 0; font-size:12px; color:var(--mut, #8a8a8a); line-height:1.5; }
 .bn-pickers { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
@@ -25,16 +26,16 @@
 .bn-fam { margin-bottom:6px; }
 .bn-obs-d { margin-top:10px; border-top:1px solid var(--line, #2a2a2a); }
 .bn-obs-d > summary, .bn-src > summary { cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--mut, #8a8a8a); font-size:13px; }
-.bn-obs-d > summary:hover, .bn-obs-d > summary:focus-visible, .bn-src > summary:hover, .bn-src > summary:focus-visible { color:var(--amber, #ffb000); }
+.bn-obs-d > summary:hover, .bn-obs-d > summary:focus-visible, .bn-src > summary:hover, .bn-src > summary:focus-visible { color:var(--amber, var(--accent)); }
 .bn-src { margin-top:6px; border-top:1px solid var(--line, #2a2a2a); }
 .bn-obs { max-height:320px; margin-top:0; }
-.bn-jump { display:inline-block; margin-left:6px; padding:0 5px; border:1px solid var(--amber, #ffb000); color:var(--amber, #ffb000); font-size:12px; line-height:16px; letter-spacing:.06em; text-transform:uppercase; vertical-align:middle; }
+.bn-jump { display:inline-block; margin-left:6px; padding:0 5px; border:1px solid var(--amber, var(--accent)); color:var(--amber, var(--accent)); font-size:12px; line-height:16px; letter-spacing:.06em; text-transform:uppercase; vertical-align:middle; }
 .bn-cards { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
 .bn-card { display:flex; flex-direction:column; gap:2px; text-align:left; padding:10px 12px; min-height:92px; background:var(--card); color:var(--fg); border:1px solid var(--line); font:inherit; cursor:pointer; }
-.bn-card:hover, .bn-card:focus-visible { border-color:var(--amber, #ffb000); }
-.bn-card.bn-on { border-color:var(--amber, #ffb000); background:var(--surface-2); }
+.bn-card:hover, .bn-card:focus-visible { border-color:var(--amber, var(--accent)); }
+.bn-card.bn-on { border-color:var(--amber, var(--accent)); background:var(--surface-2); }
 .bn-card-l { font-size:12px; color:var(--mut); letter-spacing:.06em; text-transform:uppercase; }
-.bn-card-v { font-size:1.25rem; font-variant-numeric:tabular-nums; color:var(--amber, #ffb000); }
+.bn-card-v { font-size:1.25rem; font-variant-numeric:tabular-nums; color:var(--amber, var(--accent)); }
 .bn-card-d { font-size:12px; }
 .bn-card-t { color:var(--mut); font-size:12px; }
 .bn-extra { display:none; }
@@ -74,7 +75,7 @@
 
 /* Comparar séries no mesmo gráfico */
 .bn-cmp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; color: var(--mut); font-size: .76rem; }
-.bn-cmp-bar button { min-height: 32px; padding: 0 10px; background: transparent; color: var(--fg); border: 1px solid var(--line); font: 600 .75rem system-ui, sans-serif; cursor: pointer; }
+.bn-cmp-bar button { min-height: 32px; padding: 0 10px; background: transparent; color: var(--fg); border: 1px solid var(--line); font: 600 .75rem var(--sans); cursor: pointer; }
 .bn-cmp-bar button:hover:not(:disabled), .bn-cmp-bar button:focus-visible { border-color: var(--amber); color: var(--amber); }
 .bn-cmp-bar button:disabled { opacity: .45; cursor: default; }
 .bn-cmp { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -8px 2px -8px -8px; cursor: pointer; }
@@ -82,9 +83,30 @@
 .ml-mode { margin: 0 12px 6px; }
 .ml { padding: 0 4px; }
 .ml-legend { list-style: none; margin: 6px 0 0; padding: 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 14px; font-size: .76rem; }
-.ml-legend li { display: flex; align-items: center; gap: 7px; padding: 3px 0; min-width: 0; border-bottom: 1px solid #1a1813; }
+.ml-legend li { display: flex; align-items: center; gap: 7px; padding: 3px 0; min-width: 0; border-bottom: 1px solid var(--line); }
 .ml-legend i { flex: none; width: 10px; height: 10px; border-radius: 2px; }
 .ml-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mut); }
 .ml-val { font-variant-numeric: tabular-nums; color: var(--fg); }
 .bn-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0 6px; }
 .bn-quick-label { color: var(--mut); font-size: .76rem; margin-right: 4px; }
+
+/* Acabamento do painel BNDES: textos e atalhos com a mesma margem e o mesmo tamanho de letra do restante do terminal. */
+.bn .desk-panel-body > .bn-official-links { align-items: center; margin: 10px 12px 4px; font-size: .76rem; color: var(--mut); }
+.bn .desk-panel-body > .bn-official-links a { min-height: 32px; padding: 4px 10px; font-size: .78rem; }
+.bn .desk-panel-body > .bn-quick, .bn .desk-panel-body > .bn-prazo, .bn .desk-panel-body > .bn-fam, .bn .desk-panel-body > .bn-sub, .bn .desk-panel-body > .bn-def, .bn .desk-panel-body > .status, .bn .desk-panel-body > details.bn-src { margin-left: 12px; margin-right: 12px; }
+.bn .desk-panel-body p.muted { margin: 6px 12px; font-size: .8rem; line-height: 1.5; }
+.bn .desk-panel-body { padding-bottom: 12px; }
+/* Celular: a caixa de comparar e o nome da série ficam lado a lado (antes o nome caía para baixo dos números). */
+@media (max-width:639px) {
+  .bn-main tbody th .bn-cmp { float: left; margin: -6px 2px -6px -8px; }
+  .bn-main tbody th .bn-pick { display: block; overflow: hidden; min-height: 32px; font-size: 12px; }
+  .bn-main thead th:nth-child(1) { width: 37%; }
+  .bn-main thead th:nth-child(2) { width: 19%; }
+  .bn-main thead th:nth-child(3) { width: 27%; }
+  .bn-main th, .bn-main td { padding-left: 6px; padding-right: 6px; }
+}
+
+/* Atalhos de comparação reunidos logo acima do gráfico */
+.bn .desk-panel-body > .bn-atalhos { display: flex; flex-direction: column; gap: 0; margin: 6px 12px 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2, transparent); }
+.bn-atalhos .bn-quick { margin: 4px 0; }
+.bn-atalhos .bn-prazo .bn-def { margin-top: 2px; }

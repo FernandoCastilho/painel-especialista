@@ -8,3 +8,10 @@ export function resolveCreditIof({ date, profile = 'pj', operationValue, eligibl
   if (profile === 'simples' && !eligible) return { ok: false, error: 'Confirme a opção pelo Simples Nacional/MEI para determinar o enquadramento.' }
   return { ok: true, daily: profile === 'simples' && Math.round(operationValue * 100) <= 3000000 ? 0.00274 : 0.0082, additional: 0.38, maxDays: 365, source: IOF_SOURCE }
 }
+
+// O adicional incide sobre o principal. O diário segue a amortização do principal original por vencimento.
+export function creditFlowIof(principal, rows, tax) {
+  const iofFixed = principal * tax.additional / 100
+  const iofDaily = rows.reduce((sum, row) => sum + row.originalAmortization * Math.min(row.days, tax.maxDays) * tax.daily / 100, 0)
+  return { iofFixed, iofDaily }
+}

@@ -32,12 +32,18 @@
 .bank-detail-table .bank-change { display:block; margin-top:4px; font-size:.75rem; color:var(--mut); }
 .bank-detail-table .bank-change--subiu { color:var(--up,#199e70); }
 .bank-detail-table .bank-change--caiu { color:var(--down,#d55181); }
+/* Provisão e inadimplência: subir não é "bom". A seta mostra a direção, sem verde nem vermelho. */
+.banks-table .bank-change--neutro,.bank-detail-table .bank-change--neutro { color:var(--mut); }
+.banks-alert { margin:8px 0; padding:8px 12px; border-left:3px solid var(--amber,var(--accent)); background:var(--card); color:var(--fg); font-size:.85rem; line-height:1.5; }
+/* Janela alta: a tabela inteira cabe na página, sem caixa de rolagem cortando a última linha. */
+@media (min-width:1000px) and (min-height:860px) { .banks-table-scroll { max-height:none; } }
 .bank-details a,.banks-method a { color:var(--accent,var(--fg)); text-decoration:underline; }
 .bank-details p,.bank-details li,.banks-method { line-height:1.6; }
 .banks-method { margin-top:20px; padding:0 16px; border:1px solid var(--line); border-radius:8px; background:var(--card); font-size:.85rem; }
 .banks-panel :focus-visible { outline:2px solid var(--accent,var(--fg)); outline-offset:3px; }
+/* Celular: filtros em duas colunas, para a tabela aparecer mais cedo. */
 @media(max-width:699px) {
-  .banks-heading{flex-direction:column;} .banks-controls{padding:12px;gap:12px;} .banks-controls label{flex-basis:100%;}
+  .banks-heading{flex-direction:column;} .banks-controls{padding:12px;gap:10px 8px;} .banks-controls label{flex:1 1 calc(50% - 4px);min-width:0;} .banks-controls select,.banks-controls input{text-overflow:ellipsis;}
   .banks-table{width:max(100%,calc(120px + var(--bank-columns)*165px));font-size:.8rem;}
   .banks-indicator-column,.banks-table thead th:first-child,.banks-table tbody th{width:120px;}
   .banks-table th,.banks-table td{padding:8px 8px;}
@@ -60,7 +66,8 @@
 .bank-info-icon { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border:1px solid currentColor; border-radius:50%; font-size:12px; font-style:normal; line-height:1; }
 .bank-quarter { margin-top:0!important; }
 .bank-value-line { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; }
-.bank-trophy { display:inline; flex:none; font-size:.9rem; line-height:1; }
+/* Destaque do indicador: ponto âmbar (antes era um troféu em emoji, que muda de desenho em cada aparelho). O nome falado vem do aria-label. */
+.bank-trophy { display:inline-block; flex:none; width:7px; height:7px; margin-left:6px; border-radius:50%; background:var(--amber, var(--accent)); box-shadow:0 0 0 2px color-mix(in srgb, var(--amber, var(--accent)) 25%, transparent); vertical-align:middle; }
 .bank-history-picker { display:flex; flex-direction:column; gap:8px; max-width:340px; font-size:.85rem; }
 .bank-history-picker select { width:100%; min-height:44px; border:1px solid var(--line); border-radius:5px; background:var(--surface-2); color:var(--fg); padding:8px; font:inherit; }
 .bank-metric-history h2 { font-size:1.15rem; margin:0 0 16px; }
@@ -72,7 +79,7 @@
 .bank-history-plot svg { display:block; width:100%; min-width:520px; max-height:350px; color:var(--fg); }
 .bank-history-plot text { fill:var(--mut); font-size:12px; font-family:inherit; }
 .bank-history-grid { stroke:var(--line); stroke-width:1; }
-.bank-history-line { fill:none; stroke:var(--accent,var(--fg)); stroke-width:2.5; }
+.bank-history-line { fill:none; stroke:var(--accent,var(--fg)); stroke-width:2.5; color:var(--accent,var(--fg)); }
 .bank-history-point { fill:var(--accent,var(--fg)); stroke:var(--card); stroke-width:2; }
 .bank-history-analysis,.bank-history-ranking { margin:16px 0; padding:16px; border:1px solid var(--line); border-radius:8px; background:var(--card); }
 .bank-history-sources summary { min-height:44px; cursor:pointer; padding:12px 0; }
@@ -80,3 +87,17 @@
 .bank-metric-history .bank-detail-table { max-width:100%; }
 .bank-metric-history .bank-detail-table table { min-width:600px; }
 .bank-metric-history .bank-detail-table th,.bank-metric-history .bank-detail-table td { padding:12px; border-bottom:1px solid var(--line); }
+/* Balanço histórico (CVM) */
+.banks-panel > .seg.bn-fam { margin:12px 0; }
+.cvm-panel { min-width:0; }
+.cvm-panel .banks-controls { margin:12px 0; }
+.cvm-bar { fill:var(--accent,var(--fg)); }
+.cvm-bar[data-derived] { fill-opacity:.45; stroke:var(--accent,var(--fg)); stroke-width:1.5; stroke-dasharray:4 3; }
+.cvm-panel .bank-detail-table table { min-width:0; width:100%; }
+.cvm-panel .bank-detail-table td, .cvm-panel .bank-detail-table th { text-align:right; }
+.cvm-panel .bank-detail-table thead th:first-child, .cvm-panel .bank-detail-table tbody th { text-align:left; }
+.cvm-panel .bank-detail-table td:last-child { min-width:0!important; }
+.cvm-panel .bank-history-sources td:last-child { text-align:left; min-width:220px!important; }
+.cvm-panel .bank-detail-table table { min-width:460px; }
+.cvm-panel .bank-detail-table td, .cvm-panel .bank-detail-table th { white-space:nowrap; }
+.cvm-panel .bank-history-sources td:last-child { white-space:normal; }

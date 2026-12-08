@@ -26,7 +26,10 @@ test('published bank dataset has only supported sources and numeric or absent va
   assert.deepEqual(data.institutions.map(bank => bank.name), INSTITUTIONS.slice(1))
   for (const bank of data.institutions) {
     if (Object.keys(bank.years).length) {
-      assert.match(bank.date, /^\d{4}-\d{2}-\d{2}$/)
+      if (bank.date === null) {
+        assert.equal(bank.name, 'Santander')
+        assert.match(bank.checkedAt, /^\d{4}-\d{2}-\d{2}$/)
+      } else assert.match(bank.date, /^\d{4}-\d{2}-\d{2}$/)
       assert.ok(bank.url.startsWith('https://'))
     }
     for (const [year, values] of Object.entries(bank.years)) {
@@ -67,4 +70,14 @@ test('idade da projeção: dias corridos em Brasília e alerta acima de 14 dias'
   assert.equal(textoIdadeProjecao(idadeProjecao('2026-09-25', agora)), 'projeção de 25/09 (há 45 dias)')
   assert.equal(textoIdadeProjecao(idadeProjecao('2026-11-08', agora)), 'projeção de 08/11 (há 1 dia)')
   assert.equal(textoIdadeProjecao(null), 'fonte pendente')
+})
+
+import { textoHaDias } from '../src/scenarios.js'
+test('idade da projeção em texto curto, para a linha do banco na tabela', () => {
+  const agora = Date.parse('2026-11-09T15:00:00Z')
+  assert.equal(textoHaDias(idadeProjecao('2026-09-25', agora)), 'há 45 dias')
+  assert.equal(textoHaDias(idadeProjecao('2026-11-08', agora)), 'há 1 dia')
+  assert.equal(textoHaDias(idadeProjecao('2026-11-09', agora)), 'hoje')
+  assert.equal(textoHaDias(idadeProjecao('2026-11-12', agora)), 'data futura')
+  assert.equal(textoHaDias(null), '')
 })

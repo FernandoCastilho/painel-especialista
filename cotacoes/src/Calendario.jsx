@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import './Calendario.css'
 import Flag from './Flag.jsx'
 import Help from './Help.jsx'
 import { hasFlag } from './flags.js'
 import RefreshButton from './RefreshButton.jsx'
 import { useDataFile } from './useDataFile.js'
-import { explicarEvento, NIVEL } from './calendarImpact.js'
+import { explicarEvento, formatarValorCalendario, NIVEL, traduzirEvento } from './calendarImpact.js'
 import { COUNTRIES, PERIODS, countryOf, dayKey, filterEvents, groupByDay, mergeEvents, TZ } from './calendar.js'
 
 const IMPACTS = [['high', 'Alto'], ['medium', 'Médio'], ['low', 'Baixo']]
@@ -18,9 +18,11 @@ const dayLabel = (key, today) => {
 // Balão "?" do evento: o que é, efeito na economia e ligação com o Brasil; sem categoria mapeada, diz que o impacto é baixo.
 function EventHelp({ e }) {
   const x = explicarEvento(e)
+  const titulo = traduzirEvento(e.title)
   return (
-    <Help label={`Impacto de ${e.title}`} wide fixed>
-      <b className="ex-t">{e.title}</b>
+    <Help label={`Impacto de ${titulo}`} wide fixed>
+      <b className="ex-t">{titulo}</b>
+      {titulo !== e.title && <span className="ex"><i>Nome na fonte:</i> <span lang="en">{e.title}</span></span>}
       {x.mapeado && <span className="ex"><i>{x.nome}:</i> {x.oque}</span>}
       <span className="ex"><i>Na economia:</i> {x.economia}</span>
       <span className="ex"><i>Brasil:</i> {x.brasil}</span>
@@ -36,16 +38,17 @@ function ImpactMark({ impact }) {
 }
 
 // Cenários › Calendário econômico: eventos do mundo (Forex Factory, BLS, BEA, Fed) e do Brasil (agenda curada), por dia, em horário de Brasília.
-export default function Calendario() {
+// `impactoInicial` (aba Apresentar): impactos já marcados ao abrir; padrão alto e médio.
+export default function Calendario({ impactoInicial = ['high', 'medium'] }) {
   const file = useDataFile('calendar.json')
   const [period, setPeriod] = useState('semana')
-  const [impacts, setImpacts] = useState(['high', 'medium'])
+  const [impacts, setImpacts] = useState(impactoInicial)
   const [country, setCountry] = useState('all')
   const now = Date.now()
   const today = dayKey(now)
-  const events = useMemo(() => mergeEvents(file.data, now), [file.data])
-  const shown = useMemo(() => filterEvents(events, { period, impacts: impacts.includes('low') ? [...impacts, 'holiday'] : impacts, country, now }), [events, period, impacts, country])
-  const days = useMemo(() => groupByDay(shown), [shown])
+  const events = mergeEvents(file.data, now)
+  const shown = filterEvents(events, { period, impacts: impacts.includes('low') ? [...impacts, 'holiday'] : impacts, country, now })
+  const days = groupByDay(shown)
   const toggle = (id) => setImpacts((cur) => (cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : [...cur, id]))
   const failed = file.status === 'error'
   const stale = Object.keys(file.data?.stale ?? {})
@@ -81,10 +84,10 @@ export default function Calendario() {
                     <tr key={`${e.src}${e.t}${e.title}${e.country}`} className={`cal-row ${e.impact}${e.t < now ? ' past' : ''}`}>
                       <td className="cal-time">{hour(e.t)}</td>
                       <td className="cal-country-cell">{c.flag && hasFlag(c.flag) ? <Flag code={c.flag} width={18} height={12} /> : null} <span className="cal-cname">{c.name}</span></td>
-                      <th scope="row" className="cal-title">{e.title}{e.tentative && <em className="tent"> previsto</em>}<EventHelp e={e} /></th>
+                      <th scope="row" className="cal-title">{traduzirEvento(e.title)}{e.tentative && <em className="tent"> previsto</em>}<EventHelp e={e} /></th>
                       <td><ImpactMark impact={e.impact} /></td>
-                      <td>{e.forecast ?? '—'}</td>
-                      <td>{e.previous ?? '—'}</td>
+                      <td className="cal-num">{formatarValorCalendario(e.forecast) ?? '—'}</td>
+                      <td className="cal-num">{formatarValorCalendario(e.previous) ?? '—'}</td>
                     </tr>
                   )
                 })}

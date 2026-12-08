@@ -1,8 +1,14 @@
+import { CONCEITO_AMBIDESTRIA } from './ambidestria.js'
+import { CONCEITO_GROSS_UP } from './grossUp.js'
+import { CONCEITO_ACC } from './acc.js'
+import { CONCEITO_FASCISMO } from './fascismo.js'
 import { nf } from './format.js'
 import { CONCEITO_MAQUILA } from './maquila.js'
 import { CONCEITO_JUROS_FORCADOS } from './jurosForcados.js'
 import { CONCEITO_ICMS_ST } from './icmsSt.js'
 import { CONCEITO_IMPOSTO_SELETIVO } from './impostoSeletivo.js'
+import { CONCEITO_TVM } from './tvm.js'
+import { CONCEITO_BR_GAAP } from './brGaap.js'
 // Aba "Aprender": conceitos explicados em linguagem simples. Os números dos exemplos saem das funções abaixo (testadas),
 // nunca digitados no texto, para a tela não mostrar uma conta errada. Exemplos são didáticos, não cotações de mercado.
 
@@ -78,7 +84,6 @@ const EX_FUNDING = { fontes: [{ nome: 'CDB', valor: 60, custo: 0.14 }, { nome: '
 const EX_LIQ = { principal: 1_000_000, taxa: 0.15, anosTotal: 2, anosDecorridos: 1, anosRestantes: 1, taxaMercado: 0.12, taxaFunding: 0.13 }
 const EX_DEB = { principal: 1_000_000, cdi: 0.14, spread: 0.02 }
 const EX_NC = { principal: 5_000_000, cdi: 0.14, spread: 0.03, diasUteis: 126 }
-const EX_FIDC = { senior: 7_000_000, subordinada: 3_000_000, perdas: [2_000_000, 4_000_000] }
 const EX_FOCUS = { selic: 0.125, ipca: 0.0452, selicAnterior: 0.1275, emprestimo: 2_000_000 }
 const EX_CRI = { principal: 1_000_000, ipca: 0.045, real: 0.07, ir: 0.15 }
 const EX_CRA = { principal: 1_000_000, cdi: 0.14, spread: 0.005, ir: 0.15 }
@@ -95,6 +100,7 @@ const pct = (f, d = 2) => `${nf(f * 100, d)}%`
 
 export const feeEstruturacao = (base, taxaFlat) => base * taxaFlat
 export const CONCEITOS = [
+  CONCEITO_GROSS_UP,
   CONCEITO_JUROS_FORCADOS,
   {
     id: 'marcacao-a-mercado',
@@ -504,12 +510,13 @@ export const CONCEITOS = [
       ],
       resultado: `${EX_CDS.pb} pb equivalem a ${pct(EX_CDS.pb / 10000)} ao ano do valor protegido.`,
     },
-    noApp: { texto: 'O app não exibe CDS: a cotação exige fonte de mercado paga. Como referência indireta, veja o cupom cambial e os Treasuries em Juros.', tab: 'juros' },
+    noApp: { texto: 'O CDS de 5 anos do Brasil aparece em Mercado hoje, logo abaixo do yuan, e no Panorama do dia, com dado de fonte gratuita e não oficial (World Government Bonds), sem tempo real.', tab: 'resumo' },
     teste: {
       pergunta: 'O CDS de 5 anos do Brasil passa de 150 para 250 pb. O que isso diz?',
       resposta: 'O mercado passou a ver mais risco de crédito no país: proteger o mesmo valor ficou 100 pb (1 ponto percentual ao ano) mais caro.',
     },
   },
+  CONCEITO_BR_GAAP,
   {
     id: 'debenture',
     topico: 'Operações de crédito',
@@ -593,40 +600,42 @@ export const CONCEITOS = [
       resposta: 'Porque a emissão é mais simples e barata e o prazo é curto: não compensa montar a estrutura de uma debênture de longo prazo para uma necessidade passageira.',
     },
   },
+  CONCEITO_TVM,
   {
     id: 'fidc',
     topico: 'Operações de crédito',
     nome: 'FIDC (Fundo de Investimento em Direitos Creditórios)',
-    frase: 'É um fundo que compra recebíveis (valores que empresas têm a receber) e financia a compra vendendo cotas a investidores.',
+    frase: 'O FIDC compra direitos de receber de clientes, como duplicatas, com recursos dos cotistas. A empresa recebe antes do vencimento e o fundo passa a ter direito à cobrança.',
     crianca: [
-      'Uma loja vende a prazo e só vai receber daqui a 60 dias, mas precisa do dinheiro hoje. Ela vende esses recebíveis ao FIDC com desconto. O fundo paga hoje e recebe dos clientes no vencimento.',
-      'Para ter o dinheiro, o fundo vende cotas a investidores, em camadas: a cota sênior é paga primeiro; a subordinada (muitas vezes ficando com o próprio vendedor dos recebíveis) absorve as primeiras perdas e protege a sênior.',
+      'Venda a prazo → cessão → caixa hoje → cobrança no vencimento. A empresa que vende o recebível é a cedente. Seu cliente, que deve a duplicata, é o sacado.',
+      'Na cessão, o fundo paga à cedente um valor menor que o da duplicata. Essa diferença é o deságio. No vencimento, o sacado paga conforme a instrução de cobrança, e o dinheiro entra no fundo.',
+      'As cotas têm prioridades diferentes. Se houver as três camadas do exemplo, a subordinada de primeira perda absorve o impacto antes da mezanino, e a sênior é atingida por último. A ordem depende do regulamento.',
     ],
-    analogia: 'É um prédio com andares: a perda entra pelo porão (cota subordinada) e só sobe ao andar de cima (sênior) se o porão encher.',
+    analogia: 'Imagine três colchões: a perda atravessa primeiro o de baixo, depois o do meio e, se ainda sobrar perda, chega ao de cima.',
     lacunas: [
-      'O investidor sênior depende da qualidade da carteira de recebíveis e do tamanho da subordinação, não só de quem vendeu os recebíveis. Mas inadimplência acima da subordinação atinge a sênior.',
-      'Mais subordinação protege mais a sênior, mas obriga o cedente a deixar mais capital no fundo; menos subordinação financia mais com dinheiro de terceiros e é mais arriscada.',
-      'Não é coberto pelo FGC. A liquidez das cotas costuma ser limitada, com amortização e resgate previstos no regulamento do fundo.',
-      'Quem pode investir (público geral ou só profissional) e as regras da carteira vêm da regulamentação da CVM e do regulamento de cada fundo: confira os dois.',
+      'Deságio menor não garante custo menor. Compare propostas com o mesmo prazo e caixa líquido, incluindo custos fixos e variáveis, tributos aplicáveis e o custo de manter capital em cotas subordinadas, quando houver.',
+      'A cedente pode ou não deter cotas subordinadas. Coobrigação, recompra e outras garantias podem manter risco com a empresa. A baixa contábil dos recebíveis não é automática: analise a transferência de riscos e benefícios e, quando aplicável, o controle, conforme o CPC 48.',
+      'Antes de comparar, confira concentração por sacado, atraso e perdas históricas, prazo médio, documentação do lastro e previsibilidade do volume de cessões.',
+      'A cota sênior pode perder dinheiro e cotas do FIDC não têm cobertura do FGC. Resgate, amortização e prioridades seguem a regulamentação e o regulamento.',
     ],
     preciso: {
-      texto: 'Fundo cujo ativo são direitos creditórios (duplicatas, recebíveis de cartão, financiamentos, créditos corporativos etc.) e cujo passivo são cotas seniores, eventualmente mezanino, e subordinadas. A perda da carteira é absorvida primeiro pela cota subordinada. A proteção da sênior é medida pelo índice de subordinação:',
-      formula: 'subordinação = subordinadas ÷ (sênior + subordinadas)   ·   perda na sênior = máx(0, perda − subordinadas)',
+      texto: 'O FIDC investe em direitos creditórios elegíveis conforme seu regulamento. A proteção da sênior depende da carteira e da subordinação prevista para aquela classe. No exemplo abaixo, há duas camadas que absorvem perdas antes da sênior.',
+      tipo: 'conceitual',
+      formula: 'No exemplo: subordinada de primeira perda → mezanino → sênior.',
     },
-    exemplo: (() => {
-      const e = EX_FIDC
-      const sub = indiceSubordinacao(e)
-      const [a, b] = e.perdas.map((perda) => ({ perda, ...perdaNasCotas({ ...e, perda }) }))
-      return {
-        titulo: `FIDC com carteira de ${money(e.senior + e.subordinada, 'R$')}`,
-        passos: [
-          `Cotas: sênior ${money(e.senior, 'R$')} e subordinada ${money(e.subordinada, 'R$')}. Subordinação = ${nf(e.subordinada, 0)} ÷ ${nf(e.senior + e.subordinada, 0)} = ${pct(sub, 0)}.`,
-          `Perda de ${money(a.perda, 'R$')} por inadimplência: a subordinada absorve tudo (${money(a.subordinada, 'R$')}) e fica com ${money(e.subordinada - a.subordinada, 'R$')}; a sênior perde ${money(a.senior, 'R$')}.`,
-          `Perda de ${money(b.perda, 'R$')}: a subordinada zera (${money(b.subordinada, 'R$')}) e a sênior perde ${money(b.senior, 'R$')}.`,
-        ],
-        resultado: `Com ${pct(sub, 0)} de subordinação, a sênior só sofre perda quando a inadimplência passa de ${pct(sub, 0)} da carteira.`,
-      }
-    })(),
+    exemplo: {
+      titulo: 'Quem perde primeiro e quanto custa antecipar',
+      passos: [
+        'Camadas: dos R$ 20 milhões do exemplo, R$ 14 milhões são sênior, R$ 2 milhões mezanino e R$ 4 milhões subordinada de primeira perda. Uma perda líquida de R$ 1 milhão reduz a primeira camada de R$ 4 milhões para R$ 3 milhões. Nessa estrutura simplificada, a sênior só é atingida acima de R$ 6 milhões de perda líquida.',
+        'Banco × FIDC: R$ 10 milhões em novos recebíveis cedidos todo mês, com prazo de 60 dias. No exemplo, o desconto é linear por dois meses: banco a 2,20% ao mês = R$ 440 mil por lote; FIDC a 1,50% ao mês = R$ 300 mil. Com R$ 100 mil mensais de estrutura, o FIDC soma R$ 400 mil por mês.',
+        'Com 12 lotes iguais: banco R$ 5,28 milhões; FIDC R$ 4,80 milhões. A diferença bruta é R$ 480 mil ao ano. Nesse cenário, o volume mensal de equilíbrio é aproximadamente R$ 7,14 milhões: R$ 100 mil ÷ 1,40%.',
+      ],
+      resultado: 'A economia é ilustrativa, antes do custo do capital na subordinada, dos tributos e de outros encargos. Para decidir, coloque os fluxos líquidos das duas propostas na mesma base e meça a exposição que fica com a empresa.',
+    },
+    fontes: [
+      { nome: 'CVM · Resolução 175, Anexo Normativo II (FIDC)', url: 'https://conteudo.cvm.gov.br/legislacao/resolucoes/resol175.html' },
+      { nome: 'CPC 48 · Instrumentos financeiros, itens 3.2.6 e seguintes', url: 'https://www.cpc.org.br/Arquivos/Documentos/530_CPC_48_rev_21.pdf' },
+    ],
     noApp: { texto: 'O app não traz cotas de FIDC. Como referência de custo do crédito, veja o CDI e a curva DI em Juros.', tab: 'juros' },
     teste: {
       pergunta: 'Um FIDC tem 25% de subordinação e a carteira perde 30% por inadimplência. A cota sênior perde?',
@@ -795,7 +804,10 @@ export const CONCEITOS = [
       resposta: 'Ficam devidos: sem exportação comprovada, a empresa paga os tributos suspensos com os acréscimos legais (juros e, conforme o caso, multa).',
     },
   },
+  CONCEITO_ACC,
   CONCEITO_MAQUILA,
+  CONCEITO_FASCISMO,
+  CONCEITO_AMBIDESTRIA,
   CONCEITO_IMPOSTO_SELETIVO,
   {
     id: 'inflacao',
@@ -1061,7 +1073,7 @@ export const CONCEITOS = [
       passos: ['Admita R$ 100 de débito nas vendas e R$ 40 de crédito válido nas compras.', 'Compensação ilustrativa: R$ 100 − R$ 40 = R$ 60.'],
       resultado: 'O saldo seria R$ 60, se todos os créditos fossem admitidos. Os valores não representam uma alíquota oficial nem o cálculo de 2026.',
     },
-    noApp: { texto: 'Na calculadora Reforma tributária · caixa, simule a CBS e o dinheiro necessário para cobrir mudanças de prazo. É uma estimativa educativa, sem apuração fiscal de CBS ou IBS.', tab: 'calculadora', view: 'cbs-caixa' },
+    noApp: { texto: 'Na calculadora Reforma tributária · caixa, simule CBS e IBS com as regras da calculadora oficial e o dinheiro necessário para cobrir mudanças de prazo. É uma estimativa educativa, sem apuração fiscal de CBS ou IBS.', tab: 'calculadora', view: 'cbs-caixa' },
     teste: { pergunta: 'Somar 0,9% de CBS e 0,1% de IBS em 2026 revela a alíquota definitiva de toda empresa?', resposta: 'Não. São alíquotas de teste, com regras de dispensa. A carga final depende do regime, da operação, das alíquotas aplicáveis e dos créditos admitidos.' },
   },
   {
@@ -1133,11 +1145,11 @@ export const CONCEITOS = [
   },
 ]
 
-export const TOPICOS = ['Juros e câmbio', 'Funding e risco', 'Operações de crédito', 'Comércio exterior', 'Inflação', 'Commodities', 'Tributos e trabalho']
+export const TOPICOS = ['Juros e câmbio', 'Funding e risco', 'Operações de crédito', 'Comércio exterior', 'Inflação', 'Commodities', 'Tributos e trabalho', 'História e instituições', 'Gestão e estratégia']
 
 // Busca por palavras (todas precisam aparecer), sem diferenciar acento nem maiúscula, no conteúdo inteiro do conceito.
 const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-export const textoDeBusca = (c) => plain([c.nome, c.topico, c.frase, c.analogia, ...c.crianca, ...c.lacunas, c.preciso.texto, c.preciso.formula, c.exemplo.titulo, ...c.exemplo.passos, c.teste.pergunta, c.teste.resposta, c.estudoHistorico ? JSON.stringify(c.estudoHistorico) : ''].join(' '))
+export const textoDeBusca = (c) => plain([c.nome, ...(c.aliases ?? []), c.topico, c.frase, c.analogia, ...c.crianca, ...c.lacunas, c.preciso.texto, c.preciso.formula, c.exemplo.titulo, ...c.exemplo.passos, c.teste.pergunta, c.teste.resposta, c.estudoHistorico ? JSON.stringify(c.estudoHistorico) : '', c.fluxo ? JSON.stringify(c.fluxo) : ''].join(' '))
 export function buscarConceitos(termo, lista = CONCEITOS) {
   const palavras = plain(String(termo ?? '')).split(/\s+/).filter(Boolean)
   return palavras.length ? lista.filter((c) => { const t = textoDeBusca(c); return palavras.every((w) => t.includes(w)) }) : lista
@@ -1149,6 +1161,13 @@ export const porTopico = (lista) => TOPICOS.map((topico) => ({ topico, itens: li
 // outros conceitos (LIGACOES). Os testes recusam conceito sem papel, sem ligação ou com ligação para conceito que não existe.
 // LIGACOES é a fonte única: cada par vale nos dois sentidos e aparece em "Conecta com" de ambos os conceitos e no quadro geral.
 export const LIGACOES = [
+  ['ambidestria-organizacional', 'cet', 'Quando uma iniciativa exige crédito, o CET ajuda a entender seu custo; a expectativa de crescimento não substitui a capacidade de pagamento.'],
+  ['gross-up', 'cet', 'O gross-up pode elevar o desembolso; o CET considera o fluxo completo e os demais encargos aplicáveis.'],
+  ['gross-up', 'custo-de-funding', 'Custo de captação e tributos assumidos contratualmente são componentes diferentes.'],
+  ['acc', 'drawback', 'Os dois aliviam o caixa do exportador: o drawback suspende tributos dos insumos; o ACC antecipa a receita da venda.'],
+  ['acc', 'cupom-cambial', 'O juro do ACC é em dólar; o cupom cambial mostra quanto custa o dinheiro em dólar no Brasil.'],
+  ['acc', 'sofr', 'O custo do ACC parte do funding do banco em dólar, que acompanha referências externas como a SOFR.'],
+  ['fascismo', 'juros-forcados', 'Uma política de juros ou de intervenção econômica não define, sozinha, um regime fascista; compare instituições e contexto histórico.'],
   ['marcacao-a-mercado', 'liquidacao-antecipada', 'Preço econômico e valor de quitação não são automaticamente iguais; confira contrato e normas aplicáveis.'],
   ['marcacao-a-mercado', 'debenture', 'O preço de uma debênture responde à curva de juros, ao risco do emissor e à liquidez.'],
   ['marcacao-a-mercado', 'custo-de-funding', 'Mudanças no custo exigido pelo mercado alteram o valor presente dos fluxos.'],
@@ -1210,12 +1229,23 @@ export const LIGACOES = [
   ['lei-de-maquila', 'drawback', 'Ambos apoiam operações de exportação, mas a maquila é um regime do Paraguai e o drawback é um regime aduaneiro brasileiro: requisitos e tributos são diferentes.'],
   ['lei-de-maquila', 'custo-de-funding', 'O benefício tributário precisa ser comparado com capital de giro, logística e custo de financiar a operação; a alíquota de 1% não resume o custo total.'],
   ['lei-de-maquila', 'commodities-e-cambio', 'Insumos, contrato de maquila e exportação podem envolver moedas diferentes; preço internacional e câmbio mudam o custo da cadeia.'],
+  ['tvm', 'debenture', 'Quando o banco compra a debênture de uma empresa, ela entra no balanço como TVM, e não como operação de crédito.'],
+  ['tvm', 'nota-comercial', 'A nota comercial comprada pelo banco fica em TVM; o risco continua sendo o da empresa emissora.'],
+  ['tvm', 'marcacao-a-mercado', 'Em VJORA e VJR o título é marcado a mercado; no custo amortizado, fica na curva.'],
+  ['tvm', 'cri', 'O CRI na carteira do banco é TVM; o risco vem dos recebíveis imobiliários do lastro.'],
+  ['tvm', 'cra', 'O CRA na carteira do banco é TVM; o risco vem do agronegócio do lastro.'],
+  ['tvm', 'br-gaap', 'A regra contábil decide em qual categoria o título entra e se a oscilação de preço aparece no patrimônio ou no lucro.'],
+  ['br-gaap', 'marcacao-a-mercado', 'A norma contábil define quando um ativo é medido a valor justo e quando fica no custo amortizado.'],
+  ['br-gaap', 'dividendos', 'O lucro contábil é a base da distribuição, mas lucro contábil não é caixa.'],
   ['nota-comercial', 'fidc', 'Duas saídas para capital de giro: captar por nota comercial, no prazo definido na emissão, ou antecipar o que a empresa tem a receber por um FIDC.'],
 ]
 
 export const CONEXAO = {
   titulo: 'Como as peças se encaixam',
   itens: [
+    { id: 'ambidestria-organizacional', texto: 'coordena eficiência no negócio atual e experimentação, distinguindo caixa recorrente de hipóteses de crescimento.' },
+    { id: 'gross-up', texto: 'distingue o valor líquido combinado do pagamento bruto sujeito a retenção.' },
+    { id: 'fascismo', texto: 'distingue uma ideologia autoritária histórica de medidas econômicas isoladas e ajuda a ler o contexto institucional.' },
     { id: 'marcacao-a-mercado', texto: 'separa o valor atual da posição do fluxo contratado e ajuda a avaliar liquidez e risco de mercado.' },
     { id: 'substituicao-tributaria', texto: 'antecipa o ICMS das revendas em um ponto da cadeia; a mudança paulista exige conferir mercadoria, estoque, créditos e caixa.' },
     { id: 'imposto-seletivo', texto: 'explica o imposto do pecado no Brasil, seu objetivo de saúde e ambiente, as regras de transição e possíveis efeitos sobre preços e margens.' },
@@ -1232,14 +1262,17 @@ export const CONEXAO = {
     { id: 'euribor', texto: 'é uma referência de funding bancário não garantido em euros, a prazo; não é uma taxa sem risco equivalente à SOFR. Para uma referência overnight em euros, consulte também €STR, cuja metodologia é diferente da SOFR.' },
     { id: 'custo-de-funding', texto: 'é o resultado: benchmark + spread de risco, convertido na moeda em que a instituição empresta.' },
     { id: 'cds', texto: 'é o prêmio pelo risco de crédito: quanto mais alto, mais caro captar.' },
+    { id: 'br-gaap', texto: 'é a régua contábil brasileira: diz se o número de uma empresa ou de um banco segue o CPC, as normas do Banco Central, o IFRS ou a visão gerencial.' },
     { id: 'fgi-peac', texto: 'é a garantia do BNDES que cobre parte da perda do banco em crédito a empresas de menor porte; a dívida continua da empresa.' },
     { id: 'liquidacao-antecipada', texto: 'mostra quanto vale pagar antes do vencimento: o saldo do contrato (na curva), o preço de hoje (a mercado) e a indenização pelo funding quebrado (break funding).' },
     { id: 'debenture', texto: 'é a dívida longa e formal da empresa com investidores: CDI ou IPCA mais um spread.' },
     { id: 'nota-comercial', texto: 'é um título de dívida escritural; pode financiar giro ou ponte, com prazo definido na emissão.' },
+    { id: 'tvm', texto: 'é onde debêntures, notas comerciais, CRI, CRA e títulos públicos ficam no balanço do banco, separados das operações de crédito.' },
     { id: 'fidc', texto: 'é o fundo que compra recebíveis; a subordinação protege quem tem a cota sênior.' },
     { id: 'cri', texto: 'transforma recebíveis imobiliários em título para o investidor, com patrimônio separado e, para pessoa física, isenção de IR.' },
     { id: 'cra', texto: 'é o CRI do agronegócio: lastro em safra, insumos e contratos do agro, com risco ligado a clima, commodities e câmbio.' },
     { id: 'facil', texto: 'é a porta simplificada da CVM para companhias de menor porte (receita abaixo de R$ 500 milhões) captarem com investidores.' },
+    { id: 'acc', texto: 'antecipa em reais a receita de uma exportação; a dívida se quita com os dólares da venda, e o desvio desse caminho custa mais.' },
     { id: 'drawback', texto: 'suspende ou isenta os tributos dos insumos de quem exporta, liberando caixa do exportador.' },
     { id: 'lei-de-maquila', texto: 'organiza produção ou serviços no Paraguai para o exterior, sob programa aprovado, com tributação própria e obrigações de exportação.' },
     { id: 'inflacao', texto: 'é o que desconta o juro nominal para chegar ao juro real, e o que o Banco Central tenta controlar com a Selic.' },
@@ -1249,7 +1282,7 @@ export const CONEXAO = {
     { id: 'combustiveis', texto: 'é o caminho do derivado em dólar até a bomba, onde entram câmbio, impostos, etanol e margens, e de onde parte da inflação.' },
   ],
   // O caminho que une tudo, de ponta a ponta.
-  cadeia: 'Expectativas (Focus) → Inflação → Selic e curva DI → CDI → remuneração de debêntures, notas comerciais, CRI e CRA (com o FÁCIL abrindo esse caminho às empresas menores) → custo de funding (somando o risco, medido pelo CDS) → liquidação antecipada e break funding. No comércio exterior, o drawback alivia o caixa do exportador e a maquila organiza operações no Paraguai para o exterior, com regras próprias e custos no destino a avaliar. Na ponta externa, SOFR, Euribor, diferencial de juros e cupom cambial ligam o juro em reais ao juro em dólar e em euro. Nas commodities, o preço em dólar passa pelo câmbio e vira IC-Br, soja em reais e combustível na bomba, e daí volta à inflação.',
+  cadeia: 'Expectativas (Focus) → Inflação → Selic e curva DI → CDI → remuneração de debêntures, notas comerciais, CRI e CRA (com o FÁCIL abrindo esse caminho às empresas menores) → custo de funding (somando o risco, medido pelo CDS) → liquidação antecipada e break funding. No comércio exterior, o ACC antecipa a receita do exportador, o drawback alivia o caixa do exportador e a maquila organiza operações no Paraguai para o exterior, com regras próprias e custos no destino a avaliar. Na ponta externa, SOFR, Euribor, diferencial de juros e cupom cambial ligam o juro em reais ao juro em dólar e em euro. Nas commodities, o preço em dólar passa pelo câmbio e vira IC-Br, soja em reais e combustível na bomba, e daí volta à inflação.',
 }
 
 // Ligações de um conceito: [{ id, porque }] nos dois sentidos, na ordem de LIGACOES.

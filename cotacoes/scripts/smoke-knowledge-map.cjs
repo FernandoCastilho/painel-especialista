@@ -60,6 +60,9 @@ const localFits = stage => stage.evaluate(element => {
       const map = page.locator('.knowledge-map'), stage = map.locator('.km-stage')
       await map.getByRole('heading', { name: 'Mapa do conhecimento', exact: true }).waitFor()
       await page.waitForFunction(expected => document.documentElement.dataset.theme === expected, theme)
+      // no celular o mapa completo abre na Lista; o restante do roteiro confere o Grafo
+      assert.equal(await map.getByRole('button', { name: 'Lista', exact: true }).getAttribute('aria-pressed'), String(width < 700), 'Lista é a visão inicial só abaixo de 700 px')
+      if (width < 700) await map.getByRole('button', { name: 'Grafo', exact: true }).click()
       await page.waitForFunction(() => document.querySelectorAll('.km-node.km-news').length === 2)
       const total = await map.locator('.km-node').count()
       assert.ok(total > 130, 'matriz reúne setores, conceitos e notícias')
@@ -237,6 +240,9 @@ const localFits = stage => stage.evaluate(element => {
       // Functional actions are checked above. Screenshot persistence is not a
       // product requirement; record any dismissing events instead of guessing
       // their cause or altering the application's scroll/resize behaviour.
+      // A foto de página inteira acima redimensiona a janela por um instante; o menu fecha de propósito em resize/scroll,
+      // então espera esses eventos atrasados passarem antes de abrir o menu de novo.
+      await page.evaluate(() => new Promise(resolve => { let t = setTimeout(done, 400); function done() { removeEventListener('resize', again); removeEventListener('scroll', again, true); resolve() } function again() { clearTimeout(t); t = setTimeout(done, 400) } addEventListener('resize', again); addEventListener('scroll', again, true) }))
       await article.click({ button: 'right' })
       actions = page.getByRole('menu', { name: 'Ações do ponto', exact: true })
       await actions.waitFor()

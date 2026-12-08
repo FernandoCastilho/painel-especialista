@@ -1,0 +1,58 @@
+/* CDC (25/11/2026): "?" e "!" lado a lado no cabeçalho, envelope e WhatsApp no canto do resultado, caixa da tabela de funding. */
+.cdc-header-tools { display: inline-flex; align-items: center; gap: 6px; }
+:root[data-theme] body .cdc-screen .cdc-funding > button { font-weight: 700; opacity: .75; }
+.cdc-share { display: flex; gap: 2px; align-items: center; }
+.cdc-share .credit-email { color: var(--bw-link); }
+.cdc-share:has(small) { grid-column: 1 / -1; align-items: flex-start; }
+.cdc-share small { display: block; margin-block: 4px; font-size: .75rem; color: var(--bw-warn-ink); }
+.cdc-nota { display: block; margin-top: 4px; font-size: .75rem; color: var(--bw-mut); }
+.cdc-funding-dialog textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 var(--mono, monospace); margin: 8px 0; }
+.cdc-funding-dialog p { font-size: .8125rem; }
+.cdc-funding-status { color: var(--bw-mut); }
+.cdc-funding-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.cdc-funding-acoes > button:first-child { min-height: 40px; padding: 0 14px; }
+
+/* CDC: entrada e resultado lado a lado em telas largas, com campos legíveis. */
+:root[data-theme] body .cdc-screen .cdc-icon { color: var(--cp-orange, var(--accent)); }
+.cdc-screen .cdc-flow > * { min-width: 0; }
+:root[data-theme] body .cdc-screen.giro-screen .giro-form { grid-template-columns: minmax(0, 1fr); }
+:root[data-theme] body .cdc-screen.giro-screen .giro-form .lm > .lm-grid > * { grid-column: auto; }
+@media (min-width: 1000px) {
+  .cdc-screen .cdc-flow { grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); align-items: start; }
+  :root[data-theme] body .cdc-screen.giro-screen .giro-form .lm > .lm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  :root[data-theme] body .cdc-screen.giro-screen .giro-form .lm > .lm-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.cdc-funding-manual { border: 1px solid var(--bw-line, rgba(127,127,127,.3)); border-radius: 8px; padding: 8px 10px 10px; margin: 4px 0 8px; }
+.cdc-funding-manual legend { font-size: .8125rem; padding: 0 4px; }
+.cdc-funding-grade { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 10px; align-items: center; font-size: .75rem; color: var(--bw-mut); }
+.cdc-funding-linha { display: contents; }
+.cdc-funding-grade input { width: 100%; box-sizing: border-box; min-height: 34px; font-size: .875rem; }
+.cdc-funding-grade input:disabled { opacity: .45; }
+
+.cdc-funding-validade { display: grid; gap: 4px; font-size: .8125rem; margin: 4px 0 8px; }
+.cdc-funding-validade input { max-width: 12rem; min-height: 36px; }
+.cdc-funding-validade small { color: var(--bw-mut); font-size: .75rem; }
+.cdc-funding-aviso { margin: 8px 0 0; font-size: .8125rem; color: var(--bw-warn-ink); }
+
+/* Ajuste de 29/11/2026 (foto de Fernando, monitor largo).
+   Tabela de funding: a caixa começa a 80 px do topo e podia passar do fim da tela, cortando o Fechar. Agora ela
+   termina dentro da tela e os botões ficam presos no rodapé da caixa, visíveis mesmo com a rolagem. */
+.cdc-funding-dialog .cdc-funding-acoes {
+  position: sticky; bottom: -24px; z-index: 1; margin: 8px 0 -24px; padding: 12px 0 24px;
+  background: inherit; border-top: 1px solid var(--bw-line, var(--line, rgba(127,127,127,.3)));
+}
+.cdc-funding-dialog .cdc-funding-acoes .fi-help-close { width: auto; min-height: 40px; margin: 0 0 0 auto; padding: 0 18px; }
+@media (max-width: 560px) {
+  .cdc-funding-dialog .cdc-funding-acoes { bottom: -20px; margin-bottom: -20px; padding-bottom: 20px; }
+}
+
+/* Resultado: só duas respostas (parcela e taxa), então duas colunas em vez das quatro do capital de giro. A parcela
+   encolhe junto com o quadro e nunca sai dele; a taxa ganha a largura que sobrava e um número do mesmo peso visual. */
+@media (min-width: 761px) {
+  main.app.app-calculators:not(#u) .cdc-screen.giro-screen .rt-answers { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+}
+main.app.app-calculators:not(#u) .cdc-screen.giro-screen .rt-answers > div { container-type: inline-size; justify-content: center; }
+main.app.app-calculators:not(#u) .cdc-screen.giro-screen .rt-answers .rt-answer-main dd:not(.rt-answer-note) { font-size: clamp(1.25rem, 10cqi, 2.1rem); white-space: nowrap; }
+main.app.app-calculators:not(#u) .cdc-screen.giro-screen .rt-answers > div:not(.rt-answer-main) dd:not(.rt-answer-note) { font-size: clamp(1.125rem, 9cqi, 1.6rem); white-space: nowrap; }

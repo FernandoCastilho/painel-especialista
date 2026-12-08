@@ -13,24 +13,33 @@ import { chartLinePath } from '../src/chartLinePath.js'
 import { browserClock, hookRenderer, json } from './helpers/hooks.mjs'
 import { marketDate } from '../src/marketReturns.js'
 import * as chartToque from '../src/chartToque.js'
+import * as chartEixo from '../src/chartEixo.js'
+import * as chartMarcas from '../src/chartMarcas.js'
+import * as eventosMercado from '../src/eventosMercado.js'
+import * as pregao from '../src/pregao.js'
+import * as simulacaoCambio from '../src/simulacaoCambio.js'
+import * as pregaoFixado from '../src/pregaoFixado.js'
+import * as fxPublicationEvidence from '../src/fxPublicationEvidence.js'
 
 const now = Date.parse('2026-11-09T14:40:00Z'), day = '2026-11-09'
 const first = { t: Date.parse('2026-11-09T10:00:16Z'), bid: 5.5031 }
 const code = (await transform(await readFile(new URL('../src/HistoryChart.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })).code
 const require = createRequire(import.meta.url)
-function render(points, overrides = {}) {
+const numeroBr = await import('../src/numeroBr.js')
+function render(points, overrides = {}, chartProps = {}) {
   const state = { status: points.length ? 'ok' : 'empty', generatedAt: now, data: points.length ? { source: 'USD', points, generatedAt: now, resolution: '5 min' } : null, ...overrides }
   const module = { exports: {} }
-  const stubs = {
-    './useHistory.js': { useIntraday: () => state, useHistory: () => state, useCentralDaily: () => ({}), centralFull: () => [] },
+  const stubs = { './ChartFullscreen.jsx': ({ children }) => children,
+    './fxPublicationEvidence.js': fxPublicationEvidence,
+    './useHistory.js': { toInput: (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d)), useIntraday: () => state, useHistory: () => state, useCentralDaily: () => ({}), centralFull: () => [] },
     './useMacro.js': { useMacro: () => ({}) }, './useQuotes.js': { seriesName: () => 'Dólar' },
     './dataTimestamp.js': { dataTimestamp }, './stats.js': { periodChange }, './chartLinePath.js': { chartLinePath },
-    './storage.js': { readStorage: () => null }, './flags.js': { flagSvg: () => '' },
+    './storage.js': { readStorage: () => null }, './useDataFile.js': { useDataFile: () => ({ status: 'loading' }) }, './fxNoticias.js': { eventosDiarios: () => [], eventosDoDia: () => [], itensDoDia: () => [] }, './eventosMercado.js': eventosMercado, './pregao.js': pregao, './simulacaoCambio.js': simulacaoCambio, './pregaoFixado.js': pregaoFixado, './fxAgora.js': { noticiasPerto: () => [], noticiasDoMovimento: () => [], destaquesPorHora: () => [], useFxAgora: () => null }, './marketReturns.js': { marketDate }, './flags.js': { flagSvg: () => '' }, './numeroBr.js': numeroBr,
     './resample.js': { scaleOptions: () => [] }, './ChartFilters.jsx': { useFilterSlot: () => null },
-    './rangeCompare.js': {}, './chartNavigation.js': {}, './chartToque.js': chartToque, './Explain.jsx': () => null, './ChartAccess.css': {},
+    './rangeCompare.js': {}, './chartNavigation.js': {}, './chartToque.js': chartToque, './chartEixo.js': chartEixo, './chartMarcas.js': chartMarcas, './Explain.jsx': () => null, './ChartAccess.css': {},
   }
   runInNewContext(code, { module, exports: module.exports, require: path => path in stubs ? stubs[path] : require(path) })
-  return renderToStaticMarkup(createElement(module.exports.default, { currency: { code: 'USD' }, day: new Date(now), color: '#123456' }))
+  return renderToStaticMarkup(createElement(module.exports.default, { currency: { code: 'USD' }, day: new Date(now), color: '#123456', ...chartProps }))
 }
 
 test('detalhe com uma amostra mostra o ponto real, sem 0,00% nem barras fictícias', () => {
@@ -63,10 +72,13 @@ test('idade usa última amostra, não geração do arquivo nem fuso do navegador
   assert.match(intradayObservationWarning([{ ...first, t: now - 600001 }], day, now), /mais de 10 minutos/)
   assert.match(intradayObservationWarning([{ ...first, t: now + 60001 }], day, now), /futuro/)
   const midnight = Date.parse('2026-11-10T01:00:00Z')
-  assert.match(intradayObservationWarning([{ ...first, t: midnight - 660000 }], day, midnight), /mais de 10 minutos/)
+  // 22h de segunda em Brasília: fora da janela de coleta, a amostra das 21h49 é informada sem alerta; a das 15h continua sendo atraso.
+  assert.match(intradayObservationWarning([{ ...first, t: midnight - 660000 }], day, midnight), /Fora do horário de coleta/)
+  assert.match(intradayObservationWarning([{ ...first, t: Date.parse('2026-11-09T18:00:00Z') }], day, midnight), /mais de 10 minutos/)
 })
 test('série envelhece com arquivo recém-gerado e se recupera com observação nova', async t => {
-  const clock = browserClock(t), h = await import('../src/useHistory.js?intraday-age')
+  // Hora fixa dentro da janela de coleta (segunda, 11h40 de Brasília): o resultado não depende de quando o teste roda.
+  const clock = browserClock(t, now), h = await import('../src/useHistory.js?intraday-age')
   const selected = marketDate(clock.now), stamp = clock.now - 9 * 60000
   let observation = stamp
   globalThis.fetch = async () => json({ generatedAt: clock.now, series: { USD: { points: [[observation, 5.5]] } } })
@@ -79,4 +91,18 @@ test('série envelhece com arquivo recém-gerado e se recupera com observação 
   observation = clock.now
   await clock.advance(60000)
   assert.equal((await r.settle()).warning, '')
+})
+
+test('Dólar do dia na principal tem cotação acima e restaura só o simulador abaixo', () => {
+  const html = render([first, { t: first.t + 300000, bid: 5.4999 }], {}, { dolarNaPrincipal: true })
+  assert.match(html, /class="fx-quote-rail"[\s\S]*5,4999[\s\S]*<svg/)
+  assert.match(html, /<\/svg>[\s\S]*class="fx-sim"[\s\S]*Valor em USD[\s\S]*100\.000/)
+  assert.doesNotMatch(html, /Ver tabela|fx-perto|fx-legend|Arquivo gerado em|Da primeira amostra/)
+})
+
+test('modo compacto do dólar preserva avisos essenciais mesmo sem a tabela', () => {
+  const html = render([first], { warning: 'Cotação com atraso' }, { dolarNaPrincipal: true })
+  assert.match(html, /Cotação com atraso[\s\S]*<svg/)
+  assert.match(html, /Uma única amostra disponível/)
+  assert.doesNotMatch(html, /Ver tabela/)
 })

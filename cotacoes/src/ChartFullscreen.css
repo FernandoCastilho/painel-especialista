@@ -1,0 +1,25 @@
+.chart-fullscreen{min-width:0;color:inherit}
+.chart-fullscreen-toolbar{display:flex;justify-content:flex-end;margin:4px 0}
+.chart-fullscreen-toolbar button{min-height:44px;padding:8px 12px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;cursor:pointer;font:inherit;font-size:.8rem}
+.chart-fullscreen-toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chart-fullscreen.is-expanded[open]{position:fixed;inset:0;z-index:2147483200;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:16px;padding-top:max(16px,env(safe-area-inset-top));border:0;background:var(--card,#fff);color:var(--fg,#222);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.chart-fullscreen.is-expanded::backdrop{background:#0009}
+.chart-fullscreen.is-expanded>div>.chart-fullscreen-content{flex:1;min-height:0;min-width:0}
+.chart-fullscreen.is-expanded>div>.chart-fullscreen-content svg{width:100%!important;min-width:0!important;height:auto!important;max-height:calc(100dvh - 100px)}
+@media(max-width:600px){.chart-fullscreen.is-expanded[open]{padding:8px}.chart-fullscreen-toolbar button{min-height:48px}}
+@media print{.chart-fullscreen-toolbar{display:none}.chart-fullscreen.is-expanded[open]{position:static;width:auto;height:auto;overflow:visible}}
+
+.chart-fullscreen.is-expanded iframe{width:100%;height:calc(100dvh - 100px);min-height:300px;border:0}
+
+.chart-fullscreen.is-expanded:not([open]){display:none}
+.chart-fullscreen.is-expanded>div{display:flex;flex-direction:column;min-height:100%;min-width:0}
+.chart-fullscreen.is-expanded>.chart-filters-host{display:block;flex:none;min-height:0;min-width:0}
+.chart-fullscreen.is-expanded>.chart-filters-host~div{flex:1;min-height:0}
+.chart-fullscreen.is-expanded:has(>.chart-filters-host)>div>.chart-fullscreen-content svg{max-height:calc(100dvh - 300px)}
+.chart-fullscreen.is-expanded>.chart-filters-host .chart-filters{margin-bottom:4px}
+
+/* Sair da tela cheia: Esc duas vezes. Com mouse e teclado, o botão some e fica só o lembrete; em tela de toque, fica o Fechar. */
+.chart-fullscreen-esc{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));right:18px;margin:0;padding:4px 10px;border-radius:6px;color:var(--mut);font-size:.78rem;pointer-events:none;z-index:1}
+.chart-fullscreen-esc.is-armado{background:var(--surface-3,#333);color:var(--fg);font-weight:600}
+@media (hover:hover) and (pointer:fine){.chart-fullscreen-toolbar:has(.btn-sair){display:none}}
+@media (hover:none),(pointer:coarse){.chart-fullscreen-esc{display:none}}

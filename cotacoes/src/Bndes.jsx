@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Aviso } from './Avisos.jsx'
 import Estado from './Estado.jsx'
 import { FilterScope } from './ChartFilters.jsx'
@@ -30,6 +30,7 @@ const CARDS = [['tfb', 'TFB_60_90', 'TFB 60 meses · 90 dias', 'day'], ['tlp', '
 // do gráfico; o período (atalhos e datas) é único e vale para todas as séries; as observações ficam recolhidas. Tudo mora no endereço
 // (#bndes/<família>/<série>?p=<período>), então dá para copiar o link e abrir igual em outro lugar.
 export default function Bndes({ view = '', onView = () => {}, embedded = false }) {
+  const [seriesQuery, setSeriesQuery] = useState('')
   const bndes = useDataFile('bndes.json')
   const moedas = useDataFile('moedas.json')
   const moedasData = useMemo(() => withOfficialLcdSnapshot(moedas.data), [moedas.data])
@@ -42,6 +43,7 @@ export default function Bndes({ view = '', onView = () => {}, embedded = false }
   const go = (patch, replace = false) => onView(buildRoute({ ...route, ...patch }), replace)
   const fam = FAMILIES.find((f) => f.id === family)
   const rows = rowsByFamily[family]
+  const visibleRows = rows.filter(row => `${row.name} ${row.id} ${row.sub ?? ''}`.toLocaleLowerCase('pt-BR').includes(seriesQuery.trim().toLocaleLowerCase('pt-BR')))
   const series = useMemo(() => seriesFor(family, id, bndes.data, moedasData), [family, id, bndes.data, moedasData])
   const own = family === 'tfb' || family === 'tlp' ? bndes : moedas
   const loading = own.status === 'loading'
@@ -90,16 +92,12 @@ export default function Bndes({ view = '', onView = () => {}, embedded = false }
           <a href="https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados" target="_blank" rel="noopener noreferrer">Materiais Industrializados <span aria-hidden="true">↗</span><span className="sr-only"> (abre em nova aba)</span></a>
           <a href="https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/bndes-finame-bk-aquisicao-comercializacao" target="_blank" rel="noopener noreferrer">Máquinas e Equipamentos <span aria-hidden="true">↗</span><span className="sr-only"> (abre em nova aba)</span></a>
         </nav>
-        <div className="seg bn-quick" role="group" aria-label="Históricos Selic e LCD">
-          <span className="bn-quick-label">Selic / LCD:</span>
-          <button type="button" aria-pressed={family === 'moedas' && id === '143' && compare.length < 2} onClick={() => go({ family: 'moedas', id: '143', compare: [] })}>Selic D-2 · 143</button>
-          <button type="button" aria-pressed={family === 'moedas' && id === 'LD1' && compare.length < 2} onClick={() => go({ family: 'moedas', id: 'LD1', compare: [] })}>Sobretaxa LCD · LD1</button>
-          <button type="button" disabled={!lcdComparisonAvailable} onClick={() => go({ family: 'moedas', id: '143', compare: ['143', 'LD1'] })}>Comparar os históricos</button>
-        </div>
         <div className="seg bn-fam" role="group" aria-label="Família de séries">
           {FAMILIES.map((f) => <button key={f.id} type="button" aria-pressed={family === f.id} onClick={() => go({ family: f.id, id: undefined })}>{f.label}</button>)}
         </div>
-        <h3 className="bn-sub">{fam.title}</h3>
+        <div className="bn-workspace"><section className="bn-reference-table" aria-label="Referências disponíveis"><h3 className="bn-sub">{fam.title}</h3>
+        <label className="bn-series-search">Buscar série ou código<input type="search" value={seriesQuery} onChange={event => setSeriesQuery(event.target.value)} /></label>
+        {!visibleRows.length && <p role="status">Nenhuma série encontrada nesta família.</p>}
         {(family === 'tfb' || family === 'tlp') && bndes.stale && <p className="status stale" role="status">Não foi possível atualizar as séries {fam.label}. Os dados anteriores exibidos podem estar desatualizados.</p>}
         {family === 'moedas' && (moedas.status === 'error' || moedas.stale) && <p className="status stale" role="status">Não foi possível atualizar as moedas contratuais. LD1 permanece no snapshot oficial datado; demais dados anteriores, quando disponíveis, podem estar desatualizados.</p>}
         {family === 'tfc' && moedas.stale && <p className="status stale" role="status">Não foi possível atualizar as séries TFC. Os dados anteriores exibidos podem estar desatualizados.</p>}
@@ -116,9 +114,9 @@ export default function Bndes({ view = '', onView = () => {}, embedded = false }
             <table className="bn-table bn-main">
               <thead><tr><th scope="col">Série</th><th scope="col">Valor</th><th scope="col">Dia</th><th scope="col" className="bn-wide">Mês</th><th scope="col" className="bn-wide">Ano</th>{hasSpread && <th scope="col" className="bn-wide" title="TFB menos a taxa DI x pré (B3) do mesmo prazo e do mesmo dia da curva">Spread DI</th>}<th scope="col">Data</th></tr></thead>
               <tbody>
-                {rows.flatMap((r) => [
+                {visibleRows.flatMap((r) => [
                   <tr key={r.id} className={r.id === id ? 'bn-on' : undefined}>
-                    <th scope="row">{<label className="bn-cmp"><input type="checkbox" checked={compare.includes(r.id)} disabled={r.missing} onChange={() => toggleCompare(r.id)} /><span className="sr-only">Comparar {r.name}</span></label>}<button type="button" className="bn-pick" aria-pressed={r.id === id} aria-label={`Ver histórico: ${r.name} (${r.id})`} onClick={() => go({ id: r.id })}>{r.name}<small>{r.sub}</small></button></th>
+                    <th scope="row">{<label className="bn-cmp"><input type="checkbox" checked={compare.includes(r.id)} disabled={r.missing} onChange={() => toggleCompare(r.id)} /><span className="sr-only">Comparar {r.name}</span></label>}<button type="button" className="bn-pick" aria-pressed={r.id === id} aria-label={`Ver histórico: ${r.name} (${r.id})`} onClick={() => go({ id: r.id })}>{r.name}<small>{r.sub}</small><small className="bn-reference-date">{r.date && <>Data {dmy(r.date)}</>}{!r.missing && <span>Dia <Delta c={r.day} /></span>}</small></button></th>
                     {r.missing ? <td colSpan={hasSpread ? 6 : 5} className="muted">{loading ? 'carregando' : 'indisponível'}</td> : (
                       <>
                         <td className="num">{r.text}{r.stale && <em className="old"> · dado anterior ({stamp(r.stale)})</em>}</td>
@@ -141,9 +139,18 @@ export default function Bndes({ view = '', onView = () => {}, embedded = false }
         {showLcdNote && <p className="bn-def">143 é o código do índice acumulado do BNDES, com Selic defasada em dois dias úteis, e não uma taxa anual nem série SGS do Banco Central. LD1 é a sobretaxa LCD para operações indiretas, em % a.a., fixada na contratação; seu histórico mostra as referências para novas contratações, atualizadas trimestralmente. A sobretaxa pode ser negativa; seu histórico é apresentado em degraus. LD1 usa snapshot oficial consultado em {dmy(LCD_SNAPSHOT_AS_OF)}, sem atualização automática; valores após essa cobertura não estão confirmados. A comparação tem unidades diferentes e não representa o custo total do financiamento. Não some o índice 143 à sobretaxa. Em comparação percentual, base negativa pode inverter o sinal da variação; isso não indica rentabilidade. Uma referência zero não permite normalização percentual. Dados ausentes não são substituídos por zero.</p>}
         {hasSpread && <p className="bn-def">{spreadDate ? `Spread DI: TFB de ${dmy(spreadDate)} menos a taxa DI x pré do mesmo dia, no vértice de mesmo prazo (36, 60, 84 e 120 meses ≈ 21 dias úteis por mês). Aproximação: o prazo médio do financiamento é menor que o prazo final.` : 'Spread DI indisponível: sem curva DI x pré ou sem TFB no dia da curva.'}</p>}
 
-        {!error && (
+        {/* Atalhos de comparação num lugar só, logo acima do gráfico (antes ficavam espalhados em três pontos da tela) */}
+        {(
+          <div className="bn-atalhos">
+            <div className="seg bn-quick" role="group" aria-label="Históricos Selic e LCD">
+              <span className="bn-quick-label">Selic × LCD:</span>
+              <button type="button" aria-pressed={family === 'moedas' && id === '143' && compare.length < 2} onClick={() => go({ family: 'moedas', id: '143', compare: [] })}>Selic D-2 · 143</button>
+              <button type="button" aria-pressed={family === 'moedas' && id === 'LD1' && compare.length < 2} onClick={() => go({ family: 'moedas', id: 'LD1', compare: [] })}>Sobretaxa LCD · LD1</button>
+              <button type="button" disabled={!lcdComparisonAvailable} onClick={() => go({ family: 'moedas', id: '143', compare: ['143', 'LD1'] })}>Comparar os históricos</button>
+            </div>
+          {!error && <>
           <div className="seg bn-quick" role="group" aria-label="Comparar no gráfico: TFB, TLP, TFC e dólar">
-            <span className="bn-quick-label">Comparar no gráfico:</span>
+            <span className="bn-quick-label">Somar ao gráfico:</span>
             {CARDS.map(([, cid, label]) => {
               const on = compare.includes(cid)
               // sem comparação aberta, o primeiro clique junta a série do gráfico com a escolhida
@@ -152,8 +159,20 @@ export default function Bndes({ view = '', onView = () => {}, embedded = false }
             })}
             {compare.length > 0 && <button type="button" onClick={() => go({ compare: [] }, true)}>Limpar</button>}
           </div>
+          <div className="bn-prazo">
+            <div className="seg bn-quick" role="group" aria-label="Comparar TFB e TFC de mesmo prazo">
+              <span className="bn-quick-label">Mesmo prazo:</span>
+              {MESMO_PRAZO.map(([label, ids]) => {
+                const on = compare.length === ids.length && ids.every((x) => compare.includes(x))
+                return <button key={label} type="button" aria-pressed={on} onClick={() => go({ compare: on ? [] : ids }, true)}>{label}</button>
+              })}
+            </div>
+            <p className="bn-def">Pares pela sigla do BNDES (prazo em meses e liberação em dias: TFC_60.90 ↔ TFB_60_90). TFB de 36 e 84 meses e de liberação em 30 dias não têm TFC correspondente; as TFC_TR são corrigidas pela TR, não prefixadas, e ficam fora.</p>
+          </div>
+          </>}
+          </div>
         )}
-        <FilterScope>
+        </section><section className="bn-history" aria-label="Histórico da seleção"><FilterScope>
           {compareItems.length >= 2 ? (
             <>
               <h3 className="bn-sub">Comparação · {compareItems.length} séries · {[...new Set(compare.map((cid) => FAMILIES.find((x) => x.id === familyOf[cid])?.label).filter(Boolean))].join(' + ')}</h3>
@@ -165,20 +184,8 @@ export default function Bndes({ view = '', onView = () => {}, embedded = false }
               <SeriesChart list={series.list} name={series.name} code={series.code} label="série" kind={series.kind} loading={loading} decimals={series.decimals} unit={series.unit} stepped={series.stepped} period={period} />
             </>
           )}
-        </FilterScope>
+        </FilterScope></section></div>
 
-        {!error && (
-          <div className="bn-prazo">
-            <div className="seg bn-quick" role="group" aria-label="Comparar TFB e TFC de mesmo prazo">
-              <span className="bn-quick-label">Mesmo prazo, TFB × TFC:</span>
-              {MESMO_PRAZO.map(([label, ids]) => {
-                const on = compare.length === ids.length && ids.every((x) => compare.includes(x))
-                return <button key={label} type="button" aria-pressed={on} onClick={() => go({ compare: on ? [] : ids }, true)}>{label}</button>
-              })}
-            </div>
-            <p className="bn-def">Pares pela sigla do BNDES (prazo em meses e liberação em dias: TFC_60.90 ↔ TFB_60_90). TFB de 36 e 84 meses e de liberação em 30 dias não têm TFC correspondente; as TFC_TR são corrigidas pela TR, não prefixadas, e ficam fora.</p>
-          </div>
-        )}
 
         <details className="bn-src">
           <summary>Dados para o Excel (CSV)</summary>

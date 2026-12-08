@@ -1,3 +1,4 @@
+import './MarketContext.css'
 import { useMemo, useState } from 'react'
 import { Aviso } from './Avisos.jsx'
 import IndicatorHistory from './IndicatorHistory.jsx'
@@ -8,13 +9,15 @@ import { useDataFile } from './useDataFile.js'
 import { ipcaRows, ipcaSeries, normalizeIpca } from './ipca.js'
 import { dividaRows, dividaSeries, normalizeDivida } from './divida.js'
 import { nf } from './format.js'
+import { displayedVariation, meaningTone } from './variationTone.js'
 
-const sgn = (v, d, unit = '') => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), d) + unit
+const sgn = (raw, d, unit = '') => { const v = displayedVariation(raw, d); return (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), d) + unit }
 const monthName = (period) => new Date(`${period}-15T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '')
 
-// Cenários › Inflação (IPCA oficial e o quadro "o que pesa") e Cenários › Fiscal (dívida bruta). `part` escolhe o assunto.
-export default function Outros({ macro, part = 'inflacao' }) {
-  const fiscal = part === 'fiscal'
+// Cenários › Inflação: IPCA oficial, o quadro "o que pesa" e, abaixo, a seção Fiscal (dívida bruta), que antes era um assunto à parte.
+// #cenarios/inflacao/fiscal abre a tela já na seção Fiscal (id cen-fiscal).
+// `so` (aba Apresentar): mostra só uma parte: 'ipca' (tabela), 'pesos' (o que pesa na inflação) ou 'fiscal' (dívida pública).
+export default function Outros({ macro, so = '' }) {
   const file = useDataFile('ipca.json')
   const parsed = useMemo(() => { try { return file.data ? normalizeIpca(file.data) : null } catch { return null } }, [file.data])
   const rows = useMemo(() => (parsed ? ipcaRows(parsed) : []), [parsed])
@@ -28,7 +31,7 @@ export default function Outros({ macro, part = 'inflacao' }) {
   const dFailed = divida.status === 'error' || (divida.status === 'ok' && !dParsed)
   const dTable = dRows.map((r) => {
     const m = r.metric, u = m.pct ? '%' : '', d = m.decimals
-    const delta = (v) => (v == null ? { text: '—' } : { text: sgn(v, d, m.pct ? ' p.p.' : '') })
+    const delta = (v) => (v == null ? { text: '—' } : { text: sgn(v, d, m.pct ? ' p.p.' : ''), tone: meaningTone(v, 'higher-worse', d) })
     return {
       id: m.id, flag: 'BRL', name: m.label, sub: 'Governo Geral',
       cells: [
@@ -45,24 +48,26 @@ export default function Outros({ macro, part = 'inflacao' }) {
   const fmt = (r, v) => nf(v, r.metric.decimals)
   const tableRows = rows.map((r) => {
     const pct = r.metric.rate
+    const period = (point) => point ? { text: fmt(r, pct ? displayedVariation(point.value, r.metric.decimals) : point.value) + (pct ? '%' : '') } : { text: '—' }
+    const change = pct ? r.delta : r.pct
     return {
       id: r.metric.id, flag: 'BRL', name: r.metric.label, sub: pct ? 'IPCA' : 'IPCA · base dez/1993',
       cells: [
-        { text: r.last ? `${fmt(r, r.last.value)}${pct ? '%' : ''}` : '—' },
-        { text: r.prev ? `${fmt(r, r.prev.value)}${pct ? '%' : ''}` : '—' },
-        r.delta == null ? { text: '—' } : pct ? { text: sgn(r.delta, 2, ' p.p.') } : { text: sgn(r.pct, 2, '%') },
-        { text: r.yearAgo ? `${fmt(r, r.yearAgo.value)}${pct ? '%' : ''}` : '—' },
+        period(r.last),
+        period(r.prev),
+        change == null ? { text: '—' } : { text: sgn(change, 2, pct ? ' p.p.' : '%'), tone: meaningTone(change, 'higher-worse', 2) },
+        period(r.yearAgo),
         { text: r.last ? monthName(r.last.period) : '—' },
       ],
     }
   })
   return (
-    <div className="outros" aria-labelledby="outros-title" role="region">
-      <div className="ctx-head"><h2 id="outros-title">{fiscal ? 'Fiscal' : 'Inflação'}</h2><RefreshButton files={fiscal ? ['divida.json'] : ['ipca.json', 'ipca-groups.json', 'oil.json', 'commodities.json', 'macro.json']} label={fiscal ? 'Fiscal' : 'Inflação'} /></div>
-      {!fiscal && <>
-      <h3>Inflação · IPCA</h3>
-      {!parsed && <p role="status">{failed ? 'Não foi possível carregar o IPCA. Tente novamente mais tarde.' : 'Carregando IPCA…'}</p>}
-      {parsed && (
+    <div className="outros">
+      {so !== 'fiscal' && <section aria-labelledby="outros-title">
+      <div className="ctx-head"><h2 id="outros-title">Inflação</h2><RefreshButton files={['ipca.json', 'ipca-groups.json', 'oil.json', 'commodities.json', 'macro.json']} label="Inflação" /></div>
+      {so !== 'pesos' && <h3>IPCA</h3>}
+      {so !== 'pesos' && !parsed && <p role="status">{failed ? 'Não foi possível carregar o IPCA. Tente novamente mais tarde.' : 'Carregando IPCA…'}</p>}
+      {so !== 'pesos' && parsed && (
         <>
           <IndicatorTable
             caption={`IPCA oficial · último mês divulgado: ${rows[0]?.last ? monthName(rows[0].last.period) : '—'}`}
@@ -75,10 +80,11 @@ export default function Outros({ macro, part = 'inflacao' }) {
           <Aviso title="IPCA · método"><p className="ind-note">IPCA (Índice Nacional de Preços ao Consumidor Amplo), série completa desde dez/1979. Variação mensal, acumulados no ano e em 12 meses e número-índice (dez/1993 = 100) são os valores divulgados oficialmente, sem recálculo. Em Variação, os percentuais são diferença em pontos percentuais; no número-índice, variação relativa. Conferência: {new Date(parsed.checkedAt).toLocaleDateString('pt-BR')}.</p></Aviso>
         </>
       )}
-      <InflacaoPesos macro={macro} />
-      </>}
-      {fiscal && <>
-      <h3>Dívida pública · Dívida Bruta do Governo Geral (DBGG)</h3>
+      {so !== 'ipca' && <InflacaoPesos macro={macro} />}
+      </section>}
+      {(!so || so === 'fiscal') && <section id="cen-fiscal" className="cen-section" aria-labelledby="fiscal-heading">
+      <div className="ctx-head"><h2 id="fiscal-heading">Fiscal · dívida pública</h2><RefreshButton files={['divida.json']} label="Fiscal" /></div>
+      <h3>Dívida Bruta do Governo Geral (DBGG)</h3>
       {!dParsed && <p role="status">{dFailed ? 'Não foi possível carregar a dívida bruta. Tente novamente mais tarde.' : 'Carregando dívida bruta…'}</p>}
       {dParsed && (
         <>
@@ -93,8 +99,8 @@ export default function Outros({ macro, part = 'inflacao' }) {
           <Aviso title="Dívida bruta · método"><p className="ind-note">Dívida Bruta do Governo Geral (DBGG): governo federal, INSS e governos estaduais e municipais, sem as empresas estatais e sem o Banco Central. Saldo ao fim do mês, divulgado nas Estatísticas Fiscais, em R$ e em % do PIB (PIB acumulado em 12 meses). Série mensal desde dez/2006, sem recálculo; meses anteriores são revisados quando muda a metodologia ou o PIB. Em Variação, a diferença da razão está em pontos percentuais do PIB e a do saldo, em R$ bilhões. Conferência: {new Date(dParsed.checkedAt).toLocaleDateString('pt-BR')}.</p></Aviso>
         </>
       )}
-      </>}
-      {fiscal && dRow && (
+      </section>}
+      {dRow && (
         <IndicatorHistory
           item={{ id: dRow.metric.id, label: dRow.metric.label, unit: dRow.metric.unit, decimals: dRow.metric.decimals, sourceUrl: dParsed.sourceUrl, sourceName: dParsed.sourceName, checkedAt: dParsed.checkedAt }}
           series={{ id: dRow.metric.id, unit: dRow.metric.unit, frequency: 'monthly', points: dividaSeries(dParsed, dRow.metric), sourceName: dParsed.sourceName, sourceUrl: dParsed.sourceUrl, checkedAt: dParsed.checkedAt, revisionNote: 'O Banco Central pode revisar meses anteriores (metodologia, PIB e dados dos entes); o painel mostra o que está na série do SGS.' }}
@@ -102,7 +108,7 @@ export default function Outros({ macro, part = 'inflacao' }) {
           onClose={() => setDOpenId(null)}
         />
       )}
-      {!fiscal && row && (
+      {row && (
         <IndicatorHistory
           item={{ id: row.metric.id, label: `IPCA · ${row.metric.label}`, unit: row.metric.unit, decimals: row.metric.decimals, sourceUrl: parsed.sourceUrl, sourceName: parsed.sourceName, checkedAt: parsed.checkedAt }}
           series={{ id: row.metric.id, unit: row.metric.unit, frequency: 'monthly', points: ipcaSeries(parsed, row.metric), sourceName: parsed.sourceName, sourceUrl: parsed.sourceUrl, checkedAt: parsed.checkedAt, revisionNote: 'O IBGE pode revisar divulgações anteriores em casos excepcionais; o painel mostra o que está na tabela 1737 do SIDRA.' }}

@@ -1,10 +1,64 @@
-.focus-legend { display:block; margin-top:4px; }
-.fm { display:inline-block; min-width:1.1em; text-align:center; margin-left:6px; font-size:12px; font-weight:700; }
-.fm.up { color:var(--accent); } .fm.down { color:var(--warn); } .fm.same { color:var(--mut); }
-.vs-focus.vs-up { background:color-mix(in srgb, var(--accent) 8%, transparent); }
-.vs-focus.vs-down { background:color-mix(in srgb, var(--warn) 8%, transparent); }
+/* Cenários › Projeções: uma linha por instituição, uma coluna por indicador. O Focus abre a tabela como referência.
+   No computador os dois anos ficam lado a lado; em tela estreita aparece um ano por vez (botões 2026 | 2027). */
+.scenarios .scenario-year { display:inline-flex; }
+.scenarios .scenario-scroll:focus-visible { outline:2px solid var(--blue, #557dff); outline-offset:3px; }
+.scenarios .scenario-table { width:100%; }
+.scenarios .scenario-table caption { caption-side:bottom; text-align:left; color:var(--mut); font-size:.75rem; line-height:1.6; padding:12px 0 0; }
+.scenarios .scenario-table th, .scenarios .scenario-table td { white-space:nowrap; }
+.scenarios .scenario-table thead th { vertical-align:bottom; }
+.scenarios .scenario-table thead tr:first-child th:first-child, .scenarios .scenario-table tbody th { text-align:left; }
+.scenarios .scenario-table .sc-year { text-align:center; padding-bottom:6px; color:var(--fg); font-size:.75rem; font-weight:700; letter-spacing:.1em; }
+.scenarios .scenario-table thead tr:last-child th { padding-right:32px; color:var(--fg); font-size:.875rem; font-weight:600; }
+.scenarios .scenario-table small { display:block; margin-top:3px; color:var(--mut); font-size:.75rem; font-weight:400; letter-spacing:0; }
+.scenarios .sc-warn { color:var(--warn, #d29922); }
+.scenarios .scenario-table td { position:relative; padding-right:32px; font-size:1rem; }
+.scenarios .scenario-table td.sc-nil { color:var(--mut); }
+.scenarios .scenario-table tbody tr:hover > * { background:color-mix(in srgb, var(--fg) 4%, transparent); }
+.scenarios .scenario-table .sc-ref > * { background:var(--surface-2, transparent); border-bottom-color:color-mix(in srgb, var(--fg) 28%, transparent); }
+.scenarios .scenario-table .sc-ref th { box-shadow:inset 3px 0 0 var(--amber, var(--accent)); }
+.scenarios .scenario-table .sc-ref td { font-weight:700; }
+.scenarios .scenario-table tbody tr:last-child > * { border-bottom:0; }
+/* Sinal contra o Focus: fica num lugar fixo à direita do número, para os números continuarem alinhados. */
+.scenarios td .fm { position:absolute; right:10px; top:50%; transform:translateY(-50%); width:14px; text-align:center; font-size:.75rem; font-weight:700; line-height:1; }
+/* Acima ou abaixo do Focus não é bom nem ruim: setas sem cor. */
+.scenarios .fm.up, .scenarios .fm.down { color:inherit; }
+.scenarios .fm.same { color:var(--mut); opacity:.7; }
+.scenarios caption .fm { font-size:.75rem; }
+.scenarios .sc-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.scenarios .scenario-note { margin:6px 0 0; color:var(--mut); font-size:.75rem; line-height:1.5; }
+@media (min-width:1100px) {
+  .scenarios .scenario-year { display:none; }
+  .scenarios .scenario-table [data-y="2027"].sc-first { border-left:1px solid var(--line); }
+}
+@media (max-width:1099px) {
+  /* Tablet e celular: os botões de ano têm a altura de toque que o seletor antigo tinha. */
+  .scenarios .scenario-year button { min-height:44px; }
+  .scenarios .scenario-table[data-year="2026"] [data-y="2027"], .scenarios .scenario-table[data-year="2027"] [data-y="2026"] { display:none; }
+}
+@media (max-width:699px) {
+  /* Celular: as quatro colunas cabem na tela, sem deslizar, com folga para letras mais largas que a do sistema.
+     A data e a idade da projeção ficam em duas linhas curtas; a tabela avança 8px para dentro da margem do cartão. */
+  .scenarios .scenario-scroll { margin-inline:-8px; }
+  .scenarios .scenario-table th, .scenarios .scenario-table td { padding:9px 2px; }
+  .scenarios .scenario-table td { padding-right:14px; font-size:.8125rem; }
+  .scenarios .scenario-table thead tr:last-child th { padding-right:2px; font-size:.8125rem; }
+  .scenarios .scenario-table small { font-size:.75rem; }
+  .scenarios .scenario-table tbody th, .scenarios .scenario-table thead tr:first-child th:first-child { padding-left:8px; }
+  .scenarios .scenario-table tbody th { font-size:.875rem; }
+  .scenarios .scenario-table .sc-wide, .scenarios .scenario-table .sc-sep { display:none; }
+  .scenarios .scenario-table .sc-age { display:block; }
+  .scenarios td .fm { right:1px; width:11px; font-size:.75rem; }
+  .scenarios .scenario-table caption { padding-inline:8px; }
+  /* O título ganha a linha inteira; hora da atualização e botões de ano descem para a linha de baixo, sem encavalar. */
+  .scenarios .history-head { gap:4px 12px; }
+  .scenarios .history-head > h2 { flex:1 1 100%; }
+}
 /* Histórico do Focus abaixo da tabela: um gráfico por indicador, duas colunas no computador */
 .focus-hist h3 { margin:0 0 4px; }
+.focus-hist-card > .chart-fullscreen:not(.is-expanded) .focus-hist > :is(h3, .muted) { padding-inline-end: 52px; }
+@media screen {
+  .focus-hist-card > .chart-fullscreen.is-expanded > div > .chart-fullscreen-toolbar { display: flex; }
+}
 .focus-hist > .muted { margin:0 0 12px; color:var(--mut); font-size:.85rem; }
 .focus-hist-grade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
 .focus-hist-item { min-width:0; }
@@ -14,3 +68,39 @@
 .focus-hist .ml-legend i { width:10px; height:10px; border-radius:2px; }
 .focus-hist .chart-access-text { min-height:1em; font-size:.8rem; color:var(--mut); }
 @media (max-width:759px) { .focus-hist-grade { grid-template-columns:1fr; } }
+
+/* Marca de cada instituição antes do nome (bandeira no Focus, logotipo nos bancos); data e idade alinhadas com o nome. */
+.scenarios .sc-inst { display:inline-flex; align-items:center; gap:8px; }
+.scenarios .sc-logo { flex:none; width:20px; height:20px; border-radius:5px; object-fit:contain; background:#fff; }
+.scenarios .sc-flag { display:inline-flex; height:auto; border-radius:2px; background:none; line-height:0; }
+.scenarios .scenario-table tbody th small { padding-left:28px; }
+
+/* Leitura do Focus no topo de Projeções. Mantém a tabela e os gráficos existentes. */
+.scenarios .focus-exec { border-inline-start:3px solid var(--accent); margin-bottom:12px; }
+.focus-exec-callout > summary { min-height:44px; padding:10px 0; cursor:pointer; }
+.focus-exec-callout > summary h3 { display:inline; margin:0; }
+.focus-exec-callout > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+.focus-exec-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+.focus-exec h3, .focus-exec h4 { margin:0 0 4px; }
+.focus-exec-years button { min-height:44px; }
+.focus-exec-summary { margin:12px 0; }
+.focus-exec-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; list-style:none; padding:0; margin:0 0 14px; }
+.focus-exec-metrics li { display:grid; gap:4px; min-width:0; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2,transparent); }
+.focus-exec-metrics li > strong { font-size:1.15rem; font-variant-numeric:tabular-nums; }
+.focus-exec-delta, .focus-exec .muted { font-size:.8rem; }
+.focus-exec-delta [data-sign=positive] { color:var(--up,inherit); }
+.focus-exec-delta [data-sign=negative] { color:var(--down,inherit); }
+.focus-exec-history { margin:4px 0; }
+.focus-exec-source { margin:10px 0 0; }
+@media (max-width:740px) { .focus-exec-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.focus-exec-editorial { border-top:1px solid var(--line); margin-top:14px; padding-top:10px; }
+.focus-exec-editorial summary { padding:8px 0; min-height:36px; font-weight:700; cursor:pointer; }
+.focus-exec-editorial summary:focus-visible { outline:2px solid var(--accent); }
+.focus-exec-editorial h4 { margin-top:6px; }
+.focus-exec-editorial p { margin:6px 0 10px; }
+.focus-exec-cross { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.focus-exec-cross > div { min-width:0; border:1px solid var(--line); border-radius:8px; padding:10px; }
+.focus-exec-cross h5 { margin:0; font-size:.9rem; }
+.focus-exec-links { display:flex; flex-wrap:wrap; gap:4px 10px; }
+@media (max-width:900px) { .focus-exec-cross { grid-template-columns:1fr; } }
+.focus-exec-insight { margin:12px 0 0; padding:8px 10px; background:var(--surface-2,transparent); border-inline-start:2px solid var(--accent); }

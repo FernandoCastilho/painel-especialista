@@ -2,12 +2,12 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5231'
-const output = process.env.MASCOT_QA_OUTPUT || '/tmp/owl-qa'
+const output = process.env.MASCOT_QA_OUTPUT || (process.env.RUNNER_TEMP ? `${process.env.RUNNER_TEMP}/qa-universal/mascot` : '/tmp/owl-qa')
 fs.mkdirSync(output, { recursive: true })
 ;(async () => {
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
   try {
-    for (const width of [360, 390, 1280]) {
+    for (const width of [320, 360, 390, 699, 1280]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' })
       const page = await context.newPage(), errors = [], posts = []
       page.on('pageerror', error => errors.push(error.message))
@@ -18,16 +18,75 @@ fs.mkdirSync(output, { recursive: true })
         if (url.pathname.endsWith('/calendar.json')) return route.fulfill({ status: 503, body: 'offline' })
         return route.continue()
       })
-      await page.goto(base + '/#calculadora/giro')
+      await page.goto(base + '/#resumo')
       const move = page.getByRole('button', { name: 'Mover mascote', exact: true })
       // Começa pequena, por cima da página; clicar amplia.
       const small = page.getByRole('button', { name: 'Ampliar mascote' })
       await small.waitFor(); assert.equal(await page.locator('.mascot-dock').count(), 0)
-      assert.equal(await small.evaluate(el => getComputedStyle(el).position), 'fixed')
+      // a coruja pequena mora no lugar reservado do topo: barra do topo no computador, linha de ícones no celular e no tablet (15/11/2026)
+      const slot = width >= 1000 ? '.mascot-slot-top' : '.mascot-slot-m'
+      const inSlot = async () => {
+        await page.waitForFunction(sel => !!document.querySelector('.mascot-mini')?.closest(sel), slot, { timeout: 5000 }).catch(() => {})
+        assert.equal(await small.evaluate((el, sel) => !!el.closest(sel), slot), true, `${width}: coruja pequena no lugar reservado do topo`)
+      }
+      await inSlot()
+      const checkSmall = async state => {
+        if (!['hover', 'foco'].includes(state)) await inSlot()
+        assert.equal(await small.getAttribute('title'), null, 'sem dica redundante')
+        const box = await small.boundingBox()
+        const clocksLocator = page.locator('.clocks-top')
+        const onMarket = new URL(page.url()).hash === '#resumo'
+        assert.equal(await clocksLocator.count(), onMarket ? 1 : 0, 'relógios pertencem somente ao Mercado')
+        const clocks = onMarket ? await clocksLocator.boundingBox() : null
+        if (onMarket && width < 1000) assert.ok(clocks && clocks.height > 0, 'relógios móveis precisam estar visíveis')
+        if (!['hover', 'foco'].includes(state)) {
+          // mede a coruja em repouso (sem foco nem mouse em cima, que a ampliam de propósito)
+          const focada = await small.evaluate(el => el === document.activeElement)
+          if (focada) await page.evaluate(() => document.activeElement.blur())
+          await page.mouse.move(width - 1, 899); await page.waitForTimeout(250)
+          const cobertos = await page.evaluate(() => {
+            const m = document.querySelector('.mascot-mini').getBoundingClientRect()
+            const cobre = r => r.width > 0 && r.height > 0 && !(r.right <= m.left || r.left >= m.right || r.bottom <= m.top || r.top >= m.bottom)
+            return [...document.querySelectorAll('.clock-one, .clocks-top .clock > *, main h1:not(.sr-only), #conteudo .holiday-notice, .theme-trigger, .clocks-info, .online-badge, .laser-btn, .topbar-tabs button')]
+              .filter(el => { const range = document.createRange(); range.selectNodeContents(el); return cobre(range.getBoundingClientRect()) }).map(el => el.className || el.tagName)
+          })
+          assert.deepEqual(cobertos, [], `${width}/${state}: coruja não cobre relógios, título, Feriados nem botões`)
+          if (focada) await small.focus()
+          const main = await page.locator('#conteudo').boundingBox()
+          if (main && width < 1000 && !onMarket) assert.ok(box.y < main.y + 60, `${width}/${state}: sem espaço reservado entre o topo e o conteúdo`)
+        }
+        assert.ok(box.x >= 0 && box.x + box.width <= width, `${width}/${state}: coruja cabe na tela`)
+        await page.screenshot({ path: `${output}/mini-${width}-${state}.png` })
+      }
+      await checkSmall('repouso')
       const smallBox = await small.boundingBox()
       await small.hover(); await page.waitForTimeout(300)
-      assert.ok((await small.boundingBox()).width > smallBox.width * 1.5, 'passar o mouse amplia')
-      await small.click()
+      assert.ok((await small.boundingBox()).width > smallBox.width * (width >= 1000 ? 1.5 : 1.05), 'passar o mouse amplia')
+      await checkSmall('hover')
+      await page.mouse.move(width - 1, 899)
+      await small.focus(); await page.waitForTimeout(300)
+      assert.equal(await small.evaluate(el => el === document.activeElement), true)
+      await checkSmall('foco')
+      // Troca real de seção sem recarga: relógios entram/saem do DOM.
+      await page.evaluate(() => { window.location.hash = '#calculadora/giro' })
+      await page.locator('.clocks-top').waitFor({ state: 'detached' })
+      await checkSmall('calculadora')
+      if (width < 1000) {
+        const repouso = await small.boundingBox()
+        await small.hover()
+        await page.waitForFunction(base => document.querySelector('.mascot-mini').getBoundingClientRect().width > base * 1.05, repouso.width)
+        const larguraFinal = await small.evaluate(async el => {
+          await Promise.all(el.getAnimations().map(animation => animation.finished))
+          return el.getBoundingClientRect().width
+        })
+        assert.ok(larguraFinal > repouso.width * 1.05 && larguraFinal <= repouso.width * 1.15, 'mascote usa a ampliação móvel no cabeçalho das calculadoras')
+      }
+      await page.evaluate(() => { window.location.hash = '#resumo' })
+      await page.locator('.clocks-top').waitFor({ state: 'attached' })
+      await checkSmall('retorno-mercado')
+      await page.evaluate(() => { window.location.hash = '#calculadora/giro' })
+      await page.locator('.clocks-top').waitFor({ state: 'detached' })
+      await small.focus(); await page.keyboard.press('Enter')
       await move.scrollIntoViewIfNeeded()
       await move.scrollIntoViewIfNeeded()
       const dock = page.locator('.mascot-dock')
@@ -57,7 +116,8 @@ fs.mkdirSync(output, { recursive: true })
       }
       await page.locator('.mascot-figure').dblclick()
       await small.waitFor(); assert.equal(await page.locator('.mascot-dock').count(), 0)
-      await page.reload(); await small.waitFor(); await small.click(); await move.waitFor()
+      await checkSmall('reduzida')
+      await page.reload(); await small.waitFor(); await checkSmall('recarga'); await small.click(); await move.waitFor()
       const search = page.getByRole('button', { name: 'Pesquisar', exact: false })
       await search.click()
       const dialog = page.getByRole('dialog', { name: 'Buscar no painel' })
@@ -78,7 +138,21 @@ fs.mkdirSync(output, { recursive: true })
       await page.locator('.search-destination').waitFor(); assert.match(page.url(), /#aprender\/fidc$/)
       await page.getByRole('button', { name: 'Abrir caixa de sugestões' }).click()
       await page.getByLabel('Mensagem (obrigatória)').fill('Teste local com transporte interceptado')
-      await page.getByRole('button', { name: 'Enviar mensagem', exact: true }).click()
+      const email = page.getByLabel('E-mail (obrigatório)')
+      const send = page.getByRole('button', { name: 'Enviar mensagem', exact: true })
+      assert.equal(await email.evaluate(el => el.required), true)
+      await send.click()
+      assert.deepEqual(posts, [], 'sem e-mail não envia')
+      assert.equal(await email.evaluate(el => el.validity.valueMissing), true)
+      await email.fill('invalido')
+      await send.click()
+      assert.deepEqual(posts, [], 'e-mail inválido não envia')
+      assert.equal(await email.evaluate(el => el.validity.typeMismatch), true)
+      assert.equal(await page.locator('.feedback-provider, .feedback-session').count(), 0)
+      assert.equal(await page.locator('#feedback-privacy').textContent(), 'Envie sugestões, dicas ou problemas identificados. Não inclua dados de clientes, senhas ou informações confidenciais.')
+      await email.fill('teste@example.test')
+      await page.screenshot({ path: `${output}/feedback-${width}.png` })
+      await send.click()
       await page.getByText('Mensagem recebida pelo serviço. Obrigado pela contribuição!').waitFor()
       assert.deepEqual(posts, ['https://formspree.io/f/xaeegypp'])
       await page.getByRole('button', { name: 'Fechar caixa de sugestões' }).click()

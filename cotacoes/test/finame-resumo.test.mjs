@@ -26,12 +26,12 @@ test('tela: destaques sempre abertos, composição recolhida e faixa "Cotação 
   // Todo destaque existe na lista de quadros da tela.
   for (const id of FINAME_DESTAQUES) assert.match(source, new RegExp(`\\{ id: '${id}', rotulo: '`))
   // A mesma função desenha o topo e a composição: rótulo, valor e nota não podem divergir.
-  assert.match(source, /className="fm-summary-row"/)
+  assert.match(source, /<BndesExecutiveResult/)
   for (const key of ['total', 'primeiraParcela', 'ultimaParcela']) assert.match(source, new RegExp(`brl\\(res.${key}\\)`))
   assert.match(source, /Taxa de referência/)
   assert.match(source, /Primeira parcela após carência/)
   assert.match(source, /brl\(res.total\)/)
-  assert.match(source, /<details className="fm-details"><summary>Composição do resultado · \{custo\.toUpperCase\(\)\}<\/summary>\s*<div className="fm-grade">\{quadros\.map\(quadro\)\}<\/div>/)
+  assert.match(source, /<details className="fm-details"><summary>Detalhamento · \{siglaCusto\(custo\)\}<\/summary>\s*<div className="fm-grade">\{quadros\.map\(quadro\)\}<\/div>/)
   assert.doesNotMatch(source, /<details className="fm-details" open/)
   // A faixa azul não aparece sozinha: só junto da comparação.
   assert.match(source, /className=\{comparar \? 'fm-hero' : undefined\}/)
@@ -47,15 +47,16 @@ test('tela: destaques sempre abertos, composição recolhida e faixa "Cotação 
 
 test('comparação mantém cabeçalho limpo e resultados usam a taxa adotada com origem visível', () => {
   const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
-  assert.match(source, /Com \{item\.custo\.toUpperCase\(\)\}<\/th>/)
-  assert.doesNotMatch(source, /scope="col">\{item\.custo\.toUpperCase\(\)\}<small>/)
-  assert.match(source, /pct\(item\.rate\.value, 4\)/)
+  // Cabeçalho da opção: nome, CET estimado e, na de menor custo, o selo (desenho aprovado em 16/11/2026).
+  assert.match(source, /<span className="fm-opt-name">\{opcao\(index\)\}<\/span><b>\{cetsOk \? pct\(cets\[index\]\.anual, 2\) : '—'\}<\/b>/)
+  assert.doesNotMatch(source, /scope="col">\{(?:item\.custo\.toUpperCase\(\)|siglaCusto\(item\.custo\))\}<small>/)
+  assert.match(source, /pct\(item\.rate\.value\)/)
   assert.match(source, /item\.rate\.manual \? ' \(taxa manual\)' : ''/)
   assert.match(source, /className="fm-reference-sources"/)
   assert.match(source, /item\.quote\.codigo/)
   assert.match(source, /dmy\(item\.quote\.data\)/)
-  assert.match(source, /<details className="fm-premises"><summary>Premissas e limites da simulação/)
+  assert.match(source, /<BndesDetails title="Premissas e limites da simulação" className="fm-premises-callout">/)
   // Premissas sempre ao final: depois da cotação e do cronograma (pedido de 11/11/2026).
-  assert.ok(source.indexOf('className="fm-premises"') > source.indexOf('fm-fluxo-panel'), 'premissas depois do cronograma')
-  assert.ok(source.indexOf('className="fm-premises"') > source.indexOf('id="fm-result"'), 'premissas depois da cotação')
+  assert.ok(source.indexOf('title="Premissas e limites da simulação"') > source.indexOf('fm-fluxo-panel'), 'premissas depois do cronograma')
+  assert.ok(source.indexOf('title="Premissas e limites da simulação"') > source.indexOf('id="fm-result"'), 'premissas depois da cotação')
 })

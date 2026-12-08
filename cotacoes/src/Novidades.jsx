@@ -1,7 +1,31 @@
-// Registro de mudanças para a equipe. Acrescente as novas entradas no topo.
-// `resumo` (opcional, poucas palavras): vai para "Novidades da semana" no aviso inicial. Só para mudança estruturante ou
-// função nova (aba, dado, cálculo, fonte); ajuste de design, texto ou correção visual fica sem `resumo`.
-export const ENTRIES = [
+import { useState } from 'react'
+import { Panel } from './TerminalDesk.jsx'
+import { organizarNovidades } from './novidadesSemana.js'
+import { NOVIDADES_RECENTES } from './novidadesRecentes.js'
+
+// As próximas entregas entram em novidadesRecentes.js. Este acervo preserva os registros originais.
+const ENTRIES = [
+  ...NOVIDADES_RECENTES,
+  { date: '19/11/2026', items: [
+    'Calculadoras > BNDES Finame Materiais, Regras e fontes: o teto de R$ 20 milhões por operação passa a citar a norma oficial (Circular BNDES 14/2022, item 6.2.2, com a redação da Circular 64/2023), no lugar de materiais de terceiros. O aviso acima desse valor continua só aviso; a conta não mudou.',
+    'Saiu a palavra "novos" da descrição dos itens: a norma do BNDES fala em bens industrializados de fabricação nacional, sem exigir que sejam novos.',
+    'Entrou o que a nota fiscal precisa ter no reembolso: eletrônica, ativa, de saída, para o CNPJ do cliente (matriz e filiais), nunca usada em outro financiamento do BNDES, de venda (venda para entrega futura não serve; vale a nota de remessa) e com itens de NCM e CST/CSOSN aceitos. Valor financiável = produto + IPI + ICMS-ST − descontos. Fontes: validações de notas do BNDES (2026) e Anexo I da Circular 13.',
+  ] },
+  { date: '15/11/2026', items: [
+    'Calculadoras > Empréstimo externo (4131), Regras e fontes: o ato da Receita sobre o prazo médio (ADI RFB 41/2011) foi lido no site de normas da Receita e está em vigor. A fórmula publicada no Diário Oficial é a mesma média da calculadora. Decisão da Receita, lida pelo resumo oficial, confirma que os juros não entram no prazo médio. Entrou a regra de renovação e conversão do empréstimo em capital, com o que a norma do Banco Central pede hoje. A conta não mudou.',
+    'Textos das normas da 4131 reconferidos em 15/11/2026: IOF do câmbio e do capital de giro, IR na fonte, swap, NDF e a norma do Banco Central sobre crédito externo (atualizada em 30/09/2026) seguem como a calculadora usa. Nenhuma alíquota mudou. O IOF de 3,5% e a alíquota do capital de giro dependem de decisão provisória do STF, que não pôde ser conferida no site do tribunal. A regra da declaração ao Banco Central ganhou o prazo: até a entrada dos recursos.',
+  ] },
+  { date: '14/11/2026', resumo: 'Empréstimo externo (4131) no formato da cotação de banco: principal em reais, parcelas, taxa all-in e custo efetivo com NDF', items: [
+    'Calculadoras > Empréstimo externo (4131): a tela passou a seguir o formato das cotações de banco de 4131 com NDF. São seis campos: principal em reais, moeda (dólar ou euro), cotação de partida, parcelas mensais, taxa all-in e data. O valor na moeda aparece logo depois da moeda, já convertido. O resto já vem no padrão: principal e juros mensais, parcelas iguais, datas a cada 30 dias em dia útil, sem carência e IR dentro da taxa.',
+    'A cotação de partida já vem do Painel e o DI pré vem da curva da B3, para o prazo médio, com a origem ao lado do campo; os dois podem ser trocados. O cupom cambial (ou o juro do euro) continua digitado.',
+    'Resultado como na cotação: custo efetivo total ao mês e ao ano (exp/360) com o equivalente em CDI, economia de IOF frente a um capital de giro em reais, taxa de giro equivalente e o quadro parcela a parcela, com saldo, juros, taxa futura e parcela em reais. A taxa futura é teórica: a da mesa do banco prevalece.',
+    'Atingir meta, no topo: digite o custo desejado (por exemplo, 1,30% ao mês prefixado, ou um CDI +) e a tela calcula a taxa all-in que chega nele, recalculando parcelas, economia de IOF e equivalente em giro.',
+    'Condições da operação na ordem do e-mail de cotação, com o botão Copiar resumo, que leva o texto pronto para colar.',
+    'Taxa futura: além da estimativa pelo DI e pelo juro da moeda, dá para colar as taxas futuras fechadas da cotação da mesa, uma por parcela. Com elas, as parcelas em reais e o custo efetivo passam a usar exatamente as taxas do banco.',
+    'O que foge do padrão fica em Mais opções (outra frequência, principal no vencimento, carência, IR somado à taxa, tarifa, fiança). A comparação com swap e sem proteção continua disponível, em painel próprio.',
+    'Regras e fontes da 4131: entraram as regras do IOF do empréstimo externo que constam do decreto (IOF de crédito, IOF-câmbio na entrada e na saída, quem cobra e quando, cálculo do prazo médio, liquidação antecipada e títulos com opção de antecipação).',
+    'IOF-câmbio pelo prazo médio: passa a valer o prazo exato. Até 364 dias paga 3,5%; qualquer fração acima de 364 não paga, e o prazo aparece arredondado para cima. Antes a tela arredondava para baixo. Entre 364 e 365 dias a tela, o resumo copiado, o PDF e a apresentação avisam para confirmar com o câmbio do banco.',
+  ] },
   { date: '12/11/2026', resumo: 'Calculadoras de crédito: 31/12 sem expediente bancário', items: [
     'Vencimento em 31/12 passa para o próximo dia útil no Capital de Giro, no Comparador de Crédito, na Análise de desconto e na Operação x DI (ex.: 31/12/2026 → 04/01/2027); juros, IOF e CET contam até a nova data. A contagem de dias úteis de CDI, DI e TLP continua com 31/12 como dia útil.',
   ] },
@@ -83,16 +107,31 @@ export const ENTRIES = [
   { date: '09/10/2026', items: ['SOFR com médias de 30/90/180 dias e faixa de percentis.', 'Relógio do país acima de cada cotação.', 'Cotação do CNH por cruzamento quando a direta está defasada.', 'Curvas de juros: DI x pré (B3) e Treasuries (EUA), com comparação entre datas.'] },
 ]
 
-export default function Novidades({ open = false }) {
+const lista = itens => <ul>{itens.map(item => <li key={item}>{item}</li>)}</ul>
+
+// Cada dia mostra só os destaques; o detalhe fica recolhido.
+function mostrarDia({ date, destaques, items }) {
+  return <section key={date}>
+    <h3><time dateTime={date.split('/').reverse().join('-')}>{date}</time></h3>
+    {destaques.length ? <>
+      {lista(destaques)}
+      {items.length > 0 && <details className="novidades-detalhe"><summary>Ver detalhes</summary>{lista(items)}</details>}
+    </> : lista(items)}
+  </section>
+}
+
+export default function Novidades({ title = 'Últimos sete dias' }) {
+  const [historicoAberto, setHistoricoAberto] = useState(false)
+  const { recentes, anteriores } = organizarNovidades(ENTRIES)
   return (
-    <details className="novidades" open={open}>
-      <summary>O que há de novo</summary>
-      {ENTRIES.map((e, i) => (
-        <div key={`${e.date}-${i}`}>
-          <h3>{e.date}</h3>
-          <ul>{e.items.map((i) => <li key={i}>{i}</li>)}</ul>
-        </div>
-      ))}
-    </details>
+    <Panel title={title} className="config-wide">
+      <div className="novidades">
+        {recentes.length ? recentes.map(mostrarDia) : <p>Nenhuma novidade registrada nos últimos sete dias.</p>}
+        {anteriores.length > 0 && <details className="novidades-antigas" onToggle={e => setHistoricoAberto(e.currentTarget.open)}>
+          <summary>Novidades anteriores</summary>
+          {historicoAberto && anteriores.map(mostrarDia)}
+        </details>}
+      </div>
+    </Panel>
   )
 }

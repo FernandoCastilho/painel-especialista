@@ -3,19 +3,19 @@
 @media (min-width: 900px) { .laser-btn { bottom: 14px; right: 10px; } }
 .laser-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; opacity: .38; transition: opacity .15s, box-shadow .15s, transform .15s; }
 .laser-btn:hover .laser-dot, .laser-btn:focus-visible .laser-dot { opacity: .9; transform: scale(1.25); }
-.laser-btn:focus-visible { outline: 2px solid var(--amber, #ffb000); outline-offset: -6px; border-radius: 8px; }
+.laser-btn:focus-visible { outline: 2px solid var(--amber, var(--accent)); outline-offset: -6px; border-radius: 8px; }
 .laser-btn.on .laser-dot { opacity: 1; box-shadow: 0 0 10px 3px rgba(255, 59, 48, .75); }
 .laser-canvas { position: fixed; inset: 0; z-index: 2147482999; width: 100vw; height: 100vh; pointer-events: none; }
 /* durante o arrasto: sem seleção de texto; com o laser ligado, o toque não rola a página (o arrasto é o traço) */
 html.laser-drag, html.laser-drag * { user-select: none !important; cursor: crosshair !important; }
 html:has(.laser-canvas) { touch-action: none; }
-.laser-hint { position: fixed; left: 50%; top: 10px; z-index: 2147483000; margin: 0; padding: 4px 12px; transform: translateX(-50%); background: rgba(0, 0, 0, .72); color: #fff; font: 600 .75rem system-ui, sans-serif; border-radius: 999px; pointer-events: none; animation: laser-hint 2.8s forwards; }
+.laser-hint { position: fixed; left: 50%; top: 10px; z-index: 2147483000; margin: 0; padding: 4px 12px; transform: translateX(-50%); background: rgba(0, 0, 0, .72); color: #fff; font: 600 .75rem var(--sans); border-radius: 999px; pointer-events: none; animation: laser-hint 2.8s forwards; }
 @keyframes laser-hint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .laser-dot { transition: none; } }
 @media print { .laser-btn, .laser-canvas, .laser-hint { display: none; } }
 /* Encaixe no cabeçalho (ao lado do "i"): o botão deixa de flutuar sobre os dados */
 .laser-slot { display: none; align-items: center; }
 .laser-slot .laser-btn { position: static; }
-.laser-slot-top { display: flex; align-self: stretch; border-left: 1px solid var(--line, #1d1b15); }
+.laser-slot-top { display: flex; align-self: stretch; border-left: 1px solid var(--line, var(--line)); }
 @media (max-width: 999px) { .laser-slot-m { display: inline-flex; margin-block: -8px; } }
 .laser-slot-top .laser-btn { width: 44px; }
