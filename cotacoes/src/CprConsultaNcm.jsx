@@ -40,6 +40,7 @@ function Consulta({ tipo, nome, fonte, url, exemplo }) {
         }} />
     </label>
     <p><a href={url} target="_blank" rel="noreferrer">{fonte}</a>{tabela ? ' · ' + tabela.referencia : ''}</p>
+
     {situacao === 'carregando' && <p role="status">Carregando tabela de {nome}…</p>}
     {situacao === 'erro' && <>
       <p role="alert">Não foi possível carregar a tabela de {nome}. Tente de novo ou consulte a fonte oficial acima.</p>

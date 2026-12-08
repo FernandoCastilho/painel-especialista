@@ -32,8 +32,9 @@ const telas = {
   CapitalDeGiro, Cdc, CprCotacao, FinimpComparacao, BndesWorkspace, Investimentos, ContaGarantida,
   AnaliseDesconto, CreditComparison, CbsCaixa, Emprestimo4131, Faturamento, CambioFuturoFluxo, DividendosEmprestimo,
 }
+const EM_CONSTRUCAO = new Set(['cbs-caixa', 'emprestimo-4131', 'finimp'])
 export const CALCS = CALCULATOR_CATALOG.map(calc => ({
-  ...calc, Icon: CalculatorIcons[calc.icon], Tela: telas[calc.component],
+  ...calc, ...(EM_CONSTRUCAO.has(calc.id) ? { emConstrucao: true } : {}), Icon: CalculatorIcons[calc.icon], Tela: telas[calc.component],
 }))
 
 const perfisBndes = new Set(['finame-materiais', 'bndes-tlp-exigivel', 'bndes-credito-tfb', 'bndes-selic-lcd'])
@@ -69,10 +70,12 @@ const GRUPOS_SEM_DESTAQUE = CALCULATOR_GROUPS
   .map(group => ({ ...group, calculators: group.calculators.filter(id => !MAIS_USADAS.includes(id)) }))
   .filter(group => group.calculators.length)
 
-function Tile({ calc: { id, title, sub, Icon }, onView }) {
-  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`}>
+const STATUS_EM_CONSTRUCAO = 'Em construção'
+
+function Tile({ calc: { id, title, sub, Icon, emConstrucao }, onView }) {
+  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`} aria-describedby={emConstrucao ? `cx-status-${id}` : undefined}>
     <span className="cx-icon" aria-hidden="true"><Icon /></span>
-    <span className="cx-tile-text"><b>{title}</b><small>{sub}</small></span>
+    <span className="cx-tile-text"><b>{title}</b>{emConstrucao && <span id={`cx-status-${id}`} className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}<small>{sub}</small></span>
     <span className="cx-go" aria-hidden="true">›</span>
   </button>
 }

@@ -41,6 +41,7 @@ export const NOVIDADES_RECENTES = [
     date: '01/12/2026',
     destaques: ['BNDES: simulação em PDF direto no WhatsApp', 'Projeções: números do Itaú BBA de 03/11/2026'],
     items: [
+      'Em Calculadoras, os botões de Empréstimo externo (4131), FINIMP e Reforma tributária · caixa mostram “Em construção”. As telas continuam acessíveis e os cálculos não mudaram.',
       'Em Aprender > Operações de crédito, o conceito de FIDC explica o caminho da duplicata, a ordem em que as cotas absorvem perdas e como comparar o custo total com o desconto bancário. As taxas do exemplo são ilustrativas.',
       'Em Cenários > Projeções, a linha do Itaú BBA passou a usar a planilha Brasil | Projeções de Curto Prazo de 03/11/2026. Em 2026: PIB 1,6%, IPCA 5,2%, Selic 13,75% e dólar R$ 5,40 em dezembro. Em 2027: PIB 0,5%, IPCA 6,1%, Selic 13,75% e dólar R$ 5,60. O link da fonte agora abre a página de projeções do Itaú BBA.',
       'Em Calculadoras > BNDES, o ícone do WhatsApp com PDF envia a simulação em PDF, o mesmo do envelope PDF do Outlook. No celular, abre o compartilhar para escolher o WhatsApp; no computador, baixa o PDF para anexar na conversa. Funciona também na comparação de custos.',
