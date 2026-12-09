@@ -387,22 +387,28 @@ export const OPERACOES = {
 // Pergunta com `se(respostas)` só aparece quando a condição vale. Operação com `soPreparo` não vai para a visão do cliente.
 const SIM_NAO = [['', 'Escolha'], ['sim', 'Sim'], ['nao', 'Não']]
 const curto = (r) => r.deficitCurto === 'sim'
+// Ordem do gap de caixa sem o Limite da Conta, que só entra no déficit curto.
+const ORDEM_GAP = ['4131', 'finame-materiais', 'cpr', 'giro', 'conta-garantida', 'desconto', 'giro-bndes']
 const ciclo90 = (ctx) => (ctx.cicloDias == null ? null : ctx.cicloDias > 90)
 export const NECESSIDADES = [
   // N03 (07/12/2026): déficit curto com entrada certa põe a Conta Garantida primeiro e o Limite da Conta para a sobra de até 5 dias.
-  { id: 'gap-caixa', nome: 'Gap de caixa (capital de giro)', confirmada: true, ordem: ['4131', 'finame-materiais', 'cpr', 'giro', 'conta-garantida', 'desconto', 'giro-bndes', 'limite-conta'],
+  { id: 'gap-caixa', nome: 'Gap de caixa (capital de giro)', confirmada: true, ordem: [...ORDEM_GAP, 'limite-conta'],
     perguntas: [
       { id: 'deficitCurto', texto: 'O déficit é curto (dias) e tem entrada certa para cobrir?', opcoes: SIM_NAO },
       { id: 'sobraCinco', texto: 'Depois de negociar prazo com o fornecedor, a sobra se liquida inteira em até 5 dias corridos?', opcoes: SIM_NAO, se: curto },
       { id: 'entradaAtrasa', texto: 'A entrada que cobre essa sobra costuma atrasar?', opcoes: SIM_NAO, se: curto },
     ],
     ordemPor: (ctx) => (curto(ctx.respostas)
-      ? ['conta-garantida', 'limite-conta', '4131', 'finame-materiais', 'cpr', 'giro', 'desconto', 'giro-bndes']
-      : ['4131', 'finame-materiais', 'cpr', 'giro', 'conta-garantida', 'desconto', 'giro-bndes']),
+      ? ['conta-garantida', 'limite-conta', ...ORDEM_GAP.filter((id) => id !== 'conta-garantida')]
+      : ORDEM_GAP),
     requisitos: {
-      'limite-conta': (ctx) => (ctx.respostas.sobraCinco !== 'sim' ? 'Só para a sobra que se liquida inteira em até 5 dias corridos.'
-        : ctx.respostas.entradaAtrasa === 'sim' ? 'A entrada costuma atrasar: prefira uma operação com prazo que absorva o atraso, mesmo com custo maior.'
-          : ctx.respostas.entradaAtrasa !== 'nao' ? 'Confirme se a entrada que cobre a sobra costuma atrasar.' : null),
+      'limite-conta': (ctx) => {
+        const { sobraCinco, entradaAtrasa } = ctx.respostas
+        if (sobraCinco !== 'sim') return 'Só para a sobra que se liquida inteira em até 5 dias corridos.'
+        if (entradaAtrasa === 'sim') return 'A entrada costuma atrasar: prefira uma operação com prazo que absorva o atraso, mesmo com custo maior.'
+        if (entradaAtrasa !== 'nao') return 'Confirme se a entrada que cobre a sobra costuma atrasar.'
+        return null
+      },
     },
     avisos: (ctx) => (curto(ctx.respostas) ? [
       'Antes, negocie prazo com o fornecedor para alinhar o pagamento à entrada prevista.',
@@ -577,6 +583,8 @@ export function montarFolha(entrada) {
     contexto: ctx,
     ordem,
     frente: podeFrente.slice(0, MAX_FOLHA),
+    // Visão do cliente: sem as opções só da preparação, ainda com até três (revisão de 09/12/2026).
+    frenteCliente: podeFrente.filter((op) => !op.soPreparo).slice(0, MAX_FOLHA),
     outras: [...podeFrente.slice(MAX_FOLHA), ...entram.filter((op) => soOutras.has(op.id))],
     ...(nec.id === 'alongar-divida' && { complementares }),
     sairam,

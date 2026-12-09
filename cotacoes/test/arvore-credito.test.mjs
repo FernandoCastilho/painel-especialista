@@ -393,6 +393,7 @@ test('N03 (07/12/2026): déficit curto põe a Conta Garantida primeiro; Limite d
   assert.deepEqual(ids(ponte.frente), ['conta-garantida', 'limite-conta', 'desconto'])
   const lc = ponte.frente[1]
   assert.equal(lc.soPreparo, true, 'franquia de dias é condição do banco: fica fora da visão do cliente')
+  assert.deepEqual(ids(ponte.frenteCliente), ['conta-garantida', 'desconto', 'giro-bndes'], 'o cliente continua vendo até três opções')
   assert.match(lc.avisosPerfil.join(' '), /somam no ciclo[\s\S]*todo o período usado/)
   assert.match(lc.impostos, /primeiro dia/)
   const atrasa = folha('gap-caixa', { ...base, respostas: { deficitCurto: 'sim', sobraCinco: 'sim', entradaAtrasa: 'sim' } })

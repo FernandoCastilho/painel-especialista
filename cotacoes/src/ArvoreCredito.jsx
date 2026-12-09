@@ -166,7 +166,6 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   }
 
   if (visaoCliente && folha) {
-    const frenteCliente = folha.frente.filter((op) => !op.soPreparo)
     return (
       <section className="cx bw calc-standard calc-workspace ac ac-cliente" aria-labelledby="ac-cli-h">
         <button type="button" className="cx-back" onClick={() => setVisaoCliente(false)}><span aria-hidden="true">‹</span> Voltar à preparação</button>
@@ -178,7 +177,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
               {nec.nome}{valor.ok && valor.value > 0 && <> · {brl(valor.value)}</>}{prazo > 0 && <> · {prazo} meses</>}
               {finalidade.trim() && <> · {finalidade.trim()}</>}
             </p>
-            {frenteCliente.length ? <ol className="ac-cards">{frenteCliente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} cliente />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados.</p>}
+            {folha.frenteCliente.length ? <ol className="ac-cards">{folha.frenteCliente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} cliente />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados.</p>}
             <OpcoesComplementares opcoes={folha.complementares} onView={onView} cliente />
             {folha.observacoes.length > 0 && <ul className="ac-avisos">{folha.observacoes.map((o) => <li key={o}>{o}</li>)}</ul>}
             <p className="cx-hint">Possibilidades para análise. Não é oferta, aprovação nem cotação: prazos, taxas e enquadramento dependem da análise de crédito.</p>
@@ -369,7 +368,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
                 <ul className="ac-sairam">{folha.sairam.map((op) => <li key={op.id}><b>{OPERACOES[op.id].nome}:</b> {op.motivo}</li>)}</ul>
               </details>
             )}
-            <div className="ac-linha"><button type="button" onClick={() => setVisaoCliente(true)} disabled={!folha.frente.length}>Visão para o cliente</button></div>
+            <div className="ac-linha"><button type="button" onClick={() => setVisaoCliente(true)} disabled={!folha.frenteCliente.length}>Visão para o cliente</button></div>
           </ExpandablePanel>
         </article>
       )}
