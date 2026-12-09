@@ -78,10 +78,11 @@ function Cartao({ op, posicao, onView, cliente }) {
         <dt>Cobre</dt><dd>{op.cobre}</dd>
         {op.foraDeCobertura !== '—' && <><dt>Fica de fora</dt><dd>{op.foraDeCobertura}</dd></>}
         {op.impostos !== '—' && <><dt>Impostos</dt><dd>{op.impostos}</dd></>}
-        <dt>Parcela</dt><dd>{op.parcelaAjustavel ? 'Pode ser ajustada aos meses fortes e fracos (só juros nos fracos).' : 'Fixa.'}</dd>
+        <dt>Parcela</dt><dd>{op.parcela ?? (op.parcelaAjustavel ? 'Pode ser ajustada aos meses fortes e fracos (só juros nos fracos).' : 'Fixa.')}</dd>
       </dl>
       {op.avisosPerfil.length > 0 && <ul className="ac-avisos">{op.avisosPerfil.map((a) => <li key={a}>{a}</li>)}</ul>}
       {!cliente && op.avisosPreparo?.length > 0 && <ul className="ac-avisos ac-preparo">{op.avisosPreparo.map((a) => <li key={a}>{a}</li>)}</ul>}
+      {!cliente && op.origem && <p className="cx-hint">{op.origem}</p>}
       <Fontes fontes={op.fontes} />
       {!cliente && op.calculadora && <button type="button" className="ac-sim" onClick={() => onView(op.calculadora)}>Simular na calculadora ›</button>}
     </li>
@@ -353,6 +354,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
               {empresa.uf && <> · {empresa.uf}</>}{porte && <> · porte {PORTE_ROTULO[porte].toLowerCase()}</>}
             </p>
             {folha.frente.length ? <ol className="ac-cards">{folha.frente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} onView={onView} />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados. Veja abaixo por que cada uma saiu.</p>}
+            {folha.frenteCliente.length > 0 && folha.frenteCliente.some((op, i) => op !== folha.frente[i]) && <p className="cx-hint">Na visão do cliente: {folha.frenteCliente.map((op) => op.nome).join(' · ')}.</p>}
             <OpcoesComplementares opcoes={folha.complementares} onView={onView} />
             {folha.avisosNecessidade.length > 0 && <ul className="ac-avisos">{folha.avisosNecessidade.map((o) => <li key={o}>{o}</li>)}</ul>}
             {folha.observacoes.length > 0 && <ul className="ac-avisos">{folha.observacoes.map((o) => <li key={o}>{o}</li>)}</ul>}

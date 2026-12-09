@@ -396,6 +396,15 @@ test('N03 (07/12/2026): déficit curto põe a Conta Garantida primeiro; Limite d
   assert.deepEqual(ids(ponte.frenteCliente), ['conta-garantida', 'desconto', 'giro-bndes'], 'o cliente continua vendo até três opções')
   assert.match(lc.avisosPerfil.join(' '), /somam no ciclo[\s\S]*todo o período usado/)
   assert.match(lc.impostos, /primeiro dia/)
+  assert.equal(lc.parcela, 'Sem parcela: liquida com a entrada.')
+  assert.match(lc.origem, /prática relatada por Fernando/)
+  // Achado do Auditor (09/12/2026): com necessidade permanente, o Limite da Conta não é ponte e os lembretes somem.
+  for (const extra of [{ prazoMeses: 24 }, { respostas: { cgRecorrente: 'sim' } }, { respostas: { cgSazonal: 'sim', cgAtraso: 'nao' } }]) {
+    const f = folha('gap-caixa', { ...base, ...extra, respostas: { deficitCurto: 'sim', sobraCinco: 'sim', entradaAtrasa: 'nao', ...extra.respostas } })
+    assert.ok(!f.frente.some((o) => o.id === 'limite-conta'), JSON.stringify(extra))
+    assert.match(f.sairam.find((o) => o.id === 'limite-conta').motivo, /não é ponte/)
+    assert.doesNotMatch(f.avisosNecessidade.join(' '), /negocie prazo/)
+  }
   const atrasa = folha('gap-caixa', { ...base, respostas: { deficitCurto: 'sim', sobraCinco: 'sim', entradaAtrasa: 'sim' } })
   assert.match(atrasa.sairam.find((o) => o.id === 'limite-conta').motivo, /prazo que absorva o atraso/)
   // Perguntas condicionais: só aparecem quando a condição vale.

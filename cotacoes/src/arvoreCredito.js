@@ -246,6 +246,8 @@ export const OPERACOES = {
     foraDeCobertura: 'Descasamento mais longo ou com entrada que costuma atrasar.',
     impostos: 'IOF de crédito desde o primeiro dia de uso.',
     parcelaAjustavel: false,
+    parcela: 'Sem parcela: liquida com a entrada.',
+    origem: 'Regra: prática relatada por Fernando em 04 e 05/12/2026. A página do Itaú não foi conferida.',
     marca: 'fernando',
     soPreparo: true,
     fontes: [F.limiteConta, F.iof],
@@ -389,6 +391,8 @@ const SIM_NAO = [['', 'Escolha'], ['sim', 'Sim'], ['nao', 'Não']]
 const curto = (r) => r.deficitCurto === 'sim'
 // Ordem do gap de caixa sem o Limite da Conta, que só entra no déficit curto.
 const ORDEM_GAP = ['4131', 'finame-materiais', 'cpr', 'giro', 'conta-garantida', 'desconto', 'giro-bndes']
+// Conta Garantida como ponte: prazo de até 12 meses e sem sinal de necessidade permanente nas perguntas dela.
+const cgPonte = (ctx) => !(ctx.prazoMeses > 12) && !ctx.usoConta.some((u) => CG_PERMANENTE.includes(u))
 const ciclo90 = (ctx) => (ctx.cicloDias == null ? null : ctx.cicloDias > 90)
 export const NECESSIDADES = [
   // N03 (07/12/2026): déficit curto com entrada certa põe a Conta Garantida primeiro e o Limite da Conta para a sobra de até 5 dias.
@@ -403,6 +407,7 @@ export const NECESSIDADES = [
       : ORDEM_GAP),
     requisitos: {
       'limite-conta': (ctx) => {
+        if (!cgPonte(ctx)) return 'O prazo ou as respostas da Conta Garantida mostram necessidade permanente: o Limite da Conta não é ponte.'
         const { sobraCinco, entradaAtrasa } = ctx.respostas
         if (sobraCinco !== 'sim') return 'Só para a sobra que se liquida inteira em até 5 dias corridos.'
         if (entradaAtrasa === 'sim') return 'A entrada costuma atrasar: prefira uma operação com prazo que absorva o atraso, mesmo com custo maior.'
@@ -410,9 +415,9 @@ export const NECESSIDADES = [
         return null
       },
     },
-    avisos: (ctx) => (curto(ctx.respostas) ? [
+    avisos: (ctx) => (curto(ctx.respostas) && cgPonte(ctx) ? [
       'Antes, negocie prazo com o fornecedor para alinhar o pagamento à entrada prevista.',
-      'O aumento do limite da Conta Garantida depende de aprovação. Confirme no fluxo a entrada que liquida o saldo e o efeito de um atraso. Usando mais de uma linha, não financie duas vezes o mesmo déficit.',
+      'Use primeiro o limite livre da Conta Garantida; se faltar, o aumento do limite depende de aprovação. Confirme no fluxo a entrada que liquida o saldo e o efeito de um atraso. Usando mais de uma linha, não financie duas vezes o mesmo déficit.',
     ] : []) },
   { id: 'maquina-importada', nome: 'Máquina importada', confirmada: true, ordem: ['4131', 'finimp', 'cpr', 'finame-materiais', 'giro', 'carta-credito'], importa: true },
   { id: 'maquina-nacional', nome: 'Máquina nacional (investimento)', confirmada: true, ordem: ['finame', '4131', 'giro', 'bndes-automatico'] },
