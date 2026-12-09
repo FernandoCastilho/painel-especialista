@@ -380,3 +380,36 @@ test('N20 (27/11/2026): só a garantia internacional, sem carta de crédito', ()
   assert.deepEqual(f.sairam, [])
   assert.match(f.frente[0].avisosPerfil.join(' '), /idioma, jurisdição, moeda, prazo/)
 })
+
+test('N03 (07/12/2026): déficit curto põe a Conta Garantida primeiro; Limite da Conta só para sobra de até 5 dias sem atraso', () => {
+  const base = { prazoMeses: 1, garantias: ['duplicatas'] }
+  assert.deepEqual(ids(folha('gap-caixa', base).frente), ['conta-garantida', 'desconto', 'giro-bndes'], 'sem resposta, nada muda')
+  assert.deepEqual(folha('gap-caixa', base).avisosNecessidade, [])
+  const curto = folha('gap-caixa', { ...base, respostas: { deficitCurto: 'sim' } })
+  assert.equal(curto.frente[0].id, 'conta-garantida')
+  assert.match(curto.avisosNecessidade.join(' '), /negocie prazo com o fornecedor[\s\S]*depende de aprovação[\s\S]*duas vezes/)
+  assert.match(curto.sairam.find((o) => o.id === 'limite-conta').motivo, /até 5 dias/)
+  const ponte = folha('gap-caixa', { ...base, respostas: { deficitCurto: 'sim', sobraCinco: 'sim', entradaAtrasa: 'nao' } })
+  assert.deepEqual(ids(ponte.frente), ['conta-garantida', 'limite-conta', 'desconto'])
+  const lc = ponte.frente[1]
+  assert.equal(lc.soPreparo, true, 'franquia de dias é condição do banco: fica fora da visão do cliente')
+  assert.deepEqual(ids(ponte.frenteCliente), ['conta-garantida', 'desconto', 'giro-bndes'], 'o cliente continua vendo até três opções')
+  assert.match(lc.avisosPerfil.join(' '), /somam no ciclo[\s\S]*todo o período usado/)
+  assert.match(lc.impostos, /primeiro dia/)
+  assert.equal(lc.parcela, 'Sem parcela: liquida com a entrada.')
+  assert.match(lc.origem, /prática relatada por Fernando/)
+  // Achado do Auditor (09/12/2026): com necessidade permanente, o Limite da Conta não é ponte e os lembretes somem.
+  for (const extra of [{ prazoMeses: 24 }, { respostas: { cgRecorrente: 'sim' } }, { respostas: { cgSazonal: 'sim', cgAtraso: 'nao' } }]) {
+    const f = folha('gap-caixa', { ...base, ...extra, respostas: { deficitCurto: 'sim', sobraCinco: 'sim', entradaAtrasa: 'nao', ...extra.respostas } })
+    assert.ok(!f.frente.some((o) => o.id === 'limite-conta'), JSON.stringify(extra))
+    assert.match(f.sairam.find((o) => o.id === 'limite-conta').motivo, /não é ponte/)
+    assert.doesNotMatch(f.avisosNecessidade.join(' '), /negocie prazo/)
+  }
+  const atrasa = folha('gap-caixa', { ...base, respostas: { deficitCurto: 'sim', sobraCinco: 'sim', entradaAtrasa: 'sim' } })
+  assert.match(atrasa.sairam.find((o) => o.id === 'limite-conta').motivo, /prazo que absorva o atraso/)
+  // Perguntas condicionais: só aparecem quando a condição vale.
+  const perguntas = ac.necessidadePorId('gap-caixa').perguntas
+  assert.deepEqual(perguntas.filter((p) => !p.se || p.se({})).map((p) => p.id), ['deficitCurto'])
+  assert.equal(perguntas.filter((p) => !p.se || p.se({ deficitCurto: 'sim' })).length, 3)
+  assert.equal(ac.PERGUNTAS_CG.find((p) => p.id === 'cgAtraso').se({ cgSazonal: 'sim' }), true)
+})

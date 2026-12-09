@@ -73,14 +73,16 @@ function Cartao({ op, posicao, onView, cliente }) {
     <li className="ac-card">
       <h4>{posicao != null && <span className="ac-pos" aria-hidden="true">{posicao}</span>}{op.nome}</h4>
       <p className="ac-resumo">{op.resumo}</p>
+      {op.soPreparo && <p className="cx-hint">Só na preparação: não aparece na visão do cliente.</p>}
       <dl className="ac-dl">
         <dt>Cobre</dt><dd>{op.cobre}</dd>
         {op.foraDeCobertura !== '—' && <><dt>Fica de fora</dt><dd>{op.foraDeCobertura}</dd></>}
         {op.impostos !== '—' && <><dt>Impostos</dt><dd>{op.impostos}</dd></>}
-        <dt>Parcela</dt><dd>{op.parcelaAjustavel ? 'Pode ser ajustada aos meses fortes e fracos (só juros nos fracos).' : 'Fixa.'}</dd>
+        <dt>Parcela</dt><dd>{op.parcela ?? (op.parcelaAjustavel ? 'Pode ser ajustada aos meses fortes e fracos (só juros nos fracos).' : 'Fixa.')}</dd>
       </dl>
       {op.avisosPerfil.length > 0 && <ul className="ac-avisos">{op.avisosPerfil.map((a) => <li key={a}>{a}</li>)}</ul>}
       {!cliente && op.avisosPreparo?.length > 0 && <ul className="ac-avisos ac-preparo">{op.avisosPreparo.map((a) => <li key={a}>{a}</li>)}</ul>}
+      {!cliente && op.origem && <p className="cx-hint">{op.origem}</p>}
       <Fontes fontes={op.fontes} />
       {!cliente && op.calculadora && <button type="button" className="ac-sim" onClick={() => onView(op.calculadora)}>Simular na calculadora ›</button>}
     </li>
@@ -133,11 +135,11 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
   }) : null
   const porte = porteBndes(receitaAnual)
   const tem4131 = Boolean(folha?.ordem.includes('4131'))
-  // Perguntas da necessidade e, onde a Conta Garantida está na folha, as três da Conta Garantida (a do atraso só no uso sazonal).
+  // Perguntas da necessidade e, onde a Conta Garantida está na folha, as da Conta Garantida; cada uma só aparece quando a condição `se` vale.
   const perguntas = [
     ...(folha?.necessidade.perguntas ?? []),
-    ...(folha?.ordem.includes('conta-garantida') ? PERGUNTAS_CG.filter((p) => p.id !== 'cgAtraso' || respostas.cgSazonal === 'sim') : []),
-  ]
+    ...(folha?.ordem.includes('conta-garantida') ? PERGUNTAS_CG : []),
+  ].filter((p) => !p.se || p.se(respostas))
   const mudarCiclo = (k, v) => setCiclo((c) => ({ ...c, [k]: v }))
   const marcar = (k) => (e) => setMarcas((m) => ({ ...m, [k]: e.target.checked }))
   const invalidarRepagamento = () => {
@@ -176,7 +178,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
               {nec.nome}{valor.ok && valor.value > 0 && <> · {brl(valor.value)}</>}{prazo > 0 && <> · {prazo} meses</>}
               {finalidade.trim() && <> · {finalidade.trim()}</>}
             </p>
-            {folha.frente.length ? <ol className="ac-cards">{folha.frente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} cliente />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados.</p>}
+            {folha.frenteCliente.length ? <ol className="ac-cards">{folha.frenteCliente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} cliente />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados.</p>}
             <OpcoesComplementares opcoes={folha.complementares} onView={onView} cliente />
             {folha.observacoes.length > 0 && <ul className="ac-avisos">{folha.observacoes.map((o) => <li key={o}>{o}</li>)}</ul>}
             <p className="cx-hint">Possibilidades para análise. Não é oferta, aprovação nem cotação: prazos, taxas e enquadramento dependem da análise de crédito.</p>
@@ -352,6 +354,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
               {empresa.uf && <> · {empresa.uf}</>}{porte && <> · porte {PORTE_ROTULO[porte].toLowerCase()}</>}
             </p>
             {folha.frente.length ? <ol className="ac-cards">{folha.frente.map((op, i) => <Cartao key={op.id} op={op} posicao={i + 1} onView={onView} />)}</ol> : <p className="cx-hint">Nenhuma possibilidade com os dados informados. Veja abaixo por que cada uma saiu.</p>}
+            {folha.frenteCliente.length > 0 && folha.frenteCliente.some((op, i) => op !== folha.frente[i]) && <p className="cx-hint">Na visão do cliente: {folha.frenteCliente.map((op) => op.nome).join(' · ')}.</p>}
             <OpcoesComplementares opcoes={folha.complementares} onView={onView} />
             {folha.avisosNecessidade.length > 0 && <ul className="ac-avisos">{folha.avisosNecessidade.map((o) => <li key={o}>{o}</li>)}</ul>}
             {folha.observacoes.length > 0 && <ul className="ac-avisos">{folha.observacoes.map((o) => <li key={o}>{o}</li>)}</ul>}
@@ -367,7 +370,7 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
                 <ul className="ac-sairam">{folha.sairam.map((op) => <li key={op.id}><b>{OPERACOES[op.id].nome}:</b> {op.motivo}</li>)}</ul>
               </details>
             )}
-            <div className="ac-linha"><button type="button" onClick={() => setVisaoCliente(true)} disabled={!folha.frente.length}>Visão para o cliente</button></div>
+            <div className="ac-linha"><button type="button" onClick={() => setVisaoCliente(true)} disabled={!folha.frenteCliente.length}>Visão para o cliente</button></div>
           </ExpandablePanel>
         </article>
       )}
