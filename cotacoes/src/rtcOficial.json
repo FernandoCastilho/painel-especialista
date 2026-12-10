@@ -4,14 +4,14 @@
   "repositorio": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
   "repositorioSimples": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
   "licenca": "MIT — Copyright (c) 2026 Receita Federal do Brasil",
-  "versaoCalculadora": "1.6.1",
-  "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
-  "dataCommit": "2026-10-22",
-  "versaoBaseDados": "V0059",
-  "dataBaseDados": "2026-09-30",
-  "descricaoBaseDados": "Habilitação de 820 para NFSe.",
-  "extraidoEm": "2026-11-19",
-  "arquivos": "flyway/sql/criacao/B0001__sistema_tributario_completo.sql e flyway/sql/manutencao/V0002–V0059",
+  "versaoCalculadora": "1.7.3",
+  "commit": "0d4b073da96db8d015e50736d1552bbc7623224e",
+  "dataCommit": "2026-11-26",
+  "versaoBaseDados": "V0074",
+  "dataBaseDados": "2026-11-26",
+  "descricaoBaseDados": "Ajusta as vigências das tabelas CLASSIF_NBS_INDOP_LC e INDICADOR_OPERACAO_IBS_CBS.",
+  "extraidoEm": "2026-12-10",
+  "arquivos": "flyway/sql/criacao/B0001__sistema_tributario_completo.sql e flyway/sql/manutencao/V0002–V0074",
   "metodo": "Leitura dos arquivos SQL como texto (scripts/extract-rtc-oficial.py); nada do repositório oficial foi executado."
  },
  "aliquotasReferencia": [
@@ -576,6 +576,17 @@
    }
   },
   {
+   "cClassTrib": "200055",
+   "descricao": "Fornecimento dos serviços com redução de alíquota de 60% realizado por autônomo",
+   "cst": "200",
+   "cstDescricao": "Alíquota reduzida",
+   "reducao": {
+    "cbs": 60.0,
+    "ibsUf": 60.0,
+    "ibsMun": 60.0
+   }
+  },
+  {
    "cClassTrib": "515001",
    "descricao": "Operações, sujeitas a diferimento, com insumos agropecuários e aquícolas (Anexo IX)",
    "cst": "515",
@@ -666,6 +677,17 @@
   {
    "cClassTrib": "200052",
    "descricao": "Prestação de serviços de profissões intelectuais",
+   "cst": "200",
+   "cstDescricao": "Alíquota reduzida",
+   "reducao": {
+    "cbs": 30.0,
+    "ibsUf": 30.0,
+    "ibsMun": 30.0
+   }
+  },
+  {
+   "cClassTrib": "200056",
+   "descricao": "Fornecimento dos serviços com redução de alíquota de 30% realizado por autônomo",
    "cst": "200",
    "cstDescricao": "Alíquota reduzida",
    "reducao": {
