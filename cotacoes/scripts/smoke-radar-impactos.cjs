@@ -21,6 +21,9 @@ const path = require('node:path')
         })
         await p.goto(base + '/#resumo')
         const tabs = p.getByRole('tablist', { name: 'Notícias', exact: true })
+        // O App monta só depois do fetch assíncrono da trava (manutencao.json):
+        // aguardar a primeira aba antes de ler, senão allTextContents volta [].
+        await tabs.getByRole('tab').first().waitFor()
         assert.deepEqual((await tabs.getByRole('tab').allTextContents()).slice(0, 2), ['Moedas', 'Radar'])
         await tabs.getByRole('tab', { name: 'Radar', exact: true }).click()
         const radar = p.getByRole('region', { name: 'Possíveis impactos no Brasil', exact: true })

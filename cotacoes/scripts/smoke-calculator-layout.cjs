@@ -526,6 +526,10 @@ async function assertComparatorFamily(browser) {
       if (width < 1000) {
         await page.getByRole('navigation', { name: 'Seções', exact: true }).getByRole('button', { name: 'Calculadoras', exact: true }).click()
       } else {
+        // O App monta só depois do fetch assíncrono da trava (manutencao.json):
+        // aguardar o primeiro botão do topbar antes de medir, senão
+        // evaluateAll resolve com zero botões (0 linhas) em vez de medir.
+        await page.locator('.topbar-tabs > button').first().waitFor()
         const navigationRows = await page.locator('.topbar-tabs > button, .topbar-tabs > .more-tab > button').evaluateAll(buttons =>
           new Set(buttons.map(button => Math.round(button.getBoundingClientRect().top))).size
         )
@@ -1137,3 +1141,4 @@ async function assertCambioFuturo(browser) {
     await browser.close()
   }
 })().catch(error => { console.error(error); process.exit(1) })
+
