@@ -18,7 +18,7 @@ test('B3 respects Brazil civil date and deduplicates only completed same-hour ch
 test('weekly Focus cron at 08:30 Brazil on Monday and Tuesday (Monday holiday); hourly crons and coin workflow not duplicated',async()=>{
  assert.equal(FOCUS_CRON,'30 11 * * 1,2');const p=saoPauloParts('2026-11-02T11:30:00Z');assert.equal(p.weekday,'Mon');assert.equal(p.hour,'08');assert.equal(p.minute,'30');assert.equal(saoPauloParts('2026-11-03T11:30:00Z').weekday,'Tue')
  const y=await readFile(new URL('../../.github/workflows/pages.yml',import.meta.url),'utf8')
- const crons=[...y.matchAll(/- cron: '([^']+)'/g)].map(m=>m[1]);assert.deepEqual(crons,['0 11,18 * * *','17 3-23 * * 1-5','17 0-2 * * 2-6','30 11 * * 1,2']);assert.equal(new Set(crons).size,4)
+ const crons=[...y.matchAll(/- cron: '([^']+)'/g)].map(m=>m[1]);assert.deepEqual(crons,['0 11,18 * * *','17 7-22 * * 1-5','30 11 * * 1,2']);assert.equal(new Set(crons).size,3)
  assert.match(y,/if: github.event.schedule == '30 11 \* \* 1,2'/)
  const deploy=y.split('\n  deploy:\n')[1];assert.ok(deploy)
  const regular=deploy.split('\n').filter(l=>l.includes("github.event.schedule != '30 11 * * 1,2'"));assert.equal(regular.length,40);assert.ok(regular.some(l=>l.includes('RADAR_REFRESH:') && l.includes("env.PAGES_REFRESH_DATA == 'true'")));assert.ok(regular.every(l=>l.includes("github.event.schedule != '0 11,18 * * *'")))
@@ -45,14 +45,14 @@ test('Focus complete response is deterministic and uses source dates, not an inv
  await assert.rejects(collectFocus({now:Date.parse('2026-10-26T12:30:00Z'),fetchImpl:async()=>({ok:true,json:async()=>({value:[{...row,Data:++count===2?'2026-10-22':row.Data}]})})}),/divergentes/)
  await assert.rejects(collectFocus({now:Date.parse('2026-10-26T12:30:00Z'),fetchImpl:async()=>({ok:true,json:async()=>({value:[{...row,Mediana:NaN}]})})}),/incompleto/)
 })
-test('hourly triggers cover exactly each Brazil weekday hour once and weekly cannot cancel active deployment',async()=>{
+test('hourly triggers cover Brazil weekday hours 04:00-19:00 once each (quiet window 20:00-04:00) and weekly cannot cancel active deployment',async()=>{
  const y=await readFile(new URL('../../.github/workflows/pages.yml',import.meta.url),'utf8');assert.match(y,/cancel-in-progress: false/)
  const hours=[]
  for(let day=25;day<=31;day++)for(let hour=0;hour<24;hour++){
   const utc=new Date(Date.UTC(2026,9,day,hour,17)),weekday=utc.getUTCDay()
-  if((hour>=3&&weekday>=1&&weekday<=5)||(hour<=2&&weekday>=2&&weekday<=6)){const p=saoPauloParts(utc);assert.ok(!['Sat','Sun'].includes(p.weekday));hours.push(p.date+'T'+p.hour)}
+  if(hour>=7&&hour<=22&&weekday>=1&&weekday<=5){const p=saoPauloParts(utc);assert.ok(!['Sat','Sun'].includes(p.weekday));hours.push(p.date+'T'+p.hour)}
  }
- assert.equal(hours.length,120);assert.equal(new Set(hours).size,120)
+ assert.equal(hours.length,80);assert.equal(new Set(hours).size,80)
 })
 test('Focus watch: tries 2 to 10 every 30 min (09:00–13:00 Brasília) on Monday/Tuesday until the week bulletin is published',async()=>{
  const {expectedFocusDate,focusWatchDecision,FOCUS_TENTATIVAS}=await import('../scripts/focus-collector.mjs')

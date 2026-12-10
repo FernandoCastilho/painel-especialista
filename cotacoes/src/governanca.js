@@ -7,7 +7,7 @@ import { DATA_POLL_MS } from './visiblePolling.js'
 
 // Horários dos agendamentos (UTC, como nos workflows) e o que significam em Brasília.
 export const CRONS = {
-  pages: ['17 3-23 * * 1-5', '17 0-2 * * 2-6', '30 11 * * 1,2', '0 11,18 * * *'],
+  pages: ['17 7-22 * * 1-5', '30 11 * * 1,2', '0 11,18 * * *'],
   focus: ['0,30 12-15 * * 1,2', '0 16 * * 1,2'],
   'quotes-watch': ['*/15 12-21 * * 1-5', '7,22,37,52 12-21 * * 1-5'],
   quotes: ['5 12 * * 1-5', '20 15 * * 1-5', '50 17 * * 1-5', '7 3-11 * * 1-5', '7 21-23 * * 1-5', '7 0-2 * * 2-6'],
@@ -16,7 +16,7 @@ export const CRONS = {
 // Idade máxima, em horas, antes de o app marcar a fonte como "Atrasado" (a pausa semanal não apaga atrasos anteriores).
 export const ATRASO_H = { trends: 25, macro: 6, curves: 6, news: 6, 'reforma-tributaria': 6, temas: 6, 'insumos-precos': 24, indices: 24, policy: 36, estr: 6, 'euro-curve': 6, indexadores: 6, bndes: 6, moedas: 6, oil: 72, commodities: 72, 'commodities-brl': 72, fuels: 72, freight: 72, 'freight-jp': 72, ipca: 72, 'ipca-groups': 72, divida: 72, calendar: 12, 'heavy-vehicles': 1080 }
 
-const HORA = 'De hora em hora nos dias úteis (0h17 às 23h17)'
+const HORA = 'De hora em hora nos dias úteis (4h17 às 19h17); sem coleta das 20h às 4h'
 
 // Uma linha por fonte (`chaves` = linhas de "Estado dos dados" que ela cobre): nome, origem, como é coletada, quando o dado de fato muda e quando é marcado como atrasado.
 export const FONTES = [

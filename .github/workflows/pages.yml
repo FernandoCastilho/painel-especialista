@@ -5,9 +5,8 @@ on:
     branches: [main]
   schedule:
     - cron: '0 11,18 * * *' # Trends: 08h e 15h de Brasília; demais fontes preservadas
-    # Só de segunda a sexta no horário de Brasília (UTC-3): segunda 00h a sexta 23h. Sem coleta no sábado e no domingo.
-    - cron: '17 3-23 * * 1-5' # segunda a sexta, 0h a 20h de Brasília
-    - cron: '17 0-2 * * 2-6' # terça a sábado UTC = segunda a sexta, 21h a 23h de Brasília
+    # Só de segunda a sexta no horário de Brasília (UTC-3): segunda 04h a sexta 19h. Sem coleta no sábado e no domingo. Janela de silêncio das 20h às 04h de Brasília (sem coleta agendada; deploys de push não mudam).
+    - cron: '17 7-22 * * 1-5' # segunda a sexta, 4h a 19h de Brasília
     - cron: '30 11 * * 1,2' # Cenários/Focus: segunda 08:30 Brasília e repete terça 08:30 (Focus sai na terça quando segunda é feriado)
   workflow_dispatch:
     inputs:
