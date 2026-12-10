@@ -99,6 +99,11 @@ def condicao(where, tabela):
     if m:
         col, v = m.group(1), valor_simples(m.group(2))
         return lambda r: r.get(col) == v
+    m = re.fullmatch(r'(\w+)\s*=\s*(\S+)\s+AND\s+(\w+)\s*=\s*(\S+)', w, re.I)
+    if m:
+        c1, v1 = m.group(1), valor_simples(m.group(2))
+        c2, v2 = m.group(3), valor_simples(m.group(4))
+        return lambda r: r.get(c1) == v1 and r.get(c2) == v2
     m = re.fullmatch(r'(\w+)\s+IN\s*\(([^()]*)\)', w, re.I)
     if m:
         col, vs = m.group(1), set(valores(f'({m.group(2)})')[0])
