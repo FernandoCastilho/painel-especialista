@@ -79,7 +79,7 @@ Conferências: testes da árvore (27), `npm test`, `npm run lint` (0 erros), `np
 
 ## Atualização de 07/12/2026 (gap de caixa curto, N03)
 
-Decisões de Fernando de 07/12/2026, a partir das respostas de 03 a 05/12 registradas no Obsidian. Aplicadas no ramo da sessão; ainda não publicadas.
+Decisões de Fernando de 07/12/2026, a partir das respostas de 03 a 05/12 registradas no Obsidian. Publicadas: PR #784 juntado em 09/12/2026; o site só atualizou em 10/12/2026, depois da correção da rotina de publicação (PR #785: a coleta da CVM rodava também na publicação de código e a conferência barrava o site desde 08/12). Teste de tela no site publicado: ok.
 
 - Gap de caixa ganha a pergunta "O déficit é curto (dias) e tem entrada certa para cobrir?". Com "sim", a Conta Garantida vai para o primeiro lugar e a preparação mostra dois lembretes: negociar prazo com o fornecedor antes, e usar primeiro o limite livre e, se faltar, pedir aumento, que depende de aprovação (sem financiar duas vezes o mesmo déficit).
 - Com "sim", aparecem mais duas perguntas: se a sobra se liquida inteira em até 5 dias corridos e se a entrada costuma atrasar. Com 5 dias e sem atraso, entra o Limite da Conta (cheque especial PJ). O cartão lembra de conferir se o cliente tem o benefício ativo e dias disponíveis (é lembrete, não condição da tela), e avisa de IOF desde o primeiro dia, dias somados no ciclo e juros sobre todo o período se passar da franquia. Com atraso, ele sai com o motivo: preferir prazo que absorva o atraso.
