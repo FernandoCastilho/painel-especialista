@@ -34,7 +34,7 @@ test('os seis grupos de navegador usam o pacote local da revisão, inclusive nas
     assert.match(steps, /- [&*]baixar-pacote-qa/, group)
   }
   assert.match(job('smoke-secoes'), /&baixar-pacote-qa[\s\S]*?actions\/download-artifact@v4\n\s+with:\n\s+name: \*nome-pacote-qa\n\s+path: cotacoes\/dist\n/)
-  assert.match(job('bndes-workspace'), /needs: \[test-build, build-qa\]/)
+  assert.match(job('bndes-workspace'), /needs: \[test-build, build-qa, detectar-trava\]/)
   assert.match(job('test-build'), /weekly-package\.mjs[\s\S]*run: npm run build[\s\S]*weekly-data\.mjs/)
   assert.match(pages, /run: npm run build\n\s+env:\n\s+VITE_DATA_BASE: https:\/\/raw\.githubusercontent\.com\//)
 })
