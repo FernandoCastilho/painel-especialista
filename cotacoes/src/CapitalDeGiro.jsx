@@ -151,6 +151,8 @@ export default function CapitalDeGiro({ onBack }) {
     financeIof: form.iofOn && !!form.timings.iof, iofOn: form.iofOn, calendars: pracaCalendars(lm.praca) }
   const calculados = calcularCenarios({ base: baseCalculo, cenarios: grade.cenarios })
   const melhor = melhorCet(calculados)
+  // Classe da coluna na grade: escolhida (fundo do tema) e menor CET (verde claro, decisão de Fernando, 11/12/2026).
+  const classeColuna = i => [i === escolhidoIndice ? 'is-escolhido' : '', melhor === i ? 'is-melhor' : ''].filter(Boolean).join(' ') || undefined
   const escolhidoCalc = calculados[escolhidoIndice]
   const schedule = escolhidoCalc.schedule
   const parcels = escolhidoCalc.parcels
@@ -357,7 +359,7 @@ export default function CapitalDeGiro({ onBack }) {
           <table>
             <thead><tr>
               <th scope="col"><span className="giro-sr">Atributo</span></th>
-              {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>
+              {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={classeColuna(i)}>
                 <span className="giro-grade-cabecalho">
                   <button type="button" className="giro-grade-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
                     title="Carregar este cenário na visão única">Cenário {i + 1}</button>
@@ -376,14 +378,14 @@ export default function CapitalDeGiro({ onBack }) {
             <tbody>
               <tr>
                 <th scope="row">Prazo</th>
-                {grade.cenarios.map((cenario, i) => <td key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>
+                {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
                   <div className="lm-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Prazo do cenário ${i + 1} em meses`}
                     value={cenario.term} onChange={event => mudaCenario(i, { term: event.target.value.replace(/\D/g, '').slice(0, 3) })} /><span aria-hidden="true">meses</span></div>
                 </td>)}
               </tr>
               <tr>
                 <th scope="row">Carência</th>
-                {grade.cenarios.map((cenario, i) => <td key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>
+                {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
                   {cenario.system === 'bullet'
                     ? <input disabled value="" placeholder="—" aria-label={`Carência do cenário ${i + 1}: não se aplica ao pagamento único`} />
                     : <div className="lm-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Carência do cenário ${i + 1} em meses`}
@@ -392,7 +394,7 @@ export default function CapitalDeGiro({ onBack }) {
               </tr>
               <tr>
                 <th scope="row">Taxa</th>
-                {grade.cenarios.map((cenario, i) => <td key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>
+                {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
                   <div className="giro-input-unit"><input inputMode="decimal" aria-label={`Taxa do cenário ${i + 1}`}
                     value={cenario.rate} onChange={event => mudaCenario(i, { rate: event.target.value })}
                     onBlur={formatarAoSair(parseDecimal, rate => mudaCenario(i, { rate }))} />
@@ -404,7 +406,7 @@ export default function CapitalDeGiro({ onBack }) {
               </tr>
               <tr>
                 <th scope="row">Amortização</th>
-                {grade.cenarios.map((cenario, i) => <td key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>
+                {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
                   <select aria-label={`Amortização do cenário ${i + 1}`} value={cenario.system}
                     onChange={event => mudaCenario(i, { system: event.target.value })}>
                     {SYSTEMS.map(system => <option key={system.id} value={system.id}>{system.label}</option>)}
@@ -413,19 +415,19 @@ export default function CapitalDeGiro({ onBack }) {
               </tr>
               <tr>
                 <th scope="row">1ª parcela</th>
-                {calculados.map((item, i) => <td key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>{item.ok ? brl(primeiraParcela(item)) : '—'}</td>)}
+                {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(primeiraParcela(item)) : '—'}</td>)}
               </tr>
               <tr>
                 <th scope="row">IOF</th>
-                {calculados.map((item, i) => <td key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>{item.ok ? brl(item.result.iof) : '—'}</td>)}
+                {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.iof) : '—'}</td>)}
               </tr>
               <tr>
                 <th scope="row">Total</th>
-                {calculados.map((item, i) => <td key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>{item.ok ? brl(item.result.total) : '—'}</td>)}
+                {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td>)}
               </tr>
               <tr>
                 <th scope="row">CET a.a.</th>
-                {calculados.map((item, i) => <td key={i} className={i === escolhidoIndice ? 'is-escolhido' : undefined}>{item.ok ? percent(item.result.cet) : '—'}</td>)}
+                {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? percent(item.result.cet) : '—'}</td>)}
               </tr>
             </tbody>
           </table>
