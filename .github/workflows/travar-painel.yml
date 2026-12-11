@@ -1,0 +1,51 @@
+name: Travar painel
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'Travar ou destravar o painel'
+        required: true
+        type: choice
+        options:
+          - travar
+          - destravar
+
+permissions:
+  contents: write
+
+jobs:
+  travar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Atualizar manutencao.json
+        env:
+          ACAO: ${{ inputs.acao }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          caminho = 'cotacoes/public/manutencao.json'
+          with open(caminho, encoding='utf-8') as f:
+              dados = json.load(f)
+          dados['travado'] = os.environ['ACAO'] == 'travar'
+          dados['atualizadoEm'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+          with open(caminho, 'w', encoding='utf-8') as f:
+              json.dump(dados, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+          print(dados)
+          PY
+      - name: Commit e push
+        env:
+          ACAO: ${{ inputs.acao }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add cotacoes/public/manutencao.json
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+            exit 0
+          fi
+          git commit -m "Painel ${ACAO} via Actions"
+          git push
