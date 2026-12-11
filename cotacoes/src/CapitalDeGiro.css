@@ -93,6 +93,8 @@
 :root[data-theme] body .giro-screen .giro-grade-remover { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 50%; background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
 :root[data-theme] body .giro-screen .giro-grade-remover:disabled { opacity: .4; cursor: default; }
 :root[data-theme] body .giro-screen .giro-grade :is(td, th).is-escolhido { background: var(--bw-soft); }
+/* Menor CET (decisão de Fernando, 11/12/2026): a coluna do cenário de menor CET fica verde claro; o selo continua laranja. */
+:root[data-theme] body .giro-screen .giro-grade :is(td, th).is-melhor { background: #E3F3E8; }
 .giro-grade .lm-unit { display: flex; align-items: center; gap: 6px; }
 .giro-grade .lm-unit input { flex: 1 1 auto; min-width: 0; }
 .giro-grade .lm-unit span { color: var(--bw-mut); font-size: .8rem; white-space: nowrap; }
