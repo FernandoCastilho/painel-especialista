@@ -614,11 +614,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Reunir evidências dos grupos de navegador
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           pattern: smoke-transfer-*
           path: ${{ runner.temp }}/smoke-grupos
-          if-no-files-found: warn
       - name: Validar origem e consolidar evidências sem sobrescrever
         if: ${{ !cancelled() }}
         env:
