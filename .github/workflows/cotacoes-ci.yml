@@ -851,8 +851,8 @@ jobs:
       - *baixar-pacote-qa
       - run: npm install --no-save playwright@1.63.0
       - name: Servir o build e conferir a tela de trava
-              env:
-                        SMOKE_TRAVA_QA_OUTPUT: ${{ runner.temp }}/qa-trava
+        env:
+          SMOKE_TRAVA_QA_OUTPUT: ${{ runner.temp }}/qa-trava
         run: |
           nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
