@@ -1,0 +1,107 @@
+// Grade de cenários do Capital de Giro (11/12/2026): vários prazos, taxas e carências de uma vez, lado a lado.
+// Cada cenário é uma giroConta com a mesma base; aqui fica provado que a grade compara, escolhe e remove sem mudar a conta.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { adicionarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, cenarioParaDemanda, duplicarCenario,
+  escolherCenario, estadoInicialCenarios, melhorCet, primeiraParcela, removerCenario, salvarCenarios } from '../src/giroCenarios.js'
+
+const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
+  profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
+const lm = { term: '36', grace: '6', system: 'sac' }
+
+test('começa com 1 cenário, o comportamento atual, e o "+" inclui cenários novos copiando o último', () => {
+  const estado = estadoInicialCenarios(lm, '2,00', 'am')
+  assert.deepEqual(estado.cenarios, [{ term: '36', grace: '6', rate: '2,00', unit: 'am', system: 'sac' }])
+  assert.equal(estado.escolhido, 0)
+  const dois = adicionarCenario(estado)
+  const tres = adicionarCenario(dois)
+  assert.equal(tres.cenarios.length, 3)
+  assert.deepEqual(tres.cenarios[2], tres.cenarios[1])
+  const duplicado = duplicarCenario(estado, 0)
+  assert.equal(duplicado.cenarios.length, 2)
+  assert.deepEqual(duplicado.cenarios[1], estado.cenarios[0])
+})
+
+test('N cenários: cada coluna calcula o 1º vencimento e os números da conta', () => {
+  const estado = { cenarios: [
+    { term: '12', grace: '0', rate: '1,90', unit: 'am', system: 'price' },
+    { term: '24', grace: '3', rate: '2,00', unit: 'am', system: 'price' },
+    { term: '36', grace: '6', rate: '2,10', unit: 'am', system: 'sac' },
+  ], escolhido: 1, cliente: { nome: '', empresa: '', email: '' } }
+  const itens = calcularCenarios({ base, cenarios: estado.cenarios })
+  assert.equal(itens.length, 3)
+  assert.ok(itens.every(item => item.ok), itens.map(item => item.error).join('; '))
+  // 1º vencimento da coluna: liberação + carência + periodicidade (mensal).
+  assert.equal(itens[0].firstDue, '2027-01-11')
+  assert.equal(itens[1].firstDue, '2027-04-11')
+  assert.equal(itens[2].firstDue, '2027-07-11')
+  // 1ª parcela: no Price, a 1ª parcela; no SAC, a maior (a 1ª).
+  assert.equal(primeiraParcela(itens[0]), itens[0].result.installment)
+  assert.ok(primeiraParcela(itens[2]) > itens[2].result.rows.at(-1).payment)
+  // Cada cenário tem o seu prazo: 12, 21 e 30 parcelas (prazo − carência).
+  assert.deepEqual(itens.map(item => item.result.rows.length), [12, 21, 30])
+})
+
+test('melhor CET: entre dois cenários iguais, só muda a taxa, vence a menor', () => {
+  const estado = { cenarios: [
+    { term: '12', grace: '0', rate: '2,10', unit: 'am', system: 'price' },
+    { term: '12', grace: '0', rate: '1,90', unit: 'am', system: 'price' },
+  ], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
+  const itens = calcularCenarios({ base, cenarios: estado.cenarios })
+  assert.ok(itens[1].result.cet < itens[0].result.cet)
+  assert.equal(melhorCet(itens), 1)
+  assert.equal(melhorCet([{ ok: false }, { ok: false }]), null)
+})
+
+test('carregar cenário na visão única: prazo, carência e amortização da coluna vão para a demanda', () => {
+  const estado = { cenarios: [
+    { term: '12', grace: '0', rate: '1,90', unit: 'am', system: 'price' },
+    { term: '24', grace: '3', rate: '2,00', unit: 'am', system: 'sac' },
+  ], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
+  const escolhido = escolherCenario(estado, 1)
+  assert.equal(escolhido.escolhido, 1)
+  assert.deepEqual(cenarioParaDemanda(escolhido.cenarios[1]), { term: '24', grace: '3', system: 'sac', rate: '2,00', unit: 'am' })
+  assert.deepEqual(cenarioDaDemanda(lm, '2,00', 'am'), { term: '36', grace: '6', rate: '2,00', unit: 'am', system: 'sac' })
+})
+
+test('tirar cenário: mínimo 1, e o escolhido acompanha a remoção', () => {
+  const um = estadoInicialCenarios(lm)
+  assert.equal(removerCenario(um, 0), um, 'com um só cenário, nada muda')
+  const tres = { cenarios: [
+    { term: '12', grace: '0', rate: '1,90', unit: 'am', system: 'price' },
+    { term: '24', grace: '3', rate: '2,00', unit: 'am', system: 'price' },
+    { term: '36', grace: '6', rate: '2,10', unit: 'am', system: 'sac' },
+  ], escolhido: 2, cliente: { nome: '', empresa: '', email: '' } }
+  const semMeio = removerCenario(tres, 1)
+  assert.equal(semMeio.cenarios.length, 2)
+  assert.equal(semMeio.escolhido, 1, 'o escolhido era o 3º e virou o 2º')
+  const semEscolhido = removerCenario(tres, 2)
+  assert.equal(semEscolhido.escolhido, 1, 'tirou o escolhido: fica o último que sobrou')
+  assert.equal(removerCenario(tres, 9), tres, 'índice fora da grade não muda nada')
+})
+
+test('IOF Não zera o IOF: mesma coluna, com e sem IOF, e o total cai o valor do IOF', () => {
+  const cenarios = [{ term: '24', grace: '0', rate: '2,00', unit: 'am', system: 'price' }]
+  const comIof = calcularCenarios({ base, cenarios })[0]
+  const semIof = calcularCenarios({ base: { ...base, iofOn: false }, cenarios })[0]
+  assert.ok(comIof.ok && semIof.ok)
+  assert.ok(comIof.result.iof > 0)
+  assert.equal(semIof.result.iof, 0)
+  assert.equal(Math.round((comIof.result.total - semIof.result.total) * 100), Math.round(comIof.result.iof * 100))
+})
+
+test('Bullet na grade: pagamento único no fim do prazo', () => {
+  const cenarios = [{ term: '12', grace: '0', rate: '2,00', unit: 'am', system: 'bullet' }]
+  const [item] = calcularCenarios({ base, cenarios })
+  assert.equal(item.ok, true)
+  assert.equal(item.firstDue, '2027-12-11')
+  assert.equal(primeiraParcela(item), item.result.rows.at(-1).payment)
+  assert.equal(item.result.rows.length, 1)
+})
+
+test('sem armazenamento na sessão, carregar devolve null e salvar não quebra', () => {
+  assert.equal(typeof globalThis.sessionStorage, 'undefined')
+  assert.equal(carregarCenarios(), null)
+  salvarCenarios(estadoInicialCenarios(lm))
+  assert.equal(carregarCenarios(), null)
+})

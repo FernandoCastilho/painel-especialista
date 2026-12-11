@@ -1,47 +1,67 @@
 import { taxaExibida } from './taxaExibicao.js'
+import { SYSTEMS } from './emprestimo.js'
 
-// E-mail do resultado do Capital de Giro (21/11/2026), no mesmo padrão do envelope da Necessidade do Cliente: abre um
-// rascunho no Outlook com assunto e corpo em texto. Três blocos, nesta ordem: Resumo, Taxas e encargos, Parcelas.
-// Só apresentação: todos os números vêm prontos da conta (giroConta).
+// E-mail da cotação do Capital de Giro (formato profissional, 11/12/2026): abre um rascunho no Outlook com
+// assunto e corpo em texto. Saudação, abertura com a recomendação do cenário escolhido, resumo da operação,
+// grade de cenários (cenários em colunas, itens em linhas, como na simulação) e, no fim, o cronograma de
+// parcelas do cenário escolhido. Só apresentação: todos os números vêm prontos da conta (giroConta).
 // Tamanho (22/11/2026): com o cronograma inteiro, o endereço do rascunho passava de 4 mil caracteres e o login da Microsoft
 // recusava ("AADSTS90015: Requested query string is too long"). Acima de LIMITE_LINK, o rascunho leva o resumo das parcelas
 // e o cronograma completo vai para a área de transferência, para colar no e-mail.
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const num = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const dmy = iso => iso.split('-').reverse().join('/')
-const months = m => `${m} ${m === 1 ? 'mês' : 'meses'}`
+const months = m => `${m} ${m === 1 ? 'mês' : 'meses' }`
+const rateText = (rate, unit) => `${taxaExibida(rate)} ${unit === 'aa' ? 'a.a.' : 'a.m.'}`
+const systemLabel = id => SYSTEMS.find(system => system.id === id)?.label ?? id
+// 1ª parcela da grade: no Bullet, o pagamento único (última linha); nos demais, a 1ª parcela.
+const firstInstallment = r => r.system === 'bullet' ? r.rows.at(-1).payment : r.installment
 
-// d: { result, request: { term, grace, start, systemLabel, periodLabel, paymentLabel, graceInterest, rate, unit, profileLabel,
-//   charges: [{ label, value, timing, note }] } }
-export function giroEmailText({ result, request }) {
-  const r = result, q = request
-  const line = '----------------------------------------'
-  const monthly = q.unit === 'am' ? q.rate : (Math.pow(1 + q.rate / 100, 1 / 12) - 1) * 100
-  const annual = q.unit === 'aa' ? q.rate : (Math.pow(1 + q.rate / 100, 12) - 1) * 100
-  const bullet = r.system === 'bullet'
-  const grace = bullet ? 'Não se aplica (pagamento único)' : q.grace > 0
-    ? `${months(q.grace)}, ${q.graceInterest ? 'com juros pagos na carência' : 'com juros somados ao saldo'}` : 'Sem carência'
-  const resumo = [
-    `Valor solicitado: ${brl(r.value)}`,
-    `Prazo: ${months(q.term)}`,
-    `Carência: ${grace}`,
-    `Periodicidade: ${q.periodLabel}`,
-    `Amortização: ${q.systemLabel}`,
-    `Liberação: ${dmy(q.start)}`,
-    `Quanto entra no caixa: ${brl(r.net)}`,
-    `${q.paymentLabel}: ${brl(bullet ? r.rows.at(-1).payment : r.installment)}`,
-    `Total pago: ${brl(r.total)}`,
-    `Custo total: ${brl(r.cost)}`,
-    `CET: ${taxaExibida(r.cet * 100, { cet: true })} a.a.`,
-    ...(r.rows.some(row => row.jurosCarregados > 0) ? ['Fluxo simulado com juros não pagos levados às parcelas seguintes, sem capitalização.'] : []),
-    ...(r.earlyEnd ? [`Quitação antecipada pelos ajustes: parcela ${r.earlyEnd.number}, em ${dmy(r.earlyEnd.date)}`] : []),
+// Grade de cenários em texto (mesmo texto do botão "Copiar tabela" da tela): cenários em colunas, itens em linhas.
+// itens: [{ cenario, result, numero }] só com os cenários calculados; numero é o número do cenário na grade (1, 2, 3...).
+export function giroGradeTexto(itens, escolhido, melhor) {
+  const col = fn => itens.map(fn).join(' | ')
+  const linhas = [
+    `Prazo: ${col(item => months(Number(item.cenario.term)))}`,
+    `Carência: ${col(item => item.cenario.system === 'bullet' ? 'Não se aplica' : months(Number(item.cenario.grace)))}`,
+    `Taxa: ${col(item => rateText(parseFloat(String(item.cenario.rate).replace(',', '.')), item.cenario.unit))}`,
+    `Amortização: ${col(item => systemLabel(item.cenario.system))}`,
+    `1ª parcela: ${col(item => brl(firstInstallment(item.result)))}`,
+    `IOF: ${col(item => brl(item.result.iof))}`,
+    `Total: ${col(item => brl(item.result.total))}`,
+    `CET a.a.: ${col(item => `${taxaExibida(item.result.cet * 100, { cet: true })} a.a.`)}`,
   ]
-  const taxas = [
-    `Taxa de juros: ${taxaExibida(monthly)} a.m. (${taxaExibida(annual)} a.a.), prefixada`,
-    ...q.charges.map(c => `${c.label}: ${brl(c.value)}${c.note ? ` (${c.note})` : ''} · ${c.timing}`),
-    `Perfil tributário: ${q.profileLabel}`,
-  ]
+  const marcadores = itens.map(item => {
+    const marcas = []
+    if (melhor === item.numero - 1) marcas.push('menor CET')
+    if (escolhido === item.numero - 1) marcas.push('recomendado')
+    return marcas.length ? `Cenário ${item.numero}: ${marcas.join(' e ')}` : null
+  }).filter(Boolean)
+  if (marcadores.length) linhas.push(`(${marcadores.join('. ')}.)`)
+  return linhas
+}
+
+// d: { itens: [{ cenario, result, numero }], escolhido, melhor, base: { value, start, pracaLabel, periodLabel,
+//   guarantee, iofOn, charges: [{ label, value, timing, note }] }, cliente: { nome, empresa, email }, simuladoEm }
+export function giroEmailText({ itens, escolhido, melhor, base, cliente, simuladoEm }) {
+  const validos = itens.filter(item => item.result)
+  const escolhidoItem = validos.find(item => item.numero - 1 === escolhido) ?? validos[0]
+  const r = escolhidoItem.result
+  const nome = cliente?.nome?.trim() || '[Nome do cliente]'
+  const empresa = cliente?.empresa?.trim() || '[empresa]'
+  const n = validos.length
+  const encargos = base.charges.filter(c => c.value > 0)
+  const operacao = [
+    `**Valor:** ${brl(base.value)}`,
+    `**Liberação:** ${dmy(base.start)}`,
+    `**Praça:** ${base.pracaLabel}`,
+    `**Periodicidade:** ${base.periodLabel}`,
+    `**Garantia:** ${base.guarantee}`,
+    `**IOF:** ${base.iofOn ? 'incluído' : 'não incluído'}`,
+  ].join(' | ')
   const cronograma = [
+    `PARCELAS — CENÁRIO ${escolhidoItem.numero}${r.rows.some(row => row.fixed) ? ' (com ajustes)' : ''}`,
+    '----------------------------------------',
     'Nº | Vencimento | Amortização | Juros | Pagamento | Saldo (R$)',
     ...r.rows.map(row => [`${row.number}${row.juros ? ' (só juros)' : ''}${row.fixed ? ' (ajustada)' : ''}`, dmy(row.date),
       num(row.amortization), num(row.jurosPagos ?? row.interest), num(row.payment), num(row.balance)].join(' | ')),
@@ -51,6 +71,8 @@ export function giroEmailText({ result, request }) {
   const soJuros = r.rows.filter(row => row.juros), pagas = r.rows.filter(row => !row.juros)
   const ultima = pagas.at(-1)
   const resumoParcelas = [
+    `PARCELAS — CENÁRIO ${escolhidoItem.numero}${r.rows.some(row => row.fixed) ? ' (com ajustes)' : ''}`,
+    '----------------------------------------',
     ...(soJuros.length ? [`${soJuros.length} ${soJuros.length === 1 ? 'pagamento' : 'pagamentos'} só de juros na carência, de ${dmy(soJuros[0].date)} a ${dmy(soJuros.at(-1).date)}`] : []),
     ...(pagas.length === 1 ? [`1 parcela, em ${dmy(ultima.date)}: ${brl(ultima.payment)}`] : [
       `${pagas.length} parcelas, de ${dmy(pagas[0].date)} a ${dmy(ultima.date)}`,
@@ -58,26 +80,33 @@ export function giroEmailText({ result, request }) {
     `Total das parcelas: ${brl(r.paid)}`,
     'Cronograma completo: cole aqui (Ctrl+V); se nada colar, copie de "Ver parcelas" na calculadora.',
   ]
-  const titulo = `PARCELAS${r.rows.some(row => row.fixed) ? ' (com ajustes)' : ''}`
   const montar = parcelas => [
-    'Olá,',
-    'Segue a simulação de Capital de Giro.',
-    ['RESUMO', line, ...resumo].join('\r\n'),
-    ['TAXAS E ENCARGOS', line, ...taxas].join('\r\n'),
-    [titulo, line, ...parcelas].join('\r\n'),
-    'Estimativas sujeitas à confirmação das condições contratuais.',
+    `Prezado(a) Sr(a). ${nome},`,
+    `Segue a cotação de capital de giro para ${empresa}, com ${n === 1 ? 'um cenário' : `${n} cenários`} para você comparar prazo, carência, taxa e custo total. O cenário ${escolhidoItem.numero} é o que eu recomendo, conforme conversamos.`,
+    ['OPERAÇÃO', operacao, ...(encargos.length
+      ? [`Encargos: ${encargos.map(c => `${c.label} ${brl(c.value)}${c.note ? ` (${c.note})` : ''} · ${c.timing}`).join(' · ')}`] : [])].join('\r\n'),
+    ['CENÁRIOS', ...giroGradeTexto(validos, escolhido, melhor)].join('\r\n'),
+    'O CET inclui juros, IOF e encargos. Na carência, os juros são somados ao saldo. '
+      + `Valores simulados em ${dmy(simuladoEm)}, sujeitos a análise de crédito e às condições do contrato.`,
+    'Fico à disposição para ajustar qualquer cenário, prazo, taxa ou carência, e para tirar qualquer dúvida. É só responder este e-mail.',
+    ['Atenciosamente,', 'Fernando Toledo de Castilho', 'Gerente Comercial Regional, Itaú Empresas', '[telefone - e-mail]'].join('\r\n'),
+    'Esta simulação não é uma proposta de crédito. As condições finais constam do contrato.',
+    parcelas.join('\r\n'),
   ].join('\r\n\r\n')
-  return { subject: `Capital de Giro · simulação de ${brl(r.value)}`, body: montar(cronograma), bodyCurto: montar(resumoParcelas),
-    cronograma: [titulo, line, ...cronograma].join('\r\n') }
+  return { subject: `Cotação de Capital de Giro - ${brl(base.value)}`, body: montar(cronograma), bodyCurto: montar(resumoParcelas),
+    cronograma: cronograma.join('\r\n') }
 }
 
 // Folga para o login da Microsoft, que reenvia o endereço inteiro dentro do próprio endereço quando a pessoa não está conectada.
 export const LIMITE_LINK = 2000
-const linkOutlook = (subject, body) => `https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+const linkOutlook = (subject, body, to) => `https://outlook.office.com/mail/deeplink/compose?${to ? `to=${encodeURIComponent(to)}&` : ''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 
-// { href, copiar }: `copiar` é o texto do cronograma completo quando ele não coube no rascunho (senão, null).
+// { href, copiar, subject }: `copiar` é o texto do cronograma completo quando ele não coube no rascunho (senão, null).
 export function giroEmailLink(data) {
   const { subject, body, bodyCurto, cronograma } = giroEmailText(data)
-  const completo = linkOutlook(subject, body)
-  return completo.length <= LIMITE_LINK ? { href: completo, copiar: null } : { href: linkOutlook(subject, bodyCurto), copiar: cronograma }
+  const to = data.cliente?.email?.trim() || null
+  const completo = linkOutlook(subject, body, to)
+  return completo.length <= LIMITE_LINK
+    ? { href: completo, copiar: null, subject }
+    : { href: linkOutlook(subject, bodyCurto, to), copiar: cronograma, subject }
 }

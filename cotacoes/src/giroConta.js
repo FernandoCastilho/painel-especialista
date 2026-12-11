@@ -4,7 +4,7 @@
 // idêntico, centavo a centavo, ao do giroOperation: test/giro-conta.test.mjs compara centenas de operações sorteadas.
 // As regras exatas e casos de referência estão em docs/giro-conta-ajustes-2026-11-21.md.
 import { loanDates, monthlyRate, MAX_LOAN_MONEY } from './emprestimo.js'
-import { creditFlowIof, resolveCreditIof } from './iofRules.js'
+import { creditFlowIof, resolveCreditIof, IOF_SOURCE } from './iofRules.js'
 import { cgDate, cgAddDays } from './contaGarantida.js'
 import { nextBusinessDay, paymentCalendars } from './holidays.js'
 import { contractCalendars } from './pracaContrato.js'
@@ -52,10 +52,12 @@ function shiftMonths(text, months) {
 }
 
 // Mesma entrada do giroOperation, mais: periodicidade (1, 2, 3, 4 ou 6 meses; no Bullet, 0 = pagamento único, o padrão, e
-// 1 a 6 = juros pagos a cada p meses com o principal no fim), jurosNaCarencia (true: juros pagos na carência) e flex
-// ({ [nº da parcela]: { date?, payment? } }: parcelas ajustadas pelo usuário).
+// 1 a 6 = juros pagos a cada p meses com o principal no fim), jurosNaCarencia (true: juros pagos na carência), flex
+// ({ [nº da parcela]: { date?, payment? } }: parcelas ajustadas pelo usuário) e semIof (true: simulação sem IOF,
+// decisão de Fernando, 11/12/2026 — o IOF Sim/Não da grade de cenários; o padrão false mantém a conta como hoje,
+// sem mudar nenhuma regra: com semIof, a alíquota é zero e o resto do fluxo é idêntico).
 export function giroConta({ value, n, rate, unit = 'am', system, start, firstDue, profile = 'pj', eligible = false, fees = 0,
-  financedFees = 0, financeIof = false, calendars = ['BR'], periodicidade, jurosNaCarencia = false, flex = null }) {
+  financedFees = 0, financeIof = false, calendars = ['BR'], periodicidade, jurosNaCarencia = false, flex = null, semIof = false }) {
   if (!['price', 'sac', 'bullet'].includes(system)) return fail('Escolha o sistema de amortização.')
   if (!money(value) || value <= 0 || !money(fees) || !money(financedFees)) return fail('Confira o valor solicitado e as despesas.')
   const bullet = system === 'bullet'
@@ -70,7 +72,7 @@ export function giroConta({ value, n, rate, unit = 'am', system, start, firstDue
   if (!due) return fail('Informe a liberação e o primeiro vencimento mensal posterior à liberação.')
   const principal = value + financedFees
   const r = simulate({ value: principal, n, rate, unit, system, start, firstDue: due, profile, eligible, fees, calendars,
-    p, interestOnly: bulletInterest || (!!jurosNaCarencia && !bullet), flex: adjusted }, { requested: value, financeIof })
+    p, interestOnly: bulletInterest || (!!jurosNaCarencia && !bullet), flex: adjusted, semIof }, { requested: value, financeIof })
   if (!r.ok) return r
   const firstInstallment = r.rows.find(row => !row.juros)
   return { ...r, value, financedBalance: roundReais(principal + (financeIof ? r.iof : 0)), financedFees, financeIof, system, n,
@@ -79,7 +81,7 @@ export function giroConta({ value, n, rate, unit = 'am', system, start, firstDue
 
 // Giro prefixado em centavos com periodicidade, juros na carência e parcelas ajustáveis.
 function simulate(q, { requested, financeIof }) {
-  const { value, n, rate, unit, system, start, firstDue, profile, eligible, fees, calendars, p, interestOnly, flex } = q
+  const { value, n, rate, unit, system, start, firstDue, profile, eligible, fees, calendars, p, interestOnly, flex, semIof } = q
   if (!money(value) || value <= 0 || !Number.isInteger(n) || n < 1 || n > 600) return fail('Informe valor positivo e de 1 a 600 parcelas.')
   if (!['am', 'aa'].includes(unit)) return fail('Confira sistema e tipo de taxa.')
   if (!(Number.isFinite(rate) && rate >= 0 && rate <= 1000) || !money(fees)) return fail('Confira taxas e encargos: valores vazios, negativos ou acima do limite não são aceitos.')
@@ -104,7 +106,9 @@ function simulate(q, { requested, financeIof }) {
       if (date < dates[0].date && date !== graceDates.at(-1)?.date) graceDates.push({ date, days: days(start, date), juros: true })
     }
   }
-  const resolveTax = operationValue => resolveCreditIof({ date: start, profile, operationValue, eligible })
+  const resolveTax = operationValue => semIof
+    ? { ok: true, daily: 0, additional: 0, maxDays: 365, source: IOF_SOURCE }
+    : resolveCreditIof({ date: start, profile, operationValue, eligible })
   let tax = resolveTax(value)
   if (!tax.ok) return fail(tax.error)
   const monthly = monthlyRate(rate, unit)
