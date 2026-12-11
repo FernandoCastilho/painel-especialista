@@ -1,4 +1,4 @@
-// Capital de Giro no roteiro Demanda, Encargos, Linha do tempo, Resultado (piloto de 21/11/2026).
+// Capital de Giro no roteiro Definição da operação, Cenários (grade), Resultado (11/12/2026).
 // A tela só reparte e reordena números que a conta já devolve; aqui fica provado que as repartições fecham em centavos.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -41,8 +41,8 @@ test('carência entra na linha do tempo com os juros somados ao saldo', () => {
 
 test('a tela segue a ordem do roteiro e usa os nomes padrão dos encargos', async () => {
   const source = await readFile(new URL('../src/CapitalDeGiro.jsx', import.meta.url), 'utf8')
-  // Ajustes de 21/11/2026: a linha do tempo saiu; o resultado (peça comum, que traz o título) passa a ser o bloco 3.
-  const order = ["step(1, 'Demanda do cliente')", "step(2, 'Encargos')", '<Resultado id="giro-result-title" number={3} '].map(text => source.indexOf(text))
+  // Grade de cenários (11/12/2026): a definição da operação fica acima da grade; a grade é o bloco 2 e o resultado (peça comum, que traz o título) passa a ser o bloco 3.
+  const order = ["step(1, 'Definição da operação')", "step(2, 'Cenários')", '<Resultado id="giro-result-title" number={3} '].map(text => source.indexOf(text))
   assert.ok(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1])), 'blocos na ordem 1 a 3')
   assert.doesNotMatch(source, /<LinhaDoTempo/)
   const pieces = await readFile(new URL('../src/Roteiro.jsx', import.meta.url), 'utf8')

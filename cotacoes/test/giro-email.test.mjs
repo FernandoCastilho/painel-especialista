@@ -1,48 +1,107 @@
-// E-mail do resultado do Capital de Giro (21/11/2026): três blocos (Resumo, Taxas e encargos, Parcelas), números da conta.
+// E-mail da cotação do Capital de Giro (formato profissional, 11/12/2026): saudação, abertura com a recomendação
+// do cenário escolhido, resumo da operação, grade de cenários (colunas e linhas, como na simulação), condições,
+// fecho, assinatura, rodapé e o cronograma do cenário escolhido. Só apresentação: os números vêm da conta.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { giroConta } from '../src/giroConta.js'
-import { LIMITE_LINK, giroEmailLink, giroEmailText } from '../src/giroEmail.js'
+import { calcularCenarios, melhorCet } from '../src/giroCenarios.js'
+import { giroEmailLink, giroEmailText, giroGradeTexto } from '../src/giroEmail.js'
 
-const base = { value: 1000000, n: 24, rate: 2, unit: 'am', system: 'price', start: '2026-11-21', firstDue: '2026-12-21', calendars: ['BR'], fees: 15000 }
-const request = (extra = {}) => ({ term: 24, grace: 0, start: base.start, graceInterest: false, systemLabel: 'Price', periodLabel: 'Mensal',
-  paymentLabel: 'Quanto paga por mês (1ª parcela)', rate: 2, unit: 'am', profileLabel: 'Pessoa jurídica geral',
-  charges: [{ label: 'IOF', value: 0, timing: 'à vista, na liberação' }, { label: 'Fee', value: 15000, timing: 'à vista, na liberação', note: '1,5% do valor solicitado' }], ...extra })
+const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
+  profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
+const cenarios = [
+  { term: '12', grace: '0', rate: '1,90', unit: 'am', system: 'price' },
+  { term: '24', grace: '3', rate: '2,00', unit: 'am', system: 'price' },
+  { term: '36', grace: '6', rate: '2,10', unit: 'am', system: 'sac' },
+]
+const itens = calcularCenarios({ base, cenarios })
+const escolhido = 1
+const melhor = melhorCet(itens)
+const emailBase = { value: 500000, start: '2026-12-11', pracaLabel: 'São Paulo', periodLabel: 'Mensal',
+  guarantee: 'Sem garantia', iofOn: true, charges: [] }
+const dados = (extra = {}) => ({ itens, escolhido, melhor, base: emailBase, cliente: { nome: '', empresa: '', email: '' },
+  simuladoEm: '2026-12-11', ...extra })
+const plain = text => text.replace(/\u00a0/g, ' ')
 
-test('corpo com Resumo, Taxas e encargos e Parcelas, nesta ordem, e os números da conta', () => {
-  const result = giroConta({ ...base, flex: { 5: { payment: 100000 } } })
-  const { subject, body } = giroEmailText({ result, request: request() })
-  assert.match(subject, /Capital de Giro/)
-  assert.match(body, /(?:^|\r\n)CET: \d+,\d{2}% a\.a\.\r\n/)
-  const [resumo, taxas, parcelas] = ['RESUMO', 'TAXAS E ENCARGOS', 'PARCELAS'].map(title => body.indexOf(title))
-  assert.ok(resumo > 0 && taxas > resumo && parcelas > taxas)
-  for (const text of ['Valor solicitado: R$ 1.000.000,00', 'Prazo: 24 meses', 'Carência: Sem carência', 'Periodicidade: Mensal', 'Amortização: Price',
-    `Quanto entra no caixa: ${result.net.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`, 'Taxa de juros: 2,00% a.m. (26,82% a.a.), prefixada',
-    'Fee: R$ 15.000,00 (1,5% do valor solicitado) · à vista, na liberação', 'Perfil tributário: Pessoa jurídica geral', '5 (ajustada) | 22/04/2027 | 82.126,80 | 17.873,20 | 100.000,00 | 782.419,30']) {
-    // 21/04/2027 é feriado: a parcela 5 vence no dia 22. O espaço depois de R$ é o espaço fixo do formato brasileiro.
-    assert.ok(body.replace(/\u00a0/g, ' ').includes(text.replace(/\u00a0/g, ' ')), text)
+test('corpo profissional: saudação, recomendação, operação, grade, condições, fecho e rodapé, nesta ordem', () => {
+  const { subject, body } = giroEmailText(dados())
+  // O espaço depois de R$ é o espaço fixo do formato brasileiro.
+  assert.equal(subject.replace(/\u00a0/g, ' '), 'Cotação de Capital de Giro - R$ 500.000,00')
+  const ordem = ['Prezado(a) Sr(a). [Nome do cliente],', 'OPERAÇÃO', 'CENÁRIOS', 'O CET inclui juros, IOF e encargos.',
+    'Fico à disposição', 'Atenciosamente,', 'Fernando Toledo de Castilho', 'Esta simulação não é uma proposta de crédito.',
+    'PARCELAS — CENÁRIO 2'].map(text => body.indexOf(text))
+  assert.ok(ordem.every((at, k) => at >= 0 && (k === 0 || at > ordem[k - 1])), 'blocos na ordem do formato profissional')
+  // Abertura: a recomendação é o cenário escolhido (2).
+  assert.ok(body.includes('O cenário 2 é o que eu recomendo, conforme conversamos.'))
+  // Operação: tópicos em negrito, valores sem negrito.
+  for (const text of ['**Valor:** R$ 500.000,00', '**Liberação:** 11/12/2026', '**Praça:** São Paulo',
+    '**Periodicidade:** Mensal', '**Garantia:** Sem garantia', '**IOF:** incluído']) {
+    assert.ok(plain(body).includes(text.replace(/\u00a0/g, ' ')), text)
   }
-  assert.equal(body.split('\r\n').filter(line => /^\d+( \(|\s\|)/.test(line)).length, result.rows.length, 'uma linha por parcela')
+  // Grade: cenários em colunas, itens em linhas, com os números da conta.
+  for (const text of ['Prazo: 12 meses | 24 meses | 36 meses', 'Carência: 0 meses | 3 meses | 6 meses',
+    'Taxa: 1,90% a.m. | 2,00% a.m. | 2,10% a.m.', 'Amortização: Price | Price | SAC',
+    `1ª parcela: ${itens.map(item => item.result.installment.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })).join(' | ')}`,
+    `IOF: ${itens.map(item => item.result.iof.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })).join(' | ')}`,
+    `Total: ${itens.map(item => item.result.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })).join(' | ')}`]) {
+    assert.ok(plain(body).includes(text.replace(/\u00a0/g, ' ')), text)
+  }
+  // Selos: menor CET no cenário do menor CET, recomendado no escolhido (aqui o escolhido é também o menor CET).
+  assert.ok(body.includes(melhor === escolhido ? `(Cenário ${escolhido + 1}: menor CET e recomendado.)`
+    : `(Cenário ${melhor + 1}: menor CET. Cenário ${escolhido + 1}: recomendado.)`))
+  assert.equal(body.split('\r\n').filter(line => /^\d+( \(|\s\|)/.test(line)).length, itens[escolhido].result.rows.length, 'uma linha por parcela do cenário escolhido')
+})
+
+test('com o cliente preenchido, usa o nome, a empresa e o e-mail no Para', () => {
+  const cliente = { nome: 'Maria Silva', empresa: 'Silva Comércio Ltda', email: 'maria@silva.com.br' }
+  const { body } = giroEmailText(dados({ cliente }))
+  assert.ok(body.includes('Prezado(a) Sr(a). Maria Silva,'))
+  assert.ok(body.includes('Segue a cotação de capital de giro para Silva Comércio Ltda,'))
+  const { href } = giroEmailLink(dados({ cliente }))
+  assert.ok(href.includes('to=maria%40silva.com.br'))
+})
+
+test('"Copiar tabela": o mesmo texto da grade do e-mail, cenários em colunas', () => {
+  const linhas = giroGradeTexto(itens.filter(item => item.ok), escolhido, melhor)
+  assert.deepEqual(linhas.slice(0, 4), [
+    'Prazo: 12 meses | 24 meses | 36 meses',
+    'Carência: 0 meses | 3 meses | 6 meses',
+    'Taxa: 1,90% a.m. | 2,00% a.m. | 2,10% a.m.',
+    'Amortização: Price | Price | SAC',
+  ])
+  assert.ok(linhas.some(linha => linha.startsWith('CET a.a.:') && linha.includes(' a.a. | ')))
+  assert.ok(linhas.at(-1).includes('menor CET') && linhas.at(-1).includes('recomendado'))
+})
+
+test('IOF Não: a operação diz que não está incluído e a grade zera o IOF', () => {
+  const semIof = calcularCenarios({ base: { ...base, iofOn: false }, cenarios })
+  const { body } = giroEmailText({ itens: semIof, escolhido, melhor: melhorCet(semIof),
+    base: { ...emailBase, iofOn: false }, cliente: { nome: '', empresa: '', email: '' }, simuladoEm: '2026-12-11' })
+  assert.ok(body.includes('**IOF:** não incluído'))
+  assert.ok(plain(body).includes('IOF: R$ 0,00 | R$ 0,00 | R$ 0,00'))
 })
 
 test('cronograma longo: o rascunho leva o resumo das parcelas e o cronograma completo vai para copiar (22/11/2026)', () => {
-  // Com 24 parcelas o endereço passava de 4 mil caracteres e o login da Microsoft recusava (AADSTS90015).
-  for (const n of [24, 60]) {
-    const result = giroConta({ ...base, n })
-    const { href, copiar } = giroEmailLink({ result, request: request({ term: n }) })
-    assert.ok(href.length <= LIMITE_LINK, `${n} parcelas: ${href.length} caracteres`)
-    assert.ok(href.startsWith('https://outlook.office.com/mail/deeplink/compose?subject='))
-    const body = decodeURIComponent(href.split('&body=')[1])
-    assert.match(body, /RESUMO[\s\S]*TAXAS E ENCARGOS[\s\S]*PARCELAS/)
-    assert.ok(body.includes(`${n} parcelas, de `) && body.includes('cole aqui (Ctrl+V)'))
-    assert.ok(body.replace(/\u00a0/g, ' ').includes(`Total das parcelas: ${result.paid.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ')}`))
-    assert.equal(copiar.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, n, 'o cronograma copiado tem todas as parcelas')
-  }
+  // Com 30 parcelas o endereço passava de 4 mil caracteres e o login da Microsoft recusava (AADSTS90015).
+  // Com o formato profissional, o corpo curto já passa da margem de 2.000 do endereço (o endereço codificado
+  // infla o texto em português): o rascunho leva o resumo e o cronograma vai para copiar, como no mecanismo atual.
+  const { href, copiar } = giroEmailLink(dados({ escolhido: 2 }))
+  assert.ok(href.length < 4000, `${href.length} caracteres`)
+  assert.ok(href.startsWith('https://outlook.office.com/mail/deeplink/compose?subject='))
+  const body = decodeURIComponent(href.split('&body=')[1])
+  assert.match(body, /OPERAÇÃO[\s\S]*CENÁRIOS[\s\S]*PARCELAS — CENÁRIO 3/)
+  assert.ok(body.includes('30 parcelas, de ') && body.includes('cole aqui (Ctrl+V)'))
+  assert.ok(plain(body).includes(`Total das parcelas: ${itens[2].result.paid.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ')}`))
+  assert.equal(copiar.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, itens[2].result.rows.length, 'o cronograma copiado tem todas as parcelas')
 })
 
-test('cronograma curto cabe inteiro: nada a copiar', () => {
-  const result = giroConta({ ...base, system: 'bullet', n: 1, firstDue: '2027-11-22' })
-  const { href, copiar } = giroEmailLink({ result, request: request({ term: 12, systemLabel: 'Bullet' }) })
-  assert.equal(copiar, null)
-  assert.ok(decodeURIComponent(href).includes('Nº | Vencimento'))
+test('com o formato profissional, até a cotação de 1 parcela passa do limite e o cronograma vai para copiar', () => {
+  // O corpo cheio de 1 parcela (bullet, 12 meses) já passa de 2.000 caracteres no endereço codificado:
+  // o rascunho leva o resumo e o cronograma completo vai para a área de transferência, como no mecanismo atual.
+  const curtos = calcularCenarios({ base, cenarios: [{ term: '12', grace: '0', rate: '2,00', unit: 'am', system: 'bullet' }] })
+  const { href, copiar } = giroEmailLink({ itens: curtos, escolhido: 0, melhor: 0, base: emailBase,
+    cliente: { nome: '', empresa: '', email: '' }, simuladoEm: '2026-12-11' })
+  assert.ok(href.length < 4000, `${href.length} caracteres`)
+  assert.ok(decodeURIComponent(href).includes('1 parcela, em 13/12/2027'))
+  assert.ok(copiar.includes('Nº | Vencimento'))
+  assert.equal(copiar.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, 1)
 })
