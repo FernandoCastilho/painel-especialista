@@ -614,7 +614,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Reunir evidências dos grupos de navegador
-        continue-on-error: true
+        if: needs.detectar-trava.outputs.travado != 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: smoke-transfer-*
