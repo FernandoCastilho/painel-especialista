@@ -82,11 +82,15 @@
 :root[data-theme] body .giro-screen .giro-grade-scroll { padding-bottom: 12px; }
 .giro-grade table { min-width: 560px; }
 .giro-grade :is(th, td) { min-width: 150px; vertical-align: middle; }
+/* Valores da grade sem quebra de linha (11/12/2026). */
+.giro-grade tbody td, .giro-grade th[scope=row] { white-space: nowrap; }
 .giro-grade th:first-child, .giro-grade thead th:first-child { min-width: 110px; }
 .giro-grade th[scope=row] { position: sticky; left: 0; z-index: 1; background: var(--bw-card); box-shadow: 1px 0 0 var(--bw-line); }
 .giro-grade thead th:first-child { position: sticky; left: 0; z-index: 2; background: var(--bw-card); box-shadow: 1px 0 0 var(--bw-line); }
 .giro-grade thead th { vertical-align: top; }
-.giro-grade-cabecalho { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* Cabeçalho do cenário (11/12/2026): título e selo lado a lado na coluna larga, como na imagem aprovada;
+   em coluna estreita o selo desce para baixo do título (o flex quebra a linha quando não cabe). */
+.giro-grade-cabecalho { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
 :root[data-theme] body .giro-screen .giro-grade-titulo { padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; box-shadow: none; }
 .giro-grade-selo { padding: 2px 8px; border-radius: 999px; background: var(--cp-orange); color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .giro-grade-escolhido { color: var(--bw-link); font-size: .75rem; font-weight: 700; }
@@ -109,6 +113,20 @@
 .giro-grade-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 :root[data-theme] body .giro-screen .giro-grade-copiar { min-height: 44px; padding: 0 16px; }
 .giro-grade-acoes small { font-size: .86rem; }
+
+/* Responsivo da grade, celular (11/12/2026): o + fica abaixo da grade, sempre visível, e a coluna
+   tracejada com + some (ela rola para o lado junto com a tabela); "Copiar tabela" ocupa a largura toda. */
+.giro-grade-adicionar-fixo { display: none; }
+@media (max-width: 540px) {
+  .giro-grade-adicionar-cel { display: none; }
+  :root[data-theme] body .giro-screen .giro-grade-adicionar-fixo {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+    margin-top: 10px; padding: 10px 12px; border: 2px dashed var(--bw-field-line); border-radius: 10px; background: transparent;
+    color: var(--bw-link); font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer;
+  }
+  .giro-grade-adicionar-fixo span[aria-hidden=true] { font-size: 1.4rem; line-height: 1; }
+  :root[data-theme] body .giro-screen .giro-grade-copiar { width: 100%; }
+}
 
 /* Dentro do modo Apresentar (sl-calc-giro): sem botões de navegação. */
 .sl-calc-giro :is(.giro-back, .giro-header, .giro-installments, .giro-email) { display: none; }
