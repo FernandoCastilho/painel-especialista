@@ -58,9 +58,25 @@ jobs:
           if-no-files-found: error
           compression-level: 1
           retention-days: 30
+  # Lê o estado da trava do painel: quando travado=true, os smokes do painel não
+  # têm o que conferir (o App nunca monta) e o job smoke-trava verifica a tela
+  # de trava no lugar deles. Quando travado=false, tudo roda como hoje.
+  # Se o arquivo faltar, vale false — igual ao fail open do app.
+  detectar-trava:
+    runs-on: ubuntu-latest
+    outputs:
+      travado: ${{ steps.ler.outputs.travado }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ler
+        run: |
+          travado=$(node -e "let t=false; try { t = require('./cotacoes/public/manutencao.json').travado === true } catch {} console.log(t ? 'true' : 'false')")
+          echo "travado=$travado" >> "$GITHUB_OUTPUT"
+          echo "Trava do painel: $travado"
   smoke-secoes:
     runs-on: ubuntu-24.04
-    needs: build-qa
+    needs: [build-qa, detectar-trava]
+    if: needs.detectar-trava.outputs.travado != 'true'
     timeout-minutes: 25
     defaults:
       run:
@@ -307,7 +323,8 @@ jobs:
           retention-days: 7
   smoke-calculadoras:
     runs-on: ubuntu-24.04
-    needs: build-qa
+    needs: [build-qa, detectar-trava]
+    if: needs.detectar-trava.outputs.travado != 'true'
     timeout-minutes: 25
     defaults:
       run:
@@ -519,7 +536,8 @@ jobs:
           retention-days: 7
   smoke-navegacao:
     runs-on: ubuntu-24.04
-    needs: build-qa
+    needs: [build-qa, detectar-trava]
+    if: needs.detectar-trava.outputs.travado != 'true'
     timeout-minutes: 25
     defaults:
       run:
@@ -591,11 +609,12 @@ jobs:
   # Mantém o nome consumido pelo gate de publicação agendada e pelos checks existentes.
   smoke:
     runs-on: ubuntu-latest
-    needs: [test-build, smoke-secoes, smoke-calculadoras, smoke-navegacao]
+    needs: [test-build, smoke-secoes, smoke-calculadoras, smoke-navegacao, detectar-trava, smoke-trava]
     if: ${{ !cancelled() }}
     timeout-minutes: 5
     steps:
       - name: Reunir evidências dos grupos de navegador
+        if: needs.detectar-trava.outputs.travado != 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: smoke-transfer-*
@@ -673,7 +692,10 @@ jobs:
         run: |
           node --input-type=module - <<'JS'
           const results = JSON.parse(process.env.CI_RESULTS)
-          const expected = ['test-build', 'smoke-secoes', 'smoke-calculadoras', 'smoke-navegacao']
+          const travado = results['detectar-trava']?.outputs?.travado === 'true'
+          const expected = travado
+            ? ['test-build', 'smoke-trava']
+            : ['test-build', 'smoke-secoes', 'smoke-calculadoras', 'smoke-navegacao']
           const failed = expected.filter(id => results[id]?.result !== 'success')
           if (failed.length) {
             console.error('Falha, cancelamento ou ausência de checks: ' + failed.join(', '))
@@ -682,7 +704,8 @@ jobs:
           JS
   bndes-workspace:
     runs-on: ubuntu-24.04
-    needs: [test-build, build-qa]
+    needs: [test-build, build-qa, detectar-trava]
+    if: needs.detectar-trava.outputs.travado != 'true'
     timeout-minutes: 12
     defaults:
       run:
@@ -730,7 +753,8 @@ jobs:
 
   sector-graph:
     runs-on: ubuntu-24.04
-    needs: [test-build, build-qa]
+    needs: [test-build, build-qa, detectar-trava]
+    if: needs.detectar-trava.outputs.travado != 'true'
     timeout-minutes: 8
     defaults:
       run:
@@ -762,10 +786,11 @@ jobs:
           path: ${{ runner.temp }}/sector-graph
           if-no-files-found: error
           retention-days: 7
-
+  
   intraday-state:
     runs-on: ubuntu-24.04
-    needs: [test-build, build-qa]
+    needs: [test-build, build-qa, detectar-trava]
+    if: needs.detectar-trava.outputs.travado != 'true'
     timeout-minutes: 12
     defaults:
       run:
@@ -799,4 +824,45 @@ jobs:
           overwrite: true
           path: ${{ runner.temp }}/qa-intraday
           if-no-files-found: error
+          retention-days: 7
+  # Quando a trava está ligada, verifica a tela "Fredix está fora do ar" no lugar
+  # dos smokes do painel (o App não monta). Não é um pulo de testes: a tela de
+  # trava é conferida de verdade, na raiz e num link direto.
+  smoke-trava:
+    runs-on: ubuntu-24.04
+    needs: [build-qa, detectar-trava]
+    if: needs.detectar-trava.outputs.travado == 'true'
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: cotacoes
+    env:
+      SMOKE_BASE_URL: http://127.0.0.1:8768
+      SMOKE_CHANNEL: chrome
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cotacoes/package-lock.json
+      - run: npm ci
+      - *baixar-pacote-qa
+      - run: npm install --no-save playwright@1.63.0
+      - name: Servir o build e conferir a tela de trava
+        env:
+          SMOKE_TRAVA_QA_OUTPUT: ${{ runner.temp }}/qa-trava
+        run: |
+          nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
+          node scripts/smoke-trava.cjs
+      - name: Captura da tela de trava
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trava-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-trava
+          if-no-files-found: ignore
           retention-days: 7

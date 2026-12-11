@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   travar:
@@ -37,6 +38,7 @@ jobs:
           print(dados)
           PY
       - name: Commit e push
+        id: commit
         env:
           ACAO: ${{ inputs.acao }}
         run: |
@@ -49,3 +51,13 @@ jobs:
           fi
           git commit -m "Painel ${ACAO} via Actions"
           git push
+          echo "mudou=true" >> "$GITHUB_OUTPUT"
+      # O push feito pelo Actions com GITHUB_TOKEN não dispara outros workflows
+      # (regra do GitHub), então o deploy precisa ser disparado explicitamente.
+      # O workflow_dispatch via API é exceção a essa regra e cria a execução.
+      - name: Disparar deploy
+        if: steps.commit.outputs.mudou == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/workflows/pages.yml/dispatches" -f ref=main
