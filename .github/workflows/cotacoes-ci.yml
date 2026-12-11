@@ -786,6 +786,7 @@ jobs:
           path: ${{ runner.temp }}/sector-graph
           if-no-files-found: error
           retention-days: 7
+  
   intraday-state:
     runs-on: ubuntu-24.04
     needs: [test-build, build-qa, detectar-trava]
