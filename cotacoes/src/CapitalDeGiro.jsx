@@ -432,6 +432,9 @@ export default function CapitalDeGiro({ onBack }) {
             </tbody>
           </table>
         </div>
+        {/* Botão + abaixo da grade, só no celular (11/12/2026): no computador continua a coluna tracejada com +. */}
+        <button type="button" className="giro-grade-adicionar-fixo"
+          onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Adicionar cenário</button>
         {errosGrade.map(erro => <p key={erro.numeros.join('-')} className="giro-error giro-grade-erro" role="alert">
           {erro.numeros.length === 1 ? `Cenário ${erro.numeros[0]}` : `Cenários ${erro.numeros.join(', ')}`}: {erro.error}</p>)}
         <div className="giro-grade-acoes">
