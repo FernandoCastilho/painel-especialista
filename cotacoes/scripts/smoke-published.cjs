@@ -10,7 +10,49 @@ const links = {
   'Materiais Industrializados': 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados',
   'Máquinas e Equipamentos': 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/bndes-finame-bk-aquisicao-comercializacao',
 }
+const MENSAGEM_TRAVA = 'Fredix está fora do ar'
 ;(async () => {
+  // Com a trava ligada, o App nunca monta: verifica a tela de trava no lugar
+  // dos smokes da interface (as mesmas conferências de smoke-trava.cjs). Sem
+  // isso, o primeiro `visit` esperaria #cbs-revenue para sempre e o job de
+  // deploy falhava, mesmo com a publicação concluída (11/12/2026, #793).
+  let travado = false
+  try {
+    const estado = await (await fetch(`${base}/manutencao.json`, { cache: 'no-store' })).json()
+    travado = estado.travado === true
+    if (travado) assert.equal(estado.mensagem, MENSAGEM_TRAVA, 'mensagem da trava diferente do esperado: ' + JSON.stringify(estado.mensagem))
+  } catch (error) {
+    // Sem o estado da trava, segue com os smokes da interface (comportamento de antes).
+    console.warn('Não consegui ler manutencao.json; sigo com os smokes da interface: ' + error.message)
+  }
+  if (travado) {
+    fs.mkdirSync(out, { recursive: true })
+    const browser = await chromium.launch(require('./smoke-launch.cjs')())
+    try {
+      for (const width of [1280, 390]) {
+        for (const rota of ['/', '/#resumo']) {
+          const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', hasTouch: width < 600 })
+          const page = await context.newPage()
+          const errors = []
+          page.on('pageerror', e => errors.push(e.message))
+          await page.goto(base + rota)
+          const alerta = page.getByRole('alert')
+          await alerta.waitFor()
+          assert.ok((await alerta.innerText()).includes(MENSAGEM_TRAVA), 'tela de trava sem a mensagem: ' + rota)
+          assert.equal(await page.locator('.topbar-tabs').count(), 0, 'App montado com a trava ligada: ' + rota)
+          assert.deepEqual(errors, [], 'erros de página com a trava ligada: ' + rota)
+          if (width === 1280 && rota === '/') await page.screenshot({ path: path.join(out, 'trava-1280.png') })
+          await context.close()
+          console.log(`Tela de trava conferida em ${width}px ${rota}`)
+        }
+      }
+      fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ base, checkedAt: new Date().toISOString(), travado: true, report: [{ feature: 'Tela de trava', passed: true, checks: ['mensagem da trava', 'App não montado', 'sem erros de página'] }] }, null, 2))
+      console.log('PASS tela de trava no endereço publicado')
+      return
+    } finally {
+      await browser.close()
+    }
+  }
   const { CONCEITOS, porTopico } = await import('../src/educacao.js')
   const topicCount = porTopico(CONCEITOS).length
   fs.mkdirSync(out, { recursive: true })
