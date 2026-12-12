@@ -94,7 +94,7 @@ test('Comex: detalhamento que não soma o total do produto é recusado (resposta
 
 test('Comex: importação sem nenhum frete é recusada (métrica com outro nome não vira tela vazia)', async () => {
   const { responses } = cenario()
-  responses[1] = ok(responses[1].data.list.map(({ metricFreight, ...r }) => r))
+  responses[1] = ok(responses[1].data.list.map((r) => ({ ...r, metricFreight: undefined })))
   await assert.rejects(collectComex(fakeGet(responses).get, null, NOW), /importação sem frete/)
 })
 
