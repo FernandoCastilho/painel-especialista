@@ -55,6 +55,8 @@ test('fontes detalhadas ficam na Base de dados, com exceções contextuais de At
     // C04 exige fonte e data da conferência perto do indicador. Mantém a regra
     // anterior no restante da tela e evita transformar todo painel em referências.
     let t = f === 'MarketContext.jsx' ? raw.replace(/<details><summary>Fontes e conferência dos indicadores<\/summary>[\s\S]*?<\/details>/, '') : raw
+    // Frete marítimo: link para o IMF PortWatch no lugar dos dados, enquanto o FMI não autoriza a coleta (decisão de Fernando, 12/12/2026).
+    if (f === 'MarketContext.jsx') t = t.replace(/<p className="context-method freight-portwatch">[\s\S]*?<\/p>/, '')
     // São acessos de produto solicitados, não uma repetição do catálogo de fontes.
     if (f === 'Bndes.jsx') t = t.replace(/<nav className="bn-official-links"[\s\S]*?<\/nav>/, '')
     // As duas conferências de crédito mantêm somente as normas do próprio cálculo

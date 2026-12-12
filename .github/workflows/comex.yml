@@ -1,0 +1,58 @@
+name: Comércio exterior (Comex Stat, mensal)
+
+# Cenários > Comércio exterior: frete da importação e FOB da exportação por produto (SH4), porto/aduana (URF) e país.
+# O Comex Stat (MDIC) atualiza uma vez por mês, na primeira quinzena. Rodadas nos dias 8 e 15, às 08h17 de Brasília:
+# se o mês novo ainda não saiu, a rodada só confere a data de atualização e mantém a base (sem as consultas pesadas).
+# Publica comex.json na branch `comex-data` (mesmo padrão do swap-bcb), sem passar pela publicação do painel.
+# Em falha, a última base fica publicada e marcada como não confirmada.
+on:
+  schedule:
+    - cron: '17 11 8,15 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: comex
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    # 7 consultas, até 3 tentativas de 3 min cada, com pausas: o pior caso passa de 60 min.
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Coletar no Comex Stat e publicar na branch comex-data (preserva a última base em falha)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DST="$RUNNER_TEMP/comex-data"
+          rc=0
+          git ls-remote --exit-code --heads origin comex-data >/dev/null || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            git worktree add --detach --no-checkout "$DST" HEAD
+            git -C "$DST" switch --orphan comex-data
+          elif [ "$rc" -eq 0 ]; then
+            git fetch --depth=1 origin refs/heads/comex-data
+            git worktree add --detach "$DST" FETCH_HEAD
+          else
+            exit "$rc"
+          fi
+          # Código 3: a coleta falhou e a última base foi gravada como não confirmada. Publica essa marca e termina em falha,
+          # para a rodada ficar vermelha e o alerta de coleta contar.
+          collect=0
+          node cotacoes/scripts/fetch-comex.mjs "$DST/comex.json" || collect=$?
+          if [ "$collect" -ne 0 ] && [ "$collect" -ne 3 ]; then exit "$collect"; fi
+          git -C "$DST" add comex.json
+          if git -C "$DST" diff --cached --quiet; then
+            echo "Sem mudança na base do Comex Stat."
+          else
+            git -C "$DST" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Atualiza base do Comex Stat (comércio exterior)"
+            git -C "$DST" push origin HEAD:refs/heads/comex-data
+          fi
+          exit "$collect"

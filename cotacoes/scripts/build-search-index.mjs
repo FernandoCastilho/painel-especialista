@@ -27,6 +27,7 @@ export const SEARCH_PAGES = {
   'Curves.jsx':['juros','Curvas de juros'], 'CdiFuturo.jsx':['juros','CDI futuro'], 'CupomLeitura.jsx':['juros','Cupom cambial'], 'Sofr.jsx':['juros','SOFR'],
   'FocusHistorico.jsx':['cenarios/projecoes','Histórico semanal do Focus'], 'Projecoes.jsx':['cenarios/projecoes','Projeções'], 'JurosBancarios.jsx':['cenarios/juros-bancarios','Juros bancários'], 'Calendario.jsx':['cenarios/calendario','Calendário econômico'],
   'RecoveryHistoryPanel.jsx':['cenarios/recuperacao','Recuperação judicial'], 'Inadimplencia.jsx':['cenarios/inadimplencia','Inadimplência PF e PJ'], 'MarketContext.jsx':['cenarios/commodities','Commodities e atividade'],
+  'ComercioExterior.jsx':['cenarios/comercio-exterior','Comércio exterior: frete da importação e exportação por produto, porto e país'],
   'Outros.jsx':['cenarios/inflacao','Inflação e fiscal'], 'Indexadores.jsx':['cenarios/indexadores','Indexadores'],
   'InflacaoPesos.jsx':['cenarios/inflacao','Inflação: o que pesa'], 'Bndes.jsx':['bndes','BNDES'], 'Setores.jsx':['setores','Setores e insumos'],
   'BndesLcdCap.jsx':['calculadora/bndes-selic-lcd','BNDES Selic capitalizada + LCD'], 'CapitalDeGiro.jsx':['calculadora/giro','Capital de Giro'], 'Cdc.jsx':['calculadora/cdc','CDC: financiamento de veículo'], 'Feriados.jsx':['feriados','Feriados'], 'News.jsx':['noticias','Notícias'],

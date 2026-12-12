@@ -3,6 +3,16 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '12/12/2026',
+    destaques: ['Cenários: Comércio exterior, frete da importação por produto'],
+    items: [
+      'Em Cenários > Comércio exterior, logo depois de Commodities, escolha um produto pelo código SH4 ou pelo nome. A tela mostra o frete pago na importação, em US$ por kg e em % do valor FOB, por porto ou aduana de entrada e por país de origem.',
+      'Na mesma tela, a exportação do produto mostra valor FOB e peso por porto ou aduana de saída e por país de destino. A fonte pública não traz frete na exportação.',
+      'Dados do Comex Stat (MDIC), acumulados no ano até o último mês publicado, com a data de atualização em cada quadro. A base é renovada uma vez por mês.',
+      'Em Cenários > Commodities > Frete marítimo, um link leva ao IMF PortWatch, do FMI, com o movimento de navios por porto e nas passagens marítimas, e outro leva ao frete da importação em Comércio exterior.',
+    ],
+  },
+  {
     date: '04/12/2026',
     destaques: ['Faturamento: colagem e gráfico em séries curtas', 'CDC: vigência da tabela de funding', 'Câmbio Futuro: TIR com pagamentos zerados', 'Calculadoras: cabeçalho móvel e ações do CDC'],
     items: [
