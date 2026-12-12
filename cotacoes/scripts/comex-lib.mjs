@@ -63,12 +63,15 @@ export function selectProducts(importTotals, exportTotals, { imports = COMEX_TOP
   return picked
 }
 
-// Soma do detalhamento igual ao total do produto: diferença indica resposta parcial (mesma regra da celulose).
+// Soma do detalhamento contra o total do produto. Na coleta real (dez/2026) a soma por porto vem até ~0,01% abaixo
+// do total (registros sem porto ou país identificado), então aceita até 1% de diferença; acima disso, resposta parcial.
+export const COMEX_TOLERANCIA = 0.01
 const sum = (rows, k) => rows.some((r) => r[k] === null) ? null : rows.reduce((s, r) => s + r[k], 0)
+const perto = (parte, total) => parte === total || (total > 0 && parte <= total && (total - parte) / total <= COMEX_TOLERANCIA)
 function reconcile(rows, total, label) {
   if (!total) { if (rows.length) throw new Error(`Comex Stat: ${label} sem total do produto`); return }
-  const kg = sum(rows, 'kg')
-  if (sum(rows, 'fob') !== total.fob || (kg !== null && total.kg !== null && kg !== total.kg)) throw new Error(`Comex Stat: ${label} não confere com o total do produto; possível resposta parcial`)
+  const fob = sum(rows, 'fob'), kg = sum(rows, 'kg')
+  if (!perto(fob, total.fob) || (kg !== null && total.kg !== null && !perto(kg, total.kg))) throw new Error(`Comex Stat: ${label} não confere com o total do produto; possível resposta parcial (FOB ${fob} de ${total.fob}; kg ${kg} de ${total.kg}; ${rows.length} linhas)`)
 }
 
 export function buildComex({ publication, importTotals, exportTotals, details }, now = new Date(), { top = COMEX_TOP_LOCAIS, ...limits } = {}) {

@@ -12,13 +12,15 @@ const row = (code, fob, kg, frete, extra = {}) => ({ headingCode: code, heading:
 const NOW = new Date('2026-12-12T12:00:00Z')
 
 // 120 produtos importados (FOB decrescente) e 5 exportados; cada produto tem 3 portos e 12 países que somam o total.
-function cenario({ quebrar } = {}) {
+function cenario({ quebrar, faltar } = {}) {
   const imp = Array.from({ length: 120 }, (_, i) => ({ code: sh(i), fob: 12000 * (130 - i), kg: 1200 * (130 - i), frete: 1200 * (130 - i) }))
   const exp = [{ code: '9001', fob: 5e9, kg: 4e9 }, { code: sh(0), fob: 1200, kg: 100 }, { code: '9002', fob: 4e9, kg: 3e9 }, { code: '9003', fob: 3e9, kg: 2e9 }, { code: '9004', fob: 2e9, kg: 1e9 }]
   const split = (t, n, nome, comFrete) => Array.from({ length: n }, (_, k) => row(t.code, t.fob / n, t.kg / n, comFrete ? t.frete / n : undefined, { [nome.dim]: `${nome.label} ${k + 1}` }))
   const urfImp = imp.flatMap((t) => split(t, 3, { dim: 'urf', label: 'Porto fictício' }, true))
   const paisImp = imp.flatMap((t) => split(t, 12, { dim: 'country', label: 'País fictício' }, true))
   if (quebrar) paisImp.pop()
+  // Registros sem porto identificado: a soma por porto fica um pouco abaixo do total (como na coleta real de dez/2026).
+  if (faltar) { const r = urfImp[0], t = imp[0]; r.metricFOB = String(Math.round(Number(r.metricFOB) - t.fob * faltar)); r.metricKG = String(Math.round(Number(r.metricKG) - t.kg * faltar)) }
   return {
     responses: [
       publication(),
@@ -90,6 +92,14 @@ test('Comex: coleta completa, recorte de 10 locais, exportação sem frete e pro
 test('Comex: detalhamento que não soma o total do produto é recusado (resposta parcial)', async () => {
   const { get } = fakeGet(cenario({ quebrar: true }).responses)
   await assert.rejects(collectComex(get, null, NOW), /não confere com o total/)
+})
+
+test('Comex: soma por porto até 1% abaixo do total é aceita; acima de 1% é recusada', async () => {
+  const pequena = fakeGet(cenario({ faltar: 0.0002 }).responses)
+  const { file, changed } = await collectComex(pequena.get, null, NOW)
+  assert.equal(changed, true); assert.ok(isComexFile(file))
+  const grande = fakeGet(cenario({ faltar: 0.02 }).responses)
+  await assert.rejects(collectComex(grande.get, null, NOW), /não confere com o total/)
 })
 
 test('Comex: importação sem nenhum frete é recusada (métrica com outro nome não vira tela vazia)', async () => {
