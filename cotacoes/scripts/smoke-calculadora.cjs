@@ -64,7 +64,10 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
         assert.equal(await amount(label), esperado)
       }
       // O IOF do cenário escolhido fica na linha IOF da grade (a tela nova não tem "Valor do IOF" nos encargos).
-      const iof = async () => normalize(await sec.locator('.giro-grade tbody tr').filter({ has: sec.locator('th[scope="row"]', { hasText: 'IOF' }) }).locator('td').first().innerText())
+      // O seletor interno do filter({ has }) tem de ser da página (p.locator): com sec.locator ele carrega o
+      // ancestral .giro-screen e, avaliado dentro de cada tr, nunca casa — o innerText expirava em 30 s
+      // (run #1385, 12/12/2026). Comprovado em teste local: sec.locator falha, p.locator funciona.
+      const iof = async () => normalize(await sec.locator('.giro-grade tbody tr').filter({ has: p.locator('th[scope="row"]', { hasText: 'IOF' }) }).locator('td').first().innerText())
       const aguardarIof = async esperado => {
         await p.waitForFunction(esperado => {
           const row = [...document.querySelectorAll('.giro-grade tbody tr')].find(tr => tr.querySelector('th')?.textContent.trim() === 'IOF')
