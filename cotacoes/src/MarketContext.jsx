@@ -239,6 +239,7 @@ export default function MarketContext({ part = '', so = '' }) {
       <Aviso title="Transporte marítimo"><p className="context-intro">Índices de preços do transporte marítimo dos EUA e do Japão, em bases diferentes: compare as variações, não os níveis. Não medem fretes por rota (China–Brasil, Europa–Brasil); não substituem orçamento de transportadora.</p></Aviso>
       <Cards state={freight.data || freightJp.data ? {data:true} : freight.failed && freightJp.failed ? {failed:true} : {}}><FreightTable entries={[{state:freight},{state:freightJp}]} onOpen={id => setOpen(freightStates[id].data.item)} /></Cards>
       <Aviso title="Transporte marítimo · método"><p className="context-method">Japão: índice de preços de serviços (SPPI, base 2020), item transporte marítimo de carga, mensal desde 1985. EUA: índice de preços ao produtor do transporte marítimo; mensal, não dessazonalizado, jun/1988=100. Meses não são transformados em cotações diárias.</p></Aviso>
+      <p className="context-method">Portos e rotas: o movimento de navios por porto e nas passagens marítimas (Panamá, Suez, Ormuz) está no <a href="https://portwatch.imf.org" target="_blank" rel="noopener noreferrer">IMF PortWatch</a>, site do FMI; o painel não copia esses dados. O frete pago na importação, por produto, porto e país, está em <a href="#cenarios/comercio-exterior">Cenários › Comércio exterior</a>.</p>
     </section>}
   </div>
 }
