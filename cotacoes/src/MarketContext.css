@@ -42,3 +42,6 @@
 .commodity-search__field button { cursor:pointer; }
 .commodity-search__field :focus-visible { outline:2px solid var(--accent,#6aa9ff); outline-offset:2px; }
 .commodity-search p { margin:0; font-size:.85rem; color:var(--mut,#a5acb8); }
+/* Comércio exterior: as linhas só mostram números (não abrem gráfico); sem seta nem cursor de clique. */
+.comex .market-open:disabled { cursor:default; }
+.comex .market-open:disabled b span { display:none; }
