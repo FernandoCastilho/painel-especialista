@@ -8,7 +8,7 @@ import CalculatorHelp from './CalculatorHelp.jsx'
 import { DISCOUNT_INITIAL_FORM, DISCOUNT_TERMS, TITLE_FEE_MODES, parseDiscountForm } from './analiseDesconto.js'
 import './AnaliseDesconto.css'
 import './CalcPattern-analise-desconto.css'
-import { IOF_SOURCE } from './iofRules.js'
+import { IOF_PJ_ALIQUOTAS, IOF_SOURCE } from './iofRules.js'
 import { cgAddDays, cgToday } from './contaGarantida.js'
 import LinhaMestra, { useLinhaMestra } from './LinhaMestra.jsx'
 import { ComposicaoDoCusto, Respostas, Resultado, step } from './Roteiro.jsx'
@@ -103,7 +103,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
   // Sem a operação completa, o resultado do desconto avisa o que falta (o aviso da comparação fica no bloco dela).
   const resultAlert = operation ? null : { warning: flagged, text: flagged ? 'Preencha ou corrija os campos sinalizados para ver o resultado.' : guide('o resultado') }
   return <section className="cx cx-desconto bw calc-standard calc-workspace" aria-labelledby="ad-heading">
-    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ad-heading" className="cx-title"><span>Análise de desconto</span></h2></div><CalculatorHelp title="Análise de desconto"><p>Compare o custo recorrente de antecipar títulos com uma operação parcelada pela tabela Price em 12, 24, 36 e 48 meses.</p><p>Exemplo editável. Informe o valor total, o prazo médio e o ticket médio (ou os títulos, um a um). O IOF usa a regra geral de pessoa jurídica. Juros, IOF e CET são calculados automaticamente. A quantidade de operações vale apenas para a comparação mensal.</p><p>Simulação estimada, com CET pela Resolução CMN 4.881. Não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
+    <div className="bw-heading calc-workspace-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="ad-heading" className="cx-title"><span>Análise de desconto</span></h2></div><CalculatorHelp title="Análise de desconto"><p>Compare o custo recorrente de antecipar títulos com uma operação parcelada pela tabela Price em 12, 24, 36 e 48 meses.</p><p>Exemplo editável. Informe o valor total, o prazo médio e o ticket médio (ou os títulos, um a um). O IOF usa a regra geral de pessoa jurídica: {IOF_PJ_ALIQUOTAS} (Decreto 6.306/2007, art. 7º). Juros, IOF e CET são calculados automaticamente. A quantidade de operações vale apenas para a comparação mensal.</p><p>Simulação estimada, com CET pela Resolução CMN 4.881. Não é proposta nem recomendação de contratação.</p></CalculatorHelp></div>
 
     {/* Roteiro de 21/11/2026: primeiro o custo do desconto (blocos 1 a 4); a comparação com o parcelado vem depois. Só apresentação. */}
     <div className="dsc-flow">

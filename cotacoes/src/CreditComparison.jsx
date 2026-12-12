@@ -9,7 +9,7 @@ import ReferenciaMercado from './ReferenciaMercado.jsx'
 import { lmClear, lmDefaults, lmLoad, lmSave } from './linhaMestra.js'
 import { PRACA_AJUDA, PRACA_RESSALVA, PRACAS_CONTRATO } from './pracaContrato.js'
 import { parseMoneyInput } from './moneyInput.js'
-import { IOF_SOURCE } from './iofRules.js'
+import { IOF_REGRA_GERAL_TEXTO, IOF_SIMPLES_TEXTO, IOF_SOURCE } from './iofRules.js'
 import { parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
 import { cgToday } from './contaGarantida.js'
@@ -423,7 +423,7 @@ export default function CreditComparison({ onBack, apresentacao }) {
           <p>Giro e Outra modalidade: prefixado em juros compostos dias corridos/30; CDI em dias úteis/252 com os feriados nacionais, os da praça do contrato e os informados, taxa diária do CDI multiplicada pelo percentual e spread composto à parte. Price tem pagamento constante, SAC amortiza o mesmo valor; dias até o primeiro vencimento além de 30 são carência capitalizada. Bullet tem vencimento único. IOF incide sobre o principal original, com teto de 365 dias.</p>
           <p>BNDES: custo financeiro, taxa do BNDES e spread do agente compostos ou somados; carência com juros pagos; vencimentos no dia 15 ou próximo dia útil e juros por dias corridos; na TLP capitalizada, CET sem o IPCA (art. 5º) e custo com IPCA à parte; regras e limites de prazo e carência da calculadora BNDES; IOF zero nos recursos Finame ou alíquota PJ/Simples. FINIMP: juros simples ano de 360 dias, flat e TAC, em reais pelo câmbio informado, sem variação cambial e sem IOF de câmbio. Conta Garantida: saldo utilizado integralmente por todo o período, juros e IOF pagos no fim. Desconto de duplicata: juros descontados na liberação, nominal pago no vencimento. 4131 com NDF: a conta da calculadora 4131, com o valor do topo convertido pelo câmbio de entrada, pagamentos a cada 30 dias corridos (ou no próximo dia útil), IOF-câmbio automático pelo prazo médio e cada pagamento travado em reais pelo NDF estimado pelo DI e pelo cupom informados; o custo efetivo usa a mesma base de 365 dias das outras colunas (na tela do 4131 ele aparece em base 360).</p>
           <p>{PRACA_AJUDA} Vale para Giro, Outra modalidade, BNDES e Desconto de duplicata; FINIMP e Conta Garantida seguem as próprias convenções (na Conta Garantida, só os feriados informados). {PRACA_RESSALVA}</p>
-          <p>O CET de todas as modalidades é estimado pelo mesmo fluxo de caixa: líquido recebido na liberação e pagamentos datados, desconto ACT/365. Carência com juros pagos em giro, múltiplas liberações, amortizações extraordinárias, renegociação e garantias compartilhadas não são simuladas. Confira os cronogramas contra o contrato. <a href={IOF_SOURCE} target="_blank" rel="noreferrer">Fonte legal do IOF</a>. Regras compartilhadas com as demais calculadoras, para PJ e Simples/MEI a partir de 17/07/2025.</p>
+          <p>O CET de todas as modalidades é estimado pelo mesmo fluxo de caixa: líquido recebido na liberação e pagamentos datados, desconto ACT/365. Carência com juros pagos em giro, múltiplas liberações, amortizações extraordinárias, renegociação e garantias compartilhadas não são simuladas. Confira os cronogramas contra o contrato. <a href={IOF_SOURCE} target="_blank" rel="noreferrer">Fonte legal do IOF</a>. Regras compartilhadas com as demais calculadoras, para PJ e Simples/MEI a partir de 17/07/2025. {IOF_REGRA_GERAL_TEXTO}. {IOF_SIMPLES_TEXTO}.</p>
         </CalculatorHelp>
       </header>
     </section>

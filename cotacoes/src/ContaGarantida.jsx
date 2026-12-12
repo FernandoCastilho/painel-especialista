@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { nbr5891 } from './format.js'
 import MoneyInput from './MoneyInput.jsx'
 import { parseDecimal } from './emprestimo.js'
+import { IOF_REGRA_GERAL_TEXTO, IOF_SIMPLES_TEXTO, iofSimplesDisponivel } from './iofRules.js'
+import { parseMoneyInput } from './moneyInput.js'
 import { formatarAoSair } from './numeroBr.js'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import ComparativoAlongamento from './ComparativoAlongamento.jsx'
@@ -44,11 +46,18 @@ export default function ContaGarantida({ onBack }) {
   const filled = single ? { ...form, amount: lm.value, start: lm.start } : monthly
     ? { ...form, mode: 'ledger', start: monthStart, end: monthRows.at(-1)?.date ?? '', rows: monthRows }
     : form
+  // Enquadramento do IOF: a redução do Simples/MEI só existe em operação de até R$ 30 mil.
+  // O valor da operação é o valor único (linha mestra) ou a soma das tomadas no período.
+  const valorOperacao = single
+    ? (parseMoneyInput(lm.value).ok ? parseMoneyInput(lm.value).value : null)
+    : (filled.rows || []).reduce((soma, linha) => soma + (parseMoneyInput(linha.draw, { optional: true }).value || 0), 0)
+  const simplesDisponivel = iofSimplesDisponivel(valorOperacao)
+  const perfilEfetivo = simplesDisponivel ? form.taxProfile : 'pj'
   const [comparing, setComparing] = useState(false)
   const [page, setPage] = useState(0)
   const nextId = useRef(0)
   const [visited, setVisited] = useState({})
-  const { errors: found, warnings, params, result: calculation, cet } = parseContaGarantidaForm({ ...filled, rateBase: '30', conversion: 'proportional', status: 'performing' })
+  const { errors: found, warnings, params, result: calculation, cet } = parseContaGarantidaForm({ ...filled, taxProfile: perfilEfetivo, rateBase: '30', conversion: 'proportional', status: 'performing' })
   const avisosVisiveis = warnings.map(aviso => aviso.startsWith('Dias úteis =') ? 'Informe os feriados locais do contrato.' : aviso)
   const result = calculation?.ok && !noMonthlyInput ? calculation : null
   // A tela abre sem vermelho: o erro de um campo só aparece depois que a pessoa passa por ele e sai.
@@ -94,9 +103,9 @@ export default function ContaGarantida({ onBack }) {
     {form.dayCount === 'business' && field('holidays', 'Feriados extras do contrato (AAAA-MM-DD)', <textarea {...control('holidays')} rows={3} value={form.holidays} onChange={e => set('holidays', e.target.value)} placeholder="2026-01-25, 2026-07-09" />, 'Opcional. Os feriados nacionais já são descontados pelo calendário do painel. Informe aqui só os feriados locais ou outros dias sem expediente previstos no contrato.')}
   </>
   const iofHelp = <CalculatorHelp title="Referência de IOF"><p>Juros e IOF são pagos à parte, sem capitalização ou financiamento no saldo utilizado. Operação rotativa por saldos diários: não se aplica um teto genérico de 365 dias. Os dois modos mantêm a mesma natureza rotativa, mesmo quando há apenas um saque.</p><p>O IOF adicional incide sobre os acréscimos diários no saldo. Alíquotas consultadas em 05/11/2026; sem atualização automática.</p></CalculatorHelp>
-  const iofProfile = select('taxProfile', 'Enquadramento da operação', CG_TAX_PROFILES.map(p => [p.id, p.label]), 'Referências consultadas em 05/11/2026. Não há atualização automática nem tratamento de mudanças de alíquota dentro do período.')
-  const iofRates = <div className="cg-tax-reference"><span>IOF diário automático</span><b>{params.iofDaily == null ? '—' : `${String(params.iofDaily).replace('.', ',')}% ao dia`}</b><span>IOF adicional automático</span><b>{params.iofAdditional == null ? '—' : `${String(params.iofAdditional).replace('.', ',')}%`}</b></div>
-  const iofSimples = form.taxProfile === 'simples' && <>
+  const iofProfile = field('taxProfile', 'Enquadramento da operação', <select {...control('taxProfile')} value={perfilEfetivo} onChange={e => set('taxProfile', e.target.value)}>{CG_TAX_PROFILES.filter(p => p.id === 'pj' || simplesDisponivel).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>, 'Referências consultadas em 05/11/2026. Não há atualização automática nem tratamento de mudanças de alíquota dentro do período.')
+  const iofRates = <><div className="cg-tax-reference"><span>IOF diário automático</span><b>{params.iofDaily == null ? '—' : `${String(params.iofDaily).replace('.', ',')}% ao dia`}</b><span>IOF adicional automático</span><b>{params.iofAdditional == null ? '—' : `${String(params.iofAdditional).replace('.', ',')}%`}</b></div><p className="cx-hint">{IOF_REGRA_GERAL_TEXTO}. {IOF_SIMPLES_TEXTO}.</p></>
+  const iofSimples = perfilEfetivo === 'simples' && <>
     {money('operationValue', 'Valor da operação confirmado no contrato', 'Redução até R$ 30 mil; acima, alíquota geral automática. Informe o valor total contratado, não o saldo momentâneo nem apenas um saque.')}
     <div className="cx-field"><div className="cx-field-label"><label className="cg-check" htmlFor="cg-eligible"><input {...control('eligible')} type="checkbox" checked={form.eligible} onChange={e => set('eligible', e.target.checked)} />Confirmo o enquadramento do Simples/MEI e a documentação com a instituição.</label><CalculatorHelp title="Confirmação do enquadramento"><p>Confirmo que o tomador é optante do Simples/MEI e que a operação e a documentação atendem ao art. 7º, VI, e ao art. 45, II, com a instituição financeira.</p><p>A seleção não comprova o enquadramento tributário.</p></CalculatorHelp></div><p id="cg-eligible-hint" className="sr-only">A seleção não comprova o enquadramento tributário.</p><p id="cg-eligible-error" className="cx-error" role={errors.eligible ? 'alert' : undefined}>{errors.eligible}</p></div>
   </>
@@ -144,7 +153,7 @@ export default function ContaGarantida({ onBack }) {
       { label: 'Saldo devedor final', value: reais(result?.balance), kind: 'muted' },
     ]} />
   </>
-  const perfilLabel = CG_TAX_PROFILES.find(p => p.id === form.taxProfile)?.label
+  const perfilLabel = CG_TAX_PROFILES.find(p => p.id === perfilEfetivo)?.label
   // Envelope (24/11/2026): baixa o e-mail executivo do Outlook com o resultado da simulação.
   const envelope = result && <EnvelopeEml label="Baixar e-mail da simulação para o Outlook" gerar={() => contaGarantidaEml({
     modo: form.mode, params, result, cet, taxa: form.rate,
