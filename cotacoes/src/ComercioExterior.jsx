@@ -23,8 +23,9 @@ function useComex() {
   return state
 }
 
+// Regra do painel: o catálogo de fontes fica na Base de dados; aqui só o período e a data de atualização dos dados.
 function Fonte({ data }) {
-  return <p className="context-method">Fonte: <a href={data.source?.url} target="_blank" rel="noreferrer">{data.source?.name ?? 'Comex Stat (MDIC)'}</a> · {periodoTexto(data.period)} · atualizado em {dataBr(data.releaseDate)}</p>
+  return <p className="context-method">Dados do Comex Stat (MDIC) · {periodoTexto(data.period)} · atualizado em {dataBr(data.releaseDate)}</p>
 }
 
 function Busca({ id, label, value, onChange, placeholder }) {
