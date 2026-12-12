@@ -7,6 +7,7 @@ export const CEN_VIEWS = [
   { id: 'recuperacao', label: 'Recuperação judicial' },
   { id: 'atividade', label: 'Atividade e emprego' },
   { id: 'commodities', label: 'Commodities' },
+  { id: 'comercio-exterior', label: 'Comércio exterior' },
   { id: 'indexadores', label: 'Indexadores' },
   { id: 'inflacao', label: 'Inflação' },
 ]
