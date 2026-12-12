@@ -1,4 +1,4 @@
-import { resolveCreditIof } from './iofRules.js'
+import { IOF_PJ_GERAL, IOF_SIMPLES_REDUZIDA, resolveCreditIof } from './iofRules.js'
 import { parseMoneyInput } from './moneyInput.js'
 import { parseDecimal } from './emprestimo.js'
 import { creditCet } from './creditComparison.js'
@@ -9,9 +9,11 @@ export const CG_PRESET_FROM = '2025-07-17'
 export const CG_MAX_DAYS = 3660
 // Res. CMN 4.881/2020, art. 6º (texto oficial conferido em 11/11/2026): rotativo calcula o CET com prazo de 30 dias e o limite pactuado.
 export const CG_CET_DAYS = 30
+// Alíquotas da fonte única (iofRules.js, Decreto 6.306/2007, art. 7º); só exibição —
+// o cálculo usa resolveCreditIof. A redução do Simples só vale até R$ 30 mil.
 export const CG_TAX_PROFILES = [
-  { id: 'pj', label: 'Pessoa jurídica: referência geral', daily: 0.0082, additional: 0.38 },
-  { id: 'simples', label: 'Simples/MEI: redução somente até R$ 30 mil', daily: 0.00274, additional: 0.38 },
+  { id: 'pj', label: 'Pessoa jurídica: referência geral', daily: IOF_PJ_GERAL.daily, additional: IOF_PJ_GERAL.additional },
+  { id: 'simples', label: 'Simples/MEI: redução somente até R$ 30 mil', daily: IOF_SIMPLES_REDUZIDA.daily, additional: IOF_SIMPLES_REDUZIDA.additional },
 ]
 export const CG_SOURCES = [
   { label: 'Decreto 6.306/2007 atualizado: art. 7º', url: 'https://www2.camara.leg.br/legin/fed/decret/2007/decreto-6306-14-dezembro-2007-566561-normaatualizada-pe.html' },

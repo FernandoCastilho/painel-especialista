@@ -14,7 +14,7 @@ import { formatarAoSair } from './numeroBr.js'
 import { useCurves } from './useCurves.js'
 import { useHolidays } from './useHolidays.js'
 import { busDaysIn } from './holidays.js'
-import { resolveCreditIof } from './iofRules.js'
+import { IOF_REGRA_GERAL_TEXTO, IOF_SIMPLES_TEXTO, iofSimplesDisponivel, resolveCreditIof } from './iofRules.js'
 import { PRE_UNITS, RATE_KINDS, compareWithDi, creditVsDi } from './operacaoDi.js'
 import CalcBack from './CalcBack.jsx'
 
@@ -50,9 +50,12 @@ export default function OperacaoDi({ onBack }) {
   const start = startPick || base || ''
   const end = endPick || (base ? (isoPlus(base, 365) < maxIso ? isoPlus(base, 365) : maxIso) : '')
   const money = parseMoneyInput(valueText)
+  // A redução do Simples/MEI só existe em operação de até R$ 30 mil; fora disso a regra é sempre a geral de PJ.
+  const simplesDisponivel = money.ok && iofSimplesDisponivel(money.value)
+  const perfilEfetivo = simplesDisponivel ? profile : 'pj'
   const rate = parseDecimal(rateText)
   const fees = feesText.trim() === '' ? { ok: true, value: 0 } : parseMoneyInput(feesText)
-  const tax = credit && start ? resolveCreditIof({ date: start, profile, operationValue: money.value, eligible }) : { ok: true }
+  const tax = credit && start ? resolveCreditIof({ date: start, profile: perfilEfetivo, operationValue: money.value, eligible }) : { ok: true }
   const errors = {
     value: money.ok && money.value > 0 ? null : money.error || 'Informe um valor maior que zero.',
     rate: rate === null ? (kind === 'pct' ? 'Informe o percentual, por exemplo 105,00.' : 'Informe a taxa em %, por exemplo 15,00.') : null,
@@ -67,7 +70,7 @@ export default function OperacaoDi({ onBack }) {
   // Aplicação: convenção de renda fixa em dias úteis/252, sem tributos.
   const ready = pts && !Object.values(errors).some(Boolean)
   const result = !ready ? null : credit
-    ? creditVsDi({ value: money.value, kind, rate, unit, pts, base, start, end, fees: fees.value, profile, eligible, ctx: hol.ctx })
+    ? creditVsDi({ value: money.value, kind, rate, unit, pts, base, start, end, fees: fees.value, profile: perfilEfetivo, eligible, ctx: hol.ctx })
     : compareWithDi({ value: money.value, kind, rate, unit, pts, d1, d2 })
   const r = result?.ok ? result : null
   const c = credit && r ? r : null
@@ -150,8 +153,9 @@ export default function OperacaoDi({ onBack }) {
           {credit && (
             <div className="cx-iof">
               <label htmlFor="od-profile">Enquadramento do IOF</label>
-              <select id="od-profile" value={profile} onChange={(e) => { setProfile(e.target.value); setEligible(false) }}><option value="pj">Pessoa jurídica geral</option><option value="simples">Simples/MEI: operação elegível até R$ 30 mil</option></select>
-              {profile === 'simples' && <label><input type="checkbox" checked={eligible} onChange={(e) => setEligible(e.target.checked)} />Confirmo o enquadramento do tomador e a documentação da operação com a instituição.</label>}
+              <select id="od-profile" value={perfilEfetivo} onChange={(e) => { setProfile(e.target.value); setEligible(false) }}><option value="pj">Pessoa jurídica geral</option>{simplesDisponivel && <option value="simples">Simples/MEI: operação elegível até R$ 30 mil</option>}</select>
+              {perfilEfetivo === 'simples' && <label><input type="checkbox" checked={eligible} onChange={(e) => setEligible(e.target.checked)} />Confirmo o enquadramento do tomador e a documentação da operação com a instituição.</label>}
+              <p className="cx-hint">{IOF_REGRA_GERAL_TEXTO}. {IOF_SIMPLES_TEXTO}.</p>
               <p className="cx-error" role={errors.iof ? 'alert' : undefined}>{errors.iof ?? ''}</p>
             </div>
           )}
