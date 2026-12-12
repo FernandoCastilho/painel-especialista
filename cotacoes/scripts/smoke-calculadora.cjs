@@ -258,6 +258,8 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await sec.locator('[role="alert"]').count(), 0)
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       // Ajustes de 21/11/2026. Fee em %: 1,5% de R$ 100.000,00 = R$ 1.500,00, igual ao Fee de R$ 1.500,00.
+      // O Fee estava financiado no passo anterior (saldo 101.200): volta para à vista, senão o valor não abate no caixa.
+      await sec.getByLabel('Forma de pagamento de Fee').selectOption('upfront')
       const feePct = brl(100000 - expectedAnnualPrice.iof - 1500)
       await sec.getByLabel('Unidade do Fee').selectOption('pct')
       await sec.getByLabel('Valor de Fee').fill('1,5')
