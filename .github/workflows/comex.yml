@@ -20,7 +20,8 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 7 consultas, até 3 tentativas de 3 min cada, com pausas: o pior caso passa de 60 min.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,11 +43,16 @@ jobs:
           else
             exit "$rc"
           fi
-          node cotacoes/scripts/fetch-comex.mjs "$DST/comex.json"
+          # Código 3: a coleta falhou e a última base foi gravada como não confirmada. Publica essa marca e termina em falha,
+          # para a rodada ficar vermelha e o alerta de coleta contar.
+          collect=0
+          node cotacoes/scripts/fetch-comex.mjs "$DST/comex.json" || collect=$?
+          if [ "$collect" -ne 0 ] && [ "$collect" -ne 3 ]; then exit "$collect"; fi
           git -C "$DST" add comex.json
           if git -C "$DST" diff --cached --quiet; then
             echo "Sem mudança na base do Comex Stat."
-            exit 0
+          else
+            git -C "$DST" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Atualiza base do Comex Stat (comércio exterior)"
+            git -C "$DST" push origin HEAD:refs/heads/comex-data
           fi
-          git -C "$DST" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Atualiza base do Comex Stat (comércio exterior)"
-          git -C "$DST" push origin HEAD:refs/heads/comex-data
+          exit "$collect"

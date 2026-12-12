@@ -33,4 +33,5 @@ try {
   if (!previous) { console.error(`Comex Stat: ${error.message}. Sem base anterior; nada publicado.`); process.exit(1) }
   await writeFile(output, JSON.stringify(staleComex(previous, error.message)) + '\n')
   console.log(`::warning::Comex Stat: ${error.message}. Última base (${previous.period.to}) preservada e marcada como não confirmada.`)
+  process.exitCode = 3
 }

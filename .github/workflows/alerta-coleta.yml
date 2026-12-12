@@ -12,6 +12,7 @@ on:
       - Cotações (coleta central)
       - Deploy do PEME (GitHub Pages)
       - Verificar e coletar notícias institucionais
+      - Comércio exterior (Comex Stat, mensal)
     types: [completed]
   workflow_dispatch:
 
