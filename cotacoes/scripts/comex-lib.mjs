@@ -74,6 +74,7 @@ function reconcile(rows, total, label) {
 export function buildComex({ publication, importTotals, exportTotals, details }, now = new Date(), { top = COMEX_TOP_LOCAIS, ...limits } = {}) {
   if (importTotals.length < 100) throw new Error('Comex Stat: poucos produtos na importação; cobertura não confirmada')
   if (!exportTotals.length) throw new Error('Comex Stat: exportação sem produtos')
+  if (!importTotals.some((r) => r.frete !== null)) throw new Error('Comex Stat: importação sem frete; métrica não confirmada')
   const sh4s = selectProducts(importTotals, exportTotals, limits), wanted = new Set(sh4s)
   const totals = { import: new Map(importTotals.map((r) => [r.sh4, r])), export: new Map(exportTotals.map((r) => [r.sh4, r])) }
   const nomes = [], indice = new Map()

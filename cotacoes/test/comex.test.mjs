@@ -92,6 +92,12 @@ test('Comex: detalhamento que não soma o total do produto é recusado (resposta
   await assert.rejects(collectComex(get, null, NOW), /não confere com o total/)
 })
 
+test('Comex: importação sem nenhum frete é recusada (métrica com outro nome não vira tela vazia)', async () => {
+  const { responses } = cenario()
+  responses[1] = ok(responses[1].data.list.map(({ metricFreight, ...r }) => r))
+  await assert.rejects(collectComex(fakeGet(responses).get, null, NOW), /importação sem frete/)
+})
+
 test('Comex: sem mês novo, mantém a base e não faz as consultas pesadas; competência anterior é recusada', async () => {
   const { file } = await collectComex(fakeGet(cenario().responses).get, null, NOW)
   const same = fakeGet([publication()])
