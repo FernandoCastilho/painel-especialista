@@ -95,7 +95,7 @@ const out = process.env.BNDES_PROFILES_QA_OUTPUT || 'workspace-qa/bndes-profiles
       await screenshot('tlp-negativo')
       await page.goto(base + '/#calculadora/finame-materiais')
       const fm = page.locator('.cx-finame')
-      await fm.locator('#fm-custo').selectOption('tlp')
+      await fm.locator('select[aria-label="Custo financeiro do cenário 1"]').selectOption('tlp')
       assert.equal(await fm.locator('#fm-ipca').count(), 0, 'sem o campo antigo de IPCA único')
       await fm.getByRole('link', { name: 'Abrir projeção TLP exigível' }).click()
       await page.waitForURL('**/#calculadora/bndes-tlp-exigivel')

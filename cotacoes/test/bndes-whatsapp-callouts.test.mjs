@@ -23,8 +23,10 @@ test('referência de mercado e premissas viram blocos recolhíveis', () => {
   assert.match(finame, /<BndesDetails title="Premissas e limites da simulação"/)
 })
 
-test('WhatsApp fica ao lado do envelope e só na cotação única', () => {
-  assert.match(finame, /<EmailEnvelope .*<EmailEnvelopePdf .*\{res && !comparar && <WhatsAppCotacao dados=\{imagemDados\} \/>\}/)
+test('WhatsApp fica ao lado do envelope, sempre no cenário escolhido', () => {
+  // A comparação de 2 custos saiu: não há mais "só na cotação única" — a imagem é do cenário escolhido da grade.
+  assert.doesNotMatch(finame, /!comparar/)
+  assert.match(finame, /<EmailEnvelope .*<EmailEnvelopePdf .*<WhatsAppPdf .*\/>.*\{res && <WhatsAppCotacao dados=\{imagemDados\} \/>\}/)
 })
 
 test('a imagem só desenha textos prontos, sem conta nova', () => {

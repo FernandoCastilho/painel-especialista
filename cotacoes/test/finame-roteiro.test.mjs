@@ -69,21 +69,25 @@ test('exemplo de abertura da tela: R$ 1 milhão, 48 meses, 3 de carência, TFC d
 
 test('a tela segue a ordem do roteiro e termina nas premissas, depois do fluxo de pagamentos', async () => {
   const source = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
-  const order = ["step(1, 'Demanda do cliente')", "step(2, 'Encargos')", "step(3, 'Resultado · custo final para o cliente')",
+  // Roteiro com a grade (11/12/2026): 1 Demanda, 2 Encargos, 3 Cenários, 4 Resultado.
+  const order = ["step(1, 'Demanda do cliente')", "step(2, 'Encargos')", "step(3, 'Cenários')",
+    "step(4, 'Resultado · custo final para o cliente')",
     'id="fm-parcelas"', 'title="Memória completa do fluxo"', 'title="Histórico dos indexadores"', 'title="Fluxo de pagamentos da cotação"', 'title="Premissas e limites da simulação"'].map(text => source.indexOf(text))
   assert.ok(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1])), `blocos na ordem do roteiro: ${order}`)
   // A linha do tempo saiu em 21/11/2026.
   assert.doesNotMatch(source, /LinhaDoTempo/)
-  // Demanda: data da liberação e praça ficam na gaveta "Detalhes do contrato"; porte e região continua à vista, fora dela.
-  const gaveta = source.slice(source.indexOf('<details className="fm-contrato"'), source.indexOf('</details>', source.indexOf('<details className="fm-contrato"')))
-  for (const campo of ["field('data-lib'", "field('praca'"]) assert.ok(gaveta.includes(campo), campo)
-  assert.match(gaveta, /<summary>Detalhes do contrato<small> · liberação em /)
-  assert.ok(source.indexOf("seg('porte'") < source.indexOf('<details className="fm-contrato"'), 'porte e região antes da gaveta')
-  assert.ok(source.indexOf('<details className="fm-contrato"') < source.indexOf("step(2, 'Encargos')"), 'gaveta dentro da demanda')
-  // Encargos mantêm os nomes do produto.
-  for (const nome of ["field('custo', 'Custo financeiro'", "field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC (R$)'", "seg('per', 'Juros na carência'", '/>FGI Tradicional</label>', '/>Comparar com outro custo</label>']) {
-    assert.ok(source.indexOf(nome) > source.indexOf("step(2, 'Encargos')") && source.indexOf(nome) < source.indexOf("step(3, 'Resultado"), nome)
+  // Demanda: a gaveta "Detalhes do contrato" saiu (proposta, item 6) — liberação, formalização e praça ficam na definição.
+  assert.doesNotMatch(source, /fm-contrato/)
+  assert.doesNotMatch(source, /Detalhes do contrato/)
+  for (const campo of ["field('data-lib'", "field('data-form'", "field('praca'", "seg('porte'", "seg('per'"]) {
+    assert.ok(source.indexOf(campo) > source.indexOf("step(1, 'Demanda do cliente')") && source.indexOf(campo) < source.indexOf("step(2, 'Encargos')"), campo)
   }
+  // Encargos mantêm os nomes do produto; o custo financeiro agora varia por coluna na grade (passo 3).
+  for (const nome of ["field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC (R$)'", '/>FGI Tradicional</label>']) {
+    assert.ok(source.indexOf(nome) > source.indexOf("step(2, 'Encargos')") && source.indexOf(nome) < source.indexOf("step(3, 'Cenários')"), nome)
+  }
+  assert.doesNotMatch(source, /Comparar com outro custo/)
+  assert.match(source, /<th scope="row">Custo financeiro<\/th>/)
   // O resultado continua respondendo com os nomes que já usava.
   for (const linha of ['Valor financiado', 'Primeira parcela após carência', 'Última parcela', 'Custo total estimado', 'CET estimado']) assert.ok(source.includes(linha), linha)
   // A curva de mercado usa o prazo digitado dentro do mesmo callout do histórico.

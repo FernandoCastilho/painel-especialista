@@ -60,7 +60,9 @@ async function check(page) {
   assert.doesNotMatch(mediaTexto, /DI x pré/, 'DI x pré é uma curva só: fica fora da média dos 12 meses')
   if (qa) await history.screenshot({ path: `${qa}/historico-di-indexador-${qaNome(page)}.png` })
   assert.match(await history.innerText(), /TFC:[\s\S]*diferença de −1,50 p.p. frente ao DI/)
-  await page.locator('#fm-compare').check()
+  // Grade de cenários (11/12/2026): a comparação A/B virou coluna na grade; incluir um cenário TFB na grade.
+  await page.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
+  await page.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
   assert.match(await history.innerText(), /TFB:[\s\S]*diferença de −0,50 p.p. frente ao DI/)
   await flow.locator('summary').click()
   await flow.getByRole('img', { name: /Fluxo de pagamentos/ }).waitFor()
