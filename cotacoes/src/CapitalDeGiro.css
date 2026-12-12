@@ -129,7 +129,7 @@
 }
 
 /* Dentro do modo Apresentar (sl-calc-giro): sem botões de navegação. */
-.sl-calc-giro :is(.giro-back, .giro-header, .giro-installments, .giro-email) { display: none; }
+.sl-calc-giro :is(.giro-back, .giro-header, .giro-simulate, .giro-installments, .giro-email) { display: none; }
 
 /* Computador largo: definição e encargos lado a lado; abaixo de 1200 px ficam um sobre o outro. */
 @media (min-width: 1200px) {
@@ -254,4 +254,32 @@ main.app.app-calculators:not(#u) .giro-screen .rt-answers .rt-answer-main dd:not
 :root[data-theme] body .giro-screen .rt-tone-3 { background:var(--bw-line); }
 @media (max-width: 760px) {
   main.app.app-calculators:not(#u) .giro-screen .rt-answers { grid-template-columns:1fr; }
+}
+
+/* Formulário das calculadoras que ainda usam .giro-form (CPR e CDC, 12/12/2026):
+   a grade de cenários do Capital de Giro (PR #795) tirou o <form class="giro-form"> da tela
+   de Capital de Giro (agora .giro-definicao + .giro-grade), mas CPR e CDC continuam com o
+   formulário — sem estas regras o formulário vira bloco (1 coluna), os campos da linha
+   mestra voltam ao auto-fit e o CDC no tablet fica com 4 colunas em vez de 2. Restauradas
+   da versão pré-#795 (70fe7aa); nenhuma regra de cálculo mora aqui. */
+.giro-form { display: grid; gap: 14px; min-width: 0; align-items: start; }
+/* Demanda: valor na linha de cima; prazo e carência lado a lado; amortização abaixo. No computador, dois a dois. */
+:root[data-theme] body .giro-screen .giro-form .lm > .lm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Computador largo: demanda e encargos lado a lado; o botão Simular fica abaixo dos dois.
+   Abaixo de 1200 px ficam um sobre o outro, para o campo da taxa não ficar estreito. */
+@media (min-width: 1200px) {
+  .giro-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .giro-form > .giro-simulate { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  :root[data-theme] body .giro-screen .giro-form .lm > .lm-grid > :is(:first-child, :nth-child(4)) { grid-column: 1 / -1; }
+  :root[data-theme] body .giro-screen .giro-form .lm > .lm-grid > :nth-child(n+5) { grid-column: 1 / -1; }
+}
+/* Botão principal na largura toda (revisão visual de 25/11/2026). */
+main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid-column: 1 / -1; justify-self: stretch; width: 100%; min-height: 48px; font-size: 1rem; }
+@media (max-width: 760px) {
+  /* Com mudança ainda não simulada, o botão fica preso acima da barra de baixo. */
+  main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate.is-pending {
+    position: sticky; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+  }
 }
