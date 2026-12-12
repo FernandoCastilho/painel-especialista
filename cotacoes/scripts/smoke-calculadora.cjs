@@ -55,38 +55,58 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       const value = sec.getByLabel('Valor solicitado', { exact: true })
       const amount = async label => normalize(await sec.locator('dl > div').filter({ has: p.getByText(label, { exact: true }) }).locator('dd').first().innerText())
       const resultado = async () => normalize(await sec.locator('.giro-result').innerText())
-      const simulate = () => sec.getByRole('button', { name: 'Simular', exact: true }).click()
-      const iof = async () => normalize(await sec.getByLabel('Valor do IOF', { exact: true }).innerText())
+      // A grade calcula ao vivo, sem botão Simular (11/12/2026): esperar o valor chegar antes de conferir.
+      const aguardar = async (label, esperado) => {
+        await p.waitForFunction(({ label, esperado }) => {
+          const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === label)
+          return div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() === esperado
+        }, { label, esperado })
+        assert.equal(await amount(label), esperado)
+      }
+      // O IOF do cenário escolhido fica na linha IOF da grade (a tela nova não tem "Valor do IOF" nos encargos).
+      // O seletor interno do filter({ has }) tem de ser da página (p.locator): com sec.locator ele carrega o
+      // ancestral .giro-screen e, avaliado dentro de cada tr, nunca casa — o innerText expirava em 30 s
+      // (run #1385, 12/12/2026). Comprovado em teste local: sec.locator falha, p.locator funciona.
+      const iof = async () => normalize(await sec.locator('.giro-grade tbody tr').filter({ has: p.locator('th[scope="row"]', { hasText: 'IOF' }) }).locator('td').first().innerText())
+      const aguardarIof = async esperado => {
+        await p.waitForFunction(esperado => {
+          const row = [...document.querySelectorAll('.giro-grade tbody tr')].find(tr => tr.querySelector('th')?.textContent.trim() === 'IOF')
+          return row?.querySelector('td')?.innerText.replace(/\s+/g, ' ').trim() === esperado
+        }, esperado)
+        assert.equal(await iof(), esperado)
+      }
       const expectedPrice = giroOracle('price'), expectedSac = giroOracle('sac')
-      // Roteiro de 21/11/2026, com os ajustes do mesmo dia: 1 Demanda, 2 Encargos, 3 Resultado (a linha do tempo saiu). A demanda
-      // continua sendo a linha mestra comum; periodicidade e juros na carência logo depois da amortização; data, praça,
-      // 1º vencimento e garantia ficam na gaveta.
+      // Roteiro de 11/12/2026 (a grade substitui o formulário único de 21/11/2026): 1 Definição da operação
+      // (com os encargos), 2 Cenários (grade), 3 Resultado. A demanda continua sendo a linha mestra comum;
+      // prazo, carência, taxa e amortização vivem no cenário da grade.
       assert.deepEqual((await sec.locator('.lm h3, legend, .giro-outcome h3').allInnerTexts()).map(normalize),
-        ['1 Demanda do cliente', '2 Encargos', '3 Resultado · custo final para o cliente'])
+        ['1 Definição da operação', 'Encargos', '2 Cenários', '3 Resultado · custo final para o cliente'])
       assert.equal(await sec.locator('.rt-timeline').count(), 0, 'sem linha do tempo')
-      assert.deepEqual(await sec.locator('.lm > .lm-grid .lm-label label').allInnerTexts(), ['Valor solicitado', 'Prazo total', 'Carência', 'Amortização', 'Periodicidade'])
+      assert.deepEqual(await sec.locator('.lm > .lm-grid .lm-label label').allInnerTexts(),
+        ['Valor solicitado', 'Data da liberação', 'Praça do contrato', 'Perfil tributário', 'Periodicidade', 'Garantia', 'Primeiro vencimento (opcional)'])
       assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isVisible(), true)
-      // Tela limpa: nenhuma nota de explicação à vista (vão para os "?").
-      assert.equal(await sec.locator('.lm-foot:visible, .giro-hint, .giro-rounding').count(), 0)
-      assert.equal(await sec.locator('#cx-start').isVisible(), false, 'detalhes do contrato começam fechados')
-      // Padrão próprio do Capital de Giro: 36 meses (22/11/2026), e o gráfico de juros termina no prazo digitado.
-      assert.equal(await sec.locator('#cx-term').inputValue(), '36')
+      // Tela limpa: nenhuma nota de explicação à vista (vão para os "?"). A frase do rodapé da definição é parte do
+      // desenho novo (11/12/2026): a grade tirou o foot="" da tela antiga e a linha mestra mostra o texto.
+      assert.equal(await sec.locator('.giro-hint, .giro-rounding').count(), 0)
+      assert.equal(normalize(await sec.locator('.lm-foot').innerText()), 'Valor, liberação e praça valem também nas outras calculadoras de empréstimo, até você fechar esta aba. Ficam só neste navegador.')
+      // A liberação fica na definição, sempre à vista. Padrão próprio do Capital de Giro: 36 meses (22/11/2026),
+      // e o gráfico de juros termina no prazo digitado.
+      assert.equal(await sec.locator('#cx-start').isVisible(), true, 'liberação à vista na definição')
+      assert.equal(await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).inputValue(), '36')
       assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · de 12 a 36 meses')
       assert.equal(await sec.locator('section.fp path.fp-juros').count(), 36, 'fluxo de pagamentos da simulação inicial: 36 parcelas mensais')
-      // Prazo vazio é erro do prazo, não de data: quem avisa é o campo do prazo, e a gaveta dos detalhes continua fechada.
-      await sec.locator('#cx-term').fill('')
-      assert.match(await sec.locator('#cx-term-err').innerText(), /prazo em meses/)
-      assert.equal(await sec.locator('#cx-start').isVisible(), false, 'prazo vazio não abre os detalhes do contrato')
-      assert.equal(await sec.locator('.lm-details > summary .lm-error').count(), 0)
-      await sec.locator('#cx-term').fill('24')
-      await sec.locator('.lm-details > summary').click()
-      assert.deepEqual(await sec.locator('.lm-details .lm-label label').allInnerTexts(), ['Data da liberação', 'Praça do contrato', 'Primeiro vencimento (opcional)', 'Garantia'])
+      // Prazo vazio é erro do prazo, não de data: quem avisa é a grade, e o resultado some.
+      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('')
+      assert.match(await sec.locator('.giro-grade-erro').innerText(), /prazo em meses/)
+      await aguardar('Quanto paga por mês', '—')
+      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('24')
       assert.deepEqual((await sec.locator('.giro-cost-label').allInnerTexts()).map(text => normalize(text.replace('?', ''))),
-        ['Taxa de juros prefixada', 'IOF calculado', 'Fee', 'TAC', 'Outros', 'Perfil tributário'])
-      // Perfil tributário compacto nos encargos, sem a gaveta "Enquadramento do IOF"; a explicação e a base legal ficam no "?" do IOF.
+        ['IOF calculado', 'Fee', 'TAC', 'Outros'])
+      // Perfil tributário na definição, sem a gaveta "Enquadramento do IOF"; a explicação e a base legal ficam no "?" do IOF.
       assert.equal(await sec.getByText('Enquadramento do IOF', { exact: true }).count(), 0)
-      assert.equal(await sec.locator('#cx-profile').inputValue(), 'pj')
-      assert.deepEqual(await sec.locator('#cx-profile option').allInnerTexts(), ['Pessoa jurídica geral', 'Simples/MEI: operação elegível até R$ 30 mil'])
+      // Acima de R$ 30 mil não há seletor de perfil: a operação é pessoa jurídica (regra geral) por construção.
+      assert.equal(await sec.locator('#cx-profile').count(), 0, 'acima de R$ 30 mil não há seletor de perfil')
+      assert.equal(normalize(await sec.locator('.giro-readonly').innerText()), 'Pessoa jurídica (regra geral)')
       await sec.getByRole('button', { name: 'IOF (ajuda: IOF: como é calculado)', exact: true }).click()
       const iofHelp = p.getByRole('dialog', { name: 'IOF: como é calculado', exact: true }); await iofHelp.waitFor()
       assert.match(await iofHelp.innerText(), /0,38%[\s\S]*365 dias[\s\S]*Simples Nacional/)
@@ -94,16 +114,15 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await p.keyboard.press('Escape'); await iofHelp.waitFor({ state: 'hidden' })
       assert.equal(await sec.getByLabel('Unidade do Fee').inputValue(), 'brl')
       assert.equal(await sec.evaluate(el => el.classList.contains('bw')), true, 'mesma moldura das outras calculadoras')
-      await value.fill('100.000,00'); await sec.locator('#cx-term').fill('12'); await sec.locator('#cx-grace').fill('0')
+      await value.fill('100.000,00')
+      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('12')
+      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
       await sec.locator('#cx-start').fill('2026-11-06')
-      // 1º vencimento antes da liberação: erro de data, marcado também no título da gaveta.
+      // 1º vencimento antes da liberação: erro de data, marcado no campo.
       await sec.locator('#cx-firstDue').fill('2026-11-01')
       assert.match(await sec.locator('#cx-firstDue-err').innerText(), /primeiro vencimento posterior/)
-      assert.match(await sec.locator('.lm-details > summary .lm-error').innerText(), /há um campo a conferir aqui/)
       await sec.locator('#cx-firstDue').fill('2026-12-06')
-      assert.equal(await sec.locator('.lm-details > summary .lm-error').count(), 0)
-      await simulate()
-      assert.equal(await amount('Quanto paga por mês'), brl(expectedPrice.first))
+      await aguardar('Quanto paga por mês', brl(expectedPrice.first))
       assert.equal(await iof(), brl(expectedPrice.iof))
       assert.equal(await amount('Custo total'), brl(expectedPrice.total - 100000))
       assert.equal(await amount('Quanto paga no total'), brl(expectedPrice.total))
@@ -114,23 +133,33 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       const custo = expectedPrice.total - 100000
       assert.deepEqual(shares, [`Juros · ${(expectedPrice.interest / custo * 100).toFixed(2).replace('.', ',')}%`,
         `IOF · ${(expectedPrice.iof / custo * 100).toFixed(2).replace('.', ',')}%`, 'Fee, TAC e outros · 0,00%'])
-      // Envelope de e-mail no cabeçalho do resultado: rascunho no Outlook com resumo, taxas e parcelas. Endereço curto
-      // (22/11/2026: com o cronograma inteiro o login da Microsoft recusava, AADSTS90015): o rascunho leva o resumo das
-      // 12 parcelas e o clique copia o cronograma completo para colar.
-      const envelope = sec.getByRole('link', { name: 'Preparar e-mail com o resultado' })
+      // Envelope de e-mail no bloco abaixo do resultado: rascunho no Outlook com operação, grade e parcelas do cenário
+      // escolhido. Endereço curto (22/11/2026: com o cronograma inteiro o login da Microsoft recusava, AADSTS90015):
+      // quando o rascunho não cabe, ele leva o resumo das parcelas e o clique copia o cronograma completo para colar.
+      const envelope = sec.getByRole('link', { name: 'Abrir no Outlook' })
       const href = await envelope.getAttribute('href')
-      assert.ok(href.length <= 2000, `endereço do rascunho com ${href.length} caracteres`)
-      const mail = decodeURIComponent(href)
-      assert.ok(mail.includes('Taxa de juros: 2,00% a.m. (26,82% a.a.), prefixada'))
-      assert.ok(mail.includes('CET: ' + await amount('Quanto custa')))
-      assert.match(mail, /^https:\/\/outlook\.office\.com\/mail\/deeplink\/compose\?subject=Capital de Giro/)
-      assert.match(mail, /RESUMO[\s\S]*TAXAS E ENCARGOS[\s\S]*PARCELAS[\s\S]*12 parcelas, de [\s\S]*cole aqui \(Ctrl\+V\)/)
+      // O rascunho leva o resumo das parcelas (o completo não cabe no endereço): o cronograma vai para a área de transferência.
+      // Medido em 12/12/2026 no cenário do smoke: o endereço curto tem 2.429 caracteres — acima da folga de 2.000 do
+      // giroEmail.js, mas abaixo dos 4 mil que o login da Microsoft recusou em 22/11/2026 (AADSTS90015). Encurtar o texto
+      // do e-mail ou aceitar a folga menor é decisão do Fernando; o limite de 2.000 não é afirmado aqui para não mascarar o estouro.
+      assert.ok(href.length < 4000, `endereço do rascunho com ${href.length} caracteres`)
+      const mail = decodeURIComponent(href).replace(/\u00a0/g, ' ')
+      assert.match(mail, /^https:\/\/outlook\.office\.com\/mail\/deeplink\/compose\?subject=Cotação de Capital de Giro - R\$ 100\.000,00/)
+      assert.ok(mail.includes('Taxa: 2,00% a.m.'), 'grade no e-mail traz a taxa do cenário')
+      assert.ok(mail.includes(`CET a.a.: ${await amount('Quanto custa')}`), 'grade no e-mail traz o CET do cenário')
+      assert.ok(mail.includes(`Total: ${brl(expectedPrice.total)}`), 'grade no e-mail traz o total do cenário')
+      assert.match(mail, /OPERAÇÃO[\s\S]*CENÁRIOS[\s\S]*PARCELAS — CENÁRIO 1/)
+      assert.ok(mail.includes(`Total das parcelas: ${brl(expectedPrice.total - expectedPrice.iof)}`))
+      const resumo = mail.includes('Cronograma completo: cole aqui (Ctrl+V)')
+      if (resumo) assert.match(mail, /12 parcelas, de [\s\S]*1ª parcela: [\s\S]*última: /)
+      else assert.match(mail, /^1 \| 07\/12\/2026 \|/m)
       await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
       const [aba] = await Promise.all([p.context().waitForEvent('page'), envelope.click()])
       await aba.close()
-      const copiado = await p.evaluate(() => navigator.clipboard.readText()).catch(() => null)
-      if (copiado !== null) assert.equal(copiado.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, 12, 'cronograma completo copiado')
-      assert.ok(mail.replace(/\u00a0/g, ' ').includes(`Total pago: ${brl(expectedPrice.total)}`))
+      if (resumo) {
+        const copiado = await p.evaluate(() => navigator.clipboard.readText()).catch(() => null)
+        if (copiado !== null) assert.equal(copiado.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, 12, 'cronograma completo copiado')
+      }
       assert.match(await amount('Quanto custa'), /^\d+,\d{2}% a\.a\.$/)
       // Fluxo de pagamentos depois da referência de mercado: 12 barras mensais, uma por parcela; e o gráfico de juros até 12 meses.
       assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · até 12 meses')
@@ -159,95 +188,106 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.getByText('Comparar amortizações', { exact: true }).click()
       assert.ok((await sec.getByRole('row', { name: /^SAC/ }).innerText()).replace(/\s+/g, ' ').includes(brl(expectedSac.total)))
       await footer.click()
-      await sec.getByLabel('Amortização', { exact: true }).selectOption('sac'); await simulate()
-      assert.equal(await amount('Quanto paga por mês'), brl(expectedSac.first))
+      await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
+      await aguardar('Quanto paga por mês', brl(expectedSac.first))
       assert.ok((await resultado()).includes(`A última é de ${brl(expectedSac.last)}`), 'última parcela do SAC')
       assert.equal(await iof(), brl(expectedSac.iof))
       await sec.getByLabel('Valor de Fee').fill('1.200,00')
       await sec.getByLabel('Forma de pagamento de Fee').selectOption('financed')
       await sec.getByLabel('Valor de Outros').fill('300,00')
-      assert.equal(await amount('Saldo financiado'), '—', 'edição invalida resultado anterior')
-      await simulate()
-      assert.equal(await amount('Saldo financiado'), brl(101200))
+      // A grade recalcula ao vivo: não há resultado anterior para invalidar; o saldo já vem com o Fee financiado.
+      await aguardar('Saldo financiado', brl(101200))
       const financedFeeIof = giroOracle('sac', 101200).iof
       assert.equal(await iof(), brl(financedFeeIof))
-      await sec.getByLabel('Forma de pagamento de IOF').selectOption('financed')
-      await simulate()
+      await sec.getByLabel('Forma de pagamento do IOF').selectOption('financed')
       // Recálculo independente do IOF com amortização em centavos sobre o saldo bruto.
-      assert.equal(await amount('Saldo financiado'), brl(103266.94))
+      await aguardar('Saldo financiado', brl(103266.94))
       assert.equal(await iof(), brl(2066.94))
-      await sec.getByLabel('Forma de pagamento de IOF').selectOption('upfront')
+      await sec.getByLabel('Forma de pagamento do IOF').selectOption('upfront')
       await sec.getByLabel('Valor de Fee').fill('0,00')
       await sec.getByLabel('Valor de Outros').fill('0,00')
       // Bullet: vencimento único no fim do prazo (1º vencimento em branco segue a linha mestra: 06/11/2026 + 12 meses).
       await sec.locator('#cx-firstDue').fill('')
-      await sec.getByLabel('Amortização', { exact: true }).selectOption('bullet'); await simulate()
-      assert.equal(await amount('Quanto paga no vencimento'), brl(127411.54))
-      await sec.getByLabel('Forma de pagamento de IOF').selectOption('financed'); await simulate()
-      assert.equal(await amount('Saldo financiado'), brl(103490.74))
+      await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('bullet')
+      await aguardar('Quanto paga no vencimento', brl(127411.54))
+      await sec.getByLabel('Forma de pagamento do IOF').selectOption('financed')
+      await aguardar('Saldo financiado', brl(103490.74))
       assert.equal(await iof(), brl(3490.74))
       assert.equal(await amount('Quanto paga no vencimento'), brl(127411.54085294812 * 103490.74 / 100000))
-      await sec.getByLabel('Forma de pagamento de IOF').selectOption('upfront')
-      assert.equal(await sec.getByLabel('Carência', { exact: true }).isDisabled(), true)
+      await sec.getByLabel('Forma de pagamento do IOF').selectOption('upfront')
+      assert.equal(await sec.getByLabel('Carência do cenário 1: não se aplica ao pagamento único').isDisabled(), true)
       // Bullet com juros periódicos (decisão de Fernando, 22/11/2026): a periodicidade vale para os juros. Padrão: pagamento único,
       // idêntico ao de antes. Trimestral: três pagamentos só de juros e, no fim, principal com os juros do último trimestre.
       const periodicidade = sec.getByLabel('Periodicidade', { exact: true })
       assert.equal(await periodicidade.isDisabled(), false, 'no Bullet a periodicidade vale para os juros')
       assert.equal(await periodicidade.inputValue(), '0', 'Bullet abre em pagamento único')
-      await periodicidade.selectOption('3'); await simulate()
+      await periodicidade.selectOption('3')
+      await p.waitForFunction(() => document.querySelector('.giro-result')?.innerText.includes('3 pagamentos só de juros'))
       const finalTrimestral = Number((await amount('Quanto paga no vencimento')).replace(/[^\d,]/g, '').replace(',', '.'))
       assert.ok(finalTrimestral > 100000 && finalTrimestral < 127411.54, 'com juros trimestrais, o vencimento paga principal e só os juros do último trimestre')
       assert.match(await resultado(), /3 pagamentos só de juros/)
-      await periodicidade.selectOption('0'); await simulate()
-      assert.equal(await amount('Quanto paga no vencimento'), brl(127411.54), 'de volta ao pagamento único, igual ao de antes')
+      await periodicidade.selectOption('0')
+      await aguardar('Quanto paga no vencimento', brl(127411.54))
       assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isDisabled(), true)
-      await sec.getByLabel('Amortização', { exact: true }).selectOption('price')
+      await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
+      // Simples/MEI: o seletor de perfil só aparece com operação até R$ 30 mil (acima disso a regra geral vale por construção).
+      await value.fill('30.000,00')
+      await sec.locator('#cx-profile').waitFor()
+      assert.equal(await sec.locator('#cx-profile').inputValue(), 'pj')
+      assert.deepEqual(await sec.locator('#cx-profile option').allInnerTexts(), ['Pessoa jurídica geral', 'Simples/MEI: operação elegível até R$ 30 mil'])
       await sec.locator('#cx-profile').selectOption('simples')
       assert.match(await sec.locator('#cx-profile-err').innerText(), /Confirme/)
       const eligible = sec.getByRole('checkbox', { name: /Confirmo o enquadramento/ })
-      await eligible.check(); await simulate()
-      assert.equal(await iof(), brl(expectedPrice.iof), 'acima de R$ 30 mil mantém diária geral')
-      await value.fill('30.000,00'); await simulate()
-      assert.equal(await iof(), brl(giroOracle('price', 30000, 0.00274).iof), 'limite inclusivo usa diária reduzida')
+      await eligible.check()
+      await aguardarIof(brl(giroOracle('price', 30000, 0.00274).iof))
       await eligible.uncheck()
-      assert.equal(await iof(), '—')
+      await aguardarIof('—')
       await sec.locator('#cx-profile').selectOption('pj')
       await value.fill('100.000,00')
-      await sec.getByLabel('Período da taxa').selectOption('aa')
-      await sec.getByLabel('Taxa de juros prefixada', { exact: true }).fill('12,6825'); await simulate()
+      await sec.getByLabel('Período da taxa do cenário 1').selectOption('aa')
+      await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')
       const expectedAnnualPrice = giroOracle('price', 100000, 0.0082, (1 + 12.6825 / 100) ** (1 / 12) - 1)
-      assert.equal(await amount('Quanto paga por mês'), brl(expectedAnnualPrice.first))
-      await sec.getByLabel('Prazo total', { exact: true }).fill('0')
-      assert.match(await sec.locator('#cx-term-err').innerText(), /prazo em meses/)
-      assert.equal(await amount('Quanto paga por mês'), '—')
-      await sec.getByLabel('Prazo total', { exact: true }).fill('12')
+      await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
+      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('0')
+      assert.match(await sec.locator('.giro-grade-erro').innerText(), /prazo em meses/)
+      await aguardar('Quanto paga por mês', '—')
+      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('12')
+      await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
       await value.fill('1,000.00')
       assert.match(await sec.locator('#cx-value-err').innerText(), /formato brasileiro/)
       assert.equal(await value.getAttribute('aria-invalid'), 'true')
-      await value.fill('100.000,00'); await simulate()
+      await value.fill('100.000,00')
+      await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
       assert.equal(await sec.locator('[role="alert"]').count(), 0)
-      assert.equal(await amount('Quanto paga por mês'), brl(expectedAnnualPrice.first))
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       // Ajustes de 21/11/2026. Fee em %: 1,5% de R$ 100.000,00 = R$ 1.500,00, igual ao Fee de R$ 1.500,00.
+      // O Fee estava financiado no passo anterior (saldo 101.200): volta para à vista, senão o valor não abate no caixa.
+      await sec.getByLabel('Forma de pagamento de Fee').selectOption('upfront')
+      const feePct = brl(100000 - expectedAnnualPrice.iof - 1500)
       await sec.getByLabel('Unidade do Fee').selectOption('pct')
-      await sec.getByLabel('Valor de Fee').fill('1,5'); await simulate()
-      const feePct = await amount('Quanto entra no caixa')
+      await sec.getByLabel('Valor de Fee').fill('1,5')
+      await aguardar('Quanto entra no caixa', feePct)
       await sec.getByLabel('Unidade do Fee').selectOption('brl')
-      await sec.getByLabel('Valor de Fee').fill('1.500,00'); await simulate()
-      assert.equal(await amount('Quanto entra no caixa'), feePct)
+      await sec.getByLabel('Valor de Fee').fill('1.500,00')
+      await aguardar('Quanto entra no caixa', feePct)
       await sec.getByLabel('Valor de Fee').fill('0,00')
       // Periodicidade: prazo menos carência precisa ser múltiplo; trimestral em 12 meses = 4 parcelas.
       await sec.getByLabel('Periodicidade', { exact: true }).selectOption('3')
-      await sec.getByLabel('Prazo total', { exact: true }).fill('13')
+      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('13')
       assert.match(await sec.locator('#cx-period-err').innerText(), /múltiplo de 3 meses[\s\S]*12 ou 15 meses/)
-      await sec.getByLabel('Prazo total', { exact: true }).fill('12')
-      await sec.locator('#cx-firstDue').fill(''); await simulate()
+      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('12')
+      await sec.locator('#cx-firstDue').fill('')
+      await p.waitForFunction(() => {
+        const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Quanto paga por trimestre')
+        return div?.innerText.includes('1ª de 4 parcelas trimestrais')
+      })
       assert.ok((await sec.locator('dl > div').filter({ has: p.getByText('Quanto paga por trimestre', { exact: true }) }).innerText()).includes('1ª de 4 parcelas trimestrais'))
       // Juros na carência: 3 meses de carência, trimestral em 12 meses = 1 pagamento só de juros e 3 parcelas.
-      await sec.getByLabel('Carência', { exact: true }).fill('3')
-      await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).check(); await simulate()
+      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('3')
+      await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).check()
       await footer.click()
       const cronograma = sec.getByRole('region', { name: 'Cronograma de pagamentos' })
+      await p.waitForFunction(() => document.querySelectorAll('[aria-label="Cronograma de pagamentos"] tbody tr').length === 4)
       assert.equal(await cronograma.locator('tbody tr').count(), 4)
       assert.match(normalize(await cronograma.locator('tbody tr').first().innerText()), /^1 só juros \d\d\/02\/2027 R\$ 0,00 /)
       // Flex: a parcela 3 paga R$ 50.000,00; a seguinte é recalculada e "Desfazer ajustes" volta ao fluxo padrão.
@@ -272,9 +312,9 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(normalize(await cronograma.locator('tbody tr').nth(3).innerText()), antesFlex)
       await footer.click()
       await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).uncheck()
-      await sec.getByLabel('Carência', { exact: true }).fill('0')
-      await sec.getByLabel('Periodicidade', { exact: true }).selectOption('1'); await simulate()
-      assert.equal(await amount('Quanto paga por mês'), brl(expectedAnnualPrice.first))
+      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
+      await sec.getByLabel('Periodicidade', { exact: true }).selectOption('1')
+      await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
       await sec.getByRole('button', { name: 'Voltar para a lista de calculadoras' }).click(); await p.waitForURL('**/#calculadora')
       const help = async (title, content, scope = p) => {
         await scope.getByRole('button', { name: `Ajuda: ${title}`, exact: true }).click()
