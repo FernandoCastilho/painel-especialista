@@ -68,7 +68,7 @@ const sum = (rows, k) => rows.some((r) => r[k] === null) ? null : rows.reduce((s
 function reconcile(rows, total, label) {
   if (!total) { if (rows.length) throw new Error(`Comex Stat: ${label} sem total do produto`); return }
   const kg = sum(rows, 'kg')
-  if (sum(rows, 'fob') !== total.fob || (kg !== null && total.kg !== null && kg !== total.kg)) throw new Error(`Comex Stat: ${label} não confere com o total do produto; possível resposta parcial`)
+  if (sum(rows, 'fob') !== total.fob || (kg !== null && total.kg !== null && kg !== total.kg)) throw new Error(`Comex Stat: ${label} não confere com o total do produto; possível resposta parcial (FOB ${sum(rows, 'fob')} de ${total.fob}; kg ${kg} de ${total.kg}; ${rows.length} linhas)`)
 }
 
 export function buildComex({ publication, importTotals, exportTotals, details }, now = new Date(), { top = COMEX_TOP_LOCAIS, ...limits } = {}) {

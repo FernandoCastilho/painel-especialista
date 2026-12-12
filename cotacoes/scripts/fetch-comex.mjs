@@ -17,7 +17,12 @@ async function getJson(url, body) {
     await sleep(i === 1 ? 2000 : 15000 * i)
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(180000), headers: { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) })
-      if (response.ok) return await response.json()
+      if (response.ok) {
+        const json = await response.json()
+        // Registro da conferência: quantas linhas cada consulta trouxe (ajuda a ver resposta cortada).
+        if (body) console.log(`Comex Stat: ${body.flow} · ${(body.details || []).join(' + ')} · ${json?.data?.list?.length ?? 'sem lista'} linhas`)
+        return json
+      }
       last = new Error(`Comex Stat: HTTP ${response.status}`)
       if (![429, 500, 502, 503, 504].includes(response.status)) break
     } catch (error) { last = error }

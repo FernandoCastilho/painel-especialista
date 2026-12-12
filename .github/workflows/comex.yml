@@ -53,6 +53,7 @@ jobs:
             echo "Sem mudança na base do Comex Stat."
           else
             git -C "$DST" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Atualiza base do Comex Stat (comércio exterior)"
-            git -C "$DST" push origin HEAD:refs/heads/comex-data
+            # Só o ramo principal publica a base; em outro ramo a rodada serve de conferência.
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then git -C "$DST" push origin HEAD:refs/heads/comex-data; else echo "Ramo $GITHUB_REF: conferência, nada publicado."; fi
           fi
           exit "$collect"
