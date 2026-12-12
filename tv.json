@@ -1,0 +1,27 @@
+{
+  "atualizado": "2026-12-12T18:24:32.435Z",
+  "canais": {
+    "cnn-brasil": {
+      "estado": "ao-vivo",
+      "videoId": "FxWjMuxYeA8",
+      "titulo": "AO VIVO: Marrocos, Argélia e Tunísia: Uma navegação pelo norte da África | CNN VIAGEM & GASTRONOMIA",
+      "conferido": "2026-12-12T18:24:32.435Z"
+    },
+    "bloomberg": {
+      "estado": "ao-vivo",
+      "videoId": "QB5BNdBFujE",
+      "titulo": "Bloomberg Business News Live",
+      "conferido": "2026-12-12T18:24:32.435Z"
+    },
+    "cnn-money": {
+      "estado": "ao-vivo",
+      "videoId": "XI0pLRWyCdA",
+      "titulo": "AO VIVO: CNN MONEY - 12/12/2026",
+      "conferido": "2026-12-12T18:24:32.435Z"
+    },
+    "bmc-news": {
+      "estado": "sem-live",
+      "conferido": "2026-12-12T18:24:32.435Z"
+    }
+  }
+}
