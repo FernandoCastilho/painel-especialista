@@ -11,7 +11,7 @@ export default function IndicatorTable({ caption, columns, rows, onOpen, ariaLab
     <div className="market-table-wrap ind-table-wrap" role="region" aria-label={ariaLabel ?? caption} tabIndex={0}>
       <table className="market-table ind-table">
         <caption className="market-caption">{caption}</caption>
-        <thead><tr><th scope="col">{first}</th>{columns.map((c) => <th key={c.label} scope="col" aria-label={c.aria}>{c.label}{c.small && <> <small>{c.small}</small></>}</th>)}</tr></thead>
+        <thead><tr><th scope="col">{first}</th>{columns.map((c) => <th key={`${c.label}${c.small ?? ''}`} scope="col" aria-label={c.aria}>{c.label}{c.small && <> <small>{c.small}</small></>}</th>)}</tr></thead>
         {rows.map((r) => { const off = r.disabled || !onOpen; return ( // sem onOpen (tabela dentro do detalhe), a linha só mostra os números
           <tbody key={r.key ?? r.id} className="market-record" style={{ '--series': 'var(--amber)' }}>
             <tr className="market-values" onClick={off ? undefined : () => onOpen(r.id)} style={off ? { cursor: 'default' } : undefined}>

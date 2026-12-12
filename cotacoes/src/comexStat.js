@@ -13,7 +13,7 @@ export function validarComex(data) {
 export const fretePorKg = (frete, kg) => frete == null || kg == null || !(kg > 0) ? null : frete / kg
 export const fretePctFob = (frete, fob) => frete == null || fob == null || !(fob > 0) ? null : frete / fob * 100
 
-export const normalizar = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR')
+export const normalizar = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
 const casa = (texto, busca) => { const termos = normalizar(busca).split(/\s+/).filter(Boolean), alvo = normalizar(texto); return termos.every((t) => alvo.includes(t)) }
 
 export const filtrarProdutos = (produtos, busca) => produtos.filter((p) => casa(`${p.sh4} ${p.nome}`, busca))

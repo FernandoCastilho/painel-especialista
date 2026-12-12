@@ -50,7 +50,8 @@ test('Comex: lê métricas em texto e deixa ausente como null, nunca zero', () =
 
 test('Comex: recusa resposta sem sucesso, código ou nome inválido, local ausente, duplicidade e número inválido', () => {
   assert.throws(() => parseComexRows({ success: false }), /sem lista/)
-  assert.throws(() => parseComexRows(ok([row('201', 1, 1)])), /SH4 inválido/)
+  assert.equal(parseComexRows(ok([row('201', 1, 1)]))[0].sh4, '0201') // capítulos 01 a 09 sem o zero à esquerda
+  assert.throws(() => parseComexRows(ok([row('20', 1, 1)])), /SH4 inválido/)
   assert.throws(() => parseComexRows(ok([{ ...row('0201', 1, 1), heading: ' ' }])), /sem nome/)
   assert.throws(() => parseComexRows(ok([row('0201', 1, 1)]), 'country'), /sem country/)
   assert.throws(() => parseComexRows(ok([row('0201', 1, 1, 1, { urf: 'A' }), row('0201', 2, 2, 2, { urf: 'A' })]), 'urf'), /duplicado/)

@@ -38,8 +38,9 @@ export function parseComexRows(response, detail = null) {
   if (response?.success !== true || !Array.isArray(response?.data?.list)) throw new Error('Comex Stat: resposta sem lista de dados')
   const seen = new Set()
   return response.data.list.map((row) => {
-    const sh4 = row?.headingCode
-    if (typeof sh4 !== 'string' || !/^\d{4}$/.test(sh4)) throw new Error('Comex Stat: código SH4 inválido')
+    // Códigos abaixo de 1000 (capítulos 01 a 09) podem vir sem o zero à esquerda: "201" vira "0201".
+    const sh4 = typeof row?.headingCode === 'string' && /^\d{3,4}$/.test(row.headingCode) ? row.headingCode.padStart(4, '0') : null
+    if (!sh4) throw new Error('Comex Stat: código SH4 inválido')
     const nome = text(row.heading)
     if (!nome) throw new Error(`Comex Stat: SH4 ${sh4} sem nome`)
     const local = detail ? text(row[detail]) : null
