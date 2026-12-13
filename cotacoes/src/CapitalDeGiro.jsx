@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Help from './CalculatorHelp.jsx'
 import PracaContratoBusca from './PracaContratoBusca.jsx'
 import MoneyInput from './MoneyInput.jsx'
@@ -17,7 +17,7 @@ import { lmDefaults } from './linhaMestra.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_AJUDA, PRACAS_CONTRATO, pracaCalendars } from './pracaContrato.js'
 import { adicionarCenario, atualizarCenario, atualizarCliente, calcularCenarios, carregarCenarios, cenarioParaDemanda,
-  escolherCenario, estadoInicialCenarios, melhorCet, primeiraParcela, removerCenario, salvarCenarios } from './giroCenarios.js'
+  escolherCenario, estadoInicialCenarios, ordenarPorCusto, primeiraParcela, removerCenario, salvarCenarios } from './giroCenarios.js'
 import './CalculatorStandard.css'
 import './CapitalDeGiro.css'
 import CalcBack from './CalcBack.jsx'
@@ -81,10 +81,20 @@ export default function CapitalDeGiro({ onBack }) {
   // um por cenário, e o cenário escolhido vai para a linha mestra (a primeira coluna é o comportamento atual).
   const [lm, setLm, clearLm] = useLinhaMestra(cgToday(), GIRO_PADRAO)
   const [copiaFalhou, setCopiaFalhou] = useState(false)
+  const [copiaOk, setCopiaOk] = useState(false)
   const [form, setForm] = useState(() => ({ firstDue: '', profile: 'pj', eligible: false, period: 1, bulletPeriod: 0, graceInterest: false,
     feeUnit: 'brl', guarantee: GUARANTEES[0], costs: { fee: '0,00', tac: '0,00', other: '0,00' }, timings: {}, iofOn: true }))
   // Grade de cenários: começa com 1 cenário, o comportamento atual; fica na sessão, como a linha mestra.
   const [grade, setGrade] = useState(() => carregarCenarios() ?? estadoInicialCenarios(lm, '2,00', 'am'))
+  // Célula em edição na grade (13/12/2026): { i, campo } — campo é 'term', 'grace', 'rate' ou 'system'.
+  // A célula mostra texto; duplo clique (toque duplo no celular) abre o campo; um clique só não edita.
+  const [editando, setEditando] = useState(null)
+  // Ordem congelada enquanto uma célula está aberta: a edição muda o custo ao vivo e a grade reordena
+  // a cada mudança — sem congelar, a coluna andaria debaixo dos dedos de quem digita. Ao fechar, a ordem volta.
+  const ordemRef = useRef(null)
+  // Prazo anterior, para voltar atrás quando o prazo digitado é inválido ao fechar (vazio, 0 ou acima de 600):
+  // um cenário sem prazo válido some na próxima visita (sanitizarCenario o descarta).
+  const termoAnteriorRef = useRef(null)
   // Parcelas ajustadas (flex): { [nº]: { date?, payment? } }. Qualquer mudança na base ou no cenário escolhido desfaz os ajustes.
   const [flex, setFlex] = useState({})
   const [editing, setEditing] = useState(null)
@@ -112,6 +122,8 @@ export default function CapitalDeGiro({ onBack }) {
     resetFlex()
   }
   const limparTudo = () => {
+    // Confirmação antes de resetar (13/12/2026, Diretor 1.8.1 — Nielsen 5): "Limpar" voltava ao padrão sem avisar e sem Desfazer.
+    if (!window.confirm('Limpar a simulação? Os valores preenchidos voltam ao padrão.')) return
     clearLm()
     const fresco = estadoInicialCenarios(lmDefaults(cgToday(), GIRO_PADRAO), '2,00', 'am')
     guardaGrade(fresco)
@@ -149,9 +161,32 @@ export default function CapitalDeGiro({ onBack }) {
     graceInterest: form.graceInterest, profile, eligible, fees: sumExpenses(false), financedFees,
     financeIof: form.iofOn && !!form.timings.iof, iofOn: form.iofOn, calendars: pracaCalendars(lm.praca) }
   const calculados = calcularCenarios({ base: baseCalculo, cenarios: grade.cenarios })
-  const melhor = melhorCet(calculados)
-  // Classe da coluna na grade: escolhida (fundo do tema) e menor CET (verde claro, decisão de Fernando, 11/12/2026).
-  const classeColuna = i => [i === escolhidoIndice ? 'is-escolhido' : '', melhor === i ? 'is-melhor' : ''].filter(Boolean).join(' ') || undefined
+  // Ordem da grade (13/12/2026): do menor para o maior custo total, recalculada a cada mudança.
+  // Custo total = juros + IOF + despesas: a coluna mais curta aparece primeiro. O cenário escolhido
+  // é uma identidade (grade.escolhido), não uma posição — ele acompanha a coluna ao reordenar.
+  const ordem = ordenarPorCusto(calculados)
+  const ordemVisivel = editando && ordemRef.current ? ordemRef.current.filter(i => i < grade.cenarios.length) : ordem
+  const abrirEdicao = (i, campo) => {
+    ordemRef.current = ordem
+    if (campo === 'term') termoAnteriorRef.current = grade.cenarios[i].term
+    setEditando({ i, campo })
+  }
+  // Teclado: Enter ou Espaço no botão de texto abre a edição (o botão não tem onClick, então um clique só não faz nada).
+  const abrirPeloTeclado = (i, campo) => event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); abrirEdicao(i, campo) } }
+  const fecharEdicao = () => {
+    if (editando?.campo === 'term') {
+      const atual = grade.cenarios[editando.i]?.term
+      if (atual === undefined || String(atual).trim() === '' || Number(atual) < 1 || Number(atual) > 600) {
+        mudaCenario(editando.i, { term: termoAnteriorRef.current ?? '36' })
+      }
+    }
+    ordemRef.current = null
+    setEditando(null)
+  }
+  // Classe da coluna na grade: só a escolhida (fundo do tema). O selo "Menor CET" e o destaque verde da coluna
+  // saíram em 13/12/2026 — o CET compara ofertas do mesmo prazo, e a grade mistura prazos; o menor custo total
+  // é o que a ordem das colunas já mostra.
+  const classeColuna = i => i === escolhidoIndice ? 'is-escolhido' : undefined
   const escolhidoCalc = calculados[escolhidoIndice]
   const schedule = escolhidoCalc.schedule
   const parcels = escolhidoCalc.parcels
@@ -217,7 +252,7 @@ export default function CapitalDeGiro({ onBack }) {
   // E-mail da cotação (formato profissional, 11/12/2026): a grade inteira no corpo; o cronograma do cenário escolhido
   // (com os ajustes, quando houver) segue a regra atual — completo quando couber, senão o resumo com o cronograma copiado.
   const emailItens = calculados.map((item, i) => i === escolhidoIndice && result ? { ...item, result } : item)
-  const email = result ? giroEmailLink({ itens: emailItens, escolhido: escolhidoIndice, melhor,
+  const email = result ? giroEmailLink({ itens: emailItens, escolhido: escolhidoIndice,
     base: { value: principal.value, start: lm.start, pracaLabel: PRACAS_CONTRATO.find(praca => praca.id === lm.praca)?.label,
       periodLabel: isBullet ? (period ? `Juros ${PERIOD_WORDS[period][0]}, principal no fim` : 'Pagamento único no fim')
         : PERIODICIDADES.find(item => item.id === period).label, guarantee: form.guarantee, iofOn: form.iofOn,
@@ -226,8 +261,9 @@ export default function CapitalDeGiro({ onBack }) {
     cliente: grade.cliente, simuladoEm: cgToday() }) : undefined
   const copiarCronograma = () => {
     if (!email?.copiar) return
+    setCopiaOk(false)
     const copia = navigator.clipboard?.writeText(email.copiar)
-    if (copia) copia.then(() => setCopiaFalhou(false), () => setCopiaFalhou(true)); else setCopiaFalhou(true)
+    if (copia) copia.then(() => { setCopiaFalhou(false); setCopiaOk(true) }, () => { setCopiaFalhou(true); setCopiaOk(false) }); else setCopiaFalhou(true)
   }
   // Erros da grade, agrupados por mensagem para não repetir o mesmo aviso em todo cenário.
   const errosGrade = []
@@ -260,7 +296,7 @@ export default function CapitalDeGiro({ onBack }) {
         <p>Bullet: o principal é pago no fim do prazo. Em Periodicidade, “Pagamento único” paga também todos os juros no fim (somados ao saldo); escolhendo mensal, trimestral etc., os juros são pagos a cada período, contados para trás a partir do vencimento, e no fim paga o principal com os juros do último período.</p>
         <p>Os custos à vista são abatidos na liberação. Custos financiados compõem o saldo e as parcelas. O Fee pode ser em R$ ou em % do valor solicitado (arredondado a centavos). O CET é anual, calculado sobre o fluxo em dias corridos na base de 365 dias. O CET do contrato prevalece.</p>
         <p>Em “Do que é feito o custo”, o percentual de cada parte é sobre o custo total, com uma casa; por arredondamento, a soma pode não dar exatamente 100%.</p>
-        <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, cada coluna com o seu prazo fixo; carência, taxa e amortização em cada coluna; 1ª parcela, IOF, total e CET calculados na hora. O “Menor CET” marca o cenário mais barato e clicar num cenário o carrega na visão única, com parcelas, ajustes e e-mail. O “+” no canto da grade inclui um prazo novo e o “−” tira a coluna (mínimo 1).</p>
+        <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, ordenadas do menor para o maior custo total; o prazo, a carência, a taxa e a amortização de cada coluna mudam com duplo clique na célula (um clique só não edita). 1ª parcela, IOF, total e CET são calculados na hora; o “?” ao lado de “CET a.a.” explica o CET. Clicar num cenário o carrega na visão única, com parcelas, ajustes e e-mail. O “+” no canto da grade inclui um prazo novo e o “−” tira a coluna (mínimo 1).</p>
         <p>O envelope ao lado do resultado prepara um e-mail no Outlook com a cotação: operação, grade de cenários e parcelas do cenário escolhido. Quando o cronograma não cabe no endereço do rascunho (o Outlook recusa endereços longos), o e-mail leva o resumo das parcelas e o cronograma completo é copiado no clique: é só colar no e-mail (Ctrl+V).</p>
         <p>{FOOT}</p>
         <p>{PRACA_AJUDA}</p>
@@ -355,65 +391,102 @@ export default function CapitalDeGiro({ onBack }) {
               <th scope="col"><button type="button" className="giro-grade-adicionar"
                 onClick={() => guardaGrade(adicionarCenario(grade))}
                 aria-label="Incluir cenário" title="Incluir cenário">+</button></th>
-              {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={classeColuna(i)}>
+              {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <th scope="col" key={i} className={classeColuna(i)}>
                 <span className="giro-grade-cabecalho">
-                  <button type="button" className="giro-grade-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
-                    title="Carregar este cenário na visão única">Cenário {i + 1}</button>
-                  <span className="giro-grade-prazo">{Number(cenario.term)} meses</span>
-                  {melhor === i && <span className="giro-grade-selo">Menor CET</span>}
-                  {i === escolhidoIndice && <span className="giro-grade-escolhido">Escolhido</span>}
-                  <button type="button" className="giro-grade-remover" disabled={grade.cenarios.length <= 1}
-                    onClick={() => { const next = removerCenario(grade, i); if (next !== grade) { guardaGrade(next); if (i === escolhidoIndice) resetFlex() } }}
-                    aria-label={`Tirar cenário ${i + 1}`}>−</button>
+                  <span className="giro-grade-cabecalho-linha">
+                    <button type="button" className="giro-grade-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
+                      title="Carregar este cenário na visão única">Cenário {i + 1}</button>
+                    {editando?.i === i && editando?.campo === 'term'
+                      ? <input className="giro-grade-prazo-input" inputMode="numeric" autoComplete="off" autoFocus
+                        aria-label={`Prazo do cenário ${i + 1} em meses`} value={cenario.term}
+                        onChange={event => mudaCenario(i, { term: event.target.value.replace(/\D/g, '').slice(0, 3) })}
+                        onBlur={fecharEdicao}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
+                      : <button type="button" className="giro-grade-prazo"
+                        aria-label={`Prazo do cenário ${i + 1}: ${Number(cenario.term)} meses. Duplo clique para editar`}
+                        title="Duplo clique para editar o prazo"
+                        onDoubleClick={() => abrirEdicao(i, 'term')} onKeyDown={abrirPeloTeclado(i, 'term')}>
+                        {Number(cenario.term)} meses</button>}
+                  </span>
+                  <span className="giro-grade-cabecalho-linha">
+                    {i === escolhidoIndice && <span className="giro-grade-escolhido">Escolhido</span>}
+                    <button type="button" className="giro-grade-remover" disabled={grade.cenarios.length <= 1}
+                      onClick={() => { const next = removerCenario(grade, i); if (next !== grade) { guardaGrade(next); if (i === escolhidoIndice) resetFlex() } }}
+                      aria-label={`Tirar cenário ${i + 1}`}>−</button>
+                  </span>
                 </span>
-              </th>)}
+              </th> })}
             </tr></thead>
             <tbody>
               <tr>
                 <th scope="row">Carência</th>
-                {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
+                {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <td key={i} className={classeColuna(i)}>
                   {cenario.system === 'bullet'
-                    ? <input disabled value="" placeholder="—" aria-label={`Carência do cenário ${i + 1}: não se aplica ao pagamento único`} />
-                    : <div className="lm-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Carência do cenário ${i + 1} em meses`}
-                      value={cenario.grace} onChange={event => mudaCenario(i, { grace: event.target.value.replace(/\D/g, '').slice(0, 3) })} /><span aria-hidden="true">meses</span></div>}
-                </td>)}
+                    ? '—'
+                    : editando?.i === i && editando?.campo === 'grace'
+                      ? <div className="lm-unit"><input inputMode="numeric" autoComplete="off" autoFocus aria-label={`Carência do cenário ${i + 1} em meses`}
+                        value={cenario.grace} onChange={event => mudaCenario(i, { grace: event.target.value.replace(/\D/g, '').slice(0, 3) })}
+                        onBlur={fecharEdicao}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} /><span aria-hidden="true">meses</span></div>
+                      : <button type="button" className="giro-grade-valor"
+                        aria-label={`Carência do cenário ${i + 1}: ${Number(cenario.grace)} ${Number(cenario.grace) === 1 ? 'mês' : 'meses'}. Duplo clique para editar`}
+                        title="Duplo clique para editar a carência"
+                        onDoubleClick={() => abrirEdicao(i, 'grace')} onKeyDown={abrirPeloTeclado(i, 'grace')}>
+                        {Number(cenario.grace)} {Number(cenario.grace) === 1 ? 'mês' : 'meses'}</button>}
+                </td> })}
               </tr>
               <tr>
                 <th scope="row">Taxa</th>
-                {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
-                  <div className="giro-input-unit"><input inputMode="decimal" aria-label={`Taxa do cenário ${i + 1}`}
-                    value={cenario.rate} onChange={event => mudaCenario(i, { rate: event.target.value })}
-                    onBlur={formatarAoSair(parseDecimal, rate => mudaCenario(i, { rate }))} />
-                    <select aria-label={`Período da taxa do cenário ${i + 1}`} value={cenario.unit}
-                      onChange={event => mudaCenario(i, { unit: event.target.value })}>
-                      <option value="am">% a.m.</option><option value="aa">% a.a.</option>
-                    </select></div>
-                </td>)}
+                {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <td key={i} className={classeColuna(i)}>
+                  {editando?.i === i && editando?.campo === 'rate'
+                    ? <div className="giro-input-unit"
+                      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) fecharEdicao() }}>
+                      <input inputMode="decimal" autoFocus aria-label={`Taxa do cenário ${i + 1}`}
+                        value={cenario.rate} onChange={event => mudaCenario(i, { rate: event.target.value })}
+                        onBlur={formatarAoSair(parseDecimal, rate => mudaCenario(i, { rate }))}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
+                      <select aria-label={`Período da taxa do cenário ${i + 1}`} value={cenario.unit}
+                        onChange={event => mudaCenario(i, { unit: event.target.value })}>
+                        <option value="am">% a.m.</option><option value="aa">% a.a.</option>
+                      </select></div>
+                    : <button type="button" className="giro-grade-valor"
+                      aria-label={`Taxa do cenário ${i + 1}: ${cenario.rate}% ${cenario.unit === 'aa' ? 'a.a.' : 'a.m.'} — duplo clique para editar`}
+                      title="Duplo clique para editar a taxa"
+                      onDoubleClick={() => abrirEdicao(i, 'rate')} onKeyDown={abrirPeloTeclado(i, 'rate')}>
+                      {cenario.rate}% {cenario.unit === 'aa' ? 'a.a.' : 'a.m.'}</button>}
+                </td> })}
               </tr>
               <tr>
                 <th scope="row">Amortização</th>
-                {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
-                  <select aria-label={`Amortização do cenário ${i + 1}`} value={cenario.system}
-                    onChange={event => mudaCenario(i, { system: event.target.value })}>
-                    {SYSTEMS.map(system => <option key={system.id} value={system.id}>{system.label}</option>)}
-                  </select>
-                </td>)}
+                {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <td key={i} className={classeColuna(i)}>
+                  {editando?.i === i && editando?.campo === 'system'
+                    ? <select autoFocus aria-label={`Amortização do cenário ${i + 1}`} value={cenario.system}
+                      onChange={event => mudaCenario(i, { system: event.target.value })}
+                      onBlur={fecharEdicao}>
+                      {SYSTEMS.map(system => <option key={system.id} value={system.id}>{system.label}</option>)}
+                    </select>
+                    : <button type="button" className="giro-grade-valor"
+                      aria-label={`Amortização do cenário ${i + 1}: ${SYSTEMS.find(system => system.id === cenario.system)?.label ?? cenario.system}. Duplo clique para editar`}
+                      title="Duplo clique para editar a amortização"
+                      onDoubleClick={() => abrirEdicao(i, 'system')} onKeyDown={abrirPeloTeclado(i, 'system')}>
+                      {SYSTEMS.find(system => system.id === cenario.system)?.label ?? cenario.system}</button>}
+                </td> })}
               </tr>
               <tr>
                 <th scope="row">1ª parcela</th>
-                {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(primeiraParcela(item)) : '—'}</td>)}
+                {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? brl(primeiraParcela(item)) : '—'}</td> })}
               </tr>
               <tr>
                 <th scope="row">IOF</th>
-                {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.iof) : '—'}</td>)}
+                {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.iof) : '—'}</td> })}
               </tr>
               <tr>
                 <th scope="row">Total</th>
-                {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td>)}
+                {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td> })}
               </tr>
               <tr>
-                <th scope="row">CET a.a.</th>
-                {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? percent(item.result.cet) : '—'}</td>)}
+                <th scope="row"><span className="giro-grade-rotulo">CET a.a. <Help title="CET: o que é"><p>CET é a taxa anual que iguala tudo o que você paga ao valor líquido recebido. Serve para comparar ofertas do mesmo prazo. Entre prazos diferentes, compare o custo total em reais.</p></Help></span></th>
+                {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? percent(item.result.cet) : '—'}</td> })}
               </tr>
             </tbody>
           </table>
@@ -444,7 +517,7 @@ export default function CapitalDeGiro({ onBack }) {
             <label>E-mail do cliente<input type="email" value={grade.cliente.email} onChange={event => mudaCliente({ email: event.target.value })} placeholder="[e-mail do cliente]" /></label>
           </div>
           <div className="giro-email-envio">
-            <EmailEnvelope href={email?.href} copiar={email?.copiar} onFalha={setCopiaFalhou} />
+            <EmailEnvelope href={email?.href} copiar={email?.copiar} onFalha={falhou => { setCopiaFalhou(falhou); setCopiaOk(!falhou) }} />
             <a className="giro-email-botao" role="link" href={email?.href} target="_blank" rel="noopener noreferrer"
               aria-disabled={email?.href ? undefined : true} onClick={copiarCronograma}
               title={email?.href ? 'Abrir no Outlook' : 'Gere um resultado válido para preparar o e-mail'}>Abrir no Outlook</a>
@@ -452,6 +525,7 @@ export default function CapitalDeGiro({ onBack }) {
               Assunto: {email?.subject ?? 'Cotação de Capital de Giro'}</p>
           </div>
           {copiaFalhou && email?.copiar && <small className="giro-copia" role="alert">O navegador não deixou copiar o cronograma para o e-mail. Copie de "Ver parcelas".</small>}
+          {copiaOk && email?.copiar && <small className="giro-copia giro-copia-ok" role="status">Cronograma copiado — cole no e-mail (Ctrl+V)</small>}
         </div>
       </div>
     </div>

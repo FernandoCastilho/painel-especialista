@@ -141,6 +141,21 @@ export function calcularCenarios({ base, cenarios }) {
   })
 }
 
+// Índices dos cenários ordenados pelo custo total, do menor para o maior. O
+// custo total é a soma de todos os encargos (juros, IOF e demais), então ele
+// cresce com o prazo quando a taxa é a mesma — por isso a coluna mais curta
+// aparece primeiro. Cenário com erro vai para o fim, na ordem original.
+// Estável: empates mantêm a ordem original.
+export function ordenarPorCusto(calculados) {
+  return calculados
+    .map((item, i) => i)
+    .sort((a, b) => {
+      const custoA = calculados[a].ok ? calculados[a].result.cost : Infinity
+      const custoB = calculados[b].ok ? calculados[b].result.cost : Infinity
+      return custoA === custoB ? a - b : custoA - custoB
+    })
+}
+
 // Índice do menor CET entre os cenários calculados; null quando nenhum calculou.
 export function melhorCet(calculados) {
   let best = null
