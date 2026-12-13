@@ -120,6 +120,11 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await sec.getByLabel('Unidade do Fee').inputValue(), 'brl')
       assert.equal(await sec.evaluate(el => el.classList.contains('bw')), true, 'mesma moldura das outras calculadoras')
       await value.fill('100.000,00')
+      // O preenchimento recalcula a grade ao vivo; esperar as fontes assentarem antes de clicar no título,
+      // senão o clique pode cair no meio de uma re-renderização e ficar 30 s sendo interceptado
+      // (CI #1387: TimeoutError no "Cenário 1" em 1440, ora th, ora o cabeçalho fixo, ora o botão RPN).
+      // Não enfraquece nada: o clique continua sendo o mesmo, só depois da grade pronta.
+      await p.evaluate(async () => { await document.fonts.ready })
       // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso do oráculo.
       await sec.getByRole('button', { name: 'Cenário 1', exact: true }).click()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
