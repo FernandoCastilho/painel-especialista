@@ -3,7 +3,7 @@
 // fecho, assinatura, rodapé e o cronograma do cenário escolhido. Só apresentação: os números vêm da conta.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calcularCenarios, melhorCet } from '../src/giroCenarios.js'
+import { calcularCenarios } from '../src/giroCenarios.js'
 import { giroEmailLink, giroEmailText, giroGradeTexto } from '../src/giroEmail.js'
 
 const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
@@ -15,10 +15,9 @@ const cenarios = [
 ]
 const itens = calcularCenarios({ base, cenarios })
 const escolhido = 1
-const melhor = melhorCet(itens)
 const emailBase = { value: 500000, start: '2026-12-11', pracaLabel: 'São Paulo', periodLabel: 'Mensal',
   guarantee: 'Sem garantia', iofOn: true, charges: [] }
-const dados = (extra = {}) => ({ itens, escolhido, melhor, base: emailBase, cliente: { nome: '', empresa: '', email: '' },
+const dados = (extra = {}) => ({ itens, escolhido, base: emailBase, cliente: { nome: '', empresa: '', email: '' },
   simuladoEm: '2026-12-11', ...extra })
 const plain = text => text.replace(/\u00a0/g, ' ')
 
@@ -45,9 +44,9 @@ test('corpo profissional: saudação, recomendação, operação, grade, condiç
     `Total: ${itens.map(item => item.result.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })).join(' | ')}`]) {
     assert.ok(plain(body).includes(text.replace(/\u00a0/g, ' ')), text)
   }
-  // Selos: menor CET no cenário do menor CET, recomendado no escolhido (aqui o escolhido é também o menor CET).
-  assert.ok(body.includes(melhor === escolhido ? `(Cenário ${escolhido + 1}: menor CET e recomendado.)`
-    : `(Cenário ${melhor + 1}: menor CET. Cenário ${escolhido + 1}: recomendado.)`))
+  // Marcador: só "recomendado" no escolhido (13/12/2026 — o "menor CET" saiu junto com o selo da tela).
+  assert.ok(body.includes(`(Cenário ${escolhido + 1}: recomendado.)`))
+  assert.ok(!body.includes('menor CET'))
   assert.equal(body.split('\r\n').filter(line => /^\d+( \(|\s\|)/.test(line)).length, itens[escolhido].result.rows.length, 'uma linha por parcela do cenário escolhido')
 })
 
@@ -61,7 +60,7 @@ test('com o cliente preenchido, usa o nome, a empresa e o e-mail no Para', () =>
 })
 
 test('"Copiar tabela": o mesmo texto da grade do e-mail, cenários em colunas', () => {
-  const linhas = giroGradeTexto(itens.filter(item => item.ok), escolhido, melhor)
+  const linhas = giroGradeTexto(itens.filter(item => item.ok), escolhido)
   assert.deepEqual(linhas.slice(0, 4), [
     'Prazo: 12 meses | 24 meses | 36 meses',
     'Carência: 0 meses | 3 meses | 6 meses',
@@ -69,12 +68,13 @@ test('"Copiar tabela": o mesmo texto da grade do e-mail, cenários em colunas', 
     'Amortização: Price | Price | SAC',
   ])
   assert.ok(linhas.some(linha => linha.startsWith('CET a.a.:') && linha.includes(' a.a. | ')))
-  assert.ok(linhas.at(-1).includes('menor CET') && linhas.at(-1).includes('recomendado'))
+  assert.ok(linhas.at(-1).includes('recomendado'))
+  assert.ok(!linhas.some(linha => linha.includes('menor CET')))
 })
 
 test('IOF Não: a operação diz que não está incluído e a grade zera o IOF', () => {
   const semIof = calcularCenarios({ base: { ...base, iofOn: false }, cenarios })
-  const { body } = giroEmailText({ itens: semIof, escolhido, melhor: melhorCet(semIof),
+  const { body } = giroEmailText({ itens: semIof, escolhido,
     base: { ...emailBase, iofOn: false }, cliente: { nome: '', empresa: '', email: '' }, simuladoEm: '2026-12-11' })
   assert.ok(body.includes('**IOF:** não incluído'))
   assert.ok(plain(body).includes('IOF: R$ 0,00 | R$ 0,00 | R$ 0,00'))
@@ -98,7 +98,7 @@ test('com o formato profissional, até a cotação de 1 parcela passa do limite 
   // O corpo cheio de 1 parcela (bullet, 12 meses) já passa de 2.000 caracteres no endereço codificado:
   // o rascunho leva o resumo e o cronograma completo vai para a área de transferência, como no mecanismo atual.
   const curtos = calcularCenarios({ base, cenarios: [{ term: '12', grace: '0', rate: '2,00', unit: 'am', system: 'bullet' }] })
-  const { href, copiar } = giroEmailLink({ itens: curtos, escolhido: 0, melhor: 0, base: emailBase,
+  const { href, copiar } = giroEmailLink({ itens: curtos, escolhido: 0, base: emailBase,
     cliente: { nome: '', empresa: '', email: '' }, simuladoEm: '2026-12-11' })
   assert.ok(href.length < 4000, `${href.length} caracteres`)
   assert.ok(decodeURIComponent(href).includes('1 parcela, em 13/12/2027'))

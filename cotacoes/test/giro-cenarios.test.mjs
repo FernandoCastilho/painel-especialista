@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { adicionarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, cenarioParaDemanda, duplicarCenario,
-  escolherCenario, estadoInicialCenarios, melhorCet, primeiraParcela, removerCenario, salvarCenarios } from '../src/giroCenarios.js'
+  escolherCenario, estadoInicialCenarios, melhorCet, ordenarPorCusto, primeiraParcela, removerCenario, salvarCenarios } from '../src/giroCenarios.js'
 
 const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
   profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
@@ -54,6 +54,24 @@ test('melhor CET: entre dois cenários iguais, só muda a taxa, vence a menor', 
   assert.ok(itens[1].result.cet < itens[0].result.cet)
   assert.equal(melhorCet(itens), 1)
   assert.equal(melhorCet([{ ok: false }, { ok: false }]), null)
+})
+
+test('ordem da grade (13/12/2026): do menor para o maior custo total; erro vai para o fim; empate mantém a ordem', () => {
+  const cenarios = [
+    { term: '60', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
+    { term: '12', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
+    { term: '36', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
+  ]
+  const itens = calcularCenarios({ base, cenarios })
+  assert.deepEqual(ordenarPorCusto(itens), [1, 2, 0], 'a coluna mais curta (menor custo total) aparece primeiro')
+  const comErro = calcularCenarios({ base, cenarios: [...cenarios, { term: '24', grace: '0', rate: 'abc', unit: 'am', system: 'price' }] })
+  assert.equal(comErro[3].ok, false)
+  assert.deepEqual(ordenarPorCusto(comErro), [1, 2, 0, 3], 'o cenário com erro vai para o fim')
+  const empate = calcularCenarios({ base, cenarios: [
+    { term: '24', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
+    { term: '24', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
+  ] })
+  assert.deepEqual(ordenarPorCusto(empate), [0, 1], 'empate mantém a ordem original')
 })
 
 test('carregar cenário na visão única: prazo, carência e amortização da coluna vão para a demanda', () => {
