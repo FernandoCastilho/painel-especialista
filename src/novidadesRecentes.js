@@ -3,10 +3,29 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
-    date: '09/12/2026',
-    destaques: ['TV ao vivo: tenta de novo sozinha quando o sinal falha'],
+    date: '13/12/2026',
+    destaques: ['Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações'],
     items: [
-      'Na TV ao vivo, se o vídeo não começar, a TV tenta de novo sozinha: primeiro volta ao endereço do canal e depois pede ao robô o vídeo mais recente. Depois de duas tentativas, ela avisa “Sem sinal disponível” e mostra o botão Tentar novamente, sem sair do Painel.',
+      'Em Calculadoras > Capital de Giro, a busca da Praça do contrato não mostra mais o texto de ajuda quando a lista está fechada; aberta, ela continua mostrando a praça em uso.',
+      'Na mesma tela, o aviso de que valor, liberação e praça valem nas outras calculadoras saiu de baixo da definição da operação e ficou só na ajuda (o "?" ao lado do título), junto com as demais premissas do cálculo.',
+      'Na grade de cenários, o botão "Copiar tabela" foi removido; o envio por e-mail continua igual.',
+      'Na grade de cenários, o botão de tirar cenário ("−") fica sempre no mesmo lugar em todas as colunas, abaixo do prazo.',
+      'O selo "Menor CET" ficou com contraste maior para ler melhor, e o título do cenário, o Sim/Não do IOF, o "Limpar" e o "Ajustar" ficaram com área de toque maior no celular.',
+      'O botão "Limpar" agora pergunta antes de voltar os valores ao padrão, e ao abrir o e-mail no Outlook a tela confirma que o cronograma foi copiado.',
+      'No celular, o Sim/Não do IOF fica lado a lado e o título da tela ficou maior.',
+    ],
+  },
+  {
+    date: '12/12/2026',
+    destaques: ['Cenários: Comércio exterior, frete da importação por produto', 'Capital de Giro: grade de cenários com prazos fixos'],
+    items: [
+      'Em Cenários > Comércio exterior, logo depois de Commodities, escolha um produto pelo código SH4 ou pelo nome. A tela mostra o frete pago na importação, em US$ por kg e em % do valor FOB, por porto ou aduana de entrada e por país de origem.',
+      'Na mesma tela, a exportação do produto mostra valor FOB e peso por porto ou aduana de saída e por país de destino. A fonte pública não traz frete na exportação.',
+      'Dados do Comex Stat (MDIC), acumulados no ano até o último mês publicado, com a data de atualização em cada quadro. A base é renovada uma vez por mês.',
+      'Em Cenários > Commodities > Frete marítimo, um link leva ao IMF PortWatch, do FMI, com o movimento de navios por porto e nas passagens marítimas, e outro leva ao frete da importação em Comércio exterior.',
+      'Em Calculadoras > Capital de Giro, a grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, cada coluna com o seu prazo fixo no cabeçalho. As colunas ficaram compactas, com largura fixa, para caberem lado a lado.',
+      'Na mesma grade, o botão "+" fica no canto superior e cada coluna tem um "−" para tirar. A coluna de menor CET continua com o selo laranja, mas o fundo ficou igual ao das outras colunas, com só um contorno verde sutil.',
+      'Na definição da operação, a lista da Praça do contrato agora abre por cima do conteúdo, sem empurrar nada para baixo.',
     ],
   },
   {
