@@ -3,6 +3,15 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '13/12/2026',
+    destaques: ['Capital de Giro: textos enxugados e fim do botão de copiar a grade'],
+    items: [
+      'Em Calculadoras > Capital de Giro, a busca da Praça do contrato não mostra mais o texto de ajuda quando a lista está fechada; aberta, ela continua mostrando a praça em uso.',
+      'Na mesma tela, o aviso de que valor, liberação e praça valem nas outras calculadoras saiu de baixo da definição da operação e ficou só na ajuda (o "?" ao lado do título), junto com as demais premissas do cálculo.',
+      'Na grade de cenários, o botão "Copiar tabela" foi removido; o envio por e-mail continua igual.',
+    ],
+  },
+  {
     date: '12/12/2026',
     destaques: ['Cenários: Comércio exterior, frete da importação por produto', 'Capital de Giro: grade de cenários com prazos fixos'],
     items: [

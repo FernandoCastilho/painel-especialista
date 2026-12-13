@@ -17,7 +17,7 @@ const systemLabel = id => SYSTEMS.find(system => system.id === id)?.label ?? id
 // 1ª parcela da grade: no Bullet, o pagamento único (última linha); nos demais, a 1ª parcela.
 const firstInstallment = r => r.system === 'bullet' ? r.rows.at(-1).payment : r.installment
 
-// Grade de cenários em texto (mesmo texto do botão "Copiar tabela" da tela): cenários em colunas, itens em linhas.
+// Grade de cenários em texto (13/12/2026: só o corpo do e-mail usa este texto; o botão "Copiar tabela" da tela foi removido): cenários em colunas, itens em linhas.
 // itens: [{ cenario, result, numero }] só com os cenários calculados; numero é o número do cenário na grade (1, 2, 3...).
 export function giroGradeTexto(itens, escolhido, melhor) {
   const col = fn => itens.map(fn).join(' | ')

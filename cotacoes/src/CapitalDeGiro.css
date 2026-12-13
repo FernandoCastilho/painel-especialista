@@ -130,15 +130,6 @@
 :root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover):hover { border-color: var(--bw-link); background: var(--bw-soft); }
 :root[data-theme] body .giro-screen .giro-grade-titulo:hover { background: var(--bw-soft); }
 .giro-grade-erro { margin: 4px 14px 0; }
-.giro-grade-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
-:root[data-theme] body .giro-screen .giro-grade-copiar { min-height: 44px; padding: 0 16px; }
-.giro-grade-acoes small { font-size: .86rem; }
-
-/* Responsivo da grade, celular (11/12/2026; revisado 12/12/2026): o "+" é o botãozinho do canto da grade,
-   que fica preso à esquerda na rolagem; "Copiar tabela" ocupa a largura toda. */
-@media (max-width: 540px) {
-  :root[data-theme] body .giro-screen .giro-grade-copiar { width: 100%; }
-}
 
 /* Dentro do modo Apresentar (sl-calc-giro): sem botões de navegação. */
 .sl-calc-giro :is(.giro-back, .giro-header, .giro-simulate, .giro-installments, .giro-email) { display: none; }
