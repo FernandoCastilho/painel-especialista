@@ -86,7 +86,7 @@
    na rolagem horizontal; cada cenário tem largura fixa e compacta (160 px) para caberem lado a lado
    (12/12/2026, pedido do Fernando: a coluna do Cenário 1 era enorme e esticava com a tela). Os 160 px são
    o mínimo para o campo da taxa caber com o seletor % a.m. sem ficar abaixo dos 44 px de área de toque. */
-:root[data-theme] body .giro-screen .giro-grade-scroll { padding-bottom: 12px; }
+:root[data-theme] body .giro-screen .giro-grade-scroll { padding-bottom: 12px; /* A 1ª coluna (atributo, 120 px) é sticky à esquerda: sem esta folga, um scroll-into-view horizontal (nearest-edge) estacionava o título do Cenário 1 com o centro sob ela (CI run 49060401555: TimeoutError no "Cenário 1", interceptado por <th scope="col">). O scroll-padding-left é a área ótima de visão do rolador: qualquer scroll-into-view mantém o alvo livre da coluna fixa. 120 px da coluna + 12 px de respiro. */ scroll-padding-left: 132px; }
 :root[data-theme] body .giro-screen .giro-grade table { table-layout: fixed; width: max-content; min-width: 0; }
 .giro-grade :is(th, td) { width: 160px; min-width: 0; vertical-align: middle; }
 /* Valores da grade sem quebra de linha (11/12/2026). */
