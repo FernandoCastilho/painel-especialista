@@ -183,12 +183,19 @@ async function assertHelp(page, section, label, directory) {
 async function fillScenario(page, section, route) {
   if (route === 'giro') {
     // Grade de cenários (11/12/2026): definição da operação acima, grade abaixo, resultado por último.
-    // A grade calcula ao vivo, sem botão Simular; prazo, carência, taxa e amortização vivem no cenário.
+    // A grade calcula ao vivo, sem botão Simular; o prazo é fixo em cada coluna (12, 24, 36, 48 e 60 meses)
+    // e carência, taxa e amortização vivem no cenário.
     // O caso de referência é o mesmo de antes (R$ 100.000,00 em 12 meses, sem carência, 2% a.m.).
     await section.locator('#cx-value').fill('100.000,00')
     await section.locator('#cx-start').fill('2026-11-06')
     await section.locator('#cx-firstDue').fill('2026-12-06')
-    await section.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('12')
+    // O preenchimento recalcula a grade ao vivo; esperar fontes e animações assentarem antes de clicar no
+    // título, senão o clique pode cair no meio de uma re-renderização e ficar 30 s sendo interceptado
+    // (CI #1387: TimeoutError no "Cenário 1" em 1440, ora th, ora o cabeçalho fixo, ora o botão RPN).
+    // Não enfraquece nada: o clique continua sendo o mesmo, só depois da grade pronta.
+    await settleLayout(page)
+    // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso de referência.
+    await section.getByRole('button', { name: 'Cenário 1', exact: true }).click()
     await section.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
     await section.getByLabel('Taxa do cenário 1', { exact: true }).fill('2,00')
     await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
@@ -205,6 +212,35 @@ async function fillScenario(page, section, route) {
     await aguardar('Custo total', brl(giroOracle('price').total - 100000))
     await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
     await aguardar('Custo total', brl(giroOracle('sac').total - 100000))
+    // Grade nova (12/12/2026): 5 colunas com o prazo fixo no cabeçalho, largura fixa e compacta, "+" no canto
+    // e "−" em cada coluna; o selo "Menor CET" segue o menor CET real do motor; a lista da praça abre por cima.
+    assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
+      ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
+    const larguras = await section.locator('.giro-grade thead th').evaluateAll(ths => ths.map(th => th.offsetWidth))
+    assert.deepEqual(larguras.slice(1), [160, 160, 160, 160, 160], 'colunas de cenário com largura fixa e igual')
+    assert.ok(larguras[0] <= 130, 'coluna de atributo compacta')
+    const selo = await section.evaluate(() => {
+      const table = document.querySelector('.giro-grade table')
+      const cets = [...table.querySelectorAll('tbody tr')].find(tr => tr.querySelector('th')?.textContent.trim() === 'CET a.a.').querySelectorAll('td')
+      const valores = [...cets].map(td => parseFloat(td.textContent.replace(/[^\d,]/g, '').replace(',', '.')))
+      const menor = valores.indexOf(Math.min(...valores))
+      const comSelo = [...table.querySelectorAll('thead th .giro-grade-selo')].map(el => [...table.querySelectorAll('thead th')].indexOf(el.closest('th')) - 1)
+      return { menor, comSelo }
+    })
+    assert.deepEqual(selo.comSelo, [selo.menor], 'o selo Menor CET está na coluna do menor CET real')
+    await section.getByRole('button', { name: 'Incluir cenário', exact: true }).click()
+    assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
+      ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses', '6 meses'])
+    await section.getByRole('button', { name: 'Tirar cenário 6', exact: true }).click()
+    assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
+      ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
+    const topo = async selector => section.locator(selector).evaluate(el => el.getBoundingClientRect().top + window.scrollY)
+    const antes = { encargos: await topo('.giro-definicao .giro-card'), grade: await topo('.giro-grade') }
+    await section.getByRole('combobox', { name: 'Praça do contrato' }).click()
+    await section.getByRole('listbox', { name: 'Praças cadastradas' }).waitFor()
+    assert.deepEqual({ encargos: await topo('.giro-definicao .giro-card'), grade: await topo('.giro-grade') }, antes,
+      'a lista da praça não empurra nada para baixo')
+    await page.keyboard.press('Escape')
     const definicao = await section.locator('.giro-definicao').boundingBox()
     const grade = await section.locator('.giro-grade').boundingBox()
     const result = await section.locator('.giro-result').boundingBox()

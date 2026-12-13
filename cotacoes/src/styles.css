@@ -1,6 +1,14 @@
 :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --line:#30363d; --fg:#e6edf3; --mut:#9aa4af; --up:#3fb950; --down:#f85149; --accent:#58a6ff; --warn:#d29922; --surface-2:#1c2330; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--fg); font-family: var(--sans); }
+/* Rolagem para um elemento nunca o deixa sob as barras fixas (CI run 49060401555, PR #805):
+   o cabeçalho fixo no topo (.term-head, 45 px no celular e até ~118 px no computador quando as
+   abas quebram linha) e a navegação fixa embaixo (.nav-top/.tabs, até 72 px) cobriam o botão
+   "Cenário 1" quando o scroll-into-view o estacionava na borda da janela (nearest-edge):
+   o clique ficava 30 s sendo interceptado pela 1ª coluna fixa da grade ou pela aba da RPN.
+   O scroll-padding é a área ótima de visão do rolador: qualquer scroll-into-view (teclado,
+   teste ou clique) mantém o alvo livre das duas barras, em qualquer largura. */
+html { scroll-padding-top: 120px; scroll-padding-bottom: 90px; }
 main { max-width: 1200px; margin: 0 auto; padding: 32px 16px; }
 h1 { margin:0 0 8px; font-size: 1.6rem; }
 .status { color:var(--mut); display:flex; align-items:center; gap:8px; margin:0 0 24px; }

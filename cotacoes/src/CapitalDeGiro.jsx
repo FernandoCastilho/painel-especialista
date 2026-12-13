@@ -266,7 +266,7 @@ export default function CapitalDeGiro({ onBack }) {
         <p>Bullet: o principal é pago no fim do prazo. Em Periodicidade, “Pagamento único” paga também todos os juros no fim (somados ao saldo); escolhendo mensal, trimestral etc., os juros são pagos a cada período, contados para trás a partir do vencimento, e no fim paga o principal com os juros do último período.</p>
         <p>Os custos à vista são abatidos na liberação. Custos financiados compõem o saldo e as parcelas. O Fee pode ser em R$ ou em % do valor solicitado (arredondado a centavos). O CET é anual, calculado sobre o fluxo em dias corridos na base de 365 dias. O CET do contrato prevalece.</p>
         <p>Em “Do que é feito o custo”, o percentual de cada parte é sobre o custo total, com uma casa; por arredondamento, a soma pode não dar exatamente 100%.</p>
-        <p>A grade compara vários cenários ao vivo: prazo, carência, taxa e amortização em cada coluna; 1ª parcela, IOF, total e CET calculados na hora. O “Menor CET” marca o cenário mais barato e clicar num cenário o carrega na visão única, com parcelas, ajustes e e-mail. O “+” inclui um cenário novo e o “−” tira o cenário (mínimo 1).</p>
+        <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, cada coluna com o seu prazo fixo; carência, taxa e amortização em cada coluna; 1ª parcela, IOF, total e CET calculados na hora. O “Menor CET” marca o cenário mais barato e clicar num cenário o carrega na visão única, com parcelas, ajustes e e-mail. O “+” no canto da grade inclui um prazo novo e o “−” tira a coluna (mínimo 1).</p>
         <p>O envelope ao lado do resultado prepara um e-mail no Outlook com a cotação: operação, grade de cenários e parcelas do cenário escolhido. Quando o cronograma não cabe no endereço do rascunho (o Outlook recusa endereços longos), o e-mail leva o resumo das parcelas e o cronograma completo é copiado no clique: é só colar no e-mail (Ctrl+V).</p>
         <p>{FOOT}</p>
         <p>{PRACA_AJUDA}</p>
@@ -358,11 +358,14 @@ export default function CapitalDeGiro({ onBack }) {
         <div className="giro-table-scroll giro-grade-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
           <table>
             <thead><tr>
-              <th scope="col"><span className="giro-sr">Atributo</span></th>
+              <th scope="col"><button type="button" className="giro-grade-adicionar"
+                onClick={() => guardaGrade(adicionarCenario(grade))}
+                aria-label="Incluir cenário" title="Incluir cenário">+</button></th>
               {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={classeColuna(i)}>
                 <span className="giro-grade-cabecalho">
                   <button type="button" className="giro-grade-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
                     title="Carregar este cenário na visão única">Cenário {i + 1}</button>
+                  <span className="giro-grade-prazo">{Number(cenario.term)} meses</span>
                   {melhor === i && <span className="giro-grade-selo">Menor CET</span>}
                   {i === escolhidoIndice && <span className="giro-grade-escolhido">Escolhido</span>}
                   <button type="button" className="giro-grade-remover" disabled={grade.cenarios.length <= 1}
@@ -370,19 +373,8 @@ export default function CapitalDeGiro({ onBack }) {
                     aria-label={`Tirar cenário ${i + 1}`}>−</button>
                 </span>
               </th>)}
-              <td rowSpan={9} className="giro-grade-adicionar-cel">
-                <button type="button" className="giro-grade-adicionar"
-                  onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Adicionar cenário</button>
-              </td>
             </tr></thead>
             <tbody>
-              <tr>
-                <th scope="row">Prazo</th>
-                {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
-                  <div className="lm-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Prazo do cenário ${i + 1} em meses`}
-                    value={cenario.term} onChange={event => mudaCenario(i, { term: event.target.value.replace(/\D/g, '').slice(0, 3) })} /><span aria-hidden="true">meses</span></div>
-                </td>)}
-              </tr>
               <tr>
                 <th scope="row">Carência</th>
                 {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
@@ -432,9 +424,6 @@ export default function CapitalDeGiro({ onBack }) {
             </tbody>
           </table>
         </div>
-        {/* Botão + abaixo da grade, só no celular (11/12/2026): no computador continua a coluna tracejada com +. */}
-        <button type="button" className="giro-grade-adicionar-fixo"
-          onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Adicionar cenário</button>
         {errosGrade.map(erro => <p key={erro.numeros.join('-')} className="giro-error giro-grade-erro" role="alert">
           {erro.numeros.length === 1 ? `Cenário ${erro.numeros[0]}` : `Cenários ${erro.numeros.join(', ')}`}: {erro.error}</p>)}
         <div className="giro-grade-acoes">

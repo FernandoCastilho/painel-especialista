@@ -9,16 +9,19 @@ const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bull
   profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
 const lm = { term: '36', grace: '6', system: 'sac' }
 
-test('começa com 1 cenário, o comportamento atual, e o "+" inclui cenários novos copiando o último', () => {
+test('começa com 5 cenários, 12 a 60 meses, e o "+" inclui o próximo prazo da escada', () => {
   const estado = estadoInicialCenarios(lm, '2,00', 'am')
-  assert.deepEqual(estado.cenarios, [{ term: '36', grace: '6', rate: '2,00', unit: 'am', system: 'sac' }])
-  assert.equal(estado.escolhido, 0)
-  const dois = adicionarCenario(estado)
-  const tres = adicionarCenario(dois)
-  assert.equal(tres.cenarios.length, 3)
-  assert.deepEqual(tres.cenarios[2], tres.cenarios[1])
+  assert.deepEqual(estado.cenarios.map(cenario => cenario.term), ['12', '24', '36', '48', '60'])
+  assert.ok(estado.cenarios.every(cenario => cenario.grace === '6' && cenario.rate === '2,00' && cenario.unit === 'am' && cenario.system === 'sac'))
+  assert.equal(estado.escolhido, 2, 'o prazo da demanda (36) é o escolhido')
+  const seis = adicionarCenario(estado)
+  assert.equal(seis.cenarios.length, 6)
+  assert.equal(seis.cenarios[5].term, '6', 'o "+" pega o menor prazo da escada que ainda não está na grade')
+  assert.equal(seis.cenarios[5].grace, '6', 'o novo cenário copia carência, taxa e amortização da última coluna')
+  const sete = adicionarCenario(seis)
+  assert.equal(sete.cenarios[6].term, '18')
   const duplicado = duplicarCenario(estado, 0)
-  assert.equal(duplicado.cenarios.length, 2)
+  assert.equal(duplicado.cenarios.length, 6)
   assert.deepEqual(duplicado.cenarios[1], estado.cenarios[0])
 })
 
@@ -65,7 +68,7 @@ test('carregar cenário na visão única: prazo, carência e amortização da co
 })
 
 test('tirar cenário: mínimo 1, e o escolhido acompanha a remoção', () => {
-  const um = estadoInicialCenarios(lm)
+  const um = { cenarios: [cenarioDaDemanda(lm)], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
   assert.equal(removerCenario(um, 0), um, 'com um só cenário, nada muda')
   const tres = { cenarios: [
     { term: '12', grace: '0', rate: '1,90', unit: 'am', system: 'price' },
