@@ -100,7 +100,7 @@
    em coluna estreita o selo desce para baixo do título (o flex quebra a linha quando não cabe). */
 .giro-grade-cabecalho { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
 :root[data-theme] body .giro-screen .giro-grade-titulo { padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; box-shadow: none; /* O cabeçalho da página é fixo (tape 30 px + topbar 42 px): sem esta margem, um scroll-into-view (teclado ou teste) pode deixar o título colado no topo, sob o cabeçalho, e o clique cai no cabeçalho (CI #1387: TimeoutError no "Cenário 1" em 1440). */ scroll-margin-top: 80px; }
-.giro-grade-selo { padding: 2px 8px; border-radius: 999px; background: var(--cp-orange); color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.giro-grade-selo { padding: 2px 8px; border-radius: 999px; background: #FF6200; color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .giro-grade-escolhido { color: var(--bw-link); font-size: .75rem; font-weight: 700; }
 :root[data-theme] body .giro-screen .giro-grade-remover { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 50%; background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
 :root[data-theme] body .giro-screen .giro-grade-remover:disabled { opacity: .4; cursor: default; }
@@ -122,6 +122,13 @@
   width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 50%;
   background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer;
 }
+/* C3 Diretor de Arte 1.8.0 (12/12/2026): os botões têm 28 px de visual por pedido do Fernando, mas a área de
+   toque é 44×44 px (Fitts) — o ::after invisível amplia o alvo sem mudar o desenho. Hover nos botões da grade;
+   o :focus-visible de teclado continua como está. */
+:root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover) { position: relative; }
+:root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover)::after { content: ""; position: absolute; inset: -8px; }
+:root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover):hover { border-color: var(--bw-link); background: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-titulo:hover { background: var(--bw-soft); }
 .giro-grade-erro { margin: 4px 14px 0; }
 .giro-grade-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 :root[data-theme] body .giro-screen .giro-grade-copiar { min-height: 44px; padding: 0 16px; }
