@@ -90,16 +90,21 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await sec.locator('.giro-hint, .giro-rounding').count(), 0)
       assert.equal(normalize(await sec.locator('.lm-foot').innerText()), 'Valor, liberação e praça valem também nas outras calculadoras de empréstimo, até você fechar esta aba. Ficam só neste navegador.')
       // A liberação fica na definição, sempre à vista. Padrão próprio do Capital de Giro: 36 meses (22/11/2026),
-      // e o gráfico de juros termina no prazo digitado.
+      // e o gráfico de juros termina no prazo do cenário escolhido.
       assert.equal(await sec.locator('#cx-start').isVisible(), true, 'liberação à vista na definição')
-      assert.equal(await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).inputValue(), '36')
+      // A grade já nasce com 12, 24, 36, 48 e 60 meses, um por coluna, com o prazo fixo no cabeçalho (12/12/2026);
+      // não há mais campo de prazo em cada cenário. O escolhido é o de 36 meses, o prazo da demanda.
+      assert.deepEqual(await sec.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
+        ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
+      assert.equal(await sec.getByRole('button', { name: 'Cenário 3', exact: true }).getAttribute('aria-pressed'), 'true')
       assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · de 12 a 36 meses')
       assert.equal(await sec.locator('section.fp path.fp-juros').count(), 36, 'fluxo de pagamentos da simulação inicial: 36 parcelas mensais')
-      // Prazo vazio é erro do prazo, não de data: quem avisa é a grade, e o resultado some.
-      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('')
-      assert.match(await sec.locator('.giro-grade-erro').innerText(), /prazo em meses/)
+      // Taxa vazia é erro da grade, não de data: quem avisa é a grade, e o resultado some. O erro tem de ser
+      // no cenário escolhido (o de 36 meses): um erro noutra coluna avisa na grade, mas o resultado segue.
+      await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('')
+      assert.match(await sec.locator('.giro-grade-erro').innerText(), /taxa entre 0% e 1\.000%/)
       await aguardar('Quanto paga por mês', '—')
-      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('24')
+      await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('2,00')
       assert.deepEqual((await sec.locator('.giro-cost-label').allInnerTexts()).map(text => normalize(text.replace('?', ''))),
         ['IOF calculado', 'Fee', 'TAC', 'Outros'])
       // Perfil tributário na definição, sem a gaveta "Enquadramento do IOF"; a explicação e a base legal ficam no "?" do IOF.
@@ -115,7 +120,8 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await sec.getByLabel('Unidade do Fee').inputValue(), 'brl')
       assert.equal(await sec.evaluate(el => el.classList.contains('bw')), true, 'mesma moldura das outras calculadoras')
       await value.fill('100.000,00')
-      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('12')
+      // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso do oráculo.
+      await sec.getByRole('button', { name: 'Cenário 1', exact: true }).click()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
       await sec.locator('#cx-start').fill('2026-11-06')
       // 1º vencimento antes da liberação: erro de data, marcado no campo.
@@ -248,10 +254,10 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')
       const expectedAnnualPrice = giroOracle('price', 100000, 0.0082, (1 + 12.6825 / 100) ** (1 / 12) - 1)
       await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
-      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('0')
-      assert.match(await sec.locator('.giro-grade-erro').innerText(), /prazo em meses/)
+      await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('')
+      assert.match(await sec.locator('.giro-grade-erro').innerText(), /taxa entre 0% e 1\.000%/)
       await aguardar('Quanto paga por mês', '—')
-      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('12')
+      await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')
       await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
       await value.fill('1,000.00')
       assert.match(await sec.locator('#cx-value-err').innerText(), /formato brasileiro/)
@@ -273,9 +279,10 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.getByLabel('Valor de Fee').fill('0,00')
       // Periodicidade: prazo menos carência precisa ser múltiplo; trimestral em 12 meses = 4 parcelas.
       await sec.getByLabel('Periodicidade', { exact: true }).selectOption('3')
-      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('13')
-      assert.match(await sec.locator('#cx-period-err').innerText(), /múltiplo de 3 meses[\s\S]*12 ou 15 meses/)
-      await sec.getByLabel('Prazo do cenário 1 em meses', { exact: true }).fill('12')
+      // Com o prazo fixo em 12 meses, quem quebra o múltiplo é a carência: 12 − 1 não é múltiplo de 3.
+      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('1')
+      assert.match(await sec.locator('#cx-period-err').innerText(), /múltiplo de 3 meses[\s\S]*10 ou 13 meses/)
+      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
       await sec.locator('#cx-firstDue').fill('')
       await p.waitForFunction(() => {
         const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Quanto paga por trimestre')

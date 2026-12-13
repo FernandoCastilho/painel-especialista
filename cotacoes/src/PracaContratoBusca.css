@@ -1,9 +1,22 @@
 .praca-busca { display: grid; gap: 4px; min-width: 0; }
-.praca-busca-ajuda { color: var(--bw-mut, var(--mut)); font-size: .75rem; line-height: 1.35; }
+/* O campo ancora a lista: ela abre por cima do conteúdo, sem empurrar nada para baixo (12/12/2026). */
+.praca-busca-campo { position: relative; min-width: 0; }
+/* A ajuda troca de texto ao abrir ("Em uso: ...") e não pode mudar de altura, senão o conteúdo abaixo pula
+   quando a lista abre (12/12/2026): reserva sempre duas linhas, o máximo do texto nos dois estados. */
+.praca-busca-ajuda { color: var(--bw-mut, var(--mut)); font-size: .75rem; line-height: 1.35; min-height: calc(.75rem * 1.35 * 2); }
 .praca-busca-opcoes {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
   list-style: none; margin: 0; padding: 3px; max-height: 185px; overflow-y: auto;
   border: 1px solid var(--bw-field-line, var(--line)); border-radius: 8px;
   background: var(--cx-field-bg, var(--bg)); color: var(--bw-ink, var(--fg));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+/* Sem resultado, o aviso flutua no mesmo lugar da lista, sem empurrar nada (12/12/2026). */
+.praca-busca-vazio {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; padding: 10px;
+  border: 1px solid var(--bw-field-line, var(--line)); border-radius: 8px;
+  background: var(--cx-field-bg, var(--bg)); color: var(--bw-ink, var(--fg)); font-size: .875rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
 }
 .praca-busca-opcoes li {
   display: flex; align-items: center; min-height: 44px; padding: 5px 8px;

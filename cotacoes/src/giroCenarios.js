@@ -41,8 +41,18 @@ const sanitizarCliente = raw => {
     : { nome: '', empresa: '', email: '' }
 }
 
+// Prazos padrão da grade (12/12/2026, pedido do Fernando): a grade já nasce com 12, 24, 36, 48 e 60 meses,
+// um por coluna, cada coluna com o prazo fixo do seu termo — não se pergunta o prazo em cada cenário.
+export const GIRO_PRAZOS_PADRAO = Object.freeze([12, 24, 36, 48, 60])
+// Escada de prazos do botão "+": o próximo prazo da escada que ainda não está na grade; sem prazo livre
+// na escada, soma 12 ao maior prazo presente.
+const GIRO_PRAZOS_ESCADA = Object.freeze([6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 72, 84, 96, 120])
+
 export function estadoInicialCenarios(lm, rate = '2,00', unit = 'am') {
-  return { cenarios: [cenarioDaDemanda(lm, rate, unit)], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
+  const base = cenarioDaDemanda(lm, rate, unit)
+  const cenarios = GIRO_PRAZOS_PADRAO.map(term => ({ ...base, term: String(term) }))
+  const escolhido = cenarios.findIndex(cenario => cenario.term === String(lm.term))
+  return { cenarios, escolhido: escolhido >= 0 ? escolhido : cenarios.findIndex(cenario => cenario.term === '36'), cliente: { nome: '', empresa: '', email: '' } }
 }
 
 const store = () => { try { return globalThis.sessionStorage ?? null } catch { return null } }
@@ -62,9 +72,14 @@ export function salvarCenarios(estado) {
   try { store()?.setItem(GIRO_CENARIOS_KEY, JSON.stringify(estado)) } catch { /* sem armazenamento: segue sem guardar */ }
 }
 
-// O "+" inclui um cenário novo copiando o último, para variar só o que muda na cotação.
+// O "+" inclui um cenário novo com o próximo prazo da escada que ainda não está na grade, copiando
+// carência, taxa e amortização da última coluna, para variar só o prazo. Teto de 600 meses, igual ao da grade.
 export function adicionarCenario(estado) {
-  return { ...estado, cenarios: [...estado.cenarios, { ...estado.cenarios.at(-1) }] }
+  const usados = new Set(estado.cenarios.map(cenario => Number(cenario.term)))
+  const proximo = GIRO_PRAZOS_ESCADA.find(term => !usados.has(term))
+    ?? (Math.max(...estado.cenarios.map(cenario => Number(cenario.term))) + 12)
+  if (proximo > 600) return estado
+  return { ...estado, cenarios: [...estado.cenarios, { ...estado.cenarios.at(-1), term: String(proximo) }] }
 }
 
 export function duplicarCenario(estado, indice) {
@@ -140,7 +155,7 @@ export function primeiraParcela(item) {
 }
 
 // O cenário escolhido, pronto para a visão única: prazo, carência e amortização vão para a linha mestra
-// (a primeira coluna é o comportamento atual) e a taxa vai para o formulário.
+// e a taxa vai para o formulário.
 export function cenarioParaDemanda(cenario) {
   return { term: cenario.term, grace: cenario.grace, system: cenario.system, rate: cenario.rate, unit: cenario.unit }
 }

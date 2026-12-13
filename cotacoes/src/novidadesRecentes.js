@@ -4,12 +4,15 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '12/12/2026',
-    destaques: ['Cenários: Comércio exterior, frete da importação por produto'],
+    destaques: ['Cenários: Comércio exterior, frete da importação por produto', 'Capital de Giro: grade de cenários com prazos fixos'],
     items: [
       'Em Cenários > Comércio exterior, logo depois de Commodities, escolha um produto pelo código SH4 ou pelo nome. A tela mostra o frete pago na importação, em US$ por kg e em % do valor FOB, por porto ou aduana de entrada e por país de origem.',
       'Na mesma tela, a exportação do produto mostra valor FOB e peso por porto ou aduana de saída e por país de destino. A fonte pública não traz frete na exportação.',
       'Dados do Comex Stat (MDIC), acumulados no ano até o último mês publicado, com a data de atualização em cada quadro. A base é renovada uma vez por mês.',
       'Em Cenários > Commodities > Frete marítimo, um link leva ao IMF PortWatch, do FMI, com o movimento de navios por porto e nas passagens marítimas, e outro leva ao frete da importação em Comércio exterior.',
+      'Em Calculadoras > Capital de Giro, a grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, cada coluna com o seu prazo fixo no cabeçalho. As colunas ficaram compactas, com largura fixa, para caberem lado a lado.',
+      'Na mesma grade, o botão "+" fica no canto superior e cada coluna tem um "−" para tirar. A coluna de menor CET continua com o selo laranja, mas o fundo ficou igual ao das outras colunas, com só um contorno verde sutil.',
+      'Na definição da operação, a lista da Praça do contrato agora abre por cima do conteúdo, sem empurrar nada para baixo.',
     ],
   },
   {
