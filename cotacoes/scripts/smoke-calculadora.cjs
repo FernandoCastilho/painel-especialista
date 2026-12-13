@@ -85,10 +85,14 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.deepEqual(await sec.locator('.lm > .lm-grid .lm-label label').allInnerTexts(),
         ['Valor solicitado', 'Data da liberação', 'Praça do contrato', 'Perfil tributário', 'Periodicidade', 'Garantia', 'Primeiro vencimento (opcional)'])
       assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isVisible(), true)
-      // Tela limpa: nenhuma nota de explicação à vista (vão para os "?"). A frase do rodapé da definição é parte do
-      // desenho novo (11/12/2026): a grade tirou o foot="" da tela antiga e a linha mestra mostra o texto.
+      // Tela limpa: nenhuma nota de explicação à vista (vão para os "?"). A frase do rodapé da definição saiu
+      // da tela (13/12/2026, pedido do Fernando): ficou só na ajuda do título, junto com as demais premissas.
       assert.equal(await sec.locator('.giro-hint, .giro-rounding').count(), 0)
-      assert.equal(normalize(await sec.locator('.lm-foot').innerText()), 'Valor, liberação e praça valem também nas outras calculadoras de empréstimo, até você fechar esta aba. Ficam só neste navegador.')
+      assert.equal(await sec.locator('.lm-foot').count(), 0, 'sem rodapé na definição')
+      await sec.getByRole('button', { name: 'Ajuda: Capital de Giro: cálculo e premissas', exact: true }).click()
+      const giroHelp = p.getByRole('dialog', { name: 'Capital de Giro: cálculo e premissas', exact: true }); await giroHelp.waitFor()
+      assert.equal((await giroHelp.innerText()).split('Valor, liberação e praça valem também nas outras calculadoras de empréstimo, até você fechar esta aba. Ficam só neste navegador.').length - 1, 1, 'FOOT uma vez só na ajuda')
+      await p.keyboard.press('Escape'); await giroHelp.waitFor({ state: 'hidden' })
       // A liberação fica na definição, sempre à vista. Padrão próprio do Capital de Giro: 36 meses (22/11/2026),
       // e o gráfico de juros termina no prazo do cenário escolhido.
       assert.equal(await sec.locator('#cx-start').isVisible(), true, 'liberação à vista na definição')

@@ -65,6 +65,7 @@ export default function PracaContratoBusca({ id, value, onChange }) {
       {!options.length && <small role="status" className="praca-busca-vazio">Nenhuma praça cadastrada encontrada.</small>}
     </>}
     </div>
-    <small id={id + '-ajuda'} className="praca-busca-ajuda">{open ? 'Em uso: ' + current.label : 'Digite para buscar uma praça cadastrada.'}</small>
+    {/* Fechada, a ajuda não mostra texto (13/12/2026); aberta, mostra a praça em uso. A altura fica reservada pelo min-height do CSS, para o conteúdo abaixo não pular. */}
+    <small id={id + '-ajuda'} className="praca-busca-ajuda">{open ? 'Em uso: ' + current.label : ''}</small>
   </div>
 }

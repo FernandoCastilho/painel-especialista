@@ -7,7 +7,7 @@ import { SYSTEMS, parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
 import { cetPct, dmy } from './format.js'
 import { PERIODICIDADES, giroConta, giroFee } from './giroConta.js'
-import { giroEmailLink, giroGradeTexto } from './giroEmail.js'
+import { giroEmailLink } from './giroEmail.js'
 import { cgToday } from './contaGarantida.js'
 import LinhaMestra, { useLinhaMestra } from './LinhaMestra.jsx'
 import { ComposicaoDoCusto, Respostas, Resultado, step } from './Roteiro.jsx'
@@ -85,7 +85,6 @@ export default function CapitalDeGiro({ onBack }) {
     feeUnit: 'brl', guarantee: GUARANTEES[0], costs: { fee: '0,00', tac: '0,00', other: '0,00' }, timings: {}, iofOn: true }))
   // Grade de cenários: começa com 1 cenário, o comportamento atual; fica na sessão, como a linha mestra.
   const [grade, setGrade] = useState(() => carregarCenarios() ?? estadoInicialCenarios(lm, '2,00', 'am'))
-  const [copiaTabela, setCopiaTabela] = useState(null)
   // Parcelas ajustadas (flex): { [nº]: { date?, payment? } }. Qualquer mudança na base ou no cenário escolhido desfaz os ajustes.
   const [flex, setFlex] = useState({})
   const [editing, setEditing] = useState(null)
@@ -230,11 +229,6 @@ export default function CapitalDeGiro({ onBack }) {
     const copia = navigator.clipboard?.writeText(email.copiar)
     if (copia) copia.then(() => setCopiaFalhou(false), () => setCopiaFalhou(true)); else setCopiaFalhou(true)
   }
-  const copiarTabela = () => {
-    const texto = ['CENÁRIOS', ...giroGradeTexto(calculados.filter(item => item.ok), escolhidoIndice, melhor)].join('\r\n')
-    const copia = navigator.clipboard?.writeText(texto)
-    if (copia) copia.then(() => setCopiaTabela('ok'), () => setCopiaTabela('falhou')); else setCopiaTabela('falhou')
-  }
   // Erros da grade, agrupados por mensagem para não repetir o mesmo aviso em todo cenário.
   const errosGrade = []
   calculados.forEach(item => {
@@ -276,7 +270,7 @@ export default function CapitalDeGiro({ onBack }) {
 
     <div className="giro-flow">
       <div className="giro-definicao">
-        <LinhaMestra prefix="cx" helpOnLabel pracaControl={PracaContratoBusca} title={step(1, 'Definição da operação')} values={lm} onChange={changeLm} foot={FOOT}
+        <LinhaMestra prefix="cx" helpOnLabel pracaControl={PracaContratoBusca} title={step(1, 'Definição da operação')} values={lm} onChange={changeLm} foot={null}
           onClear={limparTudo} fields={['value', 'start', 'praca']}
           labels={{ value: 'Valor solicitado' }} errors={{ value: errors.value, dates: errors.dates }}>
           <div className="lm-field">
@@ -426,11 +420,6 @@ export default function CapitalDeGiro({ onBack }) {
         </div>
         {errosGrade.map(erro => <p key={erro.numeros.join('-')} className="giro-error giro-grade-erro" role="alert">
           {erro.numeros.length === 1 ? `Cenário ${erro.numeros[0]}` : `Cenários ${erro.numeros.join(', ')}`}: {erro.error}</p>)}
-        <div className="giro-grade-acoes">
-          <button type="button" className="giro-grade-copiar" onClick={copiarTabela}>Copiar tabela</button>
-          {copiaTabela === 'ok' && <small role="status">Tabela copiada.</small>}
-          {copiaTabela === 'falhou' && <small className="giro-error" role="alert">O navegador não deixou copiar a tabela.</small>}
-        </div>
       </fieldset>
 
       {/* O quadro de resultado é o que o modo Apresentar mostra em "Resultado". */}
