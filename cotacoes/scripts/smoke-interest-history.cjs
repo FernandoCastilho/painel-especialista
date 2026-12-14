@@ -15,6 +15,7 @@ const normalized = text => text.replace(/\s+/g, ' ').trim()
   assert.deepEqual(CASOS_JUROS.map(item => item.pais), ['Estados Unidos', 'Reino Unido e outras economias', 'Brasil', 'Japão', 'Austrália', 'Turquia'])
   fs.mkdirSync(output, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   let page
   try {
     for (const width of [390, 1440]) {

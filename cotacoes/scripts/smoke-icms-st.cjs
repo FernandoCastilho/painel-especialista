@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 ;(async () => {
  const browser = await chromium.launch(require('./smoke-launch.cjs')())
+ require('./smoke-theme-seed.cjs')(browser)
  const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:8768'
  const out = process.env.ICMS_QA_OUTPUT || 'icms-qa'; fs.mkdirSync(out, { recursive: true })
  const results = []

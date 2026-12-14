@@ -600,17 +600,6 @@ main.app .idx-table .idx-rel small { display: block; color: var(--muted, #8a8a8a
 @media (max-width: 560px) { .acessos-kpis { grid-template-columns: 1fr; } .acessos-dia small { display: none; } .acessos-dia:nth-child(5n) small { display: block; } }
 
 
-/* Insight do Aprender no Mercado (InsightAprender.jsx) */
-.insight-aprender { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 12px; padding: 8px 12px; border-left: 2px solid var(--amber); background: color-mix(in srgb, var(--amber) 5%, transparent); color: var(--fg); font-size: .82rem; line-height: 1.45; }
-.insight-aprender b { color: var(--amber); font-weight: 600; }
-.insight-aprender i { font-style: normal; color: var(--mut); }
-.insight-aprender > span:nth-child(2) { flex: 1 1 260px; }
-.insight-aprender .linklike { min-height: 32px; white-space: nowrap; }
-.insight-aprender--fechavel { position: relative; padding-right: 52px; }
-.insight-aprender-fechar { position: absolute; top: 1px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); font-size: 1.2rem; line-height: 1; cursor: pointer; }
-.insight-aprender-fechar:hover { background: color-mix(in srgb, var(--amber) 12%, transparent); }
-.insight-aprender-fechar:focus-visible { outline: 2px solid var(--fg); outline-offset: -4px; }
-@media (max-width: 999px) { .insight-aprender .linklike { min-height: 44px; } }
 
 /* Ponto discreto de "conteúdo novo" (Panorama do dia e Conceito do dia). Só sinaliza: nada abre sozinho. */
 .sinal-novo { display: inline-block; flex: none; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--amber); vertical-align: middle; }

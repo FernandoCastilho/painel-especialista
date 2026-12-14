@@ -33,6 +33,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
   const { CONCEITOS, porTopico } = await import('../src/educacao.js')
   const topicCount = porTopico(CONCEITOS).length
   const b = await chromium.launch(require('./smoke-launch.cjs')()), base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5216'
+  require('./smoke-theme-seed.cjs')(b)
   const out = process.env.SMOKE_OUT
   // A matriz de navegador fornece SEARCH_QA_OUTPUT, não SMOKE_OUT.
   const economiaOut = out || path.join(process.env.SEARCH_QA_OUTPUT || 'workspace-qa', 'economia-contexto')

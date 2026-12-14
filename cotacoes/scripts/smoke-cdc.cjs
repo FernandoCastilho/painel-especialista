@@ -11,6 +11,7 @@ const out = process.env.CDC_QA_OUTPUT || 'workspace-qa/cdc'
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox'] })
+  require('./smoke-theme-seed.cjs')(browser)
   const erros = []
   try {
     for (const [nome, viewport, colunas] of [['computador', { width: 1440, height: 1000 }, 2], ['tablet', { width: 820, height: 1100 }, 2], ['celular', { width: 390, height: 900 }, 1], ['largo', { width: 2560, height: 1080 }, 2]]) {

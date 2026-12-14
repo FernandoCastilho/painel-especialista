@@ -7,6 +7,7 @@ const out = process.env.CBS_QA_OUTPUT || 'workspace-qa/cbs'
 async function run() {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox'] })
+  require('./smoke-theme-seed.cjs')(browser)
   const errors = []
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, hasTouch: true })

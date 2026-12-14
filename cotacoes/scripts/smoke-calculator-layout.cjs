@@ -196,7 +196,7 @@ async function fillScenario(page, section, route) {
     await settleLayout(page)
     // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso de referência.
     // As células mostram texto: duplo clique abre o campo (13/12/2026); um clique só não edita.
-    await section.getByRole('button', { name: 'Cenário 1', exact: true }).click()
+    await section.getByRole('button', { name: /Cenário 1:/ }).click()
     await section.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
     await section.getByLabel('Taxa do cenário 1', { exact: true }).fill('2,00')
     await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
@@ -1129,6 +1129,7 @@ async function assertCambioFuturo(browser) {
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const report = [], failures = []
   try {
     await assertGroupedCatalog(browser, report, failures)

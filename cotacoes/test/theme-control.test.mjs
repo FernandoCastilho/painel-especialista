@@ -69,7 +69,7 @@ test('appearance control supports repeated choices, Escape, focus return and out
 test('first-paint script uses the same saved choice, fallback and browser color', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
-  for (const [saved, osLight, expected, blocked] of [['light', false, 'light'], ['dark', true, 'dark'], [null, true, 'light'], ['invalid', false, 'dark'], [null, true, 'light', true]]) {
+  for (const [saved, osLight, expected, blocked] of [['light', false, 'light'], ['dark', true, 'dark'], [null, false, 'light'], [null, true, 'light'], ['system', false, 'dark'], ['system', true, 'light'], ['invalid', false, 'light'], [null, false, 'light', true]]) {
     const meta = {}, document = { documentElement: { dataset: {} }, querySelector: () => meta }
     const localStorage = { getItem: key => { assert.equal(key, THEME_STORAGE_KEY); if (blocked) throw Error('blocked'); return saved } }
     runInNewContext(script, { document, localStorage, matchMedia: () => ({ matches: osLight }) })

@@ -15,7 +15,7 @@ function ThemeIcon({ theme }) {
 }
 
 export default function ThemeControl({ className = '' }) {
-  const preference = useSyncExternalStore(subscribeTheme, readThemePreference, () => 'system')
+  const preference = useSyncExternalStore(subscribeTheme, readThemePreference, () => 'light')
   const [open, setOpen] = useState(false)
   const container = useRef(null), trigger = useRef(null), options = useRef(null)
   const id = useId()

@@ -7,6 +7,7 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
 ;(async () => {
   fs.mkdirSync(out, { recursive:true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const report=[]
   try {
     for(const width of [320,390,768,1440]) for(const theme of ['dark','light']) {
@@ -111,4 +112,4 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
     fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2))
     console.log(JSON.stringify(report,null,2))
   }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1})
+})().catch(e=>{console.log('::error::executivo ' + String(e && e.message || e).replace(/\n/g,' | ').slice(0,900));console.error(e);process.exitCode=1})

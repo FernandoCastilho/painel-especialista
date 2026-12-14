@@ -4,6 +4,7 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
 ;(async()=>{
  fs.mkdirSync(out,{recursive:true})
  const browser=await chromium.launch(require('./smoke-launch.cjs')()), report=[]
+ require('./smoke-theme-seed.cjs')(browser)
  try{
   // Setores pode ficar pronto depois de a pessoa já ter escolhido abrir Mais.
   const slowPage=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'})

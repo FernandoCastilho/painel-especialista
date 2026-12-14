@@ -9,6 +9,7 @@ const out = process.env.CF_AJUDA_QA_OUTPUT || 'cf-ajuda-qa'
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const report = []
   try {
     for (const [width, height] of [[1366, 768], [390, 844]]) for (const theme of ['light', 'dark']) {

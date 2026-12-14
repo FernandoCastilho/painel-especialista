@@ -7,6 +7,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox'] })
+  require('./smoke-theme-seed.cjs')(browser)
   const errors = []
   let page
   try {

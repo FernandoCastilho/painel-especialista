@@ -100,7 +100,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // (13/12/2026); o prazo fica no cabeçalho e muda com duplo clique na célula. O escolhido é o de 36 meses, o prazo da demanda.
       assert.deepEqual((await sec.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
         ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
-      assert.equal(await sec.getByRole('button', { name: 'Cenário 3', exact: true }).getAttribute('aria-pressed'), 'true')
+      assert.equal(await sec.getByRole('button', { name: /Cenário 3:/ }).getAttribute('aria-pressed'), 'true')
       assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · de 12 a 36 meses')
       assert.equal(await sec.locator('section.fp path.fp-juros').count(), 36, 'fluxo de pagamentos da simulação inicial: 36 parcelas mensais')
       // Taxa vazia é erro da grade, não de data: quem avisa é a grade, e o resultado some. O erro tem de ser
@@ -152,7 +152,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // Não enfraquece nada: o clique continua sendo o mesmo, só depois da grade pronta.
       await p.evaluate(async () => { await document.fonts.ready })
       // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso do oráculo.
-      await sec.getByRole('button', { name: 'Cenário 1', exact: true }).click()
+      await sec.getByRole('button', { name: /Cenário 1:/ }).click()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
       await sec.locator('#cx-start').fill('2026-11-06')
       // 1º vencimento antes da liberação: erro de data, marcado no campo.
@@ -255,7 +255,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // No Bullet a carência não tem campo: a célula mostra "—" (13/12/2026, o campo desabilitado virou texto).
       // A coluna do Cenário 1 pode não ser a primeira — a grade ordena pelo custo total — então a posição vem do cabeçalho.
       const colunas = sec.locator('.giro-grade thead th')
-      const indiceCenario1 = await colunas.evaluateAll(els => els.findIndex(el => el.querySelector('.giro-grade-titulo')?.textContent.trim() === 'Cenário 1'))
+      const indiceCenario1 = await colunas.evaluateAll(els => els.findIndex(el => el.querySelector('.giro-grade-titulo')?.getAttribute('aria-label')?.startsWith('Cenário 1:')))
       assert.ok(indiceCenario1 > 0, 'Cenário 1 na grade')
       assert.equal(normalize(await sec.locator('.giro-grade tbody tr').first().locator('td').nth(indiceCenario1 - 1).innerText()), '—')
       // Bullet com juros periódicos (decisão de Fernando, 22/11/2026): a periodicidade vale para os juros. Padrão: pagamento único,
@@ -476,4 +476,4 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
     }
     console.log('PASS calculadoras: capital de giro e BNDES Finame Materiais (TFC, TFB, TLP, IOF, spread, fluxo) em 390 e 1280')
   } finally { await b.close() }
-})().catch((e) => { console.error(e); process.exit(1) })
+})().catch((e) => { console.log('::error::calculadora ' + String(e && e.message || e).replace(/\n/g, ' | ').slice(0, 900)); console.error(e); process.exit(1) })

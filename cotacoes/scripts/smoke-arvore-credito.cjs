@@ -14,6 +14,7 @@ const CNPJ_FICTICIO = { razao_social: 'EMPRESA EXEMPLO INDUSTRIA S.A.', municipi
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox'] })
+  require('./smoke-theme-seed.cjs')(browser)
   const erros = []
   const consultas = []
   try {

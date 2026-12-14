@@ -446,9 +446,13 @@ export default function CapitalDeGiro({ onBack }) {
               <th scope="col"><span className="giro-grade-atributo">Atributo / Prazo</span></th>
               {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <th scope="col" key={i} className={classeColuna(i)}>
                 <span className="giro-grade-cabecalho">
-                  <span className="giro-grade-cabecalho-linha">
+                  <span className="giro-grade-cabecalho-linha giro-grade-topo">
                     <button type="button" className="giro-grade-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
-                      title="Carregar este cenário na visão única">Cenário {i + 1}</button>
+                      aria-label={`Cenário ${i + 1}: carregar na visão única`}
+                      title="Carregar este cenário na visão única">{i === escolhidoIndice ? '✓ Escolhido' : 'Escolher'}</button>
+                    <button type="button" className="giro-grade-remover" disabled={grade.cenarios.length <= 1}
+                      onClick={() => { const next = removerCenario(grade, i); if (next !== grade) { guardaGrade(next); if (i === escolhidoIndice) resetFlex() } }}
+                      aria-label={`Tirar cenário ${i + 1}`} title="Tirar esta coluna">×</button>
                   </span>
                   <span className="giro-grade-cabecalho-linha">
                     <span className="giro-grade-prazo-campo">
@@ -459,10 +463,6 @@ export default function CapitalDeGiro({ onBack }) {
                         onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
                       <span aria-hidden="true">meses</span>
                     </span>
-                    {i === escolhidoIndice && <span className="giro-grade-escolhido">Escolhido</span>}
-                    <button type="button" className="giro-grade-remover" disabled={grade.cenarios.length <= 1}
-                      onClick={() => { const next = removerCenario(grade, i); if (next !== grade) { guardaGrade(next); if (i === escolhidoIndice) resetFlex() } }}
-                      aria-label={`Tirar cenário ${i + 1}`}>−</button>
                   </span>
                 </span>
               </th> })}

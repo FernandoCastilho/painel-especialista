@@ -9,6 +9,7 @@ const out = process.env.JUROS_BANCARIOS_QA_OUTPUT || 'workspace-qa/juros-bancari
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   try {
     for (const width of [390, 820, 1280, 1366, 1920]) for (const theme of ['light', 'dark']) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme, reducedMotion: 'reduce', serviceWorkers: 'block' })

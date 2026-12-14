@@ -11,7 +11,6 @@ import HelpDialog from './HelpDialog.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import Flag from './Flag.jsx'
-import InsightAprender from './InsightAprender.jsx'
 import RollingNumber from './RollingNumber.jsx'
 import { quoteAgeLabel, quoteTimestampShort } from './quoteFreshness.js'
 
@@ -77,7 +76,7 @@ function useDaySeries() {
 // e os quadros com o título "Mapa de variação – dia". A linha da última consulta (`status`)
 // fica abaixo da tabela do Mercado hoje; aqui só aparece se for passada. Clique num quadro abre o gráfico da moeda ou a aba de juros.
 // Enquanto as cotações não chegam (`loading`), os quadros aparecem como formas vazias no lugar de um texto de espera.
-export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading, conceitoRecolhido, onFecharConceito }) {
+export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading }) {
   const series = useDaySeries()
   const titulo = useRef(null)
   const referenceId = useId()
@@ -96,8 +95,6 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
   }
   return (
     <section className="kpi-block" aria-labelledby="kpi-title">
-      {/* Faixa "Aprender" com o Conceito do dia acima do Mapa de variação (pedido de Fernando, 28/11/2026). */}
-      {!conceitoRecolhido && <InsightAprender goto={goto} onClose={onFecharConceito && (() => { onFecharConceito(); titulo.current?.focus() })} />}
       {/* Feriados acima do Mapa de variação (pedido de Fernando, 30/11/2026). */}
       {aviso}
       <h2 ref={titulo} id="kpi-title" className="kpi-title" tabIndex={-1}>Mapa de variação – dia</h2>

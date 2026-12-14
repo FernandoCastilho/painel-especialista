@@ -21,6 +21,7 @@ const server = http.createServer((req,res) => {
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve))
   const base = `http://127.0.0.1:${server.address().port}/`
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const report = []
   try {
     for(const width of [320,390,820,1024,1440,1920]) for(const theme of ['light','dark']) {

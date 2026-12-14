@@ -3,6 +3,17 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '14/12/2026',
+    destaques: ['Painel: modo claro como padrão na entrada', 'Calculadoras: paleta única, foco visível e números tabulares', 'Resumo: sem card de swap e sem faixa do conceito; feriado só o próximo', 'Capital de Giro: grade sem "Cenário N", hover de linha e coluna e laser pointer'],
+    items: [
+      'O painel abre no modo claro para quem entra pela primeira vez, em todas as calculadoras, mais leve para quem passa boa parte do dia cotando. Quem prefere o escuro troca no botão de tema e a escolha fica salva para as próximas visitas; o Automático, que acompanha o dispositivo, continua na mesma lista.',
+      'Todas as calculadoras passam a usar uma paleta única de variáveis derivada das cores escolhidas (azul-marinho, azul royal, azul elétrico, laranja vivo e suave, off-white e cinza escuro), nos dois temas: laranja só como destaque, nunca texto pequeno sobre branco; cinza de apoio com contraste mínimo; amarelo e dourado só como fundo de aviso com texto escuro; estado sempre com cor mais ícone ou texto; foco de teclado padronizado em azul elétrico; números tabulares na grade e no cronograma.',
+      'O card "BCB · Leilões de swap cambial" e a faixa "Conceito do dia" saíram do Resumo. O aviso de feriado mostra somente o próximo feriado e quantos dias faltam para ele.',
+      'Na grade de cenários do Capital de Giro, o texto "Cenário 1", "Cenário 2" saiu: o topo de cada coluna traz só Escolher ou ✓ Escolhido e um × discreto para tirar a coluna. Passar o mouse destaca a linha e a coluna com movimento suave, e o mouse nas calculadoras vira um laser pointer visual, com clique, seleção e rolagem normais.',
+      'Correção de layout em tela de notebook: valor solicitado, praça do contrato e a nota do Decreto do IOF não cortam nem sobrepõem os botões Sim/Não; definição da operação e encargos empilham em largura total abaixo de 1440 px.',
+    ],
+  },
+  {
     date: '13/12/2026',
     destaques: ['Calculadoras: regra do IOF de PJ sempre visível', 'Capital de Giro: painel Ajustar, encargos separados e parcelas com "Ver todas"', 'Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados, alvos de toque e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
     items: [

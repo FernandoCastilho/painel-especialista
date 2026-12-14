@@ -28,6 +28,7 @@ async function proveLastColumn(region, file) {
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const report = [], failures = []
   try {
     for (const width of [320, 390, 768, 1440]) for (const theme of ['light', 'dark']) {
@@ -136,7 +137,7 @@ async function proveLastColumn(region, file) {
         await page.screenshot({ path: path.join(out, `${width}-${theme}-initial.png`), fullPage: true })
         // Decisão de 13/11/2026: a tela acompanha o tema (campo branco no claro, fundo escuro das calculadoras no escuro).
         // A grade tirou o seletor #fm-custo da definição; o campo de valor segue a mesma paleta.
-        assert.equal(await page.locator('#fm-valor').evaluate(element => getComputedStyle(element).backgroundColor), theme === 'dark' ? 'rgb(22, 27, 34)' : 'rgb(255, 255, 255)', 'campos acompanham o tema (paleta única de 28/11/2026)')
+        assert.equal(await page.locator('#fm-valor').evaluate(element => getComputedStyle(element).backgroundColor), theme === 'dark' ? 'rgb(18, 32, 58)' : 'rgb(255, 255, 255)', 'campos acompanham o tema (paleta única de 28/11/2026)')
         assert.equal(await page.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
         // Os números principais abrem o resultado, sem precisar abrir a composição.
         // Padrão de 18/11/2026: resposta principal (CET e custo total) no topo; depois taxas e valores em reais, agrupados.
@@ -328,6 +329,7 @@ async function proveLastColumn(region, file) {
       } finally { await page.close() }
     }
   } finally { fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2)); await browser.close() }
+  for (const f of failures) console.log('::error::' + f.replace(/\n/g, ' | ').slice(0, 900))
   assert.deepEqual(failures, [])
   require('./smoke-bndes-executivo-check.cjs')(path.join(out, 'executivo'))
-})().catch(error => { console.error(error); process.exit(1) })
+})().catch(error => { console.log('::error::workspace ' + String(error && error.message || error).replace(/\n/g,' | ').slice(0,900)); console.error(error); process.exit(1) })

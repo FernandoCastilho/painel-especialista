@@ -9,6 +9,7 @@ const report = { schemaVersion: 1, passed: false, results: [], errors: [] }
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   let activePage, activeScenario
   try {
     for (const width of [320, 390, 768, 1440]) for (const theme of ['light', 'dark']) {

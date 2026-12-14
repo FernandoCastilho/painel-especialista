@@ -239,6 +239,7 @@ async function main() {
   let browser, reports
   try {
     browser=await chromium.launch(launchOptions())
+    require('./smoke-theme-seed.cjs')(browser)
     reports=await Promise.all(variants.map(variant=>createSuite(browser,variant)))
     await verifyHistory(browser)
   } catch (error) {

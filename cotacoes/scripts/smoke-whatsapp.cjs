@@ -42,6 +42,7 @@ async function abrirCdc(page) {
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const erros = []
   try {
     for (const [calc, abrir] of [['bndes', abrirBndes], ['cdc', abrirCdc]]) {

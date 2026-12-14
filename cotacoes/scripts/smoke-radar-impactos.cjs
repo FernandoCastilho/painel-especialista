@@ -8,6 +8,7 @@ const path = require('node:path')
   const out = process.env.INTRADAY_QA_OUTPUT || '/tmp/qa-radar-impactos'
   await mkdir(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   try {
     for (const width of [375, 1366]) {
       for (const colorScheme of ['light', 'dark']) {
