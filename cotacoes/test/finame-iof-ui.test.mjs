@@ -299,7 +299,7 @@ test('histórico junta o DI e os indexadores escolhidos num gráfico; premissas 
 // Observação 2 do parecer do Auditor (12/12/2026): a taxa digitada numa coluna não vaza para outra;
 // mudaCenario limpa ao trocar custo/série/setor/prazo — só as Pré, sem cotação, guardam a taxa.
 test('taxa manual por cenário: não vaza para outra coluna e só as Pré guardam ao trocar prazo ou porte', async t => {
-  const { change, changeLabel, addCenario, rateValue, result } = await setup(t)
+  const { changeLabel, addCenario, rateValue, result } = await setup(t)
   await addCenario()
   await changeLabel('Custo financeiro do cenário 2', 'tfb')
   const quoted = [result(0).total, result(1).total]

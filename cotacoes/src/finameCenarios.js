@@ -118,7 +118,8 @@ export function validarCenario(cenario, { produto, porte, periodicidade, opcoes 
   if (carencia === null || carencia < 0 || carencia > carenciaMax) return `Carência de 0 a ${carenciaMax} meses${CUSTOS_FIXOS.has(cenario.custo) ? ' com custo fixo' : ''}, menor que o prazo.`
   if (carencia >= prazo) return 'A carência precisa ser menor que o prazo total.'
   if (cenario.custo === 'pre3' && porte === 'grande') return 'A Pré 3 vale só para micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões). Escolha outro custo ou o porte MPME.'
-  if (cenario.serieTfc !== 'geral' && prazo <= 60) return 'As séries C25 e C26 da TFC só valem com prazo acima de 60 meses.'
+  // A série de ônibus só vale na TFC dos Veículos; fora dela, o valor guardado não bloqueia outra linha.
+  if (produto === 'veiculos-onibus' && cenario.custo === 'tfc' && cenario.serieTfc !== 'geral' && prazo <= 60) return 'As séries C25 e C26 da TFC só valem com prazo acima de 60 meses.'
   if (isCenarioSoberano(cenario)) {
     if (!['demais', 'ait'].includes(cenario.setor)) return 'Escolha o setor do Brasil Soberano (demais setores ou minerais críticos).'
     if (![3, 6].includes(periodicidade)) return 'No Brasil Soberano os juros da carência são trimestrais ou semestrais.'

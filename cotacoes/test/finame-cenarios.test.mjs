@@ -25,7 +25,7 @@ const contexto = (extra = {}) => ({ produto: 'materiais', porte: 'mpme', periodi
 
 // Mesmo simularPara do componente, com as cotações fixas: taxa manual do cenário ou a cotação; Brasil Soberano
 // com o perfil do programa (taxa do BNDES 1,5%) e o custo fixo (8% demais / 3% AIT).
-const simularCom = ({ fgiPct = null, taxaBndes = 1.25, taxaAgente = 3, produto = 'materiais' } = {}) => (cenario, indice) => {
+const simularCom = ({ fgiPct = null, taxaBndes = 1.25, taxaAgente = 3, produto = 'materiais' } = {}) => cenario => {
   const prazo = Number(cenario.prazo)
   const carencia = Number(cenario.carencia)
   const taxa = cenario.taxaManual != null ? Number(String(cenario.taxaManual).replace(',', '.')) : (custoFixoDoCenario(cenario) ?? TAXAS[cenario.custo])

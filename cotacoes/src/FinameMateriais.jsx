@@ -197,7 +197,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // Na TFB, o custo financeiro é a própria TFB (nominal). A TLP exigível usa motor próprio, sem correção capitalizada do saldo.
   // Ao trocar de linha, um custo que a linha não oferece volta para o primeiro da linha.
   useEffect(() => {
-    const opcoes = soberano ? FINAME_FUNDING_OPTIONS : [...FINAME_FUNDING_OPTIONS, { id: 'cf' }]
+    const opcoesBase = finameFundingOptionsDo(produto)
+    const opcoes = produto === 'brasil-soberano-bk' ? opcoesBase : [...opcoesBase, { id: 'cf' }]
     const oferece = id => opcoes.some(option => option.id === id)
     if (grade.cenarios.some(c => !oferece(c.custo))) {
       guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => oferece(c.custo) ? c : { ...c, custo: opcoes[0].id, taxaManual: null }) })
@@ -494,7 +495,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
         </div>
         <section className="fm-group fm-cenarios" aria-labelledby="fm-cenarios-h">
           <h3 id="fm-cenarios-h">{step(3, 'Cenários')}</h3>
-          <p className="cx-hint fm-cen-intro">A grade compara vários cenários ao vivo: prazo, carência e custo em cada coluna; taxa final, 1ª parcela, total e CET calculados na hora. O "Menor CET" marca o cenário mais barato e clicar num cenário o carrega na visão única, com fluxo, detalhes e e-mail. O "+" inclui um cenário novo e o "−" tira o cenário (mínimo 1).</p>
+          <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Clique num cenário para carregá-lo na visão única.</p>
           <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
             <table className="fm-cen-grade">
               <thead><tr>

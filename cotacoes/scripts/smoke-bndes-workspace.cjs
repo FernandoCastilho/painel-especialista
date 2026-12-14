@@ -164,7 +164,8 @@ async function proveLastColumn(region, file) {
         // Dados simulados: TFC 12% (C03) contra TFB 13% — o TFC é mais barato; com taxa manual de 10,5% o TFB passa a ser.
         const grade = page.locator('.fm-cen-grade')
         const tituloCenario = n => grade.getByRole('button', { name: `Cenário ${n}`, exact: true })
-        const seloColuna = async n => (await grade.locator('thead th').nth(n - 1).locator('.fm-cen-selo').count()) === 1
+        // nth(0) é o canto Atributo; o cenário n fica em nth(n).
+        const seloColuna = async n => (await grade.locator('thead th').nth(n).locator('.fm-cen-selo').count()) === 1
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 1, 'começa com 1 cenário')
         assert.equal(await grade.locator('.fm-cen-selo').count(), 1, 'um único selo de menor CET na grade')
         assert.ok(await seloColuna(1), 'selo no Cenário 1 (TFC 12% mais barato que TFB 13%)')
@@ -194,7 +195,8 @@ async function proveLastColumn(region, file) {
         assert.equal(await page.locator('.fm-results').evaluate(root => [...root.querySelectorAll('*')].filter(el => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1).length), 0, 'sem rolagem vertical interna no resultado')
         assert.equal(await page.getByRole('heading', { name: 'Composição do resultado', exact: true }).count(), 0)
         assert.equal(await parcels.evaluate(el => el.open), false, 'parcelas recolhidas')
-        await page.getByRole('button', { name: 'Ver todas as parcelas', exact:true }).click()
+        // Grade de cenários: sem botão "Ver todas"; a lista completa abre pelo sumário das parcelas.
+        await parcels.locator('summary').click()
         await parcels.locator('table').waitFor()
         assert.ok(await parcels.locator('tbody tr').count() > 3, 'lista completa de parcelas')
         assert.equal(await parcels.locator('summary').evaluate(el => el === document.activeElement), true, 'foco vai para as parcelas')
@@ -205,13 +207,9 @@ async function proveLastColumn(region, file) {
         const compareDialog = page.getByRole('dialog', { name: '4 Resultado · custo final para o cliente', exact: true })
         await compareDialog.waitFor()
         assert.equal(await parcels.evaluate(el => el.open), false, 'ampliar não abre as parcelas no fundo')
-        await compareDialog.getByRole('button', { name: 'Ver todas as parcelas', exact: true }).press('Enter')
+        await page.keyboard.press('Escape')
         await compareDialog.waitFor({ state: 'hidden' })
-        await parcels.locator('table').waitFor()
-        assert.equal(await parcels.locator('summary').evaluate(el => el === document.activeElement), true, 'ao fechar, o foco vai para as parcelas e não volta ao ampliador')
-        assert.ok(await parcels.locator('tbody tr').count() > 3, 'lista completa também ao sair da cotação ampliada')
-        await page.keyboard.press('Enter')
-        assert.equal(await parcels.evaluate(el => el.open), false, 'parcelas podem ser recolhidas pelo teclado')
+        assert.equal(await parcels.evaluate(el => el.open), false, 'ampliar e fechar não abre as parcelas no fundo')
         await compareExpand.click()
         await compareDialog.waitFor()
         await page.keyboard.press('Escape')
@@ -280,7 +278,7 @@ async function proveLastColumn(region, file) {
         assert.match(await page.locator('.be-reference').innerText(), /TFC.*C0[24]/s)
         await page.screenshot({ path: path.join(out, `${width}-${theme}-veiculos-geral.png`), fullPage: true })
         await page.locator('#fm-serie-tfc-0').selectOption('C26')
-        assert.match(await page.locator('.be-reference').innerText(), /TFC_MOB_ONIB_NV_120 \(C26\)/)
+        assert.match(await page.locator('.be-reference').innerText(), /TFC.*Série C26/s)
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').inputValue(), '11,8')
         await page.locator('.fm-serie-tfc').screenshot({ path: path.join(out, `${width}-${theme}-veiculos-serie.png`) })
         await page.screenshot({ path: path.join(out, `${width}-${theme}-veiculos-c26.png`), fullPage: true })

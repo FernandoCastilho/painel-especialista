@@ -14,7 +14,6 @@ const meses = n => `${n} ${n === 1 ? 'mês' : 'meses'}`
 const SIGLAS = { pre5: 'Pré 5', pre3: 'Pré 3', cf: 'Custo fixo' }
 const sigla = custo => SIGLAS[custo] ?? String(custo || '').toUpperCase()
 const rotuloCusto = custo => custo === 'cf' ? 'Brasil Soberano' : sigla(custo)
-const opcao = (item, i, varias) => varias ? `Opção ${String.fromCharCode(65 + i)} · ${sigla(item.custo)}` : sigla(item.custo)
 const cetAnual = item => typeof item.cet === 'number' ? item.cet : item.cet?.anual ?? null
 const custoTexto = item => `${rotuloCusto(item.custo)} ${taxa(item.custoFinanceiro)}`
 
@@ -56,7 +55,6 @@ export function finameGradeTexto(itens, escolhido, melhor) {
 // base: { valorMateriais, participacao, praca, porte } — resumo da operação. cliente: { nome, empresa, email }.
 export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializados', emitidoEm = new Date(), cliente, escolhido = 0, melhor = null, base = {} }) {
   const lista = itens.map((item, i) => ({ ...item, numero: item.numero ?? i + 1 }))
-  const varias = lista.length > 1
   const a = lista[0]
   const escolhidoItem = lista.find(item => item.numero - 1 === escolhido) ?? a
   const nome = cliente?.nome?.trim() || '[Nome do cliente]'
@@ -97,8 +95,8 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
     linhaDe('CET estimado a.a.', item => taxa(cetAnual(item)), { forte: true }),
   ])
   const condicoes = [
-    'O CET estimado inclui juros e TAC.',
-    'IOF zero — operações com recursos FINAME são isentas (Decreto 6.306/2007, art. 8º, IX).',
+    'O CET estimado inclui juros, TAC e o ECG do FGI quando houver; nos custos pós-fixados, inclui também o índice projetado.',
+    'IOF zero presume recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX); confirme o enquadramento com a instituição na contratação.',
     `Juros da carência pagos na periodicidade escolhida${periodicidade ? ` (${periodicidade})` : ''}.`,
     'Valores sujeitos a análise de crédito e às regras do BNDES.',
     'A proposta do agente financeiro prevalece.',

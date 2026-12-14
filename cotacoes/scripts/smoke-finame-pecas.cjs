@@ -66,7 +66,8 @@ async function check(page) {
   assert.match(await history.innerText(), /TFB:[\s\S]*diferença de −0,50 p.p. frente ao DI/)
   await flow.locator('summary').click()
   await flow.getByRole('img', { name: /Fluxo de pagamentos/ }).waitFor()
-  await flow.getByRole('combobox', { name: 'Fluxo exibido' }).selectOption('1')
+  // Grade de cenários: o fluxo segue o cenário escolhido; clicar no Cenário 2 carrega o TFB na visão única.
+  await page.getByRole('button', { name: 'Cenário 2', exact: true }).click()
   await flow.getByRole('img', { name: /Fluxo de pagamentos/ }).waitFor()
   if (qa) {
     const premissas = page.locator('.cx-finame > details.fm-premises-callout')
