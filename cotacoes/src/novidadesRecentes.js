@@ -3,6 +3,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '14/12/2026',
+    destaques: ['Painel: modo claro como padrão na entrada'],
+    items: [
+      'O painel abre no modo claro para quem entra pela primeira vez, em todas as calculadoras, mais leve para quem passa boa parte do dia cotando. Quem prefere o escuro troca no botão de tema e a escolha fica salva para as próximas visitas; o Automático, que acompanha o dispositivo, continua na mesma lista.',
+    ],
+  },
+  {
     date: '13/12/2026',
     destaques: ['Calculadoras: regra do IOF de PJ sempre visível', 'Capital de Giro: painel Ajustar, encargos separados e parcelas com "Ver todas"', 'Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados, alvos de toque e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
     items: [

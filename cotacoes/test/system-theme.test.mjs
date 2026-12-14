@@ -38,7 +38,7 @@ for (const legacy of [false, true]) test(`live changes and listener cleanup (${l
 })
 
 test('browser chrome and document follow live changes and tolerate a missing meta tag', () => {
-  const target = system(true), attributes = {}, doc = {
+  const target = environment(true, 'system'), attributes = {}, doc = {
     documentElement: { dataset: {} },
     querySelector: selector => { assert.equal(selector, 'meta[name="theme-color"]'); return { setAttribute: (key, value) => { attributes[key] = value } } },
   }
@@ -69,7 +69,8 @@ function environment(light, initial) {
 test('manual light/dark override the device, persist and return to automatic', () => {
   const target = environment(false), seen = []
   const stop = subscribeTheme(() => seen.push(readTheme(target)), target)
-  assert.equal(readThemePreference(target), 'system')
+  assert.equal(readThemePreference(target), 'light', 'sem escolha salva, o padrão é claro')
+  assert.equal(readTheme(target), 'light', 'dispositivo no escuro não muda a primeira entrada')
   setThemePreference('light', target)
   assert.equal(readTheme(target), 'light')
   assert.equal(target.localStorage.getItem(THEME_STORAGE_KEY), 'light')
@@ -81,7 +82,7 @@ test('manual light/dark override the device, persist and return to automatic', (
   assert.equal(readTheme(target), 'dark')
   setThemePreference('system', target)
   assert.equal(readTheme(target), 'light')
-  assert.equal(target.localStorage.getItem(THEME_STORAGE_KEY), null)
+  assert.equal(target.localStorage.getItem(THEME_STORAGE_KEY), 'system', 'automático escolhido fica salvo, diferente de nunca ter escolhido')
   target.change(false)
   assert.equal(readTheme(target), 'dark')
   assert.equal(seen.at(-1), 'dark')
@@ -90,10 +91,12 @@ test('manual light/dark override the device, persist and return to automatic', (
   assert.equal(target.listeners(), 0)
 })
 
-test('a new visit honors saved choice and invalid data falls back to the OS', () => {
+test('a new visit honors saved choice and invalid data falls back to the light default', () => {
   assert.equal(readTheme(environment(false, 'light')), 'light')
   assert.equal(readTheme(environment(true, 'dark')), 'dark')
-  assert.equal(readTheme(environment(true, 'invalid')), 'light')
+  assert.equal(readTheme(environment(false, 'system')), 'dark', 'automático salvo acompanha o dispositivo')
+  assert.equal(readTheme(environment(false)), 'light', 'primeira visita abre no claro mesmo com o dispositivo no escuro')
+  assert.equal(readTheme(environment(false, 'invalid')), 'light')
 })
 
 test('storage changes in another tab synchronize preference and browser chrome', () => {
@@ -106,15 +109,15 @@ test('storage changes in another tab synchronize preference and browser chrome',
   assert.equal(attributes.content, THEME_COLORS.light)
   target.localStorage.removeItem(THEME_STORAGE_KEY)
   target.dispatchEvent({ type: 'storage', key: null, storageArea: target.localStorage })
-  assert.equal(doc.documentElement.dataset.theme, 'dark')
-  assert.equal(readThemePreference(target), 'system')
+  assert.equal(doc.documentElement.dataset.theme, 'light', 'limpar o armazenamento volta ao padrão claro')
+  assert.equal(readThemePreference(target), 'light')
   stop()
 })
 
 test('blocked storage keeps manual choices usable during the current visit', () => {
   const target = environment(false)
   Object.defineProperty(target, 'localStorage', { get() { throw new Error('blocked') } })
-  assert.equal(readThemePreference(target), 'system')
+  assert.equal(readThemePreference(target), 'light')
   assert.doesNotThrow(() => setThemePreference('light', target))
   assert.equal(readTheme(target), 'light')
   setThemePreference('system', target)
