@@ -332,4 +332,4 @@ async function proveLastColumn(region, file) {
   for (const f of failures) console.log('::error::' + f.replace(/\n/g, ' | ').slice(0, 900))
   assert.deepEqual(failures, [])
   require('./smoke-bndes-executivo-check.cjs')(path.join(out, 'executivo'))
-})().catch(error => { console.error(error); process.exit(1) })
+})().catch(error => { console.log('::error::workspace ' + String(error && error.message || error).replace(/\n/g,' | ').slice(0,900)); console.error(error); process.exit(1) })

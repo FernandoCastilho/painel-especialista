@@ -112,4 +112,4 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
     fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2))
     console.log(JSON.stringify(report,null,2))
   }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1})
+})().catch(e=>{console.log('::error::executivo ' + String(e && e.message || e).replace(/\n/g,' | ').slice(0,900));console.error(e);process.exitCode=1})
