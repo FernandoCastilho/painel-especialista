@@ -64,3 +64,37 @@ na próxima abertura/recarregamento. Continua sendo filtro de uso normal em site
 público, não controle de segurança para dados confidenciais.
 
 A conferência da sessão lembrada espera no máximo 15 segundos por tentativa, incluindo a leitura da resposta. Em indisponibilidade, timeout ou erro interno, o painel permanece fechado, preserva a sessão e oferece Tentar novamente. Somente recusa explícita (revogado: true, por bloqueio ou token inválido) remove a sessão. Não há repetição automática nem expulsão de uma tela já aberta: a conferência acontece na próxima abertura/recarregamento.
+
+## Migração do envio sem dados de acesso na URL
+
+1. Na implantação existente do Apps Script, guardar temporariamente a propriedade
+   `PERMITIR_GET_LEGADO` com valor `true` e instalar a nova versão de `cadastro.gs`.
+2. A partir do domínio do painel, testar uma requisição POST sem dados pessoais,
+   com formulário URL-encoded e campo `acao=capacidade`. Conferir a resposta
+   `{"ok":true,"transporte":"post"}` antes de publicar o novo frontend.
+3. Publicar o frontend e testar solicitação, confirmação e visita com uma conta
+   autorizada. Conferir as linhas correspondentes em Acessos.
+4. Remover `PERMITIR_GET_LEGADO` e confirmar que um GET sem dados é recusado.
+   Se for necessário voltar temporariamente ao frontend anterior, reabilitar
+   a propriedade antes da reversão.
+
+Para conferir o relatório das 06h, usar o dia anterior em America/Sao_Paulo.
+Separar as solicitações dos cadastros confirmados, entradas diretas e visitas.
+O relatório por e-mail fica restrito ao destinatário autorizado.
+
+### Roteiro tela a tela do passo manual (só o dono da conta faz)
+
+1. Abrir a planilha de acessos e ir em **Extensões > Apps Script**.
+2. Antes de colar: olhar a linha `var ID_PLANILHA = ...` da versão atual. Se estiver preenchida, guardar o valor para repetir igual na versão nova. Não mexer na propriedade `SEGREDO`.
+3. **Configurações do projeto** (engrenagem) > **Propriedades do script** > **Adicionar propriedade**: nome `PERMITIR_GET_LEGADO`, valor `true`. Salvar. Isso mantém o site atual (GET) funcionando durante a troca.
+4. Voltar ao editor, selecionar tudo no arquivo do script, apagar e colar o `cadastro.gs` novo inteiro. Conferir o `ID_PLANILHA` do passo 2. Salvar (Ctrl+S).
+5. **Implantar > Gerenciar implantações** > lápis (editar) na implantação existente > **Versão: Nova versão** > **Implantar**. Não criar implantação nova: o endereço `/exec` tem que continuar o mesmo, com o mesmo executor e as mesmas permissões.
+6. Testar o POST `capacidade` sem dado pessoal: abrir o painel publicado, abrir o console do navegador (F12) e rodar, trocando `<ACESSO_URL>` pelo endereço de `cotacoes/src/acessoConfig.js`:
+
+   ```js
+   fetch('<ACESSO_URL>', { method: 'POST', body: new URLSearchParams({ acao: 'capacidade' }) }).then(r => r.text()).then(console.log)
+   ```
+
+   Resposta esperada: `{"ok":true,"transporte":"post"}`. Sem essa resposta, não publicar o frontend novo; o site atual continua no ar pelo GET legado.
+7. Com a resposta conferida, avisar para publicar o frontend (merge da PR). Depois de publicado, testar o fluxo completo com uma conta autorizada e conferir as linhas em `Acessos`.
+8. Por último, voltar em **Configurações do projeto > Propriedades do script** e apagar `PERMITIR_GET_LEGADO`. A partir daí o GET antigo é recusado e só o POST vale.

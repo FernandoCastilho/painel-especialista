@@ -29,15 +29,15 @@ export function limparAcesso(storage = typeof localStorage !== 'undefined' ? loc
   try { storage?.removeItem(CHAVE) } catch { /* nada a limpar */ }
 }
 
-// Chamada ao script (GET com parâmetros: é o que o Google aceita de uma página de outro endereço).
+// Envia os dados de entrada apenas no corpo da requisição.
 // Devolve { ok, ... } ou { ok: false, erro, rede: true } quando não foi possível falar com o script.
 export async function chamar(acao, params, { url = ACESSO_URL, fetchFn = globalThis.fetch, timeoutMs = 0 } = {}) {
   const controller = timeoutMs > 0 ? new AbortController() : null
   let timer
   try {
-    const q = new URLSearchParams({ acao, ...params })
+    const body = new URLSearchParams({ acao, ...params })
     const request = (async () => {
-      const r = await fetchFn(`${url}${url.includes('?') ? '&' : '?'}${q}`, { cache: 'no-store', ...(controller ? { signal: controller.signal } : {}) })
+      const r = await fetchFn(url, { method: 'POST', body, cache: 'no-store', referrerPolicy: 'no-referrer', ...(controller ? { signal: controller.signal } : {}) })
       if (r.ok === false) throw new Error('HTTP')
       return r.json()
     })()
