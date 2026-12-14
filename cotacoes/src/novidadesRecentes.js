@@ -4,8 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '13/12/2026',
-    destaques: ['Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
+    destaques: ['Calculadoras: regra do IOF de PJ sempre visível', 'Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
     items: [
+      'Nas calculadoras de crédito, a regra geral do IOF de pessoa jurídica fica visível: 0,38% uma vez mais 0,0082% ao dia, com teto de 365 dias. A alíquota reduzida do Simples/MEI só aparece em operação de até R$ 30 mil, com enquadramento confirmado; fora desse limite, vale a regra geral. O Finame continua isento de IOF.',
       'Em Calculadoras > Capital de Giro, a tela ganhou o desenho novo: cabeçalho compacto com o aviso de recálculo automático, cartões numerados, grade de cenários com cabeçalho azul-marinho e faixa-resumo com valor solicitado, custos operacionais, IOF do cenário escolhido e valor líquido liberado.',
       'Na mesma grade, prazo, carência, taxa e amortização viraram campos diretos, sempre visíveis: acabou o duplo clique para editar. Os botões de ordenar as colunas e de incluir cenário ficam acima da grade.',
       'Em Ver parcelas, o resumo do cenário escolhido aparece no título e a tabela ganhou cabeçalho azul-marinho e rodapé de totais destacado. Nenhum cálculo mudou.',
