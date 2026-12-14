@@ -4,11 +4,21 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '13/12/2026',
-    destaques: ['Capital de Giro: textos enxugados e fim do botão de copiar a grade'],
+    destaques: ['Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
     items: [
       'Em Calculadoras > Capital de Giro, a busca da Praça do contrato não mostra mais o texto de ajuda quando a lista está fechada; aberta, ela continua mostrando a praça em uso.',
       'Na mesma tela, o aviso de que valor, liberação e praça valem nas outras calculadoras saiu de baixo da definição da operação e ficou só na ajuda (o "?" ao lado do título), junto com as demais premissas do cálculo.',
       'Na grade de cenários, o botão "Copiar tabela" foi removido; o envio por e-mail continua igual.',
+      'Na grade de cenários, o botão de tirar cenário ("−") fica sempre no mesmo lugar em todas as colunas, abaixo do prazo.',
+      'O título do cenário, o Sim/Não do IOF, o "Limpar" e o "Ajustar" ficaram com área de toque maior no celular.',
+      'Na grade de cenários, o selo "Menor CET" e o destaque verde da coluna saíram: as colunas ficam neutras e ordenadas do menor para o maior custo total, então a mais barata aparece primeiro.',
+      'Na mesma grade, o "?" ao lado de "CET a.a." explica o que é o CET: a taxa anual que iguala tudo o que você paga ao valor líquido recebido, para comparar ofertas do mesmo prazo.',
+      'Na mesma grade, o prazo, a carência, a taxa e a amortização de cada cenário mudam com duplo clique na célula (toque duplo no celular); um clique só não edita. O cenário escolhido continua marcado e acompanha a coluna quando a ordem muda.',
+      'No e-mail da cotação, a grade não marca mais o "menor CET"; só o cenário escolhido aparece como recomendado.',
+      'O botão "Limpar" agora pergunta antes de voltar os valores ao padrão, e ao abrir o e-mail no Outlook a tela confirma que o cronograma foi copiado.',
+      'No celular, o Sim/Não do IOF fica lado a lado e o título da tela ficou maior.',
+      'Na mesma grade, uma dica curta acima das colunas diz o gesto de edição, e passar o mouse ou focar uma célula editável mostra o sinal de que ali se edita.',
+      'A tela ganhou a paleta azul e laranja escolhida pelo Fernando: resultado em azul-marinho, ação principal em laranja vivo e links em azul royal, com contraste conferido nos dois temas.',
     ],
   },
   {

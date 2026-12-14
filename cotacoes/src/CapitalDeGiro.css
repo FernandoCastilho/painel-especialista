@@ -4,6 +4,19 @@
    Grade de cenários (11/12/2026): definição da operação acima, grade abaixo, resultado por último. */
 .giro-screen *, .giro-screen *::before, .giro-screen *::after { box-sizing: border-box; }
 :root[data-theme] body .giro-screen { font-variant-numeric: tabular-nums; }
+/* Paleta do Fernando (13/12/2026, pin do Pinterest), só nesta tela: Navy #002B8F, Royal #0D47C9,
+   Electric #2563EB, Bright Orange #FF5A00, Soft Orange #FF7A1A, Off White #F4F4F4, Dark Gray #1E1E1E.
+   Os laranjas não passam AA para texto pequeno sobre branco (3,13 e 2,61): vão de fundo e destaque,
+   com texto Dark Gray (5,33 e 6,39). Resultado Navy com Off White (10,96). Link Royal no claro (7,6);
+   no escuro o Electric puro dá 3,65, então entra clareado com Off White. */
+:root[data-theme] body .giro-screen {
+  --cx-primary-bg: #FF5A00; --cx-primary-fg: #1E1E1E;
+  --cx-result-bg: #002B8F; --cx-result-fg: #F4F4F4; --cx-result-line: #FF7A1A;
+  --cx-select-bg: #FF7A1A; --cx-select-fg: #1E1E1E;
+  --cp-navy: linear-gradient(110deg, #002B8F, #0D47C9); --cp-orange: #FF5A00;
+  --bw-link: #0D47C9;
+}
+:root[data-theme="dark"] body .giro-screen { --bw-link: color-mix(in srgb, #2563EB 45%, #F4F4F4); }
 :root[data-theme] body .giro-screen > :is(.giro-flow, .giro-installments, .rm) { margin-left: 16px; margin-right: 16px; }
 :root[data-theme] body .giro-screen > .rm { margin-bottom: 16px; }
 :root[data-theme] body .giro-screen > .giro-flow { margin-top: 16px; }
@@ -96,26 +109,41 @@
 .giro-grade th[scope=row] { position: sticky; left: 0; z-index: 1; background: var(--bw-card); box-shadow: 1px 0 0 var(--bw-line); }
 .giro-grade thead th:first-child { position: sticky; left: 0; z-index: 2; background: var(--bw-card); box-shadow: 1px 0 0 var(--bw-line); }
 .giro-grade thead th { vertical-align: top; }
-/* Cabeçalho do cenário (11/12/2026): título e selo lado a lado na coluna larga, como na imagem aprovada;
-   em coluna estreita o selo desce para baixo do título (o flex quebra a linha quando não cabe). */
-.giro-grade-cabecalho { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
+/* Cabeçalho do cenário (11/12/2026; duas linhas fixas em 13/12/2026, Diretor 1.8.1): título e prazo em cima,
+   "Escolhido"/"−" embaixo, sempre na mesma posição em todas as colunas — antes o "−" mudava de linha
+   quando a coluna tinha selo ou "Escolhido" (yRel 42 contra 65). O selo "Menor CET" saiu em 13/12/2026. */
+.giro-grade-cabecalho { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.giro-grade-cabecalho-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
 :root[data-theme] body .giro-screen .giro-grade-titulo { padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; box-shadow: none; /* O cabeçalho da página é fixo (tape 30 px + topbar 42 px): sem esta margem, um scroll-into-view (teclado ou teste) pode deixar o título colado no topo, sob o cabeçalho, e o clique cai no cabeçalho (CI #1387: TimeoutError no "Cenário 1" em 1440). */ scroll-margin-top: 80px; }
-.giro-grade-selo { padding: 2px 8px; border-radius: 999px; background: #FF6200; color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .giro-grade-escolhido { color: var(--bw-link); font-size: .75rem; font-weight: 700; }
 :root[data-theme] body .giro-screen .giro-grade-remover { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 50%; background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
 :root[data-theme] body .giro-screen .giro-grade-remover:disabled { opacity: .4; cursor: default; }
 :root[data-theme] body .giro-screen .giro-grade :is(td, th).is-escolhido { background: var(--bw-soft); }
-/* Menor CET (decisão de Fernando, 11/12/2026; revisada 12/12/2026): a coluna fica no fundo do tema, com só
-   um contorno verde sutil — o verde claro #E3F3E8 lavava a coluna no tema escuro. O selo continua laranja. */
-:root[data-theme] body .giro-screen .giro-grade :is(td, th).is-melhor {
-  background: color-mix(in srgb, #2ea043 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #2ea043 55%, transparent);
-}
 .giro-grade .lm-unit { display: flex; align-items: center; gap: 6px; }
 .giro-grade .lm-unit input { flex: 1 1 auto; min-width: 0; }
 .giro-grade .lm-unit span { color: var(--bw-mut); font-size: .8rem; white-space: nowrap; }
-/* Prazo fixo da coluna (12/12/2026): fica no cabeçalho, abaixo do título, sem campo para digitar. */
-.giro-grade-prazo { font-size: .875rem; font-weight: 700; white-space: nowrap; }
+/* Prazo editável da coluna (13/12/2026): o prazo é texto; duplo clique (toque duplo no celular) abre o campo.
+   Um clique só não edita. O botão tem a mesma cara do texto, com alvo de 44 px (Fitts) e sem selecionar
+   o texto no duplo clique; o campo fica estreito, no centro da linha do cabeçalho. */
+:root[data-theme] body .giro-screen .giro-grade-prazo { min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: .875rem; font-weight: 700; white-space: nowrap; cursor: text; user-select: none; touch-action: manipulation; }
+:root[data-theme] body .giro-screen .giro-grade-prazo-input { width: 64px; min-height: 44px; text-align: center; }
+/* Valor em texto na grade (13/12/2026): carência, taxa e amortização mostram texto; duplo clique abre o campo.
+   O botão preenche a célula (44 px de altura mínima, alinhado à direita como os valores) e não seleciona
+   o texto no duplo clique. */
+:root[data-theme] body .giro-screen .giro-grade-valor { display: block; width: 100%; min-height: 44px; padding: 4px 6px; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; white-space: nowrap; cursor: text; user-select: none; touch-action: manipulation; }
+/* Sinal de que a célula edita (Diretor de Arte, 13/12/2026): sem hover/foco a célula parecia texto morto e
+   o duplo clique ficava escondido. Ao passar o mouse ou focar pelo teclado, fundo laranja suave da paleta
+   e sublinhado tracejado mostram que ali se edita; o gesto continua o duplo clique pedido pelo Fernando. */
+:root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):hover { background: color-mix(in srgb, #FF7A1A 20%, transparent); text-decoration: underline dotted; text-underline-offset: 3px; }
+:root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):focus-visible { outline: 2px solid var(--bw-link); outline-offset: -2px; }
+/* Dica curta acima da grade (13/12/2026): o gesto de edição dito na tela, sem depender da ajuda. */
+:root[data-theme] body .giro-screen .giro-grade-dica { margin: 0 14px 8px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
+/* Rótulo com "?" (13/12/2026): o "?" do CET fica ao lado do rótulo, na cor do texto (contraste total) e com
+   o alvo de 44 px do botão de ajuda. As margens negativas (mesmo padrão do BNDES) fazem o botão não ocupar
+   largura na coluna de atributo: sem isso, em fonte mais larga (DejaVu da CI) a coluna passava de 120 para
+   136 px e o smoke de layout reprovava a grade. */
+.giro-grade-rotulo { display: inline-flex; align-items: center; gap: 2px; }
+.giro-grade-rotulo .fi-help > button { color: var(--bw-ink); margin: -10px -16px -10px -8px; }
 /* Botão "+" no canto superior da grade (12/12/2026): um botãozinho redondo, igual ao "−" de cada coluna;
    a caixa grande tracejada "+ Adicionar cenário" não existe mais. */
 :root[data-theme] body .giro-screen .giro-grade-adicionar {
@@ -129,6 +157,21 @@
 :root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover)::after { content: ""; position: absolute; inset: -8px; }
 :root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover):hover { border-color: var(--bw-link); background: var(--bw-soft); }
 :root[data-theme] body .giro-screen .giro-grade-titulo:hover { background: var(--bw-soft); }
+/* Teste completo do Diretor de Arte 1.8.1 (13/12/2026): alvos de toque de 44 px (Fitts) e título da tela.
+   O título usa a mesma técnica do "+" / "−" (::after invisível amplia o alvo sem mudar o desenho);
+   o toggle do IOF, o "Limpar" e o "Ajustar" ganham 44 px de altura mínima. */
+:root[data-theme] body .giro-screen .giro-grade-titulo { position: relative; }
+:root[data-theme] body .giro-screen .giro-grade-titulo::after { content: ""; position: absolute; inset: -8px; }
+:root[data-theme] body .giro-screen .giro-iof-toggle { display: flex; gap: 6px; }
+:root[data-theme] body .giro-screen .giro-iof-toggle button { min-height: 44px; padding: 6px 10px; }
+:root[data-theme] body .giro-screen .giro-definicao .lm-clear { min-height: 44px; }
+/* Título da tela em 20 px, para o tamanho acompanhar o peso — o .bw-heading o deixava em 16,8 px, quase igual ao corpo de 16 px. */
+:root[data-theme] body .giro-screen .bw-heading h2 { font-size: 1.25rem; }
+@media (max-width: 540px) {
+  /* IOF no celular: o toggle ocupa as duas primeiras colunas, para Sim e Não ficarem lado a lado;
+     o select da forma de pagamento fica na terceira. Sem isso o toggle ficava com 69 px e empilhava. */
+  :root[data-theme] body .giro-screen .giro-cost:has(.fi-help) > .giro-iof-toggle { grid-column: 1 / 3; }
+}
 .giro-grade-erro { margin: 4px 14px 0; }
 
 /* Dentro do modo Apresentar (sl-calc-giro): sem botões de navegação. */
@@ -199,7 +242,7 @@ main.app.app-calculators:not(#u) .giro-screen .giro-card :is(.money-wrap, .giro-
 
 .giro-installments > summary small { margin-left: 8px; margin-right: auto; color: var(--bw-warm-ink); font-weight: 600; }
 .giro-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 12px 8px; }
-:root[data-theme] body .giro-screen .giro-link { min-height: 36px; padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-size: .86rem; text-decoration: underline; cursor: pointer; box-shadow: none; }
+:root[data-theme] body .giro-screen .giro-link { min-height: 44px; padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-size: .86rem; text-decoration: underline; cursor: pointer; box-shadow: none; }
 :root[data-theme] body .giro-screen .giro-notice { margin: 0 12px 8px; padding: 8px 12px; border-left: 4px solid #b86e00; border-radius: 6px; background: var(--bw-warm-soft); color: var(--bw-warn-ink); font-size: .86rem; }
 :root[data-theme] body .giro-screen .giro-table-scroll tr.is-fixed > * { background: var(--bw-warm-soft); }
 :root[data-theme] body .giro-screen .giro-table-scroll th small { margin-left: 6px; color: var(--bw-mut); font-size: .75rem; font-weight: 600; }
@@ -245,6 +288,8 @@ main.app.app-calculators:not(#u) .giro-screen .giro-grace-interest input[type=ch
 :root[data-theme] body .giro-screen .giro-cost:has(.fi-help) > .giro-cost-label { display: flex; align-items: center; gap: 4px; padding: 0; }
 /* Aviso de cópia do cronograma que falhou (22/11/2026): logo abaixo do resultado, no tom de alerta do roteiro. */
 :root[data-theme] body .giro-screen .giro-outcome .giro-copia { display: block; margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #b86e00; border-radius: 6px; background: var(--bw-warm-soft); color: var(--bw-warn-ink); font-size: .875rem; line-height: 1.4; }
+/* Confirmação de cópia do cronograma (13/12/2026, Diretor 1.8.1): mesmo lugar do aviso de falha, em verde. */
+:root[data-theme] body .giro-screen .giro-outcome .giro-copia-ok { border-left-color: #2ea043; background: color-mix(in srgb, #2ea043 10%, transparent); color: var(--bw-ink); }
 
 /* Revisão visual de 25/11/2026: laranja só no botão e no resultado, CET primeiro e a mesma cor para juros no custo e no fluxo de pagamentos. */
 main.app.app-calculators:not(#u) .giro-screen :is(.lm-head, legend) .rt-step { color:#9fc0ff; }

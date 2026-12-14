@@ -183,7 +183,7 @@ async function assertHelp(page, section, label, directory) {
 async function fillScenario(page, section, route) {
   if (route === 'giro') {
     // Grade de cenários (11/12/2026): definição da operação acima, grade abaixo, resultado por último.
-    // A grade calcula ao vivo, sem botão Simular; o prazo é fixo em cada coluna (12, 24, 36, 48 e 60 meses)
+    // A grade calcula ao vivo, sem botão Simular; o prazo é editável em cada coluna (duplo clique, 13/12/2026)
     // e carência, taxa e amortização vivem no cenário.
     // O caso de referência é o mesmo de antes (R$ 100.000,00 em 12 meses, sem carência, 2% a.m.).
     await section.locator('#cx-value').fill('100.000,00')
@@ -195,9 +195,13 @@ async function fillScenario(page, section, route) {
     // Não enfraquece nada: o clique continua sendo o mesmo, só depois da grade pronta.
     await settleLayout(page)
     // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso de referência.
+    // As células mostram texto: duplo clique abre o campo (13/12/2026); um clique só não edita.
     await section.getByRole('button', { name: 'Cenário 1', exact: true }).click()
+    await section.getByRole('button', { name: 'Carência do cenário 1' }).dblclick()
     await section.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
+    await section.getByRole('button', { name: 'Taxa do cenário 1' }).dblclick()
     await section.getByLabel('Taxa do cenário 1', { exact: true }).fill('2,00')
+    await section.getByRole('button', { name: 'Amortização do cenário 1' }).dblclick()
     await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
     const amount = async label => normalize(await section.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd').first().innerText())
     // A grade recalcula ao vivo: esperar o valor chegar antes de conferir (sem Simular para dar o ritmo).
@@ -212,25 +216,27 @@ async function fillScenario(page, section, route) {
     await aguardar('Custo total', brl(giroOracle('price').total - 100000))
     await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
     await aguardar('Custo total', brl(giroOracle('sac').total - 100000))
-    // Grade nova (12/12/2026): 5 colunas com o prazo fixo no cabeçalho, largura fixa e compacta, "+" no canto
-    // e "−" em cada coluna; o selo "Menor CET" segue o menor CET real do motor; a lista da praça abre por cima.
+    // Grade nova (12/12/2026): 5 colunas com o prazo no cabeçalho, largura fixa e compacta, "+" no canto
+    // e "−" em cada coluna; a lista da praça abre por cima. Sem selo e sem destaque verde (13/12/2026):
+    // as colunas são neutras e ordenadas do menor para o maior custo total.
     assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
       ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
     const larguras = await section.locator('.giro-grade thead th').evaluateAll(ths => ths.map(th => th.offsetWidth))
     assert.deepEqual(larguras.slice(1), [160, 160, 160, 160, 160], 'colunas de cenário com largura fixa e igual')
     assert.ok(larguras[0] <= 130, 'coluna de atributo compacta')
-    const selo = await section.evaluate(() => {
+    const ordem = await section.evaluate(() => {
       const table = document.querySelector('.giro-grade table')
-      const cets = [...table.querySelectorAll('tbody tr')].find(tr => tr.querySelector('th')?.textContent.trim() === 'CET a.a.').querySelectorAll('td')
-      const valores = [...cets].map(td => parseFloat(td.textContent.replace(/[^\d,]/g, '').replace(',', '.')))
-      const menor = valores.indexOf(Math.min(...valores))
-      const comSelo = [...table.querySelectorAll('thead th .giro-grade-selo')].map(el => [...table.querySelectorAll('thead th')].indexOf(el.closest('th')) - 1)
-      return { menor, comSelo }
+      const totais = [...table.querySelectorAll('tbody tr')].find(tr => tr.querySelector('th')?.textContent.trim() === 'Total').querySelectorAll('td')
+      const valores = [...totais].map(td => parseFloat(td.textContent.replace(/[^\d,]/g, '').replace(',', '.')))
+      return { valores, selos: table.querySelectorAll('.giro-grade-selo').length, destaques: table.querySelectorAll('.is-melhor').length }
     })
-    assert.deepEqual(selo.comSelo, [selo.menor], 'o selo Menor CET está na coluna do menor CET real')
+    assert.equal(ordem.selos, 0, 'sem selo "Menor CET" na grade')
+    assert.equal(ordem.destaques, 0, 'sem coluna destacada em verde')
+    assert.deepEqual(ordem.valores, [...ordem.valores].sort((a, b) => a - b), 'colunas ordenadas do menor para o maior custo total')
     await section.getByRole('button', { name: 'Incluir cenário', exact: true }).click()
+    // O "+" inclui o prazo de 6 meses, o menor custo total — ele vai para a primeira coluna (13/12/2026).
     assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
-      ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses', '6 meses'])
+      ['6 meses', '12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
     await section.getByRole('button', { name: 'Tirar cenário 6', exact: true }).click()
     assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
       ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
