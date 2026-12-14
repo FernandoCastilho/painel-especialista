@@ -438,3 +438,25 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
   .giro-titulo-bloco { flex: 1 1 60%; }
   :root[data-theme] body .giro-screen .giro-chip { order: 3; margin-left: 0; }
 }
+
+/* Painel "Ajustar" (13/12/2026, protótipo do Stitch): faixa na seção 1, abaixo da definição da
+   operação, com o botão laranja e o painel de ajuste rápido de negociação. */
+.giro-ajustar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.giro-ajustar > .giro-acao { align-self: flex-start; }
+:root[data-theme] body .giro-screen .giro-ajustar-painel {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px;
+  padding: 14px; border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-soft);
+  color: var(--bw-ink); animation: giroReveal 180ms cubic-bezier(.2, 0, 0, 1);
+}
+.giro-ajustar-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.giro-ajustar-texto strong { font-size: .875rem; }
+.giro-ajustar-texto span { color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
+.giro-ajustar-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+:root[data-theme] body .giro-screen .giro-ajustar-acoes .giro-acao:disabled { opacity: .45; cursor: default; }
+:root[data-theme] body .giro-screen .giro-ajustar-acoes .giro-acao:disabled:hover { background: var(--cx-field-bg); color: var(--bw-ink); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme] body .giro-screen .giro-ajustar-painel { animation: none; }
+}
+/* Parcelas truncadas nas 12 primeiras (13/12/2026): botão de expandir e aviso de ajuste escondido. */
+.giro-parcelas-mais { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0 12px 12px; }
+:root[data-theme] body .giro-screen .giro-parcelas-aviso { color: var(--bw-warn-ink); font-size: .8125rem; font-weight: 600; line-height: 1.35; }

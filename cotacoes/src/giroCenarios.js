@@ -111,6 +111,24 @@ export function atualizarCliente(estado, patch) {
   return { ...estado, cliente: { ...estado.cliente, ...patch } }
 }
 
+// Ajuste rápido de negociação (13/12/2026, protótipo do Stitch aprovado pelo Fernando): sobe ou baixa
+// a taxa de todos os cenários de uma vez, em pontos percentuais ao mês. Quem está em % a.a. é convertido
+// para o mensal equivalente, ajustado e convertido de volta, para o passo ser o mesmo em todas as colunas.
+// Piso e teto são os da calculadora: taxa entre 0% e 1.000% (parseDecimal não lê negativo). Cenário com
+// taxa ilegível fica como está. Só muda a entrada; nenhuma regra de cálculo mora aqui.
+const taxaTexto = valor => valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export function ajustarTaxaCenarios(estado, deltaMensal) {
+  const cenarios = estado.cenarios.map(cenario => {
+    const rate = parseDecimal(cenario.rate)
+    if (rate === null || !Number.isFinite(deltaMensal)) return cenario
+    const mensal = cenario.unit === 'aa' ? Math.expm1(Math.log1p(rate / 100) / 12) * 100 : rate
+    const ajustada = Math.min(1000, Math.max(0, mensal + deltaMensal))
+    const nova = cenario.unit === 'aa' ? Math.expm1(Math.log1p(ajustada / 100) * 12) * 100 : ajustada
+    return { ...cenario, rate: taxaTexto(Math.min(1000, nova)) }
+  })
+  return { ...estado, cenarios }
+}
+
 // base: { value, start, firstDue, period, bulletPeriod, graceInterest, profile, eligible,
 //   fees, financedFees, financeIof, iofOn, calendars }. Cada item: { cenario, schedule, parcels,
 //   firstDue, ok, error?, result? }. O 1º vencimento de cada coluna é liberação + carência +
