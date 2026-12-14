@@ -1,4 +1,6 @@
 // E-mail do BNDES em arquivo do Outlook (.eml), pedido do Fernando em 23/11/2026.
+// Formato profissional (11/12/2026, mesmo formato do e-mail do Capital de Giro): saudação, recomendação do
+// cenário escolhido, resumo da operação, grade de cenários em colunas e cronograma do cenário escolhido.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bndesEml, bndesEmlConteudo } from '../src/bndesEml.js'
@@ -12,19 +14,19 @@ const a = { custo: 'tfc', valor: 1000000, prazo: 48, carencia: 3, periodicidade:
 
 test('o arquivo é um rascunho do Outlook, com assunto em UTF-8 e versões em texto e HTML', () => {
   const { nome, conteudo } = bndesEml({ itens: [a], emitidoEm: new Date(2026, 10, 23) })
-  assert.equal(nome, 'BNDES Finame - simulacao R$ 1.000.000,00 - 23-11-2026.eml')
+  assert.equal(nome, 'Cotacao BNDES Finame - R$ 1.000.000,00 - 23-11-2026.eml')
   assert.match(conteudo, /^MIME-Version: 1\.0\r\nX-Unsent: 1\r\nSubject: =\?UTF-8\?B\?/)
   assert.match(conteudo, /Content-Type: text\/plain; charset="UTF-8"/)
   assert.match(conteudo, /Content-Type: text\/html; charset="UTF-8"/)
   assert.ok(conteudo.split('\r\n').every(linha => linha.length <= 998), 'nenhuma linha longa demais')
   const assunto = decodifica(conteudo.match(/Subject: =\?UTF-8\?B\?(.+)\?=/)[1])
-  assert.equal(assunto.replace(/\u00a0/g, ' '), 'BNDES Finame · simulação de R$ 1.000.000,00 · 48 meses')
+  assert.equal(assunto.replace(/\u00a0/g, ' '), 'Cotação BNDES Finame - R$ 1.000.000,00')
 })
 
-test('o HTML traz destaques, condições, taxas e o cronograma completo, só com os meses pagos', () => {
+test('o HTML traz saudação, recomendação, operação, grade, condições e o cronograma completo, só com os meses pagos', () => {
   const { html } = bndesEmlConteudo({ itens: [a] })
   const limpo = html.replace(/\u00a0/g, ' ')
-  for (const trecho of ['Valor financiado', 'CET estimado', '19,21% a.a.', 'Condições da operação', 'Taxas e encargos', 'Cronograma de pagamentos', 'SAC', '14,15% a.a.', 'R$ 2.600,00', 'a proposta do agente financeiro prevalece'])
+  for (const trecho of ['Prezado(a) Sr(a). [Nome do cliente],', 'O cenário 1 é o que eu recomendo', 'Operação', 'Cenários', 'Condições', 'Esta simulação não é uma proposta de crédito.', 'Cronograma de pagamentos · Cenário 1', 'Valor financiado', 'CET estimado', '19,21% a.a.', '14,15% a.a.', 'R$ 2.600,00', 'a proposta do agente financeiro prevalece'])
     assert.ok(limpo.includes(trecho), trecho)
   // 47 meses com pagamento (o 1º mês da carência não tem): uma linha por pagamento, numerada de 1 a 47.
   assert.ok(limpo.includes('>47<') && !limpo.includes('>48<'), '47 pagamentos no cronograma')
@@ -33,12 +35,15 @@ test('o HTML traz destaques, condições, taxas e o cronograma completo, só com
   assert.ok(limpo.includes('· só juros'), 'pagamento da carência marcado')
 })
 
-test('com comparação, as opções aparecem lado a lado', () => {
+test('com comparação, os cenários aparecem lado a lado na grade e o cronograma é só do escolhido', () => {
   const b = { ...a, custo: 'tlp', taxa: 20.1, cet: 20.5, total: 1400000 }
   const { html, texto } = bndesEmlConteudo({ itens: [a, b] })
-  assert.ok(html.includes('Opção A · TFC') && html.includes('Opção B · TLP'))
-  assert.ok(html.includes('Parcela · Opção B · TLP'))
-  assert.match(texto, /Opção B · TLP/)
+  assert.ok(html.includes('Cenário 1') && html.includes('Cenário 2'), 'grade lado a lado')
+  assert.ok(html.includes('Cronograma de pagamentos · Cenário 1') && !html.includes('Cronograma de pagamentos · Cenário 2'), 'cronograma do escolhido')
+  assert.ok(texto.includes('TFC 14,15% a.a. | TLP 14,15% a.a.'), 'grade em texto lado a lado')
+  const escolhido2 = bndesEmlConteudo({ itens: [a, b], escolhido: 1 })
+  assert.ok(escolhido2.html.includes('Cronograma de pagamentos · Cenário 2'), 'escolhido 2 muda o cronograma')
+  assert.ok(escolhido2.html.includes('O cenário 2 é o que eu recomendo'), 'recomendação do escolhido 2')
 })
 
 test('peças do arquivo: base64 em UTF-8 e nome seguro', () => {
@@ -48,9 +53,9 @@ test('peças do arquivo: base64 em UTF-8 e nome seguro', () => {
   assert.match(montarEml({ assunto: 'x', texto: 'y', html: '<p>z</p>', fronteira: 'F' }), /--F--\r\n$/)
 })
 
-test('com a garantia FGI marcada, o ECG aparece em Taxas e encargos (achado do Auditor, 23/11/2026)', () => {
+test('com a garantia FGI marcada, a linha ECG à vista aparece na grade', () => {
   const sem = bndesEmlConteudo({ itens: [a] }).html
-  assert.ok(!sem.includes('Garantia FGI'))
+  assert.ok(!sem.includes('ECG à vista'))
   const com = bndesEmlConteudo({ itens: [{ ...a, fgi: { ecg: 51234.56, incorporar: false } }] }).html.replace(/\u00a0/g, ' ')
-  assert.ok(com.includes('Garantia FGI · ECG') && com.includes('R$ 51.234,56 (à vista)'))
+  assert.ok(com.includes('ECG à vista') && com.includes('R$ 51.234,56'))
 })

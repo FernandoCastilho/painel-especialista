@@ -21,7 +21,7 @@ test('quadro ausente ou lista inválida não quebra a tela', () => {
   assert.deepEqual(destaquesFiname(undefined), [])
 })
 
-test('tela: destaques sempre abertos, composição recolhida e faixa "Cotação comparativa" só ao comparar', () => {
+test('tela: destaques sempre abertos, composição recolhida e selo "Menor CET" na grade', () => {
   const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
   // Todo destaque existe na lista de quadros da tela.
   for (const id of FINAME_DESTAQUES) assert.match(source, new RegExp(`\\{ id: '${id}', rotulo: '`))
@@ -33,10 +33,13 @@ test('tela: destaques sempre abertos, composição recolhida e faixa "Cotação 
   assert.match(source, /brl\(res.total\)/)
   assert.match(source, /<details className="fm-details"><summary>Detalhamento · \{siglaCusto\(custo\)\}<\/summary>\s*<div className="fm-grade">\{quadros\.map\(quadro\)\}<\/div>/)
   assert.doesNotMatch(source, /<details className="fm-details" open/)
-  // A faixa azul não aparece sozinha: só junto da comparação.
-  assert.match(source, /className=\{comparar \? 'fm-hero' : undefined\}/)
-  assert.match(source, /\{comparar && <div className="fm-comparison"/)
-  assert.match(source, /comparar \? 'Cotação comparativa' : 'Cotação da operação'/)
+  // A comparação de 2 custos saiu: o cabeçalho é sempre "Cotação da operação" e o menor CET é o selo da grade.
+  assert.doesNotMatch(source, /comparar \? 'Cotação comparativa' : 'Cotação da operação'/)
+  assert.doesNotMatch(source, /className=\{comparar \? 'fm-hero' : undefined\}/)
+  assert.doesNotMatch(source, /\{comparar && <div className="fm-comparison"/)
+  assert.match(source, /<h3 className="cx-heading">Cotação da operação<\/h3>/)
+  assert.match(source, /<span className="fm-cen-selo">Menor CET<\/span>/)
+  assert.match(source, /<span className="fm-cen-escolhido">Escolhido<\/span>/)
   // Ressalvas do resultado continuam no cabeçalho do painel.
   assert.match(source, /<small>Projeção · CET estimado<\/small>/)
   assert.match(source, /não substitui o CET do contrato/)
@@ -45,16 +48,20 @@ test('tela: destaques sempre abertos, composição recolhida e faixa "Cotação 
 })
 
 
-test('comparação mantém cabeçalho limpo e resultados usam a taxa adotada com origem visível', () => {
+test('grade mantém cabeçalho limpo e resultados usam a taxa adotada com origem visível', () => {
   const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
-  // Cabeçalho da opção: nome, CET estimado e, na de menor custo, o selo (desenho aprovado em 16/11/2026).
-  assert.match(source, /<span className="fm-opt-name">\{opcao\(index\)\}<\/span><b>\{cetsOk \? pct\(cets\[index\]\.anual, 2\) : '—'\}<\/b>/)
-  assert.doesNotMatch(source, /scope="col">\{(?:item\.custo\.toUpperCase\(\)|siglaCusto\(item\.custo\))\}<small>/)
-  assert.match(source, /pct\(item\.rate\.value\)/)
-  assert.match(source, /item\.rate\.manual \? ' \(taxa manual\)' : ''/)
-  assert.match(source, /className="fm-reference-sources"/)
-  assert.match(source, /item\.quote\.codigo/)
-  assert.match(source, /dmy\(item\.quote\.data\)/)
+  // Cabeçalho da coluna: título do cenário, selo no de menor CET e marca no escolhido.
+  assert.match(source, /<button type="button" className="fm-cen-titulo" onClick=\{[^}]*\} aria-pressed=\{i === escolhidoIndice\}/)
+  assert.match(source, /<span className="fm-cen-selo">Menor CET<\/span>/)
+  assert.match(source, /<span className="fm-cen-escolhido">Escolhido<\/span>/)
+  // Taxa adotada com origem visível em cada coluna: cotação do painel com a data, taxa manual com reset, ou "Sem cotação".
+  assert.match(source, /fm-chip-manual/)
+  assert.match(source, /fm-chip-painel/)
+  assert.match(source, /Painel · \$\{dmy\(quote\.data\)\}/)
+  assert.match(source, />Taxa manual\{quote && <button type="button" className="fm-rate-reset"/)
+  assert.match(source, />Usar cotação<span className="sr-only"> \{siglaCusto\(cenario\.custo\)\}<\/span>/)
+  assert.match(source, /code: quotes\[custo\]\?\.codigo/)
+  assert.match(source, /date: quotes\[custo\]\?\.data \? dmy\(quotes\[custo\]\.data\) : null/)
   assert.match(source, /<BndesDetails title="Premissas e limites da simulação" className="fm-premises-callout">/)
   // Premissas sempre ao final: depois da cotação e do cronograma (pedido de 11/11/2026).
   assert.ok(source.indexOf('title="Premissas e limites da simulação"') > source.indexOf('fm-fluxo-panel'), 'premissas depois do cronograma')

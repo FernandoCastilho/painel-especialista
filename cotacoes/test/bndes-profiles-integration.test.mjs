@@ -47,7 +47,9 @@ test('Finame nunca executa TLP pelo motor mensal capitalizado', () => {
   // Desde 19/11/2026 a TLP calcula no Finame, mas pelo motor pós-fixado (exigível), nunca pelo mensal capitalizado.
   assert.equal(finameFundingOption('tlp').mode, 'pos')
   assert.equal(finameFundingAnnualRate('tlp', { tlp: 8.12 }), null)
-  assert.match(source('FinameMateriais.jsx'), /isFinamePos\(id\)\s*\? simularPos\(/)
+  // Grade de cenários (11/12/2026): a simulação é por cenário (cenario.custo), não por id avulso;
+  // a guarda continua a mesma — TLP (pós-fixado) só pelo simularPos, nunca pelo motor mensal.
+  assert.match(source('FinameMateriais.jsx'), /isFinamePos\(cenario\.custo\)\s*\? simularPos\(/)
   assert.doesNotMatch(source('FinameMateriais.jsx'), /na TLP, iguais em termos reais|a diferença se compensa|correção pelo IPCA \(TLP\) \+ IOF/)
   assert.doesNotMatch(source('FinameMateriais.jsx'), /id="fm-finame-eligible"/)
 })
