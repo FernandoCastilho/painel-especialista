@@ -519,3 +519,57 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
 :root[data-theme="dark"] body .giro-screen .giro-grade-scroll thead th.is-escolhido .giro-grade-titulo { color: var(--bw-ink); }
 /* Hover não clareia o cabeçalho azul-marinho da grade. */
 :root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):hover) thead th:not(.is-escolhido) { background-color: var(--cp-navy); }
+
+/* Correções visuais 14/12/2026 (captura notebook claro/escuro):
+   rótulo longo sem corte, data sem sobreposição, coluna escolhida legível,
+   Sim/Não com estado visível, resumo com valor e alinhamentos uniformes. */
+:root[data-theme] body .giro-screen .giro-definicao .lm .lm-label {
+  height: auto; min-height: 24px; align-items: flex-start;
+}
+:root[data-theme] body .giro-screen .giro-definicao .lm .lm-label label {
+  white-space: normal; overflow-wrap: break-word; line-height: 1.3;
+}
+:root[data-theme] body .giro-screen .giro-definicao .lm .lm-field { align-content: start; }
+:root[data-theme] body .giro-screen .giro-definicao .lm .lm-field :is(input, select, .giro-readonly) {
+  height: 44px; min-height: 44px;
+}
+:root[data-theme] body .giro-screen .giro-definicao input[type="date"] {
+  padding-right: 34px; color-scheme: light;
+}
+:root[data-theme="dark"] body .giro-screen .giro-definicao input[type="date"] { color-scheme: dark; }
+:root[data-theme] body .giro-screen .giro-definicao input[type="date"]::-webkit-calendar-picker-indicator {
+  margin-left: 6px; cursor: pointer;
+}
+/* Encargos: Valor e Como paga na mesma altura e linha de base (Seguro incluso). */
+:root[data-theme] body .giro-screen .giro-cost { align-items: center; }
+:root[data-theme] body .giro-screen .giro-cost > :is(select, .giro-iof-toggle, .giro-cost-fixed) { align-self: center; }
+:root[data-theme] body .giro-screen .giro-cost :is(.money-wrap, .giro-input-unit) { min-height: 44px; }
+:root[data-theme] body .giro-screen .giro-cost > select { height: 44px; }
+/* Sim/Não do IOF: estado escolhido inequívoco nos dois temas. */
+:root[data-theme] body .giro-screen .giro-iof-toggle button {
+  flex: 1 1 0; border: 1px solid var(--bw-field-line); border-radius: 8px;
+  background: var(--cx-field-bg); color: var(--bw-mut); font: inherit; font-weight: 600; cursor: pointer;
+}
+:root[data-theme] body .giro-screen .giro-iof-toggle button.is-on {
+  background: #002B8F; border-color: #002B8F; color: #F4F4F4;
+  box-shadow: inset 0 -3px 0 #FF7A1A;
+}
+:root[data-theme="dark"] body .giro-screen .giro-iof-toggle button.is-on {
+  background: #0D47C9; border-color: #2563EB; color: #fff;
+}
+/* Coluna escolhida: fundo claro com texto escuro no claro; meses e × visíveis. */
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-escolhido {
+  background: #DCE7FB; color: #1E1E1E; box-shadow: inset 0 -3px 0 #FF5A00;
+}
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-escolhido .giro-grade-titulo { color: #002B8F; }
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-escolhido .giro-grade-remover {
+  color: #505A70; opacity: .85;
+}
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-escolhido .giro-grade-prazo-campo > span { color: #1E1E1E; }
+:root[data-theme] body .giro-screen .giro-grade thead th:not(.is-escolhido) .giro-grade-remover { opacity: .85; }
+:root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-escolhido {
+  background: #1A2E5C; color: #F4F4F4; box-shadow: inset 0 -3px 0 #FF7A1A;
+}
+:root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-escolhido :is(.giro-grade-titulo, .giro-grade-remover) { color: #F4F4F4; }
+/* Resumo: valor sempre legível sobre o azul-marinho. */
+:root[data-theme] body .giro-screen .giro-resumo strong { color: #FFFFFF; }
