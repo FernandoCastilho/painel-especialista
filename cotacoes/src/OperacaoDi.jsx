@@ -152,10 +152,10 @@ export default function OperacaoDi({ onBack }) {
           {credit && field('fees', 'Tarifas na liberação (R$)', <MoneyInput id="od-fees" aria-invalid={!!errors.fees} aria-describedby="od-fees-err" value={feesText} onChange={setFeesText} />)}
           {credit && (
             <div className="cx-iof">
-              <label htmlFor="od-profile">Enquadramento do IOF</label>
+              <label htmlFor="od-profile">Enquadramento do IOF</label><Help title="Enquadramento do IOF"><p>{IOF_SIMPLES_TEXTO}.</p></Help>
               <select id="od-profile" value={perfilEfetivo} onChange={(e) => { setProfile(e.target.value); setEligible(false) }}><option value="pj">Pessoa jurídica geral</option>{simplesDisponivel && <option value="simples">Simples/MEI: operação elegível até R$ 30 mil</option>}</select>
               {perfilEfetivo === 'simples' && <label><input type="checkbox" checked={eligible} onChange={(e) => setEligible(e.target.checked)} />Confirmo o enquadramento do tomador e a documentação da operação com a instituição.</label>}
-              <p className="cx-hint">{IOF_REGRA_GERAL_TEXTO}. {IOF_SIMPLES_TEXTO}.</p>
+              <p className="cx-hint">{IOF_REGRA_GERAL_TEXTO}.</p>
               <p className="cx-error" role={errors.iof ? 'alert' : undefined}>{errors.iof ?? ''}</p>
             </div>
           )}
