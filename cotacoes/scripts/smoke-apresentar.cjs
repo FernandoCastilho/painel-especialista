@@ -27,7 +27,7 @@ const out = process.env.SMOKE_OUT || '/tmp'
   try {
     for (const width of [1280, 390]) {
       const ctx = await b.newContext({ viewport: { width, height: width > 700 ? 800 : 844 }, serviceWorkers: 'block' })
-      await ctx.addInitScript(() => { try { localStorage.setItem('painel-theme', 'dark') } catch { /* sem armazenamento */ } })
+      await ctx.addInitScript(() => { try { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', 'dark') } catch { /* sem armazenamento */ } })
       const p = await ctx.newPage(), errors = []
       p.on('pageerror', (e) => errors.push(e.message))
       await ctx.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()))
@@ -296,7 +296,7 @@ const out = process.env.SMOKE_OUT || '/tmp'
     // o menu do topo fica em uma linha também com o contador de pessoas online, que só aparece no site publicado
     for (const [width, tema] of [[1920, 'light'], [1820, 'light'], [1820, 'dark'], [1600, 'light'], [1280, 'light'], [1205, 'dark'], [1024, 'light'], [1024, 'dark'], [390, 'light']]) {
       const ctx = await b.newContext({ viewport: { width, height: 800 }, serviceWorkers: 'block' })
-      await ctx.addInitScript((t) => { try { localStorage.setItem('painel-theme', t) } catch { /* sem armazenamento */ } }, tema)
+      await ctx.addInitScript((t) => { try { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', t) } catch { /* sem armazenamento */ } }, tema)
       const p = await ctx.newPage()
       await ctx.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()))
       await ctx.route('**/acessos.json*', (r) => r.fulfill({ json: { generatedAt: Date.now(), online: 12, hoje: { visitantes: 30, views: 90 }, semana: { visitantes: 120, views: 400 }, dias: [] } }))

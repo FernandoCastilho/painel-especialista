@@ -103,6 +103,14 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
           toggle, toggleRatio: toggle.filter(t => t.on).map(t => ratio(t.fg, t.bg))[0] || 0,
           pctGap: seguroUnit && pct ? Math.round(seguroUnit.getBoundingClientRect().right - pct.getBoundingClientRect().right) : -1,
           datePad: parseFloat(getComputedStyle(q('#cx-firstDue')).paddingRight),
+          // Alinhamento do bloco 1 (captura 14/12/2026): rótulos com altura igual, campos com
+          // mesmo topo/altura por fileira, datas largas para dd/mm/aaaa e sem vão entre fileiras.
+          labelH: qa('.lm > .lm-grid .lm-label').map(l => Math.round(l.getBoundingClientRect().height)),
+          controls: qa('.lm > .lm-grid .lm-field').slice(0, 7).map(f => {
+            const c = f.querySelector(':scope > :is(input, select, output, .money-wrap, .praca-busca)')
+            const r = c.getBoundingClientRect(); return { y: Math.round(r.y), h: Math.round(r.height), w: Math.round(r.width) }
+          }),
+          dateW: ['#cx-start', '#cx-firstDue'].map(s => Math.round(q(s).getBoundingClientRect().width)),
         }
       })
       assert.deepEqual(visual.labels.filter(l => l.clip > 2), [], 'rótulos da definição sem corte (opcional inteiro)')
@@ -115,6 +123,15 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // O respiro da unidade vale só acima de 600px (CSS); no celular o campo é estreito e o % fica junto da borda por desenho.
       if (width > 600) assert.ok(visual.pctGap >= 6, `% do Seguro afastado da borda (${visual.pctGap}px)`)
       assert.ok(visual.datePad >= 30, `data do primeiro vencimento com respiro para o ícone (${visual.datePad}px)`)
+      if (width > 1000) {
+        assert.equal(new Set(visual.labelH.slice(0, 4)).size, 1, `rótulos da primeira fileira com altura igual (${visual.labelH.slice(0, 4)})`)
+        assert.equal(new Set(visual.labelH.slice(4, 7)).size, 1, `rótulos da segunda fileira com altura igual (${visual.labelH.slice(4, 7)})`)
+        assert.equal(new Set(visual.controls.slice(0, 4).map(c => c.y)).size, 1, 'campos da primeira fileira com o mesmo topo')
+        assert.equal(new Set(visual.controls.slice(4, 7).map(c => c.y)).size, 1, 'campos da segunda fileira com o mesmo topo')
+        assert.deepEqual([...new Set(visual.controls.map(c => c.h))], [44], `campos da definição com a mesma altura (${visual.controls.map(c => c.h)})`)
+        assert.ok(visual.controls[4].y - (visual.controls[0].y + visual.controls[0].h) <= 90, 'sem vão desproporcional entre as fileiras da definição')
+        assert.ok(visual.dateW.every(w => w >= 170), `datas largas para dd/mm/aaaa inteiro (${visual.dateW}px)`)
+      }
       assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isVisible(), true)
       // Tela limpa: nenhuma nota de explicação à vista (vão para os "?"). A frase do rodapé da definição saiu
       // da tela (13/12/2026, pedido do Fernando): ficou só na ajuda do título, junto com as demais premissas.

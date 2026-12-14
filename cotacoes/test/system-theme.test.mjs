@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { connectSystemTheme, readSystemTheme, subscribeSystemTheme, THEME_COLORS, THEME_QUERY, readTheme, readThemePreference, setThemePreference, subscribeTheme, THEME_STORAGE_KEY } from '../src/systemTheme.js'
+import { connectSystemTheme, readSystemTheme, subscribeSystemTheme, THEME_COLORS, THEME_QUERY, readTheme, readThemePreference, setThemePreference, subscribeTheme, THEME_STORAGE_KEY, THEME_MIGRATION_KEY } from '../src/systemTheme.js'
 
 function system(light, legacy = false) {
   const listeners = new Set()
@@ -55,9 +55,10 @@ test('browser chrome and document follow live changes and tolerate a missing met
 })
 
 // Event and storage fakes keep preference tests independent from a real browser.
-function environment(light, initial) {
+function environment(light, initial, migrated = true) {
   const target = system(light), events = new Map(), values = new Map()
   if (initial !== undefined) values.set(THEME_STORAGE_KEY, initial)
+  if (migrated) values.set(THEME_MIGRATION_KEY, '1')
   target.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }
   target.addEventListener = (name, listener) => { if (!events.has(name)) events.set(name, new Set()); events.get(name).add(listener) }
   target.removeEventListener = (name, listener) => events.get(name)?.delete(listener)
@@ -69,8 +70,8 @@ function environment(light, initial) {
 test('manual light/dark override the device, persist and return to automatic', () => {
   const target = environment(false), seen = []
   const stop = subscribeTheme(() => seen.push(readTheme(target)), target)
-  assert.equal(readThemePreference(target), 'light', 'sem escolha salva, o padrão é claro')
-  assert.equal(readTheme(target), 'light', 'dispositivo no escuro não muda a primeira entrada')
+  assert.equal(readThemePreference(target), 'dark', 'sem escolha salva, o padrão é escuro')
+  assert.equal(readTheme(target), 'dark', 'primeira entrada abre no escuro')
   setThemePreference('light', target)
   assert.equal(readTheme(target), 'light')
   assert.equal(target.localStorage.getItem(THEME_STORAGE_KEY), 'light')
@@ -91,12 +92,20 @@ test('manual light/dark override the device, persist and return to automatic', (
   assert.equal(target.listeners(), 0)
 })
 
-test('a new visit honors saved choice and invalid data falls back to the light default', () => {
+test('a new visit honors saved choice after migration and invalid data falls back to the dark default', () => {
   assert.equal(readTheme(environment(false, 'light')), 'light')
   assert.equal(readTheme(environment(true, 'dark')), 'dark')
   assert.equal(readTheme(environment(false, 'system')), 'dark', 'automático salvo acompanha o dispositivo')
-  assert.equal(readTheme(environment(false)), 'light', 'primeira visita abre no claro mesmo com o dispositivo no escuro')
-  assert.equal(readTheme(environment(false, 'invalid')), 'light')
+  assert.equal(readTheme(environment(true)), 'dark', 'primeira visita abre no escuro mesmo com o dispositivo no claro')
+  assert.equal(readTheme(environment(true, 'invalid')), 'dark')
+  // Migração única: claro/automático salvos da fase do claro padrão reabrem no escuro uma vez;
+  // depois dela, a troca manual para o claro volta a ficar salva.
+  const legacy = environment(true, 'light', false)
+  assert.equal(readTheme(legacy), 'dark', 'claro salvo da fase anterior migra para o escuro')
+  assert.equal(legacy.localStorage.getItem(THEME_STORAGE_KEY), 'dark')
+  setThemePreference('light', legacy)
+  assert.equal(readTheme(legacy), 'light', 'troca manual depois da migração volta a valer')
+  assert.equal(readTheme(environment(true, 'system', false)), 'dark', 'automático salvo da fase anterior também migra')
 })
 
 test('storage changes in another tab synchronize preference and browser chrome', () => {
@@ -109,15 +118,15 @@ test('storage changes in another tab synchronize preference and browser chrome',
   assert.equal(attributes.content, THEME_COLORS.light)
   target.localStorage.removeItem(THEME_STORAGE_KEY)
   target.dispatchEvent({ type: 'storage', key: null, storageArea: target.localStorage })
-  assert.equal(doc.documentElement.dataset.theme, 'light', 'limpar o armazenamento volta ao padrão claro')
-  assert.equal(readThemePreference(target), 'light')
+  assert.equal(doc.documentElement.dataset.theme, 'dark', 'limpar o armazenamento volta ao padrão escuro')
+  assert.equal(readThemePreference(target), 'dark')
   stop()
 })
 
 test('blocked storage keeps manual choices usable during the current visit', () => {
   const target = environment(false)
   Object.defineProperty(target, 'localStorage', { get() { throw new Error('blocked') } })
-  assert.equal(readThemePreference(target), 'light')
+  assert.equal(readThemePreference(target), 'dark', 'sem armazenamento, o padrão é escuro')
   assert.doesNotThrow(() => setThemePreference('light', target))
   assert.equal(readTheme(target), 'light')
   setThemePreference('system', target)

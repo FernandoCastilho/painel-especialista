@@ -149,19 +149,25 @@ async function assertSectorHeader(page, initial) {
   const browser = await chromium.launch(require('./smoke-launch.cjs')()), report = [], diagnostics = [], headerScenarios = []
   let currentPage
   try {
-    // Primeira visita, sem escolha salva: abre no claro mesmo com o dispositivo no escuro.
+    // Primeira visita, sem escolha salva: abre no escuro mesmo com o dispositivo no claro.
+    // Migração única: claro salvo da fase anterior reabre no escuro; a troca manual depois volta a ficar salva.
     {
-      const context = await browser.newContext({ viewport:{width:390,height:1000}, colorScheme:'dark', reducedMotion:'reduce', serviceWorkers:'block' })
+      const context = await browser.newContext({ viewport:{width:390,height:1000}, colorScheme:'light', reducedMotion:'reduce', serviceWorkers:'block' })
+      await context.addInitScript(() => { try { if (!localStorage.getItem('painel-theme-padrao-escuro')) localStorage.setItem('painel-theme', 'light') } catch { /* sem armazenamento */ } })
       const page = await context.newPage()
       await page.goto(`${base}/#resumo`)
       await page.locator('.terminal-desk').first().waitFor()
-      assert.equal(await page.locator('html').getAttribute('data-theme'), 'light', 'primeira visita abre no claro')
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', 'claro salvo da fase anterior migra para o escuro')
+      await page.evaluate(() => localStorage.setItem('painel-theme', 'light'))
+      await page.reload()
+      await page.locator('.terminal-desk').first().waitFor()
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'light', 'troca manual para o claro depois da migração fica salva')
       await context.close()
     }
     for (const width of widths) for (const initial of ['dark', 'light']) {
       const context = await browser.newContext({ viewport:{width,height:1000}, colorScheme:initial, reducedMotion:'reduce', serviceWorkers:'block' })
-      // Automático escolhido: acompanha o dispositivo e a troca ao vivo. Sem escolha, o padrão é claro (conferido abaixo).
-      await context.addInitScript(() => { try { localStorage.setItem('painel-theme', 'system') } catch { /* sem armazenamento */ } })
+      // Automático escolhido: acompanha o dispositivo e a troca ao vivo. Sem escolha, o padrão é escuro (conferido acima).
+      await context.addInitScript(() => { try { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', 'system') } catch { /* sem armazenamento */ } })
       const now = Date.now(), date = new Date(now).toISOString().slice(0, 10), points = [[now - 864e5 * 3, 12], [now - 864e5, 12.2]]
       const quotes = Object.fromEntries(['USDBRL', 'EURBRL', 'JPYBRL', 'USDCNH'].map(code => [code, { code:code.slice(0, 3), codein:code.slice(3), bid:code === 'JPYBRL' ? '.035' : '5', ask:code === 'JPYBRL' ? '.0351' : '5.01', high:code === 'JPYBRL' ? '.036' : '5.1', low:code === 'JPYBRL' ? '.034' : '4.9', pctChange:'1', varBid:'.01', timestamp:String(Math.floor(now / 1000)) }]))
       const curve = { compare:[{id:'hoje',date,label:'Hoje'}], curves:{[date]:[[21,12],[252,13],[504,13.2]]} }
