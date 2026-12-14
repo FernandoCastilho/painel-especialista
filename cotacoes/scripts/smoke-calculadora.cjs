@@ -84,6 +84,36 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await sec.locator('.rt-timeline').count(), 0, 'sem linha do tempo')
       assert.deepEqual(await sec.locator('.lm > .lm-grid .lm-label label').allInnerTexts(),
         ['Valor solicitado', 'Data da liberação', 'Praça do contrato', 'Perfil tributário', 'Periodicidade', 'Garantia', 'Primeiro vencimento (opcional)'])
+      // Trava visual de notebook (14/12/2026): a conferência publicada reprovou porque o bundle
+      // ainda era anterior ao CSS; estas medidas impedem a regressão silenciosa dos mesmos itens.
+      const visual = await sec.evaluate(el => {
+        const q = s => el.querySelector(s), qa = s => [...el.querySelectorAll(s)]
+        const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { const x = v / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }
+        const ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05)
+        const labels = qa('.lm > .lm-grid .lm-label label').map(l => ({ t: l.textContent.trim(), clip: l.scrollHeight - l.clientHeight, y: Math.round(l.getBoundingClientRect().y) }))
+        const fields = qa('.lm > .lm-grid .lm-field').map(f => Math.round(f.getBoundingClientRect().y))
+        const esc = q('.giro-grade thead th.is-escolhido')
+        const meses = esc?.querySelector('.giro-grade-prazo-campo > span')
+        const toggle = qa('.giro-iof-toggle button').map(b => ({ on: b.classList.contains('is-on'), bg: getComputedStyle(b).backgroundColor, fg: getComputedStyle(b).color }))
+        const seguroUnit = q('#cx-seguro')?.closest('.giro-input-unit')
+        const pct = seguroUnit?.querySelector('span')
+        return {
+          labels, fields,
+          mesesRatio: esc && meses ? ratio(getComputedStyle(meses).color, getComputedStyle(esc).backgroundColor) : 0,
+          toggle, toggleRatio: toggle.filter(t => t.on).map(t => ratio(t.fg, t.bg))[0] || 0,
+          pctGap: seguroUnit && pct ? Math.round(seguroUnit.getBoundingClientRect().right - pct.getBoundingClientRect().right) : -1,
+          datePad: parseFloat(getComputedStyle(q('#cx-firstDue')).paddingRight),
+        }
+      })
+      assert.deepEqual(visual.labels.filter(l => l.clip > 2), [], 'rótulos da definição sem corte (opcional inteiro)')
+      if (width > 1000) assert.equal(new Set(visual.labels.slice(0, 4).map(l => l.y)).size, 1, 'primeira fileira de rótulos alinhada (Perfil tributário na base)')
+      if (width > 1000) assert.equal(new Set(visual.fields.slice(0, 4)).size, 1, 'primeira fileira de campos alinhada')
+      assert.ok(visual.mesesRatio >= 4.5, `meses da coluna escolhida legível (${visual.mesesRatio.toFixed(2)}:1)`)
+      assert.equal(visual.toggle.filter(t => t.on).length, 1, 'Sim/Não do IOF com um estado marcado')
+      assert.notEqual(visual.toggle[0].bg, visual.toggle[1].bg, 'Sim/Não do IOF com fundos distintos')
+      assert.ok(visual.toggleRatio >= 4.5, `estado marcado do IOF legível (${visual.toggleRatio.toFixed(2)}:1)`)
+      assert.ok(visual.pctGap >= 6, `% do Seguro afastado da borda (${visual.pctGap}px)`)
+      assert.ok(visual.datePad >= 30, `data do primeiro vencimento com respiro para o ícone (${visual.datePad}px)`)
       assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isVisible(), true)
       // Tela limpa: nenhuma nota de explicação à vista (vão para os "?"). A frase do rodapé da definição saiu
       // da tela (13/12/2026, pedido do Fernando): ficou só na ajuda do título, junto com as demais premissas.
