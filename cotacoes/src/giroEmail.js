@@ -17,9 +17,11 @@ const systemLabel = id => SYSTEMS.find(system => system.id === id)?.label ?? id
 // 1ª parcela da grade: no Bullet, o pagamento único (última linha); nos demais, a 1ª parcela.
 const firstInstallment = r => r.system === 'bullet' ? r.rows.at(-1).payment : r.installment
 
-// Grade de cenários em texto (mesmo texto do botão "Copiar tabela" da tela): cenários em colunas, itens em linhas.
+// Grade de cenários em texto (13/12/2026: só o corpo do e-mail usa este texto; o botão "Copiar tabela" da tela foi removido): cenários em colunas, itens em linhas.
 // itens: [{ cenario, result, numero }] só com os cenários calculados; numero é o número do cenário na grade (1, 2, 3...).
-export function giroGradeTexto(itens, escolhido, melhor) {
+// O marcador "menor CET" saiu junto com o selo da tela em 13/12/2026 — o CET compara ofertas do mesmo prazo,
+// e a grade mistura prazos. Só resta o "recomendado" do cenário escolhido.
+export function giroGradeTexto(itens, escolhido) {
   const col = fn => itens.map(fn).join(' | ')
   const linhas = [
     `Prazo: ${col(item => months(Number(item.cenario.term)))}`,
@@ -33,7 +35,6 @@ export function giroGradeTexto(itens, escolhido, melhor) {
   ]
   const marcadores = itens.map(item => {
     const marcas = []
-    if (melhor === item.numero - 1) marcas.push('menor CET')
     if (escolhido === item.numero - 1) marcas.push('recomendado')
     return marcas.length ? `Cenário ${item.numero}: ${marcas.join(' e ')}` : null
   }).filter(Boolean)
@@ -41,9 +42,9 @@ export function giroGradeTexto(itens, escolhido, melhor) {
   return linhas
 }
 
-// d: { itens: [{ cenario, result, numero }], escolhido, melhor, base: { value, start, pracaLabel, periodLabel,
+// d: { itens: [{ cenario, result, numero }], escolhido, base: { value, start, pracaLabel, periodLabel,
 //   guarantee, iofOn, charges: [{ label, value, timing, note }] }, cliente: { nome, empresa, email }, simuladoEm }
-export function giroEmailText({ itens, escolhido, melhor, base, cliente, simuladoEm }) {
+export function giroEmailText({ itens, escolhido, base, cliente, simuladoEm }) {
   const validos = itens.filter(item => item.result)
   const escolhidoItem = validos.find(item => item.numero - 1 === escolhido) ?? validos[0]
   const r = escolhidoItem.result
@@ -85,7 +86,7 @@ export function giroEmailText({ itens, escolhido, melhor, base, cliente, simulad
     `Segue a cotação de capital de giro para ${empresa}, com ${n === 1 ? 'um cenário' : `${n} cenários`} para você comparar prazo, carência, taxa e custo total. O cenário ${escolhidoItem.numero} é o que eu recomendo, conforme conversamos.`,
     ['OPERAÇÃO', operacao, ...(encargos.length
       ? [`Encargos: ${encargos.map(c => `${c.label} ${brl(c.value)}${c.note ? ` (${c.note})` : ''} · ${c.timing}`).join(' · ')}`] : [])].join('\r\n'),
-    ['CENÁRIOS', ...giroGradeTexto(validos, escolhido, melhor)].join('\r\n'),
+    ['CENÁRIOS', ...giroGradeTexto(validos, escolhido)].join('\r\n'),
     'O CET inclui juros, IOF e encargos. Na carência, os juros são somados ao saldo. '
       + `Valores simulados em ${dmy(simuladoEm)}, sujeitos a análise de crédito e às condições do contrato.`,
     'Fico à disposição para ajustar qualquer cenário, prazo, taxa ou carência, e para tirar qualquer dúvida. É só responder este e-mail.',

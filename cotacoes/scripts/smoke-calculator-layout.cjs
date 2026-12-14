@@ -182,45 +182,88 @@ async function assertHelp(page, section, label, directory) {
 
 async function fillScenario(page, section, route) {
   if (route === 'giro') {
-    // Linha mestra comum (19/11/2026): o caso de referência é digitado nela (R$ 100.000,00 em 12 meses, sem carência).
-    await section.locator('#cx-value').fill('100.000,00'); await section.locator('#cx-term').fill('12'); await section.locator('#cx-grace').fill('0')
-    await section.getByLabel('Amortização', { exact: true }).selectOption('price')
-    await section.locator('.lm-details > summary').click() // data e 1º vencimento ficam na gaveta "Detalhes do contrato" (21/11/2026)
+    // Grade de cenários (11/12/2026): definição da operação acima, grade abaixo, resultado por último.
+    // A grade calcula ao vivo, sem botão Simular; o prazo é editável em cada coluna (duplo clique, 13/12/2026)
+    // e carência, taxa e amortização vivem no cenário.
+    // O caso de referência é o mesmo de antes (R$ 100.000,00 em 12 meses, sem carência, 2% a.m.).
+    await section.locator('#cx-value').fill('100.000,00')
     await section.locator('#cx-start').fill('2026-11-06')
     await section.locator('#cx-firstDue').fill('2026-12-06')
-    const simulate = () => section.getByRole('button', { name: 'Simular', exact: true }).click()
+    // O preenchimento recalcula a grade ao vivo; esperar fontes e animações assentarem antes de clicar no
+    // título, senão o clique pode cair no meio de uma re-renderização e ficar 30 s sendo interceptado
+    // (CI #1387: TimeoutError no "Cenário 1" em 1440, ora th, ora o cabeçalho fixo, ora o botão RPN).
+    // Não enfraquece nada: o clique continua sendo o mesmo, só depois da grade pronta.
+    await settleLayout(page)
+    // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso de referência.
+    // As células mostram texto: duplo clique abre o campo (13/12/2026); um clique só não edita.
+    await section.getByRole('button', { name: 'Cenário 1', exact: true }).click()
+    await section.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
+    await section.getByLabel('Taxa do cenário 1', { exact: true }).fill('2,00')
+    await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
     const amount = async label => normalize(await section.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd').first().innerText())
-    await simulate()
-    assert.equal(await amount('Quanto paga por mês'), brl(giroOracle('price').first))
-    assert.equal(await amount('Custo total'), brl(giroOracle('price').total - 100000))
-    await section.getByLabel('Amortização', { exact: true }).selectOption('sac')
-    await simulate()
-    assert.equal(await amount('Custo total'), brl(giroOracle('sac').total - 100000))
-    const form = await section.locator('.giro-form').boundingBox()
+    // A grade recalcula ao vivo: esperar o valor chegar antes de conferir (sem Simular para dar o ritmo).
+    const aguardar = async (label, esperado) => {
+      await page.waitForFunction(({ label, esperado }) => {
+        const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === label)
+        return div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() === esperado
+      }, { label, esperado })
+      assert.equal(await amount(label), esperado)
+    }
+    await aguardar('Quanto paga por mês', brl(giroOracle('price').first))
+    await aguardar('Custo total', brl(giroOracle('price').total - 100000))
+    await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
+    await aguardar('Custo total', brl(giroOracle('sac').total - 100000))
+    // Grade nova (12/12/2026): 5 colunas com o prazo no cabeçalho, largura fixa e compacta, "+" no canto
+    // e "−" em cada coluna; a lista da praça abre por cima. Sem selo e sem destaque verde (13/12/2026):
+    // as colunas são neutras e ordenadas do menor para o maior custo total.
+    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
+      ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
+    const larguras = await section.locator('.giro-grade thead th').evaluateAll(ths => ths.map(th => th.offsetWidth))
+    assert.deepEqual(larguras.slice(1), [160, 160, 160, 160, 160], 'colunas de cenário com largura fixa e igual')
+    assert.ok(larguras[0] <= 130, 'coluna de atributo compacta')
+    const ordem = await section.evaluate(() => {
+      const table = document.querySelector('.giro-grade table')
+      const totais = [...table.querySelectorAll('tbody tr')].find(tr => tr.querySelector('th')?.textContent.trim() === 'Total').querySelectorAll('td')
+      const valores = [...totais].map(td => parseFloat(td.textContent.replace(/[^\d,]/g, '').replace(',', '.')))
+      return { valores, selos: table.querySelectorAll('.giro-grade-selo').length, destaques: table.querySelectorAll('.is-melhor').length }
+    })
+    assert.equal(ordem.selos, 0, 'sem selo "Menor CET" na grade')
+    assert.equal(ordem.destaques, 0, 'sem coluna destacada em verde')
+    assert.deepEqual(ordem.valores, [...ordem.valores].sort((a, b) => a - b), 'colunas ordenadas do menor para o maior custo total')
+    await section.getByRole('button', { name: 'Incluir cenário', exact: true }).click()
+    // O "+" inclui o prazo de 6 meses, o menor custo total — ele vai para a primeira coluna (13/12/2026).
+    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
+      ['6 meses', '12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
+    await section.getByRole('button', { name: 'Tirar cenário 6', exact: true }).click()
+    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
+      ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
+    const topo = async selector => section.locator(selector).evaluate(el => el.getBoundingClientRect().top + window.scrollY)
+    const antes = { encargos: await topo('.giro-definicao .giro-card'), grade: await topo('.giro-grade') }
+    await section.getByRole('combobox', { name: 'Praça do contrato' }).click()
+    await section.getByRole('listbox', { name: 'Praças cadastradas' }).waitFor()
+    assert.deepEqual({ encargos: await topo('.giro-definicao .giro-card'), grade: await topo('.giro-grade') }, antes,
+      'a lista da praça não empurra nada para baixo')
+    await page.keyboard.press('Escape')
+    const definicao = await section.locator('.giro-definicao').boundingBox()
+    const grade = await section.locator('.giro-grade').boundingBox()
     const result = await section.locator('.giro-result').boundingBox()
     const installments = await section.getByText('Ver parcelas', { exact: true }).boundingBox()
-    assert.ok(installments.y >= Math.max(form.y + form.height, result.y + result.height), 'parcelas abaixo do formulário e resultado')
-    // Roteiro de 21/11/2026 (substitui o resultado fixo ao lado, de 18/11/2026): a tela conta a operação de cima para baixo,
-    // em toda largura. Dados, depois o resultado, na largura do formulário (a linha do tempo saiu nos ajustes de 21/11/2026).
+    assert.ok(installments.y >= Math.max(grade.y + grade.height, result.y + result.height), 'parcelas abaixo da grade e do resultado')
+    // Roteiro de 11/12/2026 (a grade substitui o formulário único de 21/11/2026): a tela conta a operação de cima para baixo,
+    // em toda largura. Definição, depois a grade, depois o resultado (a linha do tempo saiu nos ajustes de 21/11/2026).
     assert.equal(await section.locator('.rt-timeline').count(), 0, 'sem linha do tempo')
-    assert.ok(result.y >= form.y + form.height, 'dados e resultado nesta ordem')
-    assert.ok(Math.abs(result.width - form.width) < 2, 'resultado na largura toda')
-    // O envelope de e-mail fica no cabeçalho do resultado, dentro do quadro.
-    const envelope = await section.getByRole('link', { name: 'Preparar e-mail com o resultado' }).boundingBox()
-    assert.ok(envelope.x >= result.x && envelope.x + envelope.width <= result.x + result.width && envelope.y >= result.y && envelope.y + envelope.height <= result.y + 60, 'envelope no cabeçalho do resultado')
-    // O envelope precisa aparecer (22/11/2026: saiu branco no fundo claro). Contraste mínimo de 3:1 entre o ícone e o que está
-    // debaixo dele na tela (o quadro do resultado é irmão do envelope, não pai).
-    const contraste = await section.evaluate(el => {
-      const a = el.querySelector('a.giro-email'), r = a.getBoundingClientRect()
-      const fundo = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).filter(n => !a.contains(n))
-        .map(n => getComputedStyle(n).backgroundColor).find(c => !/rgba\(.*, 0\)$/.test(c))
-      const lum = c => { const [rr, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * rr + 0.7152 * g + 0.0722 * b }
-      const [l1, l2] = [lum(getComputedStyle(a).color), lum(fundo)].sort((x, y) => y - x)
-      return (l1 + 0.05) / (l2 + 0.05)
-    })
-    assert.ok(contraste >= 3, `envelope visível: contraste ${contraste.toFixed(2)} (mínimo 3)`)
+    assert.ok(grade.y >= definicao.y + definicao.height, 'grade abaixo da definição')
+    assert.ok(result.y >= grade.y + grade.height, 'dados e resultado nesta ordem')
+    assert.ok(Math.abs(result.width - definicao.width) < 2, 'resultado na largura toda')
+    // O envelope de e-mail fica no bloco abaixo do resultado, dentro do quadro.
+    const envelope = section.getByRole('link', { name: 'Abrir no Outlook' })
+    await envelope.waitFor()
+    const envelopeBox = await envelope.boundingBox()
+    const outcomeBox = await section.locator('.giro-outcome').boundingBox()
+    assert.ok(envelopeBox.x >= outcomeBox.x && envelopeBox.x + envelopeBox.width <= outcomeBox.x + outcomeBox.width && envelopeBox.y >= outcomeBox.y && envelopeBox.y + envelopeBox.height <= outcomeBox.y + outcomeBox.height, 'envelope do e-mail dentro do resultado')
+    assert.ok(await envelope.getAttribute('href'), 'envelope com endereço do Outlook')
     if (page.viewportSize().width >= 1200) {
-      const [demanda, encargos] = [await section.locator('.giro-form .lm').boundingBox(), await section.locator('.giro-form .giro-card').boundingBox()]
+      const [demanda, encargos] = [await section.locator('.giro-definicao .lm').boundingBox(), await section.locator('.giro-definicao .giro-card').boundingBox()]
       assert.ok(encargos.x >= demanda.x + demanda.width && Math.abs(encargos.y - demanda.y) < 2, 'demanda e encargos lado a lado no computador largo')
     }
   } else if (route === 'conta-garantida') {

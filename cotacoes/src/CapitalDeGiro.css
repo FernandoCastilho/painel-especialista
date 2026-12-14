@@ -4,6 +4,19 @@
    Grade de cenários (11/12/2026): definição da operação acima, grade abaixo, resultado por último. */
 .giro-screen *, .giro-screen *::before, .giro-screen *::after { box-sizing: border-box; }
 :root[data-theme] body .giro-screen { font-variant-numeric: tabular-nums; }
+/* Paleta do Fernando (13/12/2026, pin do Pinterest), só nesta tela: Navy #002B8F, Royal #0D47C9,
+   Electric #2563EB, Bright Orange #FF5A00, Soft Orange #FF7A1A, Off White #F4F4F4, Dark Gray #1E1E1E.
+   Os laranjas não passam AA para texto pequeno sobre branco (3,13 e 2,61): vão de fundo e destaque,
+   com texto Dark Gray (5,33 e 6,39). Resultado Navy com Off White (10,96). Link Royal no claro (7,6);
+   no escuro o Electric puro dá 3,65, então entra clareado com Off White. */
+:root[data-theme] body .giro-screen {
+  --cx-primary-bg: #FF5A00; --cx-primary-fg: #1E1E1E;
+  --cx-result-bg: #002B8F; --cx-result-fg: #F4F4F4; --cx-result-line: #FF7A1A;
+  --cx-select-bg: #FF7A1A; --cx-select-fg: #1E1E1E;
+  --cp-navy: linear-gradient(110deg, #002B8F, #0D47C9); --cp-orange: #FF5A00;
+  --bw-link: #0D47C9;
+}
+:root[data-theme="dark"] body .giro-screen { --bw-link: color-mix(in srgb, #2563EB 45%, #F4F4F4); }
 :root[data-theme] body .giro-screen > :is(.giro-flow, .giro-installments, .rm) { margin-left: 16px; margin-right: 16px; }
 :root[data-theme] body .giro-screen > .rm { margin-bottom: 16px; }
 :root[data-theme] body .giro-screen > .giro-flow { margin-top: 16px; }
@@ -63,6 +76,11 @@
 
 /* Definição da operação: campos de tamanho uniforme, 4 por linha no computador largo, 2 abaixo disso, 1 no celular. */
 :root[data-theme] body .giro-screen .giro-definicao .lm > .lm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A lista da Praça do contrato abre por cima do conteúdo (12/12/2026): o .lm corta o que passa da borda do
+   quadro, e sem overflow visível a lista ficaria cortada embaixo. O raio do cabeçalho volta à mão, sem o corte.
+   Vale para a definição do Capital de Giro e para o formulário (CPR e CDC usam .giro-form). */
+:root[data-theme] body .giro-screen :is(.giro-definicao, .giro-form) .lm { overflow: visible; }
+:root[data-theme] body .giro-screen :is(.giro-definicao, .giro-form) .lm .lm-head { border-radius: 9px 9px 0 0; }
 /* Parcelas e comparação de amortizações, recolhidas. */
 :root[data-theme] body .giro-screen .giro-installments { display: block; margin-top: 16px; border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-card); color: var(--bw-ink); text-align: left; }
 .giro-installments > summary, .giro-installments-disabled { min-height: 44px; padding: 10px 14px; font: inherit; font-weight: 700; }
@@ -78,58 +96,86 @@
 .giro-comparison { margin: 4px 12px 8px; }
 
 /* Grade de cenários: cenários em colunas, atributos em linhas. A primeira coluna (atributo) fica presa à esquerda
-   na rolagem horizontal; cada cenário tem no mínimo 150 px para os campos caberem. */
-:root[data-theme] body .giro-screen .giro-grade-scroll { padding-bottom: 12px; }
-.giro-grade table { min-width: 560px; }
-.giro-grade :is(th, td) { min-width: 150px; vertical-align: middle; }
+   na rolagem horizontal; cada cenário tem largura fixa e compacta (160 px) para caberem lado a lado
+   (12/12/2026, pedido do Fernando: a coluna do Cenário 1 era enorme e esticava com a tela). Os 160 px são
+   o mínimo para o campo da taxa caber com o seletor % a.m. sem ficar abaixo dos 44 px de área de toque. */
+:root[data-theme] body .giro-screen .giro-grade-scroll { padding-bottom: 12px; /* A 1ª coluna (atributo, 120 px) é sticky à esquerda: sem esta folga, um scroll-into-view horizontal (nearest-edge) estacionava o título do Cenário 1 com o centro sob ela (CI run 49060401555: TimeoutError no "Cenário 1", interceptado por <th scope="col">). O scroll-padding-left é a área ótima de visão do rolador: qualquer scroll-into-view mantém o alvo livre da coluna fixa. 120 px da coluna + 12 px de respiro. */ scroll-padding-left: 132px; }
+:root[data-theme] body .giro-screen .giro-grade table { table-layout: fixed; width: max-content; min-width: 0; }
+.giro-grade :is(th, td) { width: 160px; min-width: 0; vertical-align: middle; }
 /* Valores da grade sem quebra de linha (11/12/2026). */
 .giro-grade tbody td, .giro-grade th[scope=row] { white-space: nowrap; }
-.giro-grade th:first-child, .giro-grade thead th:first-child { min-width: 110px; }
+.giro-grade th:first-child, .giro-grade thead th:first-child { width: 120px; min-width: 120px; }
+.giro-grade thead th:first-child { text-align: center; }
 .giro-grade th[scope=row] { position: sticky; left: 0; z-index: 1; background: var(--bw-card); box-shadow: 1px 0 0 var(--bw-line); }
 .giro-grade thead th:first-child { position: sticky; left: 0; z-index: 2; background: var(--bw-card); box-shadow: 1px 0 0 var(--bw-line); }
 .giro-grade thead th { vertical-align: top; }
-/* Cabeçalho do cenário (11/12/2026): título e selo lado a lado na coluna larga, como na imagem aprovada;
-   em coluna estreita o selo desce para baixo do título (o flex quebra a linha quando não cabe). */
-.giro-grade-cabecalho { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
-:root[data-theme] body .giro-screen .giro-grade-titulo { padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; box-shadow: none; }
-.giro-grade-selo { padding: 2px 8px; border-radius: 999px; background: var(--cp-orange); color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+/* Cabeçalho do cenário (11/12/2026; duas linhas fixas em 13/12/2026, Diretor 1.8.1): título e prazo em cima,
+   "Escolhido"/"−" embaixo, sempre na mesma posição em todas as colunas — antes o "−" mudava de linha
+   quando a coluna tinha selo ou "Escolhido" (yRel 42 contra 65). O selo "Menor CET" saiu em 13/12/2026. */
+.giro-grade-cabecalho { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.giro-grade-cabecalho-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
+:root[data-theme] body .giro-screen .giro-grade-titulo { padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; box-shadow: none; /* O cabeçalho da página é fixo (tape 30 px + topbar 42 px): sem esta margem, um scroll-into-view (teclado ou teste) pode deixar o título colado no topo, sob o cabeçalho, e o clique cai no cabeçalho (CI #1387: TimeoutError no "Cenário 1" em 1440). */ scroll-margin-top: 80px; }
 .giro-grade-escolhido { color: var(--bw-link); font-size: .75rem; font-weight: 700; }
 :root[data-theme] body .giro-screen .giro-grade-remover { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 50%; background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
 :root[data-theme] body .giro-screen .giro-grade-remover:disabled { opacity: .4; cursor: default; }
 :root[data-theme] body .giro-screen .giro-grade :is(td, th).is-escolhido { background: var(--bw-soft); }
-/* Menor CET (decisão de Fernando, 11/12/2026): a coluna do cenário de menor CET fica verde claro; o selo continua laranja. */
-:root[data-theme] body .giro-screen .giro-grade :is(td, th).is-melhor { background: #E3F3E8; }
 .giro-grade .lm-unit { display: flex; align-items: center; gap: 6px; }
 .giro-grade .lm-unit input { flex: 1 1 auto; min-width: 0; }
 .giro-grade .lm-unit span { color: var(--bw-mut); font-size: .8rem; white-space: nowrap; }
-.giro-grade-adicionar-cel { vertical-align: stretch; }
+/* Prazo editável da coluna (13/12/2026): o prazo é texto; duplo clique (toque duplo no celular) abre o campo.
+   Um clique só não edita. O botão tem a mesma cara do texto, com alvo de 44 px (Fitts) e sem selecionar
+   o texto no duplo clique; o campo fica estreito, no centro da linha do cabeçalho. */
+:root[data-theme] body .giro-screen .giro-grade-prazo { min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: .875rem; font-weight: 700; white-space: nowrap; cursor: text; user-select: none; touch-action: manipulation; }
+:root[data-theme] body .giro-screen .giro-grade-prazo-input { width: 64px; min-height: 44px; text-align: center; }
+/* Valor em texto na grade (13/12/2026): carência, taxa e amortização mostram texto; duplo clique abre o campo.
+   O botão preenche a célula (44 px de altura mínima, alinhado à direita como os valores) e não seleciona
+   o texto no duplo clique. */
+:root[data-theme] body .giro-screen .giro-grade-valor { display: block; width: 100%; min-height: 44px; padding: 4px 6px; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; white-space: nowrap; cursor: text; user-select: none; touch-action: manipulation; }
+/* Sinal de que a célula edita (Diretor de Arte, 13/12/2026): sem hover/foco a célula parecia texto morto e
+   o duplo clique ficava escondido. Ao passar o mouse ou focar pelo teclado, fundo laranja suave da paleta
+   e sublinhado tracejado mostram que ali se edita; o gesto continua o duplo clique pedido pelo Fernando. */
+:root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):hover { background: color-mix(in srgb, #FF7A1A 20%, transparent); text-decoration: underline dotted; text-underline-offset: 3px; }
+:root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):focus-visible { outline: 2px solid var(--bw-link); outline-offset: -2px; }
+/* Dica curta acima da grade (13/12/2026): o gesto de edição dito na tela, sem depender da ajuda. */
+:root[data-theme] body .giro-screen .giro-grade-dica { margin: 0 14px 8px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
+/* Rótulo com "?" (13/12/2026): o "?" do CET fica ao lado do rótulo, na cor do texto (contraste total) e com
+   o alvo de 44 px do botão de ajuda. As margens negativas (mesmo padrão do BNDES) fazem o botão não ocupar
+   largura na coluna de atributo: sem isso, em fonte mais larga (DejaVu da CI) a coluna passava de 120 para
+   136 px e o smoke de layout reprovava a grade. */
+.giro-grade-rotulo { display: inline-flex; align-items: center; gap: 2px; }
+.giro-grade-rotulo .fi-help > button { color: var(--bw-ink); margin: -10px -16px -10px -8px; }
+/* Botão "+" no canto superior da grade (12/12/2026): um botãozinho redondo, igual ao "−" de cada coluna;
+   a caixa grande tracejada "+ Adicionar cenário" não existe mais. */
 :root[data-theme] body .giro-screen .giro-grade-adicionar {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 300px;
-  padding: 12px 8px; border: 2px dashed var(--bw-field-line); border-radius: 10px; background: transparent;
-  color: var(--bw-link); font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer;
+  width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 50%;
+  background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer;
 }
-.giro-grade-adicionar span[aria-hidden=true] { font-size: 1.8rem; line-height: 1; }
-.giro-grade-erro { margin: 4px 14px 0; }
-.giro-grade-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
-:root[data-theme] body .giro-screen .giro-grade-copiar { min-height: 44px; padding: 0 16px; }
-.giro-grade-acoes small { font-size: .86rem; }
-
-/* Responsivo da grade, celular (11/12/2026): o + fica abaixo da grade, sempre visível, e a coluna
-   tracejada com + some (ela rola para o lado junto com a tabela); "Copiar tabela" ocupa a largura toda. */
-.giro-grade-adicionar-fixo { display: none; }
+/* C3 Diretor de Arte 1.8.0 (12/12/2026): os botões têm 28 px de visual por pedido do Fernando, mas a área de
+   toque é 44×44 px (Fitts) — o ::after invisível amplia o alvo sem mudar o desenho. Hover nos botões da grade;
+   o :focus-visible de teclado continua como está. */
+:root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover) { position: relative; }
+:root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover)::after { content: ""; position: absolute; inset: -8px; }
+:root[data-theme] body .giro-screen :is(.giro-grade-adicionar, .giro-grade-remover):hover { border-color: var(--bw-link); background: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-titulo:hover { background: var(--bw-soft); }
+/* Teste completo do Diretor de Arte 1.8.1 (13/12/2026): alvos de toque de 44 px (Fitts) e título da tela.
+   O título usa a mesma técnica do "+" / "−" (::after invisível amplia o alvo sem mudar o desenho);
+   o toggle do IOF, o "Limpar" e o "Ajustar" ganham 44 px de altura mínima. */
+:root[data-theme] body .giro-screen .giro-grade-titulo { position: relative; }
+:root[data-theme] body .giro-screen .giro-grade-titulo::after { content: ""; position: absolute; inset: -8px; }
+:root[data-theme] body .giro-screen .giro-iof-toggle { display: flex; gap: 6px; }
+:root[data-theme] body .giro-screen .giro-iof-toggle button { min-height: 44px; padding: 6px 10px; }
+:root[data-theme] body .giro-screen .giro-definicao .lm-clear { min-height: 44px; }
+/* Título da tela em 20 px, para o tamanho acompanhar o peso — o .bw-heading o deixava em 16,8 px, quase igual ao corpo de 16 px. */
+:root[data-theme] body .giro-screen .bw-heading h2 { font-size: 1.25rem; }
 @media (max-width: 540px) {
-  .giro-grade-adicionar-cel { display: none; }
-  :root[data-theme] body .giro-screen .giro-grade-adicionar-fixo {
-    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
-    margin-top: 10px; padding: 10px 12px; border: 2px dashed var(--bw-field-line); border-radius: 10px; background: transparent;
-    color: var(--bw-link); font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer;
-  }
-  .giro-grade-adicionar-fixo span[aria-hidden=true] { font-size: 1.4rem; line-height: 1; }
-  :root[data-theme] body .giro-screen .giro-grade-copiar { width: 100%; }
+  /* IOF no celular: o toggle ocupa as duas primeiras colunas, para Sim e Não ficarem lado a lado;
+     o select da forma de pagamento fica na terceira. Sem isso o toggle ficava com 69 px e empilhava. */
+  :root[data-theme] body .giro-screen .giro-cost:has(.fi-help) > .giro-iof-toggle { grid-column: 1 / 3; }
 }
+.giro-grade-erro { margin: 4px 14px 0; }
 
 /* Dentro do modo Apresentar (sl-calc-giro): sem botões de navegação. */
-.sl-calc-giro :is(.giro-back, .giro-header, .giro-installments, .giro-email) { display: none; }
+.sl-calc-giro :is(.giro-back, .giro-header, .giro-simulate, .giro-installments, .giro-email) { display: none; }
 
 /* Computador largo: definição e encargos lado a lado; abaixo de 1200 px ficam um sobre o outro. */
 @media (min-width: 1200px) {
@@ -196,7 +242,7 @@ main.app.app-calculators:not(#u) .giro-screen .giro-card :is(.money-wrap, .giro-
 
 .giro-installments > summary small { margin-left: 8px; margin-right: auto; color: var(--bw-warm-ink); font-weight: 600; }
 .giro-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 12px 8px; }
-:root[data-theme] body .giro-screen .giro-link { min-height: 36px; padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-size: .86rem; text-decoration: underline; cursor: pointer; box-shadow: none; }
+:root[data-theme] body .giro-screen .giro-link { min-height: 44px; padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-size: .86rem; text-decoration: underline; cursor: pointer; box-shadow: none; }
 :root[data-theme] body .giro-screen .giro-notice { margin: 0 12px 8px; padding: 8px 12px; border-left: 4px solid #b86e00; border-radius: 6px; background: var(--bw-warm-soft); color: var(--bw-warn-ink); font-size: .86rem; }
 :root[data-theme] body .giro-screen .giro-table-scroll tr.is-fixed > * { background: var(--bw-warm-soft); }
 :root[data-theme] body .giro-screen .giro-table-scroll th small { margin-left: 6px; color: var(--bw-mut); font-size: .75rem; font-weight: 600; }
@@ -242,6 +288,8 @@ main.app.app-calculators:not(#u) .giro-screen .giro-grace-interest input[type=ch
 :root[data-theme] body .giro-screen .giro-cost:has(.fi-help) > .giro-cost-label { display: flex; align-items: center; gap: 4px; padding: 0; }
 /* Aviso de cópia do cronograma que falhou (22/11/2026): logo abaixo do resultado, no tom de alerta do roteiro. */
 :root[data-theme] body .giro-screen .giro-outcome .giro-copia { display: block; margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #b86e00; border-radius: 6px; background: var(--bw-warm-soft); color: var(--bw-warn-ink); font-size: .875rem; line-height: 1.4; }
+/* Confirmação de cópia do cronograma (13/12/2026, Diretor 1.8.1): mesmo lugar do aviso de falha, em verde. */
+:root[data-theme] body .giro-screen .giro-outcome .giro-copia-ok { border-left-color: #2ea043; background: color-mix(in srgb, #2ea043 10%, transparent); color: var(--bw-ink); }
 
 /* Revisão visual de 25/11/2026: laranja só no botão e no resultado, CET primeiro e a mesma cor para juros no custo e no fluxo de pagamentos. */
 main.app.app-calculators:not(#u) .giro-screen :is(.lm-head, legend) .rt-step { color:#9fc0ff; }
@@ -255,3 +303,160 @@ main.app.app-calculators:not(#u) .giro-screen .rt-answers .rt-answer-main dd:not
 @media (max-width: 760px) {
   main.app.app-calculators:not(#u) .giro-screen .rt-answers { grid-template-columns:1fr; }
 }
+
+/* Formulário das calculadoras que ainda usam .giro-form (CPR e CDC, 12/12/2026):
+   a grade de cenários do Capital de Giro (PR #795) tirou o <form class="giro-form"> da tela
+   de Capital de Giro (agora .giro-definicao + .giro-grade), mas CPR e CDC continuam com o
+   formulário — sem estas regras o formulário vira bloco (1 coluna), os campos da linha
+   mestra voltam ao auto-fit e o CDC no tablet fica com 4 colunas em vez de 2. Restauradas
+   da versão pré-#795 (70fe7aa); nenhuma regra de cálculo mora aqui. */
+.giro-form { display: grid; gap: 14px; min-width: 0; align-items: start; }
+/* Demanda: valor na linha de cima; prazo e carência lado a lado; amortização abaixo. No computador, dois a dois. */
+:root[data-theme] body .giro-screen .giro-form .lm > .lm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Computador largo: demanda e encargos lado a lado; o botão Simular fica abaixo dos dois.
+   Abaixo de 1200 px ficam um sobre o outro, para o campo da taxa não ficar estreito. */
+@media (min-width: 1200px) {
+  .giro-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .giro-form > .giro-simulate { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  :root[data-theme] body .giro-screen .giro-form .lm > .lm-grid > :is(:first-child, :nth-child(4)) { grid-column: 1 / -1; }
+  :root[data-theme] body .giro-screen .giro-form .lm > .lm-grid > :nth-child(n+5) { grid-column: 1 / -1; }
+}
+/* Botão principal na largura toda (revisão visual de 25/11/2026). */
+main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid-column: 1 / -1; justify-self: stretch; width: 100%; min-height: 48px; font-size: 1rem; }
+@media (max-width: 760px) {
+  /* Com mudança ainda não simulada, o botão fica preso acima da barra de baixo. */
+  main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate.is-pending {
+    position: sticky; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+  }
+}
+
+/* Design do protótipo do Stitch (13/12/2026, pedido do Fernando: design e responsividade na íntegra,
+   cálculos intactos). Tokens traduzidos para o CSS existente (sem Tailwind): fundo #1E1E1E,
+   superfícies #0B142C/#122042/#1A2E5C, inputs #161822, texto #F4F4F4, muted #C5C5D4,
+   primário #0D47C9, destaque #FF5A00 com texto #1E1E1E, bordas #2E303B, raios 6/8/10/12,
+   espaçamentos 4/8/12/16/24. Tema escuro com os tokens exatos; tema claro derivado da mesma
+   paleta (cartões brancos, azul-marinho e laranja), para não quebrar o padrão do painel.
+   Tipografia: o painel carrega Inter local (sem fonte externa nova); títulos em Inter 700 com
+   tracking fechado fazem o papel da Libre Franklin, números tabulares o da Source Sans 3.
+   Ícones: SVG inline mínimo, sem Material Symbols externo. */
+:root[data-theme="dark"] body .giro-screen {
+  --bw-card: #0B142C; --bw-soft: #122042; --bw-tint: #1A2E5C;
+  --bw-ink: #F4F4F4; --bw-mut: #C5C5D4; --bw-line: #2E303B; --bw-field-line: #5C5E6A;
+  --cx-field-bg: #161822; background: #1E1E1E; border-radius: 12px;
+}
+:root[data-theme] body .giro-screen :is(h2, legend, .lm-head h3, .rt-result h3) { letter-spacing: -.01em; }
+.giro-titulo-bloco { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-theme] body .giro-screen .giro-subtitulo { margin: 0; color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
+:root[data-theme] body .giro-screen .giro-chip {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px 12px;
+  border: 1px solid var(--bw-line); border-radius: 6px; background: var(--bw-soft);
+  color: var(--bw-ink); font-size: .75rem; font-weight: 600; white-space: nowrap;
+}
+.giro-chip svg { color: #FF7A1A; flex: none; }
+:root[data-theme] body .giro-screen .giro-card-nota { margin: 0 14px 10px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.4; }
+:root[data-theme] body .giro-screen .giro-iof-nota { display: block; margin: 2px 0 0; color: var(--bw-mut); font-size: .75rem; }
+
+/* Ações da grade (protótipo): Ordenar por custo total + botão laranja de novo cenário. */
+.giro-grade-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 14px 8px; }
+:root[data-theme] body .giro-screen .giro-acao {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px;
+  border: 1px solid var(--bw-field-line); border-radius: 6px; background: var(--cx-field-bg);
+  color: var(--bw-ink); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+:root[data-theme] body .giro-screen .giro-acao:hover { background: #0D47C9; color: #F4F4F4; }
+:root[data-theme] body .giro-screen .giro-acao-primaria { background: #FF5A00; border-color: #FF5A00; color: #1E1E1E; }
+:root[data-theme] body .giro-screen .giro-acao-primaria:hover { background: #FF7A1A; color: #1E1E1E; }
+:root[data-theme] body .giro-screen :is(.giro-acao, .giro-grade-titulo, .giro-grade-remover):focus-visible {
+  outline: 2px solid #2563EB; outline-offset: 2px;
+}
+
+/* Grade: cabeçalho azul-marinho, campos diretos (sem duplo clique), coluna escolhida em superfície alta. */
+:root[data-theme] body .giro-screen .giro-grade thead th { background: #002B8F; color: #F4F4F4; }
+:root[data-theme] body .giro-screen .giro-grade thead th:first-child { background: #002B8F; }
+:root[data-theme] body .giro-screen .giro-grade-atributo { font-size: .75rem; font-weight: 600; line-height: 1.3; }
+:root[data-theme] body .giro-screen .giro-grade .giro-grade-titulo { color: #F4F4F4; }
+:root[data-theme="dark"] body .giro-screen .giro-grade :is(td, th).is-escolhido { background: #1A2E5C; }
+.giro-grade-prazo-campo { display: inline-flex; align-items: center; gap: 6px; }
+:root[data-theme] body .giro-screen .giro-grade-prazo-input {
+  width: 64px; min-height: 44px; padding: 6px 8px; text-align: right; font-size: 1.125rem; font-weight: 700;
+  border: 1px solid var(--bw-field-line); border-radius: 6px; background: var(--cx-field-bg); color: var(--bw-ink);
+}
+.giro-grade-prazo-campo > span { font-size: .75rem; font-weight: 600; }
+:root[data-theme] body .giro-screen .giro-grade :is(input, select) { border-radius: 6px; }
+:root[data-theme] body .giro-screen .giro-grade :is(input, select):focus {
+  outline: none; border-color: #2563EB; box-shadow: 0 0 0 2px #2563EB;
+}
+:root[data-theme] body .giro-screen .giro-grade-escolhido { color: #FF7A1A; }
+:root[data-theme="light"] body .giro-screen .giro-grade-escolhido { color: #B23C00; }
+
+/* Faixa-resumo azul-marinho do cenário escolhido (protótipo), dentro do quadro de cenários. */
+:root[data-theme] body .giro-screen .giro-resumo {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px;
+  margin: 12px 0 0; padding: 16px; background: #002B8F; border-top: 1px solid #2563EB; color: #F4F4F4;
+}
+@media (min-width: 900px) { :root[data-theme] body .giro-screen .giro-resumo { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.giro-resumo > div { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.giro-resumo span { color: #C5C5D4; font-size: .75rem; font-weight: 600; line-height: 1.3; }
+.giro-resumo .giro-resumo-destaque { color: #FF7A1A; }
+.giro-resumo strong { font-size: 1.125rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+
+/* Parcelas: resumo do cenário escolhido, linha de totais e cabeçalho azul-marinho (protótipo). */
+:root[data-theme] body .giro-screen .giro-parcelas-resumo {
+  margin-left: 12px; padding: 4px 10px; border: 1px solid var(--bw-line); border-radius: 6px;
+  background: var(--bw-soft); color: var(--bw-ink); font-size: .75rem; font-weight: 600; white-space: nowrap;
+}
+:root[data-theme] body .giro-screen .giro-parcelas-linha { margin: 0; padding: 8px 14px; color: var(--bw-mut); font-size: .8125rem; }
+:root[data-theme] body .giro-screen .giro-installments thead th { background: #002B8F; color: #F4F4F4; }
+:root[data-theme] body .giro-screen .giro-installments tfoot :is(th, td) { background: var(--bw-soft); font-weight: 700; }
+
+/* Microinterações do protótipo: reveal de painel, flash de valor, chevron animado. */
+@keyframes giroReveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes giroFlash { from { color: #FF7A1A; } to { color: inherit; } }
+:root[data-theme] body .giro-screen .giro-resumo { animation: giroReveal 180ms cubic-bezier(.2, 0, 0, 1); }
+:root[data-theme] body .giro-screen .giro-flash { animation: giroFlash 220ms ease-out; }
+.giro-installments > summary::after { transition: transform 180ms cubic-bezier(.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme] body .giro-screen :is(.giro-resumo, .giro-flash) { animation: none; }
+  .giro-installments > summary::after { transition: none; }
+}
+/* Celular: chip e resumo do cenário quebram sem estourar; grade rola com a 1ª coluna fixa (já era). */
+@media (max-width: 640px) {
+  :root[data-theme] body .giro-screen .giro-chip { margin-left: 0; }
+  :root[data-theme] body .giro-screen .giro-parcelas-resumo { white-space: normal; }
+  .giro-resumo strong { font-size: 1rem; }
+}
+/* Ajustes da captura (13/12/2026): nota legal do IOF em linha própria sem quebrar "calculado";
+   no celular o chip desce para a linha de baixo e o título não espreme. */
+:root[data-theme] body .giro-screen .giro-cost-label { flex-wrap: wrap; }
+:root[data-theme] body .giro-screen .giro-cost-label small { white-space: nowrap; }
+:root[data-theme] body .giro-screen .giro-iof-nota { flex-basis: 100%; white-space: normal; }
+@media (max-width: 640px) {
+  :root[data-theme] body .giro-screen .calc-title-row { flex-wrap: wrap; }
+  .giro-titulo-bloco { flex: 1 1 60%; }
+  :root[data-theme] body .giro-screen .giro-chip { order: 3; margin-left: 0; }
+}
+
+/* Painel "Ajustar" (13/12/2026, protótipo do Stitch): faixa na seção 1, abaixo da definição da
+   operação, com o botão laranja e o painel de ajuste rápido de negociação. */
+.giro-ajustar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.giro-ajustar > .giro-acao { align-self: flex-start; }
+:root[data-theme] body .giro-screen .giro-ajustar-painel {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px;
+  padding: 14px; border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-soft);
+  color: var(--bw-ink); animation: giroReveal 180ms cubic-bezier(.2, 0, 0, 1);
+}
+.giro-ajustar-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.giro-ajustar-texto strong { font-size: .875rem; }
+.giro-ajustar-texto span { color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
+.giro-ajustar-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+:root[data-theme] body .giro-screen .giro-ajustar-acoes .giro-acao:disabled { opacity: .45; cursor: default; }
+:root[data-theme] body .giro-screen .giro-ajustar-acoes .giro-acao:disabled:hover { background: var(--cx-field-bg); color: var(--bw-ink); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme] body .giro-screen .giro-ajustar-painel { animation: none; }
+}
+/* Parcelas truncadas nas 12 primeiras (13/12/2026): botão de expandir e aviso de ajuste escondido. */
+.giro-parcelas-mais { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0 12px 12px; }
+:root[data-theme] body .giro-screen .giro-parcelas-aviso { color: var(--bw-warn-ink); font-size: .8125rem; font-weight: 600; line-height: 1.35; }

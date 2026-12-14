@@ -3,13 +3,42 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '13/12/2026',
+    destaques: ['Calculadoras: regra do IOF de PJ sempre visível', 'Capital de Giro: painel Ajustar, encargos separados e parcelas com "Ver todas"', 'Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados, alvos de toque e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
+    items: [
+      'Nas calculadoras de crédito, a regra geral do IOF de pessoa jurídica fica visível: 0,38% uma vez mais 0,0082% ao dia, com teto de 365 dias. A alíquota reduzida do Simples/MEI só aparece em operação de até R$ 30 mil, com enquadramento confirmado; fora desse limite, vale a regra geral. O Finame continua isento de IOF.',
+      'Em Calculadoras > Capital de Giro, o botão "Ajustar", abaixo da definição da operação, abre o ajuste rápido de negociação: baixar ou subir a taxa de todos os cenários em 0,10% a.m. de uma vez e arredondar o valor solicitado para a dezena de milhar mais próxima.',
+      'Nos encargos da mesma tela, Registro / Avaliação e Seguro prestamista ganharam campo próprio, em vez de morarem juntos em Outros; o seguro é em % do valor solicitado. O total que entra no CET e no valor líquido continua o mesmo para os mesmos valores, conferido ao centavo.',
+      'Em Ver parcelas, a tabela mostra as 12 primeiras parcelas e o botão "Ver todas" expande o cronograma inteiro; se houver parcela ajustada além da 12ª, um aviso ao lado do botão diz em qual parcela está o ajuste.',
+      'Em Calculadoras > Capital de Giro, a tela ganhou o desenho novo: cabeçalho compacto com o aviso de recálculo automático, cartões numerados, grade de cenários com cabeçalho azul-marinho e faixa-resumo com valor solicitado, custos operacionais, IOF do cenário escolhido e valor líquido liberado.',
+      'Na mesma grade, prazo, carência, taxa e amortização viraram campos diretos, sempre visíveis: acabou o duplo clique para editar. Os botões de ordenar as colunas e de incluir cenário ficam acima da grade.',
+      'Em Ver parcelas, o resumo do cenário escolhido aparece no título e a tabela ganhou cabeçalho azul-marinho e rodapé de totais destacado. Nenhum cálculo mudou.',
+      'Em Calculadoras > Capital de Giro, a busca da Praça do contrato não mostra mais o texto de ajuda quando a lista está fechada; aberta, ela continua mostrando a praça em uso.',
+      'Na mesma tela, o aviso de que valor, liberação e praça valem nas outras calculadoras saiu de baixo da definição da operação e ficou só na ajuda (o "?" ao lado do título), junto com as demais premissas do cálculo.',
+      'Na grade de cenários, o botão "Copiar tabela" foi removido; o envio por e-mail continua igual.',
+      'Na grade de cenários, o botão de tirar cenário ("−") fica sempre no mesmo lugar em todas as colunas, abaixo do prazo.',
+      'O título do cenário, o Sim/Não do IOF, o "Limpar" e o "Ajustar" ficaram com área de toque maior no celular.',
+      'Na grade de cenários, o selo "Menor CET" e o destaque verde da coluna saíram: as colunas ficam neutras e ordenadas do menor para o maior custo total, então a mais barata aparece primeiro.',
+      'Na mesma grade, o "?" ao lado de "CET a.a." explica o que é o CET: a taxa anual que iguala tudo o que você paga ao valor líquido recebido, para comparar ofertas do mesmo prazo.',
+      'Na mesma grade, o prazo, a carência, a taxa e a amortização de cada cenário mudam com duplo clique na célula (toque duplo no celular); um clique só não edita. O cenário escolhido continua marcado e acompanha a coluna quando a ordem muda.',
+      'No e-mail da cotação, a grade não marca mais o "menor CET"; só o cenário escolhido aparece como recomendado.',
+      'O botão "Limpar" agora pergunta antes de voltar os valores ao padrão, e ao abrir o e-mail no Outlook a tela confirma que o cronograma foi copiado.',
+      'No celular, o Sim/Não do IOF fica lado a lado e o título da tela ficou maior.',
+      'Na mesma grade, uma dica curta acima das colunas diz o gesto de edição, e passar o mouse ou focar uma célula editável mostra o sinal de que ali se edita.',
+      'A tela ganhou a paleta azul e laranja escolhida pelo Fernando: resultado em azul-marinho, ação principal em laranja vivo e links em azul royal, com contraste conferido nos dois temas.',
+    ],
+  },
+  {
     date: '12/12/2026',
-    destaques: ['Cenários: Comércio exterior, frete da importação por produto'],
+    destaques: ['Cenários: Comércio exterior, frete da importação por produto', 'Capital de Giro: grade de cenários com prazos fixos'],
     items: [
       'Em Cenários > Comércio exterior, logo depois de Commodities, escolha um produto pelo código SH4 ou pelo nome. A tela mostra o frete pago na importação, em US$ por kg e em % do valor FOB, por porto ou aduana de entrada e por país de origem.',
       'Na mesma tela, a exportação do produto mostra valor FOB e peso por porto ou aduana de saída e por país de destino. A fonte pública não traz frete na exportação.',
       'Dados do Comex Stat (MDIC), acumulados no ano até o último mês publicado, com a data de atualização em cada quadro. A base é renovada uma vez por mês.',
       'Em Cenários > Commodities > Frete marítimo, um link leva ao IMF PortWatch, do FMI, com o movimento de navios por porto e nas passagens marítimas, e outro leva ao frete da importação em Comércio exterior.',
+      'Em Calculadoras > Capital de Giro, a grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, cada coluna com o seu prazo fixo no cabeçalho. As colunas ficaram compactas, com largura fixa, para caberem lado a lado.',
+      'Na mesma grade, o botão "+" fica no canto superior e cada coluna tem um "−" para tirar. A coluna de menor CET continua com o selo laranja, mas o fundo ficou igual ao das outras colunas, com só um contorno verde sutil.',
+      'Na definição da operação, a lista da Praça do contrato agora abre por cima do conteúdo, sem empurrar nada para baixo.',
     ],
   },
   {

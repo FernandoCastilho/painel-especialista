@@ -1,4 +1,4 @@
-import { resolveCreditIof } from './iofRules.js'
+import { IOF_PJ_GERAL, resolveCreditIof } from './iofRules.js'
 // Capital de giro (empréstimo em reais): parcela, juros totais e pagamento final (total pago) por Price, SAC ou Bullet.
 // Estimativa com IOF automático; sem tarifas, seguros nem outros impostos.
 export const SYSTEMS = [
@@ -32,8 +32,9 @@ function stableSum(values) {
   return sum
 }
 
-// Referência geral; a aplicação calcula o enquadramento automaticamente.
-export const IOF_PJ = { fixed: 0.38, daily: 0.0082, maxDays: 365 }
+// Fonte única das alíquotas: iofRules.js (Decreto 6.306/2007, art. 7º). Este objeto só
+// adapta o formato { fixed, daily, maxDays } usado pelo BNDES, pelo 4131 e por dividendos.
+export const IOF_PJ = { fixed: IOF_PJ_GERAL.additional, daily: IOF_PJ_GERAL.daily, maxDays: IOF_PJ_GERAL.maxDays }
 
 // value em R$, n = meses (inteiro), rate em % (a.m. ou a.a.), system 'price' | 'sac' | 'bullet'; iof = { fixed, daily } em %.
 export function loan({ value, n, rate, unit = 'am', system, start, firstDue, profile = 'pj', eligible = false }) {

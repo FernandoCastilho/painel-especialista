@@ -47,6 +47,8 @@ export default function PracaContratoBusca({ id, value, onChange }) {
   }
 
   return <div className="praca-busca">
+    {/* O campo ancora a lista: ela abre por cima do conteúdo, sem empurrar nada para baixo (12/12/2026). */}
+    <div className="praca-busca-campo">
     <input id={id} role="combobox" type="text" autoComplete="off" spellCheck={false}
       placeholder="Digite o nome da cidade" value={query ?? current.label}
       aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined}
@@ -54,14 +56,16 @@ export default function PracaContratoBusca({ id, value, onChange }) {
       onFocus={event => event.target.select()} onClick={() => { if (!open) setQuery('') }}
       onBlur={close} onKeyDown={onKeyDown}
       onChange={event => { setQuery(event.target.value); setActive(-1) }} />
-    <small id={id + '-ajuda'} className="praca-busca-ajuda">{open ? 'Em uso: ' + current.label : 'Digite para buscar uma praça cadastrada.'}</small>
     {open && <>
       <ul className="praca-busca-opcoes" id={listId} role="listbox" aria-label="Praças cadastradas" hidden={!options.length}>
         {options.map((praca, index) => <li id={listId + '-' + praca.id} key={praca.id} role="option"
           aria-selected={praca.id === current.id} data-active={index === active}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(praca)}>{praca.label}</li>)}
       </ul>
-      {!options.length && <small role="status" className="praca-busca-ajuda">Nenhuma praça cadastrada encontrada.</small>}
+      {!options.length && <small role="status" className="praca-busca-vazio">Nenhuma praça cadastrada encontrada.</small>}
     </>}
+    </div>
+    {/* Fechada, a ajuda não mostra texto (13/12/2026); aberta, mostra a praça em uso. A altura fica reservada pelo min-height do CSS, para o conteúdo abaixo não pular. */}
+    <small id={id + '-ajuda'} className="praca-busca-ajuda">{open ? 'Em uso: ' + current.label : ''}</small>
   </div>
 }
