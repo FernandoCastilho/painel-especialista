@@ -76,7 +76,7 @@ test('App: aviso sozinho só quando pendente e fora de navegador automatizado; c
   assert.match(aviso, /<p>\{AVISO_RESUMO\}<\/p>/)
   assert.match(aviso, /AVISO_FONTES\.map\(\(\[rotulo, texto\]\) => <li key=\{rotulo\}><b>\{rotulo\}:<\/b> \{texto\}<\/li>\)/)
   // Nenhum dos três componentes agenda abertura por tempo.
-  for (const name of ['AvisoInicial.jsx', 'ConceitoDiario.jsx', 'MarketPopup.jsx']) assert.doesNotMatch(read(name), /setInterval|setTimeout|navigator\.locks/, name)
+  for (const name of ['AvisoInicial.jsx', 'MarketPopup.jsx']) assert.doesNotMatch(read(name), /setInterval|setTimeout|navigator\.locks/, name)
   // Quem não é desta entrega continua desligado em navegador automatizado.
   assert.match(read('Recado.jsx'), /navigator\.webdriver/)
   assert.match(read('AlertaVariacao.jsx'), /navigator\.webdriver/)

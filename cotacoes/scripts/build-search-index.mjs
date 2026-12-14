@@ -32,7 +32,6 @@ export const SEARCH_PAGES = {
   'InflacaoPesos.jsx':['cenarios/inflacao','Inflação: o que pesa'], 'Bndes.jsx':['bndes','BNDES'], 'Setores.jsx':['setores','Setores e insumos'],
   'BndesLcdCap.jsx':['calculadora/bndes-selic-lcd','BNDES Selic capitalizada + LCD'], 'CapitalDeGiro.jsx':['calculadora/giro','Capital de Giro'], 'Cdc.jsx':['calculadora/cdc','CDC: financiamento de veículo'], 'Feriados.jsx':['feriados','Feriados'], 'News.jsx':['noticias','Notícias'],
   'ReformaTributaria.jsx':['resumo','Notícias do Mercado'], 'Aprender.jsx':['aprender','Aprender'],
-  'ConceitoDiario.jsx':['aprender','Conceito do dia'],
   'AlertaVariacao.jsx':['resumo','Alerta de variação'], 'IpcaGrupoChart.jsx':['cenarios/inflacao','IPCA por grupos'],
 }
 const SKIP_ATTR = new Set(['className','id','key','href','src','d','style','type','role','target','rel','name','value','fill','stroke','viewBox'])

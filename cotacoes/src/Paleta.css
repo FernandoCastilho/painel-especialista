@@ -1,30 +1,37 @@
-/* Paleta única do Painel (proposta de 28/11/2026, versão de teste).
-   Uma base de cinzas frios, um acento índigo e três cores de situação, iguais em todas as abas.
-   Contraste conferido: texto 4,5:1 ou mais; contornos de campos, botões e abas 3:1 ou mais.
+/* Paleta única do Painel, derivada da paleta do Fernando (14/12/2026):
+   Navy #002B8F, Royal #0D47C9, Electric #2563EB, Bright Orange #FF5A00,
+   Soft Orange #FF7A1A, Off White #F4F4F4 e Dark Gray #1E1E1E.
+   Regras da revisão de design: laranja só como destaque (selo, borda, ícone e fundo
+   com texto branco ou sobre Navy), nunca texto pequeno no claro; cinza de apoio no
+   claro nunca mais claro que #505A70; amarelo e dourado só como fundo de aviso com
+   texto Dark Gray; estado sempre com cor mais ícone ou texto; foco Electric Blue
+   com contorno de 2px nos dois temas; números tabulares em grade e cronograma.
    Carregado depois de Theme.css. As camadas das calculadoras chegam depois, sob demanda,
    por isso os seletores abaixo levam html e classes repetidas para valer sobre elas. */
 
 html:root[data-theme="dark"] {
   color-scheme: dark;
-  --p-bg:#0e1116; --p-card:#161b22; --p-surface-2:#1e242d; --p-surface-3:#262d37;
-  --p-line:#2b333d; --p-line-strong:#68727f;
-  --p-fg:#e7eaee; --p-mut:#a3adba;
-  --p-accent:#a5b4fc; --p-on-accent:#0e1116; --p-accent-soft:#252a4a;
-  --p-strong:#312e81; --p-on-strong:#ffffff;
-  --p-up:#4ade80; --p-down:#f87171; --p-warn:#fbbf24;
-  --p-up-soft:#10261c; --p-down-soft:#2c1618; --p-warn-soft:#2a2112; --p-warn-ink:#fde68a;
-  --p-flash-up:#12321f; --p-flash-down:#3a1a1c;
+  --p-bg:#0B1526; --p-card:#12203A; --p-surface-2:#182A4A; --p-surface-3:#20365E;
+  --p-line:#2A3F63; --p-line-strong:#7E93B8;
+  --p-fg:#F4F4F4; --p-mut:#B9C4D8;
+  --p-accent:#7FA8F0; --p-on-accent:#0B1526; --p-accent-soft:#1B3260;
+  --p-strong:#002B8F; --p-on-strong:#FFFFFF;
+  --p-orange:#FF5A00; --p-orange-soft:#FF7A1A; --p-on-orange:#FFFFFF;
+  --p-up:#4ADE80; --p-down:#F87171; --p-warn:#FFB000;
+  --p-up-soft:#10261C; --p-down-soft:#2C1618; --p-warn-soft:#3A2C07; --p-warn-ink:#FFE1A6;
+  --p-flash-up:#12321F; --p-flash-down:#3A1A1C;
 }
 html:root[data-theme="light"] {
   color-scheme: light;
-  --p-bg:#f6f7f9; --p-card:#ffffff; --p-surface-2:#eef0f3; --p-surface-3:#e3e6eb;
-  --p-line:#d5d9e0; --p-line-strong:#7d8695;
-  --p-fg:#14181f; --p-mut:#4b5563;
-  --p-accent:#4338ca; --p-on-accent:#ffffff; --p-accent-soft:#e0e7ff;
-  --p-strong:#312e81; --p-on-strong:#ffffff;
-  --p-up:#047857; --p-down:#b91c1c; --p-warn:#92400e;
-  --p-up-soft:#ecfdf5; --p-down-soft:#fef2f2; --p-warn-soft:#fffbeb; --p-warn-ink:#78350f;
-  --p-flash-up:#dcf3e6; --p-flash-down:#fbe3e3;
+  --p-bg:#F4F4F4; --p-card:#FFFFFF; --p-surface-2:#E8ECF3; --p-surface-3:#DCE3EF;
+  --p-line:#C9D2E0; --p-line-strong:#505A70;
+  --p-fg:#1E1E1E; --p-mut:#505A70;
+  --p-accent:#0D47C9; --p-on-accent:#FFFFFF; --p-accent-soft:#DCE8FA;
+  --p-strong:#002B8F; --p-on-strong:#FFFFFF;
+  --p-orange:#FF5A00; --p-orange-soft:#FF7A1A; --p-on-orange:#FFFFFF;
+  --p-up:#146C2E; --p-down:#B42318; --p-warn:#FFB000;
+  --p-up-soft:#E4F2E7; --p-down-soft:#FBE9E7; --p-warn-soft:#FFF1CC; --p-warn-ink:#1E1E1E;
+  --p-flash-up:#D8EDDC; --p-flash-down:#F8DEDA;
 }
 
 /* Os mesmos nomes que o Painel já usa passam a apontar para a paleta única,
@@ -47,8 +54,8 @@ html:root[data-theme] body .site-map.sm-azul.sm-azul {
 
   /* Calculadoras */
   --cx-field-bg:var(--p-card); --cx-line-strong:var(--p-line-strong);
-  --cx-select-bg:var(--p-accent); --cx-select-fg:var(--p-on-accent);
-  --cx-primary-bg:var(--p-accent); --cx-primary-fg:var(--p-on-accent);
+  --cx-select-bg:var(--p-strong); --cx-select-fg:var(--p-on-strong);
+  --cx-primary-bg:var(--p-orange); --cx-primary-fg:var(--p-on-orange);
   --cx-result-bg:var(--p-strong); --cx-result-fg:var(--p-on-strong); --cx-result-line:var(--p-accent);
   --cx-notice-bar:var(--p-warn);
   --cp-orange:var(--p-accent); --cp-navy:var(--p-strong);
@@ -56,7 +63,7 @@ html:root[data-theme] body .site-map.sm-azul.sm-azul {
   --bw-page:var(--p-bg); --bw-card:var(--p-card); --bw-soft:var(--p-surface-2); --bw-tint:var(--p-accent-soft);
   --bw-good-soft:var(--p-up-soft); --bw-warm-soft:var(--p-warn-soft); --bw-warm-tint:var(--p-warn-soft); --bw-bad-soft:var(--p-down-soft);
   --bw-ink:var(--p-fg); --bw-mut:var(--p-mut); --bw-muted:var(--p-mut); --bw-link:var(--p-accent);
-  --bw-warm-ink:var(--p-warn); --bw-warn-ink:var(--p-warn-ink); --bw-bad-ink:var(--p-down);
+  --bw-warm-ink:var(--p-warn-ink); --bw-warn-ink:var(--p-warn-ink); --bw-bad-ink:var(--p-down);
   --bw-line:var(--p-line); --bw-field-line:var(--p-line-strong); --bw-strong-line:var(--p-accent);
   --bw-g1:var(--p-surface-2); --bw-g2:var(--p-card); --bw-g3:var(--p-accent-soft); --bw-g4:var(--p-card);
   --bw-g5:var(--p-surface-2); --bw-g6:var(--p-surface-2); --bw-g7:var(--p-card);
@@ -106,17 +113,45 @@ html:root[data-theme] body .podcast-program.is-selected { background:var(--p-acc
 /* Calculadoras: cada calculadora tinha o próprio laranja e o próprio azul-marinho.
    Aqui todas passam a usar o acento e o tom forte da paleta. */
 html:root[data-theme] body :is(main.app.app-calculators, .cx, .cx-desconto, .cx-cg, .cbs, .ft, .fp) {
-  --u-orange:var(--p-accent); --u-orange-hover:color-mix(in srgb, var(--p-accent) 85%, var(--p-fg)); --u-on-orange:var(--p-on-accent);
-  --e4-orange:var(--p-accent); --dscp-orange:var(--p-accent); --cgp-orange:var(--p-accent); --cf-orange:var(--p-accent);
-  --cd-orange:var(--p-accent); --cbs-orange:var(--p-accent); --fi-orange:var(--p-accent); --od-orange:var(--p-accent); --ft-orange:var(--p-accent);
+  --u-orange:var(--p-orange); --u-orange-hover:color-mix(in srgb, var(--p-orange) 85%, #1E1E1E); --u-on-orange:var(--p-on-orange);
+  --e4-orange:var(--p-orange); --dscp-orange:var(--p-orange); --cgp-orange:var(--p-orange); --cf-orange:var(--p-orange);
+  --cd-orange:var(--p-orange); --cbs-orange:var(--p-orange); --fi-orange:var(--p-orange); --od-orange:var(--p-orange); --ft-orange:var(--p-orange);
   --e4-navy:var(--p-strong); --dscp-navy:var(--p-strong); --cgp-navy:var(--p-strong); --cf-navy:var(--p-strong);
   --cd-navy:var(--p-strong); --cbs-navy:var(--p-strong); --fi-navy:var(--p-strong); --od-navy:var(--p-strong); --ft-navy:var(--p-strong);
-  --fp-juros:var(--p-accent);
+  --fp-juros:var(--p-orange);
 }
 
 /* Número da etapa sobre a faixa forte: índigo claro, legível nos dois temas. */
-html:root[data-theme] body:not(#u) :is(.cx-panel > header, .giro-screen .lm-head, .giro-screen legend) .rt-step { color:#c7d2fe; }
+html:root[data-theme] body:not(#u) :is(.cx-panel > header, .giro-screen .lm-head, .giro-screen legend) .rt-step { color:#DCE8FA; }
 
 /* Podcast: capa e ícones dos programas no tom forte da paleta, no lugar do azul próprio. */
-html:root[data-theme] body .podcast-page .podcast-art { background:var(--p-strong); color:#c7d2fe; }
-html:root[data-theme] body .podcast-page .podcast-program-art { background:var(--p-strong); color:#c7d2fe; }
+html:root[data-theme] body .podcast-page .podcast-art { background:var(--p-strong); color:#DCE8FA; }
+html:root[data-theme] body .podcast-page .podcast-program-art { background:var(--p-strong); color:#DCE8FA; }
+
+/* Foco visível padronizado: Electric Blue, contorno de 2px, nos dois temas. */
+html:root[data-theme] body :focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+
+/* Números tabulares na grade e no cronograma de todas as calculadoras. */
+html:root[data-theme] body main.app.app-calculators :is(table, .giro-grade, .fm-table, .cx-table) :is(td, th),
+html:root[data-theme] body main.app.app-calculators :is(input[inputmode], .kpi-value, .fm-hero b) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Estado nunca só pela cor: escolha marcada ganha visto além do fundo. */
+html:root[data-theme] body main.app.app-calculators :is(.seg button, .cg-modes button, .cbs-month-buttons button)[aria-pressed="true"]::before {
+  content: "✓ ";
+  font-weight: 700;
+}
+
+/* Laser pointer nas calculadoras (14/12/2026): ponto vermelho com halo segue o mouse;
+   clique, seleção e rolagem normais. Campos de texto mantêm o cursor de texto. */
+main.app-calculators {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='9' fill='rgba(255,60,40,.18)'/%3E%3Ccircle cx='14' cy='14' r='4.5' fill='rgba(255,60,40,.45)'/%3E%3Ccircle cx='14' cy='14' r='2.2' fill='%23ff2d1e'/%3E%3C/svg%3E") 14 14, auto;
+}
+main.app-calculators :is(button, select, summary, a, label) {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='10' fill='none' stroke='rgba(255,60,40,.65)' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='4.5' fill='rgba(255,60,40,.45)'/%3E%3Ccircle cx='14' cy='14' r='2.2' fill='%23ff2d1e'/%3E%3C/svg%3E") 14 14, pointer;
+}
+main.app-calculators :is(input, textarea) { cursor: text; }
