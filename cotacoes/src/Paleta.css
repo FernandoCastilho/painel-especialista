@@ -142,7 +142,7 @@ html:root[data-theme] body main.app.app-calculators :is(input[inputmode], .kpi-v
 
 /* Estado nunca só pela cor: escolha marcada ganha visto além do fundo. */
 html:root[data-theme] body main.app.app-calculators :is(.seg button, .cg-modes button, .cbs-month-buttons button)[aria-pressed="true"]::before {
-  content: "✓ ";
+  content: "✓ " / "";
   font-weight: 700;
 }
 

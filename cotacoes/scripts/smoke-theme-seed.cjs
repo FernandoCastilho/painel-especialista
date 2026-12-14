@@ -10,8 +10,11 @@ function wrapPage(page) {
   page.emulateMedia = async options => {
     await emulateMedia(options)
     if (options?.colorScheme) {
-      await page.evaluate(seed, options.colorScheme).catch(() => {})
-      if (!page.url().startsWith('about:')) await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {})
+      // Sem recarregar: o app escuta o evento storage e troca o tema mantendo o estado da tela.
+      await page.evaluate(theme => {
+        try { localStorage.setItem('painel-theme', theme) } catch { /* sem armazenamento */ }
+        window.dispatchEvent(new StorageEvent('storage', { key: 'painel-theme', newValue: theme }))
+      }, options.colorScheme).catch(() => {})
     }
   }
   return page
