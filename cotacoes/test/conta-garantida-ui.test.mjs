@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { hookRenderer } from './helpers/hooks.mjs'
 import * as model from '../src/contaGarantida.js'
 import * as lm from '../src/linhaMestra.js'
+import { parseMoneyInput } from '../src/moneyInput.js'
 import { CALCULATOR_CATALOG } from '../src/calculatorGroups.js'
 
 const require = createRequire(import.meta.url)
@@ -23,12 +24,12 @@ const open = el => el && typeof el.type === 'function' && ROTEIRO.includes(el.ty
 const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [open(el), ...nodes(open(el).props?.children)] : []
 const textOf = el => Array.isArray(el) ? el.map(textOf).join('') : el && typeof el === 'object' && open(el) !== el ? textOf(open(el)) : el && typeof el === 'object' ? el.type === CalculatorHelp || String(el.props?.className ?? '').split(/\s+/).includes('sr-only') ? '' : (el.type === panelStub ? el.props.title : '') + textOf(el.props?.children) : typeof el === 'string' || typeof el === 'number' ? String(el) : ''
 async function setup(t) {
-  const deps = { react: React, './format.js': await import('../src/format.js'), './ComparativoAlongamento.jsx': () => null, './contaGarantida.js': { ...model, cgInitialForm: () => model.cgInitialForm('2026-11-05') }, './ContaGarantida.css': {}, './CalcPattern-conta-garantida.css': {}, './LinhaMestra.css': {}, './Roteiro.css': {}, './centavosDaTela.js': await import('../src/centavosDaTela.js'), './ReferenciaMercado.jsx': () => null, './faixaCurva.js': await import('../src/faixaCurva.js'), './linhaMestra.js': { ...lm, lmLoad: () => lm.lmDefaults('2026-11-05') }, './pracaContrato.js': await import('../src/pracaContrato.js'), './CalculatorHelp.jsx': CalculatorHelp, './EmailEnvelope.jsx': { EnvelopeEml: () => null }, './contaGarantidaEml.js': await import('../src/contaGarantidaEml.js'), './numeroBr.js': await import('../src/numeroBr.js'), './emprestimo.js': await import('../src/emprestimo.js') }
+  const deps = { react: React, './format.js': await import('../src/format.js'), './ComparativoAlongamento.jsx': () => null, './contaGarantida.js': { ...model, cgInitialForm: () => model.cgInitialForm('2026-11-05') }, './ContaGarantida.css': {}, './CalcPattern-conta-garantida.css': {}, './LinhaMestra.css': {}, './Roteiro.css': {}, './centavosDaTela.js': await import('../src/centavosDaTela.js'), './ReferenciaMercado.jsx': () => null, './faixaCurva.js': await import('../src/faixaCurva.js'), './linhaMestra.js': { ...lm, lmLoad: () => lm.lmDefaults('2026-11-05') }, './pracaContrato.js': await import('../src/pracaContrato.js'), './CalculatorHelp.jsx': CalculatorHelp, './EmailEnvelope.jsx': { EnvelopeEml: () => null }, './contaGarantidaEml.js': await import('../src/contaGarantidaEml.js'), './numeroBr.js': await import('../src/numeroBr.js'), './emprestimo.js': await import('../src/emprestimo.js'), './iofRules.js': await import('../src/iofRules.js') }
   for (const file of ['MoneyInput.jsx', 'LinhaMestra.jsx', 'Roteiro.jsx', 'ContaGarantida.jsx']) {
     const source = await readFile(new URL('../src/' + file, import.meta.url), 'utf8')
     const { code } = await transform(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
     const module = { exports: {} }
-    runInNewContext(code, { module, exports: module.exports, require: withCalcBack(name => (name === './ExpandablePanel.jsx' ? panelStub : name === './CalculatorStandard.css' ? {} : deps[name]) ?? (name === './moneyInput.js' ? { formatMoneyText: value => value } : require(name))) })
+    runInNewContext(code, { module, exports: module.exports, require: withCalcBack(name => (name === './ExpandablePanel.jsx' ? panelStub : name === './CalculatorStandard.css' ? {} : deps[name]) ?? (name === './moneyInput.js' ? { formatMoneyText: value => value, parseMoneyInput } : require(name))) })
     deps['./' + file] = module.exports
   }
   let back = 0
@@ -196,11 +197,13 @@ test('taxa mensal simplificada preserva os encargos de 2% por 10 dias e o enquad
   const rateLabel = nodes(h.render.value).find(node => node.type === 'label' && node.props.htmlFor === 'cg-rate')
   assert.equal(textOf(rateLabel), 'Taxa de juros (% a.m.)') // nome padrão dos encargos no roteiro (21/11/2026)
   assert.equal(h.field('taxProfile').props.value, 'pj')
-  assert.equal(h.field('taxProfile').props.children.length, model.CG_TAX_PROFILES.length)
+  // Sem valor informado, só a regra geral de PJ é oferecida; o Simples só aparece em operação de até R$ 30 mil.
+  assert.equal(h.field('taxProfile').props.children.length, 1)
   await h.change('amount', '100.000')
   await h.change('rate', '2')
   await h.change('duration', '10')
   assert.equal(h.field('rate').props.value, '2')
+  assert.equal(h.field('taxProfile').props.children.length, 1)
   const original = model.parseContaGarantidaForm({ ...model.cgInitialForm('2026-11-05'), amount: '100.000', rate: '2', duration: '10', rateBase: '30', conversion: 'proportional', status: 'performing' })
   assert.equal(original.result.ok, true)
   // Roteiro de 21/11/2026: "Quanto usou" e "Quanto paga para cobrir" nas respostas; juros, IOF diário, IOF adicional,
@@ -218,6 +221,8 @@ test('taxa mensal simplificada preserva os encargos de 2% por 10 dias e o enquad
   // A resposta principal repete o custo total, sem conta nova.
   const answer = nodes(h.render.value).find(node => node.props?.className === 'rt-answer-main')
   assert.match(textOf(answer), new RegExp(brl(1128.67).replace(/[.$]/g, '\\$&')))
+  await h.change('amount', '1000')
+  assert.equal(h.field('taxProfile').props.children.length, model.CG_TAX_PROFILES.length)
   await h.change('taxProfile', 'simples')
   assert.ok(h.field('operationValue'))
   assert.ok(h.field('eligible'))

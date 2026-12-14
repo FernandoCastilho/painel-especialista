@@ -4,8 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '13/12/2026',
-    destaques: ['Capital de Giro: painel Ajustar, encargos separados e parcelas com "Ver todas"', 'Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
+    destaques: ['Calculadoras: regra do IOF de PJ sempre visível', 'Capital de Giro: painel Ajustar, encargos separados e parcelas com "Ver todas"', 'Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados, alvos de toque e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
     items: [
+      'Nas calculadoras de crédito, a regra geral do IOF de pessoa jurídica fica visível: 0,38% uma vez mais 0,0082% ao dia, com teto de 365 dias. A alíquota reduzida do Simples/MEI só aparece em operação de até R$ 30 mil, com enquadramento confirmado; fora desse limite, vale a regra geral. O Finame continua isento de IOF.',
       'Em Calculadoras > Capital de Giro, o botão "Ajustar", abaixo da definição da operação, abre o ajuste rápido de negociação: baixar ou subir a taxa de todos os cenários em 0,10% a.m. de uma vez e arredondar o valor solicitado para a dezena de milhar mais próxima.',
       'Nos encargos da mesma tela, Registro / Avaliação e Seguro prestamista ganharam campo próprio, em vez de morarem juntos em Outros; o seguro é em % do valor solicitado. O total que entra no CET e no valor líquido continua o mesmo para os mesmos valores, conferido ao centavo.',
       'Em Ver parcelas, a tabela mostra as 12 primeiras parcelas e o botão "Ver todas" expande o cronograma inteiro; se houver parcela ajustada além da 12ª, um aviso ao lado do botão diz em qual parcela está o ajuste.',
