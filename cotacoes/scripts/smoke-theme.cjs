@@ -188,8 +188,18 @@ async function assertSectorHeader(page, initial) {
         report.push({ label, ...await assertTheme(page, initial, label) })
         if (route === 'setores') headerScenarios.push(await assertSectorHeader(page, initial))
         if (route === 'calculadora/giro') {
+          // A grade calcula ao vivo, sem botão Simular (11/12/2026): esperar o resultado do novo valor chegar
+          // (o valor anterior muda; sem isso o teste leria o resultado da simulação inicial).
+          const anterior = await page.evaluate(() => {
+            const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Quanto paga por mês')
+            return div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() ?? ''
+          })
           await page.locator('#cx-value').fill('250.000,00')
-          await page.locator('.giro-simulate').click()
+          await page.waitForFunction(anterior => {
+            const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Quanto paga por mês')
+            const text = div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() ?? ''
+            return /^R\$/.test(text) && text !== anterior
+          }, anterior)
           const before = await page.locator('.giro-result').innerText()
           const other = initial === 'dark' ? 'light' : 'dark'
           await page.emulateMedia({colorScheme:other})

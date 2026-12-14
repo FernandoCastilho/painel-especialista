@@ -126,9 +126,9 @@ const out = process.env.SMOKE_OUT || '/tmp'
       assert.equal(await modos.getByRole('button', { name: 'Resultado' }).getAttribute('aria-pressed'), 'true')
       const antes = await atual.locator('.calc-result-shell').innerText()
       assert.match(antes, /R\$\s[\d.]+,\d\d/)
-      assert.equal(await atual.locator('.giro-form:visible').count(), 0) // no modo Resultado os campos saem
+      assert.equal(await atual.locator('.giro-definicao:visible').count(), 0) // no modo Resultado os campos saem (a grade tirou o .giro-form; a definição é .giro-definicao desde 11/12/2026)
       await modos.getByRole('button', { name: 'Dados' }).click()
-      await atual.locator('.giro-form').waitFor()
+      await atual.locator('.giro-definicao').waitFor()
       assert.equal(await atual.locator('.calc-result-shell:visible').count(), 0)
       // Data da liberação fica à vista, na linha mestra (19/11/2026).
       assert.equal(await atual.getByLabel('Data da liberação', { exact: true }).isVisible(), true)
@@ -331,3 +331,4 @@ const out = process.env.SMOKE_OUT || '/tmp'
     console.log('smoke-apresentar ok')
   } finally { await b.close() }
 })().catch((e) => { console.error(e); process.exit(1) })
+
