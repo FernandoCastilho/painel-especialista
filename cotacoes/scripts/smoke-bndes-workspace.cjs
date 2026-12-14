@@ -329,6 +329,7 @@ async function proveLastColumn(region, file) {
       } finally { await page.close() }
     }
   } finally { fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2)); await browser.close() }
+  for (const f of failures) console.log('::error::' + f.replace(/\n/g, ' | ').slice(0, 900))
   assert.deepEqual(failures, [])
   require('./smoke-bndes-executivo-check.cjs')(path.join(out, 'executivo'))
 })().catch(error => { console.error(error); process.exit(1) })
