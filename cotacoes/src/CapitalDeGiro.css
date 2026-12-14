@@ -575,5 +575,7 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
 :root[data-theme] body .giro-screen .giro-resumo strong { color: #FFFFFF; }
 /* Unidade do encargo (%, R$ do Fee) com respiro da borda: sem isso o % do Seguro
    encostava na borda direita e parecia cortado na captura de notebook (14/12/2026). */
-:root[data-theme] body .giro-screen .giro-cost .giro-input-unit { padding-right: 10px; }
-:root[data-theme] body .giro-screen .giro-cost .giro-input-unit > span { flex: 0 0 auto; padding-left: 6px; color: var(--bw-mut); }
+@media (min-width: 601px) {
+  :root[data-theme] body .giro-screen .giro-cost .giro-input-unit { padding-right: 10px; }
+  :root[data-theme] body .giro-screen .giro-cost .giro-input-unit > span { flex: 0 0 auto; padding-left: 6px; color: var(--bw-mut); }
+}
