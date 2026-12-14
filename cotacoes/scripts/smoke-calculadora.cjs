@@ -100,7 +100,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // (13/12/2026); o prazo fica no cabeçalho e muda com duplo clique na célula. O escolhido é o de 36 meses, o prazo da demanda.
       assert.deepEqual((await sec.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
         ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
-      assert.equal(await sec.getByRole('button', { name: 'Cenário 3', exact: true }).getAttribute('aria-pressed'), 'true')
+      assert.equal(await sec.getByRole('button', { name: /Cenário 3:/ }).getAttribute('aria-pressed'), 'true')
       assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · de 12 a 36 meses')
       assert.equal(await sec.locator('section.fp path.fp-juros').count(), 36, 'fluxo de pagamentos da simulação inicial: 36 parcelas mensais')
       // Taxa vazia é erro da grade, não de data: quem avisa é a grade, e o resultado some. O erro tem de ser
