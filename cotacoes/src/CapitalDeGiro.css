@@ -331,3 +331,110 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
     position: sticky; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
   }
 }
+
+/* Design do protótipo do Stitch (13/12/2026, pedido do Fernando: design e responsividade na íntegra,
+   cálculos intactos). Tokens traduzidos para o CSS existente (sem Tailwind): fundo #1E1E1E,
+   superfícies #0B142C/#122042/#1A2E5C, inputs #161822, texto #F4F4F4, muted #C5C5D4,
+   primário #0D47C9, destaque #FF5A00 com texto #1E1E1E, bordas #2E303B, raios 6/8/10/12,
+   espaçamentos 4/8/12/16/24. Tema escuro com os tokens exatos; tema claro derivado da mesma
+   paleta (cartões brancos, azul-marinho e laranja), para não quebrar o padrão do painel.
+   Tipografia: o painel carrega Inter local (sem fonte externa nova); títulos em Inter 700 com
+   tracking fechado fazem o papel da Libre Franklin, números tabulares o da Source Sans 3.
+   Ícones: SVG inline mínimo, sem Material Symbols externo. */
+:root[data-theme="dark"] body .giro-screen {
+  --bw-card: #0B142C; --bw-soft: #122042; --bw-tint: #1A2E5C;
+  --bw-ink: #F4F4F4; --bw-mut: #C5C5D4; --bw-line: #2E303B; --bw-field-line: #5C5E6A;
+  --cx-field-bg: #161822; background: #1E1E1E; border-radius: 12px;
+}
+:root[data-theme] body .giro-screen :is(h2, legend, .lm-head h3, .rt-result h3) { letter-spacing: -.01em; }
+.giro-titulo-bloco { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-theme] body .giro-screen .giro-subtitulo { margin: 0; color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
+:root[data-theme] body .giro-screen .giro-chip {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px 12px;
+  border: 1px solid var(--bw-line); border-radius: 6px; background: var(--bw-soft);
+  color: var(--bw-ink); font-size: .75rem; font-weight: 600; white-space: nowrap;
+}
+.giro-chip svg { color: #FF7A1A; flex: none; }
+:root[data-theme] body .giro-screen .giro-card-nota { margin: 0 14px 10px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.4; }
+:root[data-theme] body .giro-screen .giro-iof-nota { display: block; margin: 2px 0 0; color: var(--bw-mut); font-size: .75rem; }
+
+/* Ações da grade (protótipo): Ordenar por custo total + botão laranja de novo cenário. */
+.giro-grade-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 14px 8px; }
+:root[data-theme] body .giro-screen .giro-acao {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px;
+  border: 1px solid var(--bw-field-line); border-radius: 6px; background: var(--cx-field-bg);
+  color: var(--bw-ink); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+:root[data-theme] body .giro-screen .giro-acao:hover { background: #0D47C9; color: #F4F4F4; }
+:root[data-theme] body .giro-screen .giro-acao-primaria { background: #FF5A00; border-color: #FF5A00; color: #1E1E1E; }
+:root[data-theme] body .giro-screen .giro-acao-primaria:hover { background: #FF7A1A; color: #1E1E1E; }
+:root[data-theme] body .giro-screen :is(.giro-acao, .giro-grade-titulo, .giro-grade-remover):focus-visible {
+  outline: 2px solid #2563EB; outline-offset: 2px;
+}
+
+/* Grade: cabeçalho azul-marinho, campos diretos (sem duplo clique), coluna escolhida em superfície alta. */
+:root[data-theme] body .giro-screen .giro-grade thead th { background: #002B8F; color: #F4F4F4; }
+:root[data-theme] body .giro-screen .giro-grade thead th:first-child { background: #002B8F; }
+:root[data-theme] body .giro-screen .giro-grade-atributo { font-size: .75rem; font-weight: 600; line-height: 1.3; }
+:root[data-theme] body .giro-screen .giro-grade .giro-grade-titulo { color: #F4F4F4; }
+:root[data-theme="dark"] body .giro-screen .giro-grade :is(td, th).is-escolhido { background: #1A2E5C; }
+.giro-grade-prazo-campo { display: inline-flex; align-items: center; gap: 6px; }
+:root[data-theme] body .giro-screen .giro-grade-prazo-input {
+  width: 64px; min-height: 44px; padding: 6px 8px; text-align: right; font-size: 1.125rem; font-weight: 700;
+  border: 1px solid var(--bw-field-line); border-radius: 6px; background: var(--cx-field-bg); color: var(--bw-ink);
+}
+.giro-grade-prazo-campo > span { font-size: .75rem; font-weight: 600; }
+:root[data-theme] body .giro-screen .giro-grade :is(input, select) { border-radius: 6px; }
+:root[data-theme] body .giro-screen .giro-grade :is(input, select):focus {
+  outline: none; border-color: #2563EB; box-shadow: 0 0 0 2px #2563EB;
+}
+:root[data-theme] body .giro-screen .giro-grade-escolhido { color: #FF7A1A; }
+:root[data-theme="light"] body .giro-screen .giro-grade-escolhido { color: #B23C00; }
+
+/* Faixa-resumo azul-marinho do cenário escolhido (protótipo), dentro do quadro de cenários. */
+:root[data-theme] body .giro-screen .giro-resumo {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px;
+  margin: 12px 0 0; padding: 16px; background: #002B8F; border-top: 1px solid #2563EB; color: #F4F4F4;
+}
+@media (min-width: 900px) { :root[data-theme] body .giro-screen .giro-resumo { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.giro-resumo > div { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.giro-resumo span { color: #C5C5D4; font-size: .75rem; font-weight: 600; line-height: 1.3; }
+.giro-resumo .giro-resumo-destaque { color: #FF7A1A; }
+.giro-resumo strong { font-size: 1.125rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+
+/* Parcelas: resumo do cenário escolhido, linha de totais e cabeçalho azul-marinho (protótipo). */
+:root[data-theme] body .giro-screen .giro-parcelas-resumo {
+  margin-left: 12px; padding: 4px 10px; border: 1px solid var(--bw-line); border-radius: 6px;
+  background: var(--bw-soft); color: var(--bw-ink); font-size: .75rem; font-weight: 600; white-space: nowrap;
+}
+:root[data-theme] body .giro-screen .giro-parcelas-linha { margin: 0; padding: 8px 14px; color: var(--bw-mut); font-size: .8125rem; }
+:root[data-theme] body .giro-screen .giro-installments thead th { background: #002B8F; color: #F4F4F4; }
+:root[data-theme] body .giro-screen .giro-installments tfoot :is(th, td) { background: var(--bw-soft); font-weight: 700; }
+
+/* Microinterações do protótipo: reveal de painel, flash de valor, chevron animado. */
+@keyframes giroReveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes giroFlash { from { color: #FF7A1A; } to { color: inherit; } }
+:root[data-theme] body .giro-screen .giro-resumo { animation: giroReveal 180ms cubic-bezier(.2, 0, 0, 1); }
+:root[data-theme] body .giro-screen .giro-flash { animation: giroFlash 220ms ease-out; }
+.giro-installments > summary::after { transition: transform 180ms cubic-bezier(.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme] body .giro-screen :is(.giro-resumo, .giro-flash) { animation: none; }
+  .giro-installments > summary::after { transition: none; }
+}
+/* Celular: chip e resumo do cenário quebram sem estourar; grade rola com a 1ª coluna fixa (já era). */
+@media (max-width: 640px) {
+  :root[data-theme] body .giro-screen .giro-chip { margin-left: 0; }
+  :root[data-theme] body .giro-screen .giro-parcelas-resumo { white-space: normal; }
+  .giro-resumo strong { font-size: 1rem; }
+}
+/* Ajustes da captura (13/12/2026): nota legal do IOF em linha própria sem quebrar "calculado";
+   no celular o chip desce para a linha de baixo e o título não espreme. */
+:root[data-theme] body .giro-screen .giro-cost-label { flex-wrap: wrap; }
+:root[data-theme] body .giro-screen .giro-cost-label small { white-space: nowrap; }
+:root[data-theme] body .giro-screen .giro-iof-nota { flex-basis: 100%; white-space: normal; }
+@media (max-width: 640px) {
+  :root[data-theme] body .giro-screen .calc-title-row { flex-wrap: wrap; }
+  .giro-titulo-bloco { flex: 1 1 60%; }
+  :root[data-theme] body .giro-screen .giro-chip { order: 3; margin-left: 0; }
+}

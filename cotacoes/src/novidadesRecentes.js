@@ -4,8 +4,11 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '13/12/2026',
-    destaques: ['Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
+    destaques: ['Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
     items: [
+      'Em Calculadoras > Capital de Giro, a tela ganhou o desenho novo: cabeçalho compacto com o aviso de recálculo automático, cartões numerados, grade de cenários com cabeçalho azul-marinho e faixa-resumo com valor solicitado, custos operacionais, IOF do cenário escolhido e valor líquido liberado.',
+      'Na mesma grade, prazo, carência, taxa e amortização viraram campos diretos, sempre visíveis: acabou o duplo clique para editar. Os botões de ordenar as colunas e de incluir cenário ficam acima da grade.',
+      'Em Ver parcelas, o resumo do cenário escolhido aparece no título e a tabela ganhou cabeçalho azul-marinho e rodapé de totais destacado. Nenhum cálculo mudou.',
       'Em Calculadoras > Capital de Giro, a busca da Praça do contrato não mostra mais o texto de ajuda quando a lista está fechada; aberta, ela continua mostrando a praça em uso.',
       'Na mesma tela, o aviso de que valor, liberação e praça valem nas outras calculadoras saiu de baixo da definição da operação e ficou só na ajuda (o "?" ao lado do título), junto com as demais premissas do cálculo.',
       'Na grade de cenários, o botão "Copiar tabela" foi removido; o envio por e-mail continua igual.',

@@ -197,11 +197,8 @@ async function fillScenario(page, section, route) {
     // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso de referência.
     // As células mostram texto: duplo clique abre o campo (13/12/2026); um clique só não edita.
     await section.getByRole('button', { name: 'Cenário 1', exact: true }).click()
-    await section.getByRole('button', { name: 'Carência do cenário 1' }).dblclick()
     await section.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
-    await section.getByRole('button', { name: 'Taxa do cenário 1' }).dblclick()
     await section.getByLabel('Taxa do cenário 1', { exact: true }).fill('2,00')
-    await section.getByRole('button', { name: 'Amortização do cenário 1' }).dblclick()
     await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
     const amount = async label => normalize(await section.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd').first().innerText())
     // A grade recalcula ao vivo: esperar o valor chegar antes de conferir (sem Simular para dar o ritmo).
@@ -219,7 +216,7 @@ async function fillScenario(page, section, route) {
     // Grade nova (12/12/2026): 5 colunas com o prazo no cabeçalho, largura fixa e compacta, "+" no canto
     // e "−" em cada coluna; a lista da praça abre por cima. Sem selo e sem destaque verde (13/12/2026):
     // as colunas são neutras e ordenadas do menor para o maior custo total.
-    assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
+    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
       ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
     const larguras = await section.locator('.giro-grade thead th').evaluateAll(ths => ths.map(th => th.offsetWidth))
     assert.deepEqual(larguras.slice(1), [160, 160, 160, 160, 160], 'colunas de cenário com largura fixa e igual')
@@ -235,10 +232,10 @@ async function fillScenario(page, section, route) {
     assert.deepEqual(ordem.valores, [...ordem.valores].sort((a, b) => a - b), 'colunas ordenadas do menor para o maior custo total')
     await section.getByRole('button', { name: 'Incluir cenário', exact: true }).click()
     // O "+" inclui o prazo de 6 meses, o menor custo total — ele vai para a primeira coluna (13/12/2026).
-    assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
+    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
       ['6 meses', '12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
     await section.getByRole('button', { name: 'Tirar cenário 6', exact: true }).click()
-    assert.deepEqual(await section.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
+    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
       ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
     const topo = async selector => section.locator(selector).evaluate(el => el.getBoundingClientRect().top + window.scrollY)
     const antes = { encargos: await topo('.giro-definicao .giro-card'), grade: await topo('.giro-grade') }
