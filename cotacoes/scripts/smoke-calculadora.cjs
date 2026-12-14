@@ -471,4 +471,4 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
     }
     console.log('PASS calculadoras: capital de giro e BNDES Finame Materiais (TFC, TFB, TLP, IOF, spread, fluxo) em 390 e 1280')
   } finally { await b.close() }
-})().catch((e) => { console.error(e); process.exit(1) })
+})().catch((e) => { console.log('::error::calculadora ' + String(e && e.message || e).replace(/\n/g, ' | ').slice(0, 900)); console.error(e); process.exit(1) })
