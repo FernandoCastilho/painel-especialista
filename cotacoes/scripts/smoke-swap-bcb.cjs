@@ -3,9 +3,9 @@
 // ele agora confere a ausência do card no Resumo.
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
-const base = process.env.SMOKE_BASE || 'http://127.0.0.1:8768'
+const base = process.env.SMOKE_BASE_URL || process.env.SMOKE_BASE || 'http://127.0.0.1:8768'
 ;(async () => {
-  const browser = await chromium.launch({ headless: true })
+  const browser = await chromium.launch(require('./smoke-launch.cjs')())
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
   await page.goto(`${base}/#resumo`)
   await page.waitForTimeout(1500)
