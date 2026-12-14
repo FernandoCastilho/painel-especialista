@@ -385,6 +385,7 @@ export default function CapitalDeGiro({ onBack }) {
 
       <fieldset className="giro-card giro-grade">
         <legend>{step(2, 'Cenários')}</legend>
+        <p className="giro-grade-dica">Duplo clique numa célula para editar prazo, carência, taxa e amortização. Um clique só não edita.</p>
         <div className="giro-table-scroll giro-grade-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
           <table>
             <thead><tr>

@@ -4,6 +4,19 @@
    Grade de cenários (11/12/2026): definição da operação acima, grade abaixo, resultado por último. */
 .giro-screen *, .giro-screen *::before, .giro-screen *::after { box-sizing: border-box; }
 :root[data-theme] body .giro-screen { font-variant-numeric: tabular-nums; }
+/* Paleta do Fernando (13/12/2026, pin do Pinterest), só nesta tela: Navy #002B8F, Royal #0D47C9,
+   Electric #2563EB, Bright Orange #FF5A00, Soft Orange #FF7A1A, Off White #F4F4F4, Dark Gray #1E1E1E.
+   Os laranjas não passam AA para texto pequeno sobre branco (3,13 e 2,61): vão de fundo e destaque,
+   com texto Dark Gray (5,33 e 6,39). Resultado Navy com Off White (10,96). Link Royal no claro (7,6);
+   no escuro o Electric puro dá 3,65, então entra clareado com Off White. */
+:root[data-theme] body .giro-screen {
+  --cx-primary-bg: #FF5A00; --cx-primary-fg: #1E1E1E;
+  --cx-result-bg: #002B8F; --cx-result-fg: #F4F4F4; --cx-result-line: #FF7A1A;
+  --cx-select-bg: #FF7A1A; --cx-select-fg: #1E1E1E;
+  --cp-navy: linear-gradient(110deg, #002B8F, #0D47C9); --cp-orange: #FF5A00;
+  --bw-link: #0D47C9;
+}
+:root[data-theme="dark"] body .giro-screen { --bw-link: color-mix(in srgb, #2563EB 45%, #F4F4F4); }
 :root[data-theme] body .giro-screen > :is(.giro-flow, .giro-installments, .rm) { margin-left: 16px; margin-right: 16px; }
 :root[data-theme] body .giro-screen > .rm { margin-bottom: 16px; }
 :root[data-theme] body .giro-screen > .giro-flow { margin-top: 16px; }
@@ -118,6 +131,13 @@
    O botão preenche a célula (44 px de altura mínima, alinhado à direita como os valores) e não seleciona
    o texto no duplo clique. */
 :root[data-theme] body .giro-screen .giro-grade-valor { display: block; width: 100%; min-height: 44px; padding: 4px 6px; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; white-space: nowrap; cursor: text; user-select: none; touch-action: manipulation; }
+/* Sinal de que a célula edita (Diretor de Arte, 13/12/2026): sem hover/foco a célula parecia texto morto e
+   o duplo clique ficava escondido. Ao passar o mouse ou focar pelo teclado, fundo laranja suave da paleta
+   e sublinhado tracejado mostram que ali se edita; o gesto continua o duplo clique pedido pelo Fernando. */
+:root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):hover { background: color-mix(in srgb, #FF7A1A 20%, transparent); text-decoration: underline dotted; text-underline-offset: 3px; }
+:root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):focus-visible { outline: 2px solid var(--bw-link); outline-offset: -2px; }
+/* Dica curta acima da grade (13/12/2026): o gesto de edição dito na tela, sem depender da ajuda. */
+:root[data-theme] body .giro-screen .giro-grade-dica { margin: 0 14px 8px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
 /* Rótulo com "?" (13/12/2026): o "?" do CET fica ao lado do rótulo, na cor do texto (contraste total) e com
    o alvo de 44 px do botão de ajuda. */
 .giro-grade-rotulo { display: inline-flex; align-items: center; gap: 2px; }

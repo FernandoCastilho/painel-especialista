@@ -17,6 +17,8 @@ export const NOVIDADES_RECENTES = [
       'No e-mail da cotação, a grade não marca mais o "menor CET"; só o cenário escolhido aparece como recomendado.',
       'O botão "Limpar" agora pergunta antes de voltar os valores ao padrão, e ao abrir o e-mail no Outlook a tela confirma que o cronograma foi copiado.',
       'No celular, o Sim/Não do IOF fica lado a lado e o título da tela ficou maior.',
+      'Na mesma grade, uma dica curta acima das colunas diz o gesto de edição, e passar o mouse ou focar uma célula editável mostra o sinal de que ali se edita.',
+      'A tela ganhou a paleta azul e laranja escolhida pelo Fernando: resultado em azul-marinho, ação principal em laranja vivo e links em azul royal, com contraste conferido nos dois temas.',
     ],
   },
   {
