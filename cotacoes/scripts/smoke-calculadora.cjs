@@ -111,7 +111,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await aguardar('Quanto paga por mês', '—')
       await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('2,00')
       assert.deepEqual((await sec.locator('.giro-cost-label').allInnerTexts()).map(text => normalize(text.replace('?', ''))),
-        ['IOF calculado Decreto 6.306/2007: 0,0082% ao dia + 0,38%', 'Fee', 'TAC', 'Outros'])
+        ['IOF calculado Decreto 6.306/2007: 0,0082% ao dia + 0,38%', 'Fee', 'TAC', 'Registro / Avaliação', 'Seguro prestamista % da operação', 'Outros'])
       // Perfil tributário na definição, sem a gaveta "Enquadramento do IOF"; a explicação e a base legal ficam no "?" do IOF.
       assert.equal(await sec.getByText('Enquadramento do IOF', { exact: true }).count(), 0)
       // Acima de R$ 30 mil não há seletor de perfil: a operação é pessoa jurídica (regra geral) por construção.
@@ -123,6 +123,27 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await iofHelp.getByRole('link', { name: 'Base legal do IOF automático' }).count(), 1)
       await p.keyboard.press('Escape'); await iofHelp.waitFor({ state: 'hidden' })
       assert.equal(await sec.getByLabel('Unidade do Fee').inputValue(), 'brl')
+      // Painel Ajustar (13/12/2026): taxa de todos os cenários ±0,10% a.m. e arredondar o valor.
+      await sec.getByRole('button', { name: 'Ajustar', exact: true }).click()
+      await sec.getByRole('button', { name: '-0,10% a.m. em todos', exact: true }).click()
+      assert.equal(await sec.getByLabel('Taxa do cenário 3', { exact: true }).inputValue(), '1,90')
+      await sec.getByRole('button', { name: '+0,10% a.m. em todos', exact: true }).click()
+      assert.equal(await sec.getByLabel('Taxa do cenário 3', { exact: true }).inputValue(), '2,00')
+      await value.fill('123.456,00')
+      await sec.getByRole('button', { name: 'Arredondar valor (R$ 10 mil)', exact: true }).click()
+      assert.equal(await value.inputValue(), '120.000,00')
+      await sec.getByRole('button', { name: 'Ajustar', exact: true }).click()
+      // Seguro prestamista em % da operação tem campo próprio (13/12/2026).
+      assert.equal(await sec.getByLabel('Seguro prestamista em % da operação', { exact: true }).inputValue(), '0,00')
+      assert.equal(await sec.getByLabel('Valor de Registro / Avaliação', { exact: true }).inputValue(), '0,00')
+      // Parcelas truncadas nas 12 primeiras, com "Ver todas" (13/12/2026): o escolhido inicial tem 36.
+      await sec.getByText('Ver parcelas', { exact: true }).click()
+      assert.equal(await sec.getByRole('region', { name: 'Cronograma de pagamentos' }).locator('tbody tr').count(), 12)
+      await sec.getByRole('button', { name: 'Ver todas as 36 parcelas', exact: true }).click()
+      assert.equal(await sec.getByRole('region', { name: 'Cronograma de pagamentos' }).locator('tbody tr').count(), 36)
+      await sec.getByRole('button', { name: 'Mostrar só as 12 primeiras', exact: true }).click()
+      assert.equal(await sec.getByRole('region', { name: 'Cronograma de pagamentos' }).locator('tbody tr').count(), 12)
+      await sec.getByText('Ver parcelas', { exact: true }).click()
       assert.equal(await sec.evaluate(el => el.classList.contains('bw')), true, 'mesma moldura das outras calculadoras')
       await value.fill('100.000,00')
       // O preenchimento recalcula a grade ao vivo; esperar as fontes assentarem antes de clicar no título,
@@ -148,7 +169,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       const shares = (await sec.locator('.rt-parts dt').allInnerTexts()).map(normalize).slice(0, 3)
       const custo = expectedPrice.total - 100000
       assert.deepEqual(shares, [`Juros · ${(expectedPrice.interest / custo * 100).toFixed(2).replace('.', ',')}%`,
-        `IOF · ${(expectedPrice.iof / custo * 100).toFixed(2).replace('.', ',')}%`, 'Fee, TAC e outros · 0,00%'])
+        `IOF · ${(expectedPrice.iof / custo * 100).toFixed(2).replace('.', ',')}%`, 'Fee, TAC, registro, seguro e outros · 0,00%'])
       // Envelope de e-mail no bloco abaixo do resultado: rascunho no Outlook com operação, grade e parcelas do cenário
       // escolhido. Endereço curto (22/11/2026: com o cronograma inteiro o login da Microsoft recusava, AADSTS90015):
       // quando o rascunho não cabe, ele leva o resumo das parcelas e o clique copia o cronograma completo para colar.

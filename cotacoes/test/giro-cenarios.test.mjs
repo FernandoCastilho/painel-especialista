@@ -2,7 +2,7 @@
 // Cada cenário é uma giroConta com a mesma base; aqui fica provado que a grade compara, escolhe e remove sem mudar a conta.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { adicionarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, cenarioParaDemanda, duplicarCenario,
+import { adicionarCenario, ajustarTaxaCenarios, calcularCenarios, carregarCenarios, cenarioDaDemanda, cenarioParaDemanda, duplicarCenario,
   escolherCenario, estadoInicialCenarios, melhorCet, ordenarPorCusto, primeiraParcela, removerCenario, salvarCenarios } from '../src/giroCenarios.js'
 
 const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
@@ -125,4 +125,21 @@ test('sem armazenamento na sessão, carregar devolve null e salvar não quebra',
   assert.equal(carregarCenarios(), null)
   salvarCenarios(estadoInicialCenarios(lm))
   assert.equal(carregarCenarios(), null)
+})
+
+test('ajuste rápido de negociação (13/12/2026): ±0,10% a.m. em todos, com piso zero e conversão do % a.a.', () => {
+  const estado = { cenarios: [
+    { term: '12', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
+    { term: '24', grace: '0', rate: '0,05', unit: 'am', system: 'price' },
+    { term: '36', grace: '0', rate: '26,82', unit: 'aa', system: 'price' },
+    { term: '48', grace: '0', rate: '', unit: 'am', system: 'price' },
+  ], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
+  const menos = ajustarTaxaCenarios(estado, -0.10)
+  assert.deepEqual(menos.cenarios.map(c => c.rate), ['1,90', '0,00', '25,34', ''], 'baixa 0,10 a.m. em todos; piso zero; % a.a. anda o equivalente mensal; taxa ilegível fica')
+  const mais = ajustarTaxaCenarios(menos, 0.10)
+  assert.equal(mais.cenarios[0].rate, '2,00', 'subir desfaz a baixa no % a.m.')
+  assert.equal(mais.cenarios[1].rate, '0,10')
+  // O % a.a. convertido e arredondado a duas casas volta perto do original (26,82 -> 25,34 -> 26,82).
+  assert.equal(mais.cenarios[2].rate, '26,82')
+  assert.equal(estado.cenarios[0].rate, '2,00', 'o estado original não muda')
 })
