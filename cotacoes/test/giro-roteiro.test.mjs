@@ -49,7 +49,12 @@ test('a tela segue a ordem do roteiro e usa os nomes padrão dos encargos', asyn
   // Sem a linha do tempo nas sete calculadoras, a peça comum numera o resultado como bloco 3 e não tem mais a LinhaDoTempo.
   assert.match(pieces, /Resultado\(\{ id, number = 3, title = 'Resultado · custo final para o cliente'/)
   assert.doesNotMatch(pieces, /LinhaDoTempo/)
-  assert.deepEqual([...source.matchAll(/\{ id: '(\w+)', label: '([^']+)' \},/g)].map(match => match[2]), ['IOF', 'Fee', 'TAC', 'Outros'])
+  // Encargos separados por rubrica (13/12/2026): IOF na tela; Fee, TAC, Registro / Avaliação,
+  // Seguro prestamista e Outros em giroEncargos.js, na ordem em que aparecem.
+  const encargos = await readFile(new URL('../src/giroEncargos.js', import.meta.url), 'utf8')
+  assert.deepEqual([...source.matchAll(/\{ id: '(\w+)', label: '([^']+)' \}/g)].map(match => match[2]), ['IOF'])
+  assert.deepEqual([...encargos.matchAll(/\{ id: '(\w+)', label: '([^']+)' \}/g)].map(match => match[2]),
+    ['Fee', 'TAC', 'Registro / Avaliação', 'Seguro prestamista', 'Outros'])
   for (const question of ['Quanto entra no caixa', 'Quanto paga no total', 'Quanto custa']) assert.ok(source.includes(`'${question}'`), question)
   // "Quanto paga por mês" (mensal) ou por bimestre, trimestre, quadrimestre, semestre.
   assert.ok(source.includes('`Quanto paga por ${per}`') && source.includes("1: ['mensais', 'mês']"))

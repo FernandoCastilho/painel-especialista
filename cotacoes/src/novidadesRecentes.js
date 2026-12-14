@@ -4,8 +4,11 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '13/12/2026',
-    destaques: ['Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
+    destaques: ['Capital de Giro: painel Ajustar, encargos separados e parcelas com "Ver todas"', 'Capital de Giro: novo desenho da tela, com campos diretos na grade', 'Capital de Giro: textos enxugados e fim do botão de copiar a grade', 'Capital de Giro: alvos de toque, contraste do selo e confirmações', 'Capital de Giro: grade sem selo, com "?" do CET e edição por duplo clique'],
     items: [
+      'Em Calculadoras > Capital de Giro, o botão "Ajustar", abaixo da definição da operação, abre o ajuste rápido de negociação: baixar ou subir a taxa de todos os cenários em 0,10% a.m. de uma vez e arredondar o valor solicitado para a dezena de milhar mais próxima.',
+      'Nos encargos da mesma tela, Registro / Avaliação e Seguro prestamista ganharam campo próprio, em vez de morarem juntos em Outros; o seguro é em % do valor solicitado. O total que entra no CET e no valor líquido continua o mesmo para os mesmos valores, conferido ao centavo.',
+      'Em Ver parcelas, a tabela mostra as 12 primeiras parcelas e o botão "Ver todas" expande o cronograma inteiro; se houver parcela ajustada além da 12ª, um aviso ao lado do botão diz em qual parcela está o ajuste.',
       'Em Calculadoras > Capital de Giro, a tela ganhou o desenho novo: cabeçalho compacto com o aviso de recálculo automático, cartões numerados, grade de cenários com cabeçalho azul-marinho e faixa-resumo com valor solicitado, custos operacionais, IOF do cenário escolhido e valor líquido liberado.',
       'Na mesma grade, prazo, carência, taxa e amortização viraram campos diretos, sempre visíveis: acabou o duplo clique para editar. Os botões de ordenar as colunas e de incluir cenário ficam acima da grade.',
       'Em Ver parcelas, o resumo do cenário escolhido aparece no título e a tabela ganhou cabeçalho azul-marinho e rodapé de totais destacado. Nenhum cálculo mudou.',
