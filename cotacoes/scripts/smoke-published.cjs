@@ -28,6 +28,7 @@ const MENSAGEM_TRAVA = 'Fredix está fora do ar'
   if (travado) {
     fs.mkdirSync(out, { recursive: true })
     const browser = await chromium.launch(require('./smoke-launch.cjs')())
+    require('./smoke-theme-seed.cjs')(browser)
     try {
       for (const width of [1280, 390]) {
         for (const rota of ['/', '/#resumo']) {
@@ -57,6 +58,7 @@ const MENSAGEM_TRAVA = 'Fredix está fora do ar'
   const topicCount = porTopico(CONCEITOS).length
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const report = []
   let page
   try {

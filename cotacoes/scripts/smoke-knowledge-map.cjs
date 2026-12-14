@@ -34,6 +34,7 @@ const localFits = stage => stage.evaluate(element => {
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   let activePage, activeScenario
   try {
     for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {

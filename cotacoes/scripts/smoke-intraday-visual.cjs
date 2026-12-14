@@ -24,6 +24,7 @@ const assert = require('node:assert/strict')
     ['15:55', 'Dólar e juros futuros: o que o mercado espera da ata do Fed e dos números de inflação desta semana'],
   ].map(([h, title], i) => ({ t: Date.parse(`2026-11-09T${h}:00-03:00`), title, link: `https://exemplo.invalid/qa-${i}`, source: 'Fonte sintética' }))
   const b = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(b)
   const results = []
   try {
     for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {

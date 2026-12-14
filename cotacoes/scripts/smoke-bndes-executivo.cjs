@@ -7,6 +7,7 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
 ;(async () => {
   fs.mkdirSync(out, { recursive:true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const report=[]
   try {
     for(const width of [320,390,768,1440]) for(const theme of ['dark','light']) {

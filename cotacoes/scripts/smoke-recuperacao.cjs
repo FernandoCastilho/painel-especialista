@@ -138,6 +138,7 @@ async function smoke(browser, width, colorScheme) {
 
 ;(async () => {
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   try {
     for (const width of [320, 390, 1280]) for(const theme of ['light','dark']) await smoke(browser, width, theme)
   } finally {

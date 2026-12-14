@@ -17,6 +17,7 @@ const report = { fixture: 'RSS + 90-second silent WAV, actual HTMLAudioElement; 
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   let page
   try {
     for (const width of [390, 1440]) for (const theme of ['light', 'dark']) {

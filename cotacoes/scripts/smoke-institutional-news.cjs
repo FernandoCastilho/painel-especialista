@@ -20,6 +20,7 @@ const localTime = value => new Date(value).toLocaleString('pt-BR', { timeZone: '
   const report = { passed: false, snapshot: 'public/sector-news.json', snapshotPublishedAt: snapshot.delivery.publishedAt,
     replayClock: new Date(clock).toISOString(), replayNotice: 'Relógio de teste fixo um minuto após a publicação real para repetir a validação sem renovar as datas das notícias. Não representa uma nova coleta.', scenarios: [] }
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   let currentPage
   try {
     for (const width of [390, 1440]) for (const theme of ['light', 'dark']) for (const mode of ['confirmed', 'invalid-delivery', 'read-failure']) {

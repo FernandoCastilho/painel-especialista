@@ -78,6 +78,7 @@ async function check(page) {
 
 ;(async () => {
   const browser = await chromium.launch(launch())
+  require('./smoke-theme-seed.cjs')(browser)
   try {
     for (const [width, colorScheme] of [[390, 'dark'], [1440, 'light']]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme, serviceWorkers: 'block', acceptDownloads: true })

@@ -13,6 +13,7 @@ const tamanhoPng = (buf) => ({ largura: buf.readUInt32BE(16), altura: buf.readUI
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const erros = []
   try {
     for (const [nome, viewport] of [['computador', { width: 1440, height: 1000 }], ['celular', { width: 390, height: 900 }]]) {

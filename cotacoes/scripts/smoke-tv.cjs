@@ -31,6 +31,7 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
+  require('./smoke-theme-seed.cjs')(browser)
   const erros = [], pedidos = []
   try {
     for (const [nome, viewport, tema] of TELAS) {

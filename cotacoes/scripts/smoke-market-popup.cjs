@@ -18,6 +18,7 @@ const intraday={generatedAt:instant.getTime(),series:Object.fromEntries(['USD','
  }
  fs.mkdirSync(out,{recursive:true})
  const browser=await chromium.launch(require('./smoke-launch.cjs')())
+ require('./smoke-theme-seed.cjs')(browser)
  const report=[], colors=[]
  try{
  for(const width of [390,820,1280])for(const theme of ['light','dark']){
