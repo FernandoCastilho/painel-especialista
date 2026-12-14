@@ -139,9 +139,11 @@
 /* Dica curta acima da grade (13/12/2026): o gesto de edição dito na tela, sem depender da ajuda. */
 :root[data-theme] body .giro-screen .giro-grade-dica { margin: 0 14px 8px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
 /* Rótulo com "?" (13/12/2026): o "?" do CET fica ao lado do rótulo, na cor do texto (contraste total) e com
-   o alvo de 44 px do botão de ajuda. */
+   o alvo de 44 px do botão de ajuda. As margens negativas (mesmo padrão do BNDES) fazem o botão não ocupar
+   largura na coluna de atributo: sem isso, em fonte mais larga (DejaVu da CI) a coluna passava de 120 para
+   136 px e o smoke de layout reprovava a grade. */
 .giro-grade-rotulo { display: inline-flex; align-items: center; gap: 2px; }
-.giro-grade-rotulo .fi-help > button { color: var(--bw-ink); }
+.giro-grade-rotulo .fi-help > button { color: var(--bw-ink); margin: -10px -16px -10px -8px; }
 /* Botão "+" no canto superior da grade (12/12/2026): um botãozinho redondo, igual ao "−" de cada coluna;
    a caixa grande tracejada "+ Adicionar cenário" não existe mais. */
 :root[data-theme] body .giro-screen .giro-grade-adicionar {
