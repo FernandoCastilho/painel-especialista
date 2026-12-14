@@ -86,11 +86,12 @@ export default function CapitalDeGiro({ onBack }) {
     feeUnit: 'brl', guarantee: GUARANTEES[0], costs: { fee: '0,00', tac: '0,00', other: '0,00' }, timings: {}, iofOn: true }))
   // Grade de cenários: começa com 1 cenário, o comportamento atual; fica na sessão, como a linha mestra.
   const [grade, setGrade] = useState(() => carregarCenarios() ?? estadoInicialCenarios(lm, '2,00', 'am'))
-  // Célula em edição na grade (13/12/2026): { i, campo } — campo é 'term', 'grace', 'rate' ou 'system'.
-  // A célula mostra texto; duplo clique (toque duplo no celular) abre o campo; um clique só não edita.
-  const [editando, setEditando] = useState(null)
-  // Ordem congelada enquanto uma célula está aberta: a edição muda o custo ao vivo e a grade reordena
-  // a cada mudança — sem congelar, a coluna andaria debaixo dos dedos de quem digita. Ao fechar, a ordem volta.
+  // Campos diretos na grade (design do Stitch, 13/12/2026): prazo, carência, taxa e amortização são
+  // campos sempre visíveis, sem duplo clique. Enquanto um campo da grade tem o foco, a ordem das
+  // colunas fica congelada: a edição muda o custo ao vivo e a grade reordenaria a cada tecla,
+  // fazendo a coluna andar debaixo dos dedos de quem digita. Ao sair da grade, a ordem volta.
+  const [focoGrade, setFocoGrade] = useState(false)
+  const [ordenacao, setOrdenacao] = useState('custo')
   const ordemRef = useRef(null)
   // Prazo anterior, para voltar atrás quando o prazo digitado é inválido ao fechar (vazio, 0 ou acima de 600):
   // um cenário sem prazo válido some na próxima visita (sanitizarCenario o descarta).
@@ -164,24 +165,27 @@ export default function CapitalDeGiro({ onBack }) {
   // Ordem da grade (13/12/2026): do menor para o maior custo total, recalculada a cada mudança.
   // Custo total = juros + IOF + despesas: a coluna mais curta aparece primeiro. O cenário escolhido
   // é uma identidade (grade.escolhido), não uma posição — ele acompanha a coluna ao reordenar.
-  const ordem = ordenarPorCusto(calculados)
-  const ordemVisivel = editando && ordemRef.current ? ordemRef.current.filter(i => i < grade.cenarios.length) : ordem
-  const abrirEdicao = (i, campo) => {
-    ordemRef.current = ordem
-    if (campo === 'term') termoAnteriorRef.current = grade.cenarios[i].term
-    setEditando({ i, campo })
+  const ordem = ordenacao === 'prazo'
+    ? grade.cenarios.map((cenario, i) => i).sort((a, b) => Number(grade.cenarios[a].term) - Number(grade.cenarios[b].term))
+    : ordenarPorCusto(calculados)
+  const ordemVisivel = focoGrade && ordemRef.current ? ordemRef.current.filter(i => i < grade.cenarios.length) : ordem
+  const focarGrade = i => event => {
+    if (!ordemRef.current) ordemRef.current = ordem
+    if (event.target.dataset.campo === 'term') termoAnteriorRef.current = grade.cenarios[i].term
+    setFocoGrade(true)
   }
-  // Teclado: Enter ou Espaço no botão de texto abre a edição (o botão não tem onClick, então um clique só não faz nada).
-  const abrirPeloTeclado = (i, campo) => event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); abrirEdicao(i, campo) } }
-  const fecharEdicao = () => {
-    if (editando?.campo === 'term') {
-      const atual = grade.cenarios[editando.i]?.term
-      if (atual === undefined || String(atual).trim() === '' || Number(atual) < 1 || Number(atual) > 600) {
-        mudaCenario(editando.i, { term: termoAnteriorRef.current ?? '36' })
-      }
-    }
+  const desfocarGrade = event => {
+    if (event.currentTarget.contains(event.relatedTarget)) return
     ordemRef.current = null
-    setEditando(null)
+    setFocoGrade(false)
+  }
+  // Prazo inválido ao sair do campo (vazio, 0 ou acima de 600) volta ao anterior: um cenário sem
+  // prazo válido some na próxima visita (sanitizarCenario o descarta).
+  const conferirPrazo = i => () => {
+    const atual = grade.cenarios[i]?.term
+    if (atual === undefined || String(atual).trim() === '' || Number(atual) < 1 || Number(atual) > 600) {
+      mudaCenario(i, { term: termoAnteriorRef.current ?? '36' })
+    }
   }
   // Classe da coluna na grade: só a escolhida (fundo do tema). O selo "Menor CET" e o destaque verde da coluna
   // saíram em 13/12/2026 — o CET compara ofertas do mesmo prazo, e a grade mistura prazos; o menor custo total
@@ -288,7 +292,11 @@ export default function CapitalDeGiro({ onBack }) {
     <div className="bw-heading calc-workspace-heading giro-header">
       <div className="calc-title-row">
         <CalcBack onBack={onBack} />
-        <h2 id="calc-h" className="cx-title"><span>Capital de giro</span></h2>
+        <div className="giro-titulo-bloco">
+          <h2 id="calc-h" className="cx-title"><span>Capital de giro</span></h2>
+          <p className="giro-subtitulo">Simulador de crédito empresarial para atendimento presencial e remoto</p>
+        </div>
+        <span className="giro-chip"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Recálculo automático</span>
         <Help title="Capital de Giro: cálculo e premissas">
         <p>Operação prefixada com juros por dias corridos na base de 30 dias. Todo vencimento que cai em fim de semana ou feriado passa para o próximo dia útil da praça do contrato. No Bullet, o pagamento é único, no fim do prazo.</p>
         <p>Prazo total e carência em meses, como na seção Necessidade do Cliente. Parcelas = (prazo − carência) ÷ periodicidade: mensal 1, bimestral 2, trimestral 3, quadrimestral 4, semestral 6 meses. A primeira vence uma periodicidade depois do fim da carência e as seguintes a cada periodicidade. Os juros são pagos junto com o principal, na mesma periodicidade.</p>
@@ -296,7 +304,7 @@ export default function CapitalDeGiro({ onBack }) {
         <p>Bullet: o principal é pago no fim do prazo. Em Periodicidade, “Pagamento único” paga também todos os juros no fim (somados ao saldo); escolhendo mensal, trimestral etc., os juros são pagos a cada período, contados para trás a partir do vencimento, e no fim paga o principal com os juros do último período.</p>
         <p>Os custos à vista são abatidos na liberação. Custos financiados compõem o saldo e as parcelas. O Fee pode ser em R$ ou em % do valor solicitado (arredondado a centavos). O CET é anual, calculado sobre o fluxo em dias corridos na base de 365 dias. O CET do contrato prevalece.</p>
         <p>Em “Do que é feito o custo”, o percentual de cada parte é sobre o custo total, com uma casa; por arredondamento, a soma pode não dar exatamente 100%.</p>
-        <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, ordenadas do menor para o maior custo total; o prazo, a carência, a taxa e a amortização de cada coluna mudam com duplo clique na célula (um clique só não edita). 1ª parcela, IOF, total e CET são calculados na hora; o “?” ao lado de “CET a.a.” explica o CET. Clicar num cenário o carrega na visão única, com parcelas, ajustes e e-mail. O “+” no canto da grade inclui um prazo novo e o “−” tira a coluna (mínimo 1).</p>
+        <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, ordenadas do menor para o maior custo total; o prazo, a carência, a taxa e a amortização de cada coluna são campos diretos, editáveis na própria grade. 1ª parcela, IOF, total e CET são calculados na hora; o “?” ao lado de “CET a.a.” explica o CET. Clicar num cenário o carrega na visão única, com parcelas, ajustes e e-mail. O botão “+ Cenário” inclui um prazo novo, o “−” tira a coluna (mínimo 1) e “Ordenar por custo total” alterna a ordem das colunas entre custo total e prazo.</p>
         <p>O envelope ao lado do resultado prepara um e-mail no Outlook com a cotação: operação, grade de cenários e parcelas do cenário escolhido. Quando o cronograma não cabe no endereço do rascunho (o Outlook recusa endereços longos), o e-mail leva o resumo das parcelas e o cronograma completo é copiado no clique: é só colar no e-mail (Ctrl+V).</p>
         <p>{FOOT}</p>
         <p>{PRACA_AJUDA}</p>
@@ -342,6 +350,7 @@ export default function CapitalDeGiro({ onBack }) {
         </LinhaMestra>
         <fieldset className="giro-card">
           <legend>Encargos</legend>
+          <p className="giro-card-nota">Detalhamento de custos operacionais — tarifas incluídas no cálculo do CET a.a. e do valor líquido liberado.</p>
           <div className="giro-costs">
             <div className="giro-cost-head" aria-hidden="true"><span>Encargo</span><span>Valor</span><span>Como paga</span></div>
             {EXPENSES.map(({ id, label }) => <div className={`giro-cost${id === 'fee' ? ' giro-cost-fee' : ''}`} key={id}>
@@ -351,7 +360,7 @@ export default function CapitalDeGiro({ onBack }) {
                 <p>À vista, o IOF é abatido na liberação. Financiado (incorporado ao principal da mesma operação), integra o saldo financiado e o valor total para o limite do Simples Nacional.</p>
                 <p>O IOF incide sobre as amortizações e seus prazos: pagamentos só de juros, na carência, não pagam IOF.</p>
                 {tax.ok && <p><a href={tax.source} target="_blank" rel="noreferrer">Base legal do IOF automático</a></p>}
-              </Help> <small>{form.iofOn ? 'calculado' : 'não incluído'}</small></> : label}</span>
+              </Help> <small>{form.iofOn ? 'calculado' : 'não incluído'}</small>{tax.ok && <small className="giro-iof-nota">Decreto 6.306/2007: {tax.daily.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 5 })}% ao dia + 0,38%</small>}</> : label}</span>
               {id === 'iof' ? <div className="giro-iof-toggle" role="group" aria-label="IOF">
                   <button type="button" className={form.iofOn ? 'is-on' : undefined} aria-pressed={form.iofOn} onClick={() => change({ iofOn: true })}>Sim</button>
                   <button type="button" className={!form.iofOn ? 'is-on' : undefined} aria-pressed={!form.iofOn} onClick={() => change({ iofOn: false })}>Não</button>
@@ -385,31 +394,36 @@ export default function CapitalDeGiro({ onBack }) {
 
       <fieldset className="giro-card giro-grade">
         <legend>{step(2, 'Cenários')}</legend>
-        <p className="giro-grade-dica">Duplo clique numa célula para editar prazo, carência, taxa e amortização. Um clique só não edita.</p>
+        <div className="giro-grade-acoes">
+          <button type="button" className="giro-acao" onClick={() => setOrdenacao(ordenacao === 'custo' ? 'prazo' : 'custo')}
+            aria-pressed={ordenacao === 'custo'}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 6h13v2H3V6zm0 5h9v2H3v-2zm0 5h5v2H3v-2zm14 4V8h2v12h-2zm-3.5-3L17 13l3.5 4h-7z"/></svg>
+            {ordenacao === 'custo' ? 'Ordenar por prazo' : 'Ordenar por custo total'}</button>
+          <button type="button" className="giro-acao giro-acao-primaria" onClick={() => guardaGrade(adicionarCenario(grade))}
+            aria-label="Incluir cenário" title="Incluir cenário">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
+            Cenário</button>
+        </div>
+        <p className="giro-grade-dica">Edite prazo, carência, taxa e amortização direto nos campos — os valores recalculam na hora. Um clique num cenário o carrega na visão única.</p>
         <div className="giro-table-scroll giro-grade-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
-          <table>
+          <table onBlur={desfocarGrade}>
             <thead><tr>
-              <th scope="col"><button type="button" className="giro-grade-adicionar"
-                onClick={() => guardaGrade(adicionarCenario(grade))}
-                aria-label="Incluir cenário" title="Incluir cenário">+</button></th>
+              <th scope="col"><span className="giro-grade-atributo">Atributo / Prazo</span></th>
               {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <th scope="col" key={i} className={classeColuna(i)}>
                 <span className="giro-grade-cabecalho">
                   <span className="giro-grade-cabecalho-linha">
                     <button type="button" className="giro-grade-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
                       title="Carregar este cenário na visão única">Cenário {i + 1}</button>
-                    {editando?.i === i && editando?.campo === 'term'
-                      ? <input className="giro-grade-prazo-input" inputMode="numeric" autoComplete="off" autoFocus
-                        aria-label={`Prazo do cenário ${i + 1} em meses`} value={cenario.term}
-                        onChange={event => mudaCenario(i, { term: event.target.value.replace(/\D/g, '').slice(0, 3) })}
-                        onBlur={fecharEdicao}
-                        onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
-                      : <button type="button" className="giro-grade-prazo"
-                        aria-label={`Prazo do cenário ${i + 1}: ${Number(cenario.term)} meses. Duplo clique para editar`}
-                        title="Duplo clique para editar o prazo"
-                        onDoubleClick={() => abrirEdicao(i, 'term')} onKeyDown={abrirPeloTeclado(i, 'term')}>
-                        {Number(cenario.term)} meses</button>}
                   </span>
                   <span className="giro-grade-cabecalho-linha">
+                    <span className="giro-grade-prazo-campo">
+                      <input className="giro-grade-prazo-input" data-campo="term" inputMode="numeric" autoComplete="off"
+                        aria-label={`Prazo do cenário ${i + 1} em meses`} value={cenario.term}
+                        onFocus={focarGrade(i)} onBlur={conferirPrazo(i)}
+                        onChange={event => mudaCenario(i, { term: event.target.value.replace(/\D/g, '').slice(0, 3) })}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
+                      <span aria-hidden="true">meses</span>
+                    </span>
                     {i === escolhidoIndice && <span className="giro-grade-escolhido">Escolhido</span>}
                     <button type="button" className="giro-grade-remover" disabled={grade.cenarios.length <= 1}
                       onClick={() => { const next = removerCenario(grade, i); if (next !== grade) { guardaGrade(next); if (i === escolhidoIndice) resetFlex() } }}
@@ -424,53 +438,34 @@ export default function CapitalDeGiro({ onBack }) {
                 {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <td key={i} className={classeColuna(i)}>
                   {cenario.system === 'bullet'
                     ? '—'
-                    : editando?.i === i && editando?.campo === 'grace'
-                      ? <div className="lm-unit"><input inputMode="numeric" autoComplete="off" autoFocus aria-label={`Carência do cenário ${i + 1} em meses`}
-                        value={cenario.grace} onChange={event => mudaCenario(i, { grace: event.target.value.replace(/\D/g, '').slice(0, 3) })}
-                        onBlur={fecharEdicao}
-                        onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} /><span aria-hidden="true">meses</span></div>
-                      : <button type="button" className="giro-grade-valor"
-                        aria-label={`Carência do cenário ${i + 1}: ${Number(cenario.grace)} ${Number(cenario.grace) === 1 ? 'mês' : 'meses'}. Duplo clique para editar`}
-                        title="Duplo clique para editar a carência"
-                        onDoubleClick={() => abrirEdicao(i, 'grace')} onKeyDown={abrirPeloTeclado(i, 'grace')}>
-                        {Number(cenario.grace)} {Number(cenario.grace) === 1 ? 'mês' : 'meses'}</button>}
+                    : <div className="lm-unit"><input data-campo="grace" inputMode="numeric" autoComplete="off" aria-label={`Carência do cenário ${i + 1} em meses`}
+                        value={cenario.grace} onFocus={focarGrade(i)}
+                        onChange={event => mudaCenario(i, { grace: event.target.value.replace(/\D/g, '').slice(0, 3) })}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} /><span aria-hidden="true">meses</span></div>}
                 </td> })}
               </tr>
               <tr>
                 <th scope="row">Taxa</th>
                 {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <td key={i} className={classeColuna(i)}>
-                  {editando?.i === i && editando?.campo === 'rate'
-                    ? <div className="giro-input-unit"
-                      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) fecharEdicao() }}>
-                      <input inputMode="decimal" autoFocus aria-label={`Taxa do cenário ${i + 1}`}
-                        value={cenario.rate} onChange={event => mudaCenario(i, { rate: event.target.value })}
-                        onBlur={formatarAoSair(parseDecimal, rate => mudaCenario(i, { rate }))}
-                        onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
-                      <select aria-label={`Período da taxa do cenário ${i + 1}`} value={cenario.unit}
-                        onChange={event => mudaCenario(i, { unit: event.target.value })}>
-                        <option value="am">% a.m.</option><option value="aa">% a.a.</option>
-                      </select></div>
-                    : <button type="button" className="giro-grade-valor"
-                      aria-label={`Taxa do cenário ${i + 1}: ${cenario.rate}% ${cenario.unit === 'aa' ? 'a.a.' : 'a.m.'} — duplo clique para editar`}
-                      title="Duplo clique para editar a taxa"
-                      onDoubleClick={() => abrirEdicao(i, 'rate')} onKeyDown={abrirPeloTeclado(i, 'rate')}>
-                      {cenario.rate}% {cenario.unit === 'aa' ? 'a.a.' : 'a.m.'}</button>}
+                  <div className="giro-input-unit">
+                    <input data-campo="rate" inputMode="decimal" aria-label={`Taxa do cenário ${i + 1}`}
+                      value={cenario.rate} onFocus={focarGrade(i)}
+                      onChange={event => mudaCenario(i, { rate: event.target.value })}
+                      onBlur={formatarAoSair(parseDecimal, rate => mudaCenario(i, { rate }))}
+                      onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
+                    <select data-campo="unit" aria-label={`Período da taxa do cenário ${i + 1}`} value={cenario.unit} onFocus={focarGrade(i)}
+                      onChange={event => mudaCenario(i, { unit: event.target.value })}>
+                      <option value="am">% a.m.</option><option value="aa">% a.a.</option>
+                    </select></div>
                 </td> })}
               </tr>
               <tr>
                 <th scope="row">Amortização</th>
                 {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <td key={i} className={classeColuna(i)}>
-                  {editando?.i === i && editando?.campo === 'system'
-                    ? <select autoFocus aria-label={`Amortização do cenário ${i + 1}`} value={cenario.system}
-                      onChange={event => mudaCenario(i, { system: event.target.value })}
-                      onBlur={fecharEdicao}>
-                      {SYSTEMS.map(system => <option key={system.id} value={system.id}>{system.label}</option>)}
-                    </select>
-                    : <button type="button" className="giro-grade-valor"
-                      aria-label={`Amortização do cenário ${i + 1}: ${SYSTEMS.find(system => system.id === cenario.system)?.label ?? cenario.system}. Duplo clique para editar`}
-                      title="Duplo clique para editar a amortização"
-                      onDoubleClick={() => abrirEdicao(i, 'system')} onKeyDown={abrirPeloTeclado(i, 'system')}>
-                      {SYSTEMS.find(system => system.id === cenario.system)?.label ?? cenario.system}</button>}
+                  <select data-campo="system" aria-label={`Amortização do cenário ${i + 1}`} value={cenario.system} onFocus={focarGrade(i)}
+                    onChange={event => mudaCenario(i, { system: event.target.value })}>
+                    {SYSTEMS.map(system => <option key={system.id} value={system.id}>{system.label}</option>)}
+                  </select>
                 </td> })}
               </tr>
               <tr>
@@ -494,6 +489,12 @@ export default function CapitalDeGiro({ onBack }) {
         </div>
         {errosGrade.map(erro => <p key={erro.numeros.join('-')} className="giro-error giro-grade-erro" role="alert">
           {erro.numeros.length === 1 ? `Cenário ${erro.numeros[0]}` : `Cenários ${erro.numeros.join(', ')}`}: {erro.error}</p>)}
+        <div className="giro-resumo" aria-label="Resumo do cenário escolhido">
+          <div><span>Valor solicitado</span><strong key={String(principal.value)} className="giro-flash">{principal.ok ? brl(principal.value) : '—'}</strong></div>
+          <div><span>Custos operacionais</span><strong key={String(financedFees + sumExpenses(false))} className="giro-flash">{brl(financedFees + sumExpenses(false))}</strong></div>
+          <div><span>IOF (cenário escolhido)</span><strong key={String(escolhidoCalc.ok ? escolhidoCalc.result.iof : 'x')} className="giro-flash">{escolhidoCalc.ok ? brl(escolhidoCalc.result.iof) : '—'}</strong></div>
+          <div><span className="giro-resumo-destaque">Valor líquido liberado</span><strong key={String(result?.net ?? 'x')} className="giro-flash">{moneyText(result?.net)}</strong></div>
+        </div>
       </fieldset>
 
       {/* O quadro de resultado é o que o modo Apresentar mostra em "Resultado". */}
@@ -519,6 +520,7 @@ export default function CapitalDeGiro({ onBack }) {
           </div>
           <div className="giro-email-envio">
             <EmailEnvelope href={email?.href} copiar={email?.copiar} onFalha={falhou => { setCopiaFalhou(falhou); setCopiaOk(!falhou) }} />
+            {email?.copiar && <button type="button" className="giro-acao" onClick={copiarCronograma}>Copiar cronograma</button>}
             <a className="giro-email-botao" role="link" href={email?.href} target="_blank" rel="noopener noreferrer"
               aria-disabled={email?.href ? undefined : true} onClick={copiarCronograma}
               title={email?.href ? 'Abrir no Outlook' : 'Gere um resultado válido para preparar o e-mail'}>Abrir no Outlook</a>
@@ -532,7 +534,8 @@ export default function CapitalDeGiro({ onBack }) {
     </div>
 
     {result ? <details className="giro-installments">
-      <summary>Ver parcelas{adjusted > 0 && <small> · {adjusted === 1 ? '1 ajustada' : `${adjusted} ajustadas`}</small>}</summary>
+      <summary><span>Ver parcelas</span><span className="giro-parcelas-resumo">Cenário escolhido: {Number(escolhido.term)} meses · {escolhido.rate}% {escolhido.unit === 'aa' ? 'a.a.' : 'a.m.'} · {SYSTEMS.find(system => system.id === escolhido.system)?.label ?? escolhido.system}</span>{adjusted > 0 && <small> · {adjusted === 1 ? '1 ajustada' : `${adjusted} ajustadas`}</small>}</summary>
+      <p className="giro-parcelas-linha">{result.rows.length} parcelas · 1ª parcela {brl(result.rows[0]?.payment ?? 0)} · Total pago {brl(result.total)}</p>
       <div className="giro-table-tools">
         <Help title="Parcelas e ajustes (flex)">
           <p>O CET usa o valor líquido e as parcelas deste cronograma, em centavos. Nas tabelas Price e SAC, o arredondamento pode gerar diferenças de centavos entre parcelas ou amortizações.</p>

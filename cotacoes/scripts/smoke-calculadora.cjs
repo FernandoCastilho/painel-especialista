@@ -98,7 +98,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await sec.locator('#cx-start').isVisible(), true, 'liberação à vista na definição')
       // A grade já nasce com 12, 24, 36, 48 e 60 meses, um por coluna, ordenadas do menor para o maior custo total
       // (13/12/2026); o prazo fica no cabeçalho e muda com duplo clique na célula. O escolhido é o de 36 meses, o prazo da demanda.
-      assert.deepEqual(await sec.locator('.giro-grade thead .giro-grade-prazo').allInnerTexts(),
+      assert.deepEqual((await sec.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
         ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
       assert.equal(await sec.getByRole('button', { name: 'Cenário 3', exact: true }).getAttribute('aria-pressed'), 'true')
       assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · de 12 a 36 meses')
@@ -106,13 +106,12 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // Taxa vazia é erro da grade, não de data: quem avisa é a grade, e o resultado some. O erro tem de ser
       // no cenário escolhido (o de 36 meses): um erro noutra coluna avisa na grade, mas o resultado segue.
       // A célula mostra texto: duplo clique abre o campo (13/12/2026); um clique só não edita.
-      await sec.getByRole('button', { name: 'Taxa do cenário 3' }).dblclick()
       await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('')
       assert.match(await sec.locator('.giro-grade-erro').innerText(), /taxa entre 0% e 1\.000%/)
       await aguardar('Quanto paga por mês', '—')
       await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('2,00')
       assert.deepEqual((await sec.locator('.giro-cost-label').allInnerTexts()).map(text => normalize(text.replace('?', ''))),
-        ['IOF calculado', 'Fee', 'TAC', 'Outros'])
+        ['IOF calculado Decreto 6.306/2007: 0,0082% ao dia + 0,38%', 'Fee', 'TAC', 'Outros'])
       // Perfil tributário na definição, sem a gaveta "Enquadramento do IOF"; a explicação e a base legal ficam no "?" do IOF.
       assert.equal(await sec.getByText('Enquadramento do IOF', { exact: true }).count(), 0)
       // Acima de R$ 30 mil não há seletor de perfil: a operação é pessoa jurídica (regra geral) por construção.
@@ -133,7 +132,6 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await p.evaluate(async () => { await document.fonts.ready })
       // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso do oráculo.
       await sec.getByRole('button', { name: 'Cenário 1', exact: true }).click()
-      await sec.getByRole('button', { name: 'Carência do cenário 1' }).dblclick()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
       await sec.locator('#cx-start').fill('2026-11-06')
       // 1º vencimento antes da liberação: erro de data, marcado no campo.
@@ -206,7 +204,6 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.getByText('Comparar amortizações', { exact: true }).click()
       assert.ok((await sec.getByRole('row', { name: /^SAC/ }).innerText()).replace(/\s+/g, ' ').includes(brl(expectedSac.total)))
       await footer.click()
-      await sec.getByRole('button', { name: 'Amortização do cenário 1' }).dblclick()
       await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
       await aguardar('Quanto paga por mês', brl(expectedSac.first))
       assert.ok((await resultado()).includes(`A última é de ${brl(expectedSac.last)}`), 'última parcela do SAC')
@@ -227,7 +224,6 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.getByLabel('Valor de Outros').fill('0,00')
       // Bullet: vencimento único no fim do prazo (1º vencimento em branco segue a linha mestra: 06/11/2026 + 12 meses).
       await sec.locator('#cx-firstDue').fill('')
-      await sec.getByRole('button', { name: 'Amortização do cenário 1' }).dblclick()
       await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('bullet')
       await aguardar('Quanto paga no vencimento', brl(127411.54))
       await sec.getByLabel('Forma de pagamento do IOF').selectOption('financed')
@@ -257,7 +253,6 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // O seletor de amortização continua com o foco depois de escolher (o editor só fecha ao perder o foco):
       // Tab tira o foco e fecha a edição antes do próximo duplo clique.
       await p.keyboard.press('Tab')
-      await sec.getByRole('button', { name: 'Amortização do cenário 1' }).dblclick()
       await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
       // Simples/MEI: o seletor de perfil só aparece com operação até R$ 30 mil (acima disso a regra geral vale por construção).
       await value.fill('30.000,00')
@@ -273,7 +268,6 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await aguardarIof('—')
       await sec.locator('#cx-profile').selectOption('pj')
       await value.fill('100.000,00')
-      await sec.getByRole('button', { name: 'Taxa do cenário 1' }).dblclick()
       await sec.getByLabel('Período da taxa do cenário 1').selectOption('aa')
       await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')
       const expectedAnnualPrice = giroOracle('price', 100000, 0.0082, (1 + 12.6825 / 100) ** (1 / 12) - 1)
@@ -304,7 +298,6 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // Periodicidade: prazo menos carência precisa ser múltiplo; trimestral em 12 meses = 4 parcelas.
       await sec.getByLabel('Periodicidade', { exact: true }).selectOption('3')
       // Com o prazo em 12 meses, quem quebra o múltiplo é a carência: 12 − 1 não é múltiplo de 3.
-      await sec.getByRole('button', { name: 'Carência do cenário 1' }).dblclick()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('1')
       assert.match(await sec.locator('#cx-period-err').innerText(), /múltiplo de 3 meses[\s\S]*10 ou 13 meses/)
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
@@ -315,7 +308,6 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       })
       assert.ok((await sec.locator('dl > div').filter({ has: p.getByText('Quanto paga por trimestre', { exact: true }) }).innerText()).includes('1ª de 4 parcelas trimestrais'))
       // Juros na carência: 3 meses de carência, trimestral em 12 meses = 1 pagamento só de juros e 3 parcelas.
-      await sec.getByRole('button', { name: 'Carência do cenário 1' }).dblclick()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('3')
       await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).check()
       await footer.click()
@@ -345,7 +337,6 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(normalize(await cronograma.locator('tbody tr').nth(3).innerText()), antesFlex)
       await footer.click()
       await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).uncheck()
-      await sec.getByRole('button', { name: 'Carência do cenário 1' }).dblclick()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
       await sec.getByLabel('Periodicidade', { exact: true }).selectOption('1')
       await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
