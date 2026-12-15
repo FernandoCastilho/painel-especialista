@@ -1,6 +1,6 @@
 # Tela de entrada por e-mail
 
-**O que faz:** registra quem acessa, sem você precisar aprovar ninguém. Quem abre o painel digita o e-mail, recebe um código de 6 números e entra com o código certo. Ao confirmar, o e-mail entra sozinho na aba `Liberados` (com a data). Cada entrada vira uma linha na aba `Acessos` (data e hora, e-mail, tipo). Quem já confirmou entra direto nas próximas vezes; a visita do dia também é anotada.
+**O que faz:** registra quem acessa, sem você precisar aprovar ninguém. Quem abre o painel digita o e-mail, recebe um código de 6 números e entra com o código certo. Só e-mails dos domínios institucionais autorizados (`itau-unibanco.com.br` e `itaubba.com`, comparação exata) e um único endereço pessoal exato recebem código ou mantêm sessão. Ao confirmar, o e-mail entra sozinho na aba `Liberados` (com a data). Cada entrada vira uma linha na aba `Acessos` (data e hora, e-mail, tipo). Quem já confirmou entra direto nas próximas vezes; a visita do dia também é anotada.
 
 **Custo:** zero. Usa o Google (planilha + envio de e-mail pela sua conta Gmail).
 
@@ -18,8 +18,11 @@
 4. Copie o endereço que termina em `/exec`.
 5. Cole esse endereço em `cotacoes/src/acessoConfig.js` (`ACESSO_URL`) e publique. Enquanto estiver vazio, a tela fica desligada e o painel abre direto.
 
+## Restrição de domínios (instalar com segurança)
+Antes de instalar esta versão do `cadastro.gs` no Apps Script, em **Configurações do projeto > Propriedades do script**, crie a propriedade `EMAIL_PESSOAL_AUTORIZADO` com o endereço pessoal exato do administrador. Sem isso, o endereço pessoal fica barrado como qualquer e-mail de fora. Depois de instalar a nova versão na implantação existente, teste pedir/confirmar/validar com um e-mail institucional, um de domínio estranho (tem que recusar) e o pessoal autorizado.
+
 ## Limites e cuidados
-- **Envio:** conta Gmail comum envia até ~100 códigos por dia. Passou disso, a tela avisa para tentar no dia seguinte. Como qualquer e-mail pode pedir código, alguém mal-intencionado poderia gastar essa cota; se acontecer, bloqueie os e-mails na aba `Bloqueados`.
+- **Envio:** conta Gmail comum envia até ~100 códigos por dia. Passou disso, a tela avisa para tentar no dia seguinte. Como só e-mails autorizados pedem código, a cota fica protegida de pedidos de fora; para barrar alguém de dentro, use a aba `Bloqueados`.
 - **Proteções:** no máximo 5 códigos por hora por e-mail; o código vale 10 minutos e erra-se no máximo 5 vezes.
 - **Não é cofre.** O painel é um site público. A tela barra quem usa normalmente, mas quem sabe mexer no navegador consegue contornar. Serve para saber quem acessa, não para guardar segredo. Nunca ponha dado de cliente no painel.
 - **Privacidade (LGPD):** e-mail é dado pessoal. A tela traz o aviso de uso. A planilha fica só na sua conta; não ponha a lista no git.
