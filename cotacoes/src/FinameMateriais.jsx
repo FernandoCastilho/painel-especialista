@@ -343,7 +343,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   }
   // Sem selo "Menor CET" nem coluna verde (14/12/2026, como no Capital de Giro): o CET menor costuma ser
   // o prazo maior, que custa mais no total. Total e CET ficam visíveis, sem destaque que induza a escolha.
-  const classeColuna = () => undefined // nenhuma coluna marcada: Detalhes só mostra fluxo/e-mail daquele cenário
+  const classeColuna = i => i === escolhidoIndice ? 'is-detalhes' : undefined // marcador neutro: identifica a coluna em Detalhes, sem cor de vencedor
   // Célula do custo financeiro: o custo e a taxa de referência da coluna (cotação do painel ou digitada).
   const celulaCusto = (cenario, i) => {
     const quotesC = quotesPorCenario[i]

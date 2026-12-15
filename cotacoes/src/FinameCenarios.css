@@ -140,3 +140,5 @@
   .bw .cx-finame .fm-cen th[scope="row"] { min-width: 84px; max-width: 104px; }
 }
 :root[data-theme="light"] body .bw .cx-finame :is(.fm-numero, .cx-numero, .fm-secao-numero) { color: #1e1e1e; opacity: 1; }
+
+.bw .cx-finame .fm-cen-grade :is(th, td).is-detalhes { box-shadow: inset 0 0 0 2px var(--bw-mut, #888); }

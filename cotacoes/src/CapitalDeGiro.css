@@ -648,3 +648,5 @@ main.app.app-calculators:not(#u) .giro-screen .giro-definicao .lm .lm-field > :i
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr); font-size: .8rem; }
   :root[data-theme] body .giro-screen .giro-cost-head span { white-space: normal; overflow: visible; }
 }
+
+:root[data-theme] body .giro-screen .giro-grade :is(th, td).is-detalhes { box-shadow: inset 0 0 0 2px var(--bw-mut); }

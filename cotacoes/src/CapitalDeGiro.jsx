@@ -192,7 +192,7 @@ export default function CapitalDeGiro({ onBack }) {
   // Classe da coluna na grade: só a escolhida (fundo do tema). O selo "Menor CET" e o destaque verde da coluna
   // saíram em 13/12/2026 — o CET compara ofertas do mesmo prazo, e a grade mistura prazos; o menor custo total
   // é o que a ordem das colunas já mostra.
-  const classeColuna = () => undefined // nenhuma coluna marcada: Detalhes só mostra parcelas/e-mail daquele cenário
+  const classeColuna = i => i === escolhidoIndice ? 'is-detalhes' : undefined // marcador neutro: identifica a coluna em Detalhes, sem cor de vencedor
   const escolhidoCalc = calculados[escolhidoIndice]
   const schedule = escolhidoCalc.schedule
   const parcels = escolhidoCalc.parcels

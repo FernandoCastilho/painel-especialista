@@ -11,7 +11,7 @@ const css = await readFile(new URL('../src/FinameComparisonLayout.css', import.m
 test('tabelas de opções do Finame têm largura pelo número de colunas', () => {
   // A grade é uma coluna por cenário, sem largura fixa por alternativa.
   assert.match(jsx, /<table className="fm-cen-grade">/)
-  assert.match(jsx, /const classeColuna = \(\) => undefined/, 'nenhuma coluna marcada como melhor')
+  assert.match(jsx, /'is-detalhes'/, 'marcador neutro da coluna em Detalhes')
   // A tabela de parcelas do cenário escolhido ocupa só o necessário (uma coluna).
   assert.match(jsx, /const fitStyle = \{ '--fm-opcoes': 1 \}/)
   assert.match(jsx, /aria-label="Datas e parcelas"><table className="cx-matrix fm-fit" style=\{fitStyle\}>/)
