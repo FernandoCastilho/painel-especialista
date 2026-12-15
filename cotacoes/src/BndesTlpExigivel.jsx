@@ -10,6 +10,8 @@ import { formatarAoSair, lerTaxaTexto } from './numeroBr.js'
 import Help from './CalculatorHelp.jsx'
 import { simulateTlpExigivel, parseTlpSchedule, TLP_EXIGIVEL_SOURCE } from './bndesTlpExigivel.js'
 import { BNDES_PROFILE_IOF_OPTIONS } from './bndesProfileIof.js'
+import BndesProjecaoGrade from './BndesProjecaoGrade.jsx'
+import { TLP_CENARIOS_KEY, abrirDetalhes, adicionarCenario, atualizarCenario, calcularCenarios, carregarCenarios, estadoInicialCenarios, removerCenario, salvarCenarios } from './bndesProjecaoCenarios.js'
 import './BndesProfiles.css'
 
 const brl = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -26,6 +28,9 @@ export function TlpIcon() {
 export default function BndesTlpExigivel({ onBack }) {
   const [form, setForm] = useState(EMPTY)
   const [submitted, setSubmitted] = useState(false)
+  // Grade de cenários (Frente C): mesmo cronograma informado, IPCA e spread do agente por coluna.
+  const [grade, setGrade] = useState(() => carregarCenarios(TLP_CENARIOS_KEY) ?? estadoInicialCenarios())
+  const guardaGrade = proxima => { setGrade(proxima); salvarCenarios(proxima, TLP_CENARIOS_KEY) }
   const update = (key, value) => {
     setForm(previous => ({
       ...previous, [key]: value,
@@ -39,14 +44,19 @@ export default function BndesTlpExigivel({ onBack }) {
   const money = parseMoneyInput(form.amount)
   const fee = parseMoneyInput(form.fee, { optional: true })
   const schedule = parseTlpSchedule(form.schedule)
-  const result = !submitted ? null : !money.ok ? { ok: false, error: { message: money.error } } : !fee.ok ? { ok: false, error: { message: `Tarifa na liberação: ${fee.error}` } } : !schedule.ok ? schedule : simulateTlpExigivel({
+  const simularCenario = cenario => simulateTlpExigivel({
     mode: 'projection', principalCents: Math.round(money.value * 100), releaseFeeCents: Math.round(fee.value * 100), releaseDate: form.release,
     j: { annualPct: rateText(form.j), source: form.jSource, confirmed: form.jConfirmed },
-    spreads: { bndes: rateText(form.bndes), agent: rateText(form.agent) },
-    ipcaScenario: { annualPct: rateText(form.ipca), acknowledged: form.scenarioConfirmed },
+    spreads: { bndes: rateText(form.bndes), agent: rateText(cenario.agente.trim() || form.agent) },
+    ipcaScenario: { annualPct: rateText(cenario.indice.trim() || form.ipca), acknowledged: form.scenarioConfirmed },
     schedule: { events: schedule.events, source: form.scheduleSource, confirmed: form.scheduleConfirmed },
     iof: { profile: form.iof, eligible: form.iof === 'simples' && form.iofEligible },
   })
+  const calculados = !submitted || !money.ok || !fee.ok || !schedule.ok ? []
+    : calcularCenarios({ cenarios: grade.cenarios, simularCenario })
+  const detalhes = grade.detalhes < calculados.length ? grade.detalhes : 0
+  const result = !submitted ? null : !money.ok ? { ok: false, error: { message: money.error } } : !fee.ok ? { ok: false, error: { message: `Tarifa na liberação: ${fee.error}` } } : !schedule.ok ? schedule
+    : calculados[detalhes]?.ok ? calculados[detalhes].result : { ok: false, error: { message: calculados[detalhes]?.error ?? 'Não foi possível calcular.' } }
   const field = (key, label, hint, type = 'text') => <div className="cx-field"><div className="cx-field-label"><label htmlFor={`tlp-${key}`}>{label}</label><Help title={label}><p>{hint}</p></Help></div><input id={`tlp-${key}`} type={type} value={form[key]} onChange={event => update(key, event.target.value)} inputMode={TAXAS.includes(key) ? 'decimal' : undefined} autoComplete="off"
     onBlur={TAXAS.includes(key) ? formatarAoSair(lerTaxaTexto, value => setForm(previous => ({ ...previous, [key]: value }))) : undefined} /></div>
   const check = (key, label) => <label className="bndes-check" htmlFor={`tlp-${key}`}><input id={`tlp-${key}`} type="checkbox" checked={form[key]} onChange={event => update(key, event.target.checked)} />{label}</label>
@@ -75,6 +85,13 @@ export default function BndesTlpExigivel({ onBack }) {
         </div>
       </article>
     </form>
+    {submitted && calculados.length > 0 && <article className="desk-panel cx-panel"><BndesProjecaoGrade
+      rotuloIndice="IPCA" rotuloCusto="Custo com IPCA projetado a.a." grade={grade} calculados={calculados}
+      baseIndice={form.ipca} baseAgente={form.agent} brl={brl} percent={percent}
+      onMudar={(i, patch) => guardaGrade(atualizarCenario(grade, i, patch))}
+      onDetalhes={i => guardaGrade(abrirDetalhes(grade, i))}
+      onAdicionar={() => guardaGrade(adicionarCenario(grade))}
+      onRemover={i => guardaGrade(removerCenario(grade, i))} /></article>}
     <article className="desk-panel cx-panel calc-result-shell" aria-live="polite">
       <ExpandablePanel title="Resultado" toggleLabel="Modo apresentação"><div className="calc-panel-context"><small>Sem seguros · CET sem IPCA</small></div>
       {!result?.ok ? <p className="cx-hint cx-pad" role={result ? 'alert' : 'status'}>{result?.error?.message || 'Preencha e confirme as condições para calcular. Não há taxas ou datas presumidas.'}</p> : <>
