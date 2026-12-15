@@ -121,7 +121,7 @@ function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaqu
         month={{ value: returns?.month ? pct(returns.month.value) : null, tone: toneOf(returns?.month?.value) }}
       />
       <td className={returns?.year ? 'pct ' + toneOf(returns.year.value) : 'muted'}>{returns?.year ? pct(returns.year.value) : <span aria-label="Acumulado do ano indisponível">—</span>}</td>
-      <td className="market-ptax" title={ptax?.cross ? 'Referência cruzada, não oficial: PTAX do dólar ÷ USD/CNH no horário do boletim' : undefined}>{ptax ? <>{brl(ptax.sell, code === 'JPY' ? 5 : 4).replace('R$ ', '')}<small className="ptax-kind">{ptaxLabel(ptax)}</small></> : <span aria-label="PTAX compatível indisponível">—</span>}</td>
+      <td className="market-ptax" title={ptax?.cross ? 'Referência cruzada, não oficial: PTAX do dólar ÷ USD/CNH no horário do boletim' : undefined}>{ptax ? <>{brl(ptax.sell, code === 'JPY' ? 5 : 4).replace('R$ ', '')}<small className="ptax-kind">{ptaxLabel(ptax)}</small></> : <span aria-label="PTAX compatível indisponível">sem PTAX</span>}</td>
     </tr>
   </tbody>
 }

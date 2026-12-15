@@ -90,7 +90,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  for(const row of await quoteButtons.all()){
    assert.equal(await row.locator('b img.flag, b svg.flag, b .flag').count(),1)
    assert.match(await row.locator('time').innerText(),/^\d{2}\/\d{2}\s\d{2}:\d{2}$/)
-   assert.doesNotMatch(await row.innerText(),/Dólar americano|Euro|Iene|Yuan|\/BRL|Referência/)
+   assert.match(await row.innerText(),/\/(BRL)/);assert.doesNotMatch(await row.innerText(),/Dólar americano|Euro|Iene|Yuan|Referência/)
  }
  for(const [index]of ['Dólar americano','Euro','Iene japonês','Yuan'].entries()){
   await table.locator('tbody').nth(index).locator('.market-price').click();const modal=p.getByRole('dialog',{name:'detalhes da moeda'});await modal.waitFor();await modal.screenshot({path:`${out}/${width}-${index}-modal.png`});assert.match(await modal.innerText(),new RegExp(index===0?'USD':index===1?'EUR':index===2?'JPY':'CNH'));await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'})

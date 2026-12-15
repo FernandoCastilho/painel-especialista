@@ -634,4 +634,4 @@ main.app .idx-table .idx-rel small { display: block; color: var(--muted, #8a8a8a
 .skip-link:focus { top: 8px; }
 main.app:focus { outline: none; }
 .kpi-chart-date, .kpi-reference { overflow-wrap:anywhere; }
-.kpi-name { flex-wrap:wrap; }
+.kpi-name { flex-wrap:wrap; max-width:calc(100% - 48px); }
