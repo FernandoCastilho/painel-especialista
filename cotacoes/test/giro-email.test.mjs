@@ -21,7 +21,7 @@ const dados = (extra = {}) => ({ itens, escolhido, base: emailBase, cliente: { n
   simuladoEm: '2026-12-11', ...extra })
 const plain = text => text.replace(/\u00a0/g, ' ')
 
-test('corpo profissional: saudação, recomendação, operação, grade, condições, fecho e rodapé, nesta ordem', () => {
+test('corpo profissional: saudação, operação, grade, condições, fecho e rodapé, nesta ordem, sem recomendação', () => {
   const { subject, body } = giroEmailText(dados())
   // O espaço depois de R$ é o espaço fixo do formato brasileiro.
   assert.equal(subject.replace(/\u00a0/g, ' '), 'Cotação de Capital de Giro - R$ 500.000,00')
@@ -29,8 +29,8 @@ test('corpo profissional: saudação, recomendação, operação, grade, condiç
     'Fico à disposição', 'Atenciosamente,', 'Fernando Toledo de Castilho', 'Esta simulação não é uma proposta de crédito.',
     'PARCELAS — CENÁRIO 2'].map(text => body.indexOf(text))
   assert.ok(ordem.every((at, k) => at >= 0 && (k === 0 || at > ordem[k - 1])), 'blocos na ordem do formato profissional')
-  // Abertura: a recomendação é o cenário escolhido (2).
-  assert.ok(body.includes('O cenário 2 é o que eu recomendo, conforme conversamos.'))
+  // Sem seleção de melhor operação (14/12/2026): nenhuma recomendação no e-mail.
+  assert.ok(!/recomend/i.test(body), 'e-mail sem recomendado/recomendo')
   // Operação: tópicos em negrito, valores sem negrito.
   for (const text of ['**Valor:** R$ 500.000,00', '**Liberação:** 11/12/2026', '**Praça:** São Paulo',
     '**Periodicidade:** Mensal', '**Garantia:** Sem garantia', '**IOF:** incluído']) {
@@ -44,8 +44,7 @@ test('corpo profissional: saudação, recomendação, operação, grade, condiç
     `Total: ${itens.map(item => item.result.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })).join(' | ')}`]) {
     assert.ok(plain(body).includes(text.replace(/\u00a0/g, ' ')), text)
   }
-  // Marcador: só "recomendado" no escolhido (13/12/2026 — o "menor CET" saiu junto com o selo da tela).
-  assert.ok(body.includes(`(Cenário ${escolhido + 1}: recomendado.)`))
+  assert.ok(!body.includes('(Cenário'), 'sem marcador de cenário no e-mail')
   assert.ok(!body.includes('menor CET'))
   assert.equal(body.split('\r\n').filter(line => /^\d+( \(|\s\|)/.test(line)).length, itens[escolhido].result.rows.length, 'uma linha por parcela do cenário escolhido')
 })
@@ -68,7 +67,7 @@ test('"Copiar tabela": o mesmo texto da grade do e-mail, cenários em colunas', 
     'Amortização: Price | Price | SAC',
   ])
   assert.ok(linhas.some(linha => linha.startsWith('CET a.a.:') && linha.includes(' a.a. | ')))
-  assert.ok(linhas.at(-1).includes('recomendado'))
+  assert.ok(!linhas.some(l => /recomendado|menor CET/i.test(l)), 'grade em texto sem marcador')
   assert.ok(!linhas.some(linha => linha.includes('menor CET')))
 })
 

@@ -35,7 +35,6 @@ export function giroGradeTexto(itens, escolhido) {
   ]
   const marcadores = itens.map(item => {
     const marcas = []
-    if (escolhido === item.numero - 1) marcas.push('recomendado')
     return marcas.length ? `Cenário ${item.numero}: ${marcas.join(' e ')}` : null
   }).filter(Boolean)
   if (marcadores.length) linhas.push(`(${marcadores.join('. ')}.)`)
@@ -83,7 +82,7 @@ export function giroEmailText({ itens, escolhido, base, cliente, simuladoEm }) {
   ]
   const montar = parcelas => [
     `Prezado(a) Sr(a). ${nome},`,
-    `Segue a cotação de capital de giro para ${empresa}, com ${n === 1 ? 'um cenário' : `${n} cenários`} para você comparar prazo, carência, taxa e custo total. O cenário ${escolhidoItem.numero} é o que eu recomendo, conforme conversamos.`,
+    `Segue a cotação de capital de giro para ${empresa}, com ${n === 1 ? 'um cenário' : `${n} cenários`} para você comparar prazo, carência, taxa e custo total.`,
     ['OPERAÇÃO', operacao, ...(encargos.length
       ? [`Encargos: ${encargos.map(c => `${c.label} ${brl(c.value)}${c.note ? ` (${c.note})` : ''} · ${c.timing}`).join(' · ')}`] : [])].join('\r\n'),
     ['CENÁRIOS', ...giroGradeTexto(validos, escolhido)].join('\r\n'),

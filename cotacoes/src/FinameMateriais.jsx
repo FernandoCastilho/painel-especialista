@@ -343,7 +343,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   }
   // Sem selo "Menor CET" nem coluna verde (14/12/2026, como no Capital de Giro): o CET menor costuma ser
   // o prazo maior, que custa mais no total. Total e CET ficam visíveis, sem destaque que induza a escolha.
-  const classeColuna = i => i === escolhidoIndice ? 'is-escolhido' : undefined
+  const classeColuna = i => i === escolhidoIndice ? 'is-detalhes' : undefined // marcador neutro: identifica a coluna em Detalhes, sem cor de vencedor
   // Célula do custo financeiro: o custo e a taxa de referência da coluna (cotação do painel ou digitada).
   const celulaCusto = (cenario, i) => {
     const quotesC = quotesPorCenario[i]
@@ -496,7 +496,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
         </div>
         <section className="fm-group fm-cenarios" aria-labelledby="fm-cenarios-h">
           <h3 id="fm-cenarios-h">{step(3, 'Cenários')}</h3>
-          <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Clique num cenário para carregá-lo na visão única.</p>
+          <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Detalhes mostra o fluxo e o e-mail da coluna.</p>
           <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
             <table className="fm-cen-grade">
               <thead><tr>
@@ -504,14 +504,14 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                 {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={classeColuna(i)}>
                   <span className="fm-cen-cabecalho">
                     <button type="button" className="fm-cen-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
-                      aria-label={`Cenário ${i + 1}: carregar na visão única`}
-                      title="Carregar este cenário na visão única">{i === escolhidoIndice ? '✓ Escolhido' : 'Escolher'}</button>
+                      aria-label={`Cenário ${i + 1}: mostrar fluxo e e-mail`}
+                      title="Mostrar fluxo e e-mail deste cenário">Detalhes</button>
                     <button type="button" className="fm-cen-remover" disabled={grade.cenarios.length <= 1}
                       onClick={() => guardaGrade(removerCenario(grade, i))}
                       aria-label={`Tirar cenário ${i + 1}`}>−</button>
                   </span>
                 </th>)}
-                <td rowSpan={fgiOn ? 9 : 8} className="fm-cen-adicionar-cel">
+                <td rowSpan={fgiOn ? 10 : 9} className="fm-cen-adicionar-cel">
                   <button type="button" className="fm-cen-adicionar"
                     onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Adicionar cenário</button>
                 </td>
@@ -547,6 +547,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                   <th scope="row">ECG à vista</th>
                   {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? (item.result.fgi ? brl(item.result.fgi.ecg) : '—') : '—'}</td>)}
                 </tr>}
+                <tr>
+                  <th scope="row">Líquido liberado</th>
+                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok && item.cet ? brl(item.cet.liquido) : '—'}</td>)}
+                </tr>
                 <tr className="fm-cen-total">
                   <th scope="row">Total</th>
                   {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td>)}
@@ -628,7 +632,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
         <summary>Parcelas da operação</summary>
         <div className="fm-installments-content">
         <p className="cx-hint">Datas projetadas{ajuda('Leitura das parcelas', 'A tabela inclui juros na carência. Despesas à vista permanecem na composição e na memória completa.')}</p>
-        <div className="fm-parcel-scroll" role="region" tabIndex={0} aria-label="Datas e parcelas do cenário escolhido"><table className="cx-matrix fm-fit" style={fitStyle}><thead><tr><th scope="col">Data</th><th scope="col">Parcela · Cenário {escolhidoIndice + 1}</th></tr></thead><tbody>{parcelDates.map(date => { const row = res.parcelas.find(p => p.vencimento === date); return <tr key={date}><th scope="row">{dmy(date)}</th><td>{row ? brl(row.parcela) : '—'}</td></tr> })}</tbody></table></div>
+        <div className="fm-parcel-scroll" role="region" tabIndex={0} aria-label="Datas e parcelas"><table className="cx-matrix fm-fit" style={fitStyle}><thead><tr><th scope="col">Data</th><th scope="col">Parcela · Cenário {escolhidoIndice + 1}</th></tr></thead><tbody>{parcelDates.map(date => { const row = res.parcelas.find(p => p.vencimento === date); return <tr key={date}><th scope="row">{dmy(date)}</th><td>{row ? brl(row.parcela) : '—'}</td></tr> })}</tbody></table></div>
         </div>
       </details>}
       {res && (
