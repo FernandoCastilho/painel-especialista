@@ -111,7 +111,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
             const r = c.getBoundingClientRect(); return { y: Math.round(r.y), h: Math.round(r.height), w: Math.round(r.width) }
           }),
           dateW: ['#cx-start', '#cx-firstDue'].map(s => Math.round(q(s).getBoundingClientRect().width)),
-          overlap: (() => { const a = q('.giro-definicao .lm').getBoundingClientRect(), b = q('.giro-encargos').getBoundingClientRect()
+          overlap: (() => { const a = q('.giro-definicao .lm').getBoundingClientRect(), b = q('.giro-definicao > fieldset').getBoundingClientRect()
             const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
             const y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return Math.round(x * y) })(),
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
