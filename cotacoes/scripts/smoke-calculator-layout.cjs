@@ -681,7 +681,7 @@ async function assertComparatorFamily(browser) {
             }
           })
           const details = `${description} ${JSON.stringify(geometry)}`
-          assert.ok(Math.abs(geometry.used - geometry.available) <= 2 && geometry.topGap <= 2, details + ': Operação e Custos preenchem a mesma linha')
+          assert.ok(Math.abs(geometry.used - geometry.available) <= 2 && geometry.topGap > 2, details + ': Operação e Custos empilhados em largura total, perfil do giro (14/12/2026)')
           assert.ok(geometry.resultsTop >= geometry.formBottom - 1 && Math.abs(geometry.resultsLeft - geometry.formLeft) <= 2 && Math.abs(geometry.resultWidth - geometry.available) <= 2, details + ': cotação abaixo e em largura total')
         }
       }
