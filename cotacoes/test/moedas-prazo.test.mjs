@@ -7,7 +7,7 @@ import { MOEDAS_CATALOG } from '../scripts/moedas-lib.mjs'
 const codeOf = url => url.match(/um(.*?)\.txt$/)[1]
 const observations = '13/11/2026; 4,300000\n'
 
-test('cada série tem uma tentativa antes de nova consulta; até três simultâneas, sem consultar LD1', async () => {
+test('cada série tem uma tentativa antes de nova consulta; até três simultâneas, sem consultar LD1 fora da janela trimestral', async () => {
   const calls = []
   let running = 0, peak = 0
   const data = await fetchMoedas({
@@ -29,8 +29,7 @@ test('cada série tem uma tentativa antes de nova consulta; até três simultân
   assert.equal(peak, 3)
   assert.ok(!calls.includes('LD1'))
   assert.equal(Object.keys(data.series).length, expected)
-  assert.equal(data.errors.length, 1)
-  assert.match(data.errors[0], /LD1/)
+  assert.equal(data.errors.length, 0) // LD1 fora da janela: sem consulta e sem erro
 })
 
 test('prazo total produz resultado parcial sem novas chamadas depois do limite', async () => {
