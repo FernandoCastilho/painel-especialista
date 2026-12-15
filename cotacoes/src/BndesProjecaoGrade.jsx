@@ -18,7 +18,7 @@ export default function BndesProjecaoGrade({ rotuloIndice, rotuloCusto, grade, c
   const erros = calculados.filter(item => !item.ok)
   return <section className="bp-cen" aria-labelledby="bp-cen-h">
     <h3 id="bp-cen-h">Cenários</h3>
-    <p className="cx-hint">Grade ao vivo sobre o mesmo cronograma informado: varie a hipótese do índice e o spread do agente por coluna (vazio usa o formulário). Detalhes mostra o fluxo da coluna. Compare pelo total em reais: o CET da parte fixa não inclui o índice.</p>
+    <p className="cx-hint">Grade ao vivo sobre o mesmo cronograma: varie índice e spread por coluna (vazio usa o formulário). Detalhes mostra o fluxo. Compare pelo total: o CET fixo não inclui o índice.</p>
     <div className="bp-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
       <table className="bp-cen-grade">
         <thead><tr>
