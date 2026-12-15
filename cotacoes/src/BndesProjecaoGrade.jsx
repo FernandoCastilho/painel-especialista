@@ -54,6 +54,7 @@ export default function BndesProjecaoGrade({ rotuloIndice, rotuloCusto, grade, c
       </table>
     </div>
     <button type="button" className="bp-cen-adicionar-fixo" onClick={onAdicionar}><span aria-hidden="true">+</span> Adicionar cenário</button>
-    {erros.map(item => <p key={item.numero} className="cx-error" role="alert">Cenário {item.numero}: {item.error}</p>)}
+    {/* status, não alert: o erro principal da tela já anuncia; dois alert duplicam o anúncio. */}
+    {erros.map(item => <p key={item.numero} className="cx-error" role="status">Cenário {item.numero}: {item.error}</p>)}
   </section>
 }
