@@ -103,3 +103,7 @@ Como fica:
 - **Bases e notícias:** no pregão, a partir das 9h30, a coleta de cotações (`quotes.yml`, que fica ligada o pregão inteiro) dispara `pages.yml` com `dados_horarios=true` quando a última execução que não foi só publicação de código tem 55 min ou mais. Esse disparo coleta o mesmo que a agenda horária, sem Google Trends e sem IBGE CBS, e passa pelas verificações completas de código antes de publicar.
 - **Abertura:** uma partida da coleta de cotações entre 4h e 9h04, em dia de pregão, fica ligada até as 9h05 (coletando uma vez por hora enquanto espera), em vez de terminar e depender da agenda das 9h05.
 - As agendas do GitHub continuam valendo; quando uma delas roda, conta como a atualização da hora.
+
+## Deploy bloqueado no verify-source (15/12/2026)
+
+Se o deploy de um merge falhar em `approve-source` com "Verificações de código ou interface não passaram", o código mergeado ainda não está no site: o marcador `painel-release.json` segue no SHA anterior e as agendas de dados ficam bloqueadas, porque exigem publicação aprovada do SHA atual. A saída é corrigir a verificação que reprovou no `verify-source` ou, sendo falha transitória de smoke, disparar um novo deploy de código (disparo manual do `pages.yml` na `main` ou novo merge), aguardar o CI completo verde, confirmar o marcador servindo o SHA novo e só então marcar o item como feito, com olhar final no publicado.
