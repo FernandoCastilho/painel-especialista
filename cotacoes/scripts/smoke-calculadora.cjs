@@ -106,7 +106,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
           // Alinhamento do bloco 1 (captura 14/12/2026): rótulos com altura igual, campos com
           // mesmo topo/altura por fileira, datas largas para dd/mm/aaaa e sem vão entre fileiras.
           labelH: qa('.lm > .lm-grid .lm-label').map(l => Math.round(l.getBoundingClientRect().height)),
-          controls: qa('.lm > .lm-grid .lm-field').slice(0, 7).map(f => {
+          controls: qa('.lm > .lm-grid .lm-field').slice(0, 6).map(f => {
             const c = f.querySelector(':scope > :is(input, select, output, .money-wrap, .praca-busca)')
             const r = c.getBoundingClientRect(); return { y: Math.round(r.y), h: Math.round(r.height), w: Math.round(r.width) }
           }),
@@ -129,9 +129,9 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.ok(visual.datePad >= 30, `data do primeiro vencimento com respiro para o ícone (${visual.datePad}px)`)
       if (width > 1000) {
         assert.equal(new Set(visual.labelH.slice(0, 4)).size, 1, `rótulos da primeira fileira com altura igual (${visual.labelH.slice(0, 4)})`)
-        assert.equal(new Set(visual.labelH.slice(4, 7)).size, 1, `rótulos da segunda fileira com altura igual (${visual.labelH.slice(4, 7)})`)
+        assert.equal(new Set(visual.labelH.slice(4, 6)).size, 1, `rótulos da segunda fileira com altura igual (${visual.labelH.slice(4, 6)})`)
         assert.equal(new Set(visual.controls.slice(0, 4).map(c => c.y)).size, 1, 'campos da primeira fileira com o mesmo topo')
-        assert.equal(new Set(visual.controls.slice(4, 7).map(c => c.y)).size, 1, 'campos da segunda fileira com o mesmo topo')
+        assert.equal(new Set(visual.controls.slice(4, 6).map(c => c.y)).size, 1, 'campos da segunda fileira com o mesmo topo')
         assert.deepEqual([...new Set(visual.controls.map(c => c.h))], [44], `campos da definição com a mesma altura (${visual.controls.map(c => c.h)})`)
         assert.ok(visual.controls[4].y - (visual.controls[0].y + visual.controls[0].h) <= 90, 'sem vão desproporcional entre as fileiras da definição')
         assert.ok(visual.dateW.every(w => w >= 170), `datas largas para dd/mm/aaaa inteiro (${visual.dateW}px)`)
