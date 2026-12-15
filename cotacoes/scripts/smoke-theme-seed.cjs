@@ -1,8 +1,8 @@
-// O painel abre no claro para quem nunca escolheu tema (14/12/2026). Os smokes que emulam
-// colorScheme para fotografar os dois temas semeiam a preferência equivalente, para a tela
-// renderizar no tema emulado em vez de cair sempre no padrão claro.
+// O painel abre no escuro para quem nunca escolheu tema (14/12/2026). Os smokes que emulam
+// colorScheme para fotografar os dois temas semeiam a preferência equivalente (já migrada),
+// para a tela renderizar no tema emulado em vez de cair sempre no padrão escuro.
 const seed = theme => {
-  try { localStorage.setItem('painel-theme', theme) } catch { /* sem armazenamento */ }
+  try { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', theme) } catch { /* sem armazenamento */ }
 }
 
 function wrapPage(page) {
@@ -12,7 +12,7 @@ function wrapPage(page) {
     if (options?.colorScheme) {
       // Sem recarregar: o app escuta o evento storage e troca o tema mantendo o estado da tela.
       await page.evaluate(theme => {
-        try { localStorage.setItem('painel-theme', theme) } catch { /* sem armazenamento */ }
+        try { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', theme) } catch { /* sem armazenamento */ }
         window.dispatchEvent(new StorageEvent('storage', { key: 'painel-theme', newValue: theme }))
       }, options.colorScheme).catch(() => {})
     }

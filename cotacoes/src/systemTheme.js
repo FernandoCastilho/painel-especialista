@@ -1,12 +1,15 @@
-// A escolha salva manda; sem escolha salva, o painel abre no claro, mais leve para sessão longa de cotação.
+// Padrão escuro para todos (14/12/2026, reversão do claro padrão): sem escolha salva abre no escuro;
+// o claro continua na troca manual e, depois da migração única, a escolha manual volta a ficar salva.
 export const THEME_QUERY = '(prefers-color-scheme: light)'
 export const THEME_COLORS = { dark: '#050505', light: '#f3f3f1' }
 export const THEME_STORAGE_KEY = 'painel-theme'
+// Marca da migração única para o padrão escuro: sem ela, claro/automático salvos da fase anterior são ignorados uma vez.
+export const THEME_MIGRATION_KEY = 'painel-theme-padrao-escuro'
 export const THEME_EVENT = 'painel-theme-change'
 const sessionChoices = new WeakMap()
 // Tema imposto por uma tela enquanto ela está aberta (Apresentar é sempre clara). Não altera a escolha salva.
 const overrides = new WeakMap()
-const normalize = value => value === 'dark' || value === 'system' ? value : 'light'
+const normalize = value => value === 'light' || value === 'system' ? value : 'dark'
 
 export function readSystemTheme(target = globalThis) {
   return target.matchMedia?.(THEME_QUERY).matches ? 'light' : 'dark'
@@ -14,7 +17,14 @@ export function readSystemTheme(target = globalThis) {
 
 export function readThemePreference(target = globalThis) {
   if (sessionChoices.has(target)) return sessionChoices.get(target)
-  try { return normalize(target.localStorage?.getItem(THEME_STORAGE_KEY)) } catch { return 'light' }
+  try {
+    if (target.localStorage?.getItem(THEME_MIGRATION_KEY) !== '1') {
+      target.localStorage?.setItem(THEME_MIGRATION_KEY, '1')
+      target.localStorage?.setItem(THEME_STORAGE_KEY, 'dark')
+      return 'dark'
+    }
+    return normalize(target.localStorage?.getItem(THEME_STORAGE_KEY))
+  } catch { return 'dark' }
 }
 
 export function readTheme(target = globalThis) {
@@ -27,8 +37,8 @@ export function setThemePreference(value, target = globalThis) {
   const preference = normalize(value)
   // Keep the control usable for this visit even if storage is blocked or full.
   sessionChoices.set(target, preference)
-  // 'system' também é gravado: automático escolhido é diferente de nunca ter escolhido (padrão claro).
-  try { target.localStorage?.setItem(THEME_STORAGE_KEY, preference) } catch { /* The choice still applies in memory. */ }
+  // 'system' também é gravado: automático escolhido é diferente de nunca ter escolhido (padrão escuro).
+  try { target.localStorage?.setItem(THEME_MIGRATION_KEY, '1'); target.localStorage?.setItem(THEME_STORAGE_KEY, preference) } catch { /* The choice still applies in memory. */ }
   target.dispatchEvent?.(new Event(THEME_EVENT))
 }
 
@@ -55,7 +65,7 @@ export function subscribeTheme(onChange, target = globalThis) {
   const changed = () => onChange()
   const stored = event => {
     if (event.key !== THEME_STORAGE_KEY && event.key !== null) return
-    // Ignore unrelated storage areas; clearing local storage restores the light default.
+    // Ignore unrelated storage areas; clearing local storage restores the dark default.
     try { if (event.storageArea && event.storageArea !== target.localStorage) return } catch { return }
     sessionChoices.delete(target)
     onChange()

@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <meta name="theme-color" content="#f3f3f1" />
+    <meta name="theme-color" content="#050505" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="PEME" />
@@ -15,8 +15,17 @@
       // Apply before styles paint. Keep the key and palette aligned with systemTheme.js.
       (() => {
         let choice
-        try { choice = localStorage.getItem('painel-theme') } catch { /* Automatic without storage. */ }
-        const theme = choice === 'dark' ? 'dark' : choice === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : 'light'
+        try {
+          choice = localStorage.getItem('painel-theme')
+          // Migração única (14/12/2026): o padrão voltou a ser o escuro para todos; quem tinha
+          // claro/automático salvo da fase anterior reabre no escuro e a troca manual volta a valer.
+          if (localStorage.getItem('painel-theme-padrao-escuro') !== '1') {
+            localStorage.setItem('painel-theme-padrao-escuro', '1')
+            localStorage.setItem('painel-theme', 'dark')
+            choice = 'dark'
+          }
+        } catch { /* Sem armazenamento: padrão escuro. */ }
+        const theme = choice === 'light' ? 'light' : choice === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : 'dark'
         document.documentElement.dataset.theme = theme
         document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3f3f1' : '#050505'
       })()

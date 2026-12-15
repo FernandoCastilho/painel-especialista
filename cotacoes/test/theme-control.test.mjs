@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import React from 'react'
 import { hookRenderer } from './helpers/hooks.mjs'
-import { THEME_STORAGE_KEY } from '../src/systemTheme.js'
+import { THEME_STORAGE_KEY, THEME_MIGRATION_KEY } from '../src/systemTheme.js'
 
 const require = createRequire(import.meta.url)
 const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node && typeof node === 'object' ? [node, ...nodes(node.props?.children)] : []
@@ -69,9 +69,13 @@ test('appearance control supports repeated choices, Escape, focus return and out
 test('first-paint script uses the same saved choice, fallback and browser color', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
-  for (const [saved, osLight, expected, blocked] of [['light', false, 'light'], ['dark', true, 'dark'], [null, false, 'light'], [null, true, 'light'], ['system', false, 'dark'], ['system', true, 'light'], ['invalid', false, 'light'], [null, false, 'light', true]]) {
+  // Padrão escuro para todos (14/12/2026): sem escolha abre no escuro; claro/automático salvos
+  // sem a marca de migração reabrem no escuro uma vez; depois dela a escolha salva manda.
+  for (const [saved, osLight, expected, blocked, migrated] of [['light', false, 'light', false, true], ['dark', true, 'dark', false, true], [null, false, 'dark'], [null, true, 'dark'], ['system', false, 'dark', false, true], ['system', true, 'light', false, true], ['invalid', false, 'dark', false, true], ['light', true, 'dark'], ['system', true, 'dark'], [null, false, 'dark', true]]) {
     const meta = {}, document = { documentElement: { dataset: {} }, querySelector: () => meta }
-    const localStorage = { getItem: key => { assert.equal(key, THEME_STORAGE_KEY); if (blocked) throw Error('blocked'); return saved } }
+    const values = new Map([[THEME_STORAGE_KEY, saved]])
+    if (migrated) values.set(THEME_MIGRATION_KEY, '1')
+    const localStorage = { getItem: key => { if (blocked) throw Error('blocked'); return values.get(key) ?? null }, setItem: (key, value) => values.set(key, value) }
     runInNewContext(script, { document, localStorage, matchMedia: () => ({ matches: osLight }) })
     assert.equal(document.documentElement.dataset.theme, expected)
     assert.equal(meta.content, expected === 'light' ? '#f3f3f1' : '#050505')

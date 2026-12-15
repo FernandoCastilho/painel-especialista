@@ -25,7 +25,7 @@ const intraday={generatedAt:instant.getTime(),series:Object.fromEntries(['USD','
   const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Tokyo',colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'})
   await ctx.addInitScript(({theme})=>{
    Object.defineProperty(navigator,'webdriver',{get:()=>false})
-   localStorage.setItem('painel-theme',theme)
+   localStorage.setItem('painel-theme-padrao-escuro','1');localStorage.setItem('painel-theme',theme)
   },{theme})
   if(!real){
    await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort())
