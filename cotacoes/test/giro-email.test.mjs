@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { calcularCenarios } from '../src/giroCenarios.js'
-import { giroEmailLink, giroEmailText, giroGradeTexto } from '../src/giroEmail.js'
+import { giroEmailLink, giroEmailText, giroEml, giroGradeTexto } from '../src/giroEmail.js'
 
 const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
   profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
@@ -103,4 +103,14 @@ test('com o formato profissional, até a cotação de 1 parcela passa do limite 
   assert.ok(decodeURIComponent(href).includes('1 parcela, em 13/12/2027'))
   assert.ok(copiar.includes('Nº | Vencimento'))
   assert.equal(copiar.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, 1)
+})
+
+test('arquivo .eml no perfil do BNDES: rascunho do Outlook com cronograma completo, sem recomendação', () => {
+  const eml = giroEml(dados())
+  assert.match(eml.nome, /\.eml$/)
+  assert.match(eml.conteudo, /X-Unsent: 1/)
+  assert.match(eml.conteudo, /multipart\/alternative/)
+  const texto = Buffer.from(eml.conteudo.split('Content-Transfer-Encoding: base64')[1].split('--')[0].replace(/\s/g, ''), 'base64').toString('utf8')
+  assert.match(texto, /PARCELAS — CENÁRIO 2/)
+  assert.doesNotMatch(texto, /recomendad|escolhid|menor CET/i)
 })
