@@ -23,7 +23,6 @@ import { adicionarCenario, ajustarTaxaCenarios, atualizarCenario, atualizarClien
 import './CalculatorStandard.css'
 import './CapitalDeGiro.css'
 import CalcBack from './CalcBack.jsx'
-import EmailEnvelope from './OutlookEnvelope.jsx'
 
 // Nomes padrão dos encargos nas calculadoras (escolha do Fernando, 21/11/2026): Taxa, IOF, Fee, TAC, Outros.
 // Registro / Avaliação e Seguro prestamista ganharam campo próprio em 13/12/2026 (antes moravam em Outros).
@@ -77,8 +76,6 @@ export default function CapitalDeGiro({ onBack }) {
   // Valor, liberação e praça vêm da linha mestra comum (19/11/2026); prazo, carência e amortização vivem na grade,
   // um por cenário, e o cenário escolhido vai para a linha mestra (a primeira coluna é o comportamento atual).
   const [lm, setLm, clearLm] = useLinhaMestra(cgToday(), GIRO_PADRAO)
-  const [copiaFalhou, setCopiaFalhou] = useState(false)
-  const [copiaOk, setCopiaOk] = useState(false)
   // Persistência (15/12/2026, decisão de Fernando: lembrar tudo entre visitas):
   // definição, encargos e ajustes de parcela ficam neste navegador; Limpar apaga.
   const FORM_PADRAO = { firstDue: '', profile: 'pj', eligible: false, period: 1, bulletPeriod: 0, graceInterest: false,
