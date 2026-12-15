@@ -34,10 +34,10 @@ export function accumulatedReturnsForDay(file, code, today) {
 const PTAX_KINDS = /^(abertura|intermedi[aá]ri[oa]|fechamento( ptax)?)$/i
 export function ptaxLabel(ptax) {
   if (!ptax) return ''
-  if (ptax.cross) return 'ref. cruz.'
-  if (/^fechamento/i.test(ptax.kind)) return `fech. ${ptax.date.split('-').reverse().slice(0, 2).join('/')}`
+  if (ptax.cross) return 'referência cruzada'
+  if (/^fechamento/i.test(ptax.kind)) return `fechamento ${ptax.date.split('-').reverse().slice(0, 2).join('/')}`
   const hm = /\d{2}:\d{2}/.exec(ptax.at ?? '')?.[0]
-  return `${/^abertura/i.test(ptax.kind) ? 'abert.' : 'interm.'}${hm ? ` ${hm}` : ''}`
+  return `${/^abertura/i.test(ptax.kind) ? 'abertura' : 'intermediário'}${hm ? ` ${hm}` : ''}`
 }
 export function compatiblePtax(code, quote, ptax, now = Date.now()) {
   if (!['USD', 'EUR', 'JPY'].includes(code) || quote?.fallback || (quote?.source && quote.source !== code)) return null

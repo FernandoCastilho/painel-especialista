@@ -23,7 +23,7 @@ async function smokeConverter(browser, width, base, out) {
       const card = p.getByRole('button', { name: new RegExp('^' + label + ' .*abrir gráfico$') })
       const name = card.locator('.kpi-name')
       await name.waitFor()
-      assert.equal((await name.textContent()).trim(), '', label + ': sem siglas visíveis')
+      assert.equal((await name.textContent()).trim(), label, label + ': código do par visível, bandeira como apoio')
       assert.equal(await name.getAttribute('title'), label, label + ': par identificável ao passar o mouse')
       const expected = codes.map(code => flagSvg(code, 'width="16" height="11"'))
       const correct = await name.evaluate((element, flags) => {

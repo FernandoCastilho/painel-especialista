@@ -4,6 +4,7 @@ import { liveCross } from './parity.js'
 import { brentReturns } from './oilReference.js'
 import { amplitudeText, nf } from './format.js'
 import { sourceHealth } from './dataHealth.js'
+import { quoteAgeLabel } from './quoteFreshness.js'
 
 import { APP_SECTIONS } from './appSections.js'
 
@@ -96,7 +97,8 @@ function fxItems(quotes) {
     const hasDay = !q.fallback && Number.isFinite(q.pct)
     // Yuan: máxima e mínima do cruzamento seriam só limites calculados, não negócios; ficam de fora. Referência de reserva (BCE) não tem faixa.
     const range = code === 'CNH' || q.fallback ? null : dayRange(q.high, q.low, q.timestamp, priceDigits(code))
-    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range })
+    const age = quoteAgeLabel(q)
+    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range, note: age.tone === 'alert' ? age.text : null })
   }
   return out
 }
@@ -153,7 +155,9 @@ export function brentItem(oil) {
   if (oil?.benchmark !== 'Brent' || oil?.kind !== 'spot' || oil?.unit !== 'USD/barril' || !Number.isFinite(oil.value)) return null
   const [, m, d] = String(oil.observationDate ?? '').split('-')
   const day = brentReturns(oil).day
-  return { key: 'BRENT', code: 'BRENT', label: 'Brent EIA', value: nf(oil.value, 2), change: Number.isFinite(day) ? day : null, unit: 'pct', note: d && m ? `${d}/${m}` : null }
+  const obs = Date.parse(String(oil.observationDate ?? '') + 'T12:00:00Z')
+  const old = Number.isFinite(obs) && Date.now() - obs > 4 * 864e5
+  return { key: 'BRENT', code: 'BRENT', label: 'Brent EIA', value: nf(oil.value, 2), change: Number.isFinite(day) ? day : null, unit: 'pct', note: d && m ? `${d}/${m}${old ? ' · dado antigo' : ''}` : null }
 }
 
 // IPCA acumulado em 12 meses (IBGE, série já validada por normalizeIpca): valor do último mês e diferença em p.p. sobre o mês anterior.
@@ -241,7 +245,7 @@ export const sparkTone = (points) => {
   const d = points.at(-1).bid - points[0].bid
   return Math.abs(d) < 0.005 ? 'flat' : d > 0 ? 'up' : 'down'
 }
-export const SPARK_NOTE = { cdi: 'fechamento mensal, 12 meses', selic: 'fechamento mensal, 12 meses', IPCA: 'últimos 12 meses divulgados', IBOV: 'fechamentos disponíveis no histórico carregado' }
+export const SPARK_NOTE = { cdi: 'fechamento mensal, 12 meses', selic: 'fechamento mensal, 12 meses', IPCA: 'últimos 12 meses divulgados', IBOV: 'últimos 30 fechamentos' }
 
 // Estado do indicador "dados" da barra superior, a partir do que App.jsx já sabe sobre as cotações.
 export function feedState({ error, aged, hasQuotes }) {

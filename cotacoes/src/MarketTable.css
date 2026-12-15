@@ -45,3 +45,5 @@
 
 .market-quote-detail small { display:block; }
 .market-quote-detail time { white-space:nowrap; }
+.market-legend { font-size:.75rem; line-height:1.45; margin:6px 2px 0; }
+.market-legend { overflow-wrap:anywhere; }

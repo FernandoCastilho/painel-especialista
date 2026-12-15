@@ -57,10 +57,10 @@ test('PTAX: aceita Abertura e Intermediário do dia (com rótulo de tipo e horá
   const { compatiblePtax, ptaxLabel } = await import('../src/marketReturns.js')
   const open = { sell: 5.3239, date: '2026-10-28', kind: 'Abertura', at: '2026-10-28 10:11:10.510783' }
   assert.equal(compatiblePtax('USD', { source: 'USD' }, open, Date.parse('2026-10-28T14:00:00Z')), open)
-  assert.equal(ptaxLabel(open), 'abert. 10:11')
+  assert.equal(ptaxLabel(open), 'abertura 10:11')
   assert.equal(compatiblePtax('EUR', { source: 'EUR' }, { ...open, kind: 'Intermediário' }, Date.parse('2026-10-28T14:00:00Z')).kind, 'Intermediário')
-  assert.equal(ptaxLabel({ ...open, kind: 'Intermediário', at: '2026-10-28 12:05:00' }), 'interm. 12:05')
-  assert.equal(ptaxLabel({ sell: 5.33, date: '2026-10-27', kind: 'Fechamento' }), 'fech. 27/10')
+  assert.equal(ptaxLabel({ ...open, kind: 'Intermediário', at: '2026-10-28 12:05:00' }), 'intermediário 12:05')
+  assert.equal(ptaxLabel({ sell: 5.33, date: '2026-10-27', kind: 'Fechamento' }), 'fechamento 27/10')
   assert.equal(compatiblePtax('USD', { source: 'USD' }, { ...open, kind: 'Fechamento Interbancário' }, Date.parse('2026-10-28T14:00:00Z')), null)
 })
 
@@ -71,7 +71,7 @@ test('PTAX do CNH: referência cruzada só com as duas pontas a até 15 min do b
   const usd = [{ t: at - 60000, bid: 5.3 }, { t: at + 3600000, bid: 9 }], cnh = [{ t: at + 120000, bid: 0.8 }]
   const r = cnhPtaxCross(ptax, usd, cnh)
   assert.ok(Math.abs(r.sell - 5.28 / (5.3 / 0.8)) < 1e-12)
-  assert.equal(ptaxLabel(r), 'ref. cruz.')
+  assert.equal(ptaxLabel(r), 'referência cruzada')
   assert.equal(cnhPtaxCross(ptax, usd, [{ t: at + 20 * 60000, bid: 0.8 }]), null)
   assert.equal(cnhPtaxCross(ptax, [], cnh), null)
   assert.equal(cnhPtaxCross({ ...ptax, at: 'x' }, usd, cnh), null)

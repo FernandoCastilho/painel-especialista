@@ -35,8 +35,16 @@ export function quoteTimestampShort(quote, now = Date.now()) {
   return quote.fallback ? dayStamp.format(time) : shortStamp(time)
 }
 // Só apresentação: a regra de idade (quoteAgeState) não muda. Fora da janela de coleta, mostra o horário da referência em tom neutro.
+export function ageTextMs(ageMs) {
+  if (!Number.isFinite(ageMs) || ageMs < 0) return ''
+  const min = Math.floor(ageMs / 60000)
+  if (min < 60) return `há ${Math.max(min, 1)} min`
+  const h = Math.floor(min / 60)
+  return h < 48 ? `há ${h} h` : `há ${Math.floor(h / 24)} dias`
+}
 export function quoteAgeLabel(quote, now = Date.now()) {
   const state = quoteAgeState(quote, now)
   if (state === 'Dado antigo' && offHoursReference(quote, now)) return { text: 'Referência de ' + shortStamp(quote.timestamp).replace(' ', '\u00a0'), tone: 'neutral', state }
+  if (state === 'Dado antigo') return { text: `Dado antigo · ${ageTextMs(now - quote.timestamp)}`, tone: 'alert', state }
   return { text: state, tone: state ? 'alert' : '', state }
 }
