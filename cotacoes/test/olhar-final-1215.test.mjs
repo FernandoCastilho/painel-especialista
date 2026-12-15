@@ -30,3 +30,10 @@ test('aviso do laser ligado fica embaixo, sem cobrir o menu', async () => {
   assert.match(css, /\.laser-hint \{[^}]*bottom: 18px;/)
   assert.doesNotMatch(css, /\.laser-hint \{[^}]*top:/)
 })
+
+test('Mercado volta às cores anteriores sem mexer nas calculadoras', async () => {
+  const css = await read('Paleta.css')
+  assert.match(css, /\[data-theme="dark"\] body main\.app\[data-tab="resumo"\] \{[^}]*--bg:#050505;[^}]*--amber:#ffb000;/)
+  assert.match(css, /body:has\(main\.app\[data-tab="resumo"\]\) \.topbar-brand \{ background:#ffb000;/)
+  assert.doesNotMatch(css, /data-tab="calculadora"[^}]*--bg:#050505/)
+})

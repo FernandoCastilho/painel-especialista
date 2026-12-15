@@ -157,3 +157,26 @@ html:has(.laser-canvas) main.app-calculators :is(button, select, summary, a, lab
 }
 main.app-calculators :is(input, textarea) { cursor: text; }
 main.app-calculators :is(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
+
+/* Mercado nas cores anteriores (Fernando, 15/12/2026): o escuro inicial preto e âmbar
+   estava melhor que o azul da paleta única. Só a tela de Mercado (aba resumo) volta;
+   calculadoras e demais telas seguem na paleta azul e laranja. */
+html:root[data-theme="dark"] body main.app[data-tab="resumo"] {
+  --bg:#050505; --card:#0e0e10; --surface-2:#131315; --surface-3:#21262d; --raised:#17171a;
+  --line:#25221b; --line-strong:#66542f; --fg:#ece9e2; --mut:#8b8678; --muted:#8b8678;
+  --up:#12d977; --down:#ff4d4f; --accent:#ffb000; --amber:#ffb000; --warn:#ffb000;
+  --brand-fill:#ffb000; --on-brand:#000; --pop-bg:#0d1117;
+  --flash-up:#1b4721; --flash-down:#5a1d1a; --p-accent-soft:#2a2110;
+  background:#050505; color:#ece9e2;
+}
+html:root[data-theme="light"] body main.app[data-tab="resumo"] {
+  --bg:#f3f3f1; --card:#fff; --surface-2:#ebebe8; --surface-3:#dfdeda; --raised:#ebebe8;
+  --line:#d4d3ce; --line-strong:#5c5b57; --fg:#1c1c1e; --mut:#5c5b57; --muted:#5c5b57;
+  --up:#087a43; --down:#bb252b; --accent:#865500; --amber:#865500; --warn:#865500;
+  --brand-fill:#ffb000; --on-brand:#000; --pop-bg:#fff;
+  --flash-up:#d9f0e2; --flash-down:#f9dddd; --p-accent-soft:#f3e5c3;
+  background:#f3f3f1; color:#1c1c1e;
+}
+html:root[data-theme="dark"] body:has(main.app[data-tab="resumo"]) :is(.term-head, .topbar, .tape) { background:#0e0e10; }
+html:root[data-theme="dark"] body:has(main.app[data-tab="resumo"]) .topbar-brand { background:#ffb000; color:#000; }
+html:root[data-theme="light"] body:has(main.app[data-tab="resumo"]) :is(.term-head, .topbar, .tape) { background:#fff; }
