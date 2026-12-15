@@ -8,7 +8,9 @@ const src = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
 test('P1 Mercado: selo com idade, ticker e Brent sinalizados', () => {
   const now = Date.parse('2026-12-15T15:00:00Z')
   assert.match(quoteAgeLabel({ timestamp: now - 37 * 60000 }, now).text, /Dado antigo · há 37 min/)
-  const old = { bid: 5, ask: 5, high: 5, low: 5, pct: 1, timestamp: Date.now() - 60 * 60000, source: 'USD' }
+  // 3 dias atrás, não 1 h: fora da janela de coleta, cotação de até 1 h antes do fim da janela é
+  // referência neutra esperada (note null), e o teste quebrava à noite/fim de semana.
+  const old = { bid: 5, ask: 5, high: 5, low: 5, pct: 1, timestamp: Date.now() - 3 * 24 * 60 * 60000, source: 'USD' }
   assert.match(tapeItems({ USD: old }, []).find(i => i.code === 'USD').note, /Dado antigo · há/)
   assert.match(brentItem({ benchmark: 'Brent', kind: 'spot', unit: 'USD/barril', value: 60, observationDate: '2026-12-01', points: [] }).note, /dado antigo/)
 })

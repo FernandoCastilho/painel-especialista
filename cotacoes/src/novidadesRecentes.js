@@ -4,8 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '15/12/2026',
-    destaques: ['Calculadoras: cabeçalho da coluna em Detalhes legível no claro', 'Finame: aviso Recalcula ao alterar igual ao giro', 'Laser: aviso de ligado sem cobrir o menu', 'Mercado: cores anteriores de volta, preto e âmbar no escuro', 'Mercado: coluna PTAX venda sem corte no subrótulo'],
+    destaques: ['BNDES Giro: grade própria 12 a 60 meses, com IOF PJ geral', 'Calculadoras: cabeçalho da coluna em Detalhes legível no claro', 'Finame: aviso Recalcula ao alterar igual ao giro', 'Mercado: cores anteriores de volta, preto e âmbar no escuro', 'Mercado: coluna PTAX venda sem corte no subrótulo'],
     items: [
+      'O BNDES Giro deixou de ser só um nome sobre o Finame Materiais: agora é linha própria na mesma grade, com cenários de 12, 24, 36, 48 e 60 meses, custos TFB, TLP exigível ou Selic + LCD, prazo até 60 meses e carência até 24 (12 com TFB). Como é capital de giro com recursos do BNDES, o IOF é o de PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias), cobrado na liberação e incluído no total e no CET, sem a alíquota zero do Finame. Sem selo nem recomendação: compare pelo total em reais, que continua maior que o CET na grade.',
       'No Capital de Giro e no BNDES Finame, o cabeçalho da coluna aberta em Detalhes volta a ficar legível no modo claro: fundo azul bem claro com texto escuro, sem selo nem destaque de melhor operação, e o total continua com hierarquia maior que o CET.',
       'O Finame ganhou o aviso discreto Recalcula ao alterar no título dos cenários, igual ao Capital de Giro: é só status, sem cara de botão, porque qualquer alteração recalcula na hora.',
       'O aviso de laser ligado saiu de cima do menu e passou para a parte de baixo da tela, sem cobrir a navegação.',

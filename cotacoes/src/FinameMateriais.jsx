@@ -11,7 +11,7 @@ import { useMacro } from './useMacro.js'
 import { keyOf, pointsOf } from './bndes.js'
 import { CUSTOS_FIXOS, FGI, FONTES, PERIODICIDADES, PORTES, ecgFgi, erroDatasFiname, erroPercentualFgi, fatorKFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, REGRAS_SOBERANO, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
 import { finameFundingOptionsDo, siglaCusto, finameFundingOption, FINAME_PREMISES, resolveFinameRate, resolvePosRate, isFinamePos, parseSignedDecimal, finameSimulationParams, validFinameQuote, validPosQuote, finameCet } from './finameFunding.js'
-import { adicionarCenario, atualizarCenario, atualizarCliente, calcularCenarios, carregarCenarios, cenarioDaDemanda, custoFixoDoCenario, escolherCenario, estadoInicialCenarios, isCenarioSoberano, primeiraParcela, produtoDoCenario, removerCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
+import { adicionarCenario, atualizarCenario, atualizarCliente, calcularCenarios, carregarCenarios, cenarioDaDemanda, chaveCenariosDoProduto, custoFixoDoCenario, escolherCenario, estadoInicialBndesGiro, estadoInicialCenarios, isCenarioSoberano, primeiraParcela, produtoDoCenario, removerCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
 import { finameGradeTexto } from './bndesEml.js'
 import { CUSTOS_POS, INDICE_POS, codigoTfbd, simularPos, trajetoriaFocus, trajetoriaSelicMedia } from './finamePosFixado.js'
 import { nf, nbr5891 } from './format.js'
@@ -75,6 +75,15 @@ const TEXTO_LINHA = {
     porte: 'Taxa do BNDES de 1,5% a.a. para todos os portes (Perguntas e Respostas do programa, lidas em 26/11/2026). Editável.',
     agente: '; neste programa ela é prefixada e tem teto de 5% a.a. (Resolução CMN nº 5.336/2026)',
   },
+  'bndes-giro': {
+    valor: 'Valor do capital de giro',
+    dicaValor: 'Capital de giro isolado com recursos do BNDES, sem vinculação a projeto de investimento nem a nota fiscal de bem.',
+    quemPede: 'empresas atendidas pelo agente financeiro credenciado, que confere porte, limite e enquadramento vigentes na proposta; operação indireta.',
+    limites: 'até 100% do valor solicitado nesta simulação. Limite por operação/cliente e porte elegível não são presumidos aqui: confirme na proposta do agente antes de cotar.',
+    prazo: 'até 60 meses, com até 24 de carência (12 com TFB). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.',
+    taxa: 'custo financeiro (TFB, TLP exigível ou Selic + LCD) + taxa do BNDES + spread da instituição financeira, negociado. TFB com a taxa do painel; TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Sem TFC, Pré FAT, TFBD nem custo fixo do Brasil Soberano nesta linha.',
+    porte: 'Taxa do BNDES de referência editável, pré-preenchida em 1,25% a.a. para todos os portes: ajuste para a da proposta do agente. O porte não muda a referência nesta linha.',
+  },
 }
 // Pré 5 e Pré 3 não têm cotação no painel: a taxa digitada não se perde ao mudar prazo ou porte.
 const SEM_COTACAO = new Set(['pre5', 'pre3'])
@@ -86,6 +95,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const REGRAS = regrasFiname(produto)
   const veiculos = produto === 'veiculos-onibus'
   const soberano = produto === 'brasil-soberano-bk'
+  const giro = produto === 'bndes-giro'
   const texto = TEXTO_LINHA[produto] ?? null
   const FINAME_FUNDING_OPTIONS = finameFundingOptionsDo(produto)
   const bndes = useDataFile('bndes.json')
@@ -96,9 +106,11 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const [valorText, setValorText] = useState('1.000.000,00')
   const [partText, setPartText] = useState('100')
   // Grade de cenários (11/12/2026): prazo, carência e custo variam por coluna; a primeira coluna é o comportamento atual.
-  const [grade, setGrade] = useState(() => carregarCenarios() ?? estadoInicialCenarios(cenarioDaDemanda({ prazo: '48', carencia: '3', custo: FINAME_FUNDING_OPTIONS[0].id })))
+  const chaveGrade = chaveCenariosDoProduto(produto)
+  const gradeInicial = () => giro ? estadoInicialBndesGiro() : estadoInicialCenarios(cenarioDaDemanda({ prazo: '48', carencia: '3', custo: FINAME_FUNDING_OPTIONS[0].id }))
+  const [grade, setGrade] = useState(() => carregarCenarios(chaveGrade) ?? gradeInicial())
   const [copiaTabela, setCopiaTabela] = useState(null)
-  const guardaGrade = proxima => { setGrade(proxima); salvarCenarios(proxima) }
+  const guardaGrade = proxima => { setGrade(proxima); salvarCenarios(proxima, chaveGrade) }
   const mudaCenario = (indice, patch) => {
     const atual = grade.cenarios[indice]
     const proximo = { ...atual, ...patch }
@@ -125,8 +137,15 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // BNDES volta à da linha e a periodicidade da carência fica entre as aceitas (Brasil Soberano: trimestral ou semestral).
   const [produtoVisto, setProdutoVisto] = useState(produto)
   if (produtoVisto !== produto) {
+    const chaveAnterior = chaveCenariosDoProduto(produtoVisto)
     setProdutoVisto(produto)
-    guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) })
+    if (chaveAnterior !== chaveGrade) {
+      // Grade própria do BNDES Giro: guarda a anterior na chave dela e abre a desta linha.
+      salvarCenarios(grade, chaveAnterior)
+      setGrade(carregarCenarios(chaveGrade) ?? gradeInicial())
+    } else {
+      guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) })
+    }
     setBndesText(String(REGRAS.taxaBndes[porte]).replace('.', ','))
     if (REGRAS.periodicidadesCarencia && !REGRAS.periodicidadesCarencia.includes(periodicidade)) setPeriodicidade(REGRAS.periodicidadesCarencia[0])
   }
@@ -167,7 +186,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const rawLcd = ultimo(ld1Pts, 'LD1', { nome: 'Sobretaxa LCD' })
   const dolarPts = Array.isArray(moedas.data?.series?.['604']?.points) ? moedas.data.series['604'].points : []
   const dolarPainel = ultimo(dolarPts, '604')
-  const OPCOES_GRADE = soberano ? FINAME_FUNDING_OPTIONS : [...FINAME_FUNDING_OPTIONS, { id: 'cf', label: 'Brasil Soberano · custo fixo', mode: 'inline', sigla: 'Brasil Soberano' }]
+  const OPCOES_GRADE = soberano || giro ? FINAME_FUNDING_OPTIONS : [...FINAME_FUNDING_OPTIONS, { id: 'cf', label: 'Brasil Soberano · custo fixo', mode: 'inline', sigla: 'Brasil Soberano' }]
   const quotesDoCenario = cenario => {
     const prazoC = /^\d+$/.test(cenario.prazo.trim()) ? Number(cenario.prazo) : null
     const faixaC = prazoC ? faixaTfb(prazoC) : 60
@@ -201,7 +220,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // Ao trocar de linha, um custo que a linha não oferece volta para o primeiro da linha.
   useEffect(() => {
     const opcoesBase = finameFundingOptionsDo(produto)
-    const opcoes = produto === 'brasil-soberano-bk' ? opcoesBase : [...opcoesBase, { id: 'cf' }]
+    const opcoes = produto === 'brasil-soberano-bk' || produto === 'bndes-giro' ? opcoesBase : [...opcoesBase, { id: 'cf' }]
     const oferece = id => opcoes.some(option => option.id === id)
     if (grade.cenarios.some(c => !oferece(c.custo))) {
       guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => oferece(c.custo) ? c : { ...c, custo: opcoes[0].id, taxaManual: null }) })
@@ -248,7 +267,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     const produtoC = produtoDoCenario(cenario, produto)
     const paramsC = finameSimulationParams({ valor: money.value, participacao, prazo: prazoC, carencia: carenciaC, custo: cenario.custo, custoFinanceiro: taxa, ipca: 0, taxaBndes: taxaBndesC, taxaAgente, periodicidade, dataLiberacao: hoje, feriados: holidayCtx, calendarios, dataFormalizacao: formalizacao, produto: produtoC, ...custosExtras(cenario) })
     return isFinamePos(cenario.custo)
-      ? simularPos({ custo: cenario.custo, valor: paramsC.valor, participacao, prazo: prazoC, carencia: carenciaC, taxaFixa: taxa, taxaBndes: taxaBndesC, taxaAgente, trajetoria: trajetoriaDe(cenario.custo), cambioInicial, periodicidade, composicao, tac: paramsC.tac, fgi: paramsC.fgi, dataLiberacao: hoje, feriados: holidayCtx, calendarios, dataFormalizacao: formalizacao, produto: produtoC })
+      ? simularPos({ custo: cenario.custo, valor: paramsC.valor, participacao, prazo: prazoC, carencia: carenciaC, taxaFixa: taxa, taxaBndes: taxaBndesC, taxaAgente, trajetoria: trajetoriaDe(cenario.custo), cambioInicial, periodicidade, composicao, tac: paramsC.tac, fgi: paramsC.fgi, iof: paramsC.iof, dataLiberacao: hoje, feriados: holidayCtx, calendarios, dataFormalizacao: formalizacao, produto: produtoC })
       : simular({ ...paramsC, custo: cenario.custo, custoFinanceiro: taxa })
   }
   // A grade chama o motor uma vez por coluna, com a mesma base da operação e o prazo, a carência e o custo da coluna.
@@ -312,7 +331,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     { id: 'parcelas', rotulo: 'Parcelas', ajuda: 'Primeira parcela após a carência (juros + amortização). No SAC as parcelas caem; cada parcela tem os juros dos dias corridos desde o vencimento anterior.', valor: brl(res.primeiraParcela), nota: <>{res.parcelasAmortizacao}x mensais{` · última ${brl(res.ultimaParcela)}`}</> },
     { id: 'spread', rotulo: 'Spread da instituição', ajuda: <><p>{'Remuneração do banco (a "taxa do agente financeiro" do BNDES). Em R$: juros com a taxa completa menos juros com custo financeiro + taxa do BNDES, no mesmo cronograma; a parte do BNDES é juros com custo + BNDES menos juros só com o custo, e o custo financeiro é o restante. Em pontos: quanto o spread acrescenta à taxa final, que na composição capitalizada é o spread multiplicado por (1 + custo) × (1 + BNDES).'}</p><p>{brl(res.atribuicao.agente)} dos juros ({pct(res.juros > 0 ? (res.atribuicao.agente / res.juros) * 100 : 0, 1)}) · +{nf(res.spreadAgentePp, 2)} p.p. sobre custo + BNDES · BNDES {brl(res.atribuicao.bndes)} · custo financeiro {brl(res.atribuicao.custoFinanceiro)}</p></>, valor: <>{pct(taxaAgente, 2)} a.a.</>, nota: <>+{nf(res.spreadAgentePp, 2)} p.p. na taxa final</> },
     { id: 'juros', rotulo: 'Juros totais', ajuda: 'Soma dos juros da carência e das parcelas desta projeção.', valor: brl(res.juros), nota: <>{pct((res.juros / res.financiado) * 100, 1)} do saldo financiado</> },
-    { id: 'iof', rotulo: 'IOF', ajuda: 'Alíquota zero condicionada à confirmação de recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX).', valor: brl(res.iof), nota: res.iof > 0 ? `${brl(res.iofFixo)} adicional + ${brl(res.iofDiario)} diário` : 'Alíquota zero' },
+    { id: 'iof', rotulo: 'IOF', ajuda: giro ? 'IOF de crédito PJ geral: 0,38% uma vez mais 0,0082% ao dia sobre o principal de cada amortização, teto de 365 dias, cobrado na liberação (sai do líquido do CET e entra no total). Não vale a alíquota zero de recursos FINAME nesta linha.' : 'Alíquota zero condicionada à confirmação de recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX).', valor: brl(res.iof), nota: res.iof > 0 ? `${brl(res.iofFixo)} adicional + ${brl(res.iofDiario)} diário` : 'Alíquota zero' },
     { id: 'tac', rotulo: 'TAC', ajuda: 'Tarifa de contratação paga à vista na liberação, pelo valor informado. Não entra no cronograma de juros.', valor: brl(res.tac), nota: res.tac > 0 ? 'paga à vista' : 'sem TAC' },
     res.fgi && { id: 'fgi', rotulo: 'FGI · ECG', ajuda: <><p>{`Encargo por Concessão de Garantia do FGI Tradicional: %G × K × VL × P, com %G = ${nf(res.fgi.percentual, 0)}%, K = ${nf(res.fgi.k, 2)}% por período de 30 dias, VL = ${brl(res.liberado)} e P = ${res.fgi.periodos} períodos de 30 dias até o último vencimento.`}</p><p>Pago à vista na liberação (item 2.1.3 do Anexo V), sem financiar o encargo. O cliente só paga se o agente repassar o custo. Garantia não é seguro de crédito.</p><p>{`Por que parece alto: o ECG é cobrado de uma vez, na liberação, pelo prazo inteiro da operação. Nesta simulação ele equivale a ${pct((res.fgi.ecg / res.liberado) * 100, 2)} do valor liberado. Com 80% de garantia, fica perto de 5% do valor liberado em quase qualquer prazo acima de 24 meses, porque o fator K cai quando o prazo aumenta.`}</p><p>Exemplos pela mesma fórmula (à vista):</p><ul>{ECG_EXEMPLOS.map(([v, g, n]) => { const a = ecgFgi({ valor: v, percentual: g, prazo: n, incorporar: false }); return <li key={`${v}-${g}-${n}`}>{`${brl(v)}, ${n} meses, ${g}% garantido: ${brl(a.ecg)} (${pct((a.ecg / v) * 100, 2)})`}</li> })}</ul><p>Os exemplos contam o prazo em períodos de 30 dias a partir do número de meses; na simulação, o P usa as datas, e o valor muda com o dia da liberação. Só FGI Tradicional: o FGI PEAC e a tabela comercial de cada banco têm regras próprias. A tabela de custo mensal do site do BNDES é ilustrativa e pode não coincidir com esta conta.</p></>, valor: brl(res.fgi.ecg), nota: <>{nf(res.fgi.percentual, 0)}% garantido · à vista</> },
     { id: 'total', rotulo: 'Pagamento final', ajuda: 'Valor financiado + juros totais + IOF + TAC + ECG do FGI (quando marcado): tudo o que o cliente paga nesta projeção, sem outras tarifas ou seguros. Em LCD e TFBD inclui também a correção do saldo pela Selic ou pelo dólar.', valor: brl(res.total), nota: null },
@@ -380,7 +399,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   }
   // Imagem para o WhatsApp: os mesmos textos do quadro executivo (só cotação única; o comparativo segue no e-mail).
   const imagemDados = res ? {
-    titulo: `Cotação BNDES ${produto === 'materiais' ? 'Finame' : REGRAS.nome} · ${isCenarioSoberano(escolhido) ? 'Brasil Soberano' : siglaCusto(custo)}`,
+    titulo: `Cotação ${giro ? 'BNDES Giro' : `BNDES ${produto === 'materiais' ? 'Finame' : REGRAS.nome}`} · ${isCenarioSoberano(escolhido) ? 'Brasil Soberano' : siglaCusto(custo)}`,
     subtitulo: `Simulação de ${new Date().toLocaleDateString('pt-BR')} · CET estimado · valores em R$`,
     cet: { rotulo: res.indice ? 'Custo com índice projetado' : 'CET estimado', anual: cetTexto(cet), mensal: cet ? cetTexto(cet, 'mensal') : null },
     total: brl(res.total),
@@ -433,10 +452,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           {texto ? <li><b>Taxa:</b> {texto.taxa}</li> : veiculos
             ? <li><b>Taxa:</b> custo financeiro + taxa do BNDES ({pct(REGRAS.taxaBndes['mpme-nne'])} MPME N/NE; {pct(REGRAS.taxaBndes.mpme)} MPME nas demais regiões e grandes) + spread da instituição financeira, negociado. Para ônibus e caminhões o BNDES aceita TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME (Selic suspensa pela {REGRAS.selicSuspensa}); esta linha oferece os custos vinculados na sugestão de 23/11/2026 (TFB, TFC, TFC MPME pelo porte, TLP e Taxa LCD), sem a TFBD, que não está disponível no Itaú. TFC e TFB com a taxa do painel (séries gerais C01 a C04 da TFC); TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Página do produto BNDES Finame BK Aquisição e Comercialização, lida em 26/11/2026.</li>
             : <li><b>Taxa:</b> custo financeiro (TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME; Selic suspensa pela {REGRAS.selicSuspensa}) + taxa do BNDES ({pct(REGRAS.taxaBndes['mpme-nne'])} MPME N/NE; {pct(REGRAS.taxaBndes.mpme)} MPME nas demais regiões e grandes) + spread da instituição financeira (a "taxa do agente financeiro" do BNDES), negociado. Todos usam este cronograma: TFC e TFB com a taxa do painel; TLP, Taxa LCD e TFBD com a taxa do painel mais o índice projetado pelo Focus (editável). As telas próprias de TLP exigível e Selic + LCD continuam disponíveis para cronogramas informados à mão.</li>}
-          <li><b>IOF:</b> Premissa de recursos FINAME elegíveis e alíquota zero (art. 8º, IX); confirmar o enquadramento na contratação.</li>
+          <li><b>IOF:</b> {giro ? 'PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias), cobrado na liberação; sem a alíquota zero de recursos FINAME nesta linha. Alíquota zero só com enquadramento próprio confirmado pela instituição, fora desta simulação.' : 'Premissa de recursos FINAME elegíveis e alíquota zero (art. 8º, IX); confirmar o enquadramento na contratação.'}</li>
           <li><b>Garantias:</b> livre negociação entre o agente e o cliente, observadas as normas do Banco Central; admitida a garantia do FGI (Tradicional ou PEAC) ou do FG BNDES-SEBRAE. Seguro conforme a política do agente.</li>
-          <li><b>Conta:</b> taxa composta das três parcelas (capitalizada, padrão do BNDES: o exemplo oficial da página "Taxa de juros" é 1,07 × 1,015 × 1,03 − 1 = 11,86%); juros de cada período por dias corridos entre vencimentos reais (dia 15 ou próximo dia útil, feriados nacionais), em juros compostos sobre os dias do ano civil (365 ou 366); a taxa mensal exibida é só a equivalente de 1/12 do ano. O contrato do agente prevalece: diferenças de dias podem alterar os juros totais mesmo que a soma anual de dias úteis coincida, pois o saldo muda; juros da carência capitalizados dentro do período e pagos no fim dele; a parte dos juros que remunera cada um é apurada em camadas, no mesmo cronograma: custo financeiro = juros só com o custo; BNDES = juros com custo + BNDES menos juros só com o custo; spread da instituição = juros com a taxa completa menos juros com custo + BNDES; SAC mensal apenas em TFC/TFB nesta tela. TLP exigível tem perfil próprio, sem capitalizar IPCA positivo no principal. Esta tela presume recursos FINAME elegíveis e IOF zero; confirme o enquadramento na contratação.</li>
-          <li>O que ainda depende de conferência com o agente: valor mínimo, periodicidade padrão dos juros na carência e a origem elegível dos recursos FINAME para o IOF zero. A conta aqui é estimativa; a proposta do agente prevalece.</li>
+          <li><b>Conta:</b> taxa composta das três parcelas (capitalizada, padrão do BNDES: o exemplo oficial da página "Taxa de juros" é 1,07 × 1,015 × 1,03 − 1 = 11,86%); juros de cada período por dias corridos entre vencimentos reais (dia 15 ou próximo dia útil, feriados nacionais), em juros compostos sobre os dias do ano civil (365 ou 366); a taxa mensal exibida é só a equivalente de 1/12 do ano. O contrato do agente prevalece: diferenças de dias podem alterar os juros totais mesmo que a soma anual de dias úteis coincida, pois o saldo muda; juros da carência capitalizados dentro do período e pagos no fim dele; a parte dos juros que remunera cada um é apurada em camadas, no mesmo cronograma: custo financeiro = juros só com o custo; BNDES = juros com custo + BNDES menos juros só com o custo; spread da instituição = juros com a taxa completa menos juros com custo + BNDES; SAC mensal apenas em TFC/TFB nesta tela. TLP exigível tem perfil próprio, sem capitalizar IPCA positivo no principal. {giro ? 'Nesta linha o IOF PJ geral é cobrado na liberação e sai do líquido do CET.' : 'Esta tela presume recursos FINAME elegíveis e IOF zero; confirme o enquadramento na contratação.'}</li>
+          <li>O que ainda depende de conferência com o agente: {giro ? 'limite, porte elegível, taxa do BNDES vigente e periodicidade padrão dos juros na carência' : 'valor mínimo, periodicidade padrão dos juros na carência e a origem elegível dos recursos FINAME para o IOF zero'}. A conta aqui é estimativa; a proposta do agente prevalece.</li>
         </ul>
         <p className="fm-fontes-titulo">{GLOSSARY.fgi.t}</p>
         <ul>
@@ -494,12 +513,12 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
             {fgiOn && erros.fgi && <p className="cx-error" role="alert">{erros.fgi}</p>}
           </div>
           <ul className="fm-pills" aria-label="Condições fixas"><li>Amortização <b>SAC</b></li><li>Liberação <b>até 90 dias</b></li><li>ECG <b>à vista{res?.fgi ? ` · ${brl(res.fgi.ecg)}` : ''}</b></li></ul>
-          <p className="fm-iof-nota">IOF: zero — operações com recursos FINAME são isentas (Decreto 6.306/2007, art. 8º, IX).</p>
+          <p className="fm-iof-nota">{giro ? 'IOF: 0,38% + 0,0082% ao dia (teto de 365 dias), cobrado na liberação — regra geral de PJ, sem alíquota zero de FINAME nesta linha.' : 'IOF: zero — operações com recursos FINAME são isentas (Decreto 6.306/2007, art. 8º, IX).'}</p>
           </div></section>
         </div>
         <section className="fm-group fm-cenarios" aria-labelledby="fm-cenarios-h">
           <h3 id="fm-cenarios-h">{step(3, 'Cenários')}<span className="fm-recalc" role="status" title="Status: qualquer alteração recalcula na hora, sem botão Simular" aria-label="Status: recálculo automático, qualquer alteração recalcula na hora, sem botão Simular"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Recalcula ao alterar</span></h3>
-          <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Detalhes mostra o fluxo e o e-mail da coluna.</p>
+          <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Detalhes mostra o fluxo e o e-mail da coluna.{giro ? ' Compare pelo total em reais: prazo maior pode baixar o CET e custar mais no total.' : ''}</p>
           <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
             <table className="fm-cen-grade">
               <thead><tr>
@@ -587,7 +606,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           <label>Empresa<input value={grade.cliente.empresa} onChange={event => mudaCliente({ empresa: event.target.value })} placeholder="[empresa]" /></label>
           <label>E-mail do cliente<input type="email" value={grade.cliente.email} onChange={event => mudaCliente({ email: event.target.value })} placeholder="[e-mail do cliente]" /></label>
         </div>}
-        {res && <p className="fm-iof-premise">IOF zero presume recursos FINAME elegíveis. Confirme o enquadramento com a instituição.</p>}
+        {res && <p className="fm-iof-premise">{giro ? 'IOF PJ geral cobrado na liberação: já saiu do líquido do CET e entrou no total.' : 'IOF zero presume recursos FINAME elegíveis. Confirme o enquadramento com a instituição.'}</p>}
         {!res && <p className="cx-hint cx-pad" role="status">Complete os campos indicados para calcular.</p>}
         {res && (
           <>
@@ -640,7 +659,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       </details>}
       {res && (
         <BndesDetails title="Memória completa do fluxo"><div className="desk-panel cx-panel fm-fluxo-panel">
-          <header><h3 className="cx-heading">Fluxo parcela a parcela{ajuda('Fluxo parcela a parcela', `Formalização em ${data(formalizacao)}; liberação em ${data(hoje)}. Vencimentos todo dia 15; se não for dia útil (fim de semana ou feriado nacional), no próximo dia útil. Os juros de cada linha contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil; não é memória contratual. O indexador é o da cotação em uso. Em TLP e LCD, os juros usam os dias úteis do período sobre 252 (feriados nacionais e da praça); em TFBD, os dias corridos sobre 360. "Juros pagos" é o que vence no mês: na carência, os juros acumulam e são pagos na periodicidade escolhida. IOF zero pela premissa de recursos FINAME elegíveis. Na linha de liberação, "Total pago" soma as despesas à vista: IOF, TAC e ECG do FGI quando pago à vista.`)}</h3></header>
+          <header><h3 className="cx-heading">Fluxo parcela a parcela{ajuda('Fluxo parcela a parcela', `Formalização em ${data(formalizacao)}; liberação em ${data(hoje)}. Vencimentos todo dia 15; se não for dia útil (fim de semana ou feriado nacional), no próximo dia útil. Os juros de cada linha contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil; não é memória contratual. O indexador é o da cotação em uso. Em TLP e LCD, os juros usam os dias úteis do período sobre 252 (feriados nacionais e da praça); em TFBD, os dias corridos sobre 360. "Juros pagos" é o que vence no mês: na carência, os juros acumulam e são pagos na periodicidade escolhida. ${giro ? 'IOF PJ geral cobrado na liberação; na tabela, o IOF diário aparece na linha da parcela só para fechar o total.' : 'IOF zero pela premissa de recursos FINAME elegíveis.'} Na linha de liberação, "Total pago" soma as despesas à vista: IOF adicional, TAC e ECG do FGI quando pago à vista.`)}</h3></header>
           <p className="cx-hint cx-pad" id="fm-calendario-hipotetico">Calendário estimado. Não use como memória contratual.{ajuda('Calendário do fluxo', 'Vencimentos definidos pela formalização, com ajuste para o próximo dia útil. Juros a partir da liberação.')}</p>
           <div className="cx-wrap fm-fluxo" role="region" aria-label="Fluxo parcela a parcela" aria-describedby="fm-calendario-hipotetico" tabIndex={0}>
             <table className="cx-matrix fm-tabela">
@@ -677,7 +696,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       </BndesDetails>}
       {/* Premissas e limites por último, depois do fluxo de pagamentos (pedido do Fernando em 25/11/2026). */}
       <BndesDetails title="Premissas e limites da simulação" className="fm-premises-callout">
-        <p role="status">Recursos FINAME elegíveis e IOF zero (Decreto 6.306/2007, art. 8º, IX). Confirme o enquadramento com a instituição na contratação; outras origens de recursos exigem análise tributária.</p>
+        <p role="status">{giro ? 'BNDES Giro: IOF PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias) cobrado na liberação. Limite, porte e taxa do BNDES vigentes são confirmados na proposta do agente.' : 'Recursos FINAME elegíveis e IOF zero (Decreto 6.306/2007, art. 8º, IX). Confirme o enquadramento com a instituição na contratação; outras origens de recursos exigem análise tributária.'}</p>
         <div className="fm-rotulo">Método da projeção{ajuda('Método da projeção', <>
           <p>SAC · taxa capitalizada · liberação em até 90 dias para TFC e TFB · ECG à vista, quando houver FGI.</p>
           <p>TLP, Taxa LCD e TFBD: taxa do painel (J, LD1 ou TFBD) mais a hipótese do índice pelo Focus ano a ano, editável. TLP: IPCA cobrado com os juros, sem corrigir o saldo, dias úteis/252. LCD: Selic capitalizada no saldo (média dos fins de ano do Focus; no ano da liberação, a Selic atual), dias úteis/252. TFBD: saldo pela variação do dólar e juros proporcionais, dias corridos/360; não disponível no Itaú. FGI Tradicional só na TLP (o regulamento veda Selic/LCD capitalizada e TFBD). Projeção, não memória contratual: o contrato usa índices mensais defasados e arredondamentos próprios.</p>

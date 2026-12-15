@@ -11,7 +11,7 @@
 //   Base 360 dias corridos.
 // "⊕" é a composição capitalizada do BNDES: (1 + a)(1 + b)(1 + c) − 1.
 // Dias úteis: feriados nacionais e da praça do contrato. Vencimentos: dia 15 ou próximo dia útil (mesmo calendário da TFC/TFB).
-import { regrasFiname, PERIODICIDADES, FGI, calendarioFiname, erroDatasFiname, ecgFgi, erroPercentualFgi, taxaFinal } from './finameMateriais.js'
+import { regrasFiname, PERIODICIDADES, FGI, calendarioFiname, erroDatasFiname, ecgFgi, erroPercentualFgi, iofCronograma, taxaFinal } from './finameMateriais.js'
 import { contractCalendars } from './pracaContrato.js'
 import { busDaysIn } from './holidays.js'
 import { creditCet } from './creditComparison.js'
@@ -94,7 +94,7 @@ const trajetoriaValida = (trajetoria, custo) => Array.isArray(trajetoria) && tra
 // Cronograma e resultado no mesmo formato de `simular` (finameMateriais.js), para a tela, o comparativo, o PDF e a apresentação.
 // Entradas: custo ('tlp' | 'lcd' | 'tfbd'), taxaFixa (J, LD1 ou TFBD, % a.a.), trajetoria do índice (ano a ano),
 // cambioInicial (R$/US$ no dia da liberação, só TFBD) e as condições comuns da operação.
-export function simularPos({ custo, valor, participacao = 100, prazo, carencia = 0, taxaFixa, taxaBndes, taxaAgente, trajetoria, cambioInicial = null, periodicidade = 1, composicao = 'capitalizada', tac = 0, fgi = null, dataLiberacao, dataFormalizacao = null, feriados = {}, calendarios = ['BR'], produto = 'materiais' }) {
+export function simularPos({ custo, valor, participacao = 100, prazo, carencia = 0, taxaFixa, taxaBndes, taxaAgente, trajetoria, cambioInicial = null, periodicidade = 1, composicao = 'capitalizada', tac = 0, fgi = null, iof = { fixed: 0, daily: 0 }, dataLiberacao, dataFormalizacao = null, feriados = {}, calendarios = ['BR'], produto = 'materiais' }) {
   const REGRAS = regrasFiname(produto)
   const erros = []
   if (!CUSTOS_POS.includes(custo)) erros.push('Custo pós-fixado não suportado.')
@@ -108,6 +108,9 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
   if (!trajetoriaValida(trajetoria, custo)) erros.push(custo === 'tfbd' ? 'Informe o dólar projetado de cada ano (R$ por US$).' : `Informe o ${INDICE_POS[custo]?.rotulo ?? 'índice'} projetado de cada ano, de −50 a 100% a.a.`)
   if (custo === 'tfbd' && !(Number.isFinite(cambioInicial) && cambioInicial > 0 && cambioInicial <= 100)) erros.push('Informe o dólar do dia da liberação (R$ por US$).')
   if (!(Number.isFinite(tac) && tac >= 0 && tac <= 1e9)) erros.push('Informe a TAC em R$, de zero em diante.')
+  const iofOk = iof && [iof.fixed, iof.daily].every(v => Number.isFinite(v) && v >= 0 && v <= 100)
+    && (iof.maxDays == null || (Number.isInteger(iof.maxDays) && iof.maxDays >= 0 && iof.maxDays <= 365))
+  if (!iofOk) erros.push('Informe as alíquotas do IOF em % (0 e 0 se a instituição confirmar alíquota zero).')
   if (!PERIODICIDADES.some(p => p.id === periodicidade)) erros.push('Escolha periodicidade mensal, trimestral ou semestral.')
   // FGI Tradicional: o Anexo I veda TLP capitalizada, Selic/TR capitalizadas e TFBD; a TLP exigível é aceita (decisão de 19/11/2026).
   if (fgi && custo !== 'tlp') erros.push('Retire a garantia do FGI: o FGI Tradicional não aceita Selic/LCD capitalizada nem TFBD (Anexo I do Regulamento, item 1).')
@@ -191,15 +194,19 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
   const jurosDe = anual => somar(fluxoPara(anual).map(p => p.juros))
   const jSoCusto = jurosDe(taxaFinal(taxaFixa, 0, 0, composicao)), jSemAgente = jurosDe(taxaFinal(taxaFixa, taxaBndes, 0, composicao))
   const atribuicao = { custoFinanceiro: jSoCusto, bndes: jSemAgente - jSoCusto, agente: juros - jSemAgente }
-  const fluxo = parcelas.map((p, k) => ({ ...p, saldoInicial: k ? parcelas[k - 1].saldo : liberado, iof: 0, pago: p.parcela, vencimento: calendario.datas[k], dias: calendario.dias[k], anos: calendario.anos[k], du: periodos[k].du, fatorIndice: periodos[k].fatorIndice, ...(custo === 'tfbd' ? { cambio: periodos[k].cambio } : {}) }))
-  const total = somar(fluxo.map(p => p.pago)) + tac + ecg
+  // IOF (BNDES Giro: PJ geral; Finame: zero): adicional sobre o liberado + diário sobre o principal de cada
+  // amortização (sem a correção do índice), dias corridos desde a liberação, teto de 365. Cobrado na
+  // liberação: entra no total e sai do líquido do CET; as parcelas do CET seguem sem ele, como em `simular`.
+  const iofCalc = iofCronograma(liberado, parcelas, iof, calendario.dias)
+  const fluxo = parcelas.map((p, k) => ({ ...p, saldoInicial: k ? parcelas[k - 1].saldo : liberado, iof: iofCalc.porParcela[k], pago: p.parcela + iofCalc.porParcela[k], vencimento: calendario.datas[k], dias: calendario.dias[k], anos: calendario.anos[k], du: periodos[k].du, fatorIndice: periodos[k].fatorIndice, ...(custo === 'tfbd' ? { cambio: periodos[k].cambio } : {}) }))
+  const total = somar(fluxo.map(p => p.pago)) + iofCalc.fixo + tac + ecg
   const amort = fluxo.filter(p => !p.carencia)
-  const fecha = Math.abs(somar(parcelas.map(p => p.amortizacao)) - (liberado + correcao)) < 0.01 && Math.abs(total - (liberado + correcao + juros + tac + ecg)) < 0.01
+  const fecha = Math.abs(somar(parcelas.map(p => p.amortizacao)) - (liberado + correcao)) < 0.01 && Math.abs(total - (liberado + correcao + juros + iofCalc.total + tac + ecg)) < 0.01
   if (!fecha) return { ok: false, erros: ['Resultado sem fechamento em centavos. Reduza o valor ou revise as taxas.'], avisos: [] }
 
-  // CET (Res. CMN 4.881/2020): valor líquido na liberação = liberado − TAC (IOF zero nesta tela); dias corridos/365.
+  // CET (Res. CMN 4.881/2020): valor líquido na liberação = liberado − IOF − TAC − ECG à vista; dias corridos/365.
   // Art. 5º: o índice (IPCA, Selic, variação cambial) fica fora do CET da parte fixa; o projetado inclui a hipótese do Focus.
-  const liquido = liberado - tac - ecg
+  const liquido = liberado - iofCalc.total - tac - ecg
   const cetDe = rows => {
     const anual = creditCet(liquido, rows.filter(p => p.parcela > 0).map(p => ({ days: calendario.dias[p.mes - 1], payment: p.parcela })))
     return anual === null ? null : { anual: anual * 100, mensal: Math.expm1(Math.log1p(anual) / 12) * 100, liquido }
@@ -221,7 +228,7 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
     calendario: 'datas-reais-act-act', baseJuros: custo === 'tfbd' ? 'dias corridos/360' : 'dias úteis/252', liberacao: inicio,
     indice: { ...INDICE_POS[custo], trajetoria, cambioInicial: custo === 'tfbd' ? cambioInicial : null, primeiroAno: indicePrimeiroAno },
     jurosCarencia, juros, correcao, atribuicao, spreadAgentePp: taxa - taxaFinal(taxaFixa, taxaBndes, 0, composicao),
-    iof: 0, iofFixo: 0, iofDiario: 0,
+    iof: iofCalc.total, iofFixo: iofCalc.fixo, iofDiario: iofCalc.diario,
     primeiraParcela: amort[0]?.parcela ?? 0, ultimaParcela: amort.at(-1)?.parcela ?? 0, parcelasAmortizacao: amort.length,
     total, recursosProprios: valor - liberado, avisos,
   }

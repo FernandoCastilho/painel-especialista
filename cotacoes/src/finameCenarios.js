@@ -8,6 +8,9 @@ import { finameFundingOption } from './finameFunding.js'
 import { parseDecimal } from './emprestimo.js'
 
 export const FINAME_CENARIOS_KEY = 'painel-finame-cenarios'
+// BNDES Giro tem grade própria: cenários do giro não vazam para o Finame nem o contrário.
+export const BNDES_GIRO_CENARIOS_KEY = 'painel-bndes-giro-cenarios'
+export const chaveCenariosDoProduto = produto => produto === 'bndes-giro' ? BNDES_GIRO_CENARIOS_KEY : FINAME_CENARIOS_KEY
 
 // Cenário: { prazo, carencia, custo, taxaManual, serieTfc, setor } — tudo texto, como os campos digitados.
 // taxaManual null usa a cotação do painel (ou o custo fixo do programa, no Brasil Soberano); texto usa a taxa digitada.
@@ -58,11 +61,21 @@ export function estadoInicialCenarios(demanda = {}) {
   return { cenarios: [cenarioDaDemanda(demanda)], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
 }
 
+// Grade inicial do BNDES Giro, no perfil do Capital de Giro: 12, 24, 36, 48 e 60 meses, um por coluna,
+// mesma carência e mesmo custo; Detalhes abre em 36 meses. Sem selo, recomendação ou coluna de escolha:
+// a ordem é a de prazo e o total tem hierarquia maior que o CET (CSS da grade).
+export const BNDES_GIRO_PRAZOS_PADRAO = Object.freeze([12, 24, 36, 48, 60])
+export function estadoInicialBndesGiro(demanda = {}) {
+  const base = cenarioDaDemanda({ prazo: '36', carencia: '3', custo: 'tfb', ...demanda })
+  const cenarios = BNDES_GIRO_PRAZOS_PADRAO.map(prazo => ({ ...base, prazo: String(prazo) }))
+  return { cenarios, escolhido: cenarios.findIndex(c => c.prazo === '36'), cliente: { nome: '', empresa: '', email: '' } }
+}
+
 const store = () => { try { return globalThis.sessionStorage ?? null } catch { return null } }
 
-export function carregarCenarios() {
+export function carregarCenarios(chave = FINAME_CENARIOS_KEY) {
   try {
-    const raw = JSON.parse(store()?.getItem(FINAME_CENARIOS_KEY) ?? 'null')
+    const raw = JSON.parse(store()?.getItem(chave) ?? 'null')
     if (!raw || !Array.isArray(raw.cenarios)) return null
     const cenarios = raw.cenarios.map(sanitizarCenario).filter(Boolean)
     if (!cenarios.length) return null
@@ -71,8 +84,8 @@ export function carregarCenarios() {
   } catch { return null }
 }
 
-export function salvarCenarios(estado) {
-  try { store()?.setItem(FINAME_CENARIOS_KEY, JSON.stringify(estado)) } catch { /* sem armazenamento: segue sem guardar */ }
+export function salvarCenarios(estado, chave = FINAME_CENARIOS_KEY) {
+  try { store()?.setItem(chave, JSON.stringify(estado)) } catch { /* sem armazenamento: segue sem guardar */ }
 }
 
 // O "+" inclui um cenário novo copiando o último, para variar só o que muda na cotação.
@@ -112,6 +125,7 @@ export function validarCenario(cenario, { produto, porte, periodicidade, opcoes 
   const regras = regrasDoCenario(cenario, produto)
   const prazo = /^\d+$/.test(String(cenario.prazo ?? '').trim()) ? Number(cenario.prazo) : null
   const carencia = /^\d+$/.test(String(cenario.carencia ?? '').trim()) ? Number(cenario.carencia) : null
+  if (produto === 'bndes-giro' && isCenarioSoberano(cenario)) return 'No BNDES Giro os custos são TFB, TLP ou Selic + LCD.'
   if (!opcoes.includes(cenario.custo) && !isCenarioSoberano(cenario)) return 'Escolha um custo financeiro aceito nesta linha.'
   if (prazo === null || prazo < 1 || prazo > regras.prazoMaxMeses) return `Prazo de 1 a ${regras.prazoMaxMeses} meses (${regras.prazoMaxMeses / 12} anos).`
   const carenciaMax = CUSTOS_FIXOS.has(cenario.custo) ? regras.carenciaMaxTfbMeses : regras.carenciaMaxMeses

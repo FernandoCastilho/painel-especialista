@@ -56,7 +56,9 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
   const nome = cliente?.nome?.trim() || '[Nome do cliente]'
   const empresa = cliente?.empresa?.trim() || '[empresa]'
   const n = lista.length
-  const assunto = `Cotação BNDES Finame - ${brl(base.valorMateriais ?? a.valor)}`
+  const giro = linha === 'BNDES Giro'
+  const rotuloValor = giro ? 'Valor do capital de giro' : 'Valor dos materiais'
+  const assunto = `Cotação ${giro ? 'BNDES Giro' : 'BNDES Finame'} - ${brl(base.valorMateriais ?? a.valor)}`
   const valorMateriais = base.valorMateriais ?? a.valor
   const periodicidade = String(escolhidoItem.periodicidade || '').toLowerCase()
 
@@ -69,7 +71,7 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
 
   const operacao = tabela('', [
     linhaDe('Linha', () => linha),
-    linhaDe('Valor dos materiais', () => brl(valorMateriais)),
+    linhaDe(rotuloValor, () => brl(valorMateriais)),
     linhaDe('Valor financiado', item => brl(item.valor)),
     linhaDe('TAC (à vista, na liberação)', item => brl(item.tac)),
     ...(base.participacao != null ? [linhaDe('BNDES financia', () => `${String(base.participacao).replace('.', ',')}%`)] : []),
@@ -86,11 +88,11 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
     linhaDe('1ª parcela', item => brl(item.primeiraParcela)),
     ...(lista.some(item => item.fgi?.ecg > 0) ? [linhaDe('ECG à vista', item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')] : []),
     linhaDe('Total', item => brl(item.total), { forte: true }),
-    linhaDe('CET estimado a.a.', item => taxa(cetAnual(item)), { forte: true }),
+    linhaDe('CET estimado a.a.', item => taxa(cetAnual(item))), // Total manda: CET sem destaque, sem selo nem recomendação
   ])
   const condicoes = [
     'O CET estimado inclui juros, TAC e o ECG do FGI quando houver; nos custos pós-fixados, inclui também o índice projetado.',
-    'IOF zero presume recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX); confirme o enquadramento com a instituição na contratação.',
+    giro ? 'IOF PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias), cobrado na liberação e incluído no total e no CET; sem alíquota zero nesta linha.' : 'IOF zero presume recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX); confirme o enquadramento com a instituição na contratação.',
     `Juros da carência pagos na periodicidade${periodicidade ? ` (${periodicidade})` : ''}.`,
     'Valores sujeitos a análise de crédito e às regras do BNDES.',
     'A proposta do agente financeiro prevalece.',
@@ -104,11 +106,11 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
   const totalCron = `<tr>${celula('Total', { forte: true })}${celula(`${pagasEscolhido.length} pagamentos`)}${[pagasEscolhido.reduce((t, p) => t + p.juros, 0), pagasEscolhido.reduce((t, p) => t + p.parcela - p.juros, 0), pagasEscolhido.reduce((t, p) => t + p.parcela, 0)].map(v => celula(brl(v), { dir: true, forte: true })).join('')}${celula('')}</tr>`
 
   const emitido = emitidoEm.toLocaleDateString('pt-BR')
-  const abertura = `Segue a cotação BNDES Finame para ${empresa}, com ${n === 1 ? 'um cenário' : `${n} cenários`} para você comparar prazo, carência, custo e custo total.`
+  const abertura = `Segue a cotação ${giro ? 'BNDES Giro' : 'BNDES Finame'} para ${empresa}, com ${n === 1 ? 'um cenário' : `${n} cenários`} para você comparar prazo, carência, custo e custo total.`
   const corpoHtml = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#ffffff;">
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#ffffff;"><tr><td align="center" style="padding:16px;">
 <table role="presentation" cellpadding="0" cellspacing="0" width="680" style="max-width:680px;width:100%;border-collapse:collapse;">
-<tr><td style="${fonte}background:${AZUL};padding:18px 20px;color:#ffffff;"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#c9d6ee;">Simulação de financiamento</div><div style="font-size:20px;font-weight:700;margin-top:4px;">BNDES Finame · ${html(linha)}</div><div style="font-size:12px;color:#c9d6ee;margin-top:4px;">Emitida em ${html(emitido)}</div></td></tr>
+<tr><td style="${fonte}background:${AZUL};padding:18px 20px;color:#ffffff;"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#c9d6ee;">Simulação de financiamento</div><div style="font-size:20px;font-weight:700;margin-top:4px;">${giro ? '' : 'BNDES Finame · '}${html(linha)}</div><div style="font-size:12px;color:#c9d6ee;margin-top:4px;">Emitida em ${html(emitido)}</div></td></tr>
 <tr><td style="height:4px;background:${LARANJA};font-size:0;line-height:0;">&nbsp;</td></tr>
 <tr><td style="${fonte}padding:18px 4px 0;color:${TINTA};font-size:14px;line-height:1.5;">
 <p style="margin:0 0 14px;">Prezado(a) Sr(a). ${html(nome)},</p>
@@ -131,7 +133,7 @@ ${titulo(`Cronograma de pagamentos · Cenário ${escolhidoItem.numero}`)}${tabel
     '',
     'OPERAÇÃO',
     `Linha: ${linha}`,
-    `Valor dos materiais: ${brl(valorMateriais)}`,
+    `${rotuloValor}: ${brl(valorMateriais)}`,
     `Valor financiado: ${brl(a.valor)}`,
     `TAC (à vista, na liberação): ${brl(a.tac)}`,
     ...(base.participacao != null ? [`BNDES financia: ${String(base.participacao).replace('.', ',')}%`] : []),
@@ -161,7 +163,7 @@ ${titulo(`Cronograma de pagamentos · Cenário ${escolhidoItem.numero}`)}${tabel
     'Estimativas sujeitas à confirmação das condições contratuais; a proposta do agente financeiro prevalece.',
   ].join('\r\n')
 
-  return { assunto, html: corpoHtml, texto, nome: nomeDeArquivo(`Cotação BNDES Finame - ${brl(valorMateriais)} - ${emitido.replace(/\//g, '-')}`) }
+  return { assunto, html: corpoHtml, texto, nome: nomeDeArquivo(`Cotação ${giro ? 'BNDES Giro' : 'BNDES Finame'} - ${brl(valorMateriais)} - ${emitido.replace(/\//g, '-')}`) }
 }
 
 export const bndesEml = dados => { const c = bndesEmlConteudo(dados); return { nome: c.nome, conteudo: montarEml(c) } }
