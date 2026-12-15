@@ -18,7 +18,7 @@ const cetAnual = item => typeof item.cet === 'number' ? item.cet : item.cet?.anu
 const custoTexto = item => `${rotuloCusto(item.custo)} ${taxa(item.custoFinanceiro)}`
 
 // Cores do painel: azul-marinho, laranja e cinzas neutros. Estilos em linha, que é o que o Outlook respeita.
-const AZUL = '#0b2e63', LARANJA = '#ff6200', TINTA = '#10284c', CINZA = '#5b6b82', LINHA = '#d5dfec', FUNDO = '#f4f7fb', VERDE = '#e3f3e8'
+const AZUL = '#0b2e63', LARANJA = '#ff6200', TINTA = '#10284c', CINZA = '#5b6b82', LINHA = '#d5dfec', FUNDO = '#f4f7fb'
 const fonte = 'font-family:Segoe UI,Arial,Helvetica,sans-serif;'
 const celula = (conteudo, { th = false, dir = false, forte = false, fundo = '' } = {}) =>
   `<${th ? 'th' : 'td'} style="${fonte}padding:7px 10px;border-bottom:1px solid ${LINHA};text-align:${dir ? 'right' : 'left'};font-size:13px;color:${th ? CINZA : TINTA};${forte ? 'font-weight:700;' : 'font-weight:400;'}${fundo ? `background:${fundo};` : ''}">${conteudo}</${th ? 'th' : 'td'}>`
@@ -28,7 +28,7 @@ const tabela = (cabecalho, linhas) => `<table role="presentation" cellpadding="0
 // Grade de cenários em texto (mesmo texto do botão "Copiar tabela" da tela): cenários em colunas, itens em linhas.
 // itens: [{ numero, prazo, carencia, custo, custoFinanceiro, taxa, primeiraParcela, total, cet, fgi }] só com os
 // cenários calculados; numero é o número do cenário na grade (1, 2, 3...).
-export function finameGradeTexto(itens, escolhido, melhor) {
+export function finameGradeTexto(itens, escolhido) {
   const col = fn => itens.map(fn).join(' | ')
   const comEcg = itens.some(item => item.fgi?.ecg > 0)
   const linhas = [
@@ -41,19 +41,15 @@ export function finameGradeTexto(itens, escolhido, melhor) {
     `Total: ${col(item => brl(item.total))}`,
     `CET estimado a.a.: ${col(item => taxa(cetAnual(item)))}`,
   ]
-  const marcadores = itens.map(item => {
-    const marcas = []
-    if (melhor === item.numero - 1) marcas.push('menor CET')
-    if (escolhido === item.numero - 1) marcas.push('recomendado')
-    return marcas.length ? `Cenário ${item.numero}: ${marcas.join(' e ')}` : null
-  }).filter(Boolean)
+  // Sem marcador "menor CET" (14/12/2026): só o escolhido aparece como recomendado, como no Capital de Giro.
+  const marcadores = itens.map(item => escolhido === item.numero - 1 ? `Cenário ${item.numero}: recomendado` : null).filter(Boolean)
   if (marcadores.length) linhas.push(`(${marcadores.join('. ')}.)`)
   return linhas
 }
 
 // itens: os cenários calculados da tela (1 ou mais), cada um com o cronograma em `parcelas`.
 // base: { valorMateriais, participacao, praca, porte } — resumo da operação. cliente: { nome, empresa, email }.
-export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializados', emitidoEm = new Date(), cliente, escolhido = 0, melhor = null, base = {} }) {
+export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializados', emitidoEm = new Date(), cliente, escolhido = 0, base = {} }) {
   const lista = itens.map((item, i) => ({ ...item, numero: item.numero ?? i + 1 }))
   const a = lista[0]
   const escolhidoItem = lista.find(item => item.numero - 1 === escolhido) ?? a
@@ -66,12 +62,11 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
 
   const cab = rotulo => celula(html(rotulo), { th: true }) + lista.map(item => {
     const marcas = []
-    if (melhor === item.numero - 1) marcas.push('Menor CET')
     if (escolhido === item.numero - 1) marcas.push('Recomendado')
     const tituloCelula = `Cenário ${item.numero}${marcas.length ? ` · ${marcas.join(' · ')}` : ''}`
-    return celula(html(tituloCelula), { th: true, dir: true, fundo: melhor === item.numero - 1 ? VERDE : '' })
+    return celula(html(tituloCelula), { th: true, dir: true })
   }).join('')
-  const linhaDe = (rotulo, valor, opts = {}) => `<tr>${celula(html(rotulo))}${lista.map(item => celula(html(valor(item)), { dir: true, fundo: melhor === item.numero - 1 ? VERDE : '', ...opts })).join('')}</tr>`
+  const linhaDe = (rotulo, valor, opts = {}) => `<tr>${celula(html(rotulo))}${lista.map(item => celula(html(valor(item)), { dir: true, ...opts })).join('')}</tr>`
 
   const operacao = tabela('', [
     linhaDe('Linha', () => linha),
@@ -147,7 +142,7 @@ ${titulo(`Cronograma de pagamentos · Cenário ${escolhidoItem.numero}`)}${tabel
     ...(a.formalizacao ? [`Formalização: ${a.formalizacao}`] : []),
     '',
     'CENÁRIOS',
-    ...finameGradeTexto(lista, escolhido, melhor),
+    ...finameGradeTexto(lista, escolhido),
     '',
     'CONDIÇÕES',
     ...condicoes,

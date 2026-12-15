@@ -12,14 +12,23 @@
 /* Cabeçalho do cenário: título e selo lado a lado na coluna larga, como na imagem aprovada;
    em coluna estreita o selo desce para baixo do título (o flex quebra a linha quando não cabe). */
 .fm-cen-cabecalho { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
-.bw .cx-finame .fm-cen-titulo { padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; box-shadow: none; }
-.fm-cen-selo { padding: 2px 8px; border-radius: 999px; background: var(--cp-orange, #FF6200); color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.bw .cx-finame .fm-cen-titulo { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; box-shadow: none; }
 .fm-cen-escolhido { color: var(--bw-link); font-size: .75rem; font-weight: 700; }
-.bw .cx-finame .fm-cen-remover { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 50%; background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
+/* Alvo de toque 44x44 transparente, desenho discreto de 28px no centro (Diretor de Arte, 14/12/2026). */
+.bw .cx-finame .fm-cen-remover { position: relative; width: 44px; height: 44px; min-height: 44px; margin: -8px -8px -8px 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
+.bw .cx-finame .fm-cen-remover::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--bw-field-line); border-radius: 50%; background: var(--cx-field-bg); z-index: -1; }
+.bw .cx-finame .fm-cen-remover:hover:not(:disabled)::before, .bw .cx-finame .fm-cen-remover:focus-visible::before { background: var(--bw-soft); }
 .bw .cx-finame .fm-cen-remover:disabled { opacity: .4; cursor: default; }
 .fm-cen-grade :is(td, th).is-escolhido { background: var(--bw-soft); }
-/* Menor CET (decisão de Fernando, 11/12/2026): a coluna do cenário de menor CET fica verde claro; o selo continua laranja. */
-.fm-cen-grade :is(td, th).is-melhor { background: #E3F3E8; }
+/* Sem selo "Menor CET" nem coluna verde (14/12/2026): colunas neutras, só a escolhida marcada;
+   números tabulares para comparar total e CET alinhados, como na grade do Capital de Giro. */
+.fm-cen-grade :is(td, th) { font-variant-numeric: tabular-nums; }
+.fm-cen-grade tbody td { font-size: .9375rem; }
+/* Definição/encargos alinhados (base do Capital de Giro): rótulo com altura reservada igual
+   e campos com a mesma altura em cada fileira. */
+.bw .cx-finame .fm-group-fields .fm-rotulo { min-height: calc(.8125rem * 1.3 * 2); align-items: flex-start; }
+.bw .cx-finame .fm-group-fields :is(input, select) { box-sizing: border-box; height: 44px; min-height: 44px; }
+.bw .cx-finame .fm-group-fields input[type="date"] { padding-right: 30px; font-size: .875rem; }
 .fm-cen-unit { display: flex; align-items: center; gap: 6px; }
 .fm-cen-unit input { flex: 1 1 auto; min-width: 0; }
 .fm-cen-unit span { color: var(--bw-mut); font-size: .8rem; white-space: nowrap; }
@@ -42,6 +51,43 @@
 .fm-cen-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 .bw .cx-finame .fm-cen-copiar { min-height: 44px; padding: 0 16px; }
 .fm-cen-acoes small { font-size: .86rem; }
+
+
+/* Hover de linha e coluna como no Capital de Giro, sem limite prático de colunas. */
+.fm-cen-grade :is(th, td) { transition: background-color .18s ease; }
+.fm-cen-grade tbody tr:hover :is(th, td) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(2):hover) :is(th,td):nth-child(2) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(3):hover) :is(th,td):nth-child(3) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(4):hover) :is(th,td):nth-child(4) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(5):hover) :is(th,td):nth-child(5) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(6):hover) :is(th,td):nth-child(6) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(7):hover) :is(th,td):nth-child(7) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(8):hover) :is(th,td):nth-child(8) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(9):hover) :is(th,td):nth-child(9) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(10):hover) :is(th,td):nth-child(10) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(11):hover) :is(th,td):nth-child(11) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(12):hover) :is(th,td):nth-child(12) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(13):hover) :is(th,td):nth-child(13) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(14):hover) :is(th,td):nth-child(14) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(15):hover) :is(th,td):nth-child(15) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(16):hover) :is(th,td):nth-child(16) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(17):hover) :is(th,td):nth-child(17) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(18):hover) :is(th,td):nth-child(18) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(19):hover) :is(th,td):nth-child(19) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(20):hover) :is(th,td):nth-child(20) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(21):hover) :is(th,td):nth-child(21) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(22):hover) :is(th,td):nth-child(22) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(23):hover) :is(th,td):nth-child(23) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(24):hover) :is(th,td):nth-child(24) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(25):hover) :is(th,td):nth-child(25) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(26):hover) :is(th,td):nth-child(26) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(27):hover) :is(th,td):nth-child(27) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(28):hover) :is(th,td):nth-child(28) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(29):hover) :is(th,td):nth-child(29) { background-color: var(--bw-soft); }
+.fm-cen-grade:has(:is(th,td):nth-child(30):hover) :is(th,td):nth-child(30) { background-color: var(--bw-soft); }
+/* Total manda na comparação: hierarquia maior que o CET, sem selo nem cor de vencedor. */
+.fm-cen-grade tr.fm-cen-total td { font-size: 1.0625rem; font-weight: 700; }
+.fm-cen-grade tr.fm-cen-cet td { font-size: .875rem; color: var(--bw-mut); }
 
 /* Responsivo da grade, celular (11/12/2026): o + fica abaixo da grade, sempre visível, e a coluna
    tracejada com + some (ela rola para o lado junto com a tabela); "Copiar tabela" ocupa a largura toda. */

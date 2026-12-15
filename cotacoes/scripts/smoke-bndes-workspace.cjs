@@ -161,31 +161,28 @@ async function proveLastColumn(region, file) {
         await page.locator('.fm-details:not(.fm-comparison-details) > summary').click()
         assert.equal(await page.locator('.fm-summary').count(), 0, 'resumo duplicado removido')
         assert.equal(await page.locator('.fm-comparison').count(), 0)
-        // Grade de cenários (11/12/2026): a comparação A/B virou coluna na grade, com o selo "Menor CET".
-        // Dados simulados: TFC 12% (C03) contra TFB 13% — o TFC é mais barato; com taxa manual de 10,5% o TFB passa a ser.
+        // Grade de cenários: sem selo "Menor CET" nem coluna verde (14/12/2026, como no Capital de Giro);
+        // total e CET visíveis sem destaque que induza pelo prazo maior.
+        // Dados simulados: TFC 12% (C03) contra TFB 13%; com taxa manual de 10,5% os totais mudam.
         const grade = page.locator('.fm-cen-grade')
         const tituloCenario = n => grade.getByRole('button', { name: `Cenário ${n}`, exact: true })
         // nth(0) é o canto Atributo; o cenário n fica em nth(n).
-        const seloColuna = async n => (await grade.locator('thead th').nth(n).locator('.fm-cen-selo').count()) === 1
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 1, 'começa com 1 cenário')
-        assert.equal(await grade.locator('.fm-cen-selo').count(), 1, 'um único selo de menor CET na grade')
-        assert.ok(await seloColuna(1), 'selo no Cenário 1 (TFC 12% mais barato que TFB 13%)')
+        assert.equal(await grade.locator('.fm-cen-selo').count(), 0, 'sem selo de menor CET na grade')
+        assert.equal(await grade.locator('.is-melhor').count(), 0, 'sem coluna verde de menor CET')
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').inputValue(), '12')
         assert.match(await grade.locator('.fm-chip').first().innerText(), /Painel · 06\/11\/2026/)
         await page.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 2, 'o "+" inclui um cenário novo copiando o último')
         await grade.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 2 em % a.a."]').inputValue(), '13')
-        assert.ok(await seloColuna(1), 'selo continua no Cenário 1 com TFB 13%')
         if (width <= 390) await proveLastColumn(page.locator('.fm-cen-scroll'), path.join(out, `${width}-${theme}-grade-last-column.png`))
         const gradeAntes = await grade.locator('tbody tr', { has: page.getByRole('rowheader', { name: 'Total', exact: true }) }).innerText()
         await grade.locator('input[aria-label="Taxa de referência do cenário 2 em % a.a."]').fill('10,5')
         assert.notEqual(await grade.locator('tbody tr', { has: page.getByRole('rowheader', { name: 'Total', exact: true }) }).innerText(), gradeAntes, 'taxa manual altera os totais da grade')
-        assert.ok(await seloColuna(2), 'selo muda para o Cenário 2 com TFB a 10,5%')
         assert.match(await grade.locator('tbody tr', { has: page.getByRole('rowheader', { name: 'Taxa final a.a.', exact: true }) }).innerText(), /15,24%/)
         await grade.locator('.fm-chip-manual .fm-rate-reset').click()
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 2 em % a.a."]').inputValue(), '13', 'voltar à cotação do painel restaura a taxa')
-        assert.ok(await seloColuna(1), 'selo volta ao Cenário 1')
         // Clicar num cenário o carrega na visão única (fluxo, detalhes e e-mail passam a usar este cenário).
         await tituloCenario(2).click()
         assert.equal(await grade.locator('.fm-cen-escolhido').count(), 1, 'um único cenário escolhido')
