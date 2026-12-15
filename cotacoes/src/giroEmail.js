@@ -1,4 +1,5 @@
 import { taxaExibida } from './taxaExibicao.js'
+import { html as escapar, montarEml, nomeDeArquivo } from './emlOutlook.js'
 import { SYSTEMS } from './emprestimo.js'
 
 // E-mail da cotação do Capital de Giro (formato profissional, 11/12/2026): abre um rascunho no Outlook com
@@ -109,4 +110,15 @@ export function giroEmailLink(data) {
   return completo.length <= LIMITE_LINK
     ? { href: completo, copiar: null, subject }
     : { href: linkOutlook(subject, bodyCurto, to), copiar: cronograma, subject }
+}
+
+// E-mail do giro em arquivo .eml, mesmo perfil do e-mail do BNDES (14/12/2026):
+// baixa um rascunho do Outlook já formatado, com o cronograma completo e sem
+// limite de tamanho do endereço. Sem recomendação nem cenário destacado.
+export function giroEml(data) {
+  const { subject, body } = giroEmailText(data)
+  const html = '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1E1E1E">'
+    + body.split(/\r\n\r\n/).map(bloco => `<p>${escapar(bloco).replace(/\r\n/g, '<br>')}</p>`).join('')
+    + '</div>'
+  return { nome: nomeDeArquivo(subject), conteudo: montarEml({ assunto: subject, texto: body, html }) }
 }

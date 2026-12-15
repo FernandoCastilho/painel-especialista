@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Help from './CalculatorHelp.jsx'
 import PracaContratoBusca from './PracaContratoBusca.jsx'
 import MoneyInput from './MoneyInput.jsx'
@@ -8,7 +8,8 @@ import { formatarAoSair } from './numeroBr.js'
 import { cetPct, dmy } from './format.js'
 import { PERIODICIDADES, giroConta } from './giroConta.js'
 import { GIRO_ENCARGOS, giroEncargos, giroEncargosTotais } from './giroEncargos.js'
-import { giroEmailLink } from './giroEmail.js'
+import { giroEmailLink, giroEml } from './giroEmail.js'
+import { baixarEml } from './emlOutlook.js'
 import { cgToday } from './contaGarantida.js'
 import LinhaMestra, { useLinhaMestra } from './LinhaMestra.jsx'
 import { ComposicaoDoCusto, Respostas, Resultado, step } from './Roteiro.jsx'
@@ -22,7 +23,6 @@ import { adicionarCenario, ajustarTaxaCenarios, atualizarCenario, atualizarClien
 import './CalculatorStandard.css'
 import './CapitalDeGiro.css'
 import CalcBack from './CalcBack.jsx'
-import EmailEnvelope from './OutlookEnvelope.jsx'
 
 // Nomes padrão dos encargos nas calculadoras (escolha do Fernando, 21/11/2026): Taxa, IOF, Fee, TAC, Outros.
 // Registro / Avaliação e Seguro prestamista ganharam campo próprio em 13/12/2026 (antes moravam em Outros).
@@ -76,10 +76,14 @@ export default function CapitalDeGiro({ onBack }) {
   // Valor, liberação e praça vêm da linha mestra comum (19/11/2026); prazo, carência e amortização vivem na grade,
   // um por cenário, e o cenário escolhido vai para a linha mestra (a primeira coluna é o comportamento atual).
   const [lm, setLm, clearLm] = useLinhaMestra(cgToday(), GIRO_PADRAO)
-  const [copiaFalhou, setCopiaFalhou] = useState(false)
-  const [copiaOk, setCopiaOk] = useState(false)
-  const [form, setForm] = useState(() => ({ firstDue: '', profile: 'pj', eligible: false, period: 1, bulletPeriod: 0, graceInterest: false,
-    feeUnit: 'brl', guarantee: GUARANTEES[0], costs: { fee: '0,00', tac: '0,00', registro: '0,00', seguro: '0,00', other: '0,00' }, timings: {}, iofOn: true }))
+  // Persistência (15/12/2026, decisão de Fernando: lembrar tudo entre visitas):
+  // definição, encargos e ajustes de parcela ficam neste navegador; Limpar apaga.
+  const FORM_PADRAO = { firstDue: '', profile: 'pj', eligible: false, period: 1, bulletPeriod: 0, graceInterest: false,
+    feeUnit: 'brl', guarantee: GUARANTEES[0], costs: { fee: '0,00', tac: '0,00', registro: '0,00', seguro: '0,00', other: '0,00' }, timings: {}, iofOn: true }
+  const lerSalvo = chave => { try { return JSON.parse(localStorage.getItem(chave)) } catch { return null } }
+  const [form, setForm] = useState(() => ({ ...FORM_PADRAO, ...(lerSalvo('painel-giro-form') ?? {}),
+    costs: { ...FORM_PADRAO.costs, ...(lerSalvo('painel-giro-form')?.costs ?? {}) } }))
+  useEffect(() => { try { localStorage.setItem('painel-giro-form', JSON.stringify(form)) } catch { /* sem espaço: segue sem salvar */ } }, [form])
   // Grade de cenários: começa com 1 cenário, o comportamento atual; fica na sessão, como a linha mestra.
   const [grade, setGrade] = useState(() => carregarCenarios() ?? estadoInicialCenarios(lm, '2,00', 'am'))
   // Campos diretos na grade (design do Stitch, 13/12/2026): prazo, carência, taxa e amortização são
@@ -93,7 +97,9 @@ export default function CapitalDeGiro({ onBack }) {
   // um cenário sem prazo válido some na próxima visita (sanitizarCenario o descarta).
   const termoAnteriorRef = useRef(null)
   // Parcelas ajustadas (flex): { [nº]: { date?, payment? } }. Qualquer mudança na base ou no cenário escolhido desfaz os ajustes.
-  const [flex, setFlex] = useState({})
+  const [flex, setFlex] = useState(() => lerSalvo('painel-giro-flex') ?? {})
+  useEffect(() => { try { localStorage.setItem('painel-giro-flex', JSON.stringify(flex)) } catch { /* idem */ } }, [flex])
+  const [flexDesfeito, setFlexDesfeito] = useState(null)
   const [editing, setEditing] = useState(null)
   const [flexError, setFlexError] = useState(null)
   // Painel "Ajustar" (13/12/2026, protótipo do Stitch): ajuste rápido de negociação na seção 1 —
@@ -101,7 +107,12 @@ export default function CapitalDeGiro({ onBack }) {
   const [painelAjustar, setPainelAjustar] = useState(false)
   // Parcelas: as 12 primeiras, com "Ver todas" para expandir (13/12/2026, protótipo do Stitch).
   const [todasParcelas, setTodasParcelas] = useState(false)
-  const resetFlex = () => { setFlex({}); setEditing(null); setFlexError(null) }
+  // Trabalho não some em silêncio (P1 Impeccable, 15/12/2026): mudar a base com
+  // ajustes de parcela guarda os ajustes e oferece Desfazer na tela.
+  const resetFlex = () => {
+    setFlex(atual => { if (Object.keys(atual).length) setFlexDesfeito(atual); return {} })
+    setEditing(null); setFlexError(null)
+  }
   const change = patch => {
     setForm(previous => ({ ...previous, ...patch }))
     resetFlex()
@@ -129,7 +140,8 @@ export default function CapitalDeGiro({ onBack }) {
     clearLm()
     const fresco = estadoInicialCenarios(lmDefaults(cgToday(), GIRO_PADRAO), '2,00', 'am')
     guardaGrade(fresco)
-    resetFlex()
+    setForm(FORM_PADRAO); setFlex({}); setFlexDesfeito(null); setEditing(null); setFlexError(null)
+    try { localStorage.removeItem('painel-giro-form'); localStorage.removeItem('painel-giro-flex') } catch { /* idem */ }
   }
   const mudaCliente = patch => guardaGrade(atualizarCliente(grade, patch))
   // Ações do painel Ajustar: só entrada de dados. Mexer na taxa ou no valor desfaz os ajustes de
@@ -271,9 +283,8 @@ export default function CapitalDeGiro({ onBack }) {
     cliente: grade.cliente, simuladoEm: cgToday() }) : undefined
   const copiarCronograma = () => {
     if (!email?.copiar) return
-    setCopiaOk(false)
     const copia = navigator.clipboard?.writeText(email.copiar)
-    if (copia) copia.then(() => { setCopiaFalhou(false); setCopiaOk(true) }, () => { setCopiaFalhou(true); setCopiaOk(false) }); else setCopiaFalhou(true)
+    if (copia) copia.catch(() => {})
   }
   // Erros da grade, agrupados por mensagem para não repetir o mesmo aviso em todo cenário.
   const errosGrade = []
@@ -545,7 +556,19 @@ export default function CapitalDeGiro({ onBack }) {
             <label>E-mail do cliente<input type="email" value={grade.cliente.email} onChange={event => mudaCliente({ email: event.target.value })} placeholder="[e-mail do cliente]" /></label>
           </div>
           <div className="giro-email-envio">
-            <EmailEnvelope href={email?.href} copiar={email?.copiar} onFalha={falhou => { setCopiaFalhou(falhou); setCopiaOk(!falhou) }} />
+            <button type="button" className="credit-email giro-email" disabled={!result}
+              aria-label="Baixar e-mail com o resultado (.eml)" title="Baixar e-mail com o resultado (.eml), mesmo perfil do BNDES"
+              onClick={() => { const eml = giroEml({ itens: emailItens, escolhido: escolhidoIndice,
+                base: { value: principal.value, start: lm.start, pracaLabel: PRACAS_CONTRATO.find(praca => praca.id === lm.praca)?.label,
+                  periodLabel: isBullet ? (period ? `Juros ${PERIOD_WORDS[period][0]}, principal no fim` : 'Pagamento único no fim')
+                    : PERIODICIDADES.find(item => item.id === period).label, guarantee: form.guarantee, iofOn: form.iofOn,
+                  charges: expenses.map(item => ({ label: item.label, value: item.parsed.value, timing: form.timings[item.id] ? 'financiado' : 'à vista, na liberação',
+                    note: item.pct ? `${item.pct.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}% do valor solicitado` : null })) },
+                cliente: grade.cliente, simuladoEm: cgToday() }); baixarEml(eml.nome, eml.conteudo) }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" />
+              </svg>
+            </button>
             {email?.copiar && <button type="button" className="giro-acao" onClick={copiarCronograma}>Copiar cronograma</button>}
             <a className="giro-email-botao" role="link" href={email?.href} target="_blank" rel="noopener noreferrer"
               aria-disabled={email?.href ? undefined : true} onClick={copiarCronograma}
@@ -553,8 +576,7 @@ export default function CapitalDeGiro({ onBack }) {
             <p className="giro-email-meta">Para: {grade.cliente.email.trim() || '[e-mail do cliente]'}<br />
               Assunto: {email?.subject ?? 'Cotação de Capital de Giro'}</p>
           </div>
-          {copiaFalhou && email?.copiar && <small className="giro-copia" role="alert">O navegador não deixou copiar o cronograma para o e-mail. Copie de "Ver parcelas".</small>}
-          {copiaOk && email?.copiar && <small className="giro-copia giro-copia-ok" role="status">Cronograma copiado — cole no e-mail (Ctrl+V)</small>}
+          {flexDesfeito && <small className="giro-copia" role="status">Ajustes de parcela removidos pela mudança na base. <button type="button" className="giro-link" onClick={() => { setFlex(flexDesfeito); setFlexDesfeito(null) }}>Desfazer</button></small>}
         </div>
       </div>
     </div>
