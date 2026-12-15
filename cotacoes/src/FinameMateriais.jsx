@@ -23,6 +23,7 @@ import BndesDetails from './BndesDetails.jsx'
 import BndesExecutiveResult from './BndesExecutiveResult.jsx'
 import ComparaSeries from './BndesCompare.jsx'
 import { step } from './Roteiro.jsx'
+import { cgToday } from './contaGarantida.js'
 import { PRACAS_CONTRATO, PRACA_AJUDA, PRACA_PADRAO, PRACA_RESSALVA, pracaCalendars } from './pracaContrato.js'
 import { linhasDoFluxoBndes } from './bndesFluxo.js'
 import FluxoPagamentos from './FluxoPagamentos.jsx'
@@ -34,6 +35,7 @@ import { bndesDiNoPrazo, bndesSerie, historicoIndexadores, historicoParaPdf, ser
 import { viewRange } from './multiSeries.js'
 import './BndesPecas.css'
 import './FinameCenarios.css'
+import './FinameTelaGiro.css'
 
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const pct = (v, d = 2) => `${nf(nbr5891(v, d), d)}%` // NBR 5891 (Res. CMN 4.881, art. 4º, par. único)
@@ -133,7 +135,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const [praca, setPraca] = useState(PRACA_PADRAO) // praça do contrato: feriados locais que adiam vencimentos
   const calendarios = pracaCalendars(praca)
   const [fgiText, setFgiText] = useState(String(FGI.padraoPercentual))
-  const [liberacaoText, setLiberacaoText] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })
+  // Data de hoje em Brasília, como no Capital de Giro (antes vinha do relógio do aparelho: fora do Brasil, à noite, mostrava o dia anterior).
+  const [liberacaoText, setLiberacaoText] = useState(() => cgToday())
   // Data da liberação: base do calendário real (vencimentos dia 15 ou próximo dia útil), dos juros por dias corridos e do CET.
   const parseDataContrato = textoData => /^\d{4}-\d{2}-\d{2}$/.test(textoData) ? (([y, m, d]) => { const date = new Date(y, m - 1, d, 12); return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d && y >= 2000 && y <= 2100 ? date : null })(textoData.split('-').map(Number)) : null
   const hoje = parseDataContrato(liberacaoText)
@@ -508,7 +511,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                       title="Carregar este cenário na visão única">{i === escolhidoIndice ? '✓ Escolhido' : 'Escolher'}</button>
                     <button type="button" className="fm-cen-remover" disabled={grade.cenarios.length <= 1}
                       onClick={() => guardaGrade(removerCenario(grade, i))}
-                      aria-label={`Tirar cenário ${i + 1}`}>−</button>
+                      aria-label={`Tirar cenário ${i + 1}`}>×</button>
                   </span>
                 </th>)}
                 <td rowSpan={fgiOn ? 9 : 8} className="fm-cen-adicionar-cel">

@@ -31,6 +31,8 @@ async function setup(t, overrides = {}, props = {}) {
   deps['./finameCenarios.js'] = await import('../src/finameCenarios.js')
   deps['./bndesEml.js'] = await import('../src/bndesEml.js')
   deps['./FinameCenarios.css'] = {}
+  deps['./FinameTelaGiro.css'] = {}
+  deps['./contaGarantida.js'] = await import('../src/contaGarantida.js')
   const source = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
   const { code } = await transform(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
