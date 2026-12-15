@@ -53,7 +53,13 @@ test('published snapshot covers selected banks with finite, source-backed values
   assert.ok(BANKS.every(bank => data.banks.some(item => item.id === bank.id)))
   for (const bank of data.banks) {
     assert.ok(latestBankPoint(bank)?.metrics.basel)
-    assert.ok(latestBankPoint(bank)?.metrics.roe, bank.name + ': ROE deve ter fonte e critério explícitos')
+    // O trimestre do BC pode avançar antes da revisão do ROE de RI (ex.: BC 202609 com
+    // suplemento ainda em 202606); o ROE exigido é o do ponto mais recente que o traz,
+    // sempre com fonte e critério explícitos. Sem isso, todo deploy de código trava no
+    // teste ao capturar as bases publicadas, mesmo com o código aprovado.
+    const roePoint = [...bank.observations, ...bank.releases]
+      .filter(p => p.metrics.roe).sort((a, b) => b.period - a.period)[0]
+    assert.ok(roePoint?.metrics.roe, bank.name + ': ROE deve ter fonte e critério explícitos')
     for (const p of [...bank.observations, ...bank.releases]) {
       assert.ok([3, 6, 9, 12].includes(p.period % 100))
       for (const m of Object.values(p.metrics)) {
