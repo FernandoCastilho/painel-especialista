@@ -28,7 +28,6 @@ import EmailEnvelope from './OutlookEnvelope.jsx'
 // Registro / Avaliação e Seguro prestamista ganharam campo próprio em 13/12/2026 (antes moravam em Outros).
 const EXPENSES = [{ id: 'iof', label: 'IOF' }, ...GIRO_ENCARGOS]
 const GUARANTEES = ['A definir', 'Sem garantia', 'Aval', 'Recebíveis', 'Aplicação financeira', 'Imóvel', 'Outras']
-const PROFILES = { pj: 'Pessoa jurídica geral', simples: 'Simples/MEI: operação elegível até R$ 30 mil' }
 // Por período, no plural e no "quanto paga por ..." da resposta.
 const PERIOD_WORDS = { 1: ['mensais', 'mês'], 2: ['bimestrais', 'bimestre'], 3: ['trimestrais', 'trimestre'], 4: ['quadrimestrais', 'quadrimestre'], 6: ['semestrais', 'semestre'] }
 const formatMoney = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -88,7 +87,7 @@ export default function CapitalDeGiro({ onBack }) {
   // colunas fica congelada: a edição muda o custo ao vivo e a grade reordenaria a cada tecla,
   // fazendo a coluna andar debaixo dos dedos de quem digita. Ao sair da grade, a ordem volta.
   const [focoGrade, setFocoGrade] = useState(false)
-  const [ordenacao, setOrdenacao] = useState('custo')
+  const [ordenacao, setOrdenacao] = useState('prazo')
   const ordemRef = useRef(null)
   // Prazo anterior, para voltar atrás quando o prazo digitado é inválido ao fechar (vazio, 0 ou acima de 600):
   // um cenário sem prazo válido some na próxima visita (sanitizarCenario o descarta).
@@ -154,12 +153,10 @@ export default function CapitalDeGiro({ onBack }) {
   // à vista e financiados, como antes.
   const expenses = giroEncargos({ costs: form.costs, feeUnit: form.feeUnit, principal: principal.ok ? principal.value : NaN })
   const { fees: feesAvista, financedFees } = giroEncargosTotais(expenses, form.timings)
-  // Perfil tributário (11/12/2026): pessoa jurídica (regra geral) é a regra; o Simples/MEI só existe quando a operação
-  // é de até R$ 30 mil, o único caso em que muda o IOF. Acima disso, o perfil é pessoa jurídica, mesmo que o seletor
-  // tenha ficado no Simples/MEI quando o valor era menor.
-  const simplesDisponivel = principal.ok && principal.value + financedFees <= 30000
-  const profile = simplesDisponivel ? form.profile : 'pj'
-  const eligible = profile === 'simples' && form.eligible
+  // Sem campo de perfil (14/12/2026, ordem de Fernando): clientes acima de R$ 30 MM/ano,
+  // IOF sempre pela regra geral PJ (0,38% + 0,0082% ao dia). Sem alíquota reduzida de Simples/MEI.
+  const profile = 'pj'
+  const eligible = false
   const tax = resolveCreditIof({ date: lm.start, profile, operationValue: principal.value + financedFees, eligible })
 
   // A grade calcula ao vivo, sem Simular: cada cenário é uma giroConta com a mesma base.
@@ -195,7 +192,7 @@ export default function CapitalDeGiro({ onBack }) {
   // Classe da coluna na grade: só a escolhida (fundo do tema). O selo "Menor CET" e o destaque verde da coluna
   // saíram em 13/12/2026 — o CET compara ofertas do mesmo prazo, e a grade mistura prazos; o menor custo total
   // é o que a ordem das colunas já mostra.
-  const classeColuna = i => i === escolhidoIndice ? 'is-escolhido' : undefined
+  const classeColuna = () => undefined // nenhuma coluna marcada: Detalhes só mostra parcelas/e-mail daquele cenário
   const escolhidoCalc = calculados[escolhidoIndice]
   const schedule = escolhidoCalc.schedule
   const parcels = escolhidoCalc.parcels
@@ -305,7 +302,7 @@ export default function CapitalDeGiro({ onBack }) {
           <h2 id="calc-h" className="cx-title"><span>Capital de giro</span></h2>
           <p className="giro-subtitulo">Simulador de crédito empresarial para atendimento presencial e remoto</p>
         </div>
-        <span className="giro-chip"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Recálculo automático</span>
+        <span className="giro-chip" role="status" title="Status: qualquer alteração recalcula na hora, sem botão Simular" aria-label="Status: recálculo automático, qualquer alteração recalcula na hora, sem botão Simular"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Recalcula ao alterar</span>
         <Help title="Capital de Giro: cálculo e premissas">
         <p>Operação prefixada com juros por dias corridos na base de 30 dias. Todo vencimento que cai em fim de semana ou feriado passa para o próximo dia útil da praça do contrato. No Bullet, o pagamento é único, no fim do prazo.</p>
         <p>Prazo total e carência em meses, como na seção Necessidade do Cliente. Parcelas = (prazo − carência) ÷ periodicidade: mensal 1, bimestral 2, trimestral 3, quadrimestral 4, semestral 6 meses. A primeira vence uma periodicidade depois do fim da carência e as seguintes a cada periodicidade. Os juros são pagos junto com o principal, na mesma periodicidade.</p>
@@ -314,8 +311,8 @@ export default function CapitalDeGiro({ onBack }) {
         <p>Os custos à vista são abatidos na liberação. Custos financiados compõem o saldo e as parcelas. O Fee pode ser em R$ ou em % do valor solicitado (arredondado a centavos); o Seguro prestamista é sempre em % do valor solicitado, também arredondado a centavos. Registro / Avaliação e Outros são em R$. O CET é anual, calculado sobre o fluxo em dias corridos na base de 365 dias. O CET do contrato prevalece.</p>
         <p>O botão “Ajustar”, abaixo da definição da operação, abre o ajuste rápido de negociação: baixar ou subir a taxa de todos os cenários em 0,10% a.m. de uma vez (quem está em % a.a. anda o equivalente mensal) e arredondar o valor solicitado para a dezena de milhar mais próxima. É só entrada de dados: a conta continua a mesma.</p>
         <p>Em “Do que é feito o custo”, o percentual de cada parte é sobre o custo total, com uma casa; por arredondamento, a soma pode não dar exatamente 100%.</p>
-        <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, ordenadas do menor para o maior custo total; o prazo, a carência, a taxa e a amortização de cada coluna são campos diretos, editáveis na própria grade. 1ª parcela, IOF, total e CET são calculados na hora; o “?” ao lado de “CET a.a.” explica o CET. Clicar num cenário o carrega na visão única, com parcelas, ajustes e e-mail. O botão “+ Cenário” inclui um prazo novo, o “−” tira a coluna (mínimo 1) e “Ordenar por custo total” alterna a ordem das colunas entre custo total e prazo.</p>
-        <p>O envelope ao lado do resultado prepara um e-mail no Outlook com a cotação: operação, grade de cenários e parcelas do cenário escolhido. Quando o cronograma não cabe no endereço do rascunho (o Outlook recusa endereços longos), o e-mail leva o resumo das parcelas e o cronograma completo é copiado no clique: é só colar no e-mail (Ctrl+V).</p>
+        <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, na ordem de prazo; o prazo, a carência, a taxa e a amortização de cada coluna são campos diretos, editáveis na própria grade. 1ª parcela, IOF, total e CET são calculados na hora; o “?” ao lado de “CET a.a.” explica o CET. O botão Detalhes de uma coluna mostra as parcelas, os ajustes e o e-mail daquele cenário, sem marcar nenhuma operação como melhor. O botão “+ Cenário” inclui um prazo novo, o “−” tira a coluna (mínimo 1) e “Ordenar por custo total” alterna a ordem das colunas entre custo total e prazo.</p>
+        <p>O envelope ao lado do resultado prepara um e-mail no Outlook com a cotação: operação, grade de cenários e parcelas do cenário em Detalhes. Quando o cronograma não cabe no endereço do rascunho (o Outlook recusa endereços longos), o e-mail leva o resumo das parcelas e o cronograma completo é copiado no clique: é só colar no e-mail (Ctrl+V).</p>
         <p>{FOOT}</p>
         <p>{PRACA_AJUDA}</p>
         </Help>
@@ -327,14 +324,6 @@ export default function CapitalDeGiro({ onBack }) {
         <LinhaMestra prefix="cx" helpOnLabel pracaControl={PracaContratoBusca} title={step(1, 'Definição da operação')} values={lm} onChange={changeLm} foot={null}
           onClear={limparTudo} fields={['value', 'start', 'praca']}
           labels={{ value: 'Valor solicitado' }} errors={{ value: errors.value, dates: errors.dates }}>
-          <div className="lm-field">
-            <span className="lm-label"><label htmlFor="cx-profile">Perfil tributário</label></span>
-            {simplesDisponivel ? <select id="cx-profile" {...fieldError('iof', 'cx-profile')} value={form.profile}
-              onChange={event => change({ profile: event.target.value, eligible: false })}>
-              {Object.entries(PROFILES).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-            </select> : <output className="giro-readonly" aria-label="Perfil tributário">Pessoa jurídica (regra geral)</output>}
-            {errors.iof && <small id="cx-profile-err" className="lm-error" role="alert">{errors.iof}</small>}
-          </div>
           <div className="lm-field">
             <span className="lm-label"><label htmlFor="cx-period">Periodicidade</label></span>
             <select id="cx-period" value={period} {...fieldError('period', 'cx-period')}
@@ -356,21 +345,19 @@ export default function CapitalDeGiro({ onBack }) {
             <label><input id="cx-graceInterest" type="checkbox" disabled={!graceAllowed} checked={graceInterest}
               onChange={event => change({ graceInterest: event.target.checked })} /> Pagar juros na carência</label>
           </div>
-          {form.profile === 'simples' && simplesDisponivel && <label className="giro-eligible"><input type="checkbox" checked={form.eligible} onChange={event => change({ eligible: event.target.checked })} /> Confirmo o enquadramento e a documentação da operação.</label>}
         </LinhaMestra>
         <fieldset className="giro-card">
           <legend>Encargos</legend>
-          <p className="giro-card-nota">Detalhamento de custos operacionais — tarifas incluídas no cálculo do CET a.a. e do valor líquido liberado.</p>
           <div className="giro-costs">
             <div className="giro-cost-head" aria-hidden="true"><span>Encargo</span><span>Valor</span><span>Como paga</span></div>
             {EXPENSES.map(({ id, label }) => <div className={`giro-cost${id === 'fee' ? ' giro-cost-fee' : ''}`} key={id}>
               <span className="giro-cost-label">{id === 'iof' ? <><Help title="IOF: como é calculado" trigger={label}>
                 <p>IOF da operação de crédito (Decreto 6.306/2007, art. 7º): alíquota adicional de 0,38% sobre o valor da operação, mais a alíquota diária sobre o principal de cada parcela, pelos dias corridos até o vencimento, com limite de 365 dias.</p>
-                <p>Pessoa jurídica geral: diária de 0,0082%. Simples Nacional ou MEI, em operação de até R$ 30 mil: diária de 0,00274%, desde que o enquadramento e a documentação da operação sejam confirmados.</p>
-                <p>À vista, o IOF é abatido na liberação. Financiado (incorporado ao principal da mesma operação), integra o saldo financiado e o valor total para o limite do Simples Nacional.</p>
+                <p>Regra geral de pessoa jurídica: diária de 0,0082%.</p>
+                <p>À vista, o IOF é abatido na liberação. Financiado (incorporado ao principal da mesma operação), integra o saldo financiado.</p>
                 <p>O IOF incide sobre as amortizações e seus prazos: pagamentos só de juros, na carência, não pagam IOF.</p>
                 {tax.ok && <p><a href={tax.source} target="_blank" rel="noreferrer">Base legal do IOF automático</a></p>}
-              </Help> <small>{form.iofOn ? 'calculado' : 'não incluído'}</small>{tax.ok && <small className="giro-iof-nota">Decreto 6.306/2007: {tax.daily.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 5 })}% ao dia + 0,38%</small>}</> : id === 'seguro' ? <>{label} <small>% da operação</small></> : label}</span>
+              </Help></> : id === 'seguro' ? <>{label} <small>% da operação</small></> : label}</span>
               {id === 'iof' ? <div className="giro-iof-toggle" role="group" aria-label="IOF">
                   <button type="button" className={form.iofOn ? 'is-on' : undefined} aria-pressed={form.iofOn} onClick={() => change({ iofOn: true })}>Sim</button>
                   <button type="button" className={!form.iofOn ? 'is-on' : undefined} aria-pressed={!form.iofOn} onClick={() => change({ iofOn: false })}>Não</button>
@@ -448,8 +435,8 @@ export default function CapitalDeGiro({ onBack }) {
                 <span className="giro-grade-cabecalho">
                   <span className="giro-grade-cabecalho-linha giro-grade-topo">
                     <button type="button" className="giro-grade-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
-                      aria-label={`Cenário ${i + 1}: carregar na visão única`}
-                      title="Carregar este cenário na visão única">{i === escolhidoIndice ? '✓ Escolhido' : 'Escolher'}</button>
+                      aria-label={`Cenário ${i + 1}: mostrar parcelas e e-mail`}
+                      title="Mostrar parcelas e e-mail deste cenário">Detalhes</button>
                     <button type="button" className="giro-grade-remover" disabled={grade.cenarios.length <= 1}
                       onClick={() => { const next = removerCenario(grade, i); if (next !== grade) { guardaGrade(next); if (i === escolhidoIndice) resetFlex() } }}
                       aria-label={`Tirar cenário ${i + 1}`} title="Tirar esta coluna">×</button>
@@ -511,11 +498,11 @@ export default function CapitalDeGiro({ onBack }) {
                 <th scope="row">IOF</th>
                 {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.iof) : '—'}</td> })}
               </tr>
-              <tr>
+              <tr className="giro-grade-total">
                 <th scope="row">Total</th>
                 {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td> })}
               </tr>
-              <tr>
+              <tr className="giro-grade-cet">
                 <th scope="row"><span className="giro-grade-rotulo">CET a.a. <Help title="CET: o que é"><p>CET é a taxa anual que iguala tudo o que você paga ao valor líquido recebido. Serve para comparar ofertas do mesmo prazo. Entre prazos diferentes, compare o custo total em reais.</p></Help></span></th>
                 {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? percent(item.result.cet) : '—'}</td> })}
               </tr>
@@ -524,10 +511,10 @@ export default function CapitalDeGiro({ onBack }) {
         </div>
         {errosGrade.map(erro => <p key={erro.numeros.join('-')} className="giro-error giro-grade-erro" role="alert">
           {erro.numeros.length === 1 ? `Cenário ${erro.numeros[0]}` : `Cenários ${erro.numeros.join(', ')}`}: {erro.error}</p>)}
-        <div className="giro-resumo" aria-label="Resumo do cenário escolhido">
+        <div className="giro-resumo" aria-label="Resumo">
           <div><span>Valor solicitado</span><strong key={String(principal.value)} className="giro-flash">{principal.ok ? brl(principal.value) : '—'}</strong></div>
           <div><span>Custos operacionais</span><strong key={String(financedFees + feesAvista)} className="giro-flash">{brl(financedFees + feesAvista)}</strong></div>
-          <div><span>IOF (cenário escolhido)</span><strong key={String(escolhidoCalc.ok ? escolhidoCalc.result.iof : 'x')} className="giro-flash">{escolhidoCalc.ok ? brl(escolhidoCalc.result.iof) : '—'}</strong></div>
+          <div><span>IOF</span><strong key={String(escolhidoCalc.ok ? escolhidoCalc.result.iof : 'x')} className="giro-flash">{escolhidoCalc.ok ? brl(escolhidoCalc.result.iof) : '—'}</strong></div>
           <div><span className="giro-resumo-destaque">Valor líquido liberado</span><strong key={String(result?.net ?? 'x')} className="giro-flash">{moneyText(result?.net)}</strong></div>
         </div>
       </fieldset>
@@ -569,7 +556,7 @@ export default function CapitalDeGiro({ onBack }) {
     </div>
 
     {result ? <details className="giro-installments">
-      <summary><span>Ver parcelas</span><span className="giro-parcelas-resumo">Cenário escolhido: {Number(escolhido.term)} meses · {escolhido.rate}% {escolhido.unit === 'aa' ? 'a.a.' : 'a.m.'} · {SYSTEMS.find(system => system.id === escolhido.system)?.label ?? escolhido.system}</span>{adjusted > 0 && <small> · {adjusted === 1 ? '1 ajustada' : `${adjusted} ajustadas`}</small>}</summary>
+      <summary><span>Ver parcelas</span><span className="giro-parcelas-resumo">Detalhes: {Number(escolhido.term)} meses · {escolhido.rate}% {escolhido.unit === 'aa' ? 'a.a.' : 'a.m.'} · {SYSTEMS.find(system => system.id === escolhido.system)?.label ?? escolhido.system}</span>{adjusted > 0 && <small> · {adjusted === 1 ? '1 ajustada' : `${adjusted} ajustadas`}</small>}</summary>
       <p className="giro-parcelas-linha">{result.rows.length} parcelas · 1ª parcela {brl(result.rows[0]?.payment ?? 0)} · Total pago {brl(result.total)}</p>
       <div className="giro-table-tools">
         <Help title="Parcelas e ajustes (flex)">

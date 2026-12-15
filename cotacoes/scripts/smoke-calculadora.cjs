@@ -83,7 +83,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
         ['1 Definição da operação', 'Encargos', '2 Cenários', '3 Resultado · custo final para o cliente'])
       assert.equal(await sec.locator('.rt-timeline').count(), 0, 'sem linha do tempo')
       assert.deepEqual(await sec.locator('.lm > .lm-grid .lm-label label').allInnerTexts(),
-        ['Valor solicitado', 'Data da liberação', 'Praça do contrato', 'Perfil tributário', 'Periodicidade', 'Garantia', 'Primeiro vencimento (opcional)'])
+        ['Valor solicitado', 'Data da liberação', 'Praça do contrato', 'Periodicidade', 'Garantia', 'Primeiro vencimento (opcional)'])
       // Trava visual de notebook (14/12/2026): a conferência publicada reprovou porque o bundle
       // ainda era anterior ao CSS; estas medidas impedem a regressão silenciosa dos mesmos itens.
       const visual = await sec.evaluate(el => {
@@ -92,7 +92,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
         const ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05)
         const labels = qa('.lm > .lm-grid .lm-label label').map(l => ({ t: l.textContent.trim(), clip: l.scrollHeight - l.clientHeight, y: Math.round(l.getBoundingClientRect().y) }))
         const fields = qa('.lm > .lm-grid .lm-field').map(f => Math.round(f.getBoundingClientRect().y))
-        const esc = q('.giro-grade thead th.is-escolhido')
+        const esc = q('.giro-grade thead th')
         const meses = esc?.querySelector('.giro-grade-prazo-campo > span')
         const toggle = qa('.giro-iof-toggle button').map(b => ({ on: b.classList.contains('is-on'), bg: getComputedStyle(b).backgroundColor, fg: getComputedStyle(b).color }))
         const seguroUnit = q('#cx-seguro')?.closest('.giro-input-unit')
@@ -111,12 +111,16 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
             const r = c.getBoundingClientRect(); return { y: Math.round(r.y), h: Math.round(r.height), w: Math.round(r.width) }
           }),
           dateW: ['#cx-start', '#cx-firstDue'].map(s => Math.round(q(s).getBoundingClientRect().width)),
+          overlap: (() => { const a = q('.giro-definicao .lm').getBoundingClientRect(), b = q('.giro-encargos').getBoundingClientRect()
+            const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+            const y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return Math.round(x * y) })(),
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
         }
       })
       assert.deepEqual(visual.labels.filter(l => l.clip > 2), [], 'rótulos da definição sem corte (opcional inteiro)')
       if (width > 1000) assert.equal(new Set(visual.labels.slice(0, 4).map(l => l.y)).size, 1, 'primeira fileira de rótulos alinhada (Perfil tributário na base)')
       if (width > 1000) assert.equal(new Set(visual.fields.slice(0, 4)).size, 1, 'primeira fileira de campos alinhada')
-      assert.ok(visual.mesesRatio >= 4.5, `meses da coluna escolhida legível (${visual.mesesRatio.toFixed(2)}:1)`)
+      assert.ok(visual.mesesRatio >= 4.5, `meses da coluna legível (${visual.mesesRatio.toFixed(2)}:1)`)
       assert.equal(visual.toggle.filter(t => t.on).length, 1, 'Sim/Não do IOF com um estado marcado')
       assert.notEqual(visual.toggle[0].bg, visual.toggle[1].bg, 'Sim/Não do IOF com fundos distintos')
       assert.ok(visual.toggleRatio >= 4.5, `estado marcado do IOF legível (${visual.toggleRatio.toFixed(2)}:1)`)
@@ -132,6 +136,8 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
         assert.ok(visual.controls[4].y - (visual.controls[0].y + visual.controls[0].h) <= 90, 'sem vão desproporcional entre as fileiras da definição')
         assert.ok(visual.dateW.every(w => w >= 170), `datas largas para dd/mm/aaaa inteiro (${visual.dateW}px)`)
       }
+      assert.equal(visual.overlap, 0, `Definição e Encargos sem sobreposição (${visual.overlap}px²)`)
+      assert.ok(visual.overflowX <= 1, `sem estouro horizontal (${visual.overflowX}px)`)
       assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isVisible(), true)
       // Tela limpa: nenhuma nota de explicação à vista (vão para os "?"). A frase do rodapé da definição saiu
       // da tela (13/12/2026, pedido do Fernando): ficou só na ajuda do título, junto com as demais premissas.
@@ -159,15 +165,17 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await aguardar('Quanto paga por mês', '—')
       await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('2,00')
       assert.deepEqual((await sec.locator('.giro-cost-label').allInnerTexts()).map(text => normalize(text.replace('?', ''))),
-        ['IOF calculado Decreto 6.306/2007: 0,0082% ao dia + 0,38%', 'Fee', 'TAC', 'Registro / Avaliação', 'Seguro prestamista % da operação', 'Outros'])
+        ['IOF', 'Fee', 'TAC', 'Registro / Avaliação', 'Seguro prestamista % da operação', 'Outros'])
       // Perfil tributário na definição, sem a gaveta "Enquadramento do IOF"; a explicação e a base legal ficam no "?" do IOF.
       assert.equal(await sec.getByText('Enquadramento do IOF', { exact: true }).count(), 0)
       // Acima de R$ 30 mil não há seletor de perfil: a operação é pessoa jurídica (regra geral) por construção.
-      assert.equal(await sec.locator('#cx-profile').count(), 0, 'acima de R$ 30 mil não há seletor de perfil')
-      assert.equal(normalize(await sec.locator('.giro-readonly').innerText()), 'Pessoa jurídica (regra geral)')
+      assert.equal(await sec.locator('#cx-profile').count(), 0, 'sem campo Perfil tributário (ordem de Fernando)')
+      assert.equal(await sec.getByText(/Perfil tributário|Detalhamento de custos operacionais/).count(), 0, 'textos removidos não voltam')
+      assert.equal(await sec.locator('.giro-grade .is-escolhido').count(), 0, 'nenhuma coluna marcada como melhor')
+      assert.doesNotMatch(await sec.innerText(), /\b(escolher|escolhido|recomendado)\b/i, 'sem escolher/escolhido/recomendado na tela')
       await sec.getByRole('button', { name: 'IOF (ajuda: IOF: como é calculado)', exact: true }).click()
       const iofHelp = p.getByRole('dialog', { name: 'IOF: como é calculado', exact: true }); await iofHelp.waitFor()
-      assert.match(await iofHelp.innerText(), /0,38%[\s\S]*365 dias[\s\S]*Simples Nacional/)
+      assert.match(await iofHelp.innerText(), /0,38%[\s\S]*365 dias/)
       assert.equal(await iofHelp.getByRole('link', { name: 'Base legal do IOF automático' }).count(), 1)
       await p.keyboard.press('Escape'); await iofHelp.waitFor({ state: 'hidden' })
       assert.equal(await sec.getByLabel('Unidade do Fee').inputValue(), 'brl')
@@ -323,19 +331,10 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // Tab tira o foco e fecha a edição antes do próximo duplo clique.
       await p.keyboard.press('Tab')
       await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
-      // Simples/MEI: o seletor de perfil só aparece com operação até R$ 30 mil (acima disso a regra geral vale por construção).
+      // Sem perfil: operação de R$ 30 mil também usa a regra geral PJ (0,0082% ao dia).
       await value.fill('30.000,00')
-      await sec.locator('#cx-profile').waitFor()
-      assert.equal(await sec.locator('#cx-profile').inputValue(), 'pj')
-      assert.deepEqual(await sec.locator('#cx-profile option').allInnerTexts(), ['Pessoa jurídica geral', 'Simples/MEI: operação elegível até R$ 30 mil'])
-      await sec.locator('#cx-profile').selectOption('simples')
-      assert.match(await sec.locator('#cx-profile-err').innerText(), /Confirme/)
-      const eligible = sec.getByRole('checkbox', { name: /Confirmo o enquadramento/ })
-      await eligible.check()
-      await aguardarIof(brl(giroOracle('price', 30000, 0.00274).iof))
-      await eligible.uncheck()
-      await aguardarIof('—')
-      await sec.locator('#cx-profile').selectOption('pj')
+      assert.equal(await sec.locator('#cx-profile').count(), 0, 'sem seletor de perfil nem até R$ 30 mil')
+      await aguardarIof(brl(giroOracle('price', 30000, 0.0082).iof))
       await value.fill('100.000,00')
       await sec.getByLabel('Período da taxa do cenário 1').selectOption('aa')
       await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')

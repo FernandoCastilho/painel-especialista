@@ -39,7 +39,7 @@ test('tela: destaques sempre abertos, composição recolhida e grade sem selo "M
   assert.doesNotMatch(source, /\{comparar && <div className="fm-comparison"/)
   assert.match(source, /<h3 className="cx-heading">Cotação da operação<\/h3>/)
   assert.doesNotMatch(source, /fm-cen-selo/)
-  assert.match(source, /i === escolhidoIndice \? '✓ Escolhido' : 'Escolher'/)
+  assert.match(source, />Detalhes<\/button>/)
   // Ressalvas do resultado continuam no cabeçalho do painel.
   assert.match(source, /<small>Projeção · CET estimado<\/small>/)
   assert.match(source, /não substitui o CET do contrato/)
@@ -50,10 +50,10 @@ test('tela: destaques sempre abertos, composição recolhida e grade sem selo "M
 
 test('grade mantém cabeçalho limpo e resultados usam a taxa adotada com origem visível', () => {
   const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
-  // Cabeçalho da coluna igual ao Capital de Giro: Escolher/✓ Escolhido, sem "Cenário N" nem selo de menor CET.
+  // Cabeçalho da coluna igual ao Capital de Giro: botão Detalhes neutro, sem escolher/escolhido nem selo.
   assert.match(source, /<button type="button" className="fm-cen-titulo" onClick=\{[^}]*\} aria-pressed=\{i === escolhidoIndice\}/)
   assert.doesNotMatch(source, /fm-cen-selo/)
-  assert.match(source, /i === escolhidoIndice \? '✓ Escolhido' : 'Escolher'/)
+  assert.match(source, />Detalhes<\/button>/)
   // Taxa adotada com origem visível em cada coluna: cotação do painel com a data, taxa manual com reset, ou "Sem cotação".
   assert.match(source, /fm-chip-manual/)
   assert.match(source, /fm-chip-painel/)

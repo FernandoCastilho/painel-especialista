@@ -14,7 +14,7 @@ test('tabelas de opções do Finame têm largura pelo número de colunas', () =>
   assert.match(jsx, /const classeColuna = i =>/)
   // A tabela de parcelas do cenário escolhido ocupa só o necessário (uma coluna).
   assert.match(jsx, /const fitStyle = \{ '--fm-opcoes': 1 \}/)
-  assert.match(jsx, /aria-label="Datas e parcelas do cenário escolhido"><table className="cx-matrix fm-fit" style=\{fitStyle\}>/)
+  assert.match(jsx, /aria-label="Datas e parcelas"><table className="cx-matrix fm-fit" style=\{fitStyle\}>/)
   assert.match(css, /table\.cx-matrix\.fm-fit[^{]*\{[^}]*width:min\(100%,calc\(var\(--fm-rotulo\) \+ var\(--fm-opcoes,2\) \* var\(--fm-coluna\)\)\) !important;[^}]*table-layout:fixed;/)
 })
 

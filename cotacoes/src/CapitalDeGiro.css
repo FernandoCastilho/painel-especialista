@@ -350,9 +350,10 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
 .giro-titulo-bloco { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 :root[data-theme] body .giro-screen .giro-subtitulo { margin: 0; color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
 :root[data-theme] body .giro-screen .giro-chip {
-  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px 12px;
-  border: 1px solid var(--bw-line); border-radius: 6px; background: var(--bw-soft);
-  color: var(--bw-ink); font-size: .75rem; font-weight: 600; white-space: nowrap;
+  /* Status, não botão: sem caixa clicável, só o aviso discreto. */
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px 4px;
+  border: 0; background: transparent; cursor: default;
+  color: var(--bw-mut); font-size: .75rem; font-weight: 500; white-space: nowrap;
 }
 .giro-chip svg { color: #FF7A1A; flex: none; }
 :root[data-theme] body .giro-screen .giro-card-nota { margin: 0 14px 10px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.4; }
@@ -478,23 +479,28 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
 :root[data-theme] body .giro-screen .giro-iof-nota {
   display: block; white-space: normal; overflow-wrap: break-word; line-height: 1.35;
 }
-@media (min-width: 1200px) and (max-width: 1439px) {
-  /* Notebook: definição e encargos empilham em largura total; lado a lado só a partir de 1440 px,
-     senão os campos da definição estouram o quadro. */
+@media (min-width: 1200px) and (max-width: 1699px) {
+  /* Definição e encargos empilham em largura total; lado a lado só a partir de 1700 px.
+     Abaixo disso, com a barra lateral, cada cartão fica estreito e a grade de campos
+     estourava por trás de Encargos (captura de Fernando, 14/12/2026). */
   :root[data-theme] body .giro-screen .giro-definicao { grid-template-columns: minmax(0, 1fr); }
 }
+:root[data-theme] body .giro-screen .giro-definicao > * { min-width: 0; }
+:root[data-theme] body .giro-screen .giro-definicao .lm > .lm-grid { min-width: 0; }
+:root[data-theme] body .giro-screen .giro-definicao .lm-field { min-width: 0; }
 :root[data-theme] body .giro-screen .giro-cost-label .giro-iof-nota {
   margin-left: 0; max-width: 100%; white-space: normal !important; overflow-wrap: anywhere;
 }
 
 /* Grade sem "Cenário N" (14/12/2026): topo da coluna só com Escolher/✓ Escolhido e o × discreto. */
 :root[data-theme] body .giro-screen .giro-grade-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-:root[data-theme] body .giro-screen .giro-grade-titulo { font-size: .78rem; font-weight: 600; color: var(--bw-mut); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
+:root[data-theme] body .giro-screen .giro-grade-titulo { display: inline-flex; align-items: center; min-height: 44px; margin-block: -11px; font-size: .78rem; font-weight: 600; color: var(--bw-mut); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
 :root[data-theme] body .giro-screen .giro-grade-titulo[aria-pressed="true"] { color: var(--cp-navy); }
 :root[data-theme] body[data-theme="dark"] .giro-screen .giro-grade-titulo[aria-pressed="true"],
 :root[data-theme="dark"] body .giro-screen .giro-grade-titulo[aria-pressed="true"] { color: var(--bw-ink); }
 :root[data-theme] body .giro-screen .giro-grade-remover {
-  width: 22px; height: 22px; min-height: 22px; padding: 0; border: 0; border-radius: 50%;
+  /* Alvo de toque 44x44 transparente, × discreto no centro sem empurrar o cabeçalho. */
+  width: 44px; height: 44px; min-height: 44px; margin: -11px -11px -11px 0; padding: 0; border: 0; border-radius: 50%;
   background: transparent; color: var(--bw-mut); font-size: 1rem; line-height: 1; opacity: .55; cursor: pointer;
   transition: opacity .18s ease, background-color .18s ease, color .18s ease;
 }
@@ -513,6 +519,29 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
 :root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(8):hover) :is(th,td):nth-child(8) { background-color: var(--bw-soft); }
 :root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(9):hover) :is(th,td):nth-child(9) { background-color: var(--bw-soft); }
 :root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(10):hover) :is(th,td):nth-child(10) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(11):hover) :is(th,td):nth-child(11) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(12):hover) :is(th,td):nth-child(12) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(13):hover) :is(th,td):nth-child(13) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(14):hover) :is(th,td):nth-child(14) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(15):hover) :is(th,td):nth-child(15) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(16):hover) :is(th,td):nth-child(16) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(17):hover) :is(th,td):nth-child(17) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(18):hover) :is(th,td):nth-child(18) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(19):hover) :is(th,td):nth-child(19) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(20):hover) :is(th,td):nth-child(20) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(21):hover) :is(th,td):nth-child(21) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(22):hover) :is(th,td):nth-child(22) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(23):hover) :is(th,td):nth-child(23) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(24):hover) :is(th,td):nth-child(24) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(25):hover) :is(th,td):nth-child(25) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(26):hover) :is(th,td):nth-child(26) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(27):hover) :is(th,td):nth-child(27) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(28):hover) :is(th,td):nth-child(28) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(29):hover) :is(th,td):nth-child(29) { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(30):hover) :is(th,td):nth-child(30) { background-color: var(--bw-soft); }
+/* Total manda na comparação: hierarquia maior que o CET, sem selo nem cor de vencedor. */
+:root[data-theme] body .giro-screen .giro-grade-scroll tr.giro-grade-total td { font-size: 1.0625rem; font-weight: 700; }
+:root[data-theme] body .giro-screen .giro-grade-scroll tr.giro-grade-cet td { font-size: .875rem; color: var(--bw-mut); }
 :root[data-theme] body .giro-screen .giro-grade-scroll thead th:not(.is-escolhido) .giro-grade-titulo { color: #fff; opacity: .88; }
 :root[data-theme] body .giro-screen .giro-grade-scroll thead th:not(.is-escolhido) .giro-grade-remover { color: #fff; }
 :root[data-theme] body .giro-screen .giro-grade-scroll thead th.is-escolhido .giro-grade-titulo { color: var(--cp-navy); }
@@ -599,15 +628,10 @@ main.app.app-calculators:not(#u) .giro-screen .giro-definicao .lm .lm-field > :i
   min-height: 0; padding: 4px 8px; border-radius: 6px; background: var(--cx-field-bg);
 }
 :root[data-theme] body .giro-screen .giro-definicao .praca-busca-ajuda:empty { display: none; }
-@media (min-width: 1200px) and (max-width: 1439px) {
-  /* Notebook com a definição em largura total: datas e Perfil com coluna larga o bastante
-     para a data inteira (dd/mm/aaaa + ícone) e o texto do perfil sem estourar a altura. */
+@media (min-width: 1200px) {
+  /* Sem mínimos fixos: as colunas encolhem com o cartão e nada vaza para o cartão vizinho.
+     Sem o campo Perfil tributário são 7 campos: 4 na primeira fileira, 3 na segunda. */
   :root[data-theme] body .giro-screen .giro-definicao .lm > .lm-grid {
-    grid-template-columns: minmax(170px, 1.25fr) minmax(185px, 1.1fr) minmax(185px, 1.1fr) minmax(200px, 1.2fr);
-  }
-}
-@media (min-width: 1440px) {
-  :root[data-theme] body .giro-screen .giro-definicao .lm > .lm-grid {
-    grid-template-columns: minmax(150px, 1.2fr) minmax(155px, 1.05fr) minmax(145px, 1fr) minmax(165px, 1.15fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1fr);
   }
 }

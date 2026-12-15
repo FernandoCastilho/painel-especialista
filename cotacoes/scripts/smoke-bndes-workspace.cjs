@@ -165,7 +165,7 @@ async function proveLastColumn(region, file) {
         // total e CET visíveis sem destaque que induza pelo prazo maior.
         // Dados simulados: TFC 12% (C03) contra TFB 13%; com taxa manual de 10,5% os totais mudam.
         const grade = page.locator('.fm-cen-grade')
-        const tituloCenario = n => grade.getByRole('button', { name: `Cenário ${n}: carregar na visão única`, exact: true })
+        const tituloCenario = n => grade.getByRole('button', { name: `Cenário ${n}: mostrar fluxo e e-mail`, exact: true })
         // nth(0) é o canto Atributo; o cenário n fica em nth(n).
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 1, 'começa com 1 cenário')
         assert.equal(await grade.locator('.fm-cen-selo').count(), 0, 'sem selo de menor CET na grade')
@@ -185,8 +185,9 @@ async function proveLastColumn(region, file) {
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 2 em % a.a."]').inputValue(), '13', 'voltar à cotação do painel restaura a taxa')
         // Clicar num cenário o carrega na visão única (fluxo, detalhes e e-mail passam a usar este cenário).
         await tituloCenario(2).click()
-        assert.equal(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').count(), 1, 'um único cenário escolhido')
-        assert.match(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').innerText(), /✓ Escolhido/)
+        assert.equal(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').count(), 1, 'um cenário em Detalhes')
+        assert.equal(await grade.locator('.is-escolhido').count(), 0, 'nenhuma coluna marcada como melhor')
+        assert.match(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').innerText(), /Detalhes/)
         assert.match(await page.locator('.be-reference').innerText(), /TFB.*TFB_60_90/s)
         await tituloCenario(1).click()
         assert.match(await page.locator('.be-reference').innerText(), /TFC.*C03/s)
