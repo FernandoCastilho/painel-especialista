@@ -1,4 +1,5 @@
 import './BndesProjecaoGrade.css'
+import { formatarAoSair, lerTaxaTexto } from './numeroBr.js'
 
 // Grade de cenários das projeções BNDES (TLP exigível e Selic + LCD), no perfil da grade do giro:
 // colunas editáveis, Detalhes neutro, sem selo nem destaque de vencedor, Total maior que o CET.
@@ -9,7 +10,8 @@ export default function BndesProjecaoGrade({ rotuloIndice, rotuloCusto, grade, c
     <span className="bp-cen-unit">
       <input inputMode="decimal" autoComplete="off" aria-label={`${rotulo} do cenário ${i + 1} em % a.a.`}
         value={cenario[chave]} placeholder={base || 'formulário'}
-        onChange={event => onMudar(i, { [chave]: event.target.value })} />
+        onChange={event => onMudar(i, { [chave]: event.target.value })}
+        onBlur={formatarAoSair(lerTaxaTexto, texto => onMudar(i, { [chave]: texto }))} />
       <span aria-hidden="true">% a.a.</span>
     </span>
   )
