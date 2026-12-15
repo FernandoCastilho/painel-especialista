@@ -23,10 +23,10 @@ test('o arquivo é um rascunho do Outlook, com assunto em UTF-8 e versões em te
   assert.equal(assunto.replace(/\u00a0/g, ' '), 'Cotação BNDES Finame - R$ 1.000.000,00')
 })
 
-test('o HTML traz saudação, recomendação, operação, grade, condições e o cronograma completo, só com os meses pagos', () => {
+test('o HTML traz saudação, operação, grade, condições e o cronograma completo, sem recomendação, só com os meses pagos', () => {
   const { html } = bndesEmlConteudo({ itens: [a] })
   const limpo = html.replace(/\u00a0/g, ' ')
-  for (const trecho of ['Prezado(a) Sr(a). [Nome do cliente],', 'O cenário 1 é o que eu recomendo', 'Operação', 'Cenários', 'Condições', 'Esta simulação não é uma proposta de crédito.', 'Cronograma de pagamentos · Cenário 1', 'Valor financiado', 'CET estimado', '19,21% a.a.', '14,15% a.a.', 'R$ 2.600,00', 'a proposta do agente financeiro prevalece'])
+  for (const trecho of ['Prezado(a) Sr(a). [Nome do cliente],', 'Operação', 'Cenários', 'Condições', 'Esta simulação não é uma proposta de crédito.', 'Cronograma de pagamentos · Cenário 1', 'Valor financiado', 'CET estimado', '19,21% a.a.', '14,15% a.a.', 'R$ 2.600,00', 'a proposta do agente financeiro prevalece'])
     assert.ok(limpo.includes(trecho), trecho)
   // 47 meses com pagamento (o 1º mês da carência não tem): uma linha por pagamento, numerada de 1 a 47.
   assert.ok(limpo.includes('>47<') && !limpo.includes('>48<'), '47 pagamentos no cronograma')
@@ -43,7 +43,7 @@ test('com comparação, os cenários aparecem lado a lado na grade e o cronogram
   assert.ok(texto.includes('TFC 14,15% a.a. | TLP 14,15% a.a.'), 'grade em texto lado a lado')
   const escolhido2 = bndesEmlConteudo({ itens: [a, b], escolhido: 1 })
   assert.ok(escolhido2.html.includes('Cronograma de pagamentos · Cenário 2'), 'escolhido 2 muda o cronograma')
-  assert.ok(escolhido2.html.includes('O cenário 2 é o que eu recomendo'), 'recomendação do escolhido 2')
+  assert.ok(!/recomend/i.test(escolhido2.html), 'sem recomendação no e-mail')
 })
 
 test('peças do arquivo: base64 em UTF-8 e nome seguro', () => {

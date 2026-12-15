@@ -70,8 +70,8 @@ async function proveLastColumn(region, file) {
           return { formLeft:form.left, formWidth:form.width, formBottom:form.bottom, operationLeft:operation.left, operationRight:operation.right, operationTop:operation.top, operationBottom:operation.bottom, costsLeft:costs.left, costsTop:costs.top, resultLeft:result.left, resultTop:result.top, resultWidth:result.width }
         })
         assert.ok(singleLayout.resultTop >= singleLayout.formBottom - 1 && Math.abs(singleLayout.resultWidth - singleLayout.formWidth) <= 1 && Math.abs(singleLayout.resultLeft - singleLayout.formLeft) <= 1, 'cotação inicial ocupa a largura abaixo das entradas')
-        if (width >= 1101) assert.ok(singleLayout.costsLeft >= singleLayout.operationRight && Math.abs(singleLayout.costsTop - singleLayout.operationTop) <= 1, 'Custos à direita de Operação no desktop')
-        else assert.ok(singleLayout.costsTop >= singleLayout.operationBottom && Math.abs(singleLayout.costsLeft - singleLayout.operationLeft) <= 1, 'Operação e Custos empilhados')
+        // Perfil do Capital de Giro (14/12/2026): Demanda e Encargos empilhados em largura total em todas as larguras.
+        assert.ok(singleLayout.costsTop >= singleLayout.operationBottom && Math.abs(singleLayout.costsLeft - singleLayout.operationLeft) <= 1, 'Operação e Custos empilhados')
         assert.equal(await page.locator('.bw-heading .bndes-official-logo').count(), 1, 'logo permanece no cabeçalho principal')
         assert.doesNotMatch(await page.locator('#bw-title').innerText(), /Finame Materiais/i, 'não repete a linha padrão no título')
         assert.equal(await page.locator('#bw-profile').inputValue(), 'finame-materiais', 'linha padrão permanece disponível')
@@ -137,7 +137,8 @@ async function proveLastColumn(region, file) {
         await page.screenshot({ path: path.join(out, `${width}-${theme}-initial.png`), fullPage: true })
         // Decisão de 13/11/2026: a tela acompanha o tema (campo branco no claro, fundo escuro das calculadoras no escuro).
         // A grade tirou o seletor #fm-custo da definição; o campo de valor segue a mesma paleta.
-        assert.equal(await page.locator('#fm-valor').evaluate(element => getComputedStyle(element).backgroundColor), theme === 'dark' ? 'rgb(18, 32, 58)' : 'rgb(255, 255, 255)', 'campos acompanham o tema (paleta única de 28/11/2026)')
+        // O R$ fica dentro do campo (perfil do giro): a cor é a da moldura do campo, não a do input interno, que é transparente.
+        assert.equal(await page.locator('#fm-valor').evaluate(element => getComputedStyle(element.closest('.money-wrap') ?? element).backgroundColor), theme === 'dark' ? 'rgb(18, 32, 58)' : 'rgb(255, 255, 255)', 'campos acompanham o tema (paleta única de 28/11/2026)')
         assert.equal(await page.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
         // Os números principais abrem o resultado, sem precisar abrir a composição.
         // Padrão de 18/11/2026: resposta principal (CET e custo total) no topo; depois taxas e valores em reais, agrupados.
@@ -165,7 +166,7 @@ async function proveLastColumn(region, file) {
         // total e CET visíveis sem destaque que induza pelo prazo maior.
         // Dados simulados: TFC 12% (C03) contra TFB 13%; com taxa manual de 10,5% os totais mudam.
         const grade = page.locator('.fm-cen-grade')
-        const tituloCenario = n => grade.getByRole('button', { name: `Cenário ${n}: carregar na visão única`, exact: true })
+        const tituloCenario = n => grade.getByRole('button', { name: `Cenário ${n}: mostrar fluxo e e-mail`, exact: true })
         // nth(0) é o canto Atributo; o cenário n fica em nth(n).
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 1, 'começa com 1 cenário')
         assert.equal(await grade.locator('.fm-cen-selo').count(), 0, 'sem selo de menor CET na grade')
@@ -185,8 +186,9 @@ async function proveLastColumn(region, file) {
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 2 em % a.a."]').inputValue(), '13', 'voltar à cotação do painel restaura a taxa')
         // Clicar num cenário o carrega na visão única (fluxo, detalhes e e-mail passam a usar este cenário).
         await tituloCenario(2).click()
-        assert.equal(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').count(), 1, 'um único cenário escolhido')
-        assert.match(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').innerText(), /✓ Escolhido/)
+        assert.equal(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').count(), 1, 'um cenário em Detalhes')
+        assert.equal(await grade.locator('.is-escolhido').count(), 0, 'nenhuma coluna marcada como melhor')
+        assert.match(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').innerText(), /Detalhes/)
         assert.match(await page.locator('.be-reference').innerText(), /TFB.*TFB_60_90/s)
         await tituloCenario(1).click()
         assert.match(await page.locator('.be-reference').innerText(), /TFC.*C03/s)
@@ -230,12 +232,11 @@ async function proveLastColumn(region, file) {
         assert.ok(geometry.resultTop >= geometry.formBottom - 1 && Math.abs(geometry.resultLeft - geometry.formLeft) <= 1 && Math.abs(geometry.resultWidth - geometry.formWidth) <= 1, 'resultado em largura total abaixo das entradas')
         if (width === 1440) {
           const positions = await page.locator('.fm-group').evaluateAll(groups => groups.map(group => ({ x: group.getBoundingClientRect().x, y: group.getBoundingClientRect().y })))
-          // Disposição aprovada em 11/11/2026: comparação abaixo dos campos (não à direita).
-          // Fernando: 'Mas a disposição eu gostei. Não altere'. Fonte:
-          // https://chatgpt.com/c/6af3d517-23c8-83e9-b9af-b251205925d9?messageId=bbb2187c-1dbd-4bf1-a3dd-90a11b62b820
-          // Mantém Operação e Custos lado a lado e os itens de Pagamento dentro de Custos; a grade fica abaixo, em largura total.
+          // Disposição de 11/11/2026 (Operação e Custos lado a lado) substituída em 14/12/2026 pela ordem de Fernando:
+          // "a tela do BNDES Finame no mesmo perfil de tela e design do Capital de Giro". Demanda e Encargos empilhados
+          // em largura total, como Definição e Encargos do giro; a grade continua abaixo, em largura total.
           assert.equal(positions.length, 3, 'Operação, Encargos e Cenários como blocos de entrada')
-          assert.ok(positions[1].x > positions[0].x && Math.abs(positions[1].y - positions[0].y) < 1, 'Operação e Encargos na mesma linha no desktop')
+          assert.ok(Math.abs(positions[1].x - positions[0].x) < 1 && positions[1].y > positions[0].y, 'Operação e Encargos empilhados no desktop, como no giro')
           assert.ok(positions[2].y > positions[0].y, 'Cenários abaixo de Operação e Encargos no desktop')
           assert.ok(geometry.resultTop >= geometry.formBottom - 1, 'resultado abaixo do formulário, sem sobreposição no desktop')
           assert.ok(Math.abs(geometry.resultLeft - geometry.formLeft) < 1 && Math.abs(geometry.resultWidth - geometry.formWidth) < 1, 'resultado ocupa a mesma largura do formulário no desktop')

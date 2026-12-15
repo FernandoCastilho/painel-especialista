@@ -42,7 +42,7 @@ export function finameGradeTexto(itens, escolhido) {
     `CET estimado a.a.: ${col(item => taxa(cetAnual(item)))}`,
   ]
   // Sem marcador "menor CET" (14/12/2026): só o escolhido aparece como recomendado, como no Capital de Giro.
-  const marcadores = itens.map(item => escolhido === item.numero - 1 ? `Cenário ${item.numero}: recomendado` : null).filter(Boolean)
+  const marcadores = []
   if (marcadores.length) linhas.push(`(${marcadores.join('. ')}.)`)
   return linhas
 }
@@ -62,7 +62,6 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
 
   const cab = rotulo => celula(html(rotulo), { th: true }) + lista.map(item => {
     const marcas = []
-    if (escolhido === item.numero - 1) marcas.push('Recomendado')
     const tituloCelula = `Cenário ${item.numero}${marcas.length ? ` · ${marcas.join(' · ')}` : ''}`
     return celula(html(tituloCelula), { th: true, dir: true })
   }).join('')
@@ -92,7 +91,7 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
   const condicoes = [
     'O CET estimado inclui juros, TAC e o ECG do FGI quando houver; nos custos pós-fixados, inclui também o índice projetado.',
     'IOF zero presume recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX); confirme o enquadramento com a instituição na contratação.',
-    `Juros da carência pagos na periodicidade escolhida${periodicidade ? ` (${periodicidade})` : ''}.`,
+    `Juros da carência pagos na periodicidade${periodicidade ? ` (${periodicidade})` : ''}.`,
     'Valores sujeitos a análise de crédito e às regras do BNDES.',
     'A proposta do agente financeiro prevalece.',
   ]
@@ -105,7 +104,7 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
   const totalCron = `<tr>${celula('Total', { forte: true })}${celula(`${pagasEscolhido.length} pagamentos`)}${[pagasEscolhido.reduce((t, p) => t + p.juros, 0), pagasEscolhido.reduce((t, p) => t + p.parcela - p.juros, 0), pagasEscolhido.reduce((t, p) => t + p.parcela, 0)].map(v => celula(brl(v), { dir: true, forte: true })).join('')}${celula('')}</tr>`
 
   const emitido = emitidoEm.toLocaleDateString('pt-BR')
-  const abertura = `Segue a cotação BNDES Finame para ${empresa}, com ${n === 1 ? 'um cenário' : `${n} cenários`} para você comparar prazo, carência, custo e custo total. O cenário ${escolhidoItem.numero} é o que eu recomendo, conforme conversamos.`
+  const abertura = `Segue a cotação BNDES Finame para ${empresa}, com ${n === 1 ? 'um cenário' : `${n} cenários`} para você comparar prazo, carência, custo e custo total.`
   const corpoHtml = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#ffffff;">
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#ffffff;"><tr><td align="center" style="padding:16px;">
 <table role="presentation" cellpadding="0" cellspacing="0" width="680" style="max-width:680px;width:100%;border-collapse:collapse;">
