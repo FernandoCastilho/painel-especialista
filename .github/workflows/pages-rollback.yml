@@ -1,0 +1,54 @@
+name: Rollback do PEME (GitHub Pages)
+
+# Rollback manual (aprovado por Fernando em 14/12/2026): republica um artefato
+# anterior já publicado, validando o marcador painel-release.json do artefato
+# antes de publicar. Uso: Actions > Rollback do PEME > Run workflow, informando
+# o run_id do deploy bom anterior. Nunca roda sozinho.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'run_id do deploy anterior a republicar'
+        required: true
+        type: string
+      sha_esperado:
+        description: 'SHA esperado no marcador do artefato (conferência)'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      queue: max
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Baixar artefato do deploy anterior
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artefato
+      - name: Validar marcador do artefato
+        run: |
+          tar -tf artefato/artifact.tar | grep -q 'painel-release.json'
+          mkdir -p extraido && tar -xf artefato/artifact.tar -C extraido
+          SHA=$(python3 -c "import json;print(json.load(open('extraido/painel-release.json'))['sha'])")
+          echo "Marcador do artefato: $SHA"
+          test "$SHA" = "${{ inputs.sha_esperado }}"
+      - name: Publicar artefato validado
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
