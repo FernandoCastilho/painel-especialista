@@ -67,7 +67,7 @@ async function check(page) {
   await flow.locator('summary').click()
   await flow.getByRole('img', { name: /Fluxo de pagamentos/ }).waitFor()
   // Grade de cenários: o fluxo segue o cenário escolhido; clicar no Cenário 2 carrega o TFB na visão única.
-  await page.getByRole('button', { name: 'Cenário 2', exact: true }).click()
+  await page.getByRole('button', { name: 'Cenário 2: carregar na visão única', exact: true }).click()
   await flow.getByRole('img', { name: /Fluxo de pagamentos/ }).waitFor()
   if (qa) {
     const premissas = page.locator('.cx-finame > details.fm-premises-callout')
