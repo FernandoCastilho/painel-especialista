@@ -133,7 +133,7 @@ const out = process.env.SMOKE_OUT || '/tmp'
       // Data da liberação fica à vista, na linha mestra (19/11/2026).
       assert.equal(await atual.getByLabel('Data da liberação', { exact: true }).isVisible(), true)
       // Perfil tributário compacto nos encargos (21/11/2026), sem a gaveta "Enquadramento do IOF".
-      assert.equal(await atual.getByLabel('Perfil tributário', { exact: true }).isVisible(), true)
+      assert.equal(await atual.getByLabel('Perfil tributário', { exact: true }).count(), 0, 'sem Perfil tributário')
       assert.equal(await atual.locator('.rt-timeline').count(), 0, 'sem linha do tempo no Capital de Giro')
       const valor = atual.getByLabel('Valor solicitado', { exact: true })
       await valor.fill('250.000,00'); await valor.blur()
