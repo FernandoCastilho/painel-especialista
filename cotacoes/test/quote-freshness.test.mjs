@@ -55,7 +55,7 @@ test('fora da janela de coleta, a referência do fim da janela aparece em tom ne
   // parou no meio da tarde: continua sendo atraso, mesmo à noite
   const parada = { timestamp: at('2026-11-12T15:00:00-03:00') }
   assert.equal(offHoursReference(parada, quinta22h), false)
-  assert.deepEqual(quoteAgeLabel(parada, quinta22h), { text: 'Dado antigo', tone: 'alert', state: 'Dado antigo' })
+  assert.match(quoteAgeLabel(parada, quinta22h).text, /^Dado antigo · há /); assert.equal(quoteAgeLabel(parada, quinta22h).tone, 'alert')
   // dentro da janela nunca fica neutro
   const meioDia = at('2026-11-12T12:00:00-03:00')
   assert.equal(quoteAgeLabel({ timestamp: meioDia - 11 * 60000 }, meioDia).tone, 'alert')

@@ -104,7 +104,7 @@ function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaqu
     <tr className="market-values" onClick={open}>
       <th scope="row"><button type="button" className="market-open" aria-pressed={selected} aria-describedby={compact ? detailId : undefined} onClick={e => { e.stopPropagation(); open() }} aria-label={cur.name + ': abrir gráfico' + (quote?.stale ? '. Última cotação válida de ' + dataTimestamp(quote.timestamp) : '')}>
         {compact ? <>
-          <b><Flag code={series} width={20} height={14} /></b>
+          <b><Flag code={series} width={20} height={14} /> {series}/BRL</b>
           <span id={detailId} className="market-quote-detail">
             {stamp && <small className={age.tone === 'neutral' ? stateClass : undefined}><time dateTime={quote.fallback ? new Date(quote.timestamp).toISOString().slice(0, 10) : new Date(quote.timestamp).toISOString()} title={quote.fallback ? 'A fonte informa apenas a data' : 'Horário de Brasília'}>{stamp}</time></small>}
             {age.state && age.tone !== 'neutral' && <small className={stateClass} title={quote?.stale ? quote.error : undefined}>{quote?.stale ? 'Última válida' : age.state}{quote?.fallback && series !== code ? ' · ' + series + '/BRL' : ''}</small>}
@@ -484,7 +484,7 @@ function CdsRow({ data, onOpen, variationPeriod }) {
   return <tbody className="market-record market-cds">
     <tr className="market-values" onClick={abrir}>
       <th scope="row"><button type="button" className="market-open" aria-haspopup="dialog" aria-label="CDS Brasil 5 anos: abrir gráfico" onClick={(e) => { e.stopPropagation(); abrir() }}>
-        <b><Flag code="BRL" width={20} height={14} /> CDS 5 anos <span aria-hidden="true">›</span></b><small>Risco-país · pontos-base</small><small className="market-state is-neutral">Fechamento de {v.close}</small>
+        <b><Flag code="BRL" width={20} height={14} /> CDS 5 anos <span aria-hidden="true">›</span></b><small>Risco-país · pontos-base</small><small className="market-state is-neutral">Fechamento de {v.close}{Date.now() - Date.parse(v.close.split('/').reverse().join('-') + 'T12:00:00Z') > 4 * 864e5 ? ' · dado antigo' : ''}</small>
       </button></th>
       <td className="market-price" aria-label={`CDS de 5 anos do Brasil: ${v.value} pontos-base, fechamento de ${v.close}`}>{v.value}<small className="market-unit"> pb</small></td>
       <VariationColumns period={variationPeriod}
@@ -493,7 +493,7 @@ function CdsRow({ data, onOpen, variationPeriod }) {
         month={{ value: v.month, tone: v.monthTone }}
       />
       <td className={v.year ? 'pct ' + v.yearTone : 'muted'}>{v.year ?? <span aria-label="Acumulado do ano indisponível">—</span>}</td>
-      <td className="market-ptax"><span aria-label="CDS não tem PTAX">—</span></td>
+      <td className="market-ptax"><span aria-label="CDS não tem PTAX">sem PTAX</span></td>
     </tr>
   </tbody>
 }
@@ -501,11 +501,11 @@ function CdsRow({ data, onOpen, variationPeriod }) {
 // Tabela de câmbio em reais. `onOpen` (opcional) abre o gráfico da moeda ao tocar na linha.
 export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen = () => {}, colors, cds, variationPeriod, compact = false }) {
   const destaques = destaquesMes(returns)
-  const absolute = <th scope="col" aria-label="Variação absoluta do dia em reais">Δ dia <small>(R$)</small></th>
+  const absolute = <th scope="col" aria-label="Variação absoluta do dia na unidade da linha">Δ dia <small>(unidade da linha)</small></th>
   return (
     <table className={variationPeriod ? 'market-table market-table-period' : 'market-table'} aria-busy={!quotes}>
             <caption className="market-caption">Câmbio em reais · últimas referências disponíveis</caption>
-            <thead><tr><th scope="col">Par</th><th scope="col">Cotação <small>(R$)</small></th>
+            <thead><tr><th scope="col">Par</th><th scope="col">Cotação <small>(R$; CDS em pb)</small></th>
               {variationPeriod
                 ? <><th scope="col" aria-label={variationPeriod === 'day' ? 'Variação percentual do dia' : 'Variação percentual acumulada no mês'}>Variação <small>(%)</small></th>{absolute}</>
                 : <>{absolute}<th scope="col" aria-label="Variação percentual do dia">Δ dia %</th><th scope="col" aria-label="Acumulado no mês em percentual">Mês %</th></>}
@@ -514,6 +514,7 @@ export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen =
             {CURRENCIES.map(c => <QuoteRow key={c.code} code={c.code} quote={quotes?.[c.code]} returns={returns[c.code]} selected={selection.includes(c.code)} ptax={ptaxes[c.code]} onOpen={onOpen} color={colors?.[c.code]} destaque={destaques.maior === c.code ? 'maior' : destaques.menor === c.code ? 'menor' : undefined} variationPeriod={variationPeriod} compact={compact} />)}
             {cds !== undefined && <CdsRow data={cds} onOpen={onOpen} variationPeriod={variationPeriod} />}
           </table>
+          <p className="market-legend muted">PTAX: referência oficial do Banco Central (abertura, intermediário ou fechamento do boletim). Referência cruzada: calculada, não oficial. CDS em pontos-base (pb; 100 pb = 1% ao ano), sem PTAX. Selo “dado antigo” indica a idade da última referência.</p>
   )
 }
 

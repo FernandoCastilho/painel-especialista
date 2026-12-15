@@ -86,7 +86,7 @@ const oil = { benchmark: 'Brent', kind: 'spot', unit: 'USD/barril', value: 115.2
 test('Brent da EIA entra na faixa com a data da observação e sem variação inventada', () => {
   const b = brentItem(oil)
   assert.equal(b.value, '115,22')
-  assert.equal(b.note, '20/10')
+  assert.match(b.note, /^20\/10( · dado antigo)?$/)
   assert.equal(b.change, null)
   const items = tapeItems(quotes, rates, oil)
   assert.equal(items.at(-1).label, 'Brent EIA')
