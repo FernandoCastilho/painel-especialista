@@ -496,7 +496,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
         </div>
         <section className="fm-group fm-cenarios" aria-labelledby="fm-cenarios-h">
           <h3 id="fm-cenarios-h">{step(3, 'Cenários')}</h3>
-          <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. O botão Detalhes de uma coluna mostra o fluxo e o e-mail daquele cenário, sem marcar nenhuma operação como melhor.</p>
+          <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Detalhes mostra o fluxo e o e-mail da coluna.</p>
           <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
             <table className="fm-cen-grade">
               <thead><tr>

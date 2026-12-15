@@ -134,7 +134,7 @@
 .bw .cx-finame :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--bw-link, #2563eb); outline-offset: 2px;
 }
-.bw .cx-finame .fm-cen-adicionar { min-height: 44px; max-height: 64px; }
+.bw .cx-finame .fm-cen-adicionar { scroll-margin-top: 88px; }
 @media (max-width: 640px) {
   .bw .cx-finame .fm-cen-wrap, .bw .cx-finame .fm-grade-wrap { overflow-x: auto; box-shadow: inset -18px 0 18px -18px rgb(0 0 0 / .55); }
   .bw .cx-finame .fm-cen th[scope="row"] { min-width: 84px; max-width: 104px; }

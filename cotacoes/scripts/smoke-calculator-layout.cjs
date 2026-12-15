@@ -264,7 +264,9 @@ async function fillScenario(page, section, route) {
     assert.ok(await envelope.getAttribute('href'), 'envelope com endereço do Outlook')
     if (page.viewportSize().width >= 1200) {
       const [demanda, encargos] = [await section.locator('.giro-definicao .lm').boundingBox(), await section.locator('.giro-definicao .giro-card').boundingBox()]
-      assert.ok(encargos.x >= demanda.x + demanda.width && Math.abs(encargos.y - demanda.y) < 2, 'demanda e encargos lado a lado no computador largo')
+      // Empilhados até 1699px (sem sobreposição); lado a lado só em tela muito larga.
+      if (page.viewportSize().width >= 1700) assert.ok(encargos.x >= demanda.x + demanda.width && Math.abs(encargos.y - demanda.y) < 2, 'demanda e encargos lado a lado no computador largo')
+      else assert.ok(encargos.y >= demanda.y + demanda.height && Math.abs(encargos.x - demanda.x) < 2, 'definição e encargos empilhados sem sobreposição')
     }
   } else if (route === 'conta-garantida') {
     assert.equal(await section.getByRole('button', { name: 'Tabela do mês', exact: true }).getAttribute('aria-pressed'), 'true')
