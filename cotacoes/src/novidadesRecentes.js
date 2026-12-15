@@ -12,6 +12,7 @@ export const NOVIDADES_RECENTES = [
       'Na grade de cenários do Capital de Giro, o texto "Cenário 1", "Cenário 2" saiu: o topo de cada coluna traz só Escolher ou ✓ Escolhido e um × discreto para tirar a coluna. Passar o mouse destaca a linha e a coluna com movimento suave, e o mouse nas calculadoras vira um laser pointer visual, com clique, seleção e rolagem normais.',
       'Correções visuais no Capital de Giro: rótulo do primeiro vencimento inteiro, campo de data sem sobreposição, coluna escolhida legível no claro com meses e × visíveis, Sim/Não do IOF com estado marcado nos dois temas, valor do IOF no resumo e alinhamento de Perfil tributário, Praça e Seguro, com o % do seguro afastado da borda do campo, rótulos e campos da definição alinhados com a mesma altura e datas inteiras sem corte. O painel volta a abrir no modo escuro para todos, com o claro disponível na troca de tema.',
       'Correção de layout em tela de notebook: valor solicitado, praça do contrato e a nota do Decreto do IOF não cortam nem sobrepõem os botões Sim/Não; definição da operação e encargos empilham em largura total abaixo de 1440 px.',
+      'Publicação destravada: quando o trimestre do Banco Central avança antes da revisão do ROE dos bancos, a conferência da base de Bancos passa a exigir o ROE do trimestre mais recente que o traz, com fonte e critério, em vez de travar todo deploy de código.',
     ],
   },
   {
