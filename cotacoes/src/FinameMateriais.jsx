@@ -498,7 +498,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           </div></section>
         </div>
         <section className="fm-group fm-cenarios" aria-labelledby="fm-cenarios-h">
-          <h3 id="fm-cenarios-h">{step(3, 'Cenários')}</h3>
+          <h3 id="fm-cenarios-h">{step(3, 'Cenários')}<span className="fm-recalc" role="status" title="Status: qualquer alteração recalcula na hora, sem botão Simular" aria-label="Status: recálculo automático, qualquer alteração recalcula na hora, sem botão Simular"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Recalcula ao alterar</span></h3>
           <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Detalhes mostra o fluxo e o e-mail da coluna.</p>
           <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
             <table className="fm-cen-grade">

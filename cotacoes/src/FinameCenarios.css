@@ -19,7 +19,7 @@
 .bw .cx-finame .fm-cen-remover::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--bw-field-line); border-radius: 50%; background: var(--cx-field-bg); z-index: -1; }
 .bw .cx-finame .fm-cen-remover:hover:not(:disabled)::before, .bw .cx-finame .fm-cen-remover:focus-visible::before { background: var(--bw-soft); }
 .bw .cx-finame .fm-cen-remover:disabled { opacity: .4; cursor: default; }
-.fm-cen-grade :is(td, th).is-escolhido { background: var(--bw-soft); }
+.fm-cen-grade :is(td, th).is-detalhes { background: var(--bw-soft); }
 /* Sem selo "Menor CET" nem coluna verde (14/12/2026): colunas neutras, só a escolhida marcada;
    números tabulares para comparar total e CET alinhados, como na grade do Capital de Giro. */
 .fm-cen-grade :is(td, th) { font-variant-numeric: tabular-nums; }
@@ -142,3 +142,14 @@
 :root[data-theme="light"] body .bw .cx-finame :is(.fm-numero, .cx-numero, .fm-secao-numero) { color: #1e1e1e; opacity: 1; }
 
 .bw .cx-finame .fm-cen-grade :is(th, td).is-detalhes { box-shadow: inset 0 0 0 2px var(--bw-mut, #888); }
+
+/* Cabeçalho da coluna em Detalhes legível no claro e no escuro (olhar final 15/12/2026):
+   fundo claro pede texto escuro, como no giro; sem cor de vencedor. */
+:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: #DCE7FB; color: #1E1E1E; box-shadow: inset 0 -3px 0 #FF5A00; }
+:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-titulo { color: #002B8F; }
+:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-remover { color: #505A70; }
+:root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: #1A2E5C; color: #F4F4F4; box-shadow: inset 0 -3px 0 #FF7A1A; }
+:root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes :is(.fm-cen-titulo, .fm-cen-remover) { color: #F4F4F4; }
+/* Aviso de recálculo igual ao do giro: status discreto, sem caixa de botão. */
+.bw .cx-finame .fm-recalc { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px 4px; border: 0; background: transparent; cursor: default; color: #DCE8FA; font-size: .75rem; font-weight: 500; white-space: nowrap; }
+.bw .cx-finame .fm-recalc svg { color: #FF7A1A; flex: none; }

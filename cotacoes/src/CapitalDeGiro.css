@@ -118,7 +118,7 @@
 .giro-grade-escolhido { color: var(--bw-link); font-size: .75rem; font-weight: 700; }
 :root[data-theme] body .giro-screen .giro-grade-remover { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 50%; background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
 :root[data-theme] body .giro-screen .giro-grade-remover:disabled { opacity: .4; cursor: default; }
-:root[data-theme] body .giro-screen .giro-grade :is(td, th).is-escolhido { background: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade :is(td, th).is-detalhes { background: var(--bw-soft); }
 .giro-grade .lm-unit { display: flex; align-items: center; gap: 6px; }
 .giro-grade .lm-unit input { flex: 1 1 auto; min-width: 0; }
 .giro-grade .lm-unit span { color: var(--bw-mut); font-size: .8rem; white-space: nowrap; }
@@ -374,12 +374,12 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
   outline: 2px solid #2563EB; outline-offset: 2px;
 }
 
-/* Grade: cabeçalho azul-marinho, campos diretos (sem duplo clique), coluna escolhida em superfície alta. */
+/* Grade: cabeçalho azul-marinho, campos diretos (sem duplo clique), coluna em Detalhes em superfície alta. */
 :root[data-theme] body .giro-screen .giro-grade thead th { background: #002B8F; color: #F4F4F4; }
 :root[data-theme] body .giro-screen .giro-grade thead th:first-child { background: #002B8F; }
 :root[data-theme] body .giro-screen .giro-grade-atributo { font-size: .75rem; font-weight: 600; line-height: 1.3; }
 :root[data-theme] body .giro-screen .giro-grade .giro-grade-titulo { color: #F4F4F4; }
-:root[data-theme="dark"] body .giro-screen .giro-grade :is(td, th).is-escolhido { background: #1A2E5C; }
+:root[data-theme="dark"] body .giro-screen .giro-grade :is(td, th).is-detalhes { background: #1A2E5C; }
 .giro-grade-prazo-campo { display: inline-flex; align-items: center; gap: 6px; }
 :root[data-theme] body .giro-screen .giro-grade-prazo-input {
   width: 64px; min-height: 44px; padding: 6px 8px; text-align: right; font-size: 1.125rem; font-weight: 700;
@@ -542,15 +542,15 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
 /* Total manda na comparação: hierarquia maior que o CET, sem selo nem cor de vencedor. */
 :root[data-theme] body .giro-screen .giro-grade-scroll tr.giro-grade-total td { font-size: 1.0625rem; font-weight: 700; }
 :root[data-theme] body .giro-screen .giro-grade-scroll tr.giro-grade-cet td { font-size: .875rem; color: var(--bw-mut); }
-:root[data-theme] body .giro-screen .giro-grade-scroll thead th:not(.is-escolhido) .giro-grade-titulo { color: #fff; opacity: .88; }
-:root[data-theme] body .giro-screen .giro-grade-scroll thead th:not(.is-escolhido) .giro-grade-remover { color: #fff; }
-:root[data-theme] body .giro-screen .giro-grade-scroll thead th.is-escolhido .giro-grade-titulo { color: var(--cp-navy); }
-:root[data-theme="dark"] body .giro-screen .giro-grade-scroll thead th.is-escolhido .giro-grade-titulo { color: var(--bw-ink); }
+:root[data-theme] body .giro-screen .giro-grade-scroll thead th:not(.is-detalhes) .giro-grade-titulo { color: #fff; opacity: .88; }
+:root[data-theme] body .giro-screen .giro-grade-scroll thead th:not(.is-detalhes) .giro-grade-remover { color: #fff; }
+:root[data-theme] body .giro-screen .giro-grade-scroll thead th.is-detalhes .giro-grade-titulo { color: var(--cp-navy); }
+:root[data-theme="dark"] body .giro-screen .giro-grade-scroll thead th.is-detalhes .giro-grade-titulo { color: var(--bw-ink); }
 /* Hover não clareia o cabeçalho azul-marinho da grade. */
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):hover) thead th:not(.is-escolhido) { background-color: var(--cp-navy); }
+:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):hover) thead th:not(.is-detalhes) { background-color: var(--cp-navy); }
 
 /* Correções visuais 14/12/2026 (captura notebook claro/escuro):
-   rótulo longo sem corte, data sem sobreposição, coluna escolhida legível,
+   rótulo longo sem corte, data sem sobreposição, coluna em Detalhes legível,
    Sim/Não com estado visível, resumo com valor e alinhamentos uniformes. */
 :root[data-theme] body .giro-screen .giro-definicao .lm .lm-label {
   height: auto; min-height: 24px; align-items: flex-start;
@@ -587,19 +587,19 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
   background: #0D47C9; border-color: #2563EB; color: #fff;
 }
 /* Coluna escolhida: fundo claro com texto escuro no claro; meses e × visíveis. */
-:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-escolhido {
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes {
   background: #DCE7FB; color: #1E1E1E; box-shadow: inset 0 -3px 0 #FF5A00;
 }
-:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-escolhido .giro-grade-titulo { color: #002B8F; }
-:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-escolhido .giro-grade-remover {
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes .giro-grade-titulo { color: #002B8F; }
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes .giro-grade-remover {
   color: #505A70; opacity: .85;
 }
-:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-escolhido .giro-grade-prazo-campo > span { color: #1E1E1E; }
-:root[data-theme] body .giro-screen .giro-grade thead th:not(.is-escolhido) .giro-grade-remover { opacity: .85; }
-:root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-escolhido {
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes .giro-grade-prazo-campo > span { color: #1E1E1E; }
+:root[data-theme] body .giro-screen .giro-grade thead th:not(.is-detalhes) .giro-grade-remover { opacity: .85; }
+:root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-detalhes {
   background: #1A2E5C; color: #F4F4F4; box-shadow: inset 0 -3px 0 #FF7A1A;
 }
-:root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-escolhido :is(.giro-grade-titulo, .giro-grade-remover) { color: #F4F4F4; }
+:root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-detalhes :is(.giro-grade-titulo, .giro-grade-remover) { color: #F4F4F4; }
 /* Resumo: valor sempre legível sobre o azul-marinho. */
 :root[data-theme] body .giro-screen .giro-resumo strong { color: #FFFFFF; }
 /* Unidade do encargo (%, R$ do Fee) com respiro da borda: sem isso o % do Seguro
