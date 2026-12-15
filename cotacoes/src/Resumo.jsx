@@ -502,7 +502,7 @@ function CdsRow({ data, onOpen, variationPeriod }) {
 export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen = () => {}, colors, cds, variationPeriod, compact = false }) {
   const destaques = destaquesMes(returns)
   const absolute = <th scope="col" aria-label="Variação absoluta do dia na unidade da linha">Δ dia <small>(unidade da linha)</small></th>
-  return (
+  return (<>
     <table className={variationPeriod ? 'market-table market-table-period' : 'market-table'} aria-busy={!quotes}>
             <caption className="market-caption">Câmbio em reais · últimas referências disponíveis</caption>
             <thead><tr><th scope="col">Par</th><th scope="col">Cotação <small>(R$; CDS em pb)</small></th>
@@ -515,7 +515,7 @@ export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen =
             {cds !== undefined && <CdsRow data={cds} onOpen={onOpen} variationPeriod={variationPeriod} />}
           </table>
           <p className="market-legend muted">PTAX: referência oficial do Banco Central (abertura, intermediário ou fechamento do boletim). Referência cruzada: calculada, não oficial. CDS em pontos-base (pb; 100 pb = 1% ao ano), sem PTAX. Selo “dado antigo” indica a idade da última referência.</p>
-  )
+  </>)
 }
 
 // Quadros das moedas com minigráfico e seletor de período (o seletor vale só para o câmbio).
