@@ -150,17 +150,17 @@ test('IOF sempre zero e sem seletor: nenhuma coluna paga IOF e o cenário não t
   assert.ok(itens.every(item => !('iof' in item.cenario)), 'o cenário não tem campo de IOF')
 })
 
-test('grade em texto: linhas por atributo, colunas lado a lado, marcadores de menor CET e recomendado', () => {
+test('grade em texto: linhas por atributo, colunas lado a lado, só o recomendado marcado', () => {
   const itens = calcular([cenario(), cenario({ custo: 'tfb' })])
   const lista = itens.filter(item => item.ok).map(item => ({ ...item.result, numero: item.numero,
     prazo: Number(item.cenario.prazo), carencia: Number(item.cenario.carencia), custo: item.cenario.custo,
     custoFinanceiro: TAXAS[item.cenario.custo], cet: item.cet?.anual }))
-  const linhas = finameGradeTexto(lista, 1, melhorCet(itens))
+  const linhas = finameGradeTexto(lista, 1)
   assert.ok(linhas.some(l => l.startsWith('Prazo: 48 meses | 48 meses')))
   assert.ok(linhas.some(l => l.startsWith('Custo financeiro: TFC 10,50% a.a. | TFB 11,20% a.a.')))
-  assert.ok(linhas.some(l => l.includes('Cenário 1: menor CET') && l.includes('Cenário 2: recomendado')))
+  assert.ok(linhas.some(l => l.includes('Cenário 2: recomendado')) && !linhas.some(l => l.includes('menor CET')), 'sem marcador de menor CET')
   const comFgi = calcular([cenario()], { fgiPct: 80 })[0]
-  const linhasFgi = finameGradeTexto([{ ...comFgi.result, numero: 1, prazo: 48, carencia: 3, custo: 'tfc', custoFinanceiro: 10.50, cet: comFgi.cet?.anual }], 0, 0)
+  const linhasFgi = finameGradeTexto([{ ...comFgi.result, numero: 1, prazo: 48, carencia: 3, custo: 'tfc', custoFinanceiro: 10.50, cet: comFgi.cet?.anual }], 0)
   assert.ok(linhasFgi.some(l => l.startsWith('ECG à vista:')), 'a linha ECG só aparece com FGI ligado')
 })
 

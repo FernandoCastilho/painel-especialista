@@ -21,7 +21,7 @@ test('quadro ausente ou lista inválida não quebra a tela', () => {
   assert.deepEqual(destaquesFiname(undefined), [])
 })
 
-test('tela: destaques sempre abertos, composição recolhida e selo "Menor CET" na grade', () => {
+test('tela: destaques sempre abertos, composição recolhida e grade sem selo "Menor CET"', () => {
   const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
   // Todo destaque existe na lista de quadros da tela.
   for (const id of FINAME_DESTAQUES) assert.match(source, new RegExp(`\\{ id: '${id}', rotulo: '`))
@@ -33,13 +33,13 @@ test('tela: destaques sempre abertos, composição recolhida e selo "Menor CET" 
   assert.match(source, /brl\(res.total\)/)
   assert.match(source, /<details className="fm-details"><summary>Detalhamento · \{siglaCusto\(custo\)\}<\/summary>\s*<div className="fm-grade">\{quadros\.map\(quadro\)\}<\/div>/)
   assert.doesNotMatch(source, /<details className="fm-details" open/)
-  // A comparação de 2 custos saiu: o cabeçalho é sempre "Cotação da operação" e o menor CET é o selo da grade.
+  // A comparação de 2 custos saiu: o cabeçalho é sempre "Cotação da operação" e a grade não tem selo de menor CET.
   assert.doesNotMatch(source, /comparar \? 'Cotação comparativa' : 'Cotação da operação'/)
   assert.doesNotMatch(source, /className=\{comparar \? 'fm-hero' : undefined\}/)
   assert.doesNotMatch(source, /\{comparar && <div className="fm-comparison"/)
   assert.match(source, /<h3 className="cx-heading">Cotação da operação<\/h3>/)
-  assert.match(source, /<span className="fm-cen-selo">Menor CET<\/span>/)
-  assert.match(source, /<span className="fm-cen-escolhido">Escolhido<\/span>/)
+  assert.doesNotMatch(source, /fm-cen-selo/)
+  assert.match(source, /i === escolhidoIndice \? '✓ Escolhido' : 'Escolher'/)
   // Ressalvas do resultado continuam no cabeçalho do painel.
   assert.match(source, /<small>Projeção · CET estimado<\/small>/)
   assert.match(source, /não substitui o CET do contrato/)
@@ -50,10 +50,10 @@ test('tela: destaques sempre abertos, composição recolhida e selo "Menor CET" 
 
 test('grade mantém cabeçalho limpo e resultados usam a taxa adotada com origem visível', () => {
   const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
-  // Cabeçalho da coluna: título do cenário, selo no de menor CET e marca no escolhido.
+  // Cabeçalho da coluna igual ao Capital de Giro: Escolher/✓ Escolhido, sem "Cenário N" nem selo de menor CET.
   assert.match(source, /<button type="button" className="fm-cen-titulo" onClick=\{[^}]*\} aria-pressed=\{i === escolhidoIndice\}/)
-  assert.match(source, /<span className="fm-cen-selo">Menor CET<\/span>/)
-  assert.match(source, /<span className="fm-cen-escolhido">Escolhido<\/span>/)
+  assert.doesNotMatch(source, /fm-cen-selo/)
+  assert.match(source, /i === escolhidoIndice \? '✓ Escolhido' : 'Escolher'/)
   // Taxa adotada com origem visível em cada coluna: cotação do painel com a data, taxa manual com reset, ou "Sem cotação".
   assert.match(source, /fm-chip-manual/)
   assert.match(source, /fm-chip-painel/)

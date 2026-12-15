@@ -55,13 +55,12 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
       if(width===1440)await dialog.screenshot({path:path.join(out,`apresentacao-${theme}.png`)})
       await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'})
       await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Modo apresentação')
-      // Grade de cenários (11/12/2026): a comparação A/B virou coluna na grade; o selo "Menor CET" marca o mais barato.
-      // Dados simulados: TFC 14,1453% (C03) contra TFB 16,48% — o selo fica no Cenário 1.
+      // Grade de cenários: sem selo "Menor CET" (14/12/2026); total e CET visíveis sem destaque enganoso.
       await page.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
       await page.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
-      await page.locator('.fm-cen-selo').waitFor()
-      assert.equal(await page.locator('.fm-cen-selo').count(), 1, 'um único selo de menor CET na grade')
-      assert.match(await page.locator('.fm-cen-selo').innerText(), /Menor CET/)
+      await page.locator('.fm-cen-grade').waitFor()
+      assert.equal(await page.locator('.fm-cen-selo').count(), 0, 'sem selo de menor CET na grade')
+      assert.equal(await page.locator('.fm-cen-grade .is-melhor').count(), 0, 'sem coluna verde de menor CET')
       await page.getByRole('button', { name: 'Tirar cenário 2', exact: true }).click()
       assert.equal(await page.locator('.fm-cen-titulo').count(), 1, 'grade de volta a 1 cenário')
       assert.equal(await page.locator('.be-total strong').innerText(),resultBefore)

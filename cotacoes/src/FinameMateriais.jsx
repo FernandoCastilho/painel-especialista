@@ -11,7 +11,7 @@ import { useMacro } from './useMacro.js'
 import { keyOf, pointsOf } from './bndes.js'
 import { CUSTOS_FIXOS, FGI, FONTES, PERIODICIDADES, PORTES, ecgFgi, erroDatasFiname, erroPercentualFgi, fatorKFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, REGRAS_SOBERANO, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
 import { finameFundingOptionsDo, siglaCusto, finameFundingOption, FINAME_PREMISES, resolveFinameRate, resolvePosRate, isFinamePos, parseSignedDecimal, finameSimulationParams, validFinameQuote, validPosQuote, finameCet } from './finameFunding.js'
-import { adicionarCenario, atualizarCenario, atualizarCliente, calcularCenarios, carregarCenarios, cenarioDaDemanda, custoFixoDoCenario, escolherCenario, estadoInicialCenarios, isCenarioSoberano, melhorCet, primeiraParcela, produtoDoCenario, removerCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
+import { adicionarCenario, atualizarCenario, atualizarCliente, calcularCenarios, carregarCenarios, cenarioDaDemanda, custoFixoDoCenario, escolherCenario, estadoInicialCenarios, isCenarioSoberano, primeiraParcela, produtoDoCenario, removerCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
 import { finameGradeTexto } from './bndesEml.js'
 import { CUSTOS_POS, INDICE_POS, codigoTfbd, simularPos, trajetoriaFocus, trajetoriaSelicMedia } from './finamePosFixado.js'
 import { nf, nbr5891 } from './format.js'
@@ -260,8 +260,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       return result.ok ? { ok: true, result, cet: finameCet(result, hoje, holidayCtx, calendarios) } : { ok: false, error: result.erros?.[0] || 'Não foi possível simular este cenário.' }
     },
   })
-  const melhor = melhorCet(calculados)
-  const escolhidoCalc = calculados[escolhidoIndice]
+    const escolhidoCalc = calculados[escolhidoIndice]
   const res = escolhidoCalc?.ok ? escolhidoCalc.result : null
   // TFBD acompanha o dólar: a equivalência em CDI não se aplica.
   const spread = res && res.perfil !== 'tfbd' ? spreadSobreCdi(res.taxaNominal, cdi) : null
@@ -336,13 +335,15 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   }, {}))
   const copiarTabela = async () => {
     try {
-      await navigator.clipboard.writeText(finameGradeTexto(emailAlternatives, escolhidoIndice, melhor))
+      await navigator.clipboard.writeText(finameGradeTexto(emailAlternatives, escolhidoIndice))
       setCopiaTabela('ok')
     } catch {
       setCopiaTabela('falhou')
     }
   }
-  const classeColuna = i => `${i === escolhidoIndice ? 'is-escolhido ' : ''}${i === melhor ? 'is-melhor' : ''}`.trim()
+  // Sem selo "Menor CET" nem coluna verde (14/12/2026, como no Capital de Giro): o CET menor costuma ser
+  // o prazo maior, que custa mais no total. Total e CET ficam visíveis, sem destaque que induza a escolha.
+  const classeColuna = i => i === escolhidoIndice ? 'is-escolhido' : undefined
   // Célula do custo financeiro: o custo e a taxa de referência da coluna (cotação do painel ou digitada).
   const celulaCusto = (cenario, i) => {
     const quotesC = quotesPorCenario[i]
@@ -503,9 +504,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                 {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={classeColuna(i)}>
                   <span className="fm-cen-cabecalho">
                     <button type="button" className="fm-cen-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
-                      title="Carregar este cenário na visão única">Cenário {i + 1}</button>
-                    {melhor === i && <span className="fm-cen-selo">Menor CET</span>}
-                    {i === escolhidoIndice && <span className="fm-cen-escolhido">Escolhido</span>}
+                      aria-label={`Cenário ${i + 1}: carregar na visão única`}
+                      title="Carregar este cenário na visão única">{i === escolhidoIndice ? '✓ Escolhido' : 'Escolher'}</button>
                     <button type="button" className="fm-cen-remover" disabled={grade.cenarios.length <= 1}
                       onClick={() => guardaGrade(removerCenario(grade, i))}
                       aria-label={`Tirar cenário ${i + 1}`}>−</button>
@@ -547,11 +547,11 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                   <th scope="row">ECG à vista</th>
                   {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? (item.result.fgi ? brl(item.result.fgi.ecg) : '—') : '—'}</td>)}
                 </tr>}
-                <tr>
+                <tr className="fm-cen-total">
                   <th scope="row">Total</th>
                   {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td>)}
                 </tr>
-                <tr>
+                <tr className="fm-cen-cet">
                   <th scope="row">CET estimado a.a.</th>
                   {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok && item.cet ? pct(item.cet.anual, 2) : '—'}</td>)}
                 </tr>
@@ -574,7 +574,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       <div className="fm-results">
       <ExpandablePanel title="Resultado · custo final para o cliente" heading={step(4, 'Resultado · custo final para o cliente')} className="fm-result-workspace" toggleLabel="Modo apresentação" open={cotacaoAmpliada} onOpenChange={setCotacaoAmpliada}>
       <article className="desk-panel cx-panel" aria-live="polite" id="fm-result" tabIndex={-1}>
-        <header><div><h3 className="cx-heading">Cotação da operação</h3><small>Projeção · CET estimado</small></div>{res && <><EmailEnvelope itens={emailAlternatives} escolhido={escolhidoIndice} melhor={melhor} cliente={grade.cliente} base={{ valorMateriais: money.value, participacao, praca: PRACAS_CONTRATO.find(p => p.id === praca)?.label, porte: PORTES.find(p => p.id === porte)?.label }} linha={produto !== 'materiais' ? REGRAS.nome : undefined} /><EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} /><WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} /></>}{res && <WhatsAppCotacao dados={imagemDados} />}{ajuda('Limites da projeção', 'Estimativa com as regras do produto e os custos financeiros do painel. Inclui a TAC e o custo da garantia FGI quando informados; sem outras tarifas ou seguros. O CET mostrado é estimado a partir deste fluxo e não substitui o CET do contrato. A proposta do agente financeiro prevalece. O envelope baixa um arquivo de e-mail do Outlook (.eml), já formatado e com o cronograma completo: aberto, vira um rascunho pronto para enviar. O envelope PDF baixa outro rascunho: resumo no corpo e cronograma no PDF anexo. O WhatsApp com PDF envia o mesmo PDF: no celular abre o compartilhar; no computador baixa o arquivo para anexar na conversa.')}</header>
+        <header><div><h3 className="cx-heading">Cotação da operação</h3><small>Projeção · CET estimado</small></div>{res && <><EmailEnvelope itens={emailAlternatives} escolhido={escolhidoIndice} cliente={grade.cliente} base={{ valorMateriais: money.value, participacao, praca: PRACAS_CONTRATO.find(p => p.id === praca)?.label, porte: PORTES.find(p => p.id === porte)?.label }} linha={produto !== 'materiais' ? REGRAS.nome : undefined} /><EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} /><WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} /></>}{res && <WhatsAppCotacao dados={imagemDados} />}{ajuda('Limites da projeção', 'Estimativa com as regras do produto e os custos financeiros do painel. Inclui a TAC e o custo da garantia FGI quando informados; sem outras tarifas ou seguros. O CET mostrado é estimado a partir deste fluxo e não substitui o CET do contrato. A proposta do agente financeiro prevalece. O envelope baixa um arquivo de e-mail do Outlook (.eml), já formatado e com o cronograma completo: aberto, vira um rascunho pronto para enviar. O envelope PDF baixa outro rascunho: resumo no corpo e cronograma no PDF anexo. O WhatsApp com PDF envia o mesmo PDF: no celular abre o compartilhar; no computador baixa o arquivo para anexar na conversa.')}</header>
         {res && <div className="fm-cen-cliente">
           <label>Nome do cliente<input value={grade.cliente.nome} onChange={event => mudaCliente({ nome: event.target.value })} placeholder="[Nome do cliente]" /></label>
           <label>Empresa<input value={grade.cliente.empresa} onChange={event => mudaCliente({ empresa: event.target.value })} placeholder="[empresa]" /></label>

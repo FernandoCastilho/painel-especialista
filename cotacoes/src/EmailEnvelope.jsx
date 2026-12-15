@@ -22,9 +22,9 @@ export function EnvelopeEml({ label, gerar, pdf = false }) {
 }
 
 // BNDES: a cotação, com a grade de cenários inteira no corpo do e-mail. `itens` são os cenários calculados
-// (com `numero`); `escolhido` e `melhor` são índices na grade; `base` resume a operação; `cliente` assina a saudação.
-export default function EmailEnvelope({ itens, escolhido = 0, melhor = null, cliente, base, linha }) {
-  return <EnvelopeEml label="Baixar e-mail da cotação para o Outlook" gerar={() => bndesEml({ itens, linha, cliente, escolhido, melhor, base })} />
+// (com `numero`); `escolhido` é o índice na grade; `base` resume a operação; `cliente` assina a saudação.
+export default function EmailEnvelope({ itens, escolhido = 0, cliente, base, linha }) {
+  return <EnvelopeEml label="Baixar e-mail da cotação para o Outlook" gerar={() => bndesEml({ itens, linha, cliente, escolhido, base })} />
 }
 
 export function EmailEnvelopePdf({ itens, historico = null }) {
