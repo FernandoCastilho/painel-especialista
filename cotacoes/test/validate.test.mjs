@@ -17,16 +17,18 @@ test('quotes: ponta do CNH ausente, defasada e incoerências são apontadas', ()
   const p = good(); p.quotes.EURBRL = r(9)
   assert.ok(validateQuotes(p, now).some((i) => /EUR\/USD implícito/.test(i.message)))
 })
-test('idade das cotações desconta o fim de semana de Brasília e volta a contar na segunda', () => {
+test('idade das cotações desconta fim de semana e silêncio 20h-4h e volta a contar às 4h de segunda', () => {
   const fridayClose = Date.parse('2026-11-14T02:07:00Z') // sexta-feira, 23h07 em Brasília
   const stopped = (generatedAt, checkedAt) => validateQuotes({ ...good(), generatedAt }, Date.parse(checkedAt))
     .some(({ message }) => message.includes('coleta de cotações parada'))
 
   assert.equal(stopped(fridayClose, '2026-11-14T02:59:00Z'), false)
   assert.equal(stopped(fridayClose, '2026-11-16T01:19:00Z'), false) // domingo, 22h19 em Brasília
-  assert.equal(stopped(fridayClose, '2026-11-16T08:07:00Z'), false) // exatamente seis horas de coleta
-  assert.equal(stopped(fridayClose, '2026-11-16T08:08:00Z'), true)
-  assert.equal(stopped(Date.parse('2026-11-13T19:00:00Z'), '2026-11-15T12:00:00Z'), true)
+  assert.equal(stopped(fridayClose, '2026-11-16T08:08:00Z'), false) // segunda 05h08: silêncio não conta (issue #819)
+  assert.equal(stopped(fridayClose, '2026-11-16T13:00:00Z'), false) // segunda 10h: seis horas de coleta
+  assert.equal(stopped(fridayClose, '2026-11-16T13:01:00Z'), true)
+  assert.equal(stopped(Date.parse('2026-11-13T19:00:00Z'), '2026-11-15T12:00:00Z'), false) // sex 16h-20h = 4h de coleta, fim de semana não conta
+  assert.equal(stopped(Date.parse('2026-11-13T19:00:00Z'), '2026-11-16T11:01:00Z'), true) // seg 08h01: 4h sex + 4h seg
 })
 
 test('pausa prevista não oculta cotação inválida ou ausente', () => {
