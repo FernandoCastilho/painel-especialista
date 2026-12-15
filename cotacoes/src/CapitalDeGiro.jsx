@@ -283,9 +283,8 @@ export default function CapitalDeGiro({ onBack }) {
     cliente: grade.cliente, simuladoEm: cgToday() }) : undefined
   const copiarCronograma = () => {
     if (!email?.copiar) return
-    setCopiaOk(false)
     const copia = navigator.clipboard?.writeText(email.copiar)
-    if (copia) copia.then(() => { setCopiaFalhou(false); setCopiaOk(true) }, () => { setCopiaFalhou(true); setCopiaOk(false) }); else setCopiaFalhou(true)
+    if (copia) copia.catch(() => {})
   }
   // Erros da grade, agrupados por mensagem para não repetir o mesmo aviso em todo cenário.
   const errosGrade = []
