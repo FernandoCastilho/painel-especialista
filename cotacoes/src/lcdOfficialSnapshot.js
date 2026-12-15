@@ -10,7 +10,11 @@ export const LCD_SNAPSHOT_POINTS = Object.freeze([
 ].map(point => Object.freeze(point)))
 
 export function withOfficialLcdSnapshot(data) {
-  // Substituição deliberada SOMENTE de LD1 pelo snapshot documentado. Ao liberar
-  // a fonte automática será preciso revisar esta política, não só ativar o coletor.
-  return { ...data, series: { ...data?.series, LD1: { points: LCD_SNAPSHOT_POINTS.map(point => [...point]), source: LCD_SNAPSHOT_SOURCE, sourceValidated: true, referenceCoverageThrough: LCD_SNAPSHOT_AS_OF, capturedAt: LCD_SNAPSHOT_CAPTURED_AT, automaticUpdate: false } }, stale: { ...data?.stale, LD1: Date.parse(LCD_SNAPSHOT_CAPTURED_AT) } }
+  // Coleta automática trimestral liberada em 15/12/2026: o snapshot é só reserva
+  // inicial. Série coletada com vigência igual ou mais nova que o snapshot manda.
+  const collected = data?.series?.LD1
+  if (collected?.points?.length && collected.points.at(-1)[0] >= LCD_SNAPSHOT_POINTS.at(-1)[0]) {
+    return { ...data, series: { ...data.series, LD1: { ...collected, automaticUpdate: true } } }
+  }
+  return { ...data, series: { ...data?.series, LD1: { points: LCD_SNAPSHOT_POINTS.map(point => [...point]), source: LCD_SNAPSHOT_SOURCE, sourceValidated: true, referenceCoverageThrough: LCD_SNAPSHOT_AS_OF, capturedAt: LCD_SNAPSHOT_CAPTURED_AT, automaticUpdate: true } }, stale: { ...data?.stale, LD1: Date.parse(LCD_SNAPSHOT_CAPTURED_AT) } }
 }

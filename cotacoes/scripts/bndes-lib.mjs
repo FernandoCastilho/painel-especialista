@@ -34,7 +34,7 @@ export function buildBndes(results, errors = [], now = Date.now()) {
   const series = {}
   for (const s of BNDES_SERIES) {
     const points = parseTxt(results?.[s.key])
-    if (points.length) series[s.key] = { prazo: s.prazo, liberacao: s.liberacao, points: points.map(([d, v]) => [d, Math.round(v * 1e4) / 1e4]) }
+    if (points.length) series[s.key] = { prazo: s.prazo, liberacao: s.liberacao, lastDate: points.at(-1)[0], points: points.map(([d, v]) => [d, Math.round(v * 1e4) / 1e4]) }
   }
   const tlp = parseMoeda(results?.TLP).filter(([, v]) => v > 0 && v <= 100)
   return { schemaVersion: 1, generatedAt: now, series, tlp: tlp.length ? { code: TLP_CODE, unit: 'a.a.', points: tlp } : null, errors }
@@ -43,13 +43,18 @@ export function buildBndes(results, errors = [], now = Date.now()) {
 // Série que falhou nesta coleta volta com o último dado publicado; `stale` guarda o instante da coleta original.
 export function fillSeriesFromPrevious(out, prev) {
   const stale = {}
+  // Regressão (issue #819): série nova com último dado anterior ao publicado
+  // não substitui o histórico válido; fica a anterior, marcada como stale.
+  const regressed = (current, previous) => previous?.points?.length &&
+    (!current?.points?.length || current.points.at(-1)[0] < previous.points.at(-1)[0])
   for (const { key } of BNDES_SERIES) {
-    if (!out.series[key] && prev?.series?.[key]) {
+    if (regressed(out.series[key], prev?.series?.[key])) {
+      if (out.series[key]) out.errors = [...(out.errors ?? []), `${key}: fonte devolveu último dado de ${out.series[key].points.at(-1)[0]}, anterior ao publicado ${prev.series[key].points.at(-1)[0]}; histórico preservado`]
       out.series[key] = prev.series[key]
       stale[key] = prev.stale?.[key] ?? prev.generatedAt ?? null
     }
   }
-  if (!out.tlp && prev?.tlp) {
+  if (regressed(out.tlp, prev?.tlp)) {
     out.tlp = prev.tlp
     stale.TLP = prev.stale?.TLP ?? prev.generatedAt ?? null
   }

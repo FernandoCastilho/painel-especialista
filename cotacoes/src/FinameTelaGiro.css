@@ -1,0 +1,169 @@
+/* BNDES Finame no mesmo perfil de tela do Capital de Giro (Fernando, 14/12/2026; revisão do Diretor de Arte).
+   Só apresentação e só desta tela: nenhuma regra de cálculo, de e-mail ou de outra calculadora mora aqui.
+   Peso extra (body:not(#u)) para vencer as regras antigas do BndesWorkspace.css sem editar aquele arquivo,
+   que é compartilhado com as outras telas do BNDES.
+   O que muda:
+   - Demanda e Encargos empilhados em largura total (antes lado a lado), como Definição e Encargos do giro.
+   - Campos em grade de 4 colunas no computador largo, 2 no médio e 1 no celular; todos com 44 px de altura,
+     rótulo numa linha só e datas com a mesma largura dos demais campos.
+   - Faixa do título igual à do giro (azul-marinho, número claro, legível também no tema claro).
+   - Grade de cenários: botão "Adicionar cenário" acima da tabela, como o "+ Cenário" do giro, no lugar da
+     caixa tracejada que esticava o cabeçalho; no celular, coluna de rótulos estreita e sombra de rolagem. */
+
+/* ── Moldura dos quadros: igual ao .lm do Capital de Giro ── */
+:root[data-theme] body:not(#u) .bw .cx-finame .cx-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; align-items: start; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group {
+  min-width: 0; margin: 0; padding: 0 0 14px; overflow: visible;
+  border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-card); color: var(--bw-ink); box-shadow: none;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group > h3 {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 10px 14px;
+  border-bottom: 3px solid rgb(255 255 255 / .14); border-radius: 9px 9px 0 0; background: #002B8F; color: #fff;
+  font-size: 1rem; font-weight: 700; line-height: 1.3; letter-spacing: 0; text-transform: none;
+}
+/* Número do passo: o mesmo azul-claro do giro nos dois temas (no claro o azul Royal sumia na faixa, 1,6:1). */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group > h3 .rt-step { color: #DCE8FA; font-weight: 800; }
+
+/* ── Campos: grade 4/2/1, rótulo numa linha, 44 px de altura ── */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group .fm-group-fields {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 0 14px; align-items: start;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group .fm-group-fields > * { grid-column: span 1; min-width: 0; margin: 0; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .cx-field { display: flex; flex-direction: column; gap: 6px; padding: 0; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .fm-rotulo {
+  display: flex; align-items: center; gap: 4px; min-height: 24px; margin: 0;
+  color: var(--bw-mut); font-size: .8125rem; font-weight: 500; line-height: 1.25; white-space: nowrap;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .fm-rotulo :is(label, .cx-label) { color: inherit; font: inherit; overflow: hidden; text-overflow: ellipsis; }
+/* O "?" não aumenta a altura do rótulo: mesmo truque de margem negativa do giro. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .fm-rotulo .fi-help > button { margin: -10px -12px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .cx-error:empty { display: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields :is(input:not([type=checkbox]), select) {
+  box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: 0 10px;
+  border: 1px solid var(--bw-field-line); border-radius: 8px; background: var(--cx-field-bg); color: var(--bw-ink);
+  font: inherit; font-size: .875rem; line-height: 1.2;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields input[type=date] { padding-right: 10px; font-variant-numeric: tabular-nums; }
+/* Campo com prefixo (R$) ou unidade (% a.a.): a unidade fica dentro do campo, como no giro. A borda é desenhada
+   por sombra interna, para o campo de dentro também ter os 44 px de toque sem a moldura passar de 44 px. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields :is(.money-wrap, .cx-rate) {
+  box-sizing: border-box; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; height: 44px; min-height: 44px; padding: 0 10px;
+  border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--bw-field-line); background: var(--cx-field-bg); color: var(--bw-ink);
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields :is(.money-wrap, .cx-rate) input {
+  flex: 1 1 auto; height: 44px; min-height: 44px; padding: 0 4px; border: 0; background: transparent;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .money-wrap > i { position: static; transform: none; color: var(--bw-mut); font-style: normal; font-size: .8rem; white-space: nowrap; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .cx-rate .fm-unidade { flex: none; color: var(--bw-mut); font-size: .8rem; white-space: nowrap; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields :is(input, select)[aria-invalid=true],
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields :is(.money-wrap, .cx-rate):has([aria-invalid=true]) { box-shadow: inset 0 0 0 1px var(--bw-bad-ink); }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .cx-field > :is(input, select, .money-wrap, .cx-rate, .pcb, div):not(.fm-proj-anos) { width: 100%; }
+
+/* Valor financiado: rótulo como os demais e valor numa caixa só de leitura de 44 px. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-financed {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; padding: 0; min-height: 0; background: none;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-financed > span { display: flex; align-items: center; min-height: 24px; color: var(--bw-mut); font-size: .8125rem; font-weight: 500; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-financed > b {
+  box-sizing: border-box; display: flex; align-items: center; height: 44px; padding: 0 10px; border: 1px solid var(--bw-line); border-radius: 8px;
+  background: var(--bw-soft); color: var(--bw-ink); font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+
+/* Praça do contrato: a linha "Em uso: …" flutua sob o campo, como no giro, em vez de reservar duas linhas vazias. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-field-praca .praca-busca { position: relative; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-field-praca .praca-busca-ajuda {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 29; min-height: 0; padding: 4px 8px; border-radius: 6px; background: var(--cx-field-bg);
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-field-praca .praca-busca-ajuda:empty { display: none; }
+
+/* Demanda: Linha ocupa duas colunas; o resto, uma. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-operation .fm-group-fields > .fm-field-linha { grid-column: span 2; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-operation .fm-field-linha .bw-profile { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; padding: 0; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-operation .fm-field-linha .bw-profile > label { display: flex; align-items: center; justify-content: flex-start; min-height: 24px; text-align: left; margin: 0; color: var(--bw-mut); font-size: .8125rem; font-weight: 500; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-operation .fm-field-linha select { max-width: none; }
+
+/* Encargos: Taxa BNDES, Spread, TAC e FGI na mesma fileira; projeções, condições fixas e nota do IOF em largura total. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-costs .fm-group-fields > :is(.fm-projecao, .fm-projecao-propria, .fm-pills, .fm-iof-nota) { grid-column: 1 / -1; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-costs .fm-group-fields > .fm-field-tac { grid-column: span 1; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-costs .fm-fgi {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-costs .fm-fgi:has(#fm-fgipct) { grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-costs .fm-fgi > label {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 30px; padding: 0;
+  color: var(--bw-ink); font-size: .875rem; font-weight: 600; cursor: pointer;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-costs .fm-fgi > .cx-error { grid-column: 1 / -1; }
+/* Interruptor do FGI: trilho de 40×24 dentro de um rótulo de 44 px de altura. */
+:root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi { appearance: none; flex: none; position: relative; width: 40px; height: 24px; min-height: 24px; max-height: 24px; margin: 0; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 99px; background: var(--bw-soft); cursor: pointer; }
+:root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--bw-ink); transition: left .15s; }
+:root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi:checked { border-color: #0D47C9; background: #0D47C9; }
+:root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi:checked::after { left: 18px; background: #fff; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-pills { margin: 0; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-iof-nota { margin: 0; color: var(--bw-mut); font-size: .8125rem; line-height: 1.45; }
+
+/* Computador largo: 4 colunas, como a Definição do giro. */
+@media (min-width: 1200px) {
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-group .fm-group-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Celular: uma coluna. */
+@media (max-width: 540px) {
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-group .fm-group-fields { grid-template-columns: minmax(0, 1fr); }
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-operation .fm-group-fields > .fm-field-linha { grid-column: 1 / -1; }
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-group-fields .fm-rotulo { white-space: normal; }
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-costs .fm-fgi > label { margin-top: 0; }
+}
+
+/* ── Grade de cenários ── */
+/* "Adicionar cenário" acima da tabela, como o "+ Cenário" do giro, em todas as larguras. A caixa tracejada dentro
+   da tabela saiu: com rowSpan ela esticava o cabeçalho (317 px de vazio no computador). */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios { display: flex; flex-direction: column; align-items: stretch; margin-top: 16px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > h3 { order: 0; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-adicionar-fixo { order: 1; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-intro { order: 2; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-scroll { order: 3; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-erro { order: 4; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-acoes { order: 5; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-cel { display: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-fixo,
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-copiar {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start;
+  width: auto; min-height: 44px; margin: 0 14px; padding: 8px 14px;
+  border: 1px solid var(--bw-field-line); border-radius: 6px; background: var(--bw-card); color: var(--bw-ink);
+  font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; box-shadow: none;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-fixo span[aria-hidden=true] { font-size: 1.1rem; line-height: 1; }
+:root[data-theme] body:not(#u) .bw .cx-finame :is(.fm-cen-adicionar-fixo, .fm-cen-copiar):hover { border-color: var(--bw-link); background: var(--bw-soft); }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-intro { margin: 10px 14px 8px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes { margin: 10px 0 0; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes .fm-cen-copiar { margin: 0 0 0 14px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes small { margin-right: 14px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-scroll { margin: 0 14px; padding: 0 0 12px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade thead th { vertical-align: middle; }
+/* Colunas compactas e de largura fixa, como no giro: a grade não estica pela tela toda com um cenário só. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade { width: max-content; min-width: 0; max-width: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(th, td) { width: 220px; min-width: 220px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(th[scope=row], thead th:first-child) { width: 150px; min-width: 150px; }
+/* Campos da grade com 44 px, como os de cima. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(input, select) {
+  box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--bw-field-line); border-radius: 8px;
+  background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: .875rem;
+}
+
+/* Celular: coluna de rótulos estreita (92 px) para o primeiro cenário caber inteiro, e sombra na borda direita
+   enquanto houver mais cenários para o lado (some no fim da rolagem). */
+@media (max-width: 540px) {
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-scroll {
+    margin: 0 10px;
+    background:
+      linear-gradient(to left, var(--bw-card) 40%, transparent) right / 28px 100% no-repeat local,
+      linear-gradient(to left, rgb(0 0 0 / .35), transparent) right / 14px 100% no-repeat scroll;
+  }
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade { min-width: 0; width: max-content; }
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(th, td) { width: 160px; min-width: 160px; padding: 8px 6px; }
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(th[scope=row], thead th:first-child) {
+    width: 92px; min-width: 92px; max-width: 92px; white-space: normal; font-size: .8125rem; line-height: 1.25;
+  }
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-fixo { margin: 0 10px; border-style: solid; }
+  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes .fm-cen-copiar { width: calc(100% - 20px); margin: 0 10px; }
+}

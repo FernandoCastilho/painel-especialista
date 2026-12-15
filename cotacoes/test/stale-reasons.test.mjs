@@ -7,31 +7,29 @@ import { SOURCE_STATUS } from '../scripts/moedas-lib.mjs'
 
 const NOW = Date.parse('2026-11-08T02:54:00Z')
 
-test('LD1 congelada conserva idade, motivo e pontos, sem alegar fonte fora do ar', () => {
+test('LD1 automática conserva idade e pontos, sem motivo de coleta desligada', () => {
   // LD1 é trimestral (limite 2160 h): só entra no relatório após 90 dias do snapshot.
   const nowLd1 = Date.parse('2027-02-06T02:54:00Z')
   const moedas = withOfficialLcdSnapshot({ series: {}, stale: {} })
   const before = structuredClone(moedas)
   const [item] = staleReport({ moedas }, nowLd1)
   assert.equal(item.key, 'LD1')
-  assert.equal(item.collectionDisabled, true)
-  assert.equal(item.reason, SOURCE_STATUS.LD1.reason)
+  assert.equal(item.collectionDisabled, undefined)
   assert.equal(item.since, Date.parse(LCD_SNAPSHOT_CAPTURED_AT))
   assert.equal(item.hours, Math.round((nowLd1 - Date.parse(LCD_SNAPSHOT_CAPTURED_AT)) / 36e5))
   assert.equal(item.limitHours, 2160)
-  assert.match(item.detail, /coleta automática LD1 pendente de revisão de segurança e termos/)
+  assert.doesNotMatch(item.detail, /pendente de revisão/)
   assert.match(item.detail, /2220 h sem atualizar \(limite 2160 h\)/)
-  assert.match(item.detail, /não comprova falha da fonte/)
   assert.doesNotMatch(item.detail, /fonte fora do ar/)
   assert.deepEqual(moedas, before)
   assert.deepEqual(moedas.series.LD1.points, LCD_SNAPSHOT_POINTS)
-  assert.equal(SOURCE_STATUS.LD1.automaticCollectionEnabled, false)
+  assert.equal(SOURCE_STATUS.LD1.automaticCollectionEnabled, true)
 })
 
 test('motivo LD1 não contamina retenções das outras séries nem arquivos', () => {
   // NOW é sábado 23:54 (Brasília); o limiar diário é 42.9 h, então C01 precisa de 48 h.
   const items = staleReport({ moedas: { stale: { C01: NOW - 48 * 36e5, LD1: NOW - 2200 * 36e5 } }, macro: { stale: { selic: NOW - 10 * 36e5, LD1: NOW - 2200 * 36e5 } } }, NOW)
-  assert.equal(items.filter(i => i.collectionDisabled).length, 1)
+  assert.equal(items.filter(i => i.collectionDisabled).length, 0) // LD1 automática desde 15/12/2026
   assert.equal(items.find(i => i.key === 'C01').detail, 'TFC_60.90 (C01): 48 h sem atualizar (limite 42.9 h)')
   assert.equal(items.find(i => i.file === 'macro' && i.key === 'selic').detail, 'Selic: 10 h sem atualizar')
   for (const item of items.filter(i => !i.collectionDisabled)) {
@@ -70,7 +68,7 @@ test('workflow relata motivo real e mantém itens de falha junto com LD1', async
   const moedas = { stale: { C01: NOW - 48 * 36e5, LD1: NOW - 2200 * 36e5 } }
   const sent = await runAlert(staleReport({ moedas }, NOW))
   assert.equal(sent.length, 1)
-  assert.match(sent[0].body, /coleta automática LD1 pendente de revisão de segurança e termos/)
+  assert.doesNotMatch(sent[0].body, /pendente de revisão de segurança/)
   assert.match(sent[0].body, /TFC_60.90 \(C01\): 48 h sem atualizar \(limite 42.9 h\)/)
   assert.doesNotMatch(sent[0].body, /A fonte destes dados está fora do ar/)
 })

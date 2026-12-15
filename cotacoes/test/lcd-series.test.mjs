@@ -20,7 +20,7 @@ const data = () => buildMoedas({
 test('LD1 é sobretaxa anual distinta do índice143 no catálogo e na coleta', () => {
   assert.equal(moedaUrl('LD1'), 'https://www.bndes.gov.br/Moedas/umLD1.txt')
   assert.equal(SOURCE_STATUS.LD1.endpointConfirmed, true)
-  assert.equal(SOURCE_STATUS.LD1.automaticCollectionEnabled, false)
+  assert.equal(SOURCE_STATUS.LD1.automaticCollectionEnabled, true)
   assert.equal(MOEDAS_CATALOG.find(s => s.id === 'LD1').unit, '% a.a.')
   assert.equal(MOEDAS_CATALOG.find(s => s.id === '143').unit, 'índice')
   assert.deepEqual(data().series.LD1.points[1], ['2026-10-01', 0.123456])
@@ -97,7 +97,7 @@ test('tela tem atalhos de seleção143/LD1 e aviso contra custo total inferido',
   assert.match(source, /seriesFor\(family, id, bndes\.data, moedasData/)
 })
 
-test('coleta não consulta LD1 e preserva o histórico oficial na base publicada', async () => {
+test('fora da janela trimestral a coleta não consulta LD1 e preserva o histórico oficial', async () => {
   const calls = []
   const current = await collectMoedas({
     previous: async () => ({ status: 'missing', data: null }),
@@ -111,7 +111,7 @@ test('coleta não consulta LD1 e preserva o histórico oficial na base publicada
   })
   assert.ok(calls.includes(moedaUrl('143')))
   assert.ok(!calls.includes(moedaUrl('LD1')))
-  assert.ok(current.errors.includes(SOURCE_STATUS.LD1.reason))
+  assert.ok(!current.errors.includes(SOURCE_STATUS.LD1.reason))
   assert.equal(current.series.LD1.points.length, 9)
   assert.deepEqual(current.series.LD1.points.at(-1), ['2026-10-01', -0.11])
 })

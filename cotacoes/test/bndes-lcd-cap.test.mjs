@@ -165,7 +165,7 @@ test('snapshot oficial datado preserva9 pontos negativos e outras séries; não 
   const data = withOfficialLcdSnapshot(original)
   assert.equal(LCD_SNAPSHOT_POINTS.length, 9); assert.equal(data.series.LD1.points.at(-1)[1], -0.11)
   assert.deepEqual(data.series['143'], original.series['143']); assert.equal(original.series.LD1, undefined)
-  assert.equal(data.series.LD1.automaticUpdate, false)
+  assert.equal(data.series.LD1.automaticUpdate, true) // coleta trimestral desde 15/12/2026
   assert.equal(lcdQuoteAt(data, '2026-11-05', '2026-12-01').annualPct, '-0.11')
   assert.equal(lcdQuoteAt(data, '2026-11-06', '2026-12-01'), null)
   assert.equal(lcdQuoteAt(data, '2025-01-31', '2026-11-05'), null)
