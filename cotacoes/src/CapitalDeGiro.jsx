@@ -498,6 +498,10 @@ export default function CapitalDeGiro({ onBack }) {
                 <th scope="row">IOF</th>
                 {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.iof) : '—'}</td> })}
               </tr>
+              <tr>
+                <th scope="row">Líquido liberado</th>
+                {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.net) : '—'}</td> })}
+              </tr>
               <tr className="giro-grade-total">
                 <th scope="row">Total</th>
                 {ordemVisivel.map(i => { const item = calculados[i]; return <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td> })}

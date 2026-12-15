@@ -547,6 +547,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                   <th scope="row">ECG à vista</th>
                   {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? (item.result.fgi ? brl(item.result.fgi.ecg) : '—') : '—'}</td>)}
                 </tr>}
+                <tr>
+                  <th scope="row">Líquido liberado</th>
+                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok && item.cet ? brl(item.cet.liquido) : '—'}</td>)}
+                </tr>
                 <tr className="fm-cen-total">
                   <th scope="row">Total</th>
                   {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td>)}
