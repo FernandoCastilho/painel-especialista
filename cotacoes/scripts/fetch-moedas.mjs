@@ -4,14 +4,14 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { withOfficialLcdSnapshot } from '../src/lcdOfficialSnapshot.js'
 import { readPrevious } from './prev-lib.mjs'
-import { MOEDAS_CATALOG, SOURCE_STATUS, buildMoedas, fillSeriesFromPrevious, moedaUrl, parseMoeda, onlyEffectiveMoedas } from './moedas-lib.mjs'
+import { MOEDAS_CATALOG, SOURCE_STATUS, buildMoedas, fillSeriesFromPrevious, ld1CollectionDue, moedaUrl, parseMoeda, onlyEffectiveMoedas } from './moedas-lib.mjs'
 
 const PRAZO_MS = Number(process.env.MOEDAS_PRAZO_MS) || 6 * 60e3
 const REQUEST_MS = 10000
 const PARALLEL = 3
 const ATTEMPTS = 3
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-const headers = { 'user-agent': 'Mozilla/5.0 (cotacoes-moedas)', referer: 'https://www.bndes.gov.br/', accept: 'text/plain,*/*' }
+const headers = { 'user-agent': 'PainelDoEspecialista/1.0 (coleta de moedas contratuais BNDES; fonte: bndes.gov.br)', referer: 'https://www.bndes.gov.br/', accept: 'text/plain,*/*' }
 
 export async function fetchMoedas({ fetchImpl = fetch, now = Date.now, wait = sleep, deadlineMs = PRAZO_MS } = {}) {
   const deadline = now() + deadlineMs
@@ -20,6 +20,7 @@ export async function fetchMoedas({ fetchImpl = fetch, now = Date.now, wait = sl
   const catalog = [...MOEDAS_CATALOG.filter(s => s.group === 'moedas'), ...MOEDAS_CATALOG.filter(s => s.group === 'tfc')]
   const errors = new Map()
   let pending = catalog.filter(({ id }) => {
+    if (id === 'LD1' && !ld1CollectionDue(now())) return false // fora da janela trimestral: sem consulta, sem erro
     if (moedaUrl(id) && SOURCE_STATUS[id]?.automaticCollectionEnabled !== false) return true
     errors.set(id, SOURCE_STATUS[id]?.reason ?? 'fonte indisponível')
     return false

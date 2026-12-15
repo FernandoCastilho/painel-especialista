@@ -22,18 +22,24 @@ const BRASILIA_OFFSET_MS = 3 * 36e5
 
 function quotesCollectionStopped(now, age) {
   if (age <= QUOTES_STALE_MS) return false
-  // Em qualquer intervalo de mais de 54 horas há mais de seis horas de dia útil.
-  if (age > QUOTES_STALE_MS + 2 * DAY_MS) return true
+  // Maior pausa prevista: sexta 20h a segunda 4h = 56 h. Acima de 62 h há
+  // necessariamente mais de seis horas de coleta (issue #819).
+  if (age > QUOTES_STALE_MS + 56 * 36e5) return true
 
   // Horário fixo UTC−3 do cron em quotes.yml. O alerta de pregão é separado.
   const localNow = now - BRASILIA_OFFSET_MS
   const localStart = localNow - age
   const localToday = Math.floor(localNow / DAY_MS) * DAY_MS
+  // Janela de coleta: dias úteis das 4h às 20h de Brasília. Fim de semana e
+  // silêncio noturno (20h-4h) não contam como parada (issue #819, 15/12/2026).
   let collectionAge = age
   for (let day = localToday; day + DAY_MS > localStart; day -= DAY_MS) {
     const weekday = new Date(day).getUTCDay()
-    if (weekday === 0 || weekday === 6) {
-      collectionAge -= Math.min(day + DAY_MS, localNow) - Math.max(day, localStart)
+    const quiet = weekday === 0 || weekday === 6
+      ? [[day, day + DAY_MS]]
+      : [[day, day + 4 * 36e5], [day + 20 * 36e5, day + DAY_MS]]
+    for (const [from, to] of quiet) {
+      collectionAge -= Math.max(0, Math.min(to, localNow) - Math.max(from, localStart))
     }
   }
   return collectionAge > QUOTES_STALE_MS

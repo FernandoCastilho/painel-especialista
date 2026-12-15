@@ -25,7 +25,7 @@ export const MOEDAS_CATALOG = [
   ...MOEDAS_SERIES.map((s) => ({ ...s, group: 'moedas' })),
 ]
 // Endpoint LD1 exposto pela consulta oficial e histórico verificado em 05/11/2026.
-export const SOURCE_STATUS = Object.freeze({ LD1: Object.freeze({ endpointConfirmed: true, automaticCollectionEnabled: false, reason: 'coleta automática LD1 pendente de revisão de segurança e termos', verifiedAt: '2026-11-05T14:52:00Z', source: 'https://www.bndes.gov.br/Moedas/umLD1.txt' }) })
+export const SOURCE_STATUS = Object.freeze({ LD1: Object.freeze({ endpointConfirmed: true, automaticCollectionEnabled: true, reason: 'coleta automática trimestral LD1 autorizada por Fernando em 15/12/2026, com janela e travas de validação', verifiedAt: '2026-11-05T14:52:00Z', source: 'https://www.bndes.gov.br/Moedas/umLD1.txt' }) })
 export const moedaUrl = (id) => SOURCE_STATUS[id]?.endpointConfirmed === false ? null : `https://www.bndes.gov.br/Moedas/um${id}.txt`
 
 const DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/
@@ -77,10 +77,22 @@ export function parseMoeda(text) {
 }
 
 // results = { C01: texto|null, ... } -> arquivo public/moedas.json (valores com 6 casas, como o BNDES publica)
+// LD1 muda 4 vezes por ano: só consultar na janela do trimestre
+// (28 do mês anterior a 10 do mês de vigência, horário de Brasília).
+export function ld1CollectionDue(now = Date.now()) {
+  const [y, m, d] = moedaDateInBrasilia(now).split('-').map(Number)
+  void y
+  if ([1, 4, 7, 10].includes(m) && d <= 10) return true
+  if ([12, 3, 6, 9].includes(m) && d >= 28) return true
+  return false
+}
+
 export function buildMoedas(results, errors = [], now = Date.now()) {
   const series = {}
   for (const { id } of MOEDAS_CATALOG) {
-    const points = parseMoeda(results?.[id])
+    let points = parseMoeda(results?.[id])
+    // Trava LD1: sobretaxa plausível entre -5% e +5% a.a.; fora disso é erro de fonte.
+    if (id === 'LD1') points = points.filter(([, v]) => v >= -5 && v <= 5)
     if (points.length) series[id] = { points: points.map(([d, v]) => [d, Math.round(v * 1e6) / 1e6]), ...(id === 'LD1' && SOURCE_STATUS.LD1.endpointConfirmed ? { sourceValidated: true, source: moedaUrl(id) } : {}) }
   }
   return { schemaVersion: 1, generatedAt: now, series, errors }
@@ -97,7 +109,12 @@ export function fillSeriesFromPrevious(out, prev) {
     if (!validMoedaPoints(previous?.points)) throw new Error(`Série publicada ${id} inválida`)
     if (!previous.points.length) continue
     const current = out.series[id]
-    if (!current?.points.length || current.points.at(-1)[0] < previous.points.at(-1)[0]) {
+    // Trava LD1: salto maior que 1 p.p. contra o último publicado não entra sozinho.
+    const ld1Jump = id === 'LD1' && current?.points?.length &&
+      current.points.at(-1)[0] > previous.points.at(-1)[0] &&
+      Math.abs(current.points.at(-1)[1] - previous.points.at(-1)[1]) > 1
+    if (ld1Jump) out.errors = [...(out.errors ?? []), `LD1: salto de ${previous.points.at(-1)[1]} para ${current.points.at(-1)[1]} acima de 1 p.p.; dado anterior preservado para conferência`]
+    if (ld1Jump || !current?.points.length || current.points.at(-1)[0] < previous.points.at(-1)[0]) {
       out.series[id] = previous
       stale[id] = prev.stale?.[id] ?? prev.generatedAt ?? null
       continue
