@@ -4,12 +4,13 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '15/12/2026',
-    destaques: ['Calculadoras: cabeçalho da coluna em Detalhes legível no claro', 'Finame: aviso Recalcula ao alterar igual ao giro', 'Laser: aviso de ligado sem cobrir o menu', 'Mercado: cores anteriores de volta, preto e âmbar no escuro'],
+    destaques: ['Calculadoras: cabeçalho da coluna em Detalhes legível no claro', 'Finame: aviso Recalcula ao alterar igual ao giro', 'Laser: aviso de ligado sem cobrir o menu', 'Mercado: cores anteriores de volta, preto e âmbar no escuro', 'Mercado: coluna PTAX venda sem corte no subrótulo'],
     items: [
       'No Capital de Giro e no BNDES Finame, o cabeçalho da coluna aberta em Detalhes volta a ficar legível no modo claro: fundo azul bem claro com texto escuro, sem selo nem destaque de melhor operação, e o total continua com hierarquia maior que o CET.',
       'O Finame ganhou o aviso discreto Recalcula ao alterar no título dos cenários, igual ao Capital de Giro: é só status, sem cara de botão, porque qualquer alteração recalcula na hora.',
       'O aviso de laser ligado saiu de cima do menu e passou para a parte de baixo da tela, sem cobrir a navegação.',
       'A tela de Mercado voltou às cores anteriores, preto e âmbar no modo escuro. As calculadoras e as demais telas seguem na paleta azul e laranja.',
+      'Na tabela do Mercado, a coluna PTAX venda ficou mais larga e o subrótulo (fechamento com data ou referência cruzada) quebra de linha sem cortar, nos dois temas.',
     ],
   },
   {
