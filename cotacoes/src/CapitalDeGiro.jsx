@@ -528,10 +528,10 @@ export default function CapitalDeGiro({ onBack }) {
         <Resultado id="giro-result-title" number={3} className="giro-result" alert={resultAlert}>
           {flexNotice && <small className="rt-alert">{flexNotice}</small>}
           <Respostas items={[
-            { question: 'Quanto custa', value: result ? percent(result.cet) : '—', note: 'Custo Efetivo Total (CET), em dias corridos', main: true },
+            { question: 'Quanto paga no total', value: moneyText(result?.total), note: totalNote, main: true },
             { question: 'Quanto entra no caixa', value: moneyText(result?.net), note: result ? `Valor líquido, de ${brl(result.value)} solicitados` : 'Valor líquido liberado' },
             { question: paymentQuestion, value: moneyText(isBullet ? last?.payment : result?.installment), note: paymentNote },
-            { question: 'Quanto paga no total', value: moneyText(result?.total), note: totalNote },
+            { question: 'Quanto custa', value: result ? percent(result.cet) : '—', note: 'Custo Efetivo Total (CET), em dias corridos' },
           ]} />
           <ComposicaoDoCusto parts={parts} format={moneyText} total={{ label: 'Custo total', value: result?.cost }} rows={[
             { label: 'Saldo financiado', value: moneyText(result?.financedBalance), kind: 'muted' },

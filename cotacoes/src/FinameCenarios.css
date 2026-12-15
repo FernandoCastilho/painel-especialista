@@ -126,3 +126,17 @@
 
 /* Só para leitores de tela: o cabeçalho da coluna de atributos. */
 .fm-cen-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Finame no padrão visual do Capital de Giro (Fernando, 14/12/2026) + revisão Claude:
+   campos 44px, foco visível, grade celular com rótulo estreito e sinal de rolagem,
+   caixa Adicionar sem inflar o cabeçalho, número de seção legível no claro. */
+.bw .cx-finame :is(input, select) { min-height: 44px; }
+.bw .cx-finame :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--bw-link, #2563eb); outline-offset: 2px;
+}
+.bw .cx-finame .fm-cen-adicionar { min-height: 44px; max-height: 64px; }
+@media (max-width: 640px) {
+  .bw .cx-finame .fm-cen-wrap, .bw .cx-finame .fm-grade-wrap { overflow-x: auto; box-shadow: inset -18px 0 18px -18px rgb(0 0 0 / .55); }
+  .bw .cx-finame .fm-cen th[scope="row"] { min-width: 84px; max-width: 104px; }
+}
+:root[data-theme="light"] body .bw .cx-finame :is(.fm-numero, .cx-numero, .fm-secao-numero) { color: #1e1e1e; opacity: 1; }

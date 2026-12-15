@@ -635,3 +635,16 @@ main.app.app-calculators:not(#u) .giro-screen .giro-definicao .lm .lm-field > :i
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1fr);
   }
 }
+
+/* Revisão Claude 14/12/2026: foco visível em todos os controles, grade celular com sinal de rolagem,
+   Encargos celular sem corte, alvo do x sem encolher. */
+:root[data-theme] body .giro-screen :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--bw-link); outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  :root[data-theme] body .giro-screen .giro-grade-wrap { overflow-x: auto; box-shadow: inset -18px 0 18px -18px rgb(0 0 0 / .55); }
+  :root[data-theme] body .giro-screen .giro-grade th[scope="row"] { min-width: 92px; max-width: 110px; }
+  :root[data-theme] body .giro-screen .giro-cost, :root[data-theme] body .giro-screen .giro-cost-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr); font-size: .8rem; }
+  :root[data-theme] body .giro-screen .giro-cost-head span { white-space: normal; overflow: visible; }
+}
