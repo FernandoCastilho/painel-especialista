@@ -511,7 +511,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                       aria-label={`Tirar cenário ${i + 1}`}>−</button>
                   </span>
                 </th>)}
-                <td rowSpan={fgiOn ? 9 : 8} className="fm-cen-adicionar-cel">
+                <td rowSpan={fgiOn ? 10 : 9} className="fm-cen-adicionar-cel">
                   <button type="button" className="fm-cen-adicionar"
                     onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Adicionar cenário</button>
                 </td>
