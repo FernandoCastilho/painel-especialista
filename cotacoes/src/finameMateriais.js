@@ -116,8 +116,34 @@ export const REGRAS_SOBERANO = Object.freeze({
   nacionalizacao: 'item credenciado no CFI (Credenciamento de Fornecedores Informatizado) do BNDES, que confere o índice de nacionalização',
   notaReembolso: null,
 })
-// Perfis da calculadora Finame: 'materiais' (padrão), 'veiculos-onibus', 'bk-maquinas' e 'brasil-soberano-bk'.
-const REGRAS_DO_PRODUTO = { 'veiculos-onibus': REGRAS_VEICULOS, 'bk-maquinas': REGRAS_BK, 'brasil-soberano-bk': REGRAS_SOBERANO }
+// BNDES Giro (Frente C, 15/12/2026): capital de giro isolado com recursos do BNDES, na mesma grade e no mesmo
+// perfil de tela do Capital de Giro/Finame. Prazo de até 60 meses, carência de até 24 (12 com TFB) e custos
+// TFB, TLP exigível ou Selic + LCD, como nas circulares do programa e na página do agente consultada em
+// 15/12/2026. Não é Finame: não presume recursos FINAME nem IOF zero — vale o IOF de crédito PJ geral
+// (0,38% + 0,0082% ao dia, teto de 365 dias), cobrado na liberação e fora do CET pela parte fixa quando há
+// índice. Taxa do BNDES de referência editável (1,25% a.a. na página do agente consultada); limite, porte e
+// enquadramento vigentes são confirmados na proposta do agente, sem teto presumido nesta tela.
+export const REGRAS_BNDES_GIRO = Object.freeze({
+  ...REGRAS,
+  conferidoEm: '2026-12-15',
+  nome: 'BNDES Giro',
+  prazoMaxMeses: 60,
+  carenciaMaxMeses: 24,
+  carenciaMaxTfbMeses: 12,
+  tetoOperacao: null,
+  tetoCliente12m: null,
+  reembolsoMeses: null,
+  taxaBndes: Object.freeze({ 'mpme-nne': 1.25, mpme: 1.25, grande: 1.25 }),
+  custosMotor: Object.freeze(['tfb', 'tlp', 'lcd']),
+  itens: 'capital de giro isolado, sem vinculação a projeto de investimento nem a nota fiscal de bem',
+  foraDoProduto: null,
+  nacionalizacao: 'não se aplica: não há bem nem credenciamento CFI nesta linha',
+  notaReembolso: null,
+  iof: 'IOF de crédito PJ geral: 0,38% sobre o valor, uma vez, mais 0,0082% ao dia sobre o principal de cada amortização, em dias corridos desde a liberação, com teto de 365 dias (Decreto 6.306/2007, art. 7º; Decreto 12.499/2025). Cobrado na liberação: sai do valor líquido do CET e entra no total. Não vale a alíquota zero de recursos FINAME (art. 8º, IX) nesta linha; alíquota zero só com enquadramento próprio confirmado pela instituição, fora desta simulação',
+})
+// Perfis da calculadora Finame: 'materiais' (padrão), 'veiculos-onibus', 'bk-maquinas', 'brasil-soberano-bk'
+// e 'bndes-giro' (capital de giro BNDES, mesma grade, regras e IOF próprios).
+const REGRAS_DO_PRODUTO = { 'veiculos-onibus': REGRAS_VEICULOS, 'bk-maquinas': REGRAS_BK, 'brasil-soberano-bk': REGRAS_SOBERANO, 'bndes-giro': REGRAS_BNDES_GIRO }
 export const regrasFiname = produto => REGRAS_DO_PRODUTO[produto] ?? REGRAS
 // Limite técnico do motor (maior prazo entre os perfis); o limite de cada produto é conferido em `conferir`.
 const PRAZO_MAX_MOTOR = Math.max(REGRAS.prazoMaxMeses, ...Object.values(REGRAS_DO_PRODUTO).map(regras => regras.prazoMaxMeses))
@@ -195,7 +221,7 @@ export const tlpNominal = (tlp, ipca) => Math.expm1(Math.log1p(tlp / 100) + Math
 export function conferir({ valor, participacao, prazo, carencia, custo, produto = 'materiais' }) {
   const REGRAS = regrasFiname(produto)
   const erros = [], avisos = []
-  if (!Number.isFinite(valor) || !(valor > 0)) erros.push('Informe um valor finito e positivo dos materiais.')
+  if (!Number.isFinite(valor) || !(valor > 0)) erros.push(produto === 'bndes-giro' ? 'Informe um valor finito e positivo do capital de giro.' : 'Informe um valor finito e positivo dos materiais.')
   else if (!dentroDoLimite(valor)) erros.push(erroNumerico)
   if (!Number.isFinite(participacao) || !(participacao >= REGRAS.participacaoMinPct && participacao <= REGRAS.participacaoMaxPct)) erros.push(`A participação do BNDES vai de ${REGRAS.participacaoMinPct}% a ${REGRAS.participacaoMaxPct}% dos itens financiáveis.`)
   if (REGRAS.custosMotor) {

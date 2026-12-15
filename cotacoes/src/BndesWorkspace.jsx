@@ -20,8 +20,10 @@ export const PROFILES = [
 ]
 
 export const ALIASES = { 'finame-veiculos': 'Finame Veículos', 'finame-bk': 'Finame BK', 'brasil-soberano-bk': 'Brasil Soberano', 'bndes-giro': 'BNDES Giro' }
-// Finame Veículos, Finame BK e Brasil Soberano usam o mesmo motor, cada um com as regras do seu produto (prazo, carência, custos e taxas).
-const PRODUTO_DA_VARIANTE = { 'finame-veiculos': 'veiculos-onibus', 'finame-bk': 'bk-maquinas', 'brasil-soberano-bk': 'brasil-soberano-bk' }
+// Finame Veículos, Finame BK, Brasil Soberano e BNDES Giro usam o mesmo motor e a mesma grade, cada um com
+// as regras do seu produto (prazo, carência, custos, taxas e IOF). BNDES Giro não é apelido do Finame
+// Materiais: capital de giro isolado, prazo até 60 meses e IOF PJ geral.
+const PRODUTO_DA_VARIANTE = { 'finame-veiculos': 'veiculos-onibus', 'finame-bk': 'bk-maquinas', 'brasil-soberano-bk': 'brasil-soberano-bk', 'bndes-giro': 'bndes-giro' }
 
 // Depois da primeira visita, os campos e o período consultado continuam montados.
 function PainelVisitado({ aberto, className, children }) {
@@ -35,7 +37,6 @@ function PainelVisitado({ aberto, className, children }) {
 export default function BndesWorkspace({ profile = 'finame-materiais', onView, onBack, apresentacao }) {
   const [area, setArea] = useState('simulate')
   const [quotesView, setQuotesView] = useState('')
-  // "BNDES Giro" é só opção de apresentação. Finame Veículos, Finame BK e Brasil Soberano usam a mesma calculadora com as regras de cada produto.
   const [variante, setVariante] = useState('')
   const historical = profile === 'bndes-credito-tfb'
   const navigate = next => {

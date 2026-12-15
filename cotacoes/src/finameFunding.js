@@ -1,6 +1,6 @@
 import { CUSTOS, CUSTOS_EXTRAS, faixaTfb, faixaTfc, simular, vencimentoDia15 } from './finameMateriais.js'
 import { creditCet } from './creditComparison.js'
-import { parseDecimal } from './emprestimo.js'
+import { IOF_PJ, parseDecimal } from './emprestimo.js'
 
 // Premissas desta tela do Finame, sem alterar os motores dos outros perfis BNDES.
 export const FINAME_PREMISES = Object.freeze({ sistema: 'sac', composicao: 'capitalizada', liberacao: 90 })
@@ -13,7 +13,10 @@ export function resolveFinameRate(id, quote, manualText = null) {
 }
 
 export function finameSimulationParams(params) {
-  return { ...params, ...FINAME_PREMISES, iof: { fixed: 0, daily: 0 }, fgi: params.fgi ? { ...params.fgi, incorporar: false } : null }
+  // Finame presume recursos FINAME elegíveis (IOF zero, art. 8º, IX). BNDES Giro é capital de giro com
+  // recursos do BNDES, sem essa premissa: IOF PJ geral, cobrado na liberação (sai do líquido do CET).
+  const iof = params.produto === 'bndes-giro' ? { ...IOF_PJ } : { fixed: 0, daily: 0 }
+  return { ...params, ...FINAME_PREMISES, iof, fgi: params.fgi ? { ...params.fgi, incorporar: false } : null }
 }
 
 // O catálogo do produto não transforma uma moeda contratual em taxa anual.
@@ -56,6 +59,8 @@ const OPCOES_DO_PRODUTO = Object.freeze({
   'veiculos-onibus': Object.freeze(FINAME_FUNDING_OPTIONS.filter(option => option.id !== 'tfbd')),
   'bk-maquinas': opcoes(['tfb', 'pre5', 'pre3', 'tlp', 'lcd']),
   'brasil-soberano-bk': opcoes(['cf']),
+  // BNDES Giro: TFB, TLP exigível e Selic + LCD. Sem TFC, Pré FAT, TFBD nem custo fixo do Brasil Soberano.
+  'bndes-giro': opcoes(['tfb', 'tlp', 'lcd']),
 })
 export const finameFundingOptionsDo = produto => OPCOES_DO_PRODUTO[produto] ?? FINAME_FUNDING_OPTIONS
 export const finameFundingOption = id => FINAME_FUNDING_CATALOG.find(option => option.id === id) ?? null
