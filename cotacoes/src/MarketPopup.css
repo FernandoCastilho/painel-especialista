@@ -30,6 +30,7 @@ dialog.market-popup{color-scheme:light;--text:#080d35;--mut:#4d5874;--up:#087223
 .market-popup h3{font-weight:800;font-size:16px;letter-spacing:-.02em}
 .market-popup .mp-symbol{display:grid;place-items:center;width:37px;height:37px;border-radius:10px;background:#edf0fa;font-size:26px;flex-shrink:0}
 .market-popup .mp-data-stamp{font-size:12px;color:#54617c;line-height:1.5;margin:9px 0 12px;min-height:32px}
+.market-popup :is(.mp-values strong,.mp-di-row strong,.mp-change){font-family:var(--mono);font-variant-numeric:tabular-nums}
 .market-popup .mp-values{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .market-popup .mp-values strong{font-size:clamp(26px,3vw,35px);font-weight:800;letter-spacing:-.04em;white-space:nowrap}
 .market-popup .mp-change{display:inline-block;white-space:nowrap;border-radius:24px;padding:5px 9px;font-size:14px;font-weight:700;line-height:1.2;background:#eef0f5;color:#4e5870}

@@ -30,6 +30,16 @@ test('a tipografia da interface preserva a fonte das cotações e diferencia os 
   assert.match(giro, /\.rMetrics b[^{]*\{font-family:var\(--fonte-titulo\)/)
 })
 
+test('o Panorama mantém cotações monoespaçadas e o destaque das calculadoras usa Display', async () => {
+  const panorama = await ler('src/MarketPopup.css')
+  for (const seletor of ['.mp-values strong', '.mp-di-row strong', '.mp-change']) {
+    assert.ok(panorama.split('}').some(bloco => bloco.includes(seletor) && bloco.includes('var(--mono)')), seletor)
+  }
+  for (const seletor of ['.cbs-primary-value', '.cf-c-metrics dd', '.fm-kpi > b', '.fm-headline b', '.bnp-facts dd']) {
+    assert.ok(fontes.split('}').some(bloco => bloco.includes(seletor) && bloco.includes('var(--fonte-titulo)')), seletor)
+  }
+})
+
 test('os textos da imagem têm alternativa sem janela do navegador', () => {
   assert.match(fonteImagem(14), /Arial/)
   assert.match(fonteImagem(24), /sans-serif/)
