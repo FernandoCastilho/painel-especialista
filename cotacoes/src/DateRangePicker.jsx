@@ -43,7 +43,7 @@ export default function DateRangePicker({ start, end, min, max, mode = 'day', la
 
   useEffect(() => {
     if (!open) return
-    const away = (e) => { if (!pop.current?.contains(e.target) && !trigger.current?.contains(e.target)) close(false) }
+    const away = (e) => { if (!((typeof Node === 'undefined' || e.target instanceof Node) && pop.current?.contains(e.target)) && !((typeof Node === 'undefined' || e.target instanceof Node) && trigger.current?.contains(e.target))) close(false) }
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   }, [open])

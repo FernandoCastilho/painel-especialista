@@ -35,7 +35,7 @@ export default function DynamicNotifications({ children }) {
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{notice ? `${notice.title}. ${notice.message}` : ''}</span>
       {notice && <section ref={card} className="dynamic-notice" data-error={notice.error || undefined}
         aria-label="Resultado da atualização" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-        onFocusCapture={() => setFocused(true)} onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false) }}
+        onFocusCapture={() => setFocused(true)} onBlurCapture={(e) => { if (!((typeof Node === 'undefined' || e.relatedTarget instanceof Node) && e.currentTarget.contains(e.relatedTarget))) setFocused(false) }}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation?.(); dismiss() } }}>
         <button type="button" className="dynamic-notice-content" aria-expanded={expanded} aria-controls="dynamic-notice-detail" onClick={() => setExpanded(v => !v)}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"><path d={notice.error ? 'M12 5v9m0 3v2' : 'm5 12 4 4L19 6'} /></svg>

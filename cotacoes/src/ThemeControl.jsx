@@ -24,12 +24,12 @@ export default function ThemeControl({ className = '' }) {
   useEffect(() => {
     if (!open) return
     options.current?.querySelector('[aria-pressed="true"]')?.focus()
-    const outside = event => { if (!container.current?.contains(event.target)) setOpen(false) }
+    const outside = event => { if (!((typeof Node === 'undefined' || event.target instanceof Node) && container.current?.contains(event.target))) setOpen(false) }
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
   }, [open])
   return <div className={`theme-control ${className}`} ref={container} onBlur={event => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    if (!((typeof Node === 'undefined' || event.relatedTarget instanceof Node) && event.currentTarget.contains(event.relatedTarget))) setOpen(false)
   }} onKeyDown={event => {
     if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close() }
   }}>

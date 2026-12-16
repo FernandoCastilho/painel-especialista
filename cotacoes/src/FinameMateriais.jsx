@@ -103,14 +103,22 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const macro = useMacro()
   const curvas = useCurves()
   const { ctx: holidayCtx } = useHolidays()
-  const [valorText, setValorText] = useState('1.000.000,00')
-  const [partText, setPartText] = useState('100')
+  // Persistência (15/12/2026, lembrar tudo como no Capital de Giro): definição e encargos
+  // ficam neste navegador, por linha; a grade já ficava na sessão. Sem isso, atualizar a
+  // página mantinha os cenários sobre uma base resetada.
+  const chaveForm = `painel-finame-form-${produto}`
+  const formSalvo = (() => { try { return JSON.parse(localStorage.getItem(chaveForm)) ?? {} } catch { return {} } })()
+  const salvoTexto = (chave, padrao) => typeof formSalvo[chave] === 'string' ? formSalvo[chave] : padrao
+  const [valorText, setValorText] = useState(() => salvoTexto('valorText', '1.000.000,00'))
+  const [partText, setPartText] = useState(() => salvoTexto('partText', '100'))
   // Grade de cenários (11/12/2026): prazo, carência e custo variam por coluna; a primeira coluna é o comportamento atual.
   const chaveGrade = chaveCenariosDoProduto(produto)
   const gradeInicial = () => giro ? estadoInicialBndesGiro() : estadoInicialCenarios(cenarioDaDemanda({ prazo: '48', carencia: '3', custo: FINAME_FUNDING_OPTIONS[0].id }))
   const [grade, setGrade] = useState(() => carregarCenarios(chaveGrade) ?? gradeInicial())
   const [copiaTabela, setCopiaTabela] = useState(null)
   const guardaGrade = proxima => { setGrade(proxima); salvarCenarios(proxima, chaveGrade) }
+  const [taxaManualRemovida, setTaxaManualRemovida] = useState(null) // { indice, taxaManual } para Desfazer
+  const [cenarioRemovido, setCenarioRemovido] = useState(null) // grade anterior, para Desfazer ao tirar cenário
   const mudaCenario = (indice, patch) => {
     const atual = grade.cenarios[indice]
     const proximo = { ...atual, ...patch }
@@ -120,6 +128,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       || ('serieTfc' in patch && patch.serieTfc !== atual.serieTfc)
       || ('setor' in patch && patch.setor !== atual.setor)) proximo.taxaManual = null
     if ('prazo' in patch && patch.prazo !== atual.prazo && !SEM_COTACAO.has(proximo.custo)) proximo.taxaManual = null
+    // Trabalho não some em silêncio (Impeccable 15/12): se a troca apagou a taxa manual, avisa e oferece Desfazer.
+    if (atual.taxaManual != null && proximo.taxaManual == null && !('taxaManual' in patch)) {
+      setTaxaManualRemovida({ indice, taxaManual: atual.taxaManual })
+    }
     guardaGrade(atualizarCenario(grade, indice, proximo))
   }
   const escolher = indice => guardaGrade(escolherCenario(grade, indice))
@@ -129,10 +141,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const parcelasRef = useRef(null)
   const [cotacaoAmpliada, setCotacaoAmpliada] = useState(false)
   const { sistema, composicao, liberacao } = FINAME_PREMISES
-  const [porte, setPorte] = useState('mpme')
-  const [bndesText, setBndesText] = useState(String(REGRAS.taxaBndes.mpme).replace('.', ','))
-  const [agenteText, setAgenteText] = useState('3,00')
-  const [periodicidade, setPeriodicidade] = useState(3)
+  const [porte, setPorte] = useState(() => PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme')
+  const [bndesText, setBndesText] = useState(() => salvoTexto('bndesText', String(REGRAS.taxaBndes[PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme']).replace('.', ',')))
+  const [agenteText, setAgenteText] = useState(() => salvoTexto('agenteText', '3,00'))
+  const [periodicidade, setPeriodicidade] = useState(() => [1, 3, 6].includes(formSalvo.periodicidade) ? formSalvo.periodicidade : 3)
   // Ao trocar de linha: taxas digitadas à mão não passam de uma linha para outra (só as Pré, sem cotação, ficam), a taxa do
   // BNDES volta à da linha e a periodicidade da carência fica entre as aceitas (Brasil Soberano: trimestral ou semestral).
   const [produtoVisto, setProdutoVisto] = useState(produto)
@@ -149,17 +161,23 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     setBndesText(String(REGRAS.taxaBndes[porte]).replace('.', ','))
     if (REGRAS.periodicidadesCarencia && !REGRAS.periodicidadesCarencia.includes(periodicidade)) setPeriodicidade(REGRAS.periodicidadesCarencia[0])
   }
-  const [tacText, setTacText] = useState('2.600,00') // TAC: tarifa de contratação, paga à vista; pré-preenchida e editável
-  const [fgiOn, setFgiOn] = useState(false)
-  const [praca, setPraca] = useState(PRACA_PADRAO) // praça do contrato: feriados locais que adiam vencimentos
+  const [tacText, setTacText] = useState(() => salvoTexto('tacText', '2.600,00')) // TAC: tarifa de contratação, paga à vista; pré-preenchida e editável
+  const [fgiOn, setFgiOn] = useState(() => formSalvo.fgiOn === true)
+  const [praca, setPraca] = useState(() => salvoTexto('praca', PRACA_PADRAO)) // praça do contrato: feriados locais que adiam vencimentos
   const calendarios = pracaCalendars(praca)
-  const [fgiText, setFgiText] = useState(String(FGI.padraoPercentual))
+  const [fgiText, setFgiText] = useState(() => salvoTexto('fgiText', String(FGI.padraoPercentual)))
   // Data de hoje em Brasília, como no Capital de Giro (antes vinha do relógio do aparelho: fora do Brasil, à noite, mostrava o dia anterior).
-  const [liberacaoText, setLiberacaoText] = useState(() => cgToday())
+  const [liberacaoText, setLiberacaoText] = useState(() => salvoTexto('liberacaoText', cgToday()))
   // Data da liberação: base do calendário real (vencimentos dia 15 ou próximo dia útil), dos juros por dias corridos e do CET.
   const parseDataContrato = textoData => /^\d{4}-\d{2}-\d{2}$/.test(textoData) ? (([y, m, d]) => { const date = new Date(y, m - 1, d, 12); return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d && y >= 2000 && y <= 2100 ? date : null })(textoData.split('-').map(Number)) : null
   const hoje = parseDataContrato(liberacaoText)
-  const [formalizacaoText, setFormalizacaoText] = useState('')
+  const [formalizacaoText, setFormalizacaoText] = useState(() => salvoTexto('formalizacaoText', ''))
+  useEffect(() => {
+    try {
+      localStorage.setItem(chaveForm, JSON.stringify({ valorText, partText, porte, bndesText, agenteText,
+        periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText }))
+    } catch { /* sem espaço: segue sem salvar */ }
+  }, [chaveForm, valorText, partText, porte, bndesText, agenteText, periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText])
   const formalizacao = parseDataContrato(formalizacaoText || liberacaoText)
 
   const money = parseMoneyInput(valorText)
@@ -344,17 +362,12 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       taxaBndes: taxaBndesDoCenario(cenario, produto, porte, taxaBndes), taxaAgente,
       prazo: Number(cenario.prazo), carencia: Number(cenario.carencia),
       periodicidade: PERIODICIDADES.find(p => p.id === periodicidade)?.label, amortizacao: sistema,
-      formalizacao: dmy(formalizacaoText || liberacaoText), liberacao: dmy(liberacaoText), cet: item.cet?.anual }
+      formalizacao: dmy(formalizacaoText || liberacaoText), liberacao: dmy(liberacaoText), cet: item.cet?.anual, liquido: item.cet?.liquido }
   })
   // Tabelas de opções ocupam só o necessário (largura em FinameComparisonLayout.css); a grade usa uma coluna por cenário.
   const fitStyle = { '--fm-opcoes': 1 }
   const parcelDates = res ? [...new Set(res.parcelas.map(row => row.vencimento))].filter(Boolean).sort() : []
-  // Erros da grade, agrupados por mensagem, com os números dos cenários.
-  const errosGrade = Object.values(calculados.filter(item => !item.ok).reduce((acc, item) => {
-    if (!acc[item.error]) acc[item.error] = { error: item.error, numeros: [] }
-    acc[item.error].numeros.push(item.numero)
-    return acc
-  }, {}))
+  // Erros da grade aparecem por coluna, junto ao campo (erroCampoGrade).
   const copiarTabela = async () => {
     try {
       await navigator.clipboard.writeText(finameGradeTexto(emailAlternatives, escolhidoIndice))
@@ -366,6 +379,33 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // Sem selo "Menor CET" nem coluna verde (14/12/2026, como no Capital de Giro): o CET menor costuma ser
   // o prazo maior, que custa mais no total. Total e CET ficam visíveis, sem destaque que induza a escolha.
   const classeColuna = i => i === escolhidoIndice ? 'is-detalhes' : undefined // marcador neutro: identifica a coluna em Detalhes, sem cor de vencedor
+  // Hover/foco de coluna sem teto (Impeccable 15/12): marca a coluna sob o mouse ou com
+  // foco de teclado (:focus-within equivalente), para qualquer número de cenários — sem
+  // enumerar nth-child até 30 no CSS.
+  const destacarColuna = event => {
+    const celula = event.target.closest?.('th, td')
+    const tabela = event.currentTarget.querySelector('table')
+    if (!celula || !tabela || celula.cellIndex === 0) return
+    tabela.querySelectorAll('.is-coluna-ativa').forEach(el => el.classList.remove('is-coluna-ativa'))
+    tabela.querySelectorAll('tr').forEach(linha => linha.cells[celula.cellIndex]?.classList.add('is-coluna-ativa'))
+  }
+  const limparColuna = event => {
+    // relatedTarget pode ser window ao sair para a interface do navegador (Chrome novo):
+    // Node.contains(window) lança TypeError e derruba o smoke; não-Node conta como fora.
+    if ((typeof Node === 'undefined' || event.relatedTarget instanceof Node) && event.currentTarget.contains(event.relatedTarget)) return
+    event.currentTarget.querySelectorAll('.is-coluna-ativa').forEach(el => el.classList.remove('is-coluna-ativa'))
+  }
+  // Erro junto ao campo (Impeccable 15/12): prazo, carência e taxa apontam para o erro da
+  // própria coluna; a taxa só fica inválida quando o erro é dela, não por qualquer erro da coluna.
+  const erroCampoGrade = (i, campo) => {
+    const item = calculados[i]
+    if (!item || item.ok) return {}
+    const msg = item.error || ''
+    const doCampo = campo === 'prazo' ? /^Prazo|^A carência precisa ser menor/.test(msg)
+      : campo === 'carencia' ? /^Carência|^A carência precisa ser menor/.test(msg)
+      : campo === 'taxa' ? /taxa/i.test(msg) && definicaoOk : false
+    return doCampo ? { 'aria-invalid': true, 'aria-describedby': `fm-cen-erro-${i}` } : {}
+  }
   // Célula do custo financeiro: o custo e a taxa de referência da coluna (cotação do painel ou digitada).
   const celulaCusto = (cenario, i) => {
     const quotesC = quotesPorCenario[i]
@@ -379,7 +419,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       </select>
       <div className="fm-cen-taxa">
         <input inputMode="decimal" autoComplete="off" aria-label={`Taxa de referência do cenário ${i + 1} em % a.a.`}
-          aria-invalid={calculados[i] && !calculados[i].ok}
+          {...erroCampoGrade(i, 'taxa')}
           value={cenario.taxaManual ?? (quote ? String(quote.valor).replace('.', ',') : '')}
           onChange={event => mudaCenario(i, { taxaManual: event.target.value })}
           onFocus={event => event.target.select()}
@@ -481,12 +521,12 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           {profileControl && <div className="fm-field-linha">{profileControl}</div>}
           {field('valor', texto?.valor ?? (veiculos ? 'Valor dos veículos' : 'Valor dos materiais'), <MoneyInput id="fm-valor" aria-invalid={!!erros.valor} aria-describedby="fm-valor-err" value={valorText} onChange={setValorText} />, texto?.dicaValor ?? (veiculos ? 'Ônibus, caminhões, chassis, carrocerias, reboques e semirreboques nacionais, credenciados no CFI do BNDES.' : 'Bens industrializados nacionais, enquadrados na lista NCM e nos critérios CST/CSOSN do Finame Materiais; não se trata do credenciamento CFI do Finame tradicional. Notas de até 12 meses antes do protocolo.'))}
           {field('part', 'BNDES financia (%)', input('part', partText, setPartText, { fixar: setPartText }), 'Até 100% dos itens financiáveis.')}
-          <p className="fm-financed" aria-live="polite"><span>Valor financiado</span><b>{financiadoTela === null ? '—' : brl(financiadoTela)}</b></p>
+          <p className="fm-financed"><span>Valor financiado</span><b>{financiadoTela === null ? '—' : brl(financiadoTela)}</b></p>
           {field('data-lib', 'Data da liberação', input('data-lib', liberacaoText, setLiberacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Data em que o dinheiro é liberado. Essa data inicia a contagem dos juros e do CET. O calendário das parcelas é definido pela data de formalização.')}
           {field('data-form', 'Data da formalização', input('data-form', formalizacaoText, setFormalizacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Use a data da assinatura do contrato. Se deixar em branco, a simulação assume a mesma data da liberação. A data-base é o dia 15 seguinte à formalização; não há pagamento na data-base.')}
           {field('praca', 'Praça do contrato (feriados)', <PracaContratoBusca id="fm-praca" value={praca} onChange={setPraca} />, `${PRACA_AJUDA} ${PRACA_RESSALVA}`)}
           {seg('porte' , 'Porte e região', texto?.porte ?? '0,95% a.a. para MPMEs no Norte e Nordeste; 1,25% a.a. para MPMEs nas demais regiões e para grandes empresas (página do produto em 04/11/2026; a mudança de 1,15% para 1,25% em 22/01/2026 é informada pela Abimaq). O porte também escolhe a série da TFC. Editável.',
-            PORTES.map((p) => <button key={p.id} type="button" aria-pressed={porte === p.id} onClick={() => { setPorte(p.id); guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) }); setBndesText(String(REGRAS.taxaBndes[p.id]).replace('.', ',')) }}>{p.label}</button>))}
+            PORTES.map((p) => <button key={p.id} type="button" aria-pressed={porte === p.id} onClick={() => { setPorte(p.id); const removidas = grade.cenarios.map((c, i) => !SEM_COTACAO.has(c.custo) && c.taxaManual != null ? { indice: i, taxaManual: c.taxaManual } : null).filter(Boolean); if (removidas.length) setTaxaManualRemovida({ lista: removidas }); guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) }); setBndesText(String(REGRAS.taxaBndes[p.id]).replace('.', ',')) }}>{p.label}</button>))}
           {seg('per', 'Juros na carência', 'Juros exigíveis durante a carência, pagos em vencimentos contados retroativamente desde o fim da carência (Anexo I, item 5.3). Exemplo: 5 meses com periodicidade trimestral paga nos meses 2 e 5. Dentro de cada período, capitalizados mês a mês.',
             PERIODICIDADES.filter(p => !REGRAS.periodicidadesCarencia || REGRAS.periodicidadesCarencia.includes(p.id)).map((p) => <button key={p.id} type="button" aria-pressed={periodicidade === p.id} onClick={() => setPeriodicidade(p.id)}>{p.label}</button>))}
           </div></section>
@@ -512,14 +552,14 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
               <><p>{`De ${FGI.percentualMin} a ${FGI.percentualMax}% do financiamento, em múltiplos de ${FGI.percentualMultiplo} (art. 15 do Regulamento do FGI Tradicional). O agente define o percentual dentro do regulamento.`}</p><p>O FGI cobre parte da perda do banco. O agente pode repassar o ECG (Encargo por Concessão de Garantia) ao cliente, e aqui ele entra no custo total e no CET como despesa à vista, sem financiamento.</p>{prazo && hoje ? <p>{`Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${periodosFgi(prazo)} períodos de 30 dias entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao))}); o ECG muda com a data da liberação.${periodosFgi(prazo) === 0 ? ' Com P zero o ECG é zero: o prazo é menor que 30 dias.' : ''}`}</p> : null}<p>O ECG é pago à vista na liberação (item 2.1.3 do Anexo V), sem incorporar ao saldo devedor e sem juros sobre o encargo. Só vale o FGI Tradicional; o FGI PEAC tem regras próprias e não é calculado aqui. A garantia não é seguro de crédito e não isenta o cliente de pagar. Limites: crédito garantido de até {brl(FGI.limiteCredito)} por cliente em cada agente, somadas as outras operações; não há teto para o valor do ECG. {FGI.vedacoes} Por isso a garantia vale aqui para TFC e TFB, com juros pagos na carência.</p></>)}
             {fgiOn && erros.fgi && <p className="cx-error" role="alert">{erros.fgi}</p>}
           </div>
-          <ul className="fm-pills" aria-label="Condições fixas"><li>Amortização <b>SAC</b></li><li>Liberação <b>até 90 dias</b></li><li>ECG <b>à vista{res?.fgi ? ` · ${brl(res.fgi.ecg)}` : ''}</b></li></ul>
+          <ul className="fm-pills" aria-label="Condições fixas"><li>Amortização <b>SAC</b></li><li>Liberação <b>até 90 dias</b></li>{fgiOn && <li>ECG <b>à vista{res?.fgi ? ` · ${brl(res.fgi.ecg)}` : ''}</b></li>}</ul>
           <p className="fm-iof-nota">{giro ? 'IOF: 0,38% + 0,0082% ao dia (teto de 365 dias), cobrado na liberação — regra geral de PJ, sem alíquota zero de FINAME nesta linha.' : 'IOF: zero — operações com recursos FINAME são isentas (Decreto 6.306/2007, art. 8º, IX).'}</p>
           </div></section>
         </div>
         <section className="fm-group fm-cenarios" aria-labelledby="fm-cenarios-h">
           <h3 id="fm-cenarios-h">{step(3, 'Cenários')}<span className="fm-recalc" role="status" title="Status: qualquer alteração recalcula na hora, sem botão Simular" aria-label="Status: recálculo automático, qualquer alteração recalcula na hora, sem botão Simular"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Recalcula ao alterar</span></h3>
-          <p className="cx-hint fm-cen-intro">Grade de cenários ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Detalhes mostra o fluxo e o e-mail da coluna.{giro ? ' Compare pelo total em reais: prazo maior pode baixar o CET e custar mais no total.' : ''}</p>
-          <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
+          <p className="cx-hint fm-cen-intro">Grade ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Detalhes mostra fluxo e e-mail.{giro ? ' Compare pelo total: prazo maior pode custar mais.' : ''}</p>
+          <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0} onMouseOver={destacarColuna} onFocus={destacarColuna} onMouseLeave={limparColuna} onBlur={limparColuna}>
             <table className="fm-cen-grade">
               <thead><tr>
                 <th scope="col"><span className="fm-cen-sr">Atributo</span></th>
@@ -529,7 +569,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                       aria-label={`Cenário ${i + 1}: mostrar fluxo e e-mail`}
                       title="Mostrar fluxo e e-mail deste cenário">Detalhes</button>
                     <button type="button" className="fm-cen-remover" disabled={grade.cenarios.length <= 1}
-                      onClick={() => guardaGrade(removerCenario(grade, i))}
+                      onClick={() => { const proxima = removerCenario(grade, i); if (proxima !== grade) { setCenarioRemovido(grade); guardaGrade(proxima) } }}
                       aria-label={`Tirar cenário ${i + 1}`}>×</button>
                   </span>
                 </th>)}
@@ -542,14 +582,14 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                 <tr>
                   <th scope="row">Prazo</th>
                   {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
-                    <div className="fm-cen-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Prazo do cenário ${i + 1} em meses`}
+                    <div className="fm-cen-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Prazo do cenário ${i + 1} em meses`} {...erroCampoGrade(i, 'prazo')}
                       value={cenario.prazo} onChange={event => mudaCenario(i, { prazo: event.target.value.replace(/\D/g, '').slice(0, 3) })} /><span aria-hidden="true">meses</span></div>
                   </td>)}
                 </tr>
                 <tr>
                   <th scope="row">Carência</th>
                   {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
-                    <div className="fm-cen-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Carência do cenário ${i + 1} em meses`}
+                    <div className="fm-cen-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Carência do cenário ${i + 1} em meses`} {...erroCampoGrade(i, 'carencia')}
                       value={cenario.carencia} onChange={event => mudaCenario(i, { carencia: event.target.value.replace(/\D/g, '').slice(0, 3) })} /><span aria-hidden="true">meses</span></div>
                   </td>)}
                 </tr>
@@ -586,8 +626,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           </div>
           <button type="button" className="fm-cen-adicionar-fixo"
             onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Adicionar cenário</button>
-          {errosGrade.map(erro => <p key={erro.numeros.join('-')} className="cx-error fm-cen-erro" role="alert">
-            {erro.numeros.length === 1 ? `Cenário ${erro.numeros[0]}` : `Cenários ${erro.numeros.join(', ')}`}: {erro.error}</p>)}
+          {calculados.map((item, i) => !item.ok && <p key={i} id={`fm-cen-erro-${i}`} className="cx-error fm-cen-erro" role="alert">{`Cenário ${item.numero}: ${item.error}`}</p>)}
+          {/* Aviso de Desfazer não é erro: classe própria (fm-cen-aviso), senão o smoke lê aviso como erro da grade. */}
+          {taxaManualRemovida && <p className="cx-hint fm-cen-aviso" role="status">Taxa manual removida: a coluna voltou à taxa de referência. <button type="button" className="fm-rate-reset" onClick={() => { const lista = taxaManualRemovida.lista ?? [taxaManualRemovida]; guardaGrade({ ...grade, cenarios: grade.cenarios.map((c, i) => { const achado = lista.find(item => item.indice === i); return achado ? { ...c, taxaManual: achado.taxaManual } : c }) }); setTaxaManualRemovida(null) }}>Desfazer</button> <button type="button" className="fm-rate-reset" onClick={() => setTaxaManualRemovida(null)}>Fechar aviso</button></p>}
+          {cenarioRemovido && <p className="cx-hint fm-cen-aviso" role="status">Cenário removido da grade. <button type="button" className="fm-rate-reset" onClick={() => { guardaGrade(cenarioRemovido); setCenarioRemovido(null) }}>Desfazer</button> <button type="button" className="fm-rate-reset" onClick={() => setCenarioRemovido(null)}>Fechar aviso</button></p>}
           <div className="fm-cen-acoes">
             <button type="button" className="fm-cen-copiar" onClick={copiarTabela}>Copiar tabela</button>
             {copiaTabela === 'ok' && <small role="status">Tabela copiada.</small>}
@@ -599,14 +641,15 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       {/* O quadro de resultado é o que o modo Apresentar mostra em "Resultado". */}
       <div className="fm-results">
       <ExpandablePanel title="Resultado · custo final para o cliente" heading={step(4, 'Resultado · custo final para o cliente')} className="fm-result-workspace" toggleLabel="Modo apresentação" open={cotacaoAmpliada} onOpenChange={setCotacaoAmpliada}>
-      <article className="desk-panel cx-panel" aria-live="polite" id="fm-result" tabIndex={-1}>
-        <header><div><h3 className="cx-heading">Cotação da operação</h3><small>Projeção · CET estimado</small></div>{res && <><EmailEnvelope itens={emailAlternatives} escolhido={escolhidoIndice} cliente={grade.cliente} base={{ valorMateriais: money.value, participacao, praca: PRACAS_CONTRATO.find(p => p.id === praca)?.label, porte: PORTES.find(p => p.id === porte)?.label }} linha={produto !== 'materiais' ? REGRAS.nome : undefined} /><EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} /><WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} /></>}{res && <WhatsAppCotacao dados={imagemDados} />}{ajuda('Limites da projeção', 'Estimativa com as regras do produto e os custos financeiros do painel. Inclui a TAC e o custo da garantia FGI quando informados; sem outras tarifas ou seguros. O CET mostrado é estimado a partir deste fluxo e não substitui o CET do contrato. A proposta do agente financeiro prevalece. O envelope baixa um arquivo de e-mail do Outlook (.eml), já formatado e com o cronograma completo: aberto, vira um rascunho pronto para enviar. O envelope PDF baixa outro rascunho: resumo no corpo e cronograma no PDF anexo. O WhatsApp com PDF envia o mesmo PDF: no celular abre o compartilhar; no computador baixa o arquivo para anexar na conversa.')}</header>
+      <article className="desk-panel cx-panel" id="fm-result" tabIndex={-1}>
+        <p className="fm-cen-sr" role="status">{res ? `Total ${brl(res.total)}. Valor líquido liberado ${cet ? brl(cet.liquido) : '—'}.` : 'Sem resultado: confira os campos indicados.'}</p>
+        <header><div><h3 className="cx-heading">Cotação da operação</h3><small>Projeção · CET estimado</small></div>{ajuda('Limites da projeção', 'Estimativa com as regras do produto e os custos financeiros do painel. Inclui a TAC e o custo da garantia FGI quando informados; sem outras tarifas ou seguros. O CET mostrado é estimado a partir deste fluxo e não substitui o CET do contrato. A proposta do agente financeiro prevalece. O envelope baixa um arquivo de e-mail do Outlook (.eml), já formatado e com o cronograma completo: aberto, vira um rascunho pronto para enviar. O envelope PDF baixa outro rascunho: resumo no corpo e cronograma no PDF anexo. O WhatsApp com PDF envia o mesmo PDF: no celular abre o compartilhar; no computador baixa o arquivo para anexar na conversa.')}</header>
         {res && <div className="fm-cen-cliente">
           <label>Nome do cliente<input value={grade.cliente.nome} onChange={event => mudaCliente({ nome: event.target.value })} placeholder="[Nome do cliente]" /></label>
           <label>Empresa<input value={grade.cliente.empresa} onChange={event => mudaCliente({ empresa: event.target.value })} placeholder="[empresa]" /></label>
           <label>E-mail do cliente<input type="email" value={grade.cliente.email} onChange={event => mudaCliente({ email: event.target.value })} placeholder="[e-mail do cliente]" /></label>
         </div>}
-        {res && <p className="fm-iof-premise">{giro ? 'IOF PJ geral cobrado na liberação: já saiu do líquido do CET e entrou no total.' : 'IOF zero presume recursos FINAME elegíveis. Confirme o enquadramento com a instituição.'}</p>}
+        {res && <div className="fm-export-acoes" aria-label="Enviar a cotação">{res && <><EmailEnvelope itens={emailAlternatives} escolhido={escolhidoIndice} cliente={grade.cliente} base={{ valorMateriais: money.value, participacao, praca: PRACAS_CONTRATO.find(p => p.id === praca)?.label, porte: PORTES.find(p => p.id === porte)?.label }} linha={produto !== 'materiais' ? REGRAS.nome : undefined} /><EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} /><WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} /></>}{res && <WhatsAppCotacao dados={imagemDados} />}</div>}
         {!res && <p className="cx-hint cx-pad" role="status">Complete os campos indicados para calcular.</p>}
         {res && (
           <>
@@ -621,7 +664,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                 rate: `${pct(custoFinanceiro)} a.a.`, date: quotes[custo]?.data ? dmy(quotes[custo].data) : null,
                 source: 'Painel BNDES', manual: rates[custo].manual, retained: referenceRetained }}
               conditions={[
-                ['Valor financiado', brl(res.liberado)], ['Prazo total', `${prazo} meses`], ['Carência', `${carencia} meses`],
+                ['Valor financiado', brl(res.liberado)], ['Valor líquido liberado', cet ? brl(cet.liquido) : '—'], ['Prazo total', `${prazo} meses`], ['Carência', `${carencia} meses`],
                 ['Amortização', sistema.toUpperCase()], ['Parcelas com amortização', res.parcelasAmortizacao],
                 ['Porte e região', PORTES.find(item => item.id === porte).label], ['Formalização', dmy(formalizacaoText || liberacaoText)], ['Liberação', dmy(liberacaoText)],
               ]}

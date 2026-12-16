@@ -38,6 +38,7 @@ export function finameGradeTexto(itens, escolhido) {
     `Taxa final a.a.: ${col(item => taxa(item.taxa))}`,
     `1ª parcela: ${col(item => brl(item.primeiraParcela))}`,
     ...(comEcg ? [`ECG à vista: ${col(item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')}`] : []),
+    `Líquido liberado: ${col(item => Number.isFinite(item.liquido) ? brl(item.liquido) : '—')}`,
     `Total: ${col(item => brl(item.total))}`,
     `CET estimado a.a.: ${col(item => taxa(cetAnual(item)))}`,
   ]

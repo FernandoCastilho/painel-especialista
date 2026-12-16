@@ -46,7 +46,7 @@ export function useTocarFora(ativo, limpar) {
   const ref = useRef(null)
   useEffect(() => {
     if (!ativo) return
-    const fora = (e) => { if (ref.current && !ref.current.contains(e.target)) limpar(null) }
+    const fora = (e) => { if (ref.current && !((typeof Node === 'undefined' || e.target instanceof Node) && ref.current.contains(e.target))) limpar(null) }
     document.addEventListener('pointerdown', fora)
     return () => document.removeEventListener('pointerdown', fora)
   }, [ativo, limpar])

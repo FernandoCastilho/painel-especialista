@@ -260,7 +260,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
   // Balão da notícia: fecha ao tocar fora dele (tocar noutra bolinha troca a notícia)
   useEffect(() => {
     if (!aberto) return undefined
-    const fora = (e) => { if (!balaoRef.current?.contains(e.target) && !e.target.closest?.('.fx-dot')) setAberto(null) }
+    const fora = (e) => { if (!((typeof Node === 'undefined' || e.target instanceof Node) && balaoRef.current?.contains(e.target)) && !e.target.closest?.('.fx-dot')) setAberto(null) }
     document.addEventListener('pointerdown', fora)
     return () => document.removeEventListener('pointerdown', fora)
   }, [aberto, balaoRef])

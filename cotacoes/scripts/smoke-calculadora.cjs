@@ -76,14 +76,16 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
         assert.equal(await iof(), esperado)
       }
       const expectedPrice = giroOracle('price'), expectedSac = giroOracle('sac')
-      // Roteiro de 11/12/2026 (a grade substitui o formulário único de 21/11/2026): 1 Definição da operação
-      // (com os encargos), 2 Cenários (grade), 3 Resultado. A demanda continua sendo a linha mestra comum;
-      // prazo, carência, taxa e amortização vivem no cenário da grade.
+      // Três cartões de 15/12/2026 (imagem preto e âmbar): 1 Dados da operação, 2 Encargos e custos,
+      // 3 Resultado da simulação lado a lado no notebook, e a grade Cenários por prazo abaixo.
+      // Prazo, carência, taxa e amortização do cartão Dados são os da coluna em Detalhes da grade.
       assert.deepEqual((await sec.locator('.lm h3, legend, .giro-outcome h3').allInnerTexts()).map(normalize),
-        ['1 Definição da operação', 'Encargos', '2 Cenários', '3 Resultado · custo final para o cliente'])
+        ['1 Dados da operação', '2 Encargos e custos', '3 Resultado da simulação', 'Cenários por prazo'])
+      assert.equal(await sec.locator('input[type=range]').count(), 0, 'sem sliders')
+      assert.deepEqual((await sec.getByRole('button').allInnerTexts()).map(normalize).filter(text => /^(50|100|150|200|300) mil$/.test(text)), [], 'sem valores rápidos clicáveis')
       assert.equal(await sec.locator('.rt-timeline').count(), 0, 'sem linha do tempo')
       assert.deepEqual(await sec.locator('.lm > .lm-grid .lm-label label').allInnerTexts(),
-        ['Valor solicitado', 'Data da liberação', 'Praça do contrato', 'Periodicidade', 'Garantia', 'Primeiro vencimento (opcional)'])
+        ['Valor solicitado', 'Prazo (meses)', 'Carência', 'Taxa de juros', 'Amortização', 'Periodicidade', 'Garantia', 'Data da liberação', 'Praça do contrato', 'Primeiro vencimento (opcional)'])
       // Trava visual de notebook (14/12/2026): a conferência publicada reprovou porque o bundle
       // ainda era anterior ao CSS; estas medidas impedem a regressão silenciosa dos mesmos itens.
       const visual = await sec.evaluate(el => {
@@ -107,19 +109,19 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
           // mesmo topo/altura por fileira, datas largas para dd/mm/aaaa e sem vão entre fileiras.
           labelH: qa('.lm > .lm-grid .lm-label').map(l => Math.round(l.getBoundingClientRect().height)),
           controls: qa('.lm > .lm-grid .lm-field').slice(0, 6).map(f => {
-            const c = f.querySelector(':scope > :is(input, select, output, .money-wrap, .praca-busca)')
+            const c = f.querySelector(':scope > :is(input, select, output, .money-wrap, .praca-busca, .lm-unit, .giro-input-unit)')
             const r = c.getBoundingClientRect(); return { y: Math.round(r.y), h: Math.round(r.height), w: Math.round(r.width) }
           }),
           dateW: ['#cx-start', '#cx-firstDue'].map(s => Math.round(q(s).getBoundingClientRect().width)),
-          overlap: (() => { const a = q('.giro-definicao .lm').getBoundingClientRect(), b = q('.giro-definicao > fieldset').getBoundingClientRect()
+          overlap: (() => { const a = q('.giro-dados').getBoundingClientRect(), b = q('.giro-encargos').getBoundingClientRect()
             const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
             const y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return Math.round(x * y) })(),
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
         }
       })
       assert.deepEqual(visual.labels.filter(l => l.clip > 2), [], 'rótulos da definição sem corte (opcional inteiro)')
-      if (width > 1000) assert.equal(new Set(visual.labels.slice(0, 4).map(l => l.y)).size, 1, 'primeira fileira de rótulos alinhada (Perfil tributário na base)')
-      if (width > 1000) assert.equal(new Set(visual.fields.slice(0, 4)).size, 1, 'primeira fileira de campos alinhada')
+      if (width > 1000) assert.equal(new Set(visual.labels.slice(0, 2).map(l => l.y)).size, 1, 'primeira fileira de rótulos alinhada')
+      if (width > 1000) assert.equal(new Set(visual.fields.slice(0, 2)).size, 1, 'primeira fileira de campos alinhada')
       assert.ok(visual.mesesRatio >= 4.5, `meses da coluna legível (${visual.mesesRatio.toFixed(2)}:1)`)
       assert.equal(visual.toggle.filter(t => t.on).length, 1, 'Sim/Não do IOF com um estado marcado')
       assert.notEqual(visual.toggle[0].bg, visual.toggle[1].bg, 'Sim/Não do IOF com fundos distintos')
@@ -128,15 +130,15 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       if (width > 600) assert.ok(visual.pctGap >= 6, `% do Seguro afastado da borda (${visual.pctGap}px)`)
       assert.ok(visual.datePad >= 30, `data do primeiro vencimento com respiro para o ícone (${visual.datePad}px)`)
       if (width > 1000) {
-        assert.equal(new Set(visual.labelH.slice(0, 4)).size, 1, `rótulos da primeira fileira com altura igual (${visual.labelH.slice(0, 4)})`)
-        assert.equal(new Set(visual.labelH.slice(4, 6)).size, 1, `rótulos da segunda fileira com altura igual (${visual.labelH.slice(4, 6)})`)
-        assert.equal(new Set(visual.controls.slice(0, 4).map(c => c.y)).size, 1, 'campos da primeira fileira com o mesmo topo')
-        assert.equal(new Set(visual.controls.slice(4, 6).map(c => c.y)).size, 1, 'campos da segunda fileira com o mesmo topo')
+        assert.equal(new Set(visual.labelH.slice(0, 2)).size, 1, `rótulos da primeira fileira com altura igual (${visual.labelH.slice(0, 2)})`)
+        assert.equal(new Set(visual.labelH.slice(2, 4)).size, 1, `rótulos da segunda fileira com altura igual (${visual.labelH.slice(2, 4)})`)
+        assert.equal(new Set(visual.controls.slice(0, 2).map(c => c.y)).size, 1, 'campos da primeira fileira com o mesmo topo')
+        assert.equal(new Set(visual.controls.slice(2, 4).map(c => c.y)).size, 1, 'campos da segunda fileira com o mesmo topo')
         assert.deepEqual([...new Set(visual.controls.map(c => c.h))], [44], `campos da definição com a mesma altura (${visual.controls.map(c => c.h)})`)
-        assert.ok(visual.controls[4].y - (visual.controls[0].y + visual.controls[0].h) <= 90, 'sem vão desproporcional entre as fileiras da definição')
-        assert.ok(visual.dateW.every(w => w >= 170), `datas largas para dd/mm/aaaa inteiro (${visual.dateW}px)`)
+        assert.ok(visual.controls[2].y - (visual.controls[0].y + visual.controls[0].h) <= 90, 'sem vão desproporcional entre as fileiras dos dados')
+        assert.ok(visual.dateW.every(w => w >= 150), `datas cabem no cartão para dd/mm/aaaa inteiro (${visual.dateW}px)`)
       }
-      assert.equal(visual.overlap, 0, `Definição e Encargos sem sobreposição (${visual.overlap}px²)`)
+      assert.equal(visual.overlap, 0, `Dados e Encargos sem sobreposição (${visual.overlap}px²)`)
       assert.ok(visual.overflowX <= 1, `sem estouro horizontal (${visual.overflowX}px)`)
       assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isVisible(), true)
       // Tela limpa: nenhuma nota de explicação à vista (vão para os "?"). A frase do rodapé da definição saiu
@@ -162,7 +164,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // A célula mostra texto: duplo clique abre o campo (13/12/2026); um clique só não edita.
       await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('')
       assert.match(await sec.locator('.giro-grade-erro').innerText(), /taxa entre 0% e 1\.000%/)
-      await aguardar('Quanto paga por mês', '—')
+      await aguardar('Parcela mensal', '—')
       await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('2,00')
       assert.deepEqual((await sec.locator('.giro-cost-label').allInnerTexts()).map(text => normalize(text.replace('?', ''))),
         ['IOF', 'Fee', 'TAC', 'Registro / Avaliação', 'Seguro prestamista % da operação', 'Outros'])
@@ -215,45 +217,39 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.locator('#cx-firstDue').fill('2026-11-01')
       assert.match(await sec.locator('#cx-firstDue-err').innerText(), /primeiro vencimento posterior/)
       await sec.locator('#cx-firstDue').fill('2026-12-06')
-      await aguardar('Quanto paga por mês', brl(expectedPrice.first))
+      await aguardar('Parcela mensal', brl(expectedPrice.first))
       assert.equal(await iof(), brl(expectedPrice.iof))
       assert.equal(await amount('Custo total'), brl(expectedPrice.total - 100000))
-      assert.equal(await amount('Quanto paga no total'), brl(expectedPrice.total))
-      assert.equal(await amount('Quanto entra no caixa'), brl(100000 - expectedPrice.iof))
+      assert.equal(await amount('Total pago'), brl(expectedPrice.total))
+      assert.equal(await amount('Valor líquido'), brl(100000 - expectedPrice.iof))
       // As partes do custo trazem o percentual sobre o custo total no rótulo (21/11/2026), com duas casas (23/11/2026): "IOF · 9,32%".
       assert.equal(await amount(/^IOF · \d+,\d{2}%$/), brl(expectedPrice.iof), 'composição do custo repete o IOF dos encargos')
       const shares = (await sec.locator('.rt-parts dt').allInnerTexts()).map(normalize).slice(0, 3)
       const custo = expectedPrice.total - 100000
       assert.deepEqual(shares, [`Juros · ${(expectedPrice.interest / custo * 100).toFixed(2).replace('.', ',')}%`,
         `IOF · ${(expectedPrice.iof / custo * 100).toFixed(2).replace('.', ',')}%`, 'Fee, TAC, registro, seguro e outros · 0,00%'])
-      // Envelope de e-mail no bloco abaixo do resultado: rascunho no Outlook com operação, grade e parcelas do cenário
-      // escolhido. Endereço curto (22/11/2026: com o cronograma inteiro o login da Microsoft recusava, AADSTS90015):
-      // quando o rascunho não cabe, ele leva o resumo das parcelas e o clique copia o cronograma completo para colar.
-      const envelope = sec.getByRole('link', { name: 'Abrir no Outlook' })
+      // Exportação na faixa entre os cartões e a grade (15/12/2026): rascunho curto no Outlook
+      // com a trava de 2.000 caracteres (o login da Microsoft recusava endereço longo, AADSTS90015).
+      // Quando a grade completa não cabe, o rascunho leva o essencial de cada cenário e o
+      // cronograma completo vai no botão Copiar, sem cópia silenciosa ao abrir o rascunho.
+      const envelope = sec.getByRole('link', { name: 'Abrir rascunho no Outlook' })
       const href = await envelope.getAttribute('href')
-      // O rascunho leva o resumo das parcelas (o completo não cabe no endereço): o cronograma vai para a área de transferência.
-      // Medido em 12/12/2026 no cenário do smoke: o endereço curto tem 2.429 caracteres — acima da folga de 2.000 do
-      // giroEmail.js, mas abaixo dos 4 mil que o login da Microsoft recusou em 22/11/2026 (AADSTS90015). Encurtar o texto
-      // do e-mail ou aceitar a folga menor é decisão do Fernando; o limite de 2.000 não é afirmado aqui para não mascarar o estouro.
-      assert.ok(href.length < 4000, `endereço do rascunho com ${href.length} caracteres`)
+      assert.ok(href.length <= 2000, `endereço do rascunho com ${href.length} caracteres, acima da trava de 2.000`)
       const mail = decodeURIComponent(href).replace(/\u00a0/g, ' ')
       assert.match(mail, /^https:\/\/outlook\.office\.com\/mail\/deeplink\/compose\?subject=Cotação de Capital de Giro - R\$ 100\.000,00/)
-      assert.ok(mail.includes('Taxa: 2,00% a.m.'), 'grade no e-mail traz a taxa do cenário')
-      assert.ok(mail.includes(`CET a.a.: ${await amount('Quanto custa')}`), 'grade no e-mail traz o CET do cenário')
-      assert.ok(mail.includes(`Total: ${brl(expectedPrice.total)}`), 'grade no e-mail traz o total do cenário')
-      assert.match(mail, /OPERAÇÃO[\s\S]*CENÁRIOS[\s\S]*PARCELAS — CENÁRIO 1/)
-      assert.ok(mail.includes(`Total das parcelas: ${brl(expectedPrice.total - expectedPrice.iof)}`))
-      const resumo = mail.includes('Cronograma completo: cole aqui (Ctrl+V)')
-      if (resumo) assert.match(mail, /12 parcelas, de [\s\S]*1ª parcela: [\s\S]*última: /)
-      else assert.match(mail, /^1 \| 07\/12\/2026 \|/m)
+      assert.ok(mail.includes(`Cenário 1: 12 meses, total ${brl(expectedPrice.total)}, líquido liberado ${brl(100000 - expectedPrice.iof)}, CET ${await amount('CET')}`), 'rascunho traz total, líquido e CET do cenário em Detalhes')
+      assert.doesNotMatch(mail, /recomendad|escolhid/i, 'sem recomendação nem escolhido no e-mail')
       await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
+      await sec.getByRole('button', { name: 'Copiar cronograma completo', exact: true }).click()
+      const copiado = (await p.evaluate(() => navigator.clipboard.readText()).catch(() => null))?.replace(/\u00a0/g, ' ') ?? null
+      if (copiado !== null) {
+        assert.match(copiado, /PARCELAS — CENÁRIO 1/)
+        assert.equal(copiado.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, 12, 'cronograma completo copiado')
+        assert.ok(copiado.includes(`Total das parcelas: ${brl(expectedPrice.total - expectedPrice.iof)}`))
+      }
       const [aba] = await Promise.all([p.context().waitForEvent('page'), envelope.click()])
       await aba.close()
-      if (resumo) {
-        const copiado = await p.evaluate(() => navigator.clipboard.readText()).catch(() => null)
-        if (copiado !== null) assert.equal(copiado.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, 12, 'cronograma completo copiado')
-      }
-      assert.match(await amount('Quanto custa'), /^\d+,\d{2}% a\.a\.$/)
+      assert.match(await amount('CET'), /^\d+,\d{2}% a\.a\.$/)
       // Fluxo de pagamentos depois da referência de mercado: 12 barras mensais, uma por parcela; e o gráfico de juros até 12 meses.
       assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · até 12 meses')
       const fluxo = sec.locator('section.fp')
@@ -282,7 +278,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.ok((await sec.getByRole('row', { name: /^SAC/ }).innerText()).replace(/\s+/g, ' ').includes(brl(expectedSac.total)))
       await footer.click()
       await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
-      await aguardar('Quanto paga por mês', brl(expectedSac.first))
+      await aguardar('Parcela mensal', brl(expectedSac.first))
       assert.ok((await resultado()).includes(`A última é de ${brl(expectedSac.last)}`), 'última parcela do SAC')
       assert.equal(await iof(), brl(expectedSac.iof))
       await sec.getByLabel('Valor de Fee').fill('1.200,00')
@@ -302,11 +298,11 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // Bullet: vencimento único no fim do prazo (1º vencimento em branco segue a linha mestra: 06/11/2026 + 12 meses).
       await sec.locator('#cx-firstDue').fill('')
       await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('bullet')
-      await aguardar('Quanto paga no vencimento', brl(127411.54))
+      await aguardar('Pagamento único', brl(127411.54))
       await sec.getByLabel('Forma de pagamento do IOF').selectOption('financed')
       await aguardar('Saldo financiado', brl(103490.74))
       assert.equal(await iof(), brl(3490.74))
-      assert.equal(await amount('Quanto paga no vencimento'), brl(127411.54085294812 * 103490.74 / 100000))
+      assert.equal(await amount('Pagamento único'), brl(127411.54085294812 * 103490.74 / 100000))
       await sec.getByLabel('Forma de pagamento do IOF').selectOption('upfront')
       // No Bullet a carência não tem campo: a célula mostra "—" (13/12/2026, o campo desabilitado virou texto).
       // A coluna do Cenário 1 pode não ser a primeira — a grade ordena pelo custo total — então a posição vem do cabeçalho.
@@ -321,11 +317,11 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.equal(await periodicidade.inputValue(), '0', 'Bullet abre em pagamento único')
       await periodicidade.selectOption('3')
       await p.waitForFunction(() => document.querySelector('.giro-result')?.innerText.includes('3 pagamentos só de juros'))
-      const finalTrimestral = Number((await amount('Quanto paga no vencimento')).replace(/[^\d,]/g, '').replace(',', '.'))
+      const finalTrimestral = Number((await amount('Pagamento único')).replace(/[^\d,]/g, '').replace(',', '.'))
       assert.ok(finalTrimestral > 100000 && finalTrimestral < 127411.54, 'com juros trimestrais, o vencimento paga principal e só os juros do último trimestre')
       assert.match(await resultado(), /3 pagamentos só de juros/)
       await periodicidade.selectOption('0')
-      await aguardar('Quanto paga no vencimento', brl(127411.54))
+      await aguardar('Pagamento único', brl(127411.54))
       assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isDisabled(), true)
       // O seletor de amortização continua com o foco depois de escolher (o editor só fecha ao perder o foco):
       // Tab tira o foco e fecha a edição antes do próximo duplo clique.
@@ -339,17 +335,17 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.getByLabel('Período da taxa do cenário 1').selectOption('aa')
       await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')
       const expectedAnnualPrice = giroOracle('price', 100000, 0.0082, (1 + 12.6825 / 100) ** (1 / 12) - 1)
-      await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
+      await aguardar('Parcela mensal', brl(expectedAnnualPrice.first))
       await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('')
       assert.match(await sec.locator('.giro-grade-erro').innerText(), /taxa entre 0% e 1\.000%/)
-      await aguardar('Quanto paga por mês', '—')
+      await aguardar('Parcela mensal', '—')
       await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')
-      await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
+      await aguardar('Parcela mensal', brl(expectedAnnualPrice.first))
       await value.fill('1,000.00')
       assert.match(await sec.locator('#cx-value-err').innerText(), /formato brasileiro/)
       assert.equal(await value.getAttribute('aria-invalid'), 'true')
       await value.fill('100.000,00')
-      await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
+      await aguardar('Parcela mensal', brl(expectedAnnualPrice.first))
       assert.equal(await sec.locator('[role="alert"]').count(), 0)
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       // Ajustes de 21/11/2026. Fee em %: 1,5% de R$ 100.000,00 = R$ 1.500,00, igual ao Fee de R$ 1.500,00.
@@ -358,10 +354,10 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       const feePct = brl(100000 - expectedAnnualPrice.iof - 1500)
       await sec.getByLabel('Unidade do Fee').selectOption('pct')
       await sec.getByLabel('Valor de Fee').fill('1,5')
-      await aguardar('Quanto entra no caixa', feePct)
+      await aguardar('Valor líquido', feePct)
       await sec.getByLabel('Unidade do Fee').selectOption('brl')
       await sec.getByLabel('Valor de Fee').fill('1.500,00')
-      await aguardar('Quanto entra no caixa', feePct)
+      await aguardar('Valor líquido', feePct)
       await sec.getByLabel('Valor de Fee').fill('0,00')
       // Periodicidade: prazo menos carência precisa ser múltiplo; trimestral em 12 meses = 4 parcelas.
       await sec.getByLabel('Periodicidade', { exact: true }).selectOption('3')
@@ -371,10 +367,10 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
       await sec.locator('#cx-firstDue').fill('')
       await p.waitForFunction(() => {
-        const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Quanto paga por trimestre')
+        const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Parcela trimestral')
         return div?.innerText.includes('1ª de 4 parcelas trimestrais')
       })
-      assert.ok((await sec.locator('dl > div').filter({ has: p.getByText('Quanto paga por trimestre', { exact: true }) }).innerText()).includes('1ª de 4 parcelas trimestrais'))
+      assert.ok((await sec.locator('dl > div').filter({ has: p.getByText('Parcela trimestral', { exact: true }) }).innerText()).includes('1ª de 4 parcelas trimestrais'))
       // Juros na carência: 3 meses de carência, trimestral em 12 meses = 1 pagamento só de juros e 3 parcelas.
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('3')
       await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).check()
@@ -407,7 +403,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).uncheck()
       await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
       await sec.getByLabel('Periodicidade', { exact: true }).selectOption('1')
-      await aguardar('Quanto paga por mês', brl(expectedAnnualPrice.first))
+      await aguardar('Parcela mensal', brl(expectedAnnualPrice.first))
       await sec.getByRole('button', { name: 'Voltar para a lista de calculadoras' }).click(); await p.waitForURL('**/#calculadora')
       const help = async (title, content, scope = p) => {
         await scope.getByRole('button', { name: `Ajuda: ${title}`, exact: true }).click()

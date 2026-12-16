@@ -79,17 +79,16 @@ test('IOF Não: a operação diz que não está incluído e a grade zera o IOF',
   assert.ok(plain(body).includes('IOF: R$ 0,00 | R$ 0,00 | R$ 0,00'))
 })
 
-test('cronograma longo: o rascunho leva o resumo das parcelas e o cronograma completo vai para copiar (22/11/2026)', () => {
-  // Com 30 parcelas o endereço passava de 4 mil caracteres e o login da Microsoft recusava (AADSTS90015).
-  // Com o formato profissional, o corpo curto já passa da margem de 2.000 do endereço (o endereço codificado
-  // infla o texto em português): o rascunho leva o resumo e o cronograma vai para copiar, como no mecanismo atual.
+test('cronograma longo: trava de 2.000 caracteres no link, cronograma completo vai para copiar (15/12/2026)', () => {
+  // Nem o corpo curto cabe em 2.000 caracteres codificados: o rascunho leva só o essencial
+  // (total, líquido e CET por cenário) e o cronograma completo vai para copiar/.eml.
   const { href, copiar } = giroEmailLink(dados({ escolhido: 2 }))
-  assert.ok(href.length < 4000, `${href.length} caracteres`)
+  assert.ok(href.length <= 2000, `${href.length} caracteres`)
   assert.ok(href.startsWith('https://outlook.office.com/mail/deeplink/compose?subject='))
   const body = decodeURIComponent(href.split('&body=')[1])
-  assert.match(body, /OPERAÇÃO[\s\S]*CENÁRIOS[\s\S]*PARCELAS — CENÁRIO 3/)
-  assert.ok(body.includes('30 parcelas, de ') && body.includes('cole aqui (Ctrl+V)'))
-  assert.ok(plain(body).includes(`Total das parcelas: ${itens[2].result.paid.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ')}`))
+  assert.match(body, /Cenário 3: 36 meses, total .*líquido liberado .*CET /)
+  assert.ok(body.includes('cole aqui (Ctrl+V)'))
+  assert.doesNotMatch(body, /recomendad|escolhid/i)
   assert.equal(copiar.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, itens[2].result.rows.length, 'o cronograma copiado tem todas as parcelas')
 })
 
@@ -99,8 +98,8 @@ test('com o formato profissional, até a cotação de 1 parcela passa do limite 
   const curtos = calcularCenarios({ base, cenarios: [{ term: '12', grace: '0', rate: '2,00', unit: 'am', system: 'bullet' }] })
   const { href, copiar } = giroEmailLink({ itens: curtos, escolhido: 0, base: emailBase,
     cliente: { nome: '', empresa: '', email: '' }, simuladoEm: '2026-12-11' })
-  assert.ok(href.length < 4000, `${href.length} caracteres`)
-  assert.ok(decodeURIComponent(href).includes('1 parcela, em 13/12/2027'))
+  assert.ok(href.length <= 2000, `${href.length} caracteres`)
+  assert.ok(decodeURIComponent(href).includes('Cenário 1: 12 meses'))
   assert.ok(copiar.includes('Nº | Vencimento'))
   assert.equal(copiar.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, 1)
 })
