@@ -18,3 +18,6 @@ html:root #terms .tile .finLine select {min-height:var(--ctrl)}
   html:root body main #terms {--ctrl:44px}
   html:root #terms .tile #payBlock:not([hidden]) {min-height:44px}
 }
+/* O palco do Painel já fornece título e alternância entre Dados e Resultado. */
+html:root body.giro-slide :is(#mast,.scenarioBar,#termsBox,#flow,#scenarioDialog,#results27) {display:none!important}
+html:root body.giro-slide main #terms {grid-template-columns:1fr 1fr}

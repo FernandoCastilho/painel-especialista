@@ -65,7 +65,7 @@ test('os recursos da calculadora são locais e a tela não depende de outro site
   }
   assert.doesNotMatch(html, /<(?:iframe|script|link)\b[^>]*(?:src|href)="(?:https?:)?\/\//i)
   const integrado = await readFile(new URL('../src/CapitalDeGiro.jsx', import.meta.url), 'utf8')
-  assert.match(integrado, /srcDoc=\{pagina\}/)
+  assert.ok(integrado.includes('srcDoc={apresentacao ? paginaSlide : pagina}'))
   assert.match(integrado, /voltarPainel/)
   assert.match(integrado, /data-theme/)
 })

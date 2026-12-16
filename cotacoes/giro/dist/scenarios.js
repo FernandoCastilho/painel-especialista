@@ -80,6 +80,7 @@
  const forPresentation=()=>selection().map(i=>items[i]);
  window.giroPickedScenarios=forPresentation;
  function persist(){
+   if(document.body.classList.contains?.('giro-slide'))return;
    // Guardam-se apenas os dados de entrada. Todos os fluxos são recalculados ao reabrir.
    const states=items.map(({id,name,source,state,fallback})=>({id,name,source,state,fallback}));
    try{
@@ -269,7 +270,7 @@
  }
  newVisit.onclick=()=>request('Iniciar nova visita?','As simulações desta aba e o histórico atual serão descartados. A nova visita começa com os valores iniciais.','Iniciar nova visita',()=>{
    clearTransient();window.giroHistory.clear();
-   try{for(const k of [STORE,...oldKeys])sessionStorage.removeItem(k)}catch{ /* recurso opcional indisponível */ }
+   try{if(!document.body.classList.contains?.('giro-slide'))for(const k of [STORE,...oldKeys])sessionStorage.removeItem(k)}catch{ /* recurso opcional indisponível */ }
    items.splice(0,items.length,first());
    book.next=2;book.choice=null;
    status='Nova visita iniciada.';
