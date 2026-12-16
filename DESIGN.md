@@ -36,11 +36,22 @@ No Giro, o cartão de resultado é azul-marinho no escuro. No claro, ele é bran
 
 A presença de `main.app[data-tab="resumo"]` preserva a paleta original do Mercado na página inteira, inclusive no menu, nas janelas e na faixa de cotações. Ao trocar de aba, a regra na raiz do documento acompanha a navegação. Ao voltar, restaure também as cores dos elementos fora de `main`.
 
-| Mercado | Escuro | Claro |
+| Mercado na raiz do documento | Escuro | Claro |
 | --- | --- | --- |
 | Fundo e cartão | `#050505` e `#121215` | `#F4F4F4` e `#FFFFFF` |
 | Texto e apoio | `#ECE9E2` e `#9A9486` | `#1E1E1E` e `#505A70` |
 | Destaque | `#FFB000` | `#0D47C9` |
+
+No tema claro, o quadro de Mercado tem regras locais em `main.app[data-tab="resumo"]`. O cabeçalho e a faixa de cotações têm fundo branco. Use estas variáveis dentro do quadro.
+
+| Uso no quadro de Mercado | Variável local | Claro |
+| --- | --- | --- |
+| Fundo | `--bg` | `#F3F3F1` |
+| Texto | `--fg` | `#1C1C1E` |
+| Texto de apoio | `--mut` | `#5C5B57` |
+| Destaque | `--accent` | `#865500` |
+| Alta | `--up` | `#087A43` |
+| Baixa | `--down` | `#BB252B` |
 
 Preserve as cores das séries e o sentido de alta e baixa. Identifique cada estado também por sinal, texto ou ícone. Reserve o âmbar de aviso para uma superfície suave com texto escuro no tema claro e texto claro sobre fundo escuro no outro tema.
 
@@ -52,7 +63,7 @@ Preserve as cores das séries e o sentido de alta e baixa. Identifique cada esta
 | Cotações e colunas | JetBrains Mono onde o componente usa `--mono`. Alinhe valores à direita e use `tabular-nums` nas tabelas e nos cronogramas. |
 | Números nas calculadoras | Escreva `R$ 250.000,00`, `1,50% a.m.`, `21,76% a.a.` e `18/01/2027`. Preserve duas casas decimais nas taxas. Se a moeda valer para toda a coluna, declare a unidade no cabeçalho. |
 | Área de cálculo | Centralize a área de trabalho até 1.366 px. A faixa de mercado e a navegação ocupam a largura da tela. |
-| Cartões do Giro | Borda de 1 px, cantos de 12 px e campos com cantos de 6 px. A distância entre cartões acompanha a largura disponível. |
+| Cartões do Giro | Borda de 1 px, cantos de 12 px e campos com cantos de 6 px. Com largura de pelo menos 1.000 px e altura de até 800 px, os cantos dos campos passam para 5 px. A distância entre cartões acompanha a largura disponível. |
 
 As fontes do Painel ficam em [Fonts.css](cotacoes/src/Fonts.css). O [guia de componentes](docs/design-system/componentes.md) detalha as alternativas do simulador e as medidas dos campos.
 
@@ -72,8 +83,8 @@ Nas demais calculadoras, mantenha a sequência numerada de definição ou demand
 
 - Diferencie a prévia ao passar o mouse, o foco e a seleção confirmada. A seleção permanece quando o ponteiro sai. Permita a mesma ação pelo teclado e por toque.
 - Mantenha o texto comum e o de apoio com contraste mínimo de 4,5 para 1. Use contorno de foco visível de 2 a 3 px. No tema claro, prefira azul para links e laranja para ações com texto escuro.
-- Use alvos de toque de pelo menos 44 × 44 px sem invadir controles vizinhos. Em telas largas, o Giro tem campos compactos próprios.
-- Mostre o erro junto ao campo e preserve o valor para correção. Use borda completa e fundo suave em avisos. “Recalcula ao alterar” é uma informação de estado.
+- Nas calculadoras, use campos de 44 px e alvos de toque de pelo menos 44 × 44 px sem invadir controles vizinhos. Empilhe os campos quando faltar espaço. Em telas largas, o Giro tem campos compactos próprios.
+- Mostre o erro junto ao campo e preserve o valor para correção. Use borda completa e fundo suave em avisos. Evite a barra lateral em caixas arredondadas. Exiba “Recalcula ao alterar” como texto discreto, sem aparência de botão.
 - Nas transições do Giro, o destaque responde em 140 ms e a abertura do indicador leva até 180 ms. Respeite a preferência de movimento reduzido. Preserve o fundo claro na impressão e no modo de slides do Painel.
 
 ## Revisão de uma tela

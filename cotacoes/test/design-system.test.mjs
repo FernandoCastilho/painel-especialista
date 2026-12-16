@@ -24,12 +24,22 @@ test('a tabela do guia usa as cores do Painel nos dois temas', () => {
 
 test('o guia identifica a exceção do Mercado sem trocar os temas', () => {
   const tabela = guia.split('### Exceção de Mercado')[1].split('## ')[0]
-  const linhas = tabela.split('\n').filter(linha => linha.startsWith('| ')).slice(2)
-  const grupos = [['--p-bg', '--p-card'], ['--p-fg', '--p-mut'], ['--p-accent']]
+  const linhas = tabela.split('\n\n').find(bloco => bloco.startsWith('| Mercado')).split('\n').slice(2)
+  const nomes = ['--p-bg', '--p-card', '--p-fg', '--p-mut', '--p-accent']
   for (const [i, tema] of ['escuro', 'claro'].entries()) {
     const valores = linhas.flatMap(linha => linha.split('|')[i + 2].match(/#[0-9A-F]{6}/g))
-    assert.deepEqual(valores, grupos.flat().map(nome => mercado[tema][nome]))
+    assert.deepEqual(valores, nomes.map(nome => mercado[tema][nome]))
   }
+})
+
+test('as cores locais do quadro de Mercado claro seguem o CSS do aplicativo', async () => {
+  const css = await ler('cotacoes/src/Paleta.css')
+  const quadro = css.split('html:root[data-theme="light"] body main.app[data-tab="resumo"] {')[1].split('}')[0]
+  const locais = Object.fromEntries([...quadro.matchAll(/(--[\w-]+)\s*:\s*(#[\da-f]{6});/gi)]
+    .map(([, nome, valor]) => [nome, valor.toUpperCase()]))
+  const linhas = [...guia.matchAll(/\| \x60(--[\w-]+)\x60 \| \x60(#[0-9A-F]{6})\x60 \|$/gm)]
+  assert.equal(linhas.length, 6)
+  for (const [, nome, claro] of linhas) assert.equal(claro, locais[nome], nome)
 })
 
 test('o catálogo lê o CSS local e oferece exemplos para os dois temas e telas', async () => {
