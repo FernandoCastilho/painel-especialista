@@ -98,7 +98,8 @@ function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaqu
   const stamp = compact ? quoteTimestampShort(quote) : null
   const age = quoteAgeLabel(quote)
   const neutral = age.tone === 'neutral' || (quote?.stale && offHours(quote))
-  const stateClass = 'market-state' + (neutral ? ' is-neutral' : '')
+  // is-empty: sem cotação é ausência, não alerta; fica cinza só no escuro (Paleta.css), o claro não muda.
+  const stateClass = 'market-state' + (neutral ? ' is-neutral' : '') + (quote ? '' : ' is-empty')
   const detailId = 'market-quote-detail-' + code
   return <tbody className={'market-record' + (selected ? ' is-selected' : '')} style={{ '--series': color }}>
     <tr className="market-values" onClick={open}>
@@ -111,7 +112,7 @@ function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaqu
           </span>
         </> : <>
         <b><Flag code={series} width={20} height={14} /> {series}/BRL <span aria-hidden="true">›</span>{destaque && <span className="market-destaque" role="img" aria-label={DESTAQUE[destaque].texto} title={DESTAQUE[destaque].texto}> {DESTAQUE[destaque].icone}</span>}</b><small>{seriesName(cur, series)}</small>
-        {quoteAgeState(quote) && <small className={'market-state' + (quoteAgeLabel(quote).tone === 'neutral' || (quote?.stale && offHours(quote)) ? ' is-neutral' : '')} title={quote?.stale ? quote.error : undefined}>{quote?.stale ? 'Última válida · ' + dataTimestamp(quote.timestamp) : quoteAgeLabel(quote).text}</small>}
+        {quoteAgeState(quote) && <small className={stateClass} title={quote?.stale ? quote.error : undefined}>{quote?.stale ? 'Última válida · ' + dataTimestamp(quote.timestamp) : quoteAgeLabel(quote).text}</small>}
         </>}
       </button></th>
       <td className="market-price">{quote ? brl(quote.bid, code === 'JPY' ? 5 : 4).replace('R$ ', '') : <span className="muted">—</span>}</td>
