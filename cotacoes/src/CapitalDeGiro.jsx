@@ -96,6 +96,14 @@ export default function CapitalDeGiro({ onBack, apresentacao = false }) {
       copiar()
       return
     }
+    // Eventos de teclado não atravessam o documento da calculadora. Repassar
+    // somente a busca do Painel e respeitar os diálogos da operação.
+    app.document.addEventListener('keydown', e => {
+      if (!e.ctrlKey || !e.shiftKey || e.key.toLowerCase() !== 'f' || e.defaultPrevented ||
+          e.altKey || e.metaKey || e.isComposing || e.repeat || app.document.querySelector('dialog:modal')) return
+      const busca = new KeyboardEvent('keydown', { key: e.key, shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true })
+      if (!currentTarget.dispatchEvent(busca)) e.preventDefault()
+    })
     // Ao apresentar, a faixa de cotações não pode cobrir o PDF nem o botão de sair.
     const painel = app.document.getElementById('presentGiro')
     observador.current?.disconnect()
