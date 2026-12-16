@@ -56,35 +56,6 @@
 /* Hover de linha e coluna como no Capital de Giro, sem limite prático de colunas. */
 .fm-cen-grade :is(th, td) { transition: background-color .18s ease; }
 .fm-cen-grade tbody tr:hover :is(th, td) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(2):hover) :is(th,td):nth-child(2) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(3):hover) :is(th,td):nth-child(3) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(4):hover) :is(th,td):nth-child(4) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(5):hover) :is(th,td):nth-child(5) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(6):hover) :is(th,td):nth-child(6) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(7):hover) :is(th,td):nth-child(7) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(8):hover) :is(th,td):nth-child(8) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(9):hover) :is(th,td):nth-child(9) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(10):hover) :is(th,td):nth-child(10) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(11):hover) :is(th,td):nth-child(11) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(12):hover) :is(th,td):nth-child(12) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(13):hover) :is(th,td):nth-child(13) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(14):hover) :is(th,td):nth-child(14) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(15):hover) :is(th,td):nth-child(15) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(16):hover) :is(th,td):nth-child(16) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(17):hover) :is(th,td):nth-child(17) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(18):hover) :is(th,td):nth-child(18) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(19):hover) :is(th,td):nth-child(19) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(20):hover) :is(th,td):nth-child(20) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(21):hover) :is(th,td):nth-child(21) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(22):hover) :is(th,td):nth-child(22) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(23):hover) :is(th,td):nth-child(23) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(24):hover) :is(th,td):nth-child(24) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(25):hover) :is(th,td):nth-child(25) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(26):hover) :is(th,td):nth-child(26) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(27):hover) :is(th,td):nth-child(27) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(28):hover) :is(th,td):nth-child(28) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(29):hover) :is(th,td):nth-child(29) { background-color: var(--bw-soft); }
-.fm-cen-grade:has(:is(th,td):nth-child(30):hover) :is(th,td):nth-child(30) { background-color: var(--bw-soft); }
 /* Total manda na comparação: hierarquia maior que o CET, sem selo nem cor de vencedor. */
 .fm-cen-grade tr.fm-cen-total td { font-size: 1.0625rem; font-weight: 700; }
 .fm-cen-grade tr.fm-cen-cet td { font-size: .875rem; color: var(--bw-mut); }
@@ -136,8 +107,9 @@
 }
 .bw .cx-finame .fm-cen-adicionar { scroll-margin-top: 88px; }
 @media (max-width: 640px) {
-  .bw .cx-finame .fm-cen-wrap, .bw .cx-finame .fm-grade-wrap { overflow-x: auto; box-shadow: inset -18px 0 18px -18px rgb(0 0 0 / .55); }
-  .bw .cx-finame .fm-cen th[scope="row"] { min-width: 84px; max-width: 104px; }
+  .bw .cx-finame .fm-cen-scroll { overflow-x: auto; box-shadow: inset -18px 0 18px -18px rgb(0 0 0 / .55); }
+  .bw .cx-finame .fm-cen-grade th:first-child { min-width: 104px; width: 104px; max-width: 104px; }
+  .bw .cx-finame .fm-cen-grade th[scope="row"] { white-space: normal; overflow-wrap: break-word; }
 }
 :root[data-theme="light"] body .bw .cx-finame :is(.fm-numero, .cx-numero, .fm-secao-numero) { color: #1e1e1e; opacity: 1; }
 
@@ -153,3 +125,13 @@
 /* Aviso de recálculo igual ao do giro: status discreto, sem caixa de botão. */
 .bw .cx-finame .fm-recalc { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px 4px; border: 0; background: transparent; cursor: default; color: #DCE8FA; font-size: .75rem; font-weight: 500; white-space: nowrap; }
 .bw .cx-finame .fm-recalc svg { color: #FF7A1A; flex: none; }
+
+/* Frente B UX (15/12/2026): coluna ativa por hover/foco sem teto; exportação depois dos
+   campos do cliente; alvo do × sem margem negativa sobre o vizinho. */
+.bw .cx-finame .fm-cen-grade :is(th, td).is-coluna-ativa { background-color: var(--bw-soft); }
+.bw .cx-finame .fm-export-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 12px 12px; }
+.bw .cx-finame .fm-cen-remover { margin: 0; }
+.bw .cx-finame .fm-cen-cabecalho { gap: 4px 12px; }
+@media (max-width: 640px) {
+  .bw .cx-finame .fm-cen-grade th[scope="row"] { font-size: .82rem; padding-inline: 6px; }
+}

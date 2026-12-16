@@ -243,7 +243,7 @@ main.app.app-calculators:not(#u) .giro-screen .giro-card :is(.money-wrap, .giro-
 .giro-installments > summary small { margin-left: 8px; margin-right: auto; color: var(--bw-warm-ink); font-weight: 600; }
 .giro-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 12px 8px; }
 :root[data-theme] body .giro-screen .giro-link { min-height: 44px; padding: 4px 6px; border: 0; background: transparent; color: var(--bw-link); font: inherit; font-size: .86rem; text-decoration: underline; cursor: pointer; box-shadow: none; }
-:root[data-theme] body .giro-screen .giro-notice { margin: 0 12px 8px; padding: 8px 12px; border-left: 4px solid #b86e00; border-radius: 6px; background: var(--bw-warm-soft); color: var(--bw-warn-ink); font-size: .86rem; }
+:root[data-theme] body .giro-screen .giro-notice { margin: 0 12px 8px; padding: 8px 12px; border: 1px solid var(--p-warn, #b86e00); border-radius: 6px; background: var(--bw-warm-soft); color: var(--bw-warn-ink); font-size: .86rem; }
 :root[data-theme] body .giro-screen .giro-table-scroll tr.is-fixed > * { background: var(--bw-warm-soft); }
 :root[data-theme] body .giro-screen .giro-table-scroll th small { margin-left: 6px; color: var(--bw-mut); font-size: .75rem; font-weight: 600; }
 :root[data-theme] body .giro-screen .giro-table-scroll tr.giro-flex-edit > td { text-align: left; white-space: normal; background: var(--bw-soft); }
@@ -287,9 +287,9 @@ main.app.app-calculators:not(#u) .giro-screen .giro-card :is(.money-wrap, .giro-
 main.app.app-calculators:not(#u) .giro-screen .giro-grace-interest input[type=checkbox] { flex: none; width: 20px; min-width: 20px; height: 20px; min-height: 20px; margin: 0; padding: 0; }
 :root[data-theme] body .giro-screen .giro-cost:has(.fi-help) > .giro-cost-label { display: flex; align-items: center; gap: 4px; padding: 0; }
 /* Aviso de cópia do cronograma que falhou (22/11/2026): logo abaixo do resultado, no tom de alerta do roteiro. */
-:root[data-theme] body .giro-screen .giro-outcome .giro-copia { display: block; margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #b86e00; border-radius: 6px; background: var(--bw-warm-soft); color: var(--bw-warn-ink); font-size: .875rem; line-height: 1.4; }
+:root[data-theme] body .giro-screen .giro-outcome .giro-copia { display: block; margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--p-warn, #b86e00); border-radius: 6px; background: var(--bw-warm-soft); color: var(--bw-warn-ink); font-size: .875rem; line-height: 1.4; }
 /* Confirmação de cópia do cronograma (13/12/2026, Diretor 1.8.1): mesmo lugar do aviso de falha, em verde. */
-:root[data-theme] body .giro-screen .giro-outcome .giro-copia-ok { border-left-color: #2ea043; background: color-mix(in srgb, #2ea043 10%, transparent); color: var(--bw-ink); }
+:root[data-theme] body .giro-screen .giro-outcome .giro-copia-ok { border-color: var(--p-up, #2ea043); background: color-mix(in srgb, #2ea043 10%, transparent); color: var(--bw-ink); }
 
 /* Revisão visual de 25/11/2026: laranja só no botão e no resultado, CET primeiro e a mesma cor para juros no custo e no fluxo de pagamentos. */
 main.app.app-calculators:not(#u) .giro-screen :is(.lm-head, legend) .rt-step { color:#9fc0ff; }
@@ -510,35 +510,6 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
 /* Hover de linha e coluna da grade, com movimento suave. */
 :root[data-theme] body .giro-screen .giro-grade-scroll table :is(th, td) { transition: background-color .18s ease; }
 :root[data-theme] body .giro-screen .giro-grade-scroll tbody tr:hover :is(th, td) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(2):hover) :is(th,td):nth-child(2) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(3):hover) :is(th,td):nth-child(3) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(4):hover) :is(th,td):nth-child(4) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(5):hover) :is(th,td):nth-child(5) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(6):hover) :is(th,td):nth-child(6) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(7):hover) :is(th,td):nth-child(7) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(8):hover) :is(th,td):nth-child(8) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(9):hover) :is(th,td):nth-child(9) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(10):hover) :is(th,td):nth-child(10) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(11):hover) :is(th,td):nth-child(11) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(12):hover) :is(th,td):nth-child(12) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(13):hover) :is(th,td):nth-child(13) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(14):hover) :is(th,td):nth-child(14) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(15):hover) :is(th,td):nth-child(15) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(16):hover) :is(th,td):nth-child(16) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(17):hover) :is(th,td):nth-child(17) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(18):hover) :is(th,td):nth-child(18) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(19):hover) :is(th,td):nth-child(19) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(20):hover) :is(th,td):nth-child(20) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(21):hover) :is(th,td):nth-child(21) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(22):hover) :is(th,td):nth-child(22) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(23):hover) :is(th,td):nth-child(23) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(24):hover) :is(th,td):nth-child(24) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(25):hover) :is(th,td):nth-child(25) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(26):hover) :is(th,td):nth-child(26) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(27):hover) :is(th,td):nth-child(27) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(28):hover) :is(th,td):nth-child(28) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(29):hover) :is(th,td):nth-child(29) { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll table:has(:is(th,td):nth-child(30):hover) :is(th,td):nth-child(30) { background-color: var(--bw-soft); }
 /* Total manda na comparação: hierarquia maior que o CET, sem selo nem cor de vencedor. */
 :root[data-theme] body .giro-screen .giro-grade-scroll tr.giro-grade-total td { font-size: 1.0625rem; font-weight: 700; }
 :root[data-theme] body .giro-screen .giro-grade-scroll tr.giro-grade-cet td { font-size: .875rem; color: var(--bw-mut); }
@@ -642,7 +613,7 @@ main.app.app-calculators:not(#u) .giro-screen .giro-definicao .lm .lm-field > :i
   outline: 3px solid var(--bw-link); outline-offset: 2px;
 }
 @media (max-width: 640px) {
-  :root[data-theme] body .giro-screen .giro-grade-wrap { overflow-x: auto; box-shadow: inset -18px 0 18px -18px rgb(0 0 0 / .55); }
+  :root[data-theme] body .giro-screen .giro-grade-scroll { overflow-x: auto; box-shadow: inset -18px 0 18px -18px rgb(0 0 0 / .55); }
   :root[data-theme] body .giro-screen .giro-grade th[scope="row"] { min-width: 92px; max-width: 110px; }
   :root[data-theme] body .giro-screen .giro-cost, :root[data-theme] body .giro-screen .giro-cost-head {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr); font-size: .8rem; }
@@ -668,4 +639,23 @@ main.app.app-calculators:not(#u) .giro-screen .giro-definicao .lm .lm-field > :i
 :root[data-theme] body .giro-screen .giro-grade th:first-child { width: 124px; min-width: 124px; max-width: 124px; }
 @media (max-width: 360px) {
   :root[data-theme] body .giro-screen .giro-cost { grid-template-columns: minmax(0, 1.45fr) minmax(0, .85fr); }
+}
+
+/* Frente B UX (15/12/2026): coluna ativa por hover/foco sem teto de colunas; alvos do
+   cabeçalho sem sobreposição; celular com rótulo estreito, sinal de rolagem e À vista inteiro. */
+:root[data-theme] body .giro-screen .giro-grade-scroll :is(th, td).is-coluna-ativa { background-color: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-grade-scroll thead th.is-coluna-ativa { background-color: #0D47C9; }
+:root[data-theme="light"] body .giro-screen .giro-grade-scroll thead th.is-detalhes.is-coluna-ativa { background-color: #DCE7FB; }
+:root[data-theme] body .giro-screen .giro-grade-cabecalho-linha { gap: 4px 16px; }
+:root[data-theme] body .giro-screen .giro-grade-titulo { min-height: 44px; display: inline-flex; align-items: center; }
+:root[data-theme] body .giro-screen .giro-grade-titulo::after { content: none; }
+@media (max-width: 640px) {
+  :root[data-theme] body .giro-screen .giro-grade th:first-child { width: 104px; min-width: 104px; max-width: 104px; }
+  :root[data-theme] body .giro-screen .giro-grade th[scope="row"] { white-space: normal; overflow-wrap: break-word; }
+  :root[data-theme] body .giro-screen .giro-cost > select { min-width: 0; width: 100%; padding-inline: 6px 22px; font-size: .82rem; text-overflow: clip; }
+  :root[data-theme] body .giro-screen .giro-cost { grid-template-columns: minmax(0, .9fr) minmax(0, 1.05fr) minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  :root[data-theme] body .giro-screen .giro-grade th[scope="row"] { font-size: .82rem; padding-inline: 6px; }
+  :root[data-theme] body .giro-screen .giro-grade thead th:first-child { font-size: .78rem; padding-inline: 4px; }
 }

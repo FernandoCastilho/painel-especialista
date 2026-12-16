@@ -31,6 +31,7 @@ export function giroGradeTexto(itens, escolhido) {
     `Amortização: ${col(item => systemLabel(item.cenario.system))}`,
     `1ª parcela: ${col(item => brl(firstInstallment(item.result)))}`,
     `IOF: ${col(item => brl(item.result.iof))}`,
+    `Líquido liberado: ${col(item => brl(item.result.net))}`,
     `Total: ${col(item => brl(item.result.total))}`,
     `CET a.a.: ${col(item => `${taxaExibida(item.result.cet * 100, { cet: true })} a.a.`)}`,
   ]
@@ -103,13 +104,27 @@ export const LIMITE_LINK = 2000
 const linkOutlook = (subject, body, to) => `https://outlook.office.com/mail/deeplink/compose?${to ? `to=${encodeURIComponent(to)}&` : ''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 
 // { href, copiar, subject }: `copiar` é o texto do cronograma completo quando ele não coube no rascunho (senão, null).
+// Trava de 2.000 caracteres (15/12/2026): nenhum endereço sai acima do limite. Se nem o corpo curto
+// couber (muitos cenários, nomes longos), o rascunho leva só o essencial — assunto, operação e o total
+// de cada cenário — e o cronograma completo continua no copiar/.eml. Sem recomendação nem "escolher".
 export function giroEmailLink(data) {
   const { subject, body, bodyCurto, cronograma } = giroEmailText(data)
   const to = data.cliente?.email?.trim() || null
   const completo = linkOutlook(subject, body, to)
-  return completo.length <= LIMITE_LINK
-    ? { href: completo, copiar: null, subject }
-    : { href: linkOutlook(subject, bodyCurto, to), copiar: cronograma, subject }
+  if (completo.length <= LIMITE_LINK) return { href: completo, copiar: null, subject }
+  const curto = linkOutlook(subject, bodyCurto, to)
+  if (curto.length <= LIMITE_LINK) return { href: curto, copiar: cronograma, subject }
+  const validos = data.itens.filter(item => item.result)
+  const essencial = [
+    `Cotação de Capital de Giro: ${brl(data.base.value)}, liberação em ${dmy(data.base.start)}.`,
+    ...validos.map(item => `Cenário ${item.numero}: ${months(Number(item.cenario.term))}, total ${brl(item.result.total)}, líquido liberado ${brl(item.result.net)}, CET ${taxaExibida(item.result.cet * 100, { cet: true })} a.a.`),
+    'Grade completa e cronograma: cole aqui (Ctrl+V) ou use o arquivo .eml da calculadora.',
+    'Esta simulação não é uma proposta de crédito. As condições finais constam do contrato.',
+  ].join('\r\n')
+  const minimo = linkOutlook(subject, essencial, to)
+  if (minimo.length <= LIMITE_LINK) return { href: minimo, copiar: cronograma, subject }
+  // Nem o essencial coube (ex.: e-mail do cliente muito longo): sem link, só copiar/.eml.
+  return { href: null, copiar: cronograma, subject }
 }
 
 // E-mail do giro em arquivo .eml, mesmo perfil do e-mail do BNDES (14/12/2026):

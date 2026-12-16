@@ -100,6 +100,7 @@ export default function CapitalDeGiro({ onBack }) {
   const [flex, setFlex] = useState(() => lerSalvo('painel-giro-flex') ?? {})
   useEffect(() => { try { localStorage.setItem('painel-giro-flex', JSON.stringify(flex)) } catch { /* idem */ } }, [flex])
   const [flexDesfeito, setFlexDesfeito] = useState(null)
+  const [cenarioRemovido, setCenarioRemovido] = useState(null) // grade anterior, para Desfazer ao tirar cenário (Impeccable 15/12)
   const [editing, setEditing] = useState(null)
   const [flexError, setFlexError] = useState(null)
   // Painel "Ajustar" (13/12/2026, protótipo do Stitch): ajuste rápido de negociação na seção 1 —
@@ -286,15 +287,7 @@ export default function CapitalDeGiro({ onBack }) {
     const copia = navigator.clipboard?.writeText(email.copiar)
     if (copia) copia.catch(() => {})
   }
-  // Erros da grade, agrupados por mensagem para não repetir o mesmo aviso em todo cenário.
-  const errosGrade = []
-  calculados.forEach(item => {
-    if (item.ok) return
-    const achado = errosGrade.find(erro => erro.error === item.error)
-    if (achado) achado.numeros.push(item.numero)
-    else errosGrade.push({ error: item.error, numeros: [item.numero] })
-  })
-
+  // Erros da grade aparecem por coluna, junto ao campo (erroCampoGrade).
   const applyFlex = number => change => {
     const next = { ...flex }
     const merged = { ...(flex[number] ?? {}), ...change }
@@ -303,6 +296,31 @@ export default function CapitalDeGiro({ onBack }) {
     const attempt = giroConta({ ...params, system: escolhido.system, flex: next })
     if (!attempt.ok) { setFlexError(attempt.error); return }
     setFlex(next); setEditing(null); setFlexError(null)
+  }
+
+  // Hover/foco de coluna sem teto (Impeccable 15/12): marca a coluna sob o mouse ou com
+  // foco de teclado (:focus-within equivalente), para qualquer número de cenários — sem
+  // enumerar nth-child até 30 no CSS.
+  const destacarColuna = event => {
+    const celula = event.target.closest?.('th, td')
+    const tabela = event.currentTarget.querySelector('table')
+    if (!celula || !tabela || celula.cellIndex === 0) return
+    tabela.querySelectorAll('.is-coluna-ativa').forEach(el => el.classList.remove('is-coluna-ativa'))
+    tabela.querySelectorAll('tr').forEach(linha => linha.cells[celula.cellIndex]?.classList.add('is-coluna-ativa'))
+  }
+  const limparColuna = event => {
+    if (event.currentTarget.contains(event.relatedTarget)) return
+    event.currentTarget.querySelectorAll('.is-coluna-ativa').forEach(el => el.classList.remove('is-coluna-ativa'))
+  }
+  // Erro junto ao campo (Impeccable 15/12): cada campo da grade aponta para o erro da sua coluna.
+  const erroCampoGrade = (i, campo) => {
+    const item = calculados[i]
+    if (!item || item.ok) return {}
+    const msg = item.error || ''
+    const doCampo = campo === 'term' ? /prazo/i.test(msg)
+      : campo === 'grace' ? /carência/i.test(msg)
+      : campo === 'rate' ? /taxa/i.test(msg) : false
+    return doCampo ? { 'aria-invalid': true, 'aria-describedby': `giro-grade-erro-${i}` } : {}
   }
 
   return <section className="cx bw calc-standard calc-workspace giro-screen" aria-labelledby="calc-h">
@@ -323,7 +341,7 @@ export default function CapitalDeGiro({ onBack }) {
         <p>O botão “Ajustar”, abaixo da definição da operação, abre o ajuste rápido de negociação: baixar ou subir a taxa de todos os cenários em 0,10% a.m. de uma vez (quem está em % a.a. anda o equivalente mensal) e arredondar o valor solicitado para a dezena de milhar mais próxima. É só entrada de dados: a conta continua a mesma.</p>
         <p>Em “Do que é feito o custo”, o percentual de cada parte é sobre o custo total, com uma casa; por arredondamento, a soma pode não dar exatamente 100%.</p>
         <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, na ordem de prazo; o prazo, a carência, a taxa e a amortização de cada coluna são campos diretos, editáveis na própria grade. 1ª parcela, IOF, total e CET são calculados na hora; o “?” ao lado de “CET a.a.” explica o CET. O botão Detalhes de uma coluna mostra as parcelas, os ajustes e o e-mail daquele cenário, sem marcar nenhuma operação como melhor. O botão “+ Cenário” inclui um prazo novo, o “−” tira a coluna (mínimo 1) e “Ordenar por custo total” alterna a ordem das colunas entre custo total e prazo.</p>
-        <p>O envelope ao lado do resultado prepara um e-mail no Outlook com a cotação: operação, grade de cenários e parcelas do cenário em Detalhes. Quando o cronograma não cabe no endereço do rascunho (o Outlook recusa endereços longos), o e-mail leva o resumo das parcelas e o cronograma completo é copiado no clique: é só colar no e-mail (Ctrl+V).</p>
+        <p>O envelope baixa um arquivo .eml com a cotação completa (operação, grade de cenários e parcelas do cenário em Detalhes), sem limite de tamanho. O botão de rascunho abre um e-mail curto no Outlook, sempre dentro do limite de 2.000 caracteres do endereço; quando o cronograma não cabe nesse endereço, o botão Copiar cronograma completo copia o cronograma para colar no e-mail (Ctrl+V). Abrir o rascunho não copia nada.</p>
         <p>{FOOT}</p>
         <p>{PRACA_AJUDA}</p>
         </Help>
@@ -407,7 +425,7 @@ export default function CapitalDeGiro({ onBack }) {
       </div>
 
       <div className="giro-ajustar">
-        <button type="button" className="giro-acao giro-acao-primaria" aria-expanded={painelAjustar}
+        <button type="button" className="giro-acao" aria-expanded={painelAjustar}
           aria-controls="giro-painel-ajustar" onClick={() => setPainelAjustar(!painelAjustar)}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 6h10v2H4V6zm12 0h4v2h-4V6zM4 11h4v2H4v-2zm6 0h10v2H10v-2zM4 16h12v2H4v-2zm14 0h2v2h-2v-2zM15 4h2v6h-2V4zM7 9h2v6H7V9zM17 14h2v6h-2v-6z"/></svg>
           Ajustar</button>
@@ -437,8 +455,8 @@ export default function CapitalDeGiro({ onBack }) {
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
             Cenário</button>
         </div>
-        <p className="giro-grade-dica">Edite prazo, carência, taxa e amortização direto nos campos — os valores recalculam na hora. O botão Detalhes de uma coluna mostra parcelas, ajustes e e-mail daquele cenário.</p>
-        <div className="giro-table-scroll giro-grade-scroll" role="region" aria-label="Grade de cenários" tabIndex={0}>
+        <p className="giro-grade-dica">Edite prazo, carência, taxa e amortização direto nos campos — os valores recalculam na hora. O botão Detalhes de uma coluna mostra parcelas, ajustes e e-mail daquele cenário. Ordenar por custo total só muda a ordem das colunas, do menor para o maior custo; não marca nenhuma operação como melhor.</p>
+        <div className="giro-table-scroll giro-grade-scroll" role="region" aria-label="Grade de cenários" tabIndex={0} onMouseOver={destacarColuna} onFocus={destacarColuna} onMouseLeave={limparColuna} onBlur={limparColuna}>
           <table onBlur={desfocarGrade}>
             <thead><tr>
               <th scope="col"><span className="giro-grade-atributo">Atributo / Prazo</span></th>
@@ -449,13 +467,13 @@ export default function CapitalDeGiro({ onBack }) {
                       aria-label={`Cenário ${i + 1}: mostrar parcelas e e-mail`}
                       title="Mostrar parcelas e e-mail deste cenário">Detalhes</button>
                     <button type="button" className="giro-grade-remover" disabled={grade.cenarios.length <= 1}
-                      onClick={() => { const next = removerCenario(grade, i); if (next !== grade) { guardaGrade(next); if (i === escolhidoIndice) resetFlex() } }}
+                      onClick={() => { const next = removerCenario(grade, i); if (next !== grade) { setCenarioRemovido(grade); guardaGrade(next); if (i === escolhidoIndice) resetFlex() } }}
                       aria-label={`Tirar cenário ${i + 1}`} title="Tirar esta coluna">×</button>
                   </span>
                   <span className="giro-grade-cabecalho-linha">
                     <span className="giro-grade-prazo-campo">
                       <input className="giro-grade-prazo-input" data-campo="term" inputMode="numeric" autoComplete="off"
-                        aria-label={`Prazo do cenário ${i + 1} em meses`} value={cenario.term}
+                        aria-label={`Prazo do cenário ${i + 1} em meses`} value={cenario.term} {...erroCampoGrade(i, 'term')}
                         onFocus={focarGrade(i)} onBlur={conferirPrazo(i)}
                         onChange={event => mudaCenario(i, { term: event.target.value.replace(/\D/g, '').slice(0, 3) })}
                         onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
@@ -471,7 +489,7 @@ export default function CapitalDeGiro({ onBack }) {
                 {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <td key={i} className={classeColuna(i)}>
                   {cenario.system === 'bullet'
                     ? '—'
-                    : <div className="lm-unit"><input data-campo="grace" inputMode="numeric" autoComplete="off" aria-label={`Carência do cenário ${i + 1} em meses`}
+                    : <div className="lm-unit"><input data-campo="grace" inputMode="numeric" autoComplete="off" aria-label={`Carência do cenário ${i + 1} em meses`} {...erroCampoGrade(i, 'grace')}
                         value={cenario.grace} onFocus={focarGrade(i)}
                         onChange={event => mudaCenario(i, { grace: event.target.value.replace(/\D/g, '').slice(0, 3) })}
                         onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} /><span aria-hidden="true">meses</span></div>}
@@ -481,7 +499,7 @@ export default function CapitalDeGiro({ onBack }) {
                 <th scope="row">Taxa</th>
                 {ordemVisivel.map(i => { const cenario = grade.cenarios[i]; return <td key={i} className={classeColuna(i)}>
                   <div className="giro-input-unit">
-                    <input data-campo="rate" inputMode="decimal" aria-label={`Taxa do cenário ${i + 1}`}
+                    <input data-campo="rate" inputMode="decimal" aria-label={`Taxa do cenário ${i + 1}`} {...erroCampoGrade(i, 'rate')}
                       value={cenario.rate} onFocus={focarGrade(i)}
                       onChange={event => mudaCenario(i, { rate: event.target.value })}
                       onBlur={formatarAoSair(parseDecimal, rate => mudaCenario(i, { rate }))}
@@ -524,18 +542,19 @@ export default function CapitalDeGiro({ onBack }) {
             </tbody>
           </table>
         </div>
-        {errosGrade.map(erro => <p key={erro.numeros.join('-')} className="giro-error giro-grade-erro" role="alert">
-          {erro.numeros.length === 1 ? `Cenário ${erro.numeros[0]}` : `Cenários ${erro.numeros.join(', ')}`}: {erro.error}</p>)}
+        {calculados.map((item, i) => !item.ok && <p key={i} id={`giro-grade-erro-${i}`} className="giro-error giro-grade-erro" role="alert">{`Cenário ${item.numero}: ${item.error}`}</p>)}
+        {cenarioRemovido && <p className="giro-notice" role="status">Cenário removido da grade. <button type="button" className="giro-link" onClick={() => { guardaGrade(cenarioRemovido); setCenarioRemovido(null) }}>Desfazer</button> <button type="button" className="giro-link" onClick={() => setCenarioRemovido(null)}>Fechar aviso</button></p>}
         <div className="giro-resumo" aria-label="Resumo">
-          <div><span>Valor solicitado</span><strong key={String(principal.value)} className="giro-flash">{principal.ok ? brl(principal.value) : '—'}</strong></div>
-          <div><span>Custos operacionais</span><strong key={String(financedFees + feesAvista)} className="giro-flash">{brl(financedFees + feesAvista)}</strong></div>
-          <div><span>IOF</span><strong key={String(escolhidoCalc.ok ? escolhidoCalc.result.iof : 'x')} className="giro-flash">{escolhidoCalc.ok ? brl(escolhidoCalc.result.iof) : '—'}</strong></div>
-          <div><span className="giro-resumo-destaque">Valor líquido liberado</span><strong key={String(result?.net ?? 'x')} className="giro-flash">{moneyText(result?.net)}</strong></div>
+          <div><span>Valor solicitado · base</span><strong key={String(principal.value)} className="giro-flash">{principal.ok ? brl(principal.value) : '—'}</strong></div>
+          <div><span>Custos operacionais · base</span><strong key={String(financedFees + feesAvista)} className="giro-flash">{brl(financedFees + feesAvista)}</strong></div>
+          <div><span>IOF · coluna em Detalhes</span><strong key={String(escolhidoCalc.ok ? escolhidoCalc.result.iof : 'x')} className="giro-flash">{escolhidoCalc.ok ? brl(escolhidoCalc.result.iof) : '—'}</strong></div>
+          <div><span className="giro-resumo-destaque">Valor líquido liberado · coluna em Detalhes</span><strong key={String(result?.net ?? 'x')} className="giro-flash">{moneyText(result?.net)}</strong></div>
         </div>
       </fieldset>
 
       {/* O quadro de resultado é o que o modo Apresentar mostra em "Resultado". */}
-      <div className="rt-outcome giro-outcome calc-result-shell" aria-live="polite">
+      <div className="rt-outcome giro-outcome calc-result-shell">
+        <p className="giro-sr" role="status">{result ? `Total ${brl(result.total)}. Valor líquido liberado ${brl(result.net)}.` : 'Sem resultado: confira os campos indicados.'}</p>
         <Resultado id="giro-result-title" number={3} className="giro-result" alert={resultAlert}>
           {flexNotice && <small className="rt-alert">{flexNotice}</small>}
           <Respostas items={[
@@ -569,10 +588,11 @@ export default function CapitalDeGiro({ onBack }) {
                 <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" />
               </svg>
             </button>
-            {email?.copiar && <button type="button" className="giro-acao" onClick={copiarCronograma}>Copiar cronograma</button>}
-            <a className="giro-email-botao" role="link" href={email?.href} target="_blank" rel="noopener noreferrer"
-              aria-disabled={email?.href ? undefined : true} onClick={copiarCronograma}
-              title={email?.href ? 'Abrir no Outlook' : 'Gere um resultado válido para preparar o e-mail'}>Abrir no Outlook</a>
+            {email?.copiar && <button type="button" className="giro-acao" onClick={copiarCronograma}>Copiar cronograma completo</button>}
+            {email?.href
+              ? <a className="giro-email-botao" href={email.href} target="_blank" rel="noopener noreferrer"
+                  title="Abrir rascunho curto no Outlook (endereço dentro do limite de 2.000 caracteres)">Abrir rascunho no Outlook</a>
+              : <span className="giro-email-meta">Rascunho por link indisponível nesta configuração: use o arquivo .eml ou copie o cronograma.</span>}
             <p className="giro-email-meta">Para: {grade.cliente.email.trim() || '[e-mail do cliente]'}<br />
               Assunto: {email?.subject ?? 'Cotação de Capital de Giro'}</p>
           </div>
