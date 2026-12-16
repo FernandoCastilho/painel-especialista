@@ -122,7 +122,7 @@
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-adicionar-fixo { order: 1; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-intro { order: 2; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-scroll { order: 3; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-erro { order: 4; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-erro, :root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-aviso { order: 4; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-acoes { order: 5; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-cel { display: none; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-fixo,

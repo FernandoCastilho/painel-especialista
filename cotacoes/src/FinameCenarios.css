@@ -47,7 +47,7 @@
 }
 .fm-cen-adicionar span[aria-hidden=true] { font-size: 1.8rem; line-height: 1; }
 .fm-cen-intro { margin: 4px 14px 10px; }
-.fm-cen-erro { margin: 4px 14px 0; }
+.fm-cen-erro, .fm-cen-aviso { margin: 4px 14px 0; }
 .fm-cen-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 .bw .cx-finame .fm-cen-copiar { min-height: 44px; padding: 0 16px; }
 .fm-cen-acoes small { font-size: .86rem; }

@@ -43,6 +43,9 @@ test('aria-live só anuncia total e líquido; tirar cenário e taxa manual têm 
   assert.match(giro, /Cenário removido da grade[\s\S]{0,300}Desfazer/)
   assert.match(finame, /Cenário removido da grade[\s\S]{0,300}Desfazer/)
   assert.match(finame, /Taxa manual removida/)
+  // Aviso de Desfazer não usa a classe de erro da grade (senão o smoke bndes-workspace lê aviso como erro).
+  assert.doesNotMatch(finame, /cx-hint fm-cen-erro/)
+  assert.equal((finame.match(/cx-hint fm-cen-aviso/g) ?? []).length, 2)
 })
 
 test('exportação na ordem e sem cópia silenciosa; ECG só com FGI; um primário no giro', async () => {
