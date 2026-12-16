@@ -1,0 +1,25 @@
+#terms [hidden],.stats [hidden]{display:none!important}
+#terms #inputPair.bullet{grid-template-columns:1fr}
+#terms #feeUnit{width:57px;flex:0 0 57px;padding:0 7px 0 0;background-position:right 2px center;border-right:1px solid var(--line,#c9d7ea);font-weight:600}
+#terms .checkGiro{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--calm,#39557f);font-size:14px;min-height:40px;cursor:pointer;margin:4px 0 0}
+#terms label.checkGiro input{margin:0;appearance:auto;width:17px;height:17px;min-width:17px;flex:none;accent-color:#2964d8;cursor:pointer}
+#terms label.checkGiro input:focus-visible{outline:2px solid var(--accent,#1d57d8);outline-offset:3px}
+#terms .checkGiro:has(:disabled){opacity:.65;cursor:default}
+#terms .finLine{margin-top:1px}
+#terms #advCosts>.pair+.pair label:not(.finLine){margin-top:10px}
+#terms .pair .box:has(#feeUnit) input{flex:1;min-width:0}
+#terms #advCosts .pair .box{gap:7px}
+#terms #advCosts .pair label:not(.checkGiro){line-height:1.35}
+#terms #termsPanel .pair>*{min-width:0}
+#terms #systemNote{line-height:1.4}
+#terms #oldBase{padding:10px 12px;border-radius:8px;background:var(--inset,#edf4ff);margin-top:12px}
+#oldBase button{padding:4px 0;font-size:14px;text-align:left}
+#terms #base:disabled{opacity:1;color:var(--calm,#486281)}
+#terms #systemHelp{margin:6px 0 0}
+#terms .moreTerms>summary small{white-space:normal;text-align:right}
+#terms #termsPanel select{min-height:40px}
+#terms #termsPanel .pair{grid-template-columns:1fr 1.2fr}
+#terms #duration{color:var(--calm,#4a6187)}
+#options .termPeak{white-space:nowrap}
+@media(max-width:520px){#terms #termsPanel .pair{grid-template-columns:.9fr 1.25fr;align-items:end}#terms #advCosts .pair{align-items:end}#terms #advCosts .box{padding-inline:9px}#terms #feeUnit{width:42px;flex-basis:42px;font-size:14px}#terms #termsPanel .box{padding-inline:9px}#terms #termsPanel select{font-size:14px}#terms #advCosts .box input{font-size:16px}#terms #systemNote{max-width:43%}#terms #termsPanel .pair:has(#system option[value=bullet]:checked){grid-template-columns:1fr}}
+@media(max-width:365px){#terms #termsPanel .pair{grid-template-columns:1fr}}

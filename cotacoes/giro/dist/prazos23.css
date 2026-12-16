@@ -1,0 +1,112 @@
+/* O prazo atual é a referência. O realce laranja marca apenas a prévia. */
+#compare.termReady {
+  --term-fill:color-mix(in srgb,var(--cg-blue) 10%,var(--cg-panel));
+  --term-pick:color-mix(in srgb,var(--cg-accent) 14%,var(--cg-panel));
+  color:var(--cg-text);
+  min-width:0;
+}
+#compare.termReady > .row{flex-wrap:wrap;gap:12px}
+#compare.termReady h2{font-size:clamp(1.35rem,2.4vw,2rem);letter-spacing:-.03em;line-height:1.15;color:var(--cg-text)}
+#compare.termReady .termSwitch{display:flex;align-items:center;background:var(--cg-bg);border:1px solid var(--cg-line);border-radius:10px}
+#compare.termReady .termSwitch button{font:inherit;font-size:14px;min-height:44px;border-radius:9px;line-height:1.2;padding:8px 15px;color:var(--cg-text);background:transparent}
+#compare.termReady .termSwitch button[aria-pressed=true]{font-weight:700;background:var(--cg-panel);box-shadow:0 0 0 2px var(--cg-accent)}
+#compare.termReady :is(#basis,#hint){color:var(--cg-sub);font-size:14px;margin:12px 0 0;line-height:1.5}
+#compare.termReady #hint{display:block;margin-top:5px}
+#compare.termReady #options{margin:12px 0 0;position:relative;background:var(--cg-panel);border-color:var(--cg-line);scroll-padding:60px 0 0 120px}
+#compare #options table{color:var(--cg-text);font-size:14px;line-height:1.35;border:0}
+#compare #options :is(th,td){padding:6px 10px;border-color:var(--cg-line);height:50px;font-weight:400;color:var(--cg-text);background:var(--cg-panel)}
+#compare #options thead th{background:var(--term-fill);font-weight:700;height:44px;font-size:14px}
+#compare #options tbody th{padding-block:0}
+#compare #options tbody label{display:flex;align-items:center;min-height:46px;gap:8px;cursor:pointer;font-size:14px;margin:0;color:inherit;font-weight:500}
+#compare #options tbody label small{border-radius:5px;padding:3px 6px;background:var(--cg-blue);color:#fff;font-size:12px;font-weight:650}
+#compare #options input[type=radio]{appearance:none;flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--cg-sub);margin:0;padding:0;cursor:pointer}
+#compare #options input[type=radio]:checked{border-color:var(--cg-accent);background:radial-gradient(circle,var(--cg-accent) 49%,transparent 54%)}
+#compare #options tbody :is(tr:hover,tr:focus-within)>*{background:var(--term-fill)}
+#compare #options tbody tr.termChosen>*{background:var(--term-pick)}
+#compare #options tbody tr.termCurrent label,#compare #options tbody :is(td:nth-child(2),td:nth-child(4)){font-weight:700}
+#compare #options tr>:first-child{box-shadow:1px 0 var(--cg-line)}
+#compare #options tbody tr.termInvalid>*{color:var(--cg-sub);cursor:default;text-align:left}
+#compare #options tbody .termInvalid td{white-space:normal}
+#compare #options small.termPeak{color:var(--cg-sub);font-size:12px}
+#termPreview{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px;margin-top:20px;border:1px solid var(--cg-line);background:var(--cg-panel);border-radius:12px}
+#termPreview[hidden],#termPreview button[hidden],#termPreview .termActions:has(button[hidden]){display:none}
+#termPreview .termSummary{border-inline-start:4px solid var(--cg-accent);padding-inline-start:14px;overflow-wrap:anywhere;min-width:0}
+#termPreview h3{color:var(--cg-text);font-size:clamp(18px,1.8vw,22px);line-height:1.2;margin:0;letter-spacing:-.02em}
+#termPreview p{color:var(--cg-text);font-size:15px;line-height:1.4;margin:6px 0 0}
+#termPreview #termExtra{font-size:14px;color:var(--cg-sub)}
+#termPreview #termWarning:not(:empty){font-size:14px;font-weight:650}
+#termPreview #termWarning:empty{display:none}
+#termPreview .termActions{display:grid;flex:none;gap:3px;max-width:100%}
+#termPreview button{min-height:44px;font-weight:650;font-size:14px;line-height:1.3;border-radius:9px;color:var(--cg-text);background:transparent}
+#termPreview #termCreate{padding:12px 16px;color:#0c1727;background:var(--cg-accent);font-weight:700;font-size:16px}
+#termPreview #termCreate:before{content:'+';margin-right:6px}
+#termPreview #termCreate:hover{filter:brightness(1.06)}
+#termPreview #termApply:hover{background:var(--term-fill)}
+#compare.termReady :is(button,input,#options):focus-visible{outline:3px solid var(--cg-text);outline-offset:2px}
+@media(max-width:1060px){
+  #compare #options :is(th,td){padding-inline:8px}
+  #compare #options thead th{white-space:normal;min-width:86px}
+  #compare #options thead th:nth-child(4){width:125px}
+  #compare #options thead th:first-child{min-width:auto}
+}
+@media(max-width:760px){
+  #compare.termReady .termSwitch{width:100%}
+  #compare.termReady .termSwitch button{flex:1;padding:8px 4px}
+  #compare.termReady #hint:after{content:' Deslize a tabela para ver mais.'}
+  #compare.termReady #options{margin-inline:-8px;max-width:none;scroll-padding:54px 0 0 85px}
+  #compare #options .termUnit{display:none}
+  #compare #options th:first-child{padding-inline:8px;min-width:72px}
+  #compare #options thead th:first-child:after{content:' (meses)';display:block;font-size:12px;font-weight:500}
+  #compare #options tbody label{display:grid;grid-template-columns:18px auto;gap:1px 6px;align-content:center;justify-content:start}
+  #compare #options tbody label small{grid-column:1/-1;font-size:11px;line-height:1.2;text-align:center;padding-block:1px}
+  #compare #options :is(td,th){font-size:14px;padding-inline:6px;min-width:94px}
+  #compare #options thead th{font-size:13px}
+  #termPreview{align-items:stretch;flex-direction:column;gap:13px;padding:14px 0 0;margin-top:16px;border-width:1px 0 0;border-radius:0}
+  #termPreview .termSummary{padding-inline-start:10px}
+  #termPreview .termActions{width:100%}
+  #termPreview #termCreate{font-size:15px;padding-inline:6px}
+}
+
+/* No notebook, a tabela curta cresce com o conteúdo. Somente a lista
+   completa reserva uma área rolável, mantendo o resumo a seguir. */
+@media screen and (min-width:961px) and (max-height:960px){
+  #compare.termReady{
+    --term-row:clamp(2rem,6dvh - 4px,3.125rem);
+    --term-button:clamp(2.125rem,3.5dvh + 13px,2.75rem);
+    padding:clamp(10px,4dvh - 14px,22px) clamp(14px,1.65vw,26px);
+  }
+  #compare.termReady>.row{margin-bottom:5px;gap:6px 12px}
+  #compare.termReady h2{font-size:clamp(1.375rem,min(2.4vw,3.8dvh),2rem)}
+  #compare.termReady .termSwitch button{
+    min-height:var(--term-button);padding:5px 14px;font-size:.875rem;line-height:1.25
+  }
+  #compare.termReady #basis,#compare.termReady #hint{
+    display:inline;margin:0;font-size:.875rem;line-height:1.35;text-wrap:pretty
+  }
+  #compare.termReady #hint::before{content:'  ·  ';white-space:pre}
+  #compare.termReady #options{margin-top:8px;max-height:none;scroll-padding-block-start:3rem}
+  #compare.termReady:has(#expand[aria-pressed=true]) #options{
+    max-height:clamp(10rem,42dvh - 65px,35rem)
+  }
+  #compare #options :is(th,td){
+    padding:3px clamp(6px,.72vw,10px);height:var(--term-row);font-size:.875rem
+  }
+  #compare #options thead th{height:clamp(1.875rem,5dvh,2.75rem);line-height:1.2;white-space:normal}
+  #compare #options tbody th{padding-block:0}
+  #compare #options tbody label{min-height:calc(var(--term-row) - 1px);font-size:.875rem;gap:6px}
+  #compare #options .termUnit{white-space:nowrap}
+  #compare #termPreview{
+    margin-top:clamp(7px,3.5dvh - 14px,17px);
+    padding:clamp(8px,3dvh - 10px,16px) clamp(10px,1vw,16px);gap:14px
+  }
+  #compare #termPreview .termSummary{padding-inline-start:12px}
+  #compare #termPreview h3{font-size:clamp(1.125rem,2.5dvh,1.375rem)}
+  #compare #termPreview p{line-height:1.3;margin-top:3px}
+  #compare #termPreview #termExtra{font-size:.875rem;text-wrap:pretty}
+  #compare #termPreview .termActions{gap:2px}
+  #compare #termPreview button{min-height:var(--term-button);padding:5px 12px}
+  #compare #termPreview #termApply{min-height:calc(var(--term-button) - 3px)}
+  #compare.termReady>p:last-child{
+    margin-top:clamp(6px,1dvh,10px);font-size:.8125rem;line-height:1.35;color:var(--cg-sub)
+  }
+}

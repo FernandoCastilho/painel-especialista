@@ -1,0 +1,109 @@
+/* global GiroMath, calendarFor, giroAnnual, giroLayout, giroPct, renderExecutive */
+process.chdir(require('node:path').join(__dirname,'../dist'));
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert');
+class Elem{
+ constructor(tag){this.tag=tag;this.children=[];this.events={};this.textContent='';this.className=''}
+ append(...nodes){this.children.push(...nodes)}
+ replaceChildren(...nodes){this.children=nodes}
+ setAttribute(k,v){this[k]=v}
+ addEventListener(k,f){this.events[k]=f}
+ querySelector(){return null}
+ byClass(cls){return this.className.split(' ').includes(cls)?this:this.children.filter(x=>x?.byClass).map(x=>x.byClass(cls)).find(x=>x)}
+ str(){return [this.textContent,...this.children.map(x=>x?.str?x.str():x)].join(' ').trim()}
+}
+globalThis.document={createElement:t=>new Elem(t)};
+for(const f of ['estados','locais','referencias','calendar','fluxo','motor','regras','painel','executivo'])vm.runInThisContext(fs.readFileSync(f+'.js','utf8'),{filename:f});
+const city='Votorantim - SP',cal=calendarFor(city,[]);
+let id=0;
+const init={amount:250000,amountKind:'net',rate:1.5,months:48,grace:0,fee:1000,tariff:500,other:0,date:'2026-12-15',cal,base:'du',taxMode:'pj',city,edits:{},dates:{},prefix:[],cap:8000,exceptions:[{date:'2027-03',annual:true,value:5000}],adapt:false};
+function create(data){
+ const v={name:'Cenário '+(++id),...init,...data};v.s=GiroMath.solve(v);return v;
+}
+const choices=[create({months:36}),create(),create({months:45,grace:3}),create({adapt:true})];
+let renders=0;
+function show(args,print=false){
+ const t=new Elem('div');
+ const before=JSON.stringify(args);
+ renderExecutive(t,...args);
+ assert.equal(JSON.stringify(args),before);
+ const summary=t.byClass('execSummary').str();
+ const sorted=args.slice().sort((a,b)=>Math.round(a.s.cost*100)-Math.round(b.s.cost*100));
+ const table=t.byClass('execScroll').children[0];
+ assert.deepEqual(table.children[0].children[0].children.slice(1).map(n=>n.textContent),sorted.map(x=>x.name));
+ if(print)console.log(summary);
+ assert.ok(!/[N]aN|undefined|[object Object]{1}\.\.\.|null|Infinity/.test(t.str()));
+ for(const x of args)assert.ok(t.str().includes(x.name));
+ renders++;return [t.str(),summary]
+}
+const [example,summary]=show(choices,true);
+console.log(example);
+// IOF diário e adicional formam um único imposto antes do arredondamento.
+assert.deepEqual([choices[3].s.cost,choices[1].s.cost],[115093.35,114461.38]);
+assert.ok(summary.includes('Cenário 4')&&summary.includes('631,97'));
+const plain={exceptions:[],cap:0};
+id=0;
+const regular=[create({...plain,months:36}),create(plain),create({...plain,grace:3,months:45})];
+const fee=create({...plain,fee:2000});
+const named=create({name:'Nome com <script> e caracteres & "especiais"'});
+const diffLiq=create({amountKind:'gross'});
+const invalid=create({cap:5000});
+const legacy=create({...plain,months:12});
+delete legacy.s.capacity;delete legacy.s.gross;delete legacy.cap;delete legacy.exceptions;
+const rows=[...choices,...regular,fee,diffLiq,named,invalid,legacy];
+for(const [a,b] of [[regular[0],regular[1]],[regular[1],fee],[choices[0],diffLiq],[choices[0],choices[1]],[choices[0],invalid],[choices[0],named],[legacy,regular[0]],[legacy,choices[0]]])show([a,b],true);
+for(const a of rows)for(const b of rows)for(const c of rows){show([a,b,c])}
+const infer=base=>{
+ const initRate={...plain,amountKind:'gross',base,months:60,fee:0,tariff:0,inferred:true};
+ const v=create(initRate);
+ Object.assign(v,GiroMath.rateFromPayment(v,5000));
+ return v;
+};
+const monthly=infer('mensal'),du=infer('du'),dc=infer('dc');
+const [compareRates,commercial]=show([monthly,du]);
+assert(commercial.includes('0,62% a.m.')&&commercial.includes('0,63% a.m.'));
+assert(compareRates.includes('Juros anuais equivalentes')&&compareRates.includes('CET anual'));
+assert(compareRates.includes(giroPct(giroAnnual(monthly.rate,'mensal'))));
+assert(compareRates.includes(giroPct(giroAnnual(du.rate,'du'))));
+const [annualDC]=show([dc,du]);
+assert(annualDC.includes(giroPct(giroAnnual(dc.rate,'dc'))));
+assert(!/\d+,\d{3,}%/.test(compareRates+annualDC));
+const [under]=show([create({...plain,rate:.001}),create({...plain,rate:0})]);
+assert(under.includes('< 0,01%')&&under.includes('0,00%'));
+const panel=opts=>create({...plain,city:'Sorocaba - SP',cal:calendarFor('Sorocaba - SP',[],[],true),base:'dc',amountKind:'gross',
+  ...giroLayout({painel:true,term:36,graceMonths:6,period:1,system:'price',...opts})});
+const capitalized=panel({}),paid=panel({payGrace:true});
+const [graceComparison,memo]=show([capitalized,paid]);
+for(const t of ['6.880,79','22.752,23','22,68%','22,91%'])assert(memo.includes(t),memo);
+for(const t of ['6 meses','1ª com amortização','11.437,10','10.449,34','36 meses'])assert(graceComparison.includes(t),t);
+const sac=panel({system:'sac',period:3,feePct:true,fee:1,insurancePct:.5,registry:300,financed:{registry:true,iof:true}}),
+  bullet=panel({system:'bullet',period:6}),one=panel({system:'bullet',period:0});
+const [funding]=show([sac,bullet,one,regular[0]]);
+for(const t of ['SAC','Bullet','Trimestral','Semestral','Única','Saldo financiado','2.500,00','1.250,00','Registro e avaliação'])assert(funding.includes(t),t);
+const [bulletView,bulletText]=show([bullet,one]);
+assert(bulletView.includes('Último pagamento')&&bulletView.includes('1ª parcela'));
+assert(bulletText.includes('juros periódicos')&&bulletText.includes('pagamento final'));
+assert(funding.includes('SAC')&&funding.includes('Último pagamento'));
+for(const x of [paid,capitalized,sac,bullet,one])for(const y of [capitalized,sac,bullet,one,monthly])show([x,y]);
+console.log('Comparações verificadas',renders);
+
+// No celular, nem o destaque da síntese altera a ordem por custo.
+globalThis.matchMedia=()=>({matches:true});
+const mobile=new Elem('div'),unsorted=[choices[3],choices[1],choices[2],choices[0]].map((x,i)=>({...x,id:i+10}));
+renderExecutive(mobile,...unsorted);
+const ranked=unsorted.slice().sort((a,b)=>a.s.cost-b.s.cost);
+const tables=[];
+function visit(node){
+ if(node?.tag==='table')tables.push(node);
+ for(const child of node?.children||[])visit(child);
+}
+visit(mobile);
+assert.equal(tables.length,3);
+for(const table of tables){
+ const headers=table.children[0].children[0].children.slice(1);
+ assert.deepEqual(headers.map(h=>h.textContent),ranked.map(x=>x.name));
+ assert.deepEqual(headers.map(h=>h['data-scenario-id']),ranked.map(x=>String(x.id)));
+}
+assert.ok(mobile.str().includes('Variações em relação ao '+ranked[0].name));
+const costRow=tables[1].children[1].children.find(row=>row.children[0].textContent==='Custo total');
+assert.equal(costRow.children[1].str(),'—');
+assert.ok(costRow.children.slice(2).every(cell=>/^\+|Igual/.test(cell.str())));

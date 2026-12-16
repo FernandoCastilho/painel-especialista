@@ -1,0 +1,164 @@
+/* Simulações da visita. A barra pode rolar, sem comprimir a ação da direita. */
+.scenarioBar{min-width:0;margin:0 0 10px;scroll-margin-top:72px}
+.scenarioBar [hidden],#scenarioDialog [hidden]{display:none!important}
+.scenarioBar .lineup{display:flex;align-items:center;flex-direction:row;justify-content:flex-start;gap:clamp(10px,1.8vw,28px);border-bottom:1px solid var(--cg-line);padding:0}
+.scenarioBar .scenarioActions{display:contents}
+.scenarioBar #scenarioTabs{flex:0 1 auto;min-width:0;gap:clamp(10px,1.8vw,28px);align-self:stretch;scrollbar-width:thin}
+.scenarioBar #scenarioTabs .scenarioTab,
+.scenarioBar #scenarioTabs .scenarioTab.active{position:relative;background:transparent;border:0;box-shadow:none;border-radius:0;min-height:48px}
+.scenarioBar #scenarioTabs .scenarioTab.active::after{content:"";position:absolute;inset:auto 1px 0;height:4px;background:var(--cg-accent);border-radius:4px}
+.scenarioBar #scenarioTabs .scenarioTab button,.scenarioBar #newScenario{
+  border:0;box-shadow:none;background:transparent;color:var(--cg-sub);font-size:clamp(16px,1.31vw,20px);font-weight:500;
+  line-height:1.18;padding:6px 5px;min-height:44px;border-radius:6px
+}
+.scenarioBar #newScenario{flex:none;gap:4px}
+.scenarioBar #scenarioTabs .active button:first-child{color:var(--cg-text);font-weight:750}
+.scenarioBar #scenarioTabs .active .editScenario{padding:0;min-width:35px;opacity:.78}
+.scenarioBar #scenarioTabs button:hover,.scenarioBar #newScenario:hover,.scenarioBar #newVisit:hover{background:color-mix(in srgb,var(--cg-blue) 10%,transparent)}
+.scenarioBar #compareScenarios:enabled,#scenarioDialog #showPair,
+html[data-theme] .scenarioBar #compareScenarios:enabled:hover{
+  color:#071d3b;background:var(--cg-accent);border:0;border-radius:9px;box-shadow:none
+}
+.scenarioBar #compareScenarios,#scenarioDialog #showPair{
+  flex:none;min-height:42px;padding:9px clamp(16px,2.2vw,34px);font-size:clamp(16px,1.3vw,20px);
+  line-height:1.2;font-weight:750;margin:4px 0 6px auto
+}
+.scenarioBar #compareScenarios svg{display:none}
+.scenarioBar #compareScenarios:enabled:hover,#scenarioDialog #showPair:enabled:hover{filter:brightness(1.08)}
+.scenarioBar #compareScenarios:disabled{color:var(--cg-sub);background:color-mix(in srgb,var(--cg-line) 40%,transparent)}
+.scenarioBar .scenarioFeedback{margin:1px 0 0;color:var(--cg-sub);font-size:13px;gap:4px 10px}
+.scenarioBar #scopeStorage{margin-left:auto}
+.scenarioBar #scenarioMessage,.scenarioBar #newVisit,.scenarioBar #doneName{color:var(--cg-sub)}
+.scenarioBar #newVisit{min-height:30px;padding:3px 4px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.scenarioBar #scenarioName,#visitConfirm{background:var(--cg-panel);color:var(--cg-text);border-color:var(--cg-line)}
+.scenarioBar #scenarioName:focus{outline-color:var(--cg-accent)}
+#visitConfirm p{color:var(--cg-sub);margin:12px 0 18px}
+#visitConfirm #visitCancel{color:var(--cg-text)}
+#visitConfirm #visitAccept{background:var(--cg-blue)}
+.scenarioBar #scopeStorage.warnStorage{color:var(--warn);font-weight:700}
+.scenarioBar :focus-visible,#scenarioDialog :focus-visible{outline:3px solid var(--cg-accent);outline-offset:-3px}
+.scenarioBar #compareScenarios:focus-visible,#scenarioDialog #showPair:focus-visible{outline:3px solid #071d3b}
+
+/* Quadro de comparação na página. Apenas tabelas mais largas do que o
+   quadro rolam lateralmente. O cabeçalho e o tema pertencem à página. */
+details#scenarioDialog{
+  width:100%;min-width:0;max-width:100%;max-height:none;
+  padding:0;overscroll-behavior:auto;color:var(--cg-text)
+}
+#scenarioDialog .compareBody{min-width:0;padding:clamp(8px,1.4dvh,16px) clamp(12px,1.6vw,24px)}
+#scenarioDialog .scenarioHead>div:not(.headTools){display:none}
+#scenarioDialog .scenarioHead{margin:0;gap:0}
+#scenarioDialog .scenarioHead .headTools{margin:0;width:100%;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#scenarioDialog #backSimulation{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 4px;
+  font-size:.9375rem;font-weight:600;color:var(--cg-link)
+}
+#scenarioDialog #backSimulation:before{
+  content:"";width:7px;height:7px;transform:rotate(45deg);border-left:2px solid;border-top:2px solid
+}
+#scenarioDialog #backSimulation:hover{text-decoration:underline}
+#scenarioDialog #showPair{gap:8px;margin:0;padding-inline:16px;font-size:1rem}
+#scenarioDialog #showPair svg{width:18px;height:18px;margin:0}
+#scenarioDialog #showPair:disabled{background:var(--cg-tint);color:var(--cg-sub)}
+#scenarioDialog #scenarioSubset.onlyPair{display:none}
+#scenarioDialog #scenarioSubset #subsetText{margin:0;color:var(--cg-link);padding:7px 0;font-weight:600;width:fit-content}
+#scenarioDialog #subsetControls{max-height:none;overflow:visible}
+#scenarioDialog #subsetControls button{background:var(--cg-panel);border:1px solid var(--cg-line);color:var(--cg-text)}
+#scenarioDialog #subsetControls button[aria-pressed=true]{color:white;background:var(--cg-blue);border-color:transparent}
+#scenarioDialog #executiveView{margin-top:9px}
+#scenarioDialog .execPanel{display:flex;flex-direction:column;--exSurface:var(--cg-panel);--exLine:var(--cg-line);--exSoft:var(--cg-sub);--exBlue:var(--cg-text);color:var(--cg-text)}
+#scenarioDialog .execHint,#scenarioDialog .execCommon{order:-2}
+#scenarioDialog .execCommon{font-size:clamp(16px,1.45vw,22px);color:var(--cg-sub);margin:0 0 clamp(12px,2vh,20px);white-space:pre-wrap;line-height:1.4}
+#scenarioDialog .execPanel>.execScroll{order:-1}
+#scenarioDialog .execScroll{border:1px solid var(--cg-line);border-radius:11px;background:var(--cg-panel);scrollbar-color:var(--cg-line) var(--cg-panel)}
+#scenarioDialog .execPanel table{font-size:clamp(16px,1.43vw,22px);line-height:1.25;margin:0}
+#scenarioDialog .execPanel :is(th,td){padding:clamp(6px,.76vh,10px) clamp(12px,1.6vw,23px);background:var(--cg-panel);color:var(--cg-text);font-weight:500;border-bottom:1px solid var(--cg-line)}
+#scenarioDialog .execPanel thead th{background:var(--cg-banner);color:#fff;font-weight:750;padding-block:clamp(8px,1vh,13px);border-radius:0}
+#scenarioDialog .execPanel thead th.execChoice{box-shadow:inset 0 -4px var(--cg-accent)}
+#scenarioDialog .execPanel tbody tr:last-child :is(th,td){border-bottom:0}
+#scenarioDialog .execPanel .execKey :is(th,td){font-weight:750}
+#scenarioDialog .execPanel .execMeta,#scenarioDialog .execPanel .execMark{font-size:.76em;color:var(--cg-sub)}
+#scenarioDialog .execPanel .execDelta{position:relative;margin:clamp(13px,2.3vh,26px) 0 2px;padding:14px 18px 14px 30px;color:var(--cg-text);border-radius:8px;background:color-mix(in srgb,var(--cg-blue) 13%,var(--cg-panel));line-height:1.46;font-size:clamp(16px,1.34vw,21px)}
+#scenarioDialog .execDelta::before{content:"";position:absolute;inset:10px auto 10px 11px;width:5px;border-radius:4px;background:var(--cg-accent)}
+#scenarioDialog .execDelta :is(.execOver,.execSummary,h3,p){display:inline;font-size:inherit;line-height:inherit;color:inherit;letter-spacing:normal;text-wrap:wrap}
+#scenarioDialog .execDelta .execOver{font-weight:800}
+#scenarioDialog .execDelta .execOver::after{content:". "}
+#scenarioDialog .execDelta .execSummary h3{font-weight:600}
+#scenarioDialog .execDelta .execSummary h3::after{content:" "}
+#scenarioDialog .execDelta .execSummary .execReview{display:block;margin-top:7px;border-top:1px solid var(--cg-line);font-size:.9em}
+#scenarioDialog .execPanel summary{font-size:16px}
+#scenarioDialog .execPanel details table{font-size:clamp(15px,1.2vw,19px)}
+#scenarioDialog .execPanel .execFoot,#scenarioDialog .goalNote{color:var(--cg-sub)}
+#scenarioDialog .goalNote{margin:0 0 10px}
+@media(min-width:761px){
+  #scenarioDialog .execN2 .execScroll{--label:40cqi}
+  #scenarioDialog .execN3 .execScroll,#scenarioDialog .execN4 .execScroll{--label:27cqi;--column:149px}
+}
+@media(max-width:760px){
+ .scenarioBar .lineup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:6px 8px;border-bottom:0}
+ .scenarioBar #scenarioTabs,.scenarioBar #renameWrap{grid-column:1/-1;border-bottom:1px solid var(--cg-line);width:100%;gap:9px}
+ .scenarioBar #scenarioTabs .scenarioTab{min-height:43px}
+ .scenarioBar #scenarioTabs .scenarioTab button{font-size:16px}
+ .scenarioBar #newScenario,.scenarioBar #compareScenarios{font-size:clamp(13px,3.75vw,16px);min-height:44px;width:100%;padding:6px 2px;margin:0}
+ .scenarioBar #newScenario svg{width:15px;flex:none}
+ .scenarioBar .scenarioFeedback #scopeStorage{margin-left:0}
+ .scenarioBar #newVisit{min-height:36px}
+ .scenarioBar .scenarioFeedback #scenarioMessage:not(:empty){order:2;width:100%}
+ #scenarioDialog .compareBody{padding:8px 10px 10px}
+ #scenarioDialog #showPair,#scenarioDialog #backSimulation{min-height:42px;font-size:.875rem}
+ #scenarioDialog #showPair{font-size:14px;padding:8px 12px;gap:6px}
+ #scenarioDialog #showPair svg{width:18px}
+ #scenarioDialog .execCommon{font-size:15px}
+ #scenarioDialog .execPanel :is(th,td){padding:9px 5px}
+ #scenarioDialog .execPanel table,#scenarioDialog .execPanel details table{font-size:clamp(13px,3.6vw,16px)}
+ #scenarioDialog .execPanel .execDelta{font-size:15px;padding:12px 10px 12px 23px}
+ #scenarioDialog .execDelta::before{left:8px;width:4px}
+ #scenarioDialog .execPanel :is(.execMark,.execMeta){font-size:12px}
+}
+@media(max-width:480px){
+ #scenarioDialog #showPair{padding-inline:10px}
+ #scenarioDialog #showPair svg{display:none}
+}
+/* Uma única ação laranja por etapa. A comparação aparece com duas simulações válidas. */
+.scenarioBar #compareScenarios:disabled{display:none}
+html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{
+ margin:3px 0 6px auto;min-height:42px;padding:8px clamp(16px,2.2vw,34px);
+ font-weight:700;color:#071d3b;background:var(--cg-accent);border-radius:9px
+}
+html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario:disabled{background:var(--cg-tint);color:var(--cg-sub)}
+html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario:enabled:hover{filter:brightness(1.08)}
+@media(max-width:760px){
+ .scenarioBar .lineup:has(#compareScenarios:disabled){grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--cg-line)}
+ .scenarioBar .lineup:has(#compareScenarios:disabled) #scenarioTabs{grid-column:1;border-bottom:none}
+ html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{width:auto;min-height:42px;padding:6px 12px;font-size:.9rem;margin:2px 0 5px auto}
+ .scenarioBar .lineup:has(#compareScenarios:disabled) #renameWrap:not([hidden])~.scenarioActions #newScenario{display:none}
+}
+
+/* Ajustar o espaço entre as linhas à altura útil dos notebooks. */
+@media screen and (min-width:961px) and (max-height:960px){
+  #scenarioDialog .compareBody{
+    --compare-space:clamp(8px,1.4dvh,14px);
+    --compare-row-pad:clamp(3px,1.4dvh - 5px,7px);
+  }
+  #scenarioDialog #backSimulation{min-height:2.25rem}
+  #scenarioDialog #showPair{min-height:clamp(2.25rem,5.3dvh,2.75rem);padding-block:6px;font-size:1rem}
+  #scenarioDialog #scenarioSubset #subsetText{padding-block:5px}
+  #scenarioDialog #executiveView{margin-top:5px}
+  #scenarioDialog .execCommon{
+    font-size:clamp(1rem,2.1dvh,1.25rem);margin-bottom:var(--compare-space);line-height:1.25
+  }
+  #scenarioDialog .execPanel table{font-size:clamp(.9375rem,min(1.43vw,2.2dvh),1.25rem);line-height:1.23}
+  #scenarioDialog .execPanel :is(th,td){padding-block:var(--compare-row-pad)}
+  #scenarioDialog .execPanel thead th{padding-block:calc(var(--compare-row-pad) + 2px)}
+  #scenarioDialog .execPanel .execMeta,#scenarioDialog .execPanel .execMark{font-size:max(.8125rem,.78em)}
+  #scenarioDialog .execPanel .execDelta{
+    margin:var(--compare-space) 0 0;padding:clamp(8px,1.3dvh,12px) 16px clamp(8px,1.3dvh,12px) 26px;
+    line-height:1.35;font-size:clamp(.9375rem,2.12dvh,1.1875rem)
+  }
+  #scenarioDialog .execDelta::before{inset:8px auto 8px 9px;width:4px}
+  #scenarioDialog .execDelta .execSummary .execReview{margin-top:4px;padding-top:4px}
+  #scenarioDialog .execPanel .execFoot{margin-top:5px;line-height:1.32;font-size:.8125rem}
+  #scenarioDialog .execPanel summary{
+    min-height:clamp(2rem,4.75dvh,2.75rem);padding-block:clamp(6px,1dvh,10px) 4px;font-size:.9375rem
+  }
+}

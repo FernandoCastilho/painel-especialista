@@ -1,0 +1,23 @@
+/* O painel já fornece a marca e o seletor de tema. */
+html:root #mast nav :is(.brand,.viewTools) {display:none}
+html:root #mast nav,html:root body main {max-width:none;padding-inline:4px}
+html:root #mast nav .heading {margin:0;flex:1;display:flex;align-items:center;min-width:0}
+html:root #mast nav .heading>div:first-child {display:flex;gap:8px;align-items:center;min-width:0}
+html:root #mast nav .heading #pageTitle {font-size:clamp(17px,2vw,22px);display:block}
+#mast #voltarPainel {width:40px;min-height:40px;border-radius:9px;display:grid;place-items:center;border:1px solid var(--cg-line);color:inherit;background:transparent;margin:0;padding:0}
+#mast #voltarPainel:hover {background:color-mix(in srgb,currentColor 10%,transparent)}
+#mast #voltarPainel:active {transform:translateX(-2px)}
+#mast #voltarPainel[hidden] {display:none}
+@media(max-width:420px) {
+  html:root #mast nav .heading>div:first-child {gap:5px}
+  html:root #mast nav .heading #showOperation {font-size:13px;padding-inline:8px}
+}
+html:root body main #terms {--ctrl:clamp(36px,4.65dvh,42px)}
+html:root #terms .tile .finLine select {min-height:var(--ctrl)}
+@media(max-width:999px) {
+  html:root body main #terms {--ctrl:44px}
+  html:root #terms .tile #payBlock:not([hidden]) {min-height:44px}
+}
+/* O palco do Painel já fornece título e alternância entre Dados e Resultado. */
+html:root body.giro-slide :is(#mast,.scenarioBar,#termsBox,#flow,#scenarioDialog,#results27) {display:none!important}
+html:root body.giro-slide main #terms {grid-template-columns:1fr 1fr}

@@ -1,0 +1,131 @@
+[hidden]{display:none!important}
+body{font-size:16px}
+body,button,input,select{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+:root{--calm:#476383;--target:#154fa8;--warn:#934009;--warn-bg:#fff3e4;--pale:#eef4ff;--focus:#164abe}
+html[data-theme=dark]{--calm:#b8c8e0;--target:#bad9ff;--warn:#ffd1a3;--warn-bg:#3c2a21;--pale:#193968;--focus:#a4c6ff}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='14' height='8' viewBox='0 0 14 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%236384ac' stroke-linecap='round' stroke-width='1.8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 3px center;background-size:11px auto;padding-right:21px}
+#themeMode{width:126px;padding-right:23px;background-position:right 9px center}
+#terms .box select{font-size:15px}
+#terms .box:has(select){padding-right:11px}
+.heading{margin-block:26px 18px}
+.eyebrow{font-size:12px;letter-spacing:1.3px}
+#terms label{font-size:14px}
+#terms h2{font-size:21px}
+#terms .toolsRow{margin:0;position:relative}
+#terms .toolsRow .editTools{position:absolute;right:0;bottom:-5px}
+#terms .toolsRow .editTools button{padding:6px 7px}
+#terms .toolsRow .editTools button:disabled{opacity:.78}
+#terms #editCount{display:none}
+#terms .tag{display:none}
+.moneyMode,.moneyMode>div,#exceptionList>div,#alternatives>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.moneyMode{margin:21px 0 8px}
+.moneyMode label{margin:0}
+.moneyMode>div{padding:3px;background:var(--inset,#edf2f8);border-radius:10px;gap:1px}
+.moneyMode button{border-radius:8px;min-height:32px;padding:5px 12px;color:var(--calm);font-size:14px}
+.moneyMode button[aria-pressed=true]{background:var(--elevated,#fff);color:var(--focus);box-shadow:0 1px 4px #0a29531b}
+#terms .pair>*{min-width:0}
+#terms .choice button{font-size:15px;min-height:39px}
+.moreTerms>summary{padding:15px 0 5px;min-height:47px}
+.moreTerms>summary span{font-size:15px}
+#budget{margin-top:14px;padding-bottom:0}
+#budget+details{margin-top:10px}
+#budget[open]+details{margin-top:16px}
+#budget[open]>summary{padding-bottom:0}
+#cap{flex:1}
+#cap::placeholder{font-weight:400;color:var(--soft,#6c809b)}
+#clearCap{font-size:13px}
+#budget .box:has(input[type=month]){padding:0 8px}
+#budget input[type=month]{font-size:15px;min-width:0}
+#budget .pair{align-items:end;gap:12px}
+#budget .pair input{font-size:16px}
+#budget label{margin:14px 0 7px}
+#addException{padding-left:0;margin-top:7px;min-height:41px}
+#exceptionList>div{color:var(--calm);font-size:14px;border-bottom:1px solid var(--line,#dee7f1);padding-left:2px}
+#exceptionList button{font-size:20px;line-height:20px;min-width:38px}
+#exceptionList{max-height:156px;overflow:auto}
+#exceptionForm{padding:2px 14px 12px;background:var(--inset,#f1f5fb);border:1px solid var(--line,#dae6f6);border-radius:12px;margin:10px 0}
+#exceptionForm .box{background:var(--surface,#fff);min-width:0}
+#exceptionForm .row{justify-content:end;margin-top:13px}
+#addLimit{background:var(--surface,#fff);border:1px solid var(--line,#c2d6f0);border-radius:8px;min-height:38px}
+#limitError{color:var(--warn)}
+#capAlert,#cashFit{line-height:1.45;border-radius:10px;font-weight:550;font-size:14px;padding:12px 14px;background:var(--pale);color:var(--target)}
+#cashFit{margin:10px 0}
+#cashFit.exceeds,#capAlert.exceeds{background:var(--warn-bg);color:var(--warn)}
+#capAlert:empty{display:none}
+#adaptPlan{margin-top:10px}
+#adaptNote{margin-top:8px}
+#alternatives>div{padding:11px 0;border-top:1px solid var(--line,#e0e7f2)}
+#alternatives span{display:block;font-size:14px;color:var(--calm);margin-bottom:4px}
+#alternatives b{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#alternatives .noFit{font-weight:500;color:var(--warn);font-size:14px;line-height:1.5}
+#alternatives button{flex:none;background:var(--pale);border-radius:9px;min-height:40px;padding-inline:13px}
+.reverseTitle{font-weight:650;font-size:16px;margin:18px 0 9px}
+#flow .overRow td{background:var(--warn-bg)}
+#flow td .overNote{color:var(--warn)}
+#flow td small{display:block;font-size:12px}
+#flow button:focus-visible,#scenarioTabs button:focus-visible{outline-offset:-3px}
+#terms input:focus-visible{outline:none}
+#terms .box:focus-within{border-color:var(--accent,#265fdc)}
+#terms .moreTerms small{max-width:50%}
+#terms .moreTerms summary span{min-width:0;flex-shrink:1}
+.stats .row{gap:8px}
+#open{background:var(--pale);color:var(--target);border:1px solid var(--line,#ccddfa);margin-top:9px}
+#open:hover{border-color:currentColor}
+@media(min-width:920px){.right{position:sticky;top:14px}}
+@media(max-width:950px){
+ .editTools button{font-size:12px}
+ #terms .toolsRow .editTools button{padding-inline:4px}
+}
+@media(max-width:760px){
+ .heading{margin:17px 0 14px}
+ #terms h2{font-size:19px}
+ .moneyMode{margin:18px 0 8px}
+ .moneyMode button{padding-inline:9px;font-size:14px}
+ #terms .moreTerms>summary span{font-size:14px}
+ #terms .moreTerms summary small{font-size:13px}
+ #terms .moreTerms summary{flex-wrap:nowrap}
+ #terms .choice button{font-size:14px}
+ .heroRates{column-gap:12px}
+ .heroRates>div+div{padding-left:11px}
+ #terms .pair label{font-size:14px}
+ #terms #advCosts .pair{align-items:end}
+ #budget .pair{grid-template-columns:1fr;gap:0}
+ #terms .box select{font-size:16px}
+ #terms label[for=amount]{line-height:1.2}
+ .heading .eyebrow{letter-spacing:.9px;font-size:11px}
+ .heading h1{font-size:25px}
+ .heading button.presentButton svg{display:none}
+}
+@media(max-width:415px){
+ .heading .eyebrow{font-size:10px;letter-spacing:.7px}
+ .heading .headTools{gap:0}
+ .moneyMode button{padding-inline:7px;font-size:13px}
+ #themeMode{width:105px;font-size:13px;padding-left:25px;padding-right:20px;background-position:right 6px center}
+ .themePicker svg{left:6px}
+ #terms .toolsRow .editTools button{font-size:12px}
+ #terms .toolsRow .editTools button:disabled{background:none}
+}
+@media(max-width:370px){
+ #themeMode{width:88px;font-size:12px;padding-left:6px}
+ .heading h1{font-size:22px}
+ .heading .eyebrow{font-size:9px}
+ #terms .editTools button svg{display:none}
+ .scenarioActions button{font-size:13px}
+ .moneyMode button{font-size:13px}
+}
+#quickError{margin-top:12px;font-size:14px;line-height:1.45;color:var(--warn);background:var(--warn-bg);border-radius:10px;padding:12px}
+#quickError button{display:block;text-align:left;padding:10px 0 0;color:var(--focus)}
+#scenarioSubset details{padding:0;margin:0;border:none}
+#scenarioSubset #subsetText{display:list-item;font-weight:550;font-size:14px;color:var(--focus)}
+#presentGiro .goalNote{margin:0 0 10px}
+#scopeStorage.warnStorage{display:block;color:var(--warn)}
+@media(max-width:500px){
+ #scenarioTabs{gap:2px}
+ .scenarioTab button{font-size:13px;padding-inline:6px}
+ .scenarioTab.active button:first-child{padding-right:0}
+ .scenarioTab .editScenario{padding-inline:5px}
+ .scenarioTab .editScenario svg{width:14px}
+ .heading .eyebrow{max-width:none}
+ .scenarioFeedback{flex-wrap:wrap}
+ #scenarioDialog .headTools button{font-size:14px}
+}

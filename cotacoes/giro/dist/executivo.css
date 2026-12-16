@@ -1,0 +1,99 @@
+.execPanel{
+  --exBlue:var(--accent,#1549af);
+  --exSoft:var(--soft,#435977);
+  --exSurface:var(--surface,#fff);
+  --exLine:var(--line,#dee6f1);
+  min-width:0;max-width:100%;container-type:inline-size;
+  font-variant-numeric:tabular-nums;line-height:1.4;color:var(--ink,#122644);
+}
+.execPanel .execDelta{
+  margin:14px 0;padding:18px 20px;border-radius:15px;
+  color:#fff;background:linear-gradient(112deg,#0a2d64,#1648b0);
+  overflow-wrap:anywhere;
+}
+.execPanel .execOver{font-size:14px;line-height:1.3;color:#d1e4ff;font-weight:600}
+.execPanel .execSummary h3{
+  margin:5px 0 6px;font-weight:650;line-height:1.23;letter-spacing:-.025em;
+  text-wrap:balance;color:#fff;font-size:clamp(18px,2.6cqi,24px)
+}
+.execPanel .execSummary p{margin:0;color:#f5f8ff;line-height:1.48;font-size:16px;text-wrap:pretty}
+.execPanel .execScroll{--label:clamp(150px,24cqi,220px);--column:123px;
+  width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+  isolation:isolate;scrollbar-color:var(--accent,#829ac1) var(--inset,#f4f7fb);
+  scrollbar-width:thin;
+}
+.execPanel.execN2 .execScroll{--label:32cqi}
+.execPanel .execScroll:focus-visible,.execPanel summary:focus-visible{
+  outline:2px solid var(--exBlue);outline-offset:1px;border-radius:6px
+}
+.execPanel .execHint{display:none}
+.execPanel table{
+  border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;margin:0;
+  font-size:15px;line-height:1.32;white-space:normal
+}
+.execPanel.execN3 table{min-width:calc(var(--label) + var(--column) * 3)}
+.execPanel.execN4 table{min-width:calc(var(--label) + var(--column) * 4)}
+.execPanel :is(th,td){
+  padding:10px 12px;font-size:inherit;text-align:right;vertical-align:middle;
+  border:none;border-bottom:1px solid var(--exLine);background:var(--exSurface);
+  overflow-wrap:anywhere;white-space:normal;position:static
+}
+.execPanel th:first-child{
+  width:var(--label);position:sticky;top:auto;left:0;z-index:1;text-align:left;
+  color:var(--exSoft);font-weight:500
+}
+.execPanel thead th{background:var(--elevated,#eff4fb);font-weight:650}
+.execPanel thead th:first-child{border-radius:10px 0 0 0}
+.execPanel thead th:last-child{border-radius:0 10px 0 0}
+.execPanel thead .execChoice{color:var(--exBlue);box-shadow:inset 0 -3px 0 var(--exBlue)}
+.execPanel tbody td{font-weight:550}
+.execPanel .execKey :is(th,td){color:var(--ink,#12396f);background:var(--selected,#f0f5fe);font-weight:700}
+.execPanel .execMark{display:block;font-size:12px;color:var(--exBlue);font-weight:600;line-height:1.25;margin-top:3px}
+.execPanel .execMeta{display:block;color:var(--exSoft);font-size:12px}
+.execPanel details{margin:0;padding:0;border:0}
+.execPanel summary{padding:15px 0 8px;color:var(--exBlue);font-weight:600;font-size:14px}
+.execPanel h4{font-size:16px;font-weight:650;line-height:1.3;margin:18px 0 10px;overflow-wrap:anywhere}
+.execPanel .execFoot,.execPanel .execHint{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--exSoft)}
+@media screen{
+  @container (max-width:645px){
+    .execPanel .execScroll,.execPanel.execN2 .execScroll{
+      --label:clamp(88px,32cqi,145px);--column:max(104px,(100cqi - var(--label))/2)
+    }
+    .execPanel .execHint{display:block;margin:0 0 8px}
+    .execPanel.execN2 .execScroll table{min-width:calc(var(--label) + 2 * 96px)}
+    .execPanel :is(th,td){padding:9px 6px}
+    .execPanel th:first-child{box-shadow:1px 0 0 var(--exLine)}
+    .execPanel table{font-size:14px}
+    .execPanel .execDelta{padding:15px;margin-block:10px}
+    .execPanel .execOver{font-size:13px}
+    .execPanel .execSummary p{font-size:15px}
+  }
+  @container (max-width:365px){
+    .execPanel :is(th,td){padding:8px 4px}
+    .execPanel table{font-size:13px}
+    .execPanel .execSummary h3{font-size:17px}
+    .execPanel .execSummary p{font-size:14px}
+  }
+}
+@media print{
+  .execPanel{container-type:normal}
+  .execPanel .execScroll{overflow:visible;--label:24%;--column:0px}
+  .execPanel.execN2 .execScroll{--label:32%}
+  .execPanel th:first-child{position:static}
+  .execPanel :is(table,thead){break-inside:auto}
+  .execPanel :is(tr,.execDelta){break-inside:avoid}
+  .execPanel .execHint{display:none}
+}
+.execPanel .execSummary .execReview{
+  border-top:1px solid #ffffff50;padding-top:9px;margin-top:10px;
+  font-size:14px;line-height:1.4;color:#fff
+}
+.execPanel .execFoot{overflow-wrap:anywhere}
+.execPanel summary{min-height:44px}
+.execPanel .execScroll{scroll-padding-inline-start:var(--label)}
+@container (min-width:335px) and (max-width:645px) {
+  .execPanel .execScroll,.execPanel.execN2 .execScroll{
+    --label:clamp(95px,30cqi,142px);--column:calc((100cqi - var(--label)) / 2);
+  }
+  .execPanel table{font-size:14px}
+}

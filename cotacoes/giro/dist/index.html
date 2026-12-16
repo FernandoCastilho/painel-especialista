@@ -1,0 +1,250 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Capital de Giro · Painel do Especialista</title>
+<meta name="theme-color" content="#050505"><script>
+try{const pref=localStorage.getItem('giro.theme')||'dark';document.documentElement.dataset.theme=pref==='light'||(pref==='system'&&!matchMedia('(prefers-color-scheme:dark)').matches)?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}
+</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#112643;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;font-weight:600;font-size:14px;padding:9px;color:#2156d7}button:hover{background:#edf3ff;border-radius:9px}svg{vertical-align:middle}header{background:white;border-bottom:1px solid #dfe6f1}nav,main{max-width:1160px;margin:auto;padding:0 32px}.row,nav,.box,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}nav{height:74px}.brand{font-size:18px;letter-spacing:-.6px}.modes{background:#f0f3f9;border-radius:12px;padding:4px;display:flex}.modes button{font-size:13px;border-radius:9px;color:#536581;padding:9px 14px}.modes .on,.choice .on{background:white;color:#164ecf;box-shadow:0 1px 5px #123a7726}button svg{margin-right:6px}main{padding-bottom:40px}.heading{margin:34px 0 24px}h1,h2,p{margin:0}h1{font-size:35px;letter-spacing:-1.4px}h2{font-size:19px;letter-spacing:-.5px}small,.sub{color:#586c88;font-size:13px;line-height:1.5}.eyebrow{font-size:11px;font-weight:700;letter-spacing:1.65px;color:#2457c6;margin-bottom:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.card,dialog{background:white;border:1px solid #dfe6f1;border-radius:20px;box-shadow:0 4px 12px #24457505;overflow:hidden}.pad{padding:26px 28px}.tag{background:#edf3ff;color:#204fae;font-size:12px;font-weight:600;padding:6px 11px;border-radius:7px}label{display:block;font-weight:600;font-size:14px;margin:23px 0 9px}.box{background:#fcfdff;border:1px solid #ccd6e6;border-radius:11px;height:50px;padding:0 15px;color:#566986}.box:focus-within{border-color:#245beb;box-shadow:0 0 0 3px #e3ecff}input{min-width:0;width:100%;background:none;border:none;outline:0;color:#112643;font-size:18px;font-weight:600}.box span{white-space:nowrap}.big{height:60px;font-size:21px}.big input{font-size:25px;letter-spacing:-.6px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.choice{display:flex;background:#eff3f9;padding:4px;border-radius:11px;margin-top:12px}.choice button{flex:1;color:#475d7a;padding:9px 0}.choice .on{border-radius:8px}.note{margin-top:12px}details{border-top:1px solid #e1e7f0;margin-top:20px;padding-top:18px}summary{cursor:pointer;color:#2156d7;font-weight:600;font-size:14px}.hero{background:linear-gradient(112deg,#09285c,#134ac5 80%,#205bec);color:white;position:relative;isolation:isolate;overflow:hidden;padding:25px 28px}.hero>svg{position:absolute;right:0;bottom:0;height:100%;z-index:-1}.hero .row{font-size:14px;color:#e3ecff}.hero b{font-weight:500}#payment{font-size:clamp(32px,3.4vw,46px);letter-spacing:-1.5px;font-weight:650;margin:8px 0 16px}.cet{font-size:14px;display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}.cet strong{font-size:17px}.stats .row{font-size:14px;color:#526682;margin-bottom:15px}.stats b{color:#112643;font-size:16px;white-space:nowrap}.stats .total{padding-top:16px;border-top:1px solid #e4eaf3;font-weight:600;color:#112643}.stats .total b{font-size:19px}.primary{background:#1f55dc;color:white;width:100%;padding:15px;border-radius:11px;margin-top:16px}.primary:hover{background:#1945b2;border-radius:11px}footer{margin:18px 0;color:#62738d;font-size:13px;line-height:1.55}dialog{width:min(850px,96vw);padding:20px;color:inherit}dialog::backdrop{background:#061d435c}.scroll{overflow:auto;max-height:65vh;margin-top:16px}table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;white-space:nowrap}td,th{padding:12px 8px;border-bottom:1px solid #e2e9f4}th{position:sticky;top:0;background:#eff4fc}#error{color:#ac2929;margin-top:12px}.mini{display:none}#stage{margin:24px auto;overflow:auto}iframe{display:block;border:0;transform-origin:top left}body.framed header{display:none}body.framed .heading{margin-top:20px}button:focus-visible,summary:focus-visible{outline:3px solid #f39d1e}
+@media(max-width:900px){nav,main{padding-inline:18px}.grid{gap:14px}.pad,.hero{padding:20px}.pair{gap:10px}.box{padding:0 10px;gap:5px}.box span{font-size:13px}}
+@media(max-width:760px){nav{height:auto;flex-wrap:wrap;padding-block:13px}.brand{font-size:16px}.modes{width:100%}.modes button{flex:1;padding:8px 3px;font-size:12px}main{max-width:560px;padding-inline:14px}.heading{margin:22px 0 16px}h1{font-size:27px}.heading button{font-size:12px;padding:5px}.heading button svg{margin-right:3px}.grid{display:flex;flex-direction:column;align-items:stretch}.right{display:contents}.hero{order:-1;border-radius:16px;position:sticky;top:4px;z-index:3;padding:16px 19px}.stats{background:white;border-radius:16px;border:1px solid #dfe6f1}.pad{padding:18px}.card{border-radius:16px}#payment{margin:5px 0 8px}.cet,.hero .row{font-size:13px}.cet strong{font-size:15px}label{margin-top:18px;font-size:13px}h2{font-size:17px}.box input{font-size:16px}.big input{font-size:22px}.pair{gap:9px}.box{height:46px}.big{height:52px}input{scroll-margin-top:158px}dialog{padding:12px}.scroll{font-size:12px}.hero{padding-block:12px}#payment{font-size:28px;margin-block:4px}}
+@media(max-width:365px){.pair{grid-template-columns:1fr;gap:0}.heading button svg{display:none}h1{font-size:23px}.stats b{font-size:14px}.stats .total b{font-size:15px}}
+a{color:#174fcb;font-weight:600;text-decoration:none;font-size:14px}.stats .highlight{color:#1443aa;background:#edf3ff;padding:14px;border-radius:11px;font-weight:bold}.stats .highlight b{color:inherit}
+#compare{margin-top:20px;scroll-margin-top:10px}#options{margin-top:16px}.cet{gap:6px}.cet strong{font-size:15px}.stats .row{flex-wrap:wrap}#error:empty{margin:0}#date{max-width:100%}
+@media(max-width:900px){#compare h2{font-size:16px}#expand{font-size:12px}.cet strong{font-size:13px}.pair label{font-size:12px}.box input{width:0;flex:1}}
+@media(max-width:760px){#compare{scroll-margin-top:8px}.grid{position:relative}.hero{overflow-wrap:anywhere}.hero .cet{font-size:12px}.pair{align-items:end}}
+select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#date,#holiday{font-size:15px}#calendar .box{flex:1;min-width:0}#schedule{border-top:1px solid #dfe6ef;margin-top:18px;padding-top:15px}#schedule .row{margin-bottom:10px}#schedule b{font-size:14px}#coverage,#method{overflow-wrap:anywhere}#error,#editError,#dayError{color:#a12c18}dialog{max-height:94dvh;overflow:auto}#flow{width:min(940px,97vw)}#flow table{border-collapse:separate;border-spacing:0}#flow :is(td,th):first-child{position:sticky;left:0;background:white;text-align:left;z-index:1}#flow th{z-index:2}#flow th:first-child{z-index:3;background:#eff4fc}#flow td{padding-block:5px}#flow td button{font-weight:500;padding:11px 4px;color:#183b71;text-decoration:underline dotted #96add0;text-underline-offset:4px}#flow td button.changed{background:#e6efff;color:#1245ba;border-radius:6px;font-weight:700}#flow .scroll{max-height:50dvh}#flow td small{display:block;font-size:11px}.bottom{font-size:13px;font-weight:600;padding-block:9px}button:disabled{opacity:.55;cursor:default}#extras button{font-size:13px}.place{grid-template-columns:1.15fr 1fr}
+@media(max-width:520px){.place{grid-template-columns:1fr}#flow :is(th,td){font-size:12px;padding-inline:5px}#flow td button{font-size:13px}#flow .sub{font-size:12px}#flow h2{font-size:16px}#flow .scroll{max-height:45dvh}}
+#flow .scroll{scroll-padding:44px 4px 4px 100px}
+#flow td:first-child .inlineValue{width:121px;text-align:center}#flow .inlineValue{width:clamp(106px,15vw,150px);background:var(--inset,#f8fbff);color:var(--ink,#112643);border:2px solid var(--accent,#245beb);border-radius:7px;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;padding:8px 5px;scroll-margin-block:5px}
+#flow .inlineValue[aria-invalid="true"]{border-color:#df654f}
+#flow #editError{white-space:normal;max-width:155px;line-height:1.35;text-align:left;font-size:12px}
+#flow #editError:not(:empty){margin-top:5px}
+#flow td button:focus-visible{outline-offset:-2px}
+#dateScope:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--elevated,#eef4ff);border:1px solid var(--line,#ceddf8);border-radius:12px;margin:12px 0 0;padding:12px 14px;font-size:14px}
+#dateScope>div:first-child{flex:1 1 270px}
+#scopeInfo{margin-top:3px}
+.scopeActions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.scopeActions button{font-size:13px;min-height:42px;border-radius:9px;padding:8px 12px}
+#dateScope :is(#firstOnly,#allDue){color:var(--accent,#1549bb);background:var(--surface,#fff);border:1px solid var(--accent,#a7c0f5)}
+#dateScope :is(#firstOnly,#allDue):hover{background:#235add;color:white;border-color:#235add}
+#dateScope button:focus-visible{outline:3px solid var(--accent,#1a56dc);outline-offset:2px}
+@media(max-width:600px){#dateScope:not([hidden]){padding:10px;gap:7px}#dateScope .scopeActions{display:grid;grid-template-columns:1fr 1.25fr auto;width:100%;gap:5px}#dateScope button{font-size:12px;padding:5px 4px}#flow:has(#dateScope:not([hidden])) .scroll{max-height:35dvh}}
+</style><link href="scenarios.css" rel="stylesheet"><link href="executivo.css" rel="stylesheet"><link href="table.css" rel="stylesheet"><link href="theme.css" rel="stylesheet"><link href="ux.css" rel="stylesheet"><link href="present.css" rel="stylesheet"><link href="consultivo.css" rel="stylesheet"><link href="azul.css" rel="stylesheet"><link href="condicoes.css" rel="stylesheet"><link href="painel.css" rel="stylesheet">
+<link href="giro23.css" rel="stylesheet"><link href="prazos23.css" rel="stylesheet"><link href="fluxo23.css" rel="stylesheet"><link href="cenarios23.css" rel="stylesheet">
+<link rel="stylesheet" href="notebook.css">
+<link rel="stylesheet" href="quadros.css">
+<link rel="stylesheet" href="entrada.css">
+<link rel="stylesheet" href="cartoes27.css">
+<link rel="stylesheet" href="interacao28.css">
+<link rel="stylesheet" href="selecao28.css">
+<link rel="stylesheet" href="integracao.css">
+<link rel="stylesheet" href="envio.css">
+<body><header id="mast"><nav aria-label="Capital de giro"><strong class="brand" aria-label="Painel do Especialista"><svg class="calcMark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#ff7200"/><g stroke="white" fill="none" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="5.8" width="16" height="22.4" rx="2.4"/><path d="M9 13h16M13 17h.3m3.7 0h.3m3.7 0h.3M13 20.7h.3m3.7 0h.3m3.7 0v3.6M13 24.3h.3m3.7 0h.3"/></g></svg><span>Painel do Especialista</span></strong>
+<div class="row heading"><div><button type="button" id="voltarPainel" hidden aria-label="Voltar para a lista de calculadoras" title="Voltar para a lista de calculadoras"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h1 id="pageTitle" tabindex="-1">Capital de Giro</h1></div><div class="headTools"><button id="showOperation" class="presentButton"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Apresentar</button></div></div>
+<div class="viewTools">
+<button id="toggleTheme" type="button" aria-label="Usar modo claro"></button>
+<details id="viewPrefs"><summary aria-label="Preferências de exibição" title="Preferências de exibição"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg></summary>
+<div class="prefsPanel"><label for="themeMode">Aparência</label><select id="themeMode"><option value="system">Seguir o sistema</option><option value="light">Modo claro</option><option value="dark">Modo escuro</option></select>
+<div class="previewTitle">Visualizar como</div><div class="modes" aria-label="Visualizar em"><button class="on" aria-pressed="true" data-w="0">Automático</button><button aria-pressed="false" data-w="390"><svg width="14" height="17" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="1" width="10" height="16" rx="2"/><path d="M6 14h2"/></svg>Celular</button><button aria-pressed="false" data-w="1150"><svg width="18" height="16" viewBox="0 0 20 17" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="1" y="1" width="18" height="12" rx="2"/><path d="M10 13v3m-5 0h10"/></svg>Computador</button></div><button type="button" id="individualView" hidden>Apresentação individual</button></div></details></div></nav></header>
+<div id="stage" hidden></div>
+<main><section class="scenarioBar" aria-label="Cenários temporários">
+  <div class="lineup">
+    <div id="scenarioTabs" role="group" aria-label="Simulações desta aba"></div>
+    <div id="renameWrap" hidden><label class="sr" for="scenarioName">Nome do cenário</label><input id="scenarioName" maxlength="32" autocomplete="off"><button type="button" id="doneName">OK</button></div>
+    <div class="scenarioFeedback"><span id="scenarioMessage" role="status"></span><span id="scopeStorage">Salvo nesta aba até fechá-la.</span></div>
+    <div class="scenarioActions">
+      <button id="newScenario" aria-label="Novo cenário" title="Copiar as condições atuais para outro cenário"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10H17M10 3V17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Novo<span class="wideScenario"> cenário</span></span></button>
+      <button id="compareScenarios" class="primary" disabled><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4" width="6" height="12" rx="1.5"/><rect x="12" y="4" width="6" height="12" rx="1.5"/></svg><span>Comparar</span></button>
+    </div>
+  </div>
+  </section>
+<div class="sr" role="status" id="totalsLive"></div>
+<section id="terms" aria-label="Simulação de capital de giro">
+<details class="giroPanel tile" id="simulationBox" open><summary class="panelHead"><span class="panelName"><span class="cardNumber">01</span>Dados da operação</span><span aria-hidden="true" class="fold"></span></summary><div class="tileBody">
+<div id="inputPair">
+  <div><label for="amount">Valor solicitado</label><div class="box big">R$ <input inputmode="decimal" id="amount" value="250.000,00"></div></div>
+  <div><label for="months" id="termLabel">Prazo</label><div class="box"><input id="months" inputmode="numeric" value="36"><span id="termUnit">meses</span></div></div>
+  <div id="graceBlock"><label for="grace" id="graceLabel">Carência</label><div class="box"><input id="grace" inputmode="numeric" value="0"><span>meses</span></div></div>
+  <div id="rateBox"><label for="rate">Taxa de juros</label><div class="box"><input id="rate" aria-describedby="ratePrecision" inputmode="decimal" value="1,50"><select id="rateUnit" aria-label="Período da taxa de juros"><option value="am">% a.m.</option><option value="aa">% a.a.</option></select></div></div>
+  <div id="contractBox" hidden><label for="contractPayment">Valor da parcela</label><div class="box">R$ <input id="contractPayment" placeholder="0,00" autocomplete="off" inputmode="decimal" aria-describedby="contractHelp"></div><p id="contractError" class="inputIssue" role="alert" hidden></p></div>
+<div id="termsPanel"><div><label for="system">Amortização</label><div class="box"><select id="system"><option value="price">Price</option><option value="sac">SAC</option><option value="bullet">Bullet</option></select></div></div>
+<div><label for="period" id="periodLabel">Periodicidade</label><div class="box"><select id="period"><option value="0" id="singlePay" hidden>Pagamento único</option><option value="1" selected>Mensal</option><option value="2">Bimestral</option><option value="3">Trimestral</option><option value="4">Quadrimestral</option><option value="6">Semestral</option></select></div></div></div>
+
+<div><label for="guarantee">Garantia</label><div class="box"><select id="guarantee"><option>A definir</option><option>Sem garantia</option><option>Aval</option><option>Recebíveis</option><option>Aplicação financeira</option><option>Imóvel</option><option>Outras</option></select></div></div>
+<div><label for="date">Data da liberação</label><div class="box"><input type="date" id="date" min="2025-07-17" max="2100-12-31"></div></div>
+<div><label for="city">Praça do contrato</label><div class="box"><svg width="17" height="18" class="cityPin" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><input id="city" list="cities" autocomplete="off" value="Votorantim - SP" placeholder="Cidade - UF"></div><datalist id="cities"></datalist></div>
+<div id="firstGroup"><label for="firstDue">1ª amortização</label>
+<div class="box"><input id="firstDue" type="date" max="2150-12-31" aria-describedby="firstHint"><button type="button" id="clearFirst" hidden aria-label="Limpar primeira amortização" title="Limpar data">×</button></div>
+<p id="firstError" hidden class="inputIssue" role="alert"></p></div>
+</div>
+<output id="inverseRate" for="amount months grace contractPayment" hidden></output>
+<small id="ratePrecision" class="sub" hidden></small>
+<p id="contractHelp" class="sub note" hidden>Parcelas iguais após a carência. IOF e tarifas entram no CET.</p>
+<p class="sub note" id="termAlert" hidden></p>
+<div id="quickError" role="alert" hidden><span id="quickReason"></span><button id="detach" type="button" hidden>Retomar cálculo sem redistribuição</button><button type="button" id="discardFlow" hidden>Retirar ajustes do fluxo</button></div>
+<div id="oldBase" class="sub" hidden>Este cenário usa as condições da versão anterior. <button type="button" id="panelCopy">Criar cópia com as regras do Painel</button></div>
+<p id="error" role="alert"></p>
+<div id="cashFit" hidden></div>
+<div id="paymentWarnings" class="sub" role="status" hidden></div>
+<div id="editNotice"><p id="manualNotice" class="sub" hidden></p><button id="open" type="button" aria-controls="flow">Revisar parcelas</button></div>
+  <label class="checkGiro" id="payBlock" hidden><input type="checkbox" id="payGrace">Pagar juros na carência</label>
+<details id="simSettings">
+  <summary>Mais opções</summary>
+  <div class="advancedBody">
+  <div class="adjustModes">
+    <div id="whatToFind" role="group" aria-label="O que deseja calcular?">
+ <button type="button" id="solvePayment" aria-pressed="true">Calcular parcela</button>
+ <button type="button" id="solveRate" aria-pressed="false">Descobrir taxa</button>
+</div>
+    <span class="sub" id="grossTag" hidden>Bruto</span><div id="amountKind" role="group" aria-label="Valor a manter"><button id="byNet" type="button" aria-pressed="false">Líquido</button><button id="byGross" type="button" aria-pressed="true">Bruto</button></div>
+    <div class="toolsRow"><div class="editTools"><button id="reset" aria-label="Restaurar cenário atual" title="Restaurar somente este cenário"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9a7 7 0 1 1 1 5M3 4v5h5"/></svg>Restaurar</button><button type="button" data-undo aria-label="Desfazer" title="Desfazer (Ctrl ou ⌘ + Z)" disabled><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 3 2 8l5 5M3 8h9a5 5 0 0 1 0 10h-2"/></svg>Desfazer</button><button type="button" data-redo aria-label="Refazer" title="Refazer (Ctrl ou ⌘ + Shift + Z)" disabled><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 3l5 5-5 5M17 8H8a5 5 0 0 0 0 10h2"/></svg>Refazer</button></div><span id="editCount" class="sub"></span></div><span id="historyLive" class="sr" role="status"></span>
+  </div>
+<span id="systemNote" hidden></span>
+<p class="sub note" id="systemHelp"></p>
+<p id="firstHint" class="sub note">Deixe em branco para usar a carência e a periodicidade. Uma data informada aqui define o dia das demais parcelas.</p>
+<details id="budget" class="moreTerms">
+  <summary><span>Parcela máxima</span><small id="budgetNote">Opcional</small></summary>
+  <div class="capForm">
+    <label for="cap">Quanto cabe por mês?</label>
+    <div class="box">R$<input inputmode="decimal" autocomplete="off" id="cap" placeholder="Sem limite"><button type="button" id="clearCap" hidden>Limpar</button></div>
+    <div id="exceptionList"></div>
+    <button id="addException" type="button">+ Limite em outro mês</button>
+    <div id="exceptionForm" hidden>
+      <label for="periodMode">Quando aplicar</label>
+      <div class="box"><select id="periodMode"><option value="once">Um mês específico</option><option value="annual">Todo ano</option><option value="span">Durante um período</option></select></div>
+      <div class="pair">
+        <div id="oneMonth"><label for="exceptionMonth">Mês</label><div class="box"><input type="month" id="exceptionMonth"></div></div>
+        <div id="annualMonth" hidden><label for="monthName">Mês do ano</label><div class="box"><select id="monthName"></select></div></div>
+        <div id="toMonth" hidden><label for="exceptionEnd">Até</label><div class="box"><input type="month" id="exceptionEnd"></div></div>
+        <div><label for="exceptionValue">Limite em reais</label><div class="box"><input type="text" id="exceptionValue" inputmode="decimal" placeholder="0,00"></div></div>
+      </div>
+      <div class="row"><button id="cancelException">Cancelar</button><button id="addLimit">Aplicar limite</button></div>
+      <p class="sub" id="limitError" role="alert"></p>
+    </div>
+    <section id="capResults" hidden aria-label="Ajustes à capacidade de pagamento">
+      <p id="capAlert"></p><div id="adaptWrap" hidden><button id="adaptPlan" class="primary">Criar cenário ajustado</button><p class="sub" id="adaptNote"></p></div>
+      <div id="reverseWrap" hidden><div class="reverseTitle">Alternativas para a parcela</div><div id="alternatives"></div><p class="sub" id="altInfo"></p></div>
+    </section>
+  </div>
+</details>
+<details id="advDates" class="moreTerms"><summary><span>Juros e calendário</span><small id="dateNote"></small></summary><label for="base">Cálculo dos juros</label><div class="box"><select id="base"><option value="mensal">Taxa mensal fixa</option><option value="du">Dias úteis · 21 por mês / 252 por ano</option><option value="dc" selected>Dias corridos · 30 por mês</option></select></div>
+<p class="sub note" id="baseHint" hidden></p><p class="sub note" id="convention"></p>
+<details id="calendar"><summary>Conferir e incluir feriados</summary>
+<p id="coverage" class="sub note"></p>
+<div class="calBar"><label for="localYear">Ano do calendário</label><div class="box"><select id="localYear"></select></div></div>
+<div id="localList"></div>
+<p class="sub note" id="localHint"></p>
+<p class="sub note">Sábados, domingos e feriados bancários nacionais são excluídos automaticamente. Só inclua datas sem expediente confirmadas na praça.</p>
+<label for="holiday">Dia não útil adicional</label><div class="row"><div class="box"><input type="date" min="2024-01-01" max="2160-12-31" id="holiday"></div><button id="addDay" type="button">Adicionar</button></div>
+<div id="extras"></div><p class="sub" id="dayError" role="alert"></p>
+<details id="pasteDays"><summary>Incluir várias datas</summary>
+<label for="batchHolidays">Datas confirmadas nesta cidade</label>
+<textarea id="batchHolidays" rows="3" maxlength="8000" placeholder="20/05/2027, 20/05/2028" aria-describedby="batchHint"></textarea>
+<p id="batchHint" class="sub">Separe por vírgula ou por linha. Use DD/MM/AAAA ou AAAA-MM-DD.</p>
+<button id="acceptDays" type="button">Adicionar à simulação</button><p class="sub" id="batchError" role="alert"></p></details>
+<p class="calLinks"><a href="https://feriadosbancarios.febraban.org.br/Municipais/Listar" rel="noopener noreferrer" target="_blank">Consultar FEBRABAN</a><a href="fontes.txt" rel="noopener noreferrer" target="_blank">Fontes e licenças</a></p>
+</details></details>
+<details class="moreTerms" id="rules">
+ <summary><span>Regras e fontes</span><small>BCB e Itaú</small></summary>
+ <div class="ruleCopy">
+  <h3>Giro prefixado</h3><p>O padrão do Painel considera os dias corridos entre as datas efetivas. Os juros do período sobre o saldo usam o fator <span class="equation">(1 + i)<sup>dias/30</sup> − 1</span>, com <b>i</b> em decimais ao mês. A taxa anual equivalente considera 12 meses, cada um de 30 dias nessa base. A praça ajusta o vencimento para o próximo dia útil bancário. O calendário do Painel vale nas praças cadastradas. Nas demais cidades, confira as referências locais em Juros e calendário.</p>
+<p>Em Price, a prestação teórica é constante e o principal acumulado é arredondado em cada vencimento. Podem surgir diferenças de centavos. No SAC, a amortização é constante. No Bullet, o principal vence no fim.</p>
+  <p id="priceSummary"></p>
+  <p>Na referência mensal fixa do Banco Central, com pagamentos iguais, sem entrada ou carência, a prestação é o valor financiado multiplicado por <span class="equation">i ÷ [1 − (1 + i)<sup>−n</sup>]</span>. A taxa mensal em decimal é <b>i</b> e a quantidade de parcelas é <b>n</b>. Com juros zero, divide-se o principal pelo número de parcelas.</p>
+  <p>Em <b>Descobrir taxa</b>, a calculadora busca a taxa que iguala o valor presente das parcelas ao bruto financiado. A exibição usa duas casas. Os cálculos preservam a precisão original.</p>
+  <p><a href="https://www3.bcb.gov.br/CALCIDADAO/publico/exibirMetodologiaFinanciamentoPrestacoesFixas.do?method=exibirMetodologiaFinanciamentoPrestacoesFixas" target="_blank" rel="noopener noreferrer">Banco Central · Prestações fixas</a></p>
+  <h3>Prazo e vencimentos</h3>
+  <p>O Itaú Empresas divulga até 5 anos para pagar e menciona 30 dias para o início dos pagamentos. A proposta define o prazo disponível, o primeiro vencimento, a periodicidade e os encargos. Confira a linha contratada.</p>
+  <p id="dueSummary"></p>
+  <p>Na base do Painel, o prazo inclui a carência. Por padrão, a primeira amortização ocorre um período depois da carência. Uma primeira data informada manualmente prevalece e pode mudar o prazo efetivo. Os juros podem ser pagos durante a carência ou somados ao saldo. Em pagamentos mensais com capitalização, os dias além de 30 até o primeiro vencimento previsto entram no saldo inicial. Com períodos maiores, conta-se até o fim da carência.</p><p>O vencimento de cada período repete o dia do primeiro vencimento previsto, limitado ao último dia do mês. O calendário não antecipa a data. O dia 31/12 fica fora dos pagamentos do Painel.</p>
+  <p>Para mudar o vencimento, abra o quadro <b>Parcelas</b>. Edições de valor, carência ou limites são hipóteses de negociação. O prazo total vai da liberação ao último vencimento efetivo.</p>
+  <p><a href="https://www.itau.com.br/empresas/emprestimos-financiamentos/capital-giro" target="_blank" rel="noopener noreferrer">Itaú Empresas · Capital de Giro</a><br>
+  <a href="https://banklineplus.itau.com.br/V1/ITAUJ/PDF/24600-9.pdf" target="_blank" rel="noopener noreferrer">Itaú · Cédula de Crédito Bancário, modelo de março de 2021</a> · itens 5, 6, 7, 9 e 11.</p>
+  <h3>Taxa, IOF e custo total</h3>
+  <p>O bruto corresponde ao valor solicitado. O saldo financiado inclui os custos incorporados. No modo <b>Líquido</b>, a calculadora encontra o bruto necessário para cobrir os custos e entregar o valor pedido. No modo <b>Bruto</b>, ela deduz somente os custos à vista para mostrar quanto fica disponível. Informe cada despesa uma única vez.</p>
+  <p>O CET anual iguala o líquido recebido ao valor presente de todos os pagamentos, nas datas efetivas e com ano de 365 dias. O mensal é a taxa equivalente. O CET inclui as despesas informadas, à vista ou financiadas, sem dupla contagem.</p>
+  <p>O demonstrativo regulatório da Resolução 4.881 abrange pessoas naturais, empresários individuais, microempresas e empresas de pequeno porte. A calculadora oferece uma estimativa comparável para outras empresas.</p>
+  <p><a target="_blank" rel="noopener noreferrer" href="https://www.bcb.gov.br/content/estabilidadefinanceira/especialnor/Resolu%C3%A7%C3%A3o4881.pdf">CMN 4.881 · CET</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=5004&amp;tipo=Resolu%C3%A7%C3%A3o+CMN">CMN 5.004 · Contratos</a><br>
+  <a target="_blank" rel="noopener noreferrer" href="https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=83&amp;tipo=Instru%C3%A7%C3%A3o+Normativa+BCB">BCB · Exemplo de composição do crédito</a></p>
+  <p class="sub">Referências conferidas em 15/12/2026. Esta simulação não representa uma oferta do banco. Prevalecem o comprovante e as condições contratadas.</p>
+ </div>
+</details>
+<button id="method" type="button" aria-controls="calendar" aria-expanded="false"></button>
+  </div>
+</details>
+</div></details>
+<details class="giroPanel tile" id="advCosts" open><summary class="panelHead"><span class="panelName"><span class="cardNumber">02</span>Encargos e custos</span><span aria-hidden="true" class="fold"></span></summary><div class="tileBody">
+<div class="expenseFields">
+<div class="expense"><label for="iof">IOF automático</label><div class="box">R$<input id="iof" readonly value="0,00"></div><div class="finLine"><input hidden type="checkbox" id="finIof" aria-label="Financiar IOF"><select data-pay="finIof" aria-label="Pagamento de IOF automático"><option value="0">À vista</option><option value="1">Financiado</option></select></div></div>
+<div class="expense"><label for="fee">Fee<small id="feeInReais" hidden></small></label><div class="box"><span id="feeMoney">R$</span><select id="feeUnit" aria-label="Unidade do fee"><option value="real">R$</option><option value="percent">%</option></select><input inputmode="decimal" id="fee" value="0,00"></div><div class="finLine"><input hidden type="checkbox" id="finFee" aria-label="Financiar fee"><select data-pay="finFee" aria-label="Pagamento de Fee"><option value="0">À vista</option><option value="1">Financiado</option></select></div></div>
+<div class="expense"><label for="tariff" title="Tarifa de contratação">TAC</label><div class="box">R$<input inputmode="decimal" id="tariff" value="0,00"></div><div class="finLine"><input hidden type="checkbox" id="finTariff" aria-label="Financiar tarifa de contratação"><select data-pay="finTariff" aria-label="Pagamento de TAC"><option value="0">À vista</option><option value="1">Financiado</option></select></div></div>
+<div id="extendedFees">
+<div class="expense"><label for="registry">Registro e avaliação</label><div class="box">R$<input id="registry" inputmode="decimal" value="0,00"></div><div class="finLine"><input hidden type="checkbox" id="finRegistry" aria-label="Financiar registro ou avaliação"><select data-pay="finRegistry" aria-label="Pagamento de Registro e avaliação"><option value="0">À vista</option><option value="1">Financiado</option></select></div></div>
+<div class="expense"><label for="insurancePct">Seguro prestamista<small id="insuranceInReais" hidden></small></label><div class="box"><input id="insurancePct" inputmode="decimal" value="0,00"><span>%</span></div><div class="finLine"><input hidden type="checkbox" id="finInsurance" aria-label="Financiar seguro prestamista"><select data-pay="finInsurance" aria-label="Pagamento de Seguro prestamista"><option value="0">À vista</option><option value="1">Financiado</option></select></div></div>
+</div>
+<div class="expense"><label for="other">Outros custos</label><div class="box">R$<input id="other" inputmode="decimal" value="0,00"></div><div class="finLine"><input hidden type="checkbox" id="finOther" aria-label="Financiar outros custos"><select data-pay="finOther" aria-label="Pagamento de Outros custos"><option value="0">À vista</option><option value="1">Financiado</option></select></div></div>
+</div>
+<p id="extraCostError" class="inputIssue" role="alert" hidden></p>
+<div class="expenseSum">
+  <div class="sumLine"><span>Total dos encargos</span><b id="expenseTotal"></b></div>
+  <div class="amountLine"><span>À vista</span><b id="expenseUpfront"></b></div>
+  <div class="amountLine"><span>Financiado</span><b id="expenseFinanced"></b></div>
+</div>
+<details id="taxSettings"><summary>IOF e tarifas</summary>
+<small hidden id="chargeNote"></small>
+<label for="taxMode">Enquadramento do IOF</label><div class="box"><select id="taxMode"><option value="pj">Pessoa jurídica · regra geral</option><option value="simples">Simples ou MEI · com declaração</option><option value="adicional">Apenas diária zero comprovada + 0,38%</option><option value="zero">Isenção integral comprovada (diária e adicional)</option></select></div>
+<p class="sub note" id="taxInfo"></p>
+<details><summary>Como o IOF foi calculado</summary><p class="sub note" id="taxBreak"></p><p class="sub note">Crédito novo com principal definido. Para cada amortização, contam-se os dias corridos da liberação até o vencimento, limitados a 365. A base acompanha o principal original amortizado. Marque como financiadas apenas as despesas que constituem crédito adicional no contrato. Ao financiar o IOF, a simulação recalcula o imposto até o saldo fechar em centavos. Na carência, distribui esse principal proporcionalmente às amortizações e exclui os juros incorporados da base do imposto. Confirme a base fiscal no contrato.</p><p class="sub note">Para Simples Nacional ou MEI, a redução exige operação total de até R$ 30.000,00 e declaração do representante legal em duas vias. Acima desse limite vale a regra geral. Se a diária for zero, confira se o adicional de 0,38% continua devido. A isenção integral exige comprovação para ambos.</p><p class="sub note"><a target="_blank" rel="noopener noreferrer" href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/decreto/d6306compilado.htm">Regulamento do IOF · arts. 3º, 7º, 8º § 5º, 9º e 45</a> · Regras conferidas em 16/12/2026. Estimativa para novas operações, sem histórico de alíquotas.</p></details>
+<p class="sub note" id="feeHint">Custos à vista reduzem o valor liberado. Ao selecionar Financiado, o custo entra no saldo das parcelas. Os percentuais incidem sobre o bruto solicitado.</p>
+<details id="tariffRef"><summary>Referência de tarifa do Itaú</summary>
+<p id="tariffGuide" class="sub note"></p><p class="sub note">A tabela de tarifas máximas do Giropré indica 3,00% do valor contratado, com limites de R$ 50,00 e R$ 5.000,00 para essa referência. Só a tarifa informada entra no cálculo. <a href="https://www.itau.com.br/media/dam/m/4428b7a6c585420e/original/tabela_geral_de_tarifas_empresas_pdf.pdf#page=9" target="_blank" rel="noopener noreferrer">Itaú Empresas · tabela de 01/12/2026, pág. 9</a></p></details>
+</details>
+</div></details>
+<details class="giroPanel tile" id="results27" open><summary class="panelHead"><span class="panelName"><span class="cardNumber">03</span>Resultado da simulação</span><span aria-hidden="true" class="fold"></span></summary><div class="tileBody">
+<div class="rMetrics">
+  <div class="rPrimary"><span id="payLabel">Primeira parcela</span><b id="payment"></b><small id="paymentNote27"></small></div>
+  <div><span>Total pago</span><b id="totalPaid27"></b><small id="totalPaidNote27"></small></div>
+  <div><span>CET anual</span><b id="annualCet27"></b></div>
+  <div><span>Valor líquido</span><b id="net"></b></div>
+</div>
+<div class="costBreak">
+  <h3>Composição do custo</h3>
+  <div class="part"><span>Juros totais</span><span id="shareInterest27"></span><b id="costInterest27"></b></div>
+  <div class="part"><span>IOF</span><span id="shareTax27"></span><b id="costTax27"></b></div>
+  <div class="part"><span>Demais custos</span><span id="shareOther27"></span><b id="costOther27"></b></div>
+  <div class="sumLine"><span>Custo total</span><b id="cost"></b></div>
+</div>
+<div class="amountLine" id="balanceBlock"><span>Saldo financiado</span><b id="funded"></b></div>
+<div class="amountLine" id="graceCostLine27" hidden><span>Juros incorporados ao saldo</span><b id="graceCost27"></b></div>
+</div></details>
+</section>
+<details class="giroPanel" id="termsBox" open><summary class="panelHead"><span class="panelName"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3"/></svg>Comparação de prazos</span><span aria-hidden="true" class="fold"></span></summary>
+<section id="compare" class="card"><div class="row"><button id="expand">Todos</button></div>
+<p class="sub note" id="basis"></p><p class="sub" id="hint">Deslize para ver os demais valores.</p><div id="options" tabindex="0" role="region" aria-label="Comparação de prazos em reais"></div>
+<p id="termDefinition" class="sub note">O custo da operação é a soma das parcelas menos o valor líquido recebido. Inclui juros, IOF, fee, tarifa e demais despesas informadas. Os custos retidos na liberação já estão nessa conta.</p></section>
+</details>
+<details class="giroPanel" id="flow"><summary class="panelHead"><span class="panelName"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg>Parcelas</span><span aria-hidden="true" class="fold"></span></summary>
+<div class="flowBody" aria-describedby="flowHelp"><div class="row"><h2 id="flowTitle">Fluxo de pagamentos</h2><button id="close">Fechar ×</button></div><p class="sub note" id="flowInfo"></p><p class="sub note" id="flowHelp">Edite a data (DD/MM/AAAA) ou o valor com dois cliques ou um toque. Enter confirma e Esc cancela. Apague a edição para restaurar a célula. DU = dias úteis. DC = dias corridos.</p>
+<button id="fixContractRate" type="button" hidden>Fixar taxa e editar valores</button>
+<section id="dateScope" hidden role="group" aria-labelledby="scopeTitle">
+<div><b id="scopeTitle">Aplicar o novo vencimento</b><p id="scopeInfo" class="sub" aria-live="polite"></p></div>
+<div class="scopeActions"><button type="button" id="firstOnly">Só esta</button><button type="button" id="allDue">Esta e as próximas</button><button type="button" id="cancelDue">Cancelar</button></div>
+</section>
+<div class="scroll" tabindex="0" role="region" aria-label="Parcelas editáveis"><table aria-label="Fluxo de pagamentos em reais"><thead><tr><th scope="col">Vencimento</th><th scope="col" id="countBasis">DU</th><th scope="col">Parcela</th><th scope="col">Juros</th><th scope="col">Principal</th><th scope="col">Saldo</th></tr></thead><tbody></tbody></table></div>
+<div class="flowActions"><div class="editTools"><button type="button" data-undo aria-label="Desfazer" title="Desfazer (Ctrl ou ⌘ + Z)" disabled><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 3 2 8l5 5M3 8h9a5 5 0 0 1 0 10h-2"/></svg>Desfazer</button><button type="button" data-redo aria-label="Refazer" title="Refazer (Ctrl ou ⌘ + Shift + Z)" disabled><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 3l5 5-5 5M17 8H8a5 5 0 0 0 0 10h2"/></svg>Refazer</button></div><button id="clearEdits">Restaurar fluxo</button></div><div class="row bottom"><span id="flowCost" aria-live="polite"></span></div><details id="operationSummary"><summary>Composição dos valores e CET</summary>
+  <div id="costLines">
+    <div><div class="row">Valor bruto<b id="gross"></b></div><div class="durationStats"><div class="row">Prazo total<b id="totalTerm"></b></div><div class="row">Carência<b id="graceTerm"></b></div></div><div class="row">Custos operacionais<b id="charges"></b></div><div class="row">IOF<b id="iofValue"></b></div><p class="sub" id="retainedNote" hidden></p><div id="peakRow" hidden></div><span id="paid" hidden></span><div id="priorCash" class="row" hidden><span>Antes de amortizar</span><b id="priorValue"></b></div><div class="row sum">Soma das parcelas<b id="total"></b></div></div>
+    <div>
+    <p class="sub" id="duration"></p><div id="peakInline" hidden></div><div id="monthPeak" hidden></div>
+    <p id="contractExtra" class="sub" hidden></p><div class="row"><span id="auxLabel">Taxa mensal</span><b id="stickyRate"></b></div><div class="row">Juros equivalentes<b id="yearlyRate"></b></div><div class="row">Juros totais<b id="interest"></b></div><div class="row">CET estimado<b id="cet"></b></div><div id="schedule"></div></div>
+  </div>
+</details>
+<p class="sub" id="flowFoot">Valores em reais. Juros editados manualmente permanecem fixos. Na carência, os juros são incorporados ao saldo. Na última parcela, o principal quita o saldo restante.</p></div><div id="termFlowPreview" class="flowBody" hidden></div></details>
+<details class="giroPanel" id="scenarioDialog"><summary class="panelHead"><span class="panelName"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M3 5h6v14H3zm12 0h6v14h-6zM12 3v18" /></svg>Comparação de cenários</span><span aria-hidden="true" class="fold"></span></summary>
+<div id="compareStart" hidden><span id="compareGuide">Crie um segundo cenário para ver o impacto no caixa.</span><div><button id="makeSecond">Ver prazos</button><button class="primary" id="copyForCompare">Novo cenário</button></div></div>
+<div class="compareBody" hidden>
+  <div class="row scenarioHead"><div><div class="eyebrow">CAPITAL DE GIRO</div><h2 id="scenarioTitle">Comparação de cenários</h2></div><div class="headTools"><button id="showPair" class="presentButton"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Apresentar</button><button id="backSimulation">Voltar ×</button></div></div>
+  <div id="scenarioSubset" hidden><details><summary id="subsetText">Cenários incluídos</summary><div id="subsetControls"></div></details></div>
+  <div id="executiveView"></div>
+</div></details>
+<footer>Simulação ilustrativa. Confira as condições no contrato.</footer></main>
+<script src="cidades.js"></script><script src="estados.js"></script><script src="locais.js"></script><script src="referencias.js"></script><script src="calendar.js"></script><script src="fluxo.js"></script><script src="motor.js"></script><script src="painel.js"></script><script src="regras.js"></script><script src="orcamento.js"></script><script src="executivo.js"></script><script src="resumo.js"></script><script src="condicoes.js"></script><script src="praca.js"></script><script src="app.js"></script><script src="prazos23.js"></script><script src="editor.js"></script><script src="theme.js"></script><script src="scenarios.js"></script><script src="present.js"></script><script src="ux.js"></script><script src="datas23.js"></script><script src="giro23.js"></script><script src="operacao27.js"></script><script src="totais27.js"></script><script src="selecao28.js"></script><script src="envio.js"></script></body></html>

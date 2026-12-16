@@ -1,0 +1,262 @@
+/* As condições, os encargos e o resultado da mesma operação. */
+html:root[data-theme=dark]{
+ --cg-bg:#050505;--cg-panel:#171A21;--cg-field:#0D0F14;--cg-line:#434955;--cg-fieldline:#606979;
+ --cg-text:#F6F7FA;--cg-sub:#BCC4D2;--cg-blue:#183963;--cg-tint:#213858;--cg-banner:#101318;
+ --cg-link:#FF9452;--cg-focus:#FF9452;--cg-accent:#FF6200;--cg-hero:#10254A;--elevated:#20242C;
+ --panel-head:#20242C;--panel-icon:var(--cg-accent);--panel-line:#393F49
+}
+html:root[data-theme=dark] #mast{box-shadow:0 1px 0 var(--cg-line)}
+html:root[data-theme=dark] #mast .brand rect:first-child{fill:var(--cg-accent)}
+html:root[data-theme=dark] #mast .brand g{stroke:var(--cg-bg)}
+html:root[data-theme=dark] details#flow{--flow-head:#20242C;--flow-selected:#193458;--flow-hover:#262E3C;--flow-rule:#393F49;--flow-focus:var(--cg-focus)}
+html:root[data-theme=dark] #compare.termReady{--term-fill:#252f40;--term-pick:#193458}
+html:root main:not([hidden]),html:root #mast nav{max-width:1560px;padding-inline:clamp(14px,2.55vw,44px)}
+html:root{--panel-h:clamp(41px,6.05dvh,58px)}
+main #terms{
+ --gutter:clamp(12px,1.18vw,22px);--row-gap:clamp(8px,1.3dvh,17px);
+ --ctrl:clamp(32px,4.65dvh,42px);--tiny:clamp(.8125rem,.94vw,.9375rem);
+ --body:clamp(.875rem,1.05vw,1rem);--money:clamp(1rem,1.15vw,1.15rem);
+ display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr) minmax(0,1fr);
+ align-items:stretch;gap:clamp(10px,1vw,17px);margin:var(--panel-gap) 0 0;padding:0;border:none;
+ min-width:0;background:transparent;color:var(--cg-text);box-shadow:none
+}
+main #terms>.tile{min-width:0;display:flex;flex-direction:column;position:relative;border:1px solid var(--cg-line);border-radius:12px;
+ background:var(--cg-panel);margin:0;padding:0;scroll-margin-top:calc(var(--cg-nav-h) + var(--panel-gap))}
+#terms>.tile[open]::details-content{flex:1;display:flex;flex-direction:column}
+#terms>.tile:not([open]),#terms:has(.tile details[open])>.tile{align-self:start}
+#terms>.tile>.panelHead{display:flex;cursor:pointer;list-style:none;align-items:center;gap:6px;
+ padding:6px var(--gutter);margin:0;min-height:var(--panel-h);background:var(--panel-head);
+ color:var(--cg-text);border-radius:11px;border:0}
+#terms>.tile[open]>.panelHead{border-bottom:1px solid var(--panel-line);border-radius:11px 11px 0 0}
+#terms>.tile>.panelHead:hover{color:var(--cg-link)}
+#terms>.tile>.panelHead::after,#terms>.tile>.panelHead::-webkit-details-marker{display:none}
+#terms .tile .panelName,main>details.giroPanel>.panelHead .panelName{font-size:clamp(1rem,1.25vw,1.225rem);letter-spacing:-.018em;flex:1 1 auto;font-weight:650;gap:10px;line-height:1.25}
+#terms .cardNumber{font-size:.82rem;font-weight:730;letter-spacing:.025em;padding:4px 6px;border-radius:6px;line-height:1.15;background:var(--cg-link);color:var(--cg-panel)}
+#terms .tileBody{flex:1;display:flex;flex-direction:column;padding:calc(var(--row-gap) + 3px) var(--gutter) 0;min-width:0;overflow-wrap:anywhere}
+#terms #inputPair{display:grid;grid-template-columns:minmax(0,1.11fr) minmax(0,1fr);align-items:start;gap:var(--row-gap) 11px;margin:0;padding:0}
+#terms #termsPanel,#terms #extendedFees{display:contents}
+#terms #inputPair>div,#terms #termsPanel>div,#terms .expense>*{min-width:0}
+#terms .tile #inputPair label,#terms .expense>label,#terms #taxSettings label{
+ display:block;color:var(--cg-sub);font-size:var(--tiny);font-weight:550;letter-spacing:0;line-height:1.2;margin:0 0 4px}
+#terms .tile .box,#terms .tile .finLine{
+ width:100%;height:var(--ctrl);min-height:0;padding:0 9px;display:flex;align-items:center;gap:5px;
+ background:var(--cg-field);font-size:var(--tiny);color:var(--cg-sub);border-radius:6px;margin:0;min-width:0}
+#terms .tile .box:not(:focus-within):not(:has([aria-invalid=true])):not(.wasChanged){border:1px solid var(--cg-fieldline)}
+#terms .tile .box :is(input:not(.dateSource),select),#terms .tile .finLine select{
+ flex:1 1 0;min-width:0;width:100%;max-width:100%;padding:0;line-height:1.25;margin:0;
+ font:inherit;font-size:var(--body);font-weight:530;color:var(--cg-text);font-variant-numeric:tabular-nums;
+ border:0;background:transparent;outline:none}
+#terms .tile .box select,#terms .tile .finLine select{cursor:pointer;min-height:calc(var(--ctrl) - 3px)}
+#terms select option{color:var(--cg-text);background:var(--cg-panel)}
+#terms .tile .box :is(#amount,#months,#grace,#rate,#annualRate,#contractPayment){font-size:var(--money);font-weight:630}
+#terms .tile .box :is(span,#termUnit){color:var(--cg-sub);font-size:var(--tiny);white-space:nowrap}
+#terms .tile .box #rateUnit,#terms .tile .box #feeUnit{font-size:var(--tiny);color:var(--cg-sub);flex:none;width:auto;border-left:1px solid var(--cg-line);padding-left:4px}
+#terms .tile .box #feeUnit{margin:0 0 0 -3px;border-left:0;border-right:1px solid var(--cg-line);padding:0 2px 0 0}
+#terms .tile .box.dateWrap{padding-right:2px;gap:0}
+#terms .tile .dateWrap .datePick{min-width:28px;min-height:calc(var(--ctrl) - 4px);padding:3px;margin:0}
+#terms .tile #firstGroup .dateWrap #clearFirst{font-size:1.15rem;padding:0 4px;color:var(--cg-link);min-width:21px;min-height:26px;width:auto}
+#terms .tile #city{font-size:var(--tiny)}
+#terms .tile .cityPin{display:none}
+#terms .tile #inputPair.bullet #rateBox{grid-column:1/-1}
+#terms .tile #payBlock:not([hidden]){margin:4px 0;display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:500;font-size:var(--body);color:var(--cg-text);min-height:var(--ctrl)}
+#terms .tile #payBlock input{width:17px;height:17px;margin:0;accent-color:var(--cg-link)}
+#terms .tile #payBlock:has(input:disabled){color:var(--cg-sub);cursor:default}
+#terms .tile :is(#simSettings,#taxSettings){display:block;position:static;margin:auto 0 0;padding:0;border-radius:0;border:0;border-top:1px solid var(--panel-line)}
+#terms .tile :is(#simSettings,#taxSettings)>summary{
+ display:flex;list-style:none;align-items:center;justify-content:space-between;gap:5px;cursor:pointer;color:var(--cg-link);font-size:var(--body);
+ font-weight:600;min-height:calc(var(--ctrl) + 2px);padding:4px 0;margin:0}
+#terms .tile :is(#simSettings,#taxSettings)>summary::after{display:block;content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px}
+#terms .tile :is(#simSettings,#taxSettings)[open]>summary::after{transform:rotate(225deg);margin-top:5px}
+#terms .tile :is(#simSettings,#taxSettings)>summary::-webkit-details-marker{display:none}
+#terms .tile #simSettings .advancedBody{display:block;margin:0;padding:7px 0 12px;border:0}
+#terms .tile #simSettings .adjustModes{gap:8px;margin-bottom:8px}
+#terms .tile #simSettings .adjustModes :is(#whatToFind,#amountKind){flex:auto;width:100%}
+#terms .tile #simSettings .adjustModes button{font-size:.85rem;padding:3px;flex:1;min-height:34px}
+#terms .tile #simSettings .toolsRow{margin:0;gap:4px;width:100%;flex-wrap:wrap}
+#terms .tile #simSettings .editTools{width:100%}
+#terms .tile #simSettings .editTools button{margin:0;white-space:nowrap;font-size:.8rem}
+#terms .tile .note,#terms .tile .sub{font-size:var(--tiny);line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+#terms .tile #simSettings .moreTerms>summary small{max-width:47%}
+#terms .tile #simSettings .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px}
+#terms .tile .sub:empty{display:none}
+#terms #taxSettings[open]{padding-bottom:12px}
+#terms #taxSettings summary{cursor:pointer}
+#terms .expenseFields{display:grid;gap:var(--row-gap);margin:1px 0 calc(var(--row-gap) + 3px)}
+#terms .expense{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(117px,1fr) minmax(101px,.86fr);gap:6px 8px;align-items:center}
+#terms .expense>label{margin:0;color:var(--cg-text);font-weight:500;font-size:var(--body)}
+#terms .expense label small{display:block;line-height:1.25;color:var(--cg-sub);font-size:.75rem;margin-top:2px}
+#terms .expense .box input{text-align:right}
+#terms .expense .box:has(#iof){border-color:var(--panel-line);background:var(--panel-head)}
+#terms .expense .box #iof{font-weight:620}
+#terms .expense .inputIssue{grid-column:1/-1;grid-row:2;margin:0}
+#terms .expense .finLine{padding:0;background:none}
+#terms .expense .finLine select{font-size:var(--tiny);border:1px solid var(--cg-fieldline);border-radius:6px;padding:0 4px 0 6px;height:100%;font-weight:530}
+#terms .expense .finLine select.financed{color:var(--cg-link);background:var(--cg-tint);border-color:var(--cg-link)}
+#terms .expense .finLine select:focus-visible{outline:2px solid var(--cg-focus);outline-offset:1px}
+#terms .expense .finLine select:disabled{opacity:.6;cursor:default}
+#terms .expenseSum{margin:auto 0 var(--row-gap)}
+#terms .tile :is(.amountLine,.sumLine,.part){display:flex;align-items:center;gap:6px;justify-content:space-between;
+ font-size:var(--body);line-height:1.23;color:var(--cg-sub);padding:4px 0}
+#terms .tile :is(.amountLine,.sumLine,.part) b{font-weight:600;text-align:right;letter-spacing:-.01em;color:var(--cg-text)}
+#terms .tile .amountLine b{white-space:nowrap}
+#terms .tile .sumLine{color:var(--cg-text);font-weight:630;font-size:var(--money);padding:8px 0;border-top:1px solid var(--panel-line)}
+#terms .tile .sumLine b{font-weight:680;color:var(--cg-link)}
+#terms #results27 .tileBody{padding-bottom:var(--row-gap)}
+#terms .rMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--row-gap) 10px;margin-bottom:var(--row-gap)}
+#terms .rMetrics>div{min-width:0;padding:3px 0 4px;display:flex;align-items:flex-start;flex-direction:column;gap:4px}
+#terms .rMetrics span{font-size:var(--body);font-weight:530;color:var(--cg-sub)}
+#terms .rMetrics b{color:var(--cg-text);font-size:clamp(1rem,1.48vw,1.5rem);line-height:1.18;font-weight:670;letter-spacing:-.028em}
+#terms .rMetrics .rPrimary b{color:var(--cg-link)}
+#terms .rMetrics small{color:var(--cg-sub);font-size:clamp(.75rem,.89vw,.9rem);line-height:1.35}
+#terms .costBreak{margin:auto 0 4px;border-block:1px solid var(--panel-line);padding-top:var(--row-gap)}
+#terms .costBreak h3{margin:0 0 4px;color:var(--cg-text);font-weight:630;line-height:1.25;letter-spacing:-.01em;font-size:var(--body)}
+#terms .tile .part{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(100px,36%);min-height:calc(var(--ctrl) * .88);border-top:1px solid var(--panel-line)}
+#terms .tile .part:nth-child(2){border:0}
+#terms .part>span:nth-child(2){font-size:var(--tiny);text-align:right}
+#terms .costBreak .sumLine{min-height:calc(var(--ctrl) + 5px)}
+/* Cabeçalhos sempre limpos. Os comandos, o contexto e os valores ficam no corpo. */
+main>details.giroPanel:is(#termsBox,#flow,#scenarioDialog)>.panelHead{display:flex;gap:8px;min-height:var(--panel-h);padding-block:5px}
+#termsBox #compare>.row{margin:0;padding:8px var(--panel-x);display:flex;align-items:center;gap:10px;justify-content:space-between}
+#termsBox #compare .termSwitch{position:static;width:auto;flex:none;min-height:33px;display:flex;order:2;margin:0}
+#termsBox #compare .termSwitch button{min-height:32px;font-size:.8375rem;padding:3px 12px}
+#termsBox #compare>.row:before{content:"Selecione um prazo para ver as parcelas.";font-size:.875rem;color:var(--cg-sub)}
+#termsBox #compare #options table{table-layout:auto}
+#termsBox #compare #options tr>:is(th,td){font-size:clamp(.84rem,1vw,1.03rem);padding:0 clamp(5px,.5vw,10px);display:table-cell}
+#termsBox #compare #options thead th{font-size:clamp(.8rem,.94vw,.95rem);white-space:normal;line-height:1.2;background:var(--panel-head)}
+#termsBox #compare #options thead th:nth-child(2):after,#termsBox #compare #options thead th:nth-child(4):after{display:none}
+#termsBox #compare #options tbody td{white-space:nowrap}
+#termsBox #compare #options tbody label{white-space:nowrap}
+#termsBox #compare #termPreview #termExtra:empty{display:none}
+#termsBox #compare #termPreview h3{font-size:1.025rem}
+#termsBox #compare #termPreview #termImpact{margin-top:3px}
+#termsBox #compare #termPreview button{font-size:.9rem;min-height:35px;padding:6px 10px}
+#termsBox #compare:has(#expand[aria-pressed=true]) :is(#termDefinition,#basis){display:none}
+#flow .flowBody[hidden]{display:none!important}
+#flow #termFlowPreview .row{display:flex;align-items:center;flex-wrap:wrap;padding:5px 0}
+#flow #termFlowPreview :is(#termEdit,#termUse){font-size:.875rem;min-height:34px;padding:6px 10px;border:1px solid var(--cg-line);border-radius:7px;color:var(--cg-link)}
+#flow #termFlowPreview #termUse{background:var(--cg-tint)}
+#flow #termFlowPreview .termPreviewCost{font-size:.9rem}
+@media(max-width:1170px){
+ main #terms{--gutter:10px;gap:8px;--body:.85rem;--tiny:.7875rem}
+ #terms .expense{grid-template-columns:minmax(0,1fr) minmax(105px,1.06fr) 94px;column-gap:5px}
+ #terms .tile .box{padding-inline:6px;gap:3px}
+ #terms .tile .box #feeUnit{padding:0}
+ #terms .tile #inputPair{gap:var(--row-gap) 7px}
+ #terms .rMetrics b{font-size:clamp(.99rem,1.47vw,1.12rem)}
+ #termsBox #compare #options tr>:is(th,td){padding-inline:6px}
+}
+@media(min-width:1000px) and (max-height:740px){
+ main #terms{--ctrl:32px;--row-gap:7px}
+ #terms .tile .panelHead{min-height:39px}
+ #terms .tile #inputPair label{margin-bottom:3px}
+ #terms .tile .expenseSum{margin-bottom:5px}
+ #terms .expenseFields{margin-bottom:6px}
+}
+@media(min-width:1000px) and (max-height:680px){
+ main #terms{--ctrl:30px;--row-gap:6px}
+ html:root{--panel-h:37px;--panel-gap:5px}
+ #terms .tileBody{padding-top:7px}
+ #terms .tile .expenseSum{margin-bottom:3px}
+ #terms .tile .sumLine{padding-block:5px}
+ #terms .tile .amountLine{padding-block:3px}
+}
+@media(min-width:761px) and (max-width:999px){
+ main #terms{grid-template-columns:repeat(2,minmax(0,1fr));--gutter:14px;--ctrl:38px;--row-gap:10px}
+ #terms #results27{grid-column:1/-1}
+ #terms #results27[open] .tileBody{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:16px}
+ #terms #results27 .costBreak{margin:0;grid-column:2;grid-row:1/4;border:0;padding:0}
+ #terms #results27 .rMetrics{margin:0}
+}
+@media(max-width:760px){
+ html:root #mast nav,html:root main:not([hidden]){padding-inline:11px}
+ main #terms{grid-template-columns:100%;--gutter:13px;--ctrl:42px;--row-gap:11px;--tiny:.875rem;--body:.9rem;gap:11px}
+ #terms .tile #inputPair label{font-size:.84rem}
+ #terms .tile #inputPair{column-gap:9px}
+ #terms .tile .box input:not(.dateSource){font-size:1rem}
+ #terms .tile .box #city{font-size:.875rem}
+ #terms .tile #payBlock:not([hidden]){min-height:36px}
+ #terms .expense{grid-template-columns:minmax(0,1fr) minmax(121px,1.12fr) 104px;gap:6px}
+ #terms .expense>label{font-size:.875rem}
+ #terms .expense .box input:not(.dateSource){font-size:.9rem}
+ #terms .expense .finLine select{padding-left:4px}
+ #terms .tile .part{min-height:35px}
+ #terms .rMetrics b{font-size:clamp(1.05rem,4.7vw,1.4rem)}
+ #terms .rMetrics>div{padding:4px 0}
+ #terms .rMetrics span{font-size:.85rem}
+ #terms .rMetrics small{font-size:.775rem}
+ #termsBox #compare>.row{flex-wrap:nowrap}
+ #termsBox #compare .termSwitch button{padding:3px 8px}
+ #termsBox #compare>.row:before{content:"Valores em R$";font-size:.82rem}
+ #termsBox #compare #options tr>:is(th,td){padding-inline:5px;font-size:.842rem}
+ #termsBox #compare #options thead th{min-width:auto;width:auto;max-width:none;font-size:.8rem}
+ #termsBox #compare #options table{min-width:900px}
+ #termsBox #compare #options tr>:is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(4)){min-width:0}
+ #termsBox #compare #options tr>:nth-child(1){width:68px}
+ #termsBox #compare #options tr>:nth-child(2){width:60px}
+ #termsBox #compare #options tr>:nth-child(3){width:87px}
+ #termsBox #compare #options tr>:nth-child(4){width:95px}
+ #termsBox #compare #options tbody .termUnit{display:none}
+ #termsBox #compare #options thead th:first-child:after{content:'(meses)';display:block}
+ #termsBox #compare #options tbody label small{display:none}
+ #termsBox #compare #termPreview .termActions{width:100%}
+}
+@media(max-width:370px){
+ main #terms{--gutter:9px;--tiny:.79rem}
+ #terms .tile #inputPair{column-gap:6px}
+ #terms .tile .box{padding-inline:5px}
+ #terms .tile .box #city{font-size:.79rem}
+ #terms .tile #inputPair label{font-size:.77rem}
+ #terms .tile .box #amount{font-size:.94rem}
+ #terms .tile .box #rateUnit{padding-left:1px}
+ #terms .expense{grid-template-columns:minmax(0,1fr) 111px 94px;column-gap:4px}
+ #terms .expense>label{font-size:.8rem}
+ #terms .rMetrics b{font-size:.97rem}
+ #termsBox #compare #options tr>:is(th,td){padding-inline:3px;font-size:.79rem}
+}
+#termsBox #termPreview:not([hidden]) .termActions{display:grid}
+#termFlowPreview tbody td{height:var(--flow-touch)}
+#terms .tile .box select,#terms .tile .finLine select{appearance:auto}
+#terms .tile .box input:not(.dateSource):focus-visible,#terms .tile .box select:focus-visible{outline:0}
+#terms .tile .box:has(select:focus-visible){border-color:var(--cg-focus);box-shadow:0 0 0 2px color-mix(in srgb,var(--cg-focus) 32%,transparent)}
+#termsBox #compare #options td:nth-child(2){font-weight:480}
+#termsBox #compare #options td:nth-child(3){font-weight:640}
+#termsBox #compare #options .termCurrent td{font-weight:650}
+#terms #results27 #payment{margin:0;padding:0}
+#terms #results27 .rMetrics{row-gap:calc(var(--row-gap) + 6px)}
+#terms #results27 .rMetrics b {min-height:1.25em}
+#terms .tile .expense .box{padding-inline:6px}
+#terms .expense .box #feeUnit{padding:0;margin-left:-3px}
+#terms .tile #inputPair .dateWrap:has(#clearFirst:not([hidden])) .datePick{margin:0;min-width:22px;padding:1px}
+#terms .tile #firstGroup #firstDueBR{font-size:var(--body)}
+#terms #results27 .amountLine span{min-width:0}
+#terms #results27 #graceCostLine27{font-size:var(--tiny)}
+#termsBox #compare>.row:before{content:"Selecione um prazo para ver as parcelas em R$."}
+@media(max-width:760px){
+ #termsBox #compare>.row:before{content:"Valores em R$"}
+ #terms .tile #inputPair .dateWrap:has(#clearFirst:not([hidden])) #firstDueBR{font-size:.822rem}
+}
+@media(min-width:1000px) and (max-height:820px){
+ main #terms{--ctrl:clamp(30px,4.43dvh,36px);--row-gap:clamp(6px,1dvh,8px)}
+ html:root main footer{padding-block:4px}
+}
+@media(min-width:1000px) and (max-width:1090px){
+ html:root main:not([hidden]),html:root #mast nav{padding-inline:14px}
+ #terms .tile .box #amount{font-size:.935rem}
+ #terms .tile .box #city{font-size:.75rem}
+ #terms .tile #inputPair .dateWrap:has(#clearFirst:not([hidden])) #firstDueBR{font-size:.78rem}
+}
+html:root[data-theme=dark] main .scenarioBar .lineup #compareScenarios:enabled{
+ background:var(--cg-accent);color:#0D0F14;border-color:var(--cg-accent)
+}
+html:root[data-theme=dark] main .scenarioBar .lineup #compareScenarios:enabled:hover{background:var(--cg-link)}
+#terms .tile #ratePrecision:not([hidden]){margin:4px 0 0;padding:2px 0;background:transparent;color:var(--cg-link);line-height:1.25}
+#terms .expense>label.wasChanged:has(small:not([hidden]))::after{display:none}
+#terms .expense>label.wasChanged small{color:var(--cg-link)}
+#terms .rMetrics .rPrimary b{font-weight:720}
+#terms .tile .rMetrics>div{min-width:0}
+#terms .tile #inputPair .box:has(#annualRate[aria-invalid=true]){border-color:var(--warn)}
+#termsBox #compare #options tr.termChosen:not(.termCurrent)>th{box-shadow:inset 4px 0 var(--cg-link)}
+#termsBox #compare #options tbody tr.termChosen:not(.termCurrent)>*{background:var(--term-pick)}
+@media(min-width:1000px) and (max-height:820px){
+ #terms #results27 .rMetrics{row-gap:9px}
+}

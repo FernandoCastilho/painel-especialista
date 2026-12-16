@@ -1,0 +1,406 @@
+/* global $, activeCity, all, apply, changes, closeLimits, current, dates, days, embedded, expanded:writable, fields, fmtRate, giroCompareCost, giroOperationFields, goalText, operation, plan, put, q, renderExecutive, selected, suggest, update, values */
+(()=>{
+ 'use strict';
+ const STORE='giro.book.v3',oldKeys=['giro.book.v2','giro.current.v1','giro.scenarios.v1','giro.drafts.v1'];
+ const tabs=$('scenarioTabs'),rename=$('scenarioName'),editor=$('renameWrap');
+ const compare=$('compareScenarios'),add=$('newScenario'),panel=$('scenarioDialog'),subset=$('scenarioSubset');
+ const choices=$('subsetControls'),feedback=q('.scenarioFeedback');
+ const newButton=(id,text,container)=>{
+   const b=document.createElement('button');b.type='button';b.id=id;b.textContent=text;container.append(b);return b
+ };
+ const erase=newButton('removeScenario','Excluir',editor);
+ erase.setAttribute('aria-label','Excluir cenário');
+ const recover=newButton('recoverScenario','Recuperar último valor válido',feedback);
+ recover.hidden=true;
+ const newVisit=newButton('newVisit','Nova visita',feedback);
+ compare.setAttribute('aria-controls','scenarioDialog');
+ const back=$('backSimulation');
+ back.textContent='Voltar à simulação';
+ back.parentElement?.prepend(back);
+ $('reset').title='Restaurar somente o cenário aberto';
+ const confirmBox=document.createElement('dialog');
+ confirmBox.id='visitConfirm';
+ confirmBox.setAttribute('aria-labelledby','visitTitle');
+ confirmBox.setAttribute('aria-describedby','visitMessage');
+ confirmBox.innerHTML='<h2 id="visitTitle"></h2><p id="visitMessage"></p><div class="visitActions"></div>';
+ document.body.append(confirmBox);
+ const cancel=newButton('visitCancel','Cancelar',confirmBox.lastElementChild);
+ const confirm=newButton('visitAccept','Confirmar',confirmBox.lastElementChild);
+ cancel.onclick=()=>confirmBox.close();
+ function request(title,message,label,action){
+   put('visitTitle',title);put('visitMessage',message);confirm.textContent=label;
+   confirm.onclick=()=>{confirmBox.close();action()};
+   confirmBox.showModal();cancel.focus({preventScroll:true})
+ }
+ const read=key=>{try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch{return null}};
+ const valid=()=>!!current&&!$('open').disabled;
+ const simpleState=v=>Array.isArray(v?.inputs)&&[11,12].includes(v.inputs.length);
+ // Aplicar os padrões do Painel somente a novas visitas. Em particular, uma
+ // simulação antiga em dias corridos ainda usava carência adicional à parcela.
+ const initial={inputs:fields.map(el=>el.id==='base'?'dc':el.id==='taxMode'?'pj':el.defaultValue),
+   days:{},changes:{},dates:{},prefixes:{},plan:window.giroDefaultPlan()};
+ const fresh=()=>{
+   const state=structuredClone(initial);
+   state.inputs[9]=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+   return state
+ };
+ const first=()=>({name:'Cenário 1',id:1,source:-1,state:fresh()});
+ // Uma prévia móvel usa exatamente o conjunto de cenários da visita da aba principal.
+ let shared;
+ if(embedded&&parent!==window){try{shared=parent.giroBook}catch{ /* recurso opcional indisponível */ }}
+ function load(){
+   const data=read(STORE)||read('giro.book.v2');
+   if(Array.isArray(data?.items)&&data.items.every(it=>simpleState(it?.state))&&data.items[data.active])return data;
+   const prev=read('giro.current.v1'),old=read('giro.scenarios.v1'),drafts=read('giro.drafts.v1');
+   const items=(Array.isArray(old)?old:[]).filter(it=>simpleState(it?.state)&&it.s?.rows?.length);
+   let active=items[prev?.active]?prev.active:items.length-1;
+   if(prev?.active===-1&&simpleState(prev.state)){
+     items.push({name:prev.name||'Cenário '+(items.length+1),state:prev.state,source:prev.source});
+     active=items.length-1
+   }
+   for(const d of Array.isArray(drafts)?drafts:[])if(d&&d.id!==prev?.id&&simpleState(d.state))items.push(d);
+   if(!items.length)items.push(first());
+   return {items,active:Math.max(0,active),source:-1}
+ }
+ const book=window.giroBook=shared||load(),items=book.items;
+ let pair=[],tabStamp='',status='',loading=false;
+ // Enquanto o grupo tem menos de dois cenários, respeitar a seleção em
+ // andamento sem substituir a última comparação salva nesta visita.
+ let pendingChoice=null;
+
+ const available=()=>items.flatMap((it,i)=>it.s?[i]:[]);
+ const selection=()=>{
+   const ready=available(),picked=ready.filter(i=>!book.choice||book.choice.includes(items[i].id));
+   if(pendingChoice&&ready.length>=2)return ready.filter(i=>pendingChoice.includes(items[i].id));
+   // Preservar quem foi incluído e ordenar só as colunas da comparação.
+   return (picked.length>=2?picked:ready).slice(0,4).sort((i,j)=>giroCompareCost(items[i],items[j]))
+ };
+ // Apresentar e Comparar respeitam a mesma seleção, inclusive ao consultar
+ // uma simulação fora do grupo. Há outra ação para exibir só a operação ativa.
+ const forPresentation=()=>selection().map(i=>items[i]);
+ window.giroPickedScenarios=forPresentation;
+ function persist(){
+   if(document.body.classList.contains?.('giro-slide'))return;
+   // Guardam-se apenas os dados de entrada. Todos os fluxos são recalculados ao reabrir.
+   const states=items.map(({id,name,source,state,fallback})=>({id,name,source,state,fallback}));
+   try{
+     sessionStorage.setItem(STORE,JSON.stringify({items:states,active:book.active,next:book.next,choice:book.choice}));
+     for(const key of oldKeys)sessionStorage.removeItem(key);
+     book.volatile=false;
+   }catch{book.volatile=true}
+   put('scopeStorage',book.volatile?'Só na memória. Não recarregue.':'Salvo até fechar a aba.');
+   $('scopeStorage').classList.toggle('warnStorage',book.volatile)
+ }
+ function capture(){
+   const old=items[book.active],item={id:old.id,name:old.name,source:book.source,state:structuredClone(values())};
+   if(!valid()){
+     item.fallback=old.s?old.state:old.fallback;
+     return item
+   }
+   const {rate,months,grace,fee,tariff,other,cap,painel,term,graceMonths,system,period,
+     payGrace,feePct,insurancePct,registry,financed}=operation;
+   const edits=structuredClone(current.manual||changes[selected]||{}),due=structuredClone(current.dates||dates[selected]||{});
+   // O prazo contratual inclui a carência. A grade e o PDF usam a contagem de
+   // pagamentos do próprio fluxo, inclusive quando há só juros antes da amortização.
+   return {...item,amount:current.gross,rate,months,grace,fee,tariff,other,cap,exceptions:structuredClone(plan.exceptions),adapt:plan.adapt,
+     painel:painel===true,firstDue:operation.firstDue||'',term,graceMonths,system,period,payGrace,feePct,insurancePct,registry,financed:structuredClone(financed),
+     city:activeCity,date:$('date').value,base:$('base').selectedOptions[0].textContent,taxMode:$('taxMode').selectedOptions[0].textContent,
+     baseCode:operation.base,amountKind:operation.amountKind,locked:structuredClone(operation.edits||{}),prefix:structuredClone(operation.prefix||[]),
+     inferred:!!plan.findRate,excludedDays:[...(plan.excluded?.[activeCity]||[])],
+     calendarRecord:operation.cal?.record?.(operation.date,current.rows.at(-1).iso),
+     taxCode:$('taxMode').value,calendarNote:operation.cal?.summary?.(operation.date,current.rows.at(-1).iso)||$('method').textContent,extraDays:[...(days[activeCity]||[])],
+     edits,manual:edits,dates:due,edited:!!(Object.keys(edits).length||Object.keys(due).length),s:structuredClone(current)}
+ }
+ const equal=(a,b)=>a.trim().toLocaleLowerCase('pt-BR')===b.trim().toLocaleLowerCase('pt-BR');
+ function nextName(){
+   let n=items.length+1;while(items.some(x=>equal(x.name,'Cenário '+n)))n++;
+   return 'Cenário '+n
+ }
+ $('reset').addEventListener('click',()=>{
+   if(items.length>1)put('scenarioMessage','Só este cenário foi restaurado. Para outro atendimento, use Nova visita.')
+ });
+ const focusTab=()=>tabs.querySelector('.active button')?.focus({preventScroll:true});
+ function drawTabs(){
+   const stamp=JSON.stringify([book.active,items.map(v=>[v.id,v.name,!!v.s])]);
+   if(stamp===tabStamp)return;
+   tabStamp=stamp;
+   tabs.replaceChildren();
+   items.forEach((it,i)=>{
+     const cell=document.createElement('div'),b=document.createElement('button');
+     const here=i===book.active;
+     cell.className='scenarioTab'+(here?' active':'');
+     b.textContent=it.name;b.type='button';
+     b.setAttribute('aria-pressed',here);
+     if(!it.s){b.className='unready';b.textContent+=' · Revisar';b.title='Revise as condições deste cenário'}
+     b.onclick=()=>{if(!here)openItem(i,true)};
+     cell.append(b);
+     if(here){
+       const edit=document.createElement('button');
+       edit.type='button';edit.setAttribute('aria-label','Renomear cenário');edit.title='Renomear ou excluir cenário (F2)';
+       edit.className='editScenario';
+       edit.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4"/></svg>';
+       edit.onclick=()=>{
+         tabs.hidden=true;editor.hidden=false;erase.hidden=items.length<2;
+         rename.value=items[book.active].name;rename.focus();rename.select()
+       };
+       b.ondblclick=edit.onclick;
+       b.setAttribute('aria-keyshortcuts','F2');
+       b.onkeydown=e=>{if(e.key==='F2'){e.preventDefault();edit.onclick()}};
+       cell.append(edit)
+     }
+     tabs.append(cell)
+   });
+   const here=tabs.querySelector('.active');
+   if(here)tabs.scrollLeft=here.offsetLeft-(tabs.clientWidth-here.offsetWidth)/2
+ }
+ function doneName(cancel,focus=false){
+   if(editor.hidden)return true;
+   const text=rename.value.trim();
+   if(!cancel&&text&&items.some((it,i)=>i!==book.active&&equal(it.name,text))){
+     put('scenarioMessage','Já existe uma proposta com esse nome.');rename.focus();return false
+   }
+   if(!cancel&&text)items[book.active].name=text;
+   editor.hidden=true;tabs.hidden=false;refresh();
+   if(focus)focusTab();
+   return true
+ }
+ rename.onkeydown=e=>{if(['Escape','Enter'].includes(e.key)){e.preventDefault();doneName(e.key==='Escape',true)}};
+ $('doneName').onclick=()=>doneName(false,true);
+ function refresh(){
+   items[book.active]=capture();
+   if(loading)return;
+   const count=available().length,picked=selection();
+   add.disabled=!valid();
+   compare.disabled=count<2;
+   compare.querySelector('span').textContent='Comparar cenários';
+   const names=picked.map(i=>items[i].name).join(' · ');
+   compare.title=count<2?'Crie mais um cenário para comparar':picked.length<2?'Concluir a seleção de cenários':names;
+   compare.setAttribute('aria-expanded',String(panel.open));
+   $('showOperation').title=valid()&&count>1?(picked.length<2?compare.title:'Apresentar '+names):'Apresentar o cenário atual';
+   recover.hidden=valid()||!items[book.active].fallback;
+   drawTabs();persist();
+   const text=!valid()?(count>=2?'Rascunho incompleto. A comparação usa só os cenários válidos.':'Rascunho incompleto.'):picked.length>=2&&!picked.includes(book.active)?'Este cenário está fora da apresentação. Ajuste a seleção em Comparar cenários.':status;
+   if($('scenarioMessage').textContent!==text)put('scenarioMessage',text);
+   status='';
+   if(panel.open)draw();
+   else window.refreshGiroOverview?.()
+ }
+ function clearView(){
+   tabStamp='';rename.value='';editor.hidden=true;tabs.hidden=false;
+   $('holiday').value='';put('dayError','');closeLimits()
+ }
+ function openItem(i,focus=false){
+   if(!items[i])return;
+   clearView();
+   book.active=i;book.source=items[i].source??-1;
+   apply(structuredClone(items[i].state));suggest();
+   if(focus)focusTab()
+ }
+ function duplicate(state,notice,byTerm=false){
+   if(!valid()||!doneName(false))return false;
+   const source=book.active,id=book.next++;
+   const priorChoice=book.choice,priorPending=pendingChoice;
+   items.push({id,name:nextName(),state:structuredClone(state||values()),source});
+   if(byTerm){book.choice=[items[source].id,id];pendingChoice=null}
+   status=notice||'Condições copiadas. Edite o que muda.';
+   if(byTerm){
+     // Validar também os vencimentos personalizados e os limites de caixa
+     // pelo mesmo cálculo da tela. Nunca salvar uma cópia inviável.
+     loading=true;
+     let reason='';
+     try{
+       openItem(items.length-1);
+       if(!valid())reason=$('error').textContent||'O novo prazo é incompatível com as condições atuais.';
+     }catch(err){reason=err.message||'Confira o prazo e os ajustes das parcelas.'}
+     finally{loading=false}
+     if(reason){
+       items.pop();book.next=id;book.choice=priorChoice;pendingChoice=priorPending;
+       window.giroHistory?.delete(id);
+       status=reason;openItem(source,true);
+       return false
+     }
+     refresh();focusTab()
+   }else openItem(items.length-1,true);
+   if(state)$('budget').open=false;
+   const top=document.querySelector('.scenarioBar .lineup')||document.querySelector('.scenarioBar');
+   if(top.getBoundingClientRect().top<0)top.scrollIntoView({block:'start'});
+   if(!state&&innerWidth>760&&!matchMedia('(pointer:coarse)').matches)$('months').focus({preventScroll:true});
+   return true
+ }
+ add.onclick=()=>duplicate();
+ window.cloneGiro=duplicate;
+ window.cloneGiroTerm=months=>{
+   if(!valid()||!doneName(false))return false;
+   const term=Number(months),state=structuredClone(values());
+   // Fora do Painel o campo contém o número de parcelas após a carência.
+   const input=operation.painel?term:term-operation.grace;
+   if(!Number.isInteger(term)||input<1||input>(operation.painel?600:120)){
+     put('scenarioMessage','Confira o prazo e a carência.');return false
+   }
+   if(term===operation.term){
+     put('scenarioMessage','Esse é o prazo atual. Para mudar outras condições, use Novo cenário.');return false
+   }
+   if(state.plan.findRate){
+     // O comparativo de prazos mantém a taxa exata, não a prestação informada.
+     state.inputs[1]=fmtRate(operation.rate);
+     Object.assign(state.plan,{kind:'gross',exactRate:operation.rate});
+     delete state.plan.findRate;delete state.plan.previousKind;delete state.plan.paymentOrigin;delete state.plan.installment;
+   }
+   state.inputs[3]=String(input);
+   try{giroOperationFields(state.plan,state.inputs)}
+   catch(e){put('scenarioMessage',e.message);return false}
+   return duplicate(state,'Novo prazo de '+term+' meses. Compare com '+items[book.active].name+'.',true)
+ };
+ recover.onclick=()=>{
+   const prior=items[book.active].fallback;
+   if(!prior)return;
+   status='Última simulação válida recuperada.';
+   apply(structuredClone(prior));suggest();focusTab()
+ };
+ function clearTransient(){
+   pendingChoice=null;
+   clearComparison();
+   clearView();
+   for(const el of all('#terms details'))el.open=false;
+   for(const id of ['exceptionMonth','exceptionEnd'])$(id).value='';
+   $('periodMode').selectedIndex=0;$('periodMode').onchange();
+   put('historyLive','');
+   if(expanded)expanded=false;
+   window.resetGiroPanels?.();
+ }
+ newVisit.onclick=()=>request('Iniciar nova visita?','As simulações desta aba e o histórico atual serão descartados. A nova visita começa com os valores iniciais.','Iniciar nova visita',()=>{
+   clearTransient();window.giroHistory.clear();
+   try{if(!document.body.classList.contains?.('giro-slide'))for(const k of [STORE,...oldKeys])sessionStorage.removeItem(k)}catch{ /* recurso opcional indisponível */ }
+   items.splice(0,items.length,first());
+   book.next=2;book.choice=null;
+   status='Nova visita iniciada.';
+   openItem(0,true);
+   if(shared)parent.giroTransfer(items[0].state,true)
+ });
+ erase.onclick=()=>{
+   if(items.length<2)return;
+   const i=book.active,old=items[i];
+   request('Excluir cenário?','O cenário “'+old.name+'” e seu histórico serão removidos desta visita.','Excluir cenário',()=>{
+     window.giroHistory.delete(old.id);
+     items.splice(i,1);
+     for(const it of items)it.source=it.source===i?-1:it.source>i?it.source-1:it.source;
+     if(book.choice)book.choice=book.choice.filter(id=>id!==old.id);
+     if(pendingChoice)pendingChoice=items.length<2?null:pendingChoice.filter(id=>id!==old.id);
+     status='Cenário excluído.';
+     openItem(Math.min(i,items.length-1),true)
+   })
+ };
+ const choiceNote=document.createElement('p');choiceNote.id='choiceNote';choiceNote.setAttribute('role','status');subset.append(choiceNote);
+ const chooser=subset.querySelector('details');
+ choices.setAttribute('role','group');choices.setAttribute('aria-label','Cenários incluídos');
+ const choiceButtons=new Map();
+ function clearComparison(){
+   pair=[];choiceButtons.clear();choices.replaceChildren();
+   $('executiveView').replaceChildren();$('showPair').disabled=true;
+   subset.hidden=true;chooser.open=false;choiceNote.textContent=''
+ }
+ function pick(id){
+   const selected=forPresentation().map(item=>item.id);
+   const on=selected.includes(id);
+   if(!on&&selected.length>=4){choiceNote.textContent='Máximo de quatro. Desmarque um cenário antes de incluir outro.';return}
+   const next=on?selected.filter(n=>n!==id):[...selected,id];
+   if(next.length>=2){book.choice=next;pendingChoice=null}
+   else pendingChoice=next;
+   refresh()
+ }
+ function drawChoice(ready,picked){
+   const first=subset.hidden;
+   subset.hidden=false;
+   subset.classList.toggle('onlyPair',items.length===2&&picked.length===2);
+   if(picked.length<2||first&&(ready.length>4||!picked.includes(book.active)))chooser.open=true;
+   put('subsetText','Cenários incluídos · '+picked.length+' de '+ready.length);
+   choiceNote.textContent=picked.length<2?'Selecione de dois a quatro cenários para comparar.':!picked.includes(book.active)?items[book.active].name+' não está na seleção.':'';
+   // Manter o botão em uso ao editar valores, trocar a seleção ou renomear.
+   const nodes=ready.map(i=>{
+     const {name,id}=items[i];
+     let b=choiceButtons.get(id);
+     if(!b){
+       b=document.createElement('button');b.type='button';b.onclick=()=>pick(id);
+       choiceButtons.set(id,b)
+     }
+     if(b.textContent!==name)b.textContent=name;
+     b.setAttribute('aria-pressed',picked.includes(i));
+     return b
+   });
+   if(nodes.length!==choices.children.length||nodes.some((b,i)=>b!==choices.children[i])){
+     const focused=document.activeElement;
+     const index=Array.from(choices.children).indexOf(focused);
+     for(const [key,b] of choiceButtons)if(!nodes.includes(b))choiceButtons.delete(key);
+     choices.replaceChildren(...nodes);
+     if(index!==-1)(nodes.includes(focused)?focused:nodes[Math.min(index,nodes.length-1)]).focus({preventScroll:true})
+   }
+ }
+ function draw(){
+   const ready=available();
+   if(ready.length<2)clearComparison();
+   else{
+     const picked=selection();
+     drawChoice(ready,picked);
+     const next=picked.map(i=>items[i]);
+     const changed=pair.length!==next.length||next.some((it,i)=>it!==pair[i]);
+     pair=next;
+     $('showPair').disabled=pair.length<2;
+     const view=$('executiveView');
+     if(pair.length<2)view.replaceChildren();
+     else if(changed){
+       // renderExecutive preserva a expansão do detalhamento já visível.
+       renderExecutive(view,...pair);
+       const target=pair.find(x=>x.cap||x.exceptions?.length);
+       if(target&&pair.every(x=>x.cap===target.cap&&JSON.stringify(x.exceptions||[])===JSON.stringify(target.exceptions||[]))){
+         const note=document.createElement('p');note.className='goalNote';
+         note.textContent=goalText(target.cap,target.exceptions);view.prepend(note)
+       }
+     }
+   }
+   window.refreshGiroOverview?.()
+ }
+ window.syncInlineComparison=()=>{
+   compare.setAttribute('aria-expanded',String(panel.open));
+   if(panel.open&&!loading)draw()
+ };
+ window.canCompareGiro=()=>available().length>=2;
+ window.showGiroPresentation=()=>{
+   if(!doneName(false)||!valid())return false;
+   update();
+   if(!valid())return false;
+   const list=forPresentation();
+   if(list.length<2&&window.canCompareGiro()){
+     window.compareGiro();
+     return false
+   }
+   if(list.length<2)return window.presentOperation()!==false;
+   if(!list.every(x=>x.s?.rows?.length))return false;
+   return window.presentComparison(...list)!==false
+ };
+ compare.onclick=window.compareGiro=()=>{
+   if(!doneName(false))return false;
+   update();if(compare.disabled)return false;
+   if(window.giroOpenPanel)window.giroOpenPanel('scenarioDialog');
+   else{panel.open=true;window.syncInlineComparison()}
+   return panel.open
+ };
+ back.onclick=()=>{panel.open=false;window.giroGoHome?.()};
+ window.getScenarioMeta=()=>({id:items[book.active].id,active:book.active,source:book.source,draft:items[book.active].name});
+ window.getPresentationScenario=()=>doneName(false)&&valid()?capture():null;
+ window.getComparisonPair=()=>panel.open&&pair.length>=2?pair:null;
+ window.refreshScenarios=refresh;
+ window.prepareGiroTransfer=newSession=>{if(newSession)clearTransient();else clearView()};
+ if(!shared){
+   // Recriar a prévia e o PDF pelas regras atuais inclusive ao migrar de uma versão anterior.
+   const active=book.active;
+   book.next=Math.max(items.length+1,...items.map(it=>(it.id||0)+1),Number(book.next)||1);
+   book.choice=Array.isArray(book.choice)?book.choice:null;
+   loading=true;
+   items.forEach((it,i)=>{
+     it.id=it.id||i+1;it.name=it.name||'Cenário '+(i+1);
+     it.source=items[it.source]&&it.source!==i?it.source:-1;
+     if(i!==active)openItem(i)
+   });
+   loading=false;openItem(active)
+ }
+})();

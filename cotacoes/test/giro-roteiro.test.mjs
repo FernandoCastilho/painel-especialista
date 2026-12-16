@@ -27,7 +27,7 @@ for (const [name, extra] of cases) test(`resultado fecha em centavos: ${name}`, 
   assert.equal(cents(r.value) - cents(r.fees) - (r.financeIof ? 0 : cents(r.iof)), cents(r.net))
 })
 
-test('exemplo de abertura da tela: R$ 1 milhão, 24 meses, Price, 2% a.m.', () => {
+test('controle do motor do Painel: R$ 1 milhão, 24 meses, Price, 2% a.m.', () => {
   const r = giroOperation({ ...base, system: 'price' })
   assert.deepEqual([r.net, r.rows[0].payment, r.total, r.cost, r.interest, r.iof], [972057.48, 53046.05, 1301047.61, 301047.61, 273105.09, 27942.52])
   assert.equal(r.rows.at(-1).date, '2028-11-21')
@@ -39,41 +39,41 @@ test('carência entra na linha do tempo com os juros somados ao saldo', () => {
   assert.equal(giroOperation({ ...base, system: 'price' }).capitalizedGrace, 0)
 })
 
-test('a tela segue a ordem do roteiro e usa os nomes padrão dos encargos', async () => {
-  const source = await readFile(new URL('../src/CapitalDeGiro.jsx', import.meta.url), 'utf8')
-  // Três cartões (15/12/2026): Dados, Encargos e Resultado na ordem, e a grade Cenários por prazo depois.
-  const order = ["step(1, 'Dados da operação')", "step(2, 'Encargos e custos')", '<Resultado id="giro-result-title" number={3} title="Resultado da simulação"', '<legend>Cenários por prazo</legend>'].map(text => source.indexOf(text))
-  assert.ok(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1])), 'cartões na ordem e grade abaixo')
-  assert.doesNotMatch(source, /<LinhaDoTempo/)
-  const pieces = await readFile(new URL('../src/Roteiro.jsx', import.meta.url), 'utf8')
-  // Sem a linha do tempo nas sete calculadoras, a peça comum numera o resultado como bloco 3 e não tem mais a LinhaDoTempo.
-  assert.match(pieces, /Resultado\(\{ id, number = 3, title = 'Resultado · custo final para o cliente'/)
-  assert.doesNotMatch(pieces, /LinhaDoTempo/)
-  // Encargos separados por rubrica (13/12/2026): IOF na tela; Fee, TAC, Registro / Avaliação,
-  // Seguro prestamista e Outros em giroEncargos.js, na ordem em que aparecem.
-  const encargos = await readFile(new URL('../src/giroEncargos.js', import.meta.url), 'utf8')
-  assert.deepEqual([...source.matchAll(/\{ id: '(\w+)', label: '([^']+)' \}/g)].map(match => match[2]), ['IOF'])
-  assert.deepEqual([...encargos.matchAll(/\{ id: '(\w+)', label: '([^']+)' \}/g)].map(match => match[2]),
-    ['Fee', 'TAC', 'Registro / Avaliação', 'Seguro prestamista', 'Outros'])
-  for (const question of ['Valor líquido', 'Total pago', 'CET']) assert.ok(source.includes(`'${question}'`), question)
-  // Parcela mensal (ou bimestral, trimestral, quadrimestral, semestral) grande no resultado.
-  assert.ok(source.includes('`Parcela ${PARCELA_WORD[period]') && source.includes("1: ['mensais', 'mês']"))
-  assert.doesNotMatch(source, /Taxas, tributos e despesas|Condições do produto|Fee de estruturação|Outras despesas/)
+const fonte = name => readFile(new URL('../giro/dist/' + name, import.meta.url), 'utf8')
+
+test('Giro no Painel com os três cartões e as tabelas na ordem da visita', async () => {
+  const html = await fonte('index.html')
+  const ordem = ['simulationBox', 'advCosts', 'results27', 'termsBox', 'flow', 'scenarioDialog']
+  const pos = ordem.map(id => html.indexOf('id="' + id + '"'))
+  assert.ok(pos.every((v, i) => v > 0 && (!i || v > pos[i-1])))
+  assert.match(html, /id="termsBox" open>/)
+  assert.deepEqual([...html.matchAll(/class="expense"><label for="(\w+)"/g)].map(x => x[1]),
+    ['iof','fee','tariff','registry','insurancePct','other'])
+  for (const campo of ['Valor líquido', 'Total pago', 'CET anual', 'Composição do custo']) assert.ok(html.includes(campo))
+  const prazos = await fonte('prazos23.js')
+  assert.match(prazos, /\[12, 24, 36, 48, 60\]/)
+  assert.match(prazos, /classList.toggle\('termChosen', selected\)/)
 })
 
-test('a referência de mercado vem depois das parcelas, termina no prazo digitado e é seguida só pelo fluxo de pagamentos', async () => {
-  // Pedido do Fernando em 22/11/2026: o gráfico termina no prazo total da demanda e, depois dele, o quadro do fluxo de pagamentos.
-  const source = await readFile(new URL('../src/CapitalDeGiro.jsx', import.meta.url), 'utf8')
-  const at = source.indexOf("<ReferenciaMercado tipos={['pre']} prazoMeses={schedule.ok ? schedule.term : undefined} />")
-  assert.ok(at > source.indexOf('Ver parcelas'), 'depois das parcelas')
-  assert.match(source.slice(at), /^<ReferenciaMercado [^\n]*\/>\s*\{\/\*[^\n]*\*\/\}\s*\{result && <FluxoPagamentos rows=\{result\.rows\} inicio=\{lm\.start\} \/>\}\s*<\/section>\s*\}\s*$/, 'só o fluxo depois dela')
+test('os recursos da calculadora são locais e a tela não depende de outro site', async () => {
+  const html = await fonte('index.html')
+  const nomes = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css|txt))"/g)].map(x => x[1])
+  assert.ok(nomes.includes('painel.js') && nomes.includes('selecao28.js') && nomes.includes('envio.js'))
+  for (const nome of nomes) {
+    assert.match(nome, /^[\w-]+\.(?:js|css|txt)$/)
+    assert.ok((await fonte(nome)).length)
+  }
+  assert.doesNotMatch(html, /<(?:iframe|script|link)\b[^>]*(?:src|href)="(?:https?:)?\/\//i)
+  const integrado = await readFile(new URL('../src/CapitalDeGiro.jsx', import.meta.url), 'utf8')
+  assert.ok(integrado.includes('srcDoc={apresentacao ? paginaSlide : pagina}'))
+  assert.match(integrado, /voltarPainel/)
+  assert.match(integrado, /data-theme/)
 })
 
-test('textos de borda: parcela única e pagamento único não falam em "parcelas"', async () => {
-  const source = await readFile(new URL('../src/CapitalDeGiro.jsx', import.meta.url), 'utf8')
-  assert.match(source, /installments === 1 \? 'Parcela única' : `1ª de \$\{installments\} parcelas \$\{plural\}`/)
-  assert.match(source, /const single = isBullet \|\| installments === 1 \? 'Pagamento único' : null/)
-  // Com uma parcela só, a conta devolve um único pagamento: a nota não pode dizer "soma das parcelas".
+test('vencimento único e quitação no Bullet preservam o singular', async () => {
+  const source = await fonte('totais27.js')
+  assert.ok(source.includes("n===1?'Vencimento em '"))
+  assert.ok(source.includes("if(report.bullet)return 'Quitação em '"))
   const one = giroOperation({ ...base, system: 'price', n: 1 })
   assert.equal(one.rows.length, 1)
 })
