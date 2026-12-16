@@ -31,9 +31,12 @@ test('aviso do laser ligado fica embaixo, sem cobrir o menu', async () => {
   assert.doesNotMatch(css, /\.laser-hint \{[^}]*top:/)
 })
 
-test('Mercado volta às cores anteriores sem mexer nas calculadoras', async () => {
+// Regra trocada por Fernando em 15/12/2026 (aprovação da prévia "escuro único"): as cores do Mercado
+// deixam de ser exceção da aba e passam a ser o escuro do Painel inteiro, calculadoras incluídas. O claro não muda.
+test('escuro único: preto e âmbar do Mercado no Painel inteiro; claro inalterado', async () => {
   const css = await read('Paleta.css')
-  assert.match(css, /\[data-theme="dark"\] body main\.app\[data-tab="resumo"\] \{[^}]*--bg:#050505;[^}]*--amber:#ffb000;/)
-  assert.match(css, /body:has\(main\.app\[data-tab="resumo"\]\) \.topbar-brand \{ background:#ffb000;/)
-  assert.doesNotMatch(css, /data-tab="calculadora"[^}]*--bg:#050505/)
+  assert.match(css, /html:root\[data-theme="dark"\] \{[^}]*--p-bg:#050505;[^}]*--p-accent:#ffb000;[^}]*--p-orange:#ffb000;[^}]*--p-focus:#7fa8f0;/)
+  assert.doesNotMatch(css, /\[data-theme="dark"\] body main\.app\[data-tab="resumo"\]/)
+  assert.match(css, /html:root\[data-theme="light"\] \{[^}]*--p-accent:#0D47C9;[^}]*--p-orange:#FF5A00;/)
+  assert.match(css, /html:root\[data-theme="dark"\] body \.giro-screen \.giro-acao-primaria[^{]*\{ background:var\(--p-accent\);/)
 })
