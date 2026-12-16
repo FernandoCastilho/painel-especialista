@@ -207,13 +207,14 @@ async function assertSectorHeader(page, initial) {
         if (route === 'calculadora/giro') {
           // A grade calcula ao vivo, sem botão Simular (11/12/2026): esperar o resultado do novo valor chegar
           // (o valor anterior muda; sem isso o teste leria o resultado da simulação inicial).
+          // Rótulo do resultado nos três cartões (15/12/2026): "Parcela mensal", antes "Quanto paga por mês".
           const anterior = await page.evaluate(() => {
-            const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Quanto paga por mês')
+            const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Parcela mensal')
             return div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() ?? ''
           })
           await page.locator('#cx-value').fill('250.000,00')
           await page.waitForFunction(anterior => {
-            const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Quanto paga por mês')
+            const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Parcela mensal')
             const text = div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() ?? ''
             return /^R\$/.test(text) && text !== anterior
           }, anterior)
