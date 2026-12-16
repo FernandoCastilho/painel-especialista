@@ -56,13 +56,22 @@ export default function CapitalDeGiro({ onBack, apresentacao = false }) {
       observador.current?.disconnect()
     }
     // A barra superior muda de altura com a largura e com os avisos do painel.
+    // No celular as abas são fixas. No tablet é a barra que contém as abas.
+    const barras = [...document.querySelectorAll('.panel-header .nav-top, .panel-header .nav-top .tabs')]
     const ajustarAltura = () => {
       if (el.hasAttribute('data-apresentando')) return
       const topo = Math.max(0, Math.ceil(el.getBoundingClientRect().top + window.scrollY))
+      const rodape = Math.max(0, ...barras.map(barra => {
+        const caixa = barra.getBoundingClientRect()
+        if (!caixa.height || getComputedStyle(barra).position !== 'fixed' || caixa.bottom < innerHeight - 1) return 0
+        return Math.ceil(innerHeight - caixa.top)
+      }))
       el.style.setProperty('--giro-topo', topo + 'px')
+      el.style.setProperty('--giro-rodape', rodape + 'px')
     }
     const tamanho = new ResizeObserver(ajustarAltura)
     tamanho.observe(document.body)
+    for (const barra of barras) tamanho.observe(barra)
     for (const barra of document.querySelectorAll('body > #root > :not(main)')) tamanho.observe(barra)
     window.addEventListener('resize', ajustarAltura)
     ajustarAltura()
