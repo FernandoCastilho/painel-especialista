@@ -84,9 +84,17 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
   const resumos = CONCEITOS.map(({ id, nome, frase, analogia, lacunas }) => ({ id, nome, frase, analogia, lacunas }))
   const modulo = '// Gerado de educacao.js por scripts/build-search-index.mjs.\n' +
     `export const APRENDER_RESUMOS = ${JSON.stringify(resumos, null, 2)}\n`
-  await Promise.all([
-    writeFile(new URL('../src/searchContent.generated.json', import.meta.url), JSON.stringify(index) + '\n'),
-    writeFile(new URL('../src/aprenderResumos.generated.js', import.meta.url), modulo),
-  ])
-  console.log(`Busca: ${index.documents.length} áreas estáticas indexadas`)
+  const saidas = [
+    ['../src/searchContent.generated.json', JSON.stringify(index) + '\n'],
+    ['../src/aprenderResumos.generated.js', modulo],
+  ]
+  if (process.argv.includes('--check')) {
+    for (const [caminho, esperado] of saidas) {
+      if (esperado !== await readFile(new URL(caminho, import.meta.url), 'utf8')) throw new Error(`Índice de busca desatualizado (${caminho}). Execute node scripts/build-search-index.mjs.`)
+    }
+    console.log(`Busca: índice conferido (${index.documents.length} áreas estáticas)`)
+  } else {
+    await Promise.all(saidas.map(([caminho, conteudo]) => writeFile(new URL(caminho, import.meta.url), conteudo)))
+    console.log(`Busca: ${index.documents.length} áreas estáticas indexadas`)
+  }
 }

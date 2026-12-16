@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { temDadoSensivel, validarConversa } from '../src/fredixSeguranca.js'
 import { fredixEndpoint, partesDaResposta, perguntarAoFredix } from '../src/fredix.js'
-import { ARQUIVOS, conferirLimites, conversar, custoDaChamada, filtrarDados, lerDadosDoPainel, lerLimites, resumirDados, sistema, somarUso } from '../worker/fredix-core.mjs'
+import { ARQUIVOS, conferirLimites, conversar, custoDaChamada, filtrarDados, lerDadosDoPainel, lerLimites, resumirDados, sistema, resumoUso, somarUso } from '../worker/fredix-core.mjs'
 import { atender } from '../worker/fredix.mjs'
 
 const agora = Date.parse('2026-11-24T15:00:00Z') // 12h em Brasília
@@ -36,6 +36,20 @@ test('limites: por visitante, por dia e teto do mês', () => {
   assert.deepEqual(uso.visitante, { hora: '2026-11-24T12', dia: '2026-11-24', perguntasHora: 1, perguntasDia: 1 })
   assert.equal(uso.geral.perguntasDia, 5)
   assert.ok(Math.abs(uso.geral.custoMes - 2.01) < 1e-9)
+})
+
+test('saude: devolve só agregados de uso, sem conversa', async () => {
+  const geral = { dia: '2026-11-24', mes: '2026-11', custoDia: 0.01, custoMes: 0.5, perguntasDia: 12 }
+  assert.deepEqual(resumoUso(geral, agora), { dia: '2026-11-24', mes: '2026-11', custoDia: 0.01, custoMes: 0.5, perguntasDia: 12 })
+  assert.deepEqual(resumoUso({ dia: '2026-10-31', mes: '2026-10', custoDia: 9, custoMes: 9, perguntasDia: 999 }, agora), { dia: '2026-11-24', mes: '2026-11', custoDia: 0, custoMes: 0, perguntasDia: 0 })
+  const e = env({ FREDIX_KV: kvFalso({ geral }) })
+  const r = await atender(new Request('https://fredix.exemplo.workers.dev/saude'), e, { agora })
+  assert.equal(r.status, 200)
+  assert.deepEqual(await r.json(), { ok: true, uso: { dia: '2026-11-24', mes: '2026-11', custoDia: 0.01, custoMes: 0.5, perguntasDia: 12, tetoDiarioUsd: 0.27, tetoMensalUsd: 8, perguntasDiaMax: 300 } })
+  const semKv = env({ FREDIX_KV: undefined })
+  const r2 = await atender(new Request('https://fredix.exemplo.workers.dev/saude'), semKv, { agora })
+  assert.equal(r2.status, 200)
+  assert.deepEqual(await r2.json(), { ok: true, uso: null })
 })
 
 test('tetos configuráveis só aceitam números positivos', () => {

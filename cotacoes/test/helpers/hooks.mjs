@@ -21,6 +21,18 @@ export function hookRenderer(renderHook, { onCommit } = {}) {
     },
     useRef(initial) { const index = cursor++; return slots[index] ??= { current: initial } },
     useCallback(fn, deps) { return memo(() => fn, deps) },
+    useMemo(fn, deps) { return memo(fn, deps) },
+    useReducer(reducer, initial) {
+      const [value, setValue] = dispatcher.useState(initial)
+      return [value, (action) => setValue((previous) => reducer(previous, action))]
+    },
+    useId() { const index = cursor++; return slots[index] ??= `:r${index}:` },
+    useContext(context) { return context._currentValue },
+    useDeferredValue(value) { return value },
+    useTransition() { return [false, (fn) => fn()] },
+    useSyncExternalStore(subscribe, getSnapshot) { return getSnapshot() },
+    useImperativeHandle() {},
+    useDebugValue() {},
     useLayoutEffect(effect, deps) { return dispatcher.useEffect(effect, deps) }, // neste apoio de testes, mesmo momento do useEffect
     useEffect(effect, deps) {
       const index = cursor++, previous = slots[index]

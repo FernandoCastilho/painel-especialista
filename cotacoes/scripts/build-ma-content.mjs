@@ -76,6 +76,14 @@ export async function buildMaCatalog({ write = true, root = new URL('../../',imp
   return result
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const catalog = await buildMaCatalog()
-  console.log(`M&A: ${catalog.transactions.length} registros preparados a partir das notas históricas`)
+  if (process.argv.includes('--check')) {
+    const catalog = await buildMaCatalog({ write: false })
+    const esperado = JSON.stringify(catalog, null, 2) + '\n'
+    const atual = await readFile(new URL('../../cotacoes/src/ma/transactions.json', import.meta.url), 'utf8')
+    if (esperado !== atual) throw new Error('Catálogo de M&A desatualizado. Execute node scripts/build-ma-content.mjs.')
+    console.log(`M&A: catálogo conferido (${catalog.transactions.length} registros)`)
+  } else {
+    const catalog = await buildMaCatalog()
+    console.log(`M&A: ${catalog.transactions.length} registros preparados a partir das notas históricas`)
+  }
 }

@@ -20,5 +20,7 @@ LIMITE_PERGUNTAS_DIA = "300"
 binding = "FREDIX_KV"
 id = "ae7449f028f1491d859836fa95aeaefc"
 
+# Registros do Worker no painel da Cloudflare (Logs), para os console.error do servidor
+# terem onde ser lidos; gasto e uso continuam só no KV. Vale após republicar o worker.
 [observability]
-enabled = false
+enabled = true

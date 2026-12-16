@@ -1,0 +1,1224 @@
+{
+  "files": [
+    {
+      "relative": "queries/ma/2026/2026-3nstar-postech.md",
+      "sha256": "19826B5CA076412372F25A0D638A21CF58DDC95B8FC4039033141B213760497E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ab-mauri-brasil-associat-casa-de-bolos.md",
+      "sha256": "E4B767376023EF0312ED6C6268A62AC7996A319275304BEAE08B8AD355FD979D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-acos-f-sacchelli-swiss-steel-do-brasil-in.md",
+      "sha256": "E4414AC88808EF8A0B09F94758669181EAB4DB8D1D92E2F6263FFA91CD256E19"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ad-ports-group-adp-brazi-corredor-logistica-e-inf.md",
+      "sha256": "911E94420CB2A4A393C3403A904998FFC1F2CF8BBA42EA492FFF1951746C9D23"
+    },
+    {
+      "relative": "queries/ma/2026/2026-adecoagro-adecoagro-vale-usina-caarapo.md",
+      "sha256": "9BF475A92A1AF0E3B72CCCEF03877B61D535D9C7C218E81987CF747D5CF94C17"
+    },
+    {
+      "relative": "queries/ma/2026/2026-aier-eye-hospital-group-opty-controle.md",
+      "sha256": "C907CBFBDE9EAFA58DDEBA5203951FF43B9073F87CCF1E0F717F0CF9566F31A7"
+    },
+    {
+      "relative": "queries/ma/2026/2026-alares-oquei-telecom.md",
+      "sha256": "354147C8263BB67458DEC22A82969F3F6D691041C97A854F7FADA182D60F2FFF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-aliare-agrosys-controle.md",
+      "sha256": "E3732886C9AD2383E98B650823C2D6C9954D91080749E58180DA987AABB3B492"
+    },
+    {
+      "relative": "queries/ma/2026/2026-alper-seguros-carteira-de-negocios-da.md",
+      "sha256": "8E9C113131F956E1E0263DA235B9D9E4B34880C49A885B9434E80895C57F7EC7"
+    },
+    {
+      "relative": "queries/ma/2026/2026-alper-seguros-magicel.md",
+      "sha256": "092A9A7DB8A512B152679AD71EBD2A0B59BABB0891E6A42EB7429C231F3F8536"
+    },
+    {
+      "relative": "queries/ma/2026/2026-alper-seguros-montpolo.md",
+      "sha256": "95C07DDCFEC218F81584FB032111C29746873247C6FA5DADE259C52F1E456433"
+    },
+    {
+      "relative": "queries/ma/2026/2026-alper-seguros-ritacco-seguros-e-corpor.md",
+      "sha256": "8D19E563D0F1433BF328020869AAD492383FF5D069792C204612AFC5EC11ADC6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-amaggi-fs-40.md",
+      "sha256": "04362349977C4696136E99745324D297F6CDEB4643D3F85998A6F669DCA682EA"
+    },
+    {
+      "relative": "queries/ma/2026/2026-amil-assistencia-medica-hospital-santa-lucia-e-c.md",
+      "sha256": "863D81C4882E80DFF15CB4360141B388D09FDC850012128E5A9766B83BD6534E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-anima-educacao-rede-educ-fmu.md",
+      "sha256": "51EE5BDAAA4667430745223F6F2147A608568E8621BE184598153587FCBC424E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-arcos-gestao-e-investime-operacao-de-distribuicao.md",
+      "sha256": "76AE6BF2AD331BFED821DDF4A1A8AF9854CA7D31D0ACCD42C355162DB53CFF59"
+    },
+    {
+      "relative": "queries/ma/2026/2026-armac-escad-rental-locadora-de.md",
+      "sha256": "85EE4699A5C77D7168506B0E225CC3338B0852E1767AD2CC4ADD32F076CD4165"
+    },
+    {
+      "relative": "queries/ma/2026/2026-arqia-controlada-da-wire-operacao-de-iot-da-algar.md",
+      "sha256": "011802CDEE6FD9B021648D62E800B70A6CDB175253978057E9E32EB2F3DB888D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-asaas-helenacrm.md",
+      "sha256": "6B19F9E9055F6EF636DCB9416868A2F7E1BACD2408599BFD30AF86EE3CB94999"
+    },
+    {
+      "relative": "queries/ma/2026/2026-asaas-mutuus-seguros.md",
+      "sha256": "E4C67CB1B1034A4F1F3D1065CB1ADF466ABC31DAEB824F474B932C36F6B28451"
+    },
+    {
+      "relative": "queries/ma/2026/2026-assai-sociedades-donas-de-18-p.md",
+      "sha256": "A9DA576ADAC3CF1A05A540C21FA25510F3FA57D07DD412A23E2D02BBEBBF630F"
+    },
+    {
+      "relative": "queries/ma/2026/2026-atlantica-hospitais-da-a-hospital-biocor-49-99.md",
+      "sha256": "07B924FA4455A9591C82C1777281309D3FD288CDEE4366FC2411476181780640"
+    },
+    {
+      "relative": "queries/ma/2026/2026-aurora-coop-ativos-de-pescados-da-ma.md",
+      "sha256": "DF5EAB758756554D59DC79B37069E8070EE02BAAAB632BD27F3A1EAE335D4D6D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-avel-westlink-capital.md",
+      "sha256": "F67FB780F8068023E3F4E6B3E2FB3D8E4937196F975BFEC0A8D873962F0332AE"
+    },
+    {
+      "relative": "queries/ma/2026/2026-azevedo-e-travassos-at-i-engie-solucoes-de-ilumin.md",
+      "sha256": "FC5CEFFB654968312987E5119FF0ED8F3E2463A91F8D040B9558120816D09229"
+    },
+    {
+      "relative": "queries/ma/2026/2026-b3-com-leto-asset-idex-analytics.md",
+      "sha256": "DDD697F7419F1B9F66AC8D149A8B0C9374BF8DAA448E1C848C0C16D381B35DA3"
+    },
+    {
+      "relative": "queries/ma/2026/2026-banco-abc-brasil-anga-asset-management.md",
+      "sha256": "3F77110EF4D3BA3FC3525FD84469CF0F66F3391F6352746AE19C3B0C9814E174"
+    },
+    {
+      "relative": "queries/ma/2026/2026-banco-bradesco-bbi-motiva-participacao-de-1.md",
+      "sha256": "0F36BF033793DE60910CA615A6A4F4CA3A60952523CB32D95EF2C46757C1BAB9"
+    },
+    {
+      "relative": "queries/ma/2026/2026-banco-inter-39-75-da-inter-seguros.md",
+      "sha256": "3A33987FECD0435591940654BEA8348B2EF4DA139358BA1A46CECA2E1253C5CA"
+    },
+    {
+      "relative": "queries/ma/2026/2026-banyan-software-itg.md",
+      "sha256": "8BE56AC0F84DFE2C5782D22D334ED06D70F58E151E51D45CDEDB36B471C4CBF4"
+    },
+    {
+      "relative": "queries/ma/2026/2026-barsi-investimentos-diagrama-escritorio-de-a.md",
+      "sha256": "A479D169A613EA9CC3EF1DBF1618EBE4A7FAB09FECF1ACAD6AC1EF8482C612EF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-beacon-founders-314-capital.md",
+      "sha256": "3966C164AAC222AA778CD99B51589706AD15BFF83F0ED6CDA07C6F110DAAE5E3"
+    },
+    {
+      "relative": "queries/ma/2026/2026-bemobi-7az-softwares-49-restant.md",
+      "sha256": "416F7FCC03974E86E6664114167599EC5C587D2FB6456AF6006017E2BD2F2726"
+    },
+    {
+      "relative": "queries/ma/2026/2026-biofirst-group-biotrop-participacao-min.md",
+      "sha256": "C1A5CA0EDF83741BB0B69A660ABB20C8A71A6DE9D60A676CDBAD1ACB839C8720"
+    },
+    {
+      "relative": "queries/ma/2026/2026-bionexo-tasy.md",
+      "sha256": "7B685881153FB0E52524BC76446D574AEA5AB1D01982680DC7A8FD287855A49F"
+    },
+    {
+      "relative": "queries/ma/2026/2026-blackrock-brasil-sulamerica-investimentos.md",
+      "sha256": "12896BF7B838CDA344EC047412DACBCD1A8EC5DCABCFFEB1FD0AF6A7EC1A8326"
+    },
+    {
+      "relative": "queries/ma/2026/2026-blusun-capital-partners-grupo-ri-happy-100.md",
+      "sha256": "D9C4429877A5281BBD7012A7CC16A376AF77C6B89C24FCE2874B94EFBF03850B"
+    },
+    {
+      "relative": "queries/ma/2026/2026-boliden-nexa-resources-controle.md",
+      "sha256": "3DD1E814677185A653787CD8EEA668A1B13B5BD8E5A88B979C4A4CF11C4A7AF1"
+    },
+    {
+      "relative": "queries/ma/2026/2026-bonifiq-biso.md",
+      "sha256": "AEDFA3B46575B7F3AE3B42F548928DE2A8AD2AF7DCBF581CE7F39F51E18A5282"
+    },
+    {
+      "relative": "queries/ma/2026/2026-bradesco-bbi-lm-transportes-interesta.md",
+      "sha256": "7AFA80B34139E54E012D8D9097D5545903DD3AD109B12945E952BA03BF03E85E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-bradesco-tivio-capital-participac.md",
+      "sha256": "A86A1CD39F5B2B18DB5950F9E5F410B2F7894CD40F040081951033E85CD3E507"
+    },
+    {
+      "relative": "queries/ma/2026/2026-brainvest-wealth-managem-zero-conflict-multi-fami.md",
+      "sha256": "9058A786AA49573C5A51EAE1A1A785B9A7670A1455223814895EF482B86642DD"
+    },
+    {
+      "relative": "queries/ma/2026/2026-brasil-tecpar-evo-fibra.md",
+      "sha256": "D868EAA8AF51073723F4FB385A84E6B8CB00C8F668992B8429A0BEB15941902C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-brasil-tecpar-operacao-de-banda-larga.md",
+      "sha256": "1C04637629735A54211C44911A4D0E4A33D2008FCF9D0807917C0E14A8719213"
+    },
+    {
+      "relative": "queries/ma/2026/2026-brasilterm-energia-multiner.md",
+      "sha256": "F1E3EA529ACABBA8A5A53969CEC11C8A8EA2D016023FA9C178498E976E009EC6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-brava-energia-50-de-tartaruga-verde-e.md",
+      "sha256": "A8D289825BA02296C02D5161FC48D3D8588425EAEABED4F6435DE71786102189"
+    },
+    {
+      "relative": "queries/ma/2026/2026-brivia-group-sr-consulting.md",
+      "sha256": "186BD50CAD9F95C58AE2298C411E93AEACDCC6F93FF93E67F56112B79303A98C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-btg-pactual-27-5-da-v-tal-participac.md",
+      "sha256": "E68056EEEDCDE5C1596B10CB8CBF68743C25C10CC94723AFE67A64D695178578"
+    },
+    {
+      "relative": "queries/ma/2026/2026-btg-pactual-brio-participacao-de-50.md",
+      "sha256": "ADC92166F4FBE28B86AAADE0591B8D25D88F9E1DAE35FF3FB63EBE24E4F472F5"
+    },
+    {
+      "relative": "queries/ma/2026/2026-btg-pactual-btgi-quartzo-26-09-da-windsor-investi.md",
+      "sha256": "ABB7350E89946E4F003FC7B96C85083AB83633407C36B69D2A7EA8CFCB20AD7A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-btg-pactual-meutudo.md",
+      "sha256": "AF0A8251D58ACCD9091B740DFFE9A6D9830ECA3C21AB838442BE565C6FF3B3FC"
+    },
+    {
+      "relative": "queries/ma/2026/2026-btg-pactual-operacao-do-nubank-parqu.md",
+      "sha256": "B8BB0CCC5A07E7708F1DEDB63D01202AA22B6F33B34EC95D29EFE31A6363A5D7"
+    },
+    {
+      "relative": "queries/ma/2026/2026-buser-designa.md",
+      "sha256": "40DD379E2836087F75057127912E0D2C7D9D6FA2CB35B3A5A107130FFC631253"
+    },
+    {
+      "relative": "queries/ma/2026/2026-c6-bank-alymente.md",
+      "sha256": "1CE92D8EE1D0933F505E85652C50D75E1CE2D6461062B1D5FEF5EF33C1A0E47B"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cang-yuan-investment-sil-alianca-geracao-de-energ.md",
+      "sha256": "1B685E698120CF133642596793F40AD5E3F2E720CF4A5193C84EC7A221A04846"
+    },
+    {
+      "relative": "queries/ma/2026/2026-canopy-maxicon-sistemas.md",
+      "sha256": "11F5E570E56BC89B9C88F1B6257BE4A04BAC3E82E7216598A4AEA6832CB7DE07"
+    },
+    {
+      "relative": "queries/ma/2026/2026-canopy-solus.md",
+      "sha256": "17D2CCCD70B8D27060CDD1EC97563289401E845DCDEAD5BAE12694CBBDF28D94"
+    },
+    {
+      "relative": "queries/ma/2026/2026-canopy-uniware.md",
+      "sha256": "29CC4308CC2D15BC6A659B962DD208A7410248CFAC15EBC70E983BB407E113AF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-capim-dental-office-software-p.md",
+      "sha256": "ECECF9274EA4FABB5188858AFC3EF1E0C7FF7488B95AF975DA5E9950D9FBCCA3"
+    },
+    {
+      "relative": "queries/ma/2026/2026-casa-dos-ventos-via-salu-direitos-de-acesso-a-red.md",
+      "sha256": "D4134F69BF76D062EF067A77012F06E6548CE52137C78CE05160F9B6AEE07969"
+    },
+    {
+      "relative": "queries/ma/2026/2026-catupiry-lactojara-laticinios-ope.md",
+      "sha256": "71B0C33C015CC5FA737749ABBAB9D812DB69D3DADF92A339BAF8C0869937F28C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-celcoin-vert-capital-securitizad.md",
+      "sha256": "BF201FEAADEA51D2DC6FEAB4BA3306FA7E87EE94CB58994B5DA3A79C68C4B411"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cemig-gt-hidreletrica-pipoca-51.md",
+      "sha256": "1AF41E0A49A34EAFDDA7B1EC32F828946F6D78B733F47FC2B7AD21E45A83C4E2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cemig-sim-tres-spes-com-11-usinas.md",
+      "sha256": "7969E01BB4F059E2B4FBE3F4E7991FE1EAD1938A1691DCDFC9B09C9107B06F67"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cencosud-cencosud-brasil-st-marche-100.md",
+      "sha256": "088055A131377CE641A30AC0ADC8BDB5B84E04A752D771B39512472B1C8B9296"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cepera-karambi-alimentos-marca.md",
+      "sha256": "EA48E2DB1330ACEED91DF19A565B9C25924EF5EA74294A1C6F58DAC5A6277DE0"
+    },
+    {
+      "relative": "queries/ma/2026/2026-chalco-chinalco-e-rio-ti-companhia-brasileira-de.md",
+      "sha256": "294FA911A3917C160FC520D00552A22B1600C0E9D863CBCEFAF1338E524904C5"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cimed-ice-fresh-fabrica-de-hig.md",
+      "sha256": "A2ABFB81313E935C18ECA8EB52FA52316E9ED053BB3FE2A769FBA9587208D9B7"
+    },
+    {
+      "relative": "queries/ma/2026/2026-clariens-educacao-mubada-segex-mantenedora-da-uni.md",
+      "sha256": "A7B3DE4CDBF52A6C10380897B8D4EF51F39D6739C58B553EB4ADBD83BC9614D2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-claro-nxt-telecomunicaco-desktop.md",
+      "sha256": "F2641B24B07AF89375D916DF55C8CE32BCA14535B268DA20629B98687E9C729F"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cleam-capital-grano-alimentos.md",
+      "sha256": "9EEFC371CFE36A82202D44CE1F10D4A969BB6EF1DAD7C530E58C2C9EABBF8164"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cloudax-tarx.md",
+      "sha256": "2E4FE54E4143D73EA8DBAB540FBDA4115496602E13919147AD02B5C6BF9C4349"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cnp-assurances-prudential-do-brasil.md",
+      "sha256": "75FC91FBE913585CE3C4EDED5599A89A110C681E7009C5A95D1FFE682939D97F"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cocos-capital-renascenca-dtvm-asset-e.md",
+      "sha256": "82F6A6BF9E9AC97413BF3187CA3ACD6DCB3265521A0DB2509BB48065EC483BF5"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cofco-international-usinas-rio-vermelho-e-no.md",
+      "sha256": "2F55B469AD9F1A8DDE1FCACA204D7C00CF5A07142FA2A1FCF857AFCC90F25F31"
+    },
+    {
+      "relative": "queries/ma/2026/2026-cogna-via-somos-sistemas-educbank-47-adicionais-p.md",
+      "sha256": "BD7187D3C44FF63CC32216ED4A75A17A33DF77634E06D0B170A436986CF0A9FC"
+    },
+    {
+      "relative": "queries/ma/2026/2026-colibri-cannoli-e-qnow.md",
+      "sha256": "DF4DC02C3F03AB7A9B7B012A94DD76F97D0BB8D22D55D6F6C7DF13CD7995441F"
+    },
+    {
+      "relative": "queries/ma/2026/2026-constellation-software-v-alfasig-alpino-tecnologi.md",
+      "sha256": "7C4FFC45850C139EF036ECAF6389F45850AEC3FC68183088405D3F47D8A49450"
+    },
+    {
+      "relative": "queries/ma/2026/2026-constellation-software-v-cobmais.md",
+      "sha256": "98462A9E51E65DD8FA74C5E63153C536304505C02FB43075B0B99491F827B522"
+    },
+    {
+      "relative": "queries/ma/2026/2026-constellation-software-v-l5-networks.md",
+      "sha256": "5146A1A90A80041E1A162F636704A20D5760D90856F4441456CD17C638EDF9DD"
+    },
+    {
+      "relative": "queries/ma/2026/2026-constellation-software-v-onegreen.md",
+      "sha256": "21853ED1910A7445D9D44F4660BCE4053D03F59FC96B245984E210F956631EFF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-constellation-software-v-penso.md",
+      "sha256": "C6321D392490EDAC14096FE9357F50A785C1888509970924EF1A661C414B5C8D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-constellation-software-v-teknisa.md",
+      "sha256": "466100301BA21AD2E2A48653AA151F759C81EC1FA1D8408993572EB59075A575"
+    },
+    {
+      "relative": "queries/ma/2026/2026-conta-azul-mister-contador.md",
+      "sha256": "846228C0904785040785C4D34FB8E4BA661BA96EC7CF829A94216B834F002B80"
+    },
+    {
+      "relative": "queries/ma/2026/2026-conta-azul-playbpo.md",
+      "sha256": "72BD4F9CF8F977A231BF1CF584CE07C003BC22D84C406FB25EC146D1646BF0CF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-controladores-da-loovi-s-justos-insurtech.md",
+      "sha256": "9DE47C28D9596BE802A4E98D13EDF55442463621789C6682F3B390C8DF559D44"
+    },
+    {
+      "relative": "queries/ma/2026/2026-dardanelos-itau-asset-ve-25-da-brasil-hidro-parti.md",
+      "sha256": "3E6DC030FD385962F1CC2E24815A2192CAA3C76E67269CDE09F037216E71286F"
+    },
+    {
+      "relative": "queries/ma/2026/2026-darling-ingredients-via-tres-plantas-de-graxaria.md",
+      "sha256": "1A625BBD5A3C16DB18371F39514A52307FE0FE32D9E3F90FB60961A643FA3A7E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-demarest-advogados-william-freire-advogados.md",
+      "sha256": "9C584A17F558783B54B4DCAED746A39B42D421217C734503771E33CF2405F3B2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-desktop-desktop-internet-fasternet-cilnet-comunic.md",
+      "sha256": "F4B7A15B55E822F9685A90E6C8C121DBF8D1904E0301B32CA54E6BC14334EFE3"
+    },
+    {
+      "relative": "queries/ma/2026/2026-dexian-rox-partner.md",
+      "sha256": "171F9AB8ADAD6371CC45E2C329B92C2D59B3BB397984CC8344E7AE566721E8C7"
+    },
+    {
+      "relative": "queries/ma/2026/2026-dialetto-fusao-com-8d-hu-8d-hubify.md",
+      "sha256": "5DB28CFF433878E26AA5DEA1CF8D202AAA78DA6F66BE0C32A00ECB9D1C4FA58D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-diamante-energia-itaqui-geracao-de-energi.md",
+      "sha256": "E4B89E00A8643C76E1A1D5B7B8F9F454058B89901BAC24F6138F5DFFFDD87BAB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-diamante-geracao-de-ener-pecem-ii-ute-a-carvao.md",
+      "sha256": "BF253AF698A5DBC972C53E68175BDE9F88D783B8078915B050CDFE732173397A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-dinamize-atendo.md",
+      "sha256": "B112709BD2CBC329162B4F70AB6FAF7D00A67AF69C4D357A8E74141D189D4269"
+    },
+    {
+      "relative": "queries/ma/2026/2026-distribusion-tecnologia-rj-participacoes-softwar.md",
+      "sha256": "C4B2EBEF958E469983C4D687B4B51A2BB8535AA82F91AE460CC798584E13D2EB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-dynatech-industrias-quim-lumen-quimica.md",
+      "sha256": "34782CEFBA407E23BE9D179F0BC60CCB4B417730E298C26EBEA3F80FD15A8638"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ebazar-com-br-mercado-li-equipamento-mega-sorter.md",
+      "sha256": "E0B958AF26C8C175C7D36CCCD09722DB68D23D878081D07CEEE64DA83F7B53A2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ecopetrol-brava-energia.md",
+      "sha256": "1BDEF2F4B3F088FAF1F33E504C84D97101CC0EF2EAE8CBFEA025B7D4DFB60139"
+    },
+    {
+      "relative": "queries/ma/2026/2026-elo-tecnologia-de-ia-do-chat.md",
+      "sha256": "F1188115C5646E0CE97B9F67796BB6D90E42ABF560998DCF3AC790D229249B7C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-energisa-re-energisa-cinco-usinas-solares-de.md",
+      "sha256": "D96565E50295AA5CAD82C2DB6F651367D34307D225721AE4BC17A17C4A440DD8"
+    },
+    {
+      "relative": "queries/ma/2026/2026-equatorial-gerais-saneam-copasa-30.md",
+      "sha256": "DBF697B51B7BEED3DF20D0F647CA42A27BA45FE04702D6F2167A0EC175B55B49"
+    },
+    {
+      "relative": "queries/ma/2026/2026-equinor-via-rio-energy-projeto-eolico-no-rio-gr.md",
+      "sha256": "8B681B181143ACAEFF739C503672D244D20C12FAACB8F927D68622E2B45703A2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-evertec-bbchain.md",
+      "sha256": "6AD4DA2D0BC53C29FB464754CD52D5B0FC310195BAB8F180EC1C17369AB99A08"
+    },
+    {
+      "relative": "queries/ma/2026/2026-evertec-dimensa-100.md",
+      "sha256": "E81C03A610E0B8D6DFE8EF7958275B0C3ED92B731ACC6099321EE9D1EF530FD6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-extreme-group-gps-it.md",
+      "sha256": "B48A61548E654E0AF44DBEF71C2C3A8D51C323F8F30F52987730BA04C550E581"
+    },
+    {
+      "relative": "queries/ma/2026/2026-fami-capital-made4life-corretora-de-s.md",
+      "sha256": "43567FB5F982EDA75E7E5356C5B2616712F10AF46DE70C8A1355659AF1143BA8"
+    },
+    {
+      "relative": "queries/ma/2026/2026-fami-capital-rio-capital.md",
+      "sha256": "4D8C837D1A6169A8DEB190DB2A2C7BC8EA14800CCF57CFD5F506E6F91C51BE18"
+    },
+    {
+      "relative": "queries/ma/2026/2026-familia-radomysler-ricar-allied-tecnologia-11-58.md",
+      "sha256": "7AC00C3CEDFF5D4024A423CA3B620CF4F15C2D67BE0724922229BED620A25F07"
+    },
+    {
+      "relative": "queries/ma/2026/2026-fan-store-entretenimento-upi-uni-co-imaginarium-p.md",
+      "sha256": "F3903207C482D8592CEE107E8F7DE4F21140E6FC2DB041522CA24503F4A40DF1"
+    },
+    {
+      "relative": "queries/ma/2026/2026-farmelhor-previmune-45.md",
+      "sha256": "34E753EFF9B85007DAAFD0523E081FC5ACB323E74DD3596955BC418BF6C591F2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-fip-pirineus-rondinha-energetica-pch.md",
+      "sha256": "78D8F5EDCAC4CE403A6C8B13791824E66454A22B8AD0A58D46F6C1F60F3E5EA5"
+    },
+    {
+      "relative": "queries/ma/2026/2026-fleury-unilab-laboratorio-clini.md",
+      "sha256": "16913AE35F7E74B6458E439C0F97D2B8406D79287354CDC426738E9D4C79A8D8"
+    },
+    {
+      "relative": "queries/ma/2026/2026-frisia-cooperativa-agroi-esmagadora-de-soja-em-po.md",
+      "sha256": "630389C3E6DEB14915AB50EEC0DADA2232F6787C0C4809B3B8A612B53EF3BEE5"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ftd-educacao-estuda-com-controle-inte.md",
+      "sha256": "263232E36E3EF1B6D64E42B5220CA46AE7EAEF6EE45CB56C28A62F49EC41EA72"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gdc-alimentos-gomes-da-c-fabrica-de-farinha-de-pe.md",
+      "sha256": "55C9BC36C5DEE9204B113D8E4B0930069A954ABCCD712EE5D5D485332C134642"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gebbras-participacoes-gr-participacoes-de-49-em-g.md",
+      "sha256": "3169C131A7BA4BC010BA0BA194C11F99959674604E40C387EF48B8721BE7C5A2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gerdau-dona-francisca-energetic-2.md",
+      "sha256": "3F4A924CE8EC05DAD41C79CCC09E7A77149F088BB6F1E93C6AD3D32C8AE15B9D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gerdau-dona-francisca-energetic.md",
+      "sha256": "62319ED0213DE13AAFFAB11578EB75424F9D65A74B021E22B1AE8879104083B8"
+    },
+    {
+      "relative": "queries/ma/2026/2026-globe-investimentos-joes-avibras-aeroco-via-nova.md",
+      "sha256": "981DB9055E03FD99904264EC5CF0AE39068CD8AB863756B06C35D7BC10888568"
+    },
+    {
+      "relative": "queries/ma/2026/2026-goengineer-ska.md",
+      "sha256": "414C25D9DA80017765ABE302E8D8041E8BA6B384DBF8C59363C15E2D295C419D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-goglio-via-mega-goglio-cristal-embalagens.md",
+      "sha256": "D0E083721100AF02540643B122D76DC42AA1B915EFA6542F7D1A055160F0C311"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gps-graber-seguranca-grupo-aster-5-empresas.md",
+      "sha256": "F91F98FC52360C91C9CA670F37EB715ACC5D32D360462C361703D006283ADC4B"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gps-via-graber-seguranca-grupo-sei-55.md",
+      "sha256": "A552CA4966781AC80C4042E89396A31B8D3DF8B573BC69C18D9F824FC74433F0"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gps-via-marfood-unidade-catering-uniflex.md",
+      "sha256": "0952C4CD962449888FA38AEC5521CF53432779A9587F5DA60DCA7092B4D0698A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gravatai-participacoes-elfa-medicamentos.md",
+      "sha256": "EB71118C9A1CB8A5FD92AD830A942B61B27B88662CCDC9E603B6776E786A0E1A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-3coracoes-operacoes-da-general-mil.md",
+      "sha256": "CE5D374AE86E16B54497C3887992CAC4B7210DD77218099D8C7AFB4696A7A53A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-azimut-azimut-bras-grupo-unifinance.md",
+      "sha256": "8764D13F7BAFC0AA8740BA78D001D49498A2D34CEDA41F4DC4836EFC60FE7703"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-daabon-com-investi-agropalma-100.md",
+      "sha256": "E724D7789F1CE48B0FE2F6E7173114C4590C3A3C00695184B02B4F91D25C4C67"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-ems-medley-genericos.md",
+      "sha256": "DF689C41DDB0BCD316449FE00823D8029B97097BCC360AEF65DB830602CD5D66"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-ep-franquia-da-eletromidia.md",
+      "sha256": "4C3B83BAB1ABA330493821ECEFEE55948CEC042FE79E435DB4724E1DCF967354"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-fartura-de-hortifr-ativos-de-10-lojas-do-ho.md",
+      "sha256": "EC45CDE2CF103CA483E3C2B69F876A94B1C6739BA93F7B1A5CFAC0629CD0A7EC"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-gera-energia-bio-g-bio-polaris-energia-loca.md",
+      "sha256": "93CF57039DD7728D66EFB1002AC71819E0F80EFBF40765D5C86B837C66752921"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-gps-via-top-servic-qualidados-consultoria-e.md",
+      "sha256": "37BDC2932C5F86A7F465FCE152EF73D94CBDAB7EC6F5F2353AD47160EAA842B0"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-hp-hp-mobilidade-v-consorcio-guaicurus-viac.md",
+      "sha256": "A933AB8E88F6CE05B9D538A58F1B16CA06E6274C0F50A62AD8CF79A5906AF3A1"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-j-safra-treecorp-investimentos.md",
+      "sha256": "605000C9CF0ACB2E18EE5C238BDB57EFE6005359A2769632B5C4CA71288C6B11"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-jav-jose-augusto-v-britvic-brasil-maguary-d.md",
+      "sha256": "F3700C8F7A3F2D0438473C5E562AA4494789CD484D424B3AF1BFFA7E1343467E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-limber-infogen-informatica.md",
+      "sha256": "52E3939900F48C2B1CB9D3C8AE74927889680F0021144A24FB32C695A862850D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-limber-pwi.md",
+      "sha256": "023CE792DA289DE3D5904592C880AFEEFD397A4EA4C16C342424CEC4C8B245DD"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-mais-mais-internet-rt-net.md",
+      "sha256": "B4B260084062805464FF520D4D19DF80867511755E0E7CB918DC7AF00BACE4EC"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-moveedu-yazigi-rede-de-ensino-de.md",
+      "sha256": "16A994A47C35B0D2E14193E5E5901F1BA4311EA84E2659BB3D1D0D70793D22B1"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-muffato-seis-lojas-do-grupo-supe.md",
+      "sha256": "B5FD796DBB75B322EEA8ECEED44A522E52413367FC173A1D920F841A1828ED72"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-pereira-21-lojas-do-carrefour-ba.md",
+      "sha256": "E3FAA20196A96B4D0216846D01B34E4591EC3AEE5D8759109E6574474A7CA27D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-piracanjuba-basel-lacteos.md",
+      "sha256": "762B164C7ECEBA85F912F24394F0D46111575E64AAE8B854972A0D9738461106"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-piracanjuba-laticinio-sertao.md",
+      "sha256": "1E5BD378440405883A3B705A5D10C04CF0AFBDB8CF58F3A30C9127CF8BADB6CA"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-pitzi-fusao-com-re-renov.md",
+      "sha256": "D910BBD33EB918D1A6EF7E7AC9E2A3749AC20CD550E054BF3B2568A6591E23FA"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-primo-oikos-multi-family-offic.md",
+      "sha256": "91C782D9A8201B1F8167EFBF77A60A56B1448ABB1DF68303D3B0FA0FA47B936D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-rbs-rbs-ventures-grupo-imobi.md",
+      "sha256": "73374CF8E6F12DB1E5FFE0B4D3D2C3735929F56182E6D2C8750706A5FBD334B7"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-redecompras-duas-lojas-do-brasil-ata.md",
+      "sha256": "D4C5A6CE23022055EE0C78A92B68632042960ADAB356BD5619D75A8EA33DEF36"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-transire-via-alya-mobyan.md",
+      "sha256": "F025614A5390754082F263162AAC9110AE688F18F654C6DE6A9C0735BD08C4CC"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-zahran-rede-matogr-empresas-de-comunicacao.md",
+      "sha256": "1A3A4C5FC11DD9B1643E1390E2EAEDBF48F022BDCCE2F46A9D04E9ACC9130F95"
+    },
+    {
+      "relative": "queries/ma/2026/2026-grupo-zanchetta-zanchett-ceratti.md",
+      "sha256": "C7050B79804FFCA9D52AB0D937717A7D948B10FB3C8DDC1084E3EDA127DF8ADE"
+    },
+    {
+      "relative": "queries/ma/2026/2026-gyansys-upbi-data-e-ai.md",
+      "sha256": "EA137C30DDD893C31D0ACE1EDEE94D31EC40174191869360A9C393001E8B1AB4"
+    },
+    {
+      "relative": "queries/ma/2026/2026-heco-b2finance.md",
+      "sha256": "D5EE96F90F66F8E33288A35D29654C2212A6AFE8C9E13E8FDFF058586BC6CF95"
+    },
+    {
+      "relative": "queries/ma/2026/2026-heineken-brasil-hnk-br-i-better-drinks-cerveja-pr.md",
+      "sha256": "B34DB6E0881E5747DE7BFFDF48301094E459BCF31F0076C59EDF7E96D0805B92"
+    },
+    {
+      "relative": "queries/ma/2026/2026-holding-do-grupo-smzto-c-participacoes-da-odontoc.md",
+      "sha256": "9351BAEF89AA934E9612170136370984A3B9FD183EDD3A765CA29C730871C585"
+    },
+    {
+      "relative": "queries/ma/2026/2026-huaxin-building-material-csn-cimentos.md",
+      "sha256": "A2099E2060C42C658D98F5A4E2A4C3B29357FAE83A28536D5214E2C22731261C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-i-squared-capital-elea-data-centers.md",
+      "sha256": "BC533BB60C989B631AC835727940FB8203392DFE879669955FE3459CB3CF2127"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ibira-participacoes-e-in-tc-assessor-de-investime.md",
+      "sha256": "01BD23938C4C851AA0C35394932E7D81E77520A11B1B0CABED5FBE50CEE33988"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ictsi-americas-cs-porto-aratu-hsim-term.md",
+      "sha256": "736D34B1EE291A3DBC0DA02199A55958AE5694778D9958FCC351B3F9C67537BF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ifood-get-in.md",
+      "sha256": "77ADCF3BB428DAD43B68229527F5002EFE70DDB028C1E04DF22BBC8E07ADCB13"
+    },
+    {
+      "relative": "queries/ma/2026/2026-infoblox-axur.md",
+      "sha256": "4D1C36D0CD98CD55F2B42740490E20EE5F02EAC1E79E1ACA17C5A993EB51C37C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-inform-portia-controle.md",
+      "sha256": "536943CA756E4407FA3ECBBD452EF62DADDFE2C022C544E3736854D551A40472"
+    },
+    {
+      "relative": "queries/ma/2026/2026-inove-investimentos-nauta-investimentos.md",
+      "sha256": "CA47F453DCAF96D2B7E48C9FC7266CEA940F3A19789817A543BD79D13B5E21AF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-iridium-fii-irim11-ufv-mg-bom-sucesso-e-ufv.md",
+      "sha256": "40BA73E3A2AB1C39CCE9E44E222C27E072B8F722E3FB231B81F51A666BE0C47E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-isa-energia-ie-madeira-49-em-troca-a.md",
+      "sha256": "0ACD6474732A19ECCCD796511C15FBB4B6CEB650FD4A90BCCE3BBEB73F6D5A45"
+    },
+    {
+      "relative": "queries/ma/2026/2026-itau-unibanco-denerge-9-98-holding-do.md",
+      "sha256": "4B1204C038C004E11EFA517B2E50CB6EE343724239B88E8ADD1FF9F9CA858132"
+    },
+    {
+      "relative": "queries/ma/2026/2026-itau-unibanco-neospace-a-i-technologie.md",
+      "sha256": "79C28FD0C6901C8BA5A6D7C6E16B766626D2AB9D4A62C8F87A263A4BF2076C8B"
+    },
+    {
+      "relative": "queries/ma/2026/2026-itau-unibanco-prisma-capital.md",
+      "sha256": "F9C416F4A1D77A5F99C0FCD8FFFC58A8886CBD6A681A7BAECBB604DCE84A1EE6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-jef-logas-90.md",
+      "sha256": "F9F8CBB9C6AD8D8908FC8D976EC356B77382680B7BDBF2DBDBAA8B7241B2728A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-jive-investimentos-rota-verde-goias-10.md",
+      "sha256": "8FF0AACC9379258A2D948C8A3590366BFF9604D2641F4890E1AE0D525051FD46"
+    },
+    {
+      "relative": "queries/ma/2026/2026-jivemaua-fundo-iv-de-dis-rota-verde-goias-80.md",
+      "sha256": "7353468EAC21EFB72E49EC08E664C6E984C8D346C6DA0E24C3236592C7AC6FF6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-keep-zetha-solutions.md",
+      "sha256": "E7A2356486606F7A1226DFE220616F57721B95A4E8AD5C024AA98DFDBD56807A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-kepler-weber-procer-automacao-partici.md",
+      "sha256": "1C209541CC478158FCD51E743376407F7AD4C4209A725FE8227EBD25614F0BF7"
+    },
+    {
+      "relative": "queries/ma/2026/2026-keyrus-netpartners.md",
+      "sha256": "EBA190907AA9D161E2C18F2BD6C5A2A13292DDB54EB64EBB4AF726BA253B33A1"
+    },
+    {
+      "relative": "queries/ma/2026/2026-krivo-capital-msx-invest.md",
+      "sha256": "DBCF2E69545A6C5AC38C3180F09F4D4670645A73868E91DE013FD4D1DF742D1D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-kuwait-foreign-petroleum-projeto-orca-ex-gato-do.md",
+      "sha256": "917FF02E0103A0BE84A3F056305018B2ADE8C6DBC109CD9480C7C7A3EA3290B1"
+    },
+    {
+      "relative": "queries/ma/2026/2026-l-catterton-fusao-bel-co-bel-cosmeticos-e-mundo-d.md",
+      "sha256": "956172932F941478C31E9E4CF5E942F358F40D0D5072665DC6C84BAE3ED6FBBF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-la-caisse-e-grupo-energi-verene-energia-plataform.md",
+      "sha256": "771E0AB4BA65027122247FC32FF062F434D81D59EBFFBF89DC0FE214DB117B39"
+    },
+    {
+      "relative": "queries/ma/2026/2026-laqus-estar-mercado-de-balcao.md",
+      "sha256": "07EE6FE47EC96F5482C867C25516B583F0374E1E813DC0963FBE532ADD016114"
+    },
+    {
+      "relative": "queries/ma/2026/2026-lara-martins-advogados-rafael-maciel-sociedade.md",
+      "sha256": "9EA7ECF90575ECFD624598CDB1439F672CBA033CC59885163E34A4AD205DCE6D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-leveros-grupo-leveros-refrigas.md",
+      "sha256": "F6F7111368747FA04CEBC2FAF96B83F878E2F99875AC28457278D1B708B4045B"
+    },
+    {
+      "relative": "queries/ma/2026/2026-lg-lugar-de-gente-moavi-controle.md",
+      "sha256": "55AB0C0BF3FCD98424F9DCA369861C61A81A6879418AFC8ACFCC2C74EFAFE39C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-live-pink-cheeks-60.md",
+      "sha256": "DDE58D74A504FABD62831C69483223AD97F469C5F73527E56F14672A43710160"
+    },
+    {
+      "relative": "queries/ma/2026/2026-loxam-mills-controle-50-3.md",
+      "sha256": "F49099B4D8CB7F4BCBBE091A4A22A0CA79EE43374B187437D802FF1806033E56"
+    },
+    {
+      "relative": "queries/ma/2026/2026-lynas-rare-earths-meteoric-resources-proje.md",
+      "sha256": "7076494FA67E78F3AD4F04451C278124B9CAE7CF24EB3CB2ABD4E5CAF02680E8"
+    },
+    {
+      "relative": "queries/ma/2026/2026-m-dias-branco-via-contro-grespan.md",
+      "sha256": "CB6EFBF085B53E88C1C673AAF33DA4D6967966A513B53E9846AACEF434509CB6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-m7-solucoes-financeiras-wing-seguros.md",
+      "sha256": "35D143C5998943AE1754BCA1CD39EBF8855BCC3606FCEC067620E2888C985219"
+    },
+    {
+      "relative": "queries/ma/2026/2026-macquarie-asset-manageme-torres-da-ihs-towers-no.md",
+      "sha256": "93DC1C1F48952DD6BB916AC98BB30A2697FA0EE5F4D4AC9F1E8A72FF3825BE13"
+    },
+    {
+      "relative": "queries/ma/2026/2026-manchester-investimentos-maven-assessoria-de-inve.md",
+      "sha256": "474F82208842DE1A5820A7F23294B56FFCADB4E80FB723DB955696C07037A6F5"
+    },
+    {
+      "relative": "queries/ma/2026/2026-manchester-investimentos-remora-capital.md",
+      "sha256": "013F43CBF1B5CFC1C371F7FAF0B40F8B71C29550305374925BA417251B7B3460"
+    },
+    {
+      "relative": "queries/ma/2026/2026-manchester-investimentos-siglo-assessoria-de-inve.md",
+      "sha256": "F12B0928BB66A9D275843165C3CD66C608086E14237C7FB199D64DD41713C684"
+    },
+    {
+      "relative": "queries/ma/2026/2026-metodo-telecomunicacoes-upi-servicos-telefonicos.md",
+      "sha256": "A072EAF0EF41B0175F40735F43E8A83E46EBC1F3993B1CE686B444BE5E3DF75A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-metso-italbronze.md",
+      "sha256": "BA570FCF22E7B2F40A09A1801C547A9357397B82DAF14411E9FC347BA290207D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-mgitech-kaprinter.md",
+      "sha256": "2657FEA161E0AA34D08EEF228036B197CBC04E0E89942F11D5D36D4580D755B6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-mhnet-telecom-valenet-itajai.md",
+      "sha256": "8937F0FC52FD30C0142AEB6C9CB6564651F70C65F64D59CF70B94756725C86CB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-mlog-participacao-da-bourbon.md",
+      "sha256": "BEA2826FCD13FB88B034965D30B235F9DAE939D61209A7CF11E189B3FFA800D1"
+    },
+    {
+      "relative": "queries/ma/2026/2026-modaxo-fiscaltech.md",
+      "sha256": "AFB758FB3D79F28401F1FBA429A7E62B08F95C7DC35C50409EFDF4DA3440410F"
+    },
+    {
+      "relative": "queries/ma/2026/2026-monte-capital-takoda.md",
+      "sha256": "563949716DC34858F9A82B11F6A2994ABBD5BECA0AE543C620C7CC4D87D034CD"
+    },
+    {
+      "relative": "queries/ma/2026/2026-motiva-autopista-fernao-dias.md",
+      "sha256": "255C9343FCC6548C5CB80F894C039C31C2DF84ACFD22E6F38473403611426AA2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nao-divulgado-controle-da-verde-alagoa.md",
+      "sha256": "8F3BFF4C23926B35A4F5C7D761939EBB2A43436EF88085B245E59759FEE864F2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nao-divulgado-ra-catering-do-brasil.md",
+      "sha256": "C0A6F3DF70043318B1D2441F90FB249ABB235567B62CC060EFA55D629C0627D2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nao-divulgado-rer-isolafacil-rer-indus.md",
+      "sha256": "71C90FE6FACC7B1FE2989D8B6FF52CBCE865257C7B878444E4EFCBF4DB95CF42"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nava-cs-global-it.md",
+      "sha256": "6431B5FCBE9629C2B3F5F5AA87E00980C97BAEC31EEFE8B317371EE7D17DA368"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nava-ventura-enterprise-risk.md",
+      "sha256": "FD701B2BF812A2F6272590626A5B33C18501DF75CE94EBA93AC342BB8C397822"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nomos-gamma-escritorio-de-asse.md",
+      "sha256": "4DA6A1529E95B8013BB24FCD21D7F07DEC44102189B7D6BBF38C81C8A1924E44"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nubank-banco-porto-real-de-inve.md",
+      "sha256": "4F187E6E0395821B07B3DE4D2E2EDF7F9BF4E4CA8D8768BA5A239DB3C0A1DEC8"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nuclea-data-rudder.md",
+      "sha256": "C98525ADD2CC2A31AD13B2C7F858AA23AE90176B8B6B9C8F11ED08B85AEBC350"
+    },
+    {
+      "relative": "queries/ma/2026/2026-nucleopar-investimentos-virtue-invest.md",
+      "sha256": "23ADBF3BEF46A20ADFDE8584C24B40243E8ADE2536EAD58E03FB05F0030F4519"
+    },
+    {
+      "relative": "queries/ma/2026/2026-numen-backlgrs-25.md",
+      "sha256": "015723EEA5421F25598EAE46AB3C9EECC33DC9F780D6DBA1FBBCE0EEA87B022C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-oceanpact-cbo-holding.md",
+      "sha256": "B77496B3DDC6EA5215D0044564EFEC010660CB35AC757EE3BD96143707CAD7B7"
+    },
+    {
+      "relative": "queries/ma/2026/2026-oceanpact-estaleiro-faro-dock-brasil-engenharia-e.md",
+      "sha256": "238AA33A6F58365D60F412597FD412C5657163EBC3DE269FA0CBB8A099EEF435"
+    },
+    {
+      "relative": "queries/ma/2026/2026-optaris-direitos-de-softwares-da.md",
+      "sha256": "12DF58E7D79ED18D6D46535ABCF8FA9A8894FA193BCC03ED1D2C81E7A1C3A6A3"
+    },
+    {
+      "relative": "queries/ma/2026/2026-orizon-orizon-meio-ambie-aterro-sanitario-de-rond.md",
+      "sha256": "C0FAB352D05F1680CA702EDAB1ED5F729F377A63A4DDF921717597F554F43BDB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-orizon-vital-engenharia-ecourbis-ambiental-parti.md",
+      "sha256": "4B9F51B64AB1BC18AA20B46A17C31941AC8875154BC95D209D6DED2DF412BB2B"
+    },
+    {
+      "relative": "queries/ma/2026/2026-padtec-lev-brasil-e-coral-esper.md",
+      "sha256": "D2A407017219B868E2E35CD876EC7606431A10B316809BF5EB19110D9F3550D2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-pagsmile-microcash.md",
+      "sha256": "3B19693BD769FDA053466CECBB57466B201DCAF56CF27AA0EA93549F3634C58D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-paulo-zahr-odontocompany-participac.md",
+      "sha256": "AF9FAEC1B9D12DD25E44F046C1E7B30D6A28561D92E609B45C849625C178DE4C"
+    },
+    {
+      "relative": "queries/ma/2026/2026-pet-vfp-rede-de-hospitais-ve.md",
+      "sha256": "C8B734A1249251476762658AA33EA52B8B720578B23FFFDD2D021C680140447A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-petrobras-50-do-bloco-exploratorio.md",
+      "sha256": "E635D31DCE921EE6A2751A17AB7460C9EA7CB42B1425A17B3787ABF50454C654"
+    },
+    {
+      "relative": "queries/ma/2026/2026-petrobras-campos-de-tartaruga-verd.md",
+      "sha256": "238B3C8F561C46C871A257D581AE72D57C53A9F4F64D270EE738B83B1C2F7DCD"
+    },
+    {
+      "relative": "queries/ma/2026/2026-petrobras-logum-logistica-particip.md",
+      "sha256": "C94E562532904752A3162E40B6B1B5A1D96B436A2193F52926F04027B1910DED"
+    },
+    {
+      "relative": "queries/ma/2026/2026-petrobras-porcao-do-ring-fence-do.md",
+      "sha256": "3C69B265F9F0DE6B8DDA4A8881C472DEBB2390D1CFB572FE915EFD5F77D0C3E6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-petroreconcavo-vila-rio-grande-do-norte.md",
+      "sha256": "BDBC2BE1E823D0E2069AF40C942B2C477E4D2C26E13589F1889FE8A5DC2711D8"
+    },
+    {
+      "relative": "queries/ma/2026/2026-polimix-concreto-polimix-sete-pedreiras-de-agrega.md",
+      "sha256": "444CD7450AFA64570AF18F9DBFE39C8C7F06095B13D878F7BC93C3D610C7FE8A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-priner-g-maia.md",
+      "sha256": "089E141218BC7863DF3B35C01E6089EA454B00796678B0BB55F8C7C4E8220852"
+    },
+    {
+      "relative": "queries/ma/2026/2026-profarma-health-ventures-4bio-medicamentos.md",
+      "sha256": "B391A2E034987B2A4630033A8CD2DC52E64C3F2798E6A1019C2412CB9B9710AA"
+    },
+    {
+      "relative": "queries/ma/2026/2026-proz-controlada-pela-eb-resilia-edtech-de-cursos.md",
+      "sha256": "A8B92002BF004580654DEE491C88DFAF597851319FCB38356DA2A69280C6C759"
+    },
+    {
+      "relative": "queries/ma/2026/2026-qi-tech-autobanking.md",
+      "sha256": "95E14C1BE008C43F5CC9DEA82EF4510DA5A5755B2C0295366AFF54D0053FDFF4"
+    },
+    {
+      "relative": "queries/ma/2026/2026-qualicorp-plural-e-oxcorp-particip.md",
+      "sha256": "26F44464A94291154545462728BEAFC366D29A05A574A91ACCAC04AD838775FC"
+    },
+    {
+      "relative": "queries/ma/2026/2026-quick-soft-rgbtec.md",
+      "sha256": "2E3ED4A2AAAB06F2AD74CE9EEC13B10D083370520F745148668092C9ACF6859A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-quimassa-infraestrutura-cotas-do-azevedo-e-trava.md",
+      "sha256": "849B5081BE4BE1A79DB4AAA0FACBE02380DF791A20512ECC9941F5FAEB230A3B"
+    },
+    {
+      "relative": "queries/ma/2026/2026-randoncorp-db-49-restantes.md",
+      "sha256": "2D609CEAEB00CE4A142991729BCCBFC9ECA6E305B0F10257F9EF2C55D1517EFE"
+    },
+    {
+      "relative": "queries/ma/2026/2026-raviera-administracao-e-concessionaria-byd-em-ca.md",
+      "sha256": "9AD16C30EC861A05604FC5BB40912AF9256611804BDBF847F47A41B715E6B4AB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-rd-saude-stix-fidelidade-66-67.md",
+      "sha256": "44BD88814D0C2899A37E840442EC40A1852297B04D1A0962A6EF2B074F9DA3B9"
+    },
+    {
+      "relative": "queries/ma/2026/2026-recrusul-sedes-empreendimentos-e.md",
+      "sha256": "4690631C418EC9FB14C86875430EF7EA5B8DA291D12A1565A46C0122C4BBEBFB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-rodobras-distribuidora-r-argemil-distribuidora-de.md",
+      "sha256": "2BAA531368ADE0D9CFA75A3ADD0D5FD538A9E415816903BF8D1119377427016A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ronaldo-nazario-dld-operacao-das-marcas.md",
+      "sha256": "A434C312005B5095DB1AFD4F4337A580BFFF99ABB0FF859A4D6D51C345BEBF76"
+    },
+    {
+      "relative": "queries/ma/2026/2026-ryan-comtax.md",
+      "sha256": "52F28CC4763FA20AEFC60A69C2BAD5CCEB89A2FAAB92B3C1C07CDB52B5BA30EC"
+    },
+    {
+      "relative": "queries/ma/2026/2026-sabesp-oceania-fia-dono-de-9-22.md",
+      "sha256": "47644821FF5D61482891ADDD3EE20837CC35647E5B9DB2FC8B432E331D498AAB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-sabesp-paulista-geradora-de-ene.md",
+      "sha256": "D899D911E23CB81CD8F3A503772CA391ABA86302041CA7FE08CD2AC4C7E2147E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-sabesp-sanessol-saneamento-de-m.md",
+      "sha256": "FBB5B909DBCE844EE821AF9C79B41DE69D9EDBEF257B838A11ADEAE5AD33E538"
+    },
+    {
+      "relative": "queries/ma/2026/2026-sankhya-magis5.md",
+      "sha256": "3230C6C6A127E14538B3D34BD330DEC5FF4928FA21878E77C5D4BFA7526E5C5E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-santander-via-webmotors-loop-gestao-de-patios-49.md",
+      "sha256": "07DFF60BC55662C2D7B3CF8936EDBF298697BB2B89BDC5772294B21403553423"
+    },
+    {
+      "relative": "queries/ma/2026/2026-scala-logistica-transpodiesel-participac.md",
+      "sha256": "CEE6DA4AF31F56110E8C7810676D47DEAF28F1AE0DBAC1AC8B98873C1856C3B1"
+    },
+    {
+      "relative": "queries/ma/2026/2026-scherm-brasil-altoria-ai.md",
+      "sha256": "88830DDD3D6D103E2F0EAA118BA58F377F1DD78B3E18028196D403F121DA6A83"
+    },
+    {
+      "relative": "queries/ma/2026/2026-seb-sistema-educacional-escola-cidade-jardim-pla.md",
+      "sha256": "F4FFE57E576DDFC6BC345A4BF3A31C1754D20F3ACCA14AAC6368C6A6C1EA0FFD"
+    },
+    {
+      "relative": "queries/ma/2026/2026-selbetti-botdesigner-healthtech-d.md",
+      "sha256": "1DA558A0C5AB3B90C0CEFAE082AE9BBEA17ED448B3A59674A6E6623D45F0ABF9"
+    },
+    {
+      "relative": "queries/ma/2026/2026-selbetti-guiando-e-carteira-de-cl.md",
+      "sha256": "207A451A4A78F6C8BE099F805A4FA1C542774E60E05A36201EB901433C57FBF3"
+    },
+    {
+      "relative": "queries/ma/2026/2026-selbetti-zecode-technology.md",
+      "sha256": "6476BFA4BD470F0EE7ADEC7DE2753924135F27C40FA8740B30494241375CA355"
+    },
+    {
+      "relative": "queries/ma/2026/2026-senior-sistemas-forbiz-business-software.md",
+      "sha256": "6E8CC6E9F29A59688DE7253327D747D9E261AC5AECB8E97C1EA7FC6DEE88FB44"
+    },
+    {
+      "relative": "queries/ma/2026/2026-senior-sistemas-salu.md",
+      "sha256": "F20AC095C398FCC535E31AE01ACD6265287E95CEE2C62879938B1DDEFA39E408"
+    },
+    {
+      "relative": "queries/ma/2026/2026-serasa-experian-idwall.md",
+      "sha256": "333AC60EBB382D8C12C1EB254F84EFFB05FD0B961D6F042E03F8F91EE554ADFB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-serra-azul-supermercados-quatro-lojas-da-rede-raf.md",
+      "sha256": "9732B235051DC447C0CBE4B0D632BA6675E162235AE62C85A8BBF17403072149"
+    },
+    {
+      "relative": "queries/ma/2026/2026-skyone-add-it.md",
+      "sha256": "FE0A7D6EEDBCD1DF9802AB9B864A47E2FDD3FBCE4631AD3D9C7CEFECC87F1DA0"
+    },
+    {
+      "relative": "queries/ma/2026/2026-solo-network-planeje-tecnologia-parti.md",
+      "sha256": "6F6BAAE60EC074219605BC3BEF5B34E556FA47082564B7DDDA2612DB6FCBDC53"
+    },
+    {
+      "relative": "queries/ma/2026/2026-solvi-essencis-amplitec-gestao-ambienta.md",
+      "sha256": "F041D6918A4F84FFDE1349D4444CF866B696953AD3141F64481046C2950A3447"
+    },
+    {
+      "relative": "queries/ma/2026/2026-spx-capital-vision-cybersecurity-spi.md",
+      "sha256": "0AE6A96E20920E89819E6A2BA6587F20328360807B27875CD78709EC842EA104"
+    },
+    {
+      "relative": "queries/ma/2026/2026-stonex-banco-travelex.md",
+      "sha256": "D6187CAEEE035AE06A0FF08D605B94775E5F8167142E0F0FB35881B25C59E399"
+    },
+    {
+      "relative": "queries/ma/2026/2026-suno-energias-limpas-fii-20-usinas-fotovoltaicas.md",
+      "sha256": "A3E80E20AC382EDD17D1743B8FF8375080F21084AB4782661887672712D2DB73"
+    },
+    {
+      "relative": "queries/ma/2026/2026-supermercados-bh-grupo-dma-epa-mineirao-a.md",
+      "sha256": "F9EE0065F67D424E9F12B1DAF9008B37EBDFB900E7931082293901E334AB3F7E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-sustentare-saneamento-vi-ciclus-amazonia.md",
+      "sha256": "2724BF402BF61956282B85B032E0AF6AB67DF55FEA03DD26A0ADF12FBB5405A0"
+    },
+    {
+      "relative": "queries/ma/2026/2026-suzano-imetame-logistica-porto.md",
+      "sha256": "A1F9549FC8A504F2AC7A39C3BF2C00B1E0E1DF0C49530254259164B135599681"
+    },
+    {
+      "relative": "queries/ma/2026/2026-taesa-cinco-transmissoras-da-e.md",
+      "sha256": "C3E01FECCAB31D98786F960E4F1D947E5669C244652B5F1C51DDA0A7BAEAA762"
+    },
+    {
+      "relative": "queries/ma/2026/2026-taua-partners-telhanorte.md",
+      "sha256": "0DD64361164BDDA6194AD386D3FFDFC9A6BD17EFC0028DBD23C521E0F7EA0510"
+    },
+    {
+      "relative": "queries/ma/2026/2026-tecnospeed-assinadoc.md",
+      "sha256": "54C499135E3483FCCD64C2D7F4BEA17A4E90D9D506AEB18AC0391C022F8972FF"
+    },
+    {
+      "relative": "queries/ma/2026/2026-tegma-tegma-cargas-espec-transcopa-tss-holding.md",
+      "sha256": "162A2879875939234D78C0B9EB1200B76A00EA2C83AC6664D1B900E71F25BF5A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-terrena-agronegocios-duas-unidades-de-mistura.md",
+      "sha256": "85700510BCA5538AB9306474DF22829409F4E541CCACC82DEF172364DCA93671"
+    },
+    {
+      "relative": "queries/ma/2026/2026-tim-i-systems-51-remanescent.md",
+      "sha256": "5B0308F9AB7AEB61F898823CFF7330332D5249459F2B7B7394E9EDD2C2BB5F98"
+    },
+    {
+      "relative": "queries/ma/2026/2026-tirolez-upi-da-barbosa-e-marques.md",
+      "sha256": "C76232218E4EE4F7775169615CC5DC8F216B7BA3D9CF2189DF6E92F3AECAF7E4"
+    },
+    {
+      "relative": "queries/ma/2026/2026-unicharm-nutrire-industria-de-ali.md",
+      "sha256": "57973CBE42AB20B2B65FF03B2BE8F286A6A9F81E2CD67E1F5B5C3FC764CF54C6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-unifique-3d-telecomunicacoes-e-rs.md",
+      "sha256": "CF20D3AD9979A421EAC35BA517AFD4EDCDFF5A3625F7C089ADAADF41BD045875"
+    },
+    {
+      "relative": "queries/ma/2026/2026-unifique-amazonia-5g-56-4.md",
+      "sha256": "13964759E5279C8DCFCADDD7DC2D8B9A15A190FC7B849C3E93870ED29E726897"
+    },
+    {
+      "relative": "queries/ma/2026/2026-unifique-autorizacao-de-uso-de-ra.md",
+      "sha256": "1B20FDACC8141614E480C2BEB38688DF897CF793A710AB4D07B6766C7A278619"
+    },
+    {
+      "relative": "queries/ma/2026/2026-unifique-carteira-de-clientes-e-a.md",
+      "sha256": "C0331ABFE2D2ACAD3D883C1069BDFE0E9EFE68764CC1799ADA92B0AFCDD33DDD"
+    },
+    {
+      "relative": "queries/ma/2026/2026-unifique-unifique-parana-isuper-telecomunicacoes.md",
+      "sha256": "30CBBAD95E262311F134C37F94CFC5986F32D390E6425D94D3B0EC9EE7CFD97A"
+    },
+    {
+      "relative": "queries/ma/2026/2026-united-resins-florpinus-industria-quim.md",
+      "sha256": "09DAB07D10481514662C535683AFEC0395E7103206F6C2367397D6F33FD13E0D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-usa-rare-earth-serra-verde-svre-holding.md",
+      "sha256": "D581ABED01D690A9C913F1C719F783D315C56559BAC457470D1409E337FF0C38"
+    },
+    {
+      "relative": "queries/ma/2026/2026-vale-ligga-mina-ferro-sul-min.md",
+      "sha256": "1FB711726C598F221DE8C9316CD3C1EAEB5023D7403FE307F2DD925E6F829649"
+    },
+    {
+      "relative": "queries/ma/2026/2026-valid-hst-card-technology.md",
+      "sha256": "AB4E79649BE37077E70C1FF0121614B7E7A5E9F7E5DF49A10E38A741EE44132E"
+    },
+    {
+      "relative": "queries/ma/2026/2026-valorant-capital-atom-educacao-e-editora.md",
+      "sha256": "2C0E82CB11DCBC70C85ABF45ED7E2B407341752029F407091716849C5FE01A0B"
+    },
+    {
+      "relative": "queries/ma/2026/2026-veneto-family-office-fc-partners-boutique-de.md",
+      "sha256": "3376E6769B23279581A1147B3AC0C696DDA5BEE4047E4C8C3504132C31CEA043"
+    },
+    {
+      "relative": "queries/ma/2026/2026-veo-energia-grupo-jem-duas-usinas-fotovoltaica.md",
+      "sha256": "E97253A253387F7C1F7929BB40B8C6BAD32047A51A0F57FBA978544C41BB48FD"
+    },
+    {
+      "relative": "queries/ma/2026/2026-viacao-piracicabana-grup-empresa-reunidas-paulist.md",
+      "sha256": "A221CF1EE00570B13183E8F6473A20C2977C75EF0E723F9D234FC0A3BEE2E366"
+    },
+    {
+      "relative": "queries/ma/2026/2026-viacao-piracicabana-grup-rapido-fenix-viacao.md",
+      "sha256": "74BD63FB78FAE8581FE1C5A5D791D0ED3532C8F1FEAC4B0B91183557E3898018"
+    },
+    {
+      "relative": "queries/ma/2026/2026-vida-veg-plant-choice.md",
+      "sha256": "37FCE593606CF04DDDE250A25E72B965DDD75728D3F93E36B2B09A45CCB0938D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-vinci-compass-austral-re.md",
+      "sha256": "B4BF3F62FAD39565103C5C96E946C4538EE3D52FC1ED67846E86B96EA2C07E69"
+    },
+    {
+      "relative": "queries/ma/2026/2026-vinci-compass-fundo-vinc-sanar-controle.md",
+      "sha256": "8921F18D46A759F2C3952C1250D8B5396C095CAA12A2AAA4787BCEA0BB41D0A6"
+    },
+    {
+      "relative": "queries/ma/2026/2026-viralcool-usina-andrade.md",
+      "sha256": "05E5FAF0CC5F5F2133D94F525B05E194073193A6B054AEF9B5A1DA924F8FEDB4"
+    },
+    {
+      "relative": "queries/ma/2026/2026-vision-cybersecurity-spx-fusao-vision-e-tempest.md",
+      "sha256": "929386CDF62EB6A4888292E81A16E9109B49A2FD999494689BE879C22BCA55A5"
+    },
+    {
+      "relative": "queries/ma/2026/2026-visma-dootax-e-pag-util-e-mais.md",
+      "sha256": "7E7B0197F445225B890ED918874D94F751EEE457CBD7F510A5B1F6306EE4197D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-vivaworks-ih-solucoes-em-ti.md",
+      "sha256": "AC2DA34CE75811527A28ACB329047E78337A70929BA6AF15E243DECB9A09D2C2"
+    },
+    {
+      "relative": "queries/ma/2026/2026-vx-medical-innovation-nexus-telerradiologia.md",
+      "sha256": "58FB66F881A816DBA8F9FC96E70CE262951E4326B5C6C08233ECB49231378FB9"
+    },
+    {
+      "relative": "queries/ma/2026/2026-wdc-networks-livetech-da-teki-comercio-e-servicos.md",
+      "sha256": "D2F4CB78DEC8A906DDDF91ACBEDFF5EE7F76AC4AC020273E396FD81FEA061F09"
+    },
+    {
+      "relative": "queries/ma/2026/2026-webmotors-car-group-auto-avaliar-51.md",
+      "sha256": "03E5F33FC5061DF2BCEFD8793C1BCC4EBF9DAC1B3FFB04B88D0CC2D61D3C8553"
+    },
+    {
+      "relative": "queries/ma/2026/2026-webmotors-syonet.md",
+      "sha256": "8154204828275F626C97F6AEA42CFED4548E018D2B614A1C1E1D6CC82FC90BEB"
+    },
+    {
+      "relative": "queries/ma/2026/2026-wetzel-wetzel-investimen-martinrea-honsel-brasil.md",
+      "sha256": "111793F97D3FE8007870AFC96759E1A00EEFD4D2DD9027035F35965C49FE00B5"
+    },
+    {
+      "relative": "queries/ma/2026/2026-wildlife-studios-pk-xd-e-outros-jogos-da.md",
+      "sha256": "CC0D3AA2304ECB48B26BD62CB23E59B205B7A6B67628160DF95D17402291F61D"
+    },
+    {
+      "relative": "queries/ma/2026/2026-xfarm-technologies-sibium-analytics.md",
+      "sha256": "FF3637D013176E45F0C461C36070E891C9E32BFE3644DB317F1452D747F19805"
+    },
+    {
+      "relative": "queries/ma/2026/2026-xp-inc-fami-capital-participaca.md",
+      "sha256": "8D0C43C1DCD0D346D9DB25AB11B1E425A62C4F8C4BAF0633B8FFA20437469823"
+    },
+    {
+      "relative": "queries/ma/2026/2026-yduqs-afya.md",
+      "sha256": "A69C016F983664D3063C59A2278FC6BFE805328681C9F5B45283C608D5213BA4"
+    },
+    {
+      "relative": "queries/ma/2026/2026-yellow-card-gomoney.md",
+      "sha256": "8F01B103F8C11520240C179EF387B411DFF47A892BA301789ADB49E50266E9DC"
+    },
+    {
+      "relative": "queries/ma/2026/2026-zaaz-telecom-waiken-ilw-carteira-de-clientes-da.md",
+      "sha256": "CF11DF325465B09B20925FDDC717FB9E3BAFECDC68D5F501A3BEE77CDED13B90"
+    },
+    {
+      "relative": "queries/ma/2026/2026-zen-noh-zen-noh-global-h-grupo-cereal-30.md",
+      "sha256": "80057EE1FA741A1DAA7A90B00A6A194921766FB1A342822880BBD1E32D91D914"
+    },
+    {
+      "relative": "queries/ma/2026/2026-zucchetti-grupo-hive-omnibees-e-ou.md",
+      "sha256": "336D1E8172894A531A7C3488ACF7D2B72C17392B0A1A3B21B3388CB4BEE2A319"
+    }
+  ]
+}

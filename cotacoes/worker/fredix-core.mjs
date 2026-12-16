@@ -209,6 +209,12 @@ function usoAtual({ visitante, geral, agora }) {
   }
 }
 
+// Totais do período atual (dia/mês de Brasília), para o /saude: só agregados, nunca perguntas ou IPs.
+export function resumoUso(geral, agora = Date.now()) {
+  const { dia, mes, geral: g } = usoAtual({ geral, agora })
+  return { dia, mes, custoDia: g.custoDia, custoMes: g.custoMes, perguntasDia: g.perguntasDia }
+}
+
 export function conferirLimites({ visitante, geral, limites, agora = Date.now() }) {
   const uso = usoAtual({ visitante, geral, agora })
   if (uso.geral.custoMes >= limites.tetoMensalUsd) return 'O Fredix atingiu o limite de uso deste mês. Ele volta no próximo mês.'

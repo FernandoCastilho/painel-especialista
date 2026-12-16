@@ -20,3 +20,14 @@ public/csv/
 workspace-qa/
 qa-followup/
 public/fx-noticias.json
+
+# capturas de QA (artefato do CI, não vão para o git) — S13
+table-qa/
+popup-qa/
+conceito-qa/
+public/saude.json
+coverage/
+
+# resto de execução do Python — o Python recria sozinho — S13
+__pycache__/
+*.pyc

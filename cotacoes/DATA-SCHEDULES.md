@@ -105,3 +105,16 @@ Fontes: página Moedas Contratuais do BNDES; página Selic – Taxa LCD do BNDES
 (https://www.bndes.gov.br/wps/portal/site/home/financiamento/guia/custos-financeiros/selic-taxa-lcd);
 página TFB – Taxa Fixa do BNDES; página Taxa Fixa BNDES em Dólar; página Custos
 Financeiros do BNDES (https://www.bndes.gov.br/wps/portal/site/home/financiamento/guia/custos-financeiros).
+
+## Saúde da coleta — `saude.json` (S15 fase 1, 15/12/2026)
+
+A cada build, `scripts/saude-coleta.mjs` (chamado pelo `prebuild` do `package.json`, sem passo novo no workflow) gera `public/saude.json`, que o build copia para `dist/saude.json` publicado com o site. Junta num só arquivo o que vivia espalhado: idade de cada dado, último deploy, itens desatualizados, tabela oficial da reforma tributária e uso do Fredix. A tela Configurações › Base de dados (`src/BaseDados.jsx`) mostra o resumo no topo, em "Saúde da coleta"; sem o arquivo, mostra "indisponível" e o resto segue igual.
+
+- **Idade dos dados:** `generatedAt` de `macro`, `curves`, `news`, `indexadores`, `bndes`, `moedas` (de `public/*.json`) e de `quotes.json` (branch `data`, via URL pública).
+- **Desatualizados:** itens de `stale.json` (de `check-stale.mjs`, que roda antes do build no `pages.yml`) e o lembrete do calendário B3.
+- **Último deploy:** SHA curto, nº da execução e tentativa — do marcador `painel-release.json` quando existe, senão das variáveis do CI (`GITHUB_SHA`/`GITHUB_RUN_ID`/`GITHUB_RUN_ATTEMPT`), porque no `prebuild` o marcador ainda não foi escrito.
+- **Reforma tributária:** painel vs. oficial (mesma comparação de `reforma-oficial-versao.yml`); desatualizada aponta para a issue #586.
+- **Fredix:** `GET /saude` devolve `ok` + uso do dia/mês (gasto em US$, perguntas, tetos), só agregados — nunca perguntas, respostas ou IPs. O uso só aparece depois de republicar o worker (`fredix-publicar.yml`, manual); até lá, "uso indisponível" é o esperado. A observabilidade do Worker (`wrangler.toml`) também só vale após essa republicação.
+- **Nunca derruba o deploy:** o que não conseguir ler vira "desconhecido" e o arquivo sai mesmo assim; falha total só registra no log do build.
+
+Alertas (issues + Teams) continuam como estão. A deduplicação de comentários repetidos nas issues de dados desatualizados e de falha de deploy é edição de `pages.yml` (passo no Mac/página do GitHub), ainda pendente. Fase 2: avaliar por volta de 19/12/2026 se os alertas de dados desatualizados ainda precisam comentar a cada mudança.
