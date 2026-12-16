@@ -173,28 +173,6 @@ html:root[data-theme="light"] body main.app[data-tab="resumo"] {
 }
 html:root[data-theme="light"] body:has(main.app[data-tab="resumo"]) :is(.term-head, .topbar, .tape) { background:#fff; }
 
-/* Capital de Giro no escuro único (15/12/2026): a tela tinha azul-marinho, azul e laranja escritos à mão.
-   No escuro, a faixa forte vira a superfície de destaque com traço âmbar e o botão principal fica âmbar com letra preta.
-   O claro não muda. */
-html:root[data-theme="dark"] body .giro-screen.giro-screen {
-  --cx-primary-bg:var(--p-accent); --cx-primary-fg:var(--p-on-accent);
-  --cx-result-bg:var(--p-strong); --cx-result-fg:var(--p-on-strong); --cx-result-line:var(--p-accent);
-  --cx-select-bg:var(--p-accent-soft); --cx-select-fg:var(--p-accent);
-  --cp-navy:var(--p-strong); --cp-orange:var(--p-accent); --bw-link:var(--p-accent);
-}
-html:root[data-theme="dark"] body .giro-screen .giro-acao:hover { background:var(--p-surface-3); color:var(--p-fg); }
-html:root[data-theme="dark"] body .giro-screen .giro-acao-primaria,
-html:root[data-theme="dark"] body .giro-screen .giro-acao-primaria:hover { background:var(--p-accent); border-color:var(--p-accent); color:var(--p-on-accent); }
-html:root[data-theme="dark"] body .giro-screen :is(.giro-grade, .giro-installments) thead th,
-html:root[data-theme="dark"] body .giro-screen .giro-grade thead th:first-child { background:var(--p-strong); color:var(--p-fg); }
-html:root[data-theme="dark"] body .giro-screen .giro-grade :is(input, select):focus { border-color:var(--p-focus); box-shadow:0 0 0 2px var(--p-focus); }
-html:root[data-theme="dark"] body .giro-screen :is(.giro-grade-escolhido, .giro-resumo-destaque, .giro-chip svg) { color:var(--p-accent); }
-html:root[data-theme="dark"] body .giro-screen .giro-resumo { background:var(--p-strong); border-top:2px solid var(--p-accent); color:var(--p-fg); }
-html:root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-detalhes { background:var(--p-accent-soft); color:var(--p-fg); box-shadow:inset 0 -3px 0 var(--p-accent); }
-html:root[data-theme="dark"] body .giro-screen .giro-iof-toggle button.is-on {
-  background:var(--p-accent-soft); border-color:var(--p-accent); color:var(--p-accent); box-shadow:inset 0 -3px 0 var(--p-accent);
-}
-
 /* BNDES: o campo "Buscar série ou código" aparecia cinza claro no escuro; passa a usar o campo padrão da paleta. */
 html:root[data-theme="dark"] body :is(.bn-series-search, .bcp-search) input { background:var(--p-card); color:var(--p-fg); border-color:var(--p-line-strong); }
 
