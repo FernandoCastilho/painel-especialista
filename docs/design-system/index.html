@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system · Painel do Especialista</title>
+<link rel="stylesheet" href="../../cotacoes/src/Paleta.css">
+<style>
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  body {
+    margin:0; background:var(--p-bg); color:var(--p-fg);
+    font:1rem/1.45 'Inter Variable',Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    font-variant-numeric:tabular-nums;
+  }
+  code,.mono { font-family:'JetBrains Mono Variable','JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace }
+  h1,h2,h3,p,dl,dd { margin:0 }
+  h1 { font-size:clamp(1.5rem,2vw,1.75rem); font-weight:650; letter-spacing:-.025em; line-height:1.3 }
+  h2 { font-size:1.2rem; font-weight:650; letter-spacing:-.02em }
+  h3,summary { font-size:1rem; font-weight:600; line-height:1.4 }
+  summary,button,label:has(input[type=radio]) { cursor:pointer }
+  button,input { font:inherit; color:inherit }
+  button,input[type=text] { min-height:44px; padding:8px 14px; border:1px solid var(--p-line-strong); border-radius:var(--r-ctl) }
+  button { font-weight:600; font-size:.875rem; background:var(--p-card) }
+  button:disabled { cursor:not-allowed; color:var(--p-mut); border-color:var(--p-line); background:var(--p-surface-2) }
+  button:enabled:active { transform:translateY(1px) }
+  a { color:var(--p-accent); text-underline-offset:3px }
+  small,.muted,dt { color:var(--p-mut); font-size:.8125rem }
+  .bar { border-bottom:1px solid var(--p-line); background:var(--p-banner,var(--p-card)) }
+  .brand,.heading,.line,.options,.top,.segments { display:flex; align-items:center; gap:12px }
+  .top,.heading,.line { justify-content:space-between; flex-wrap:wrap }
+  .brand { font-weight:650; letter-spacing:-.02em }
+  .brand svg { width:32px; height:32px; background:var(--p-orange); color:var(--p-on-orange); border-radius:var(--r-ctl); padding:6px }
+  .top,main.app { width:100%; max-width:1366px; margin:auto; padding-inline:clamp(14px,2vw,32px) }
+  .top { min-height:68px; padding-block:10px }
+  nav { display:flex; gap:20px; flex-wrap:wrap; font-size:.875rem }
+  nav a { display:flex; align-items:center; min-height:44px; font-weight:550; text-decoration:none; color:var(--p-fg) }
+  nav a:hover { color:var(--p-accent); text-decoration:underline }
+  .heading { margin:24px 0; gap:16px }
+  .options { flex-wrap:wrap }
+  .segments { background:var(--p-card); border-radius:var(--r-ctl); border:1px solid var(--p-line); gap:0; padding:3px }
+  .segments button { border:none; border-radius:var(--r-cell); color:var(--p-mut); padding-inline:12px }
+  .segments button[aria-pressed=true] { background:var(--p-accent-soft); color:var(--p-fg); box-shadow:inset 0 -3px var(--p-orange); font-weight:700 }
+  .segments button[aria-pressed=true]::before { content:'✓'; margin-right:6px; color:var(--p-accent) }
+  .heading p,.section-title p { color:var(--p-mut); font-size:.875rem; margin-top:4px }
+  section,.section-title { margin-bottom:16px }
+  main>section { margin-bottom:32px; scroll-margin-top:16px }
+  .columns { display:grid; grid-template-columns:1.04fr 1fr 1fr; gap:14px; margin-bottom:14px }
+  .panel { background:var(--p-card); border-radius:var(--r-card); border:1px solid var(--p-line); min-width:0 }
+  .panel>h3,.panel>summary { background:var(--p-surface-2); padding:12px 16px; border-radius:calc(var(--r-card) - 1px) calc(var(--r-card) - 1px) 0 0; border-bottom:1px solid var(--p-line) }
+  details:not([open])>summary { border-radius:inherit; border-bottom:0 }
+  .panel>h3 { display:flex; gap:10px; align-items:center }
+  .step { border-radius:var(--r-cell); padding:2px 6px; background:var(--p-card); color:var(--p-accent); font-size:.8125rem; font-weight:700 }
+  .inside { padding:16px }
+  .fields,.values { display:grid; grid-template-columns:1fr 1fr; gap:14px 10px }
+  .fields dd { display:flex; align-items:center; padding:6px 10px; min-height:40px; background:var(--cx-field-bg); border:1px solid var(--cx-line-strong); border-radius:var(--r-cell); font-weight:600; margin-top:4px }
+  .fees div { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px; padding:7px 0; border-bottom:1px solid var(--p-line) }
+  .fees div:first-child { padding-top:0 }
+  .fees div:last-child { padding-bottom:0; border:0 }
+  .fees dd { font-weight:600 }
+  .fees div:last-child dt { font-weight:650; color:var(--p-fg) }
+  [data-theme="dark"] .result { background:var(--p-strong); color:var(--p-on-strong) }
+  [data-theme="dark"] .result h3 { background:var(--p-result-head); border-color:color-mix(in srgb,currentColor 20%,transparent) }
+  .values dt { color:inherit }
+  .values dd { font-size:clamp(1rem,1.53vw,1.45rem); letter-spacing:-.025em; font-weight:700; margin-top:4px }
+  .values div:first-child dd { color:var(--p-accent) }
+  .scroll { overflow-x:auto; border-radius:0 0 var(--r-card) var(--r-card) }
+  table { border-collapse:separate; border-spacing:0; width:100%; font-size:.9375rem; white-space:nowrap }
+  th,td { padding:9px 16px; text-align:right; border-bottom:1px solid var(--p-line) }
+  th:first-child { text-align:left; position:sticky; left:0; z-index:1; background:var(--p-card); box-shadow:1px 0 var(--p-line) }
+  thead th { color:var(--p-mut); font-weight:600; font-size:.8125rem }
+  tbody th { font-weight:500 }
+  tbody tr:last-child>* { border-bottom:none }
+  tbody tr:has(input) { cursor:pointer }
+  tbody tr:has(input:checked)>* { background:var(--p-accent-soft); font-weight:650 }
+  tbody tr:has(input:checked)>th { box-shadow:inset 4px 0 var(--p-orange),1px 0 var(--p-line) }
+  tbody tr:has(input:checked)>td:nth-child(3) { color:var(--p-accent) }
+  tbody tr:focus-within>* { outline:2px solid var(--p-focus,var(--p-accent)); outline-offset:-2px }
+  th:has(input) { padding-block:0 }
+  th label { display:flex; gap:9px; align-items:center; min-height:44px }
+  input[type=radio] { width:17px; height:17px; margin:0; accent-color:var(--p-accent) }
+  @media screen and (min-width:1000px) and (max-height:800px) {
+    .fields dd { border-radius:5px }
+  }
+  #mercado { color:var(--fg); background:var(--bg) }
+  #mercado .panel,#mercado th { background:var(--card) }
+  #mercado .panel,#mercado th,#mercado td { border-color:var(--line) }
+  #mercado th:first-child { box-shadow:1px 0 var(--line) }
+  #mercado :is(small,p,thead th) { color:var(--mut) }
+  #mercado .up { color:var(--up) }
+  #mercado .down { color:var(--down) }
+  #locais { margin-top:16px }
+  #locais h3 { margin-bottom:10px; color:var(--accent) }
+  .error { color:var(--p-down) }
+  .helper { display:none }
+  .swatches { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px }
+  .swatch { display:grid; grid-template-columns:42px 1fr; gap:1px 12px; align-items:center; padding:12px; text-align:left; font-weight:400 }
+  .swatch[data-copied] { border-color:var(--p-accent) }
+  .swatch i { grid-row:1/4; height:60px; border-radius:var(--r-cell); border:1px solid var(--p-line-strong) }
+  .swatch b { font-size:.875rem }
+  .swatch code { user-select:text; font-size:.8125rem; color:var(--p-mut) }
+  .swatch code:last-child { color:var(--p-fg) }
+  .extra { margin-top:14px }
+  .extra summary { color:var(--p-accent); padding-block:11px; font-size:.875rem }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px }
+  .pair .line { padding-block:9px; border-bottom:1px solid var(--p-line) }
+  .pair .line:last-child { border:0 }
+  .pair .line>* { max-width:100% }
+  .title-sample { font-size:1.5rem; font-weight:650; letter-spacing:-.025em }
+  .label-sample { font-size:.8125rem }
+  .note { font-size:.875rem; border:1px solid var(--p-warn); border-radius:var(--r-ctl); color:var(--p-warn-ink); background:var(--p-warn-soft); padding:12px; margin-top:14px }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px }
+  label[for=name],.message { display:block; font-size:.8125rem; margin-bottom:4px }
+  input[type=text] { background:var(--cx-field-bg); width:100%; min-width:0 }
+  input[aria-invalid=true] { border-color:var(--p-down) }
+  .message { margin-top:6px }
+  .primary:enabled { background:var(--p-orange); color:var(--p-on-orange); border-color:transparent }
+  footer { border-top:1px solid var(--p-line); padding:18px 0 36px; font-size:.875rem }
+  @media (hover:hover) and (pointer:fine) {
+    tbody tr:has(input):hover>*,button:enabled:not(.primary):hover { background:var(--p-surface-3); color:var(--p-fg) }
+    tbody tr:has(input:checked):hover>* { background:var(--p-accent-soft) }
+    button.primary:enabled:hover { filter:brightness(1.08) }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    button,td,th { transition:background-color .14s ease,color .14s ease,box-shadow .14s ease,transform .14s ease,filter .14s ease }
+  }
+  @media (max-width:999px) {
+    .columns { grid-template-columns:1fr 1fr }
+    .result { grid-column:1/-1 }
+    .values { grid-template-columns:repeat(4,1fr) }
+    .fields dd { min-height:44px }
+    .helper { display:block; padding:8px 16px; color:var(--p-mut); font-size:.8125rem }
+  }
+  @media (max-width:760px) {
+    .columns,.pair { grid-template-columns:1fr }
+    .values { grid-template-columns:1fr 1fr }
+    .heading { margin-block:16px }
+    .options { width:100%; gap:8px }
+    .segments { flex:1 1 auto; justify-content:space-evenly }
+    .segments button { flex:auto; padding-inline:7px }
+    .top { gap:0 }
+    nav { width:100%; justify-content:space-between; gap:8px; font-size:.8125rem }
+    .line { gap:4px }
+    .swatches { grid-template-columns:repeat(auto-fit,minmax(164px,1fr)); gap:6px }
+    .swatch { padding:10px; grid-template-columns:24px 1fr; gap:2px 9px }
+    .swatch code { user-select:text; font-size:.75rem }
+    .swatch b { font-size:.8125rem }
+    .inside { padding:13px }
+    .fields dd { padding-inline:7px; font-size:.875rem }
+    td,th { padding-inline:12px }
+  }
+  @media (max-width:359px) {
+    .fields,.values { grid-template-columns:1fr }
+    .swatches { grid-template-columns:1fr }
+    .swatch { grid-template-columns:52px 1fr }
+    nav { font-size:.75rem }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="top">
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="16" height="16" rx="2"/><path d="M2 8h16M9 8v10"/></svg>Painel do Especialista</div>
+    <nav aria-label="Neste guia"><a href="#exemplos">Exemplos</a><a href="#cores">Cores</a><a href="#componentes">Componentes</a></nav>
+  </div>
+</header>
+<main class="app app-calculators" data-tab="calculadora">
+  <div class="heading">
+    <div><h1>Design system</h1><p>Alterne a tela e o tema para conferir a aplicação das cores.</p></div>
+    <div class="options">
+      <div class="segments" role="group" aria-label="Tela de referência">
+        <button type="button" data-view="calculadora" aria-pressed="true">Painel</button>
+        <button type="button" data-view="resumo" aria-pressed="false">Mercado</button>
+      </div>
+      <div class="segments" role="group" aria-label="Tema">
+        <button type="button" data-mode="dark" aria-pressed="true">Escuro</button>
+        <button type="button" data-mode="light" aria-pressed="false">Claro</button>
+      </div>
+    </div>
+  </div>
+  <noscript>Ative o JavaScript para alternar os temas e inspecionar a paleta.</noscript>
+  <section id="exemplos" aria-label="Exemplos de interface">
+    <div id="giro">
+      <div class="section-title line"><h2>Capital de Giro</h2><small>Exemplo fictício · Price · Sorocaba, SP · 16/12/2026</small></div>
+      <div class="columns">
+        <article class="panel">
+          <h3><span class="step">01</span> Dados da operação</h3>
+          <dl class="inside fields">
+            <div><dt>Valor solicitado</dt><dd>R$ 250.000,00</dd></div>
+            <div><dt>Prazo</dt><dd id="term"></dd></div>
+            <div><dt>Carência</dt><dd>Sem carência</dd></div>
+            <div><dt>Taxa de juros</dt><dd>1,50% a.m.</dd></div>
+          </dl>
+        </article>
+        <article class="panel">
+          <h3><span class="step">02</span> Encargos e custos</h3>
+          <dl class="inside fees">
+            <div><dt>IOF</dt><dd id="iof"></dd></div>
+            <div><dt>Fee</dt><dd>R$ 500,00</dd></div>
+            <div><dt>TAC</dt><dd>R$ 250,00</dd></div>
+            <div><dt>Total à vista</dt><dd id="fees"></dd></div>
+          </dl>
+        </article>
+        <article class="panel result">
+          <h3><span class="step">03</span> Resultado da simulação</h3>
+          <dl class="inside values" aria-live="polite" aria-atomic="true">
+            <div><dt>Primeira parcela</dt><dd id="payment"></dd></div>
+            <div><dt>Total pago</dt><dd id="total"></dd></div>
+            <div><dt>CET anual</dt><dd id="cet"></dd></div>
+            <div><dt>Valor líquido</dt><dd id="net"></dd></div>
+          </dl>
+        </article>
+      </div>
+      <details class="panel" open>
+        <summary>Comparação de prazos</summary>
+        <p class="helper">Deslize a tabela para ver as demais colunas.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Comparação de prazos em reais">
+          <table aria-label="Exemplos de prazos">
+            <thead><tr><th scope="col">Prazo</th><th scope="col">Taxa a.m.</th><th scope="col">1ª parcela</th><th scope="col">Juros totais</th><th scope="col">Valor líquido</th><th scope="col">Custo da operação</th><th scope="col">CET a.a.</th></tr></thead>
+            <tbody id="terms"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+    <div id="mercado" hidden>
+      <div class="section-title">
+        <div class="line"><h2>Mercado</h2><small>Cotações fictícias</small></div>
+        <p>A tela inicial preserva a paleta original, inclusive no menu e na faixa de cotações.</p>
+      </div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="Tabela de cotações fictícias">
+        <table class="mono" aria-label="Exemplos de indicadores">
+          <thead><tr><th scope="col">Ativo</th><th scope="col">Compra</th><th scope="col">Venda</th><th scope="col">Variação</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">USD/BRL</th><td>5,2700</td><td>5,2710</td><td class="up">▲ +0,42%</td></tr>
+            <tr><th scope="row">EUR/BRL</th><td>5,5300</td><td>5,5310</td><td class="down">▼ −0,27%</td></tr>
+            <tr><th scope="row">GBP/BRL</th><td>6,1800</td><td>6,1810</td><td>Estável</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <section id="cores">
+    <div class="section-title line"><div><h2 id="coresTitulo">Cores</h2><p id="copyStatus" role="status">Clique em uma amostra para copiar o valor hexadecimal.</p></div><a href="../../cotacoes/src/Paleta.css">Paleta.css</a></div>
+    <div class="swatches" id="principal"></div>
+    <details class="extra"><summary>Mais cores e estados</summary><div class="swatches" id="estados"></div></details>
+    <div id="locais" hidden>
+      <h3>Cores próprias do quadro de Mercado no tema claro</h3>
+      <div class="swatches" id="quadro"></div>
+    </div>
+  </section>
+  <section id="componentes">
+    <h2 class="section-title">Componentes</h2>
+    <div class="pair">
+      <article class="panel">
+        <h3>Tipografia e números</h3>
+        <div class="inside">
+          <p class="muted">Inter na interface e JetBrains Mono nas cotações. O navegador usa fontes do sistema quando faltam as originais.</p>
+          <div class="line"><span class="title-sample">Capital de Giro</span><small>Título · 24 px</small></div>
+          <div class="line"><strong>Dados da operação</strong><small>Seção · 16 px</small></div>
+          <div class="line"><span class="label-sample">Valor solicitado</span><small>Rótulo · 13 px</small></div>
+          <div class="line"><span class="mono">5,2700 · 1,50%</span><small>Cotação e taxa</small></div>
+        </div>
+      </article>
+      <article class="panel">
+        <h3>Campo, validação e ações</h3>
+        <div class="inside">
+          <form id="demo" novalidate>
+            <label for="name">Nome do cenário</label>
+            <input type="text" id="name" autocomplete="off" aria-describedby="feedback" maxlength="32" placeholder="Exemplo fictício">
+            <p class="message muted" id="feedback" role="status">Teste o foco ou aplique um nome fictício. Nada será salvo.</p>
+            <div class="actions"><button class="primary" type="submit">Aplicar nome</button><button id="clear" type="reset" disabled>Limpar</button></div>
+          </form>
+          <p class="note"><strong>Aviso</strong> · Combine a cor com uma mensagem ou símbolo para identificar o estado.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+  <footer class="line">
+    <a href="../../DESIGN.md">Guia do projeto</a><small>As amostras são ilustrativas. Use o Painel para simular operações.</small>
+  </footer>
+</main>
+<script>
+  const byId = id => document.getElementById(id)
+  const main = document.querySelector('main')
+  const root = document.documentElement
+  const principal = {
+    bg:'Fundo',card:'Cartão',field:'Campo','surface-2':'Cabeçalho',strong:'Destaque forte',orange:'Ação principal',
+    fg:'Texto',mut:'Texto de apoio',accent:'Link',focus:'Foco',line:'Divisória','line-strong':'Borda do campo'
+  }
+  const estados = {
+    'surface-3':'Superfície elevada','result-head':'Cabeçalho do resultado','on-strong':'Texto em destaque',
+    'on-orange':'Texto da ação','orange-soft':'Laranja suave','on-accent':'Texto sobre o acento',
+    'accent-soft':'Seleção', up:'Alta',down:'Queda',warn:'Atenção','warn-ink':'Texto do aviso',
+    'warn-soft':'Fundo do aviso','up-soft':'Fundo de alta','down-soft':'Fundo de queda',
+    'flash-up':'Realce de alta','flash-down':'Realce de queda',banner:'Faixa superior',brand:'Marca'
+  }
+  const aviso = byId('copyStatus')
+  const dica = aviso.textContent
+  async function copiar(item, cor) {
+    for (const botao of document.querySelectorAll('[data-copied]')) botao.removeAttribute('data-copied')
+    try {
+      await navigator.clipboard.writeText(cor)
+      aviso.textContent = cor + ' copiado.'
+    } catch {
+      const selecao = getSelection()
+      const trecho = document.createRange()
+      trecho.selectNodeContents(item.lastElementChild)
+      selecao.removeAllRanges()
+      selecao.addRange(trecho)
+      aviso.textContent = cor + ' selecionado. Use o comando Copiar do dispositivo.'
+    }
+    item.dataset.copied = 'true'
+  }
+  function exibirCores() {
+    aviso.textContent = dica
+    const mercado = main.dataset.tab === 'resumo'
+    byId('coresTitulo').textContent = mercado ? 'Cores gerais de Mercado' : 'Cores'
+    byId('locais').hidden = !mercado || root.dataset.theme !== 'light'
+    const quadro = {bg:'Fundo',fg:'Texto',mut:'Texto de apoio',accent:'Destaque',up:'Alta',down:'Baixa'}
+    for (const [id, itens] of Object.entries({principal, estados, quadro})) {
+      const local = id === 'quadro'
+      const cores = getComputedStyle(local ? main : root)
+      byId(id).replaceChildren()
+      if (local && byId('locais').hidden) continue
+      for (const [chave, nome] of Object.entries(itens)) {
+        const variavel = (local ? '--' : '--p-') + chave
+        const cor = cores.getPropertyValue(variavel).trim()
+        if (!cor) continue
+        const item = document.createElement('button')
+        item.type = 'button'
+        item.setAttribute('aria-label', 'Copiar ' + nome + ' · ' + variavel + ' · ' + cor)
+        item.addEventListener('click', () => copiar(item, cor.toUpperCase()))
+        item.className = 'swatch panel'
+        const amostra = document.createElement('i')
+        amostra.style.background = cor
+        item.append(amostra)
+        for (const [tag, texto] of [['b',nome],['code',variavel],['code',cor.toUpperCase()]]) {
+          const el = document.createElement(tag)
+          el.textContent = texto
+          item.append(el)
+        }
+        byId(id).append(item)
+      }
+    }
+    if (!byId('principal').children.length) byId('principal').textContent = 'Abra o catálogo na pasta docs/design-system do repositório para carregar Paleta.css.'
+  }
+  for (const grupo of document.querySelectorAll('.segments')) {
+    grupo.addEventListener('click', e => {
+      const alvo = e.target.closest('button')
+      if (!alvo) return
+      for (const botao of grupo.querySelectorAll('button')) botao.setAttribute('aria-pressed', String(botao === alvo))
+      if (alvo.dataset.mode) root.dataset.theme = alvo.dataset.mode
+      else {
+        main.dataset.tab = alvo.dataset.view
+        main.classList.toggle('app-calculators', alvo.dataset.view === 'calculadora')
+        byId('mercado').hidden = alvo.dataset.view !== 'resumo'
+        byId('giro').hidden = !byId('mercado').hidden
+      }
+      exibirCores()
+    })
+  }
+  exibirCores()
+
+  // Amostras fixas obtidas com GiroMath.solve no mesmo caso-base de giro/tests/totais27.cjs,
+  // com fee de R$ 500 e tarifa de R$ 250 à vista. O catálogo não simula novos contratos.
+  const exemplos = [
+    // Prazo, parcela, juros, IOF, líquido, custo, total pago, CET anual.
+    [12,22952.43,25429.17,5118.11,244131.89,31297.28,281297.28,'25,40%'],
+    [24,12515.55,50373.17,6923.05,242326.95,58046.22,308046.22,'23,74%'],
+    [36,9073.25,76636.77,7518.36,241731.64,84905.13,334905.13,'22,77%'],
+    [48,7379.98,104238.76,7811.20,241438.80,112799.96,362799.96,'22,21%'],
+    [60,6385.64,133137.99,7983.16,241266.84,141871.15,391871.15,'21,85%']
+  ]
+  const reais = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'})
+  for (const [prazo, parcela, juros, iof, liquido, custo, total, cet] of exemplos) {
+    const linha = byId('terms').insertRow()
+    const titulo = document.createElement('th')
+    titulo.scope = 'row'
+    const rotulo = document.createElement('label')
+    const opcao = document.createElement('input')
+    opcao.type = 'radio'
+    opcao.name = 'prazo'
+    opcao.value = prazo
+    opcao.checked = prazo === 36
+    rotulo.append(opcao, prazo + ' meses')
+    titulo.append(rotulo)
+    linha.append(titulo)
+    for (const numero of ['1,50%', parcela, juros, liquido, custo, cet]) {
+      linha.insertCell().textContent = typeof numero === 'number' ? reais.format(numero) : numero
+    }
+    function selecionar() {
+      byId('term').textContent = prazo + ' meses'
+      byId('cet').textContent = cet
+      for (const [id, valor] of Object.entries({iof,fees:iof + 750,payment:parcela,total,net:liquido})) {
+        byId(id).textContent = reais.format(valor)
+      }
+    }
+    linha.addEventListener('click', e => {
+      if (e.target.closest('td') && !getSelection().toString()) opcao.click()
+    })
+    opcao.addEventListener('change', selecionar)
+    if (opcao.checked) selecionar()
+  }
+  const campo = byId('name')
+  const msg = byId('feedback')
+  const inicial = msg.textContent
+  function estado(texto, erro = false) {
+    campo.setAttribute('aria-invalid', String(erro))
+    msg.classList.toggle('error', erro)
+    msg.textContent = texto
+    byId('clear').disabled = !campo.value && !erro
+  }
+  campo.addEventListener('input', () => estado(inicial))
+  byId('demo').addEventListener('submit', e => {
+    e.preventDefault()
+    if (campo.value.trim()) estado('Nome aplicado no exemplo · ' + campo.value.trim())
+    else {
+      estado('Informe um nome para o cenário.', true)
+      campo.focus()
+    }
+  })
+  byId('demo').addEventListener('reset', () => {
+    campo.value = ''
+    estado(inicial)
+    campo.focus()
+  })
+</script>
+</body>
+</html>
