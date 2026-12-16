@@ -1,13 +1,13 @@
 // Imagem (PNG) da cotação de CDC para o WhatsApp (pedido de Fernando, 25/11/2026): resumo, parcela em destaque e os avisos
 // de cotação indicativa. Só desenha os textos prontos de cdcResumo; nenhuma conta aqui. Sem spread (informação interna).
 import { AVISOS_CDC } from './cdcEmail.js'
+import { fonteImagem } from './fonteImagem.js'
 
-const FONTE = "'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 const AZUL = '#0b2e63', LARANJA = '#ff6200', TINTA = '#10284c', CINZA = '#5b6b82', LINHA = '#d5dfec'
 const W = 900, M = 32
 
 function escrever(ctx, t, x, y, { peso = 400, tam = 16, cor = TINTA, alinhar = 'left' } = {}) {
-  ctx.font = `${peso} ${tam}px ${FONTE}`; ctx.fillStyle = cor; ctx.textAlign = alinhar; ctx.fillText(t, x, y); ctx.textAlign = 'left'
+  ctx.font = `${peso} ${tam}px ${fonteImagem(tam)}`; ctx.fillStyle = cor; ctx.textAlign = alinhar; ctx.fillText(t, x, y); ctx.textAlign = 'left'
 }
 // Quebra o texto em linhas que cabem em `largura`.
 function quebrar(ctx, t, largura, fonte) {
@@ -22,7 +22,7 @@ function quebrar(ctx, t, largura, fonte) {
 }
 
 function desenhar(ctx, d) {
-  const fonteAviso = `400 13px ${FONTE}`
+  const fonteAviso = `400 13px ${fonteImagem(13)}`
   const avisos = AVISOS_CDC.flatMap(a => quebrar(ctx, `• ${a}`, W - 2 * M, fonteAviso))
   const H = 120 + 110 + d.fatos.length * 38 + 50 + avisos.length * 19 + 30
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H)

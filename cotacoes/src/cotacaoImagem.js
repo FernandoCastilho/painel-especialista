@@ -1,6 +1,7 @@
 // Imagem (PNG) do quadro "Resultado financeiro" + "Condições da operação" da calculadora BNDES, para colar no WhatsApp
 // (pedido do Fernando em 24/11/2026). Só desenha textos que a tela já mostra, já formatados: nenhuma conta nova aqui.
-const FONTE = "'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+import { fonteImagem } from './fonteImagem.js'
+
 const COR = { fundo: '#0b1220', cartao: '#111a2b', linha: '#263247', texto: '#e8eef6', mudo: '#9aa7b8', cet: '#083965', cetBorda: '#397fb7', cetMudo: '#dceaff', ref: '#16213a', refBorda: '#5468a8' }
 const W = 1180, M = 28, GAP = 20
 const COL_E = Math.round((W - 2 * M - GAP) * 0.555), COL_D = W - 2 * M - GAP - COL_E
@@ -16,8 +17,9 @@ function caixa(ctx, x, y, w, h, r, fundo, borda) {
 // Escreve o texto e encolhe a fonte até caber na largura.
 function texto(ctx, t, x, y, { peso = 400, tam = 15, cor = COR.texto, alinhar = 'left', max } = {}) {
   let s = tam
-  ctx.font = `${peso} ${s}px ${FONTE}`
-  while (max && s > 9 && ctx.measureText(t).width > max) { s -= 1; ctx.font = `${peso} ${s}px ${FONTE}` }
+  const familia = fonteImagem(tam)
+  ctx.font = `${peso} ${s}px ${familia}`
+  while (max && s > 9 && ctx.measureText(t).width > max) { s -= 1; ctx.font = `${peso} ${s}px ${familia}` }
   ctx.fillStyle = cor; ctx.textAlign = alinhar; ctx.fillText(t, x, y); ctx.textAlign = 'left'
 }
 

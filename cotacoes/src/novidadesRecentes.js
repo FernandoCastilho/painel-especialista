@@ -6,6 +6,7 @@ export const NOVIDADES_RECENTES = [
     date: '16/12/2026',
     destaques: ['Giro com parcelas editáveis e comparação de prazos e cenários', 'Nova paleta no Painel, com as cores originais do Mercado', 'Base de dados: saúde da coleta num só lugar'],
     items: [
+      'O Painel e o Capital de Giro usam as fontes Itaú Pro quando disponíveis no aparelho. As cotações mantêm a JetBrains Mono.',
       'Em Configurações, a Base de dados mostra no topo a saúde da coleta: idade de cada dado, último deploy e itens desatualizados, num só lugar.',
       'Capital de Giro abre com dados, encargos e resultado lado a lado no computador. No celular, os cartões ficam em sequência. A tabela de prazos já vem aberta. Selecione um prazo para conferir a parcela e a diferença de juros.',
       'Edite o vencimento de uma parcela ou dela em diante. Compare os cenários do menor para o maior custo e leve o resumo para a reunião em PDF ou rascunho de e-mail. As novas simulações ficam na aba até fechá-la.',

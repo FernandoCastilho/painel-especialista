@@ -1,5 +1,5 @@
 /* Identidade fixa do pop-up aprovada, independente do tema do painel. */
-dialog.market-popup{color-scheme:light;--text:#080d35;--mut:#4d5874;--up:#087223;--down:#c31830;background:#fff;color:#080d35;width:min(1120px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 40px);padding:0;border:1px solid #c9cfdd;border-radius:22px;box-shadow:0 24px 90px #0007;font-family:Inter,Arial,sans-serif;overflow:auto}
+dialog.market-popup{color-scheme:light;--text:#080d35;--mut:#4d5874;--up:#087223;--down:#c31830;background:#fff;color:#080d35;width:min(1120px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 40px);padding:0;border:1px solid #c9cfdd;border-radius:22px;box-shadow:0 24px 90px #0007;font-family:var(--fonte-texto);overflow:auto}
 .market-popup::backdrop{background:rgba(5,12,37,.72)}
 .market-popup *{box-sizing:border-box}
 .market-popup h2,.market-popup h3,.market-popup p{margin:0;color:inherit}
