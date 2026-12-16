@@ -1,0 +1,109 @@
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.headTools,.presentButton,.editTools,.editTools button,.toolsRow,.flowActions{display:flex;align-items:center;gap:6px}
+.headTools button{white-space:nowrap;min-height:40px}
+button.presentButton{padding:10px 15px;background:var(--surface,#fff);border:1px solid var(--line,#c8d7ef);border-radius:10px}
+.presentButton svg,.editTools svg{flex:none;margin:0}
+.presentButton:hover{border-color:var(--accent,#2d61df);background:var(--selected,#edf4ff)}
+.toolsRow,.flowActions{justify-content:space-between;flex-wrap:wrap;gap:4px;margin:12px 0 0}
+.toolsRow{margin:10px 0 -5px}
+.editTools{gap:3px}
+.editTools button,#clearEdits{border-radius:8px;font-size:13px;min-height:36px;padding:6px 9px}
+.editTools button{color:var(--accent,#1d52c8);background:var(--selected,#eff4fd)}
+.editTools button:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
+.editTools button:disabled{color:var(--soft,#5b6d87);background:none;opacity:.8}
+.editTools button:disabled:first-child{padding-left:0}
+#editCount{color:var(--accent,#244eb0);font-size:12px;font-weight:500}
+.wasChanged.box{border-color:var(--accent,#87aaf4);background:var(--selected,#f3f7ff)}
+#editCount:not(:empty):before,label.wasChanged:after,.hasChanges>summary span:after,details.wasChanged>summary:after{content:'';display:inline-block;width:6px;height:6px;border-radius:100%;background:var(--accent,#2c64df);margin-left:6px;vertical-align:2px}
+#editCount:not(:empty):before{margin:0 6px 0 0}
+#flow button.changed{box-shadow:inset 0 -2px 0 var(--accent,#3d71df)}
+#flow .bottom{margin-top:7px}
+#flowCost{font-size:14px;line-height:1.5}
+#flow .flowActions{border-bottom:1px solid var(--line,#dbe5f3);padding-bottom:8px}
+#flow .flowActions+div{display:block}
+.heroRates{display:flex;flex-wrap:wrap;gap:9px 22px;padding-top:14px;border-top:1px solid #ffffff42}
+.heroRates>div{display:grid;gap:4px}
+.heroRates>div+div{border-left:1px solid #ffffff45;padding-left:20px}
+.heroRates span{font-size:12px;color:#dceaff}
+.heroRates strong{font-size:15px;font-weight:600;color:white;line-height:1.35}
+#peakRow b{color:var(--accent,#1a50bb)}
+#peakRow .row{color:var(--accent,#1a50bb);font-weight:600}
+.moreTerms{padding:0;margin-top:18px}
+.moreTerms>summary{display:flex;align-items:center;gap:6px;padding:15px 0 5px;min-height:46px;list-style:none}
+.moreTerms>summary::-webkit-details-marker{display:none}
+.moreTerms>summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);margin:0 4px 4px 8px;flex:none}
+.moreTerms[open]>summary:after{transform:rotate(225deg);margin-block:4px 0}
+.moreTerms>summary small{margin-left:auto;text-align:right;font-size:13px;color:var(--soft,#4e6482);font-weight:500;overflow-wrap:anywhere}
+.moreTerms>summary span{flex:none}
+#advCosts{border-bottom:1px solid var(--line,#e1e7f0);padding-bottom:11px}
+#advCosts[open]{padding-bottom:18px}
+#advDates+ .sub{font-size:12px;line-height:1.5}
+.box select{min-width:0;text-overflow:ellipsis}
+body:has(dialog[open]){overflow:hidden}
+.scenarioHead{flex-wrap:wrap}
+.scenarioPair label:focus-within{outline-offset:1px}
+@media(max-width:1030px){
+ .heroRates{column-gap:13px}
+ .heroRates>div+div{padding-left:13px}
+ .heroRates strong{font-size:14px}
+}
+@media(max-width:760px){
+ .headTools{gap:4px}
+ .heading,.scenarioHead{flex-wrap:wrap}
+ .heading button.presentButton,.scenarioHead button{font-size:12px;min-height:38px;padding:7px 9px;gap:5px}
+ .heading button.presentButton svg,.scenarioHead button svg{width:16px;margin:0}
+ .heading button#reset{padding-inline:6px}
+ .hero{box-shadow:0 5px 12px #102e681a}
+ .heroRates{padding-top:9px;column-gap:14px}
+ .heroRates span{font-size:12px}
+ .heroRates strong{font-size:13px}
+ .heroRates>div{gap:2px}
+ .heroRates>div+div{padding-left:14px}
+ .toolsRow{margin:7px 0 -2px}
+ #editCount{font-size:11px}
+ .editTools button,#clearEdits{font-size:12px;min-height:38px;padding:6px 7px;gap:4px}
+ .moreTerms>summary small{font-size:12px}
+ #terms :is(summary,input,select,button){scroll-margin-top:156px}
+ #flowCost{font-size:13px}
+ #flow .flowActions{margin-top:6px;padding-bottom:4px}
+ #scenarioDialog .headTools{margin-left:auto}
+ .scenarioActions button{min-width:0}
+ .scenarioActions #compareScenarios{flex-grow:1.25}
+ .scenarioBar input,.scenarioBar select{min-height:41px}
+}
+@media(max-width:445px){
+ .heading{gap:5px}
+ .heading .eyebrow{font-size:10px;letter-spacing:1.1px}
+ .heading h1{font-size:25px}
+ .heading .headTools{margin-left:auto}
+ .heading button.presentButton{padding-inline:7px}
+ #reset svg{display:none}
+ .scenarioHead{gap:6px}
+ .scenarioHead .headTools{justify-content:space-between;margin:0;width:100%}
+ .scenarioPair{margin:9px 0 11px}
+ .scenarioBar .scenarioFeedback{gap:2px}
+ .scenarioActions button{line-height:1.25}
+ .heroRates strong{font-size:12.5px}
+}
+@media(max-width:375px){
+ .hero{padding-inline:13px}
+ .heroRates{column-gap:9px}
+ .heroRates>div+div{padding-left:9px}
+ .heroRates strong{font-size:12px}
+ .heading h1{font-size:22px}
+ .heading button.presentButton svg{display:none}
+ .heading .eyebrow{font-size:9px;letter-spacing:.8px}
+ .heading button.presentButton{padding-inline:7px}
+ .heading{gap:5px}
+ .moreTerms>summary{flex-wrap:wrap}
+ .moreTerms>summary small{max-width:42%}
+ .editTools svg{width:13px}
+ .editTools button,#clearEdits{font-size:11.5px;padding-inline:5px}
+}
+@media(max-width:345px){
+  .heading{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .heading h1{font-size:20px;letter-spacing:-.9px}
+  .heading .eyebrow{font-size:8px;letter-spacing:.6px}
+  .heading button#reset{padding:3px}
+  .heading .headTools{gap:1px}
+}

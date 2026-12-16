@@ -67,8 +67,8 @@ const report = { fixture: 'RSS + 90-second silent WAV, actual HTMLAudioElement; 
       else assert.ok(geometry.programs.x >= geometry.player.right - 1, 'programs alongside player')
       const link = page.locator('.podcast-external a').first()
       const linkColor = await link.evaluate(a => getComputedStyle(a).color)
-      // Link usa o acento da paleta: claro Royal #0D47C9, escuro âmbar #ffb000 (escuro único de 15/12/2026).
-      assert.equal(linkColor, theme === 'dark' ? 'rgb(255, 176, 0)' : 'rgb(13, 71, 201)', 'card link uses palette accent')
+      // Fora do Mercado, o link acompanha o Giro nos dois temas.
+      assert.equal(linkColor, theme === 'dark' ? 'rgb(255, 148, 82)' : 'rgb(18, 79, 157)', 'card link uses palette accent')
       await link.hover()
       assert.equal(await link.evaluate(a => getComputedStyle(a).color), linkColor, 'hover contrast preserved')
       const played = []

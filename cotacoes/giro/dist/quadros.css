@@ -1,0 +1,328 @@
+/* Um documento com quatro quadros. Só as listas longas rolam por dentro. */
+html:root{
+  --panel-gap:clamp(6px,calc(2dvh - 6px),16px);
+  --panel-x:clamp(14px,1.42vw,22px);
+  --panel-h:clamp(2.5rem,6.7dvh,4.25rem);
+  --panel-head:color-mix(in srgb,var(--cg-tint) 58%,var(--cg-panel));
+  --panel-line:color-mix(in srgb,var(--cg-line) 82%,transparent);
+  --panel-icon:#135ba9;
+}
+html:root[data-theme=dark]{--panel-icon:#96caff;--panel-head:#142d47}
+#mast nav{gap:clamp(12px,1.6vw,24px)}
+#mast .heading{display:flex;flex:1;gap:10px;min-width:0;align-items:center;margin:0}
+#mast .heading>div:first-child{min-width:0;padding-left:clamp(12px,1.6vw,24px);border-left:1px solid #ffffff53}
+#mast h1{font-size:clamp(1.25rem,1.65vw,1.625rem);letter-spacing:-.035em;line-height:1.2;font-weight:680;color:white;margin:0}
+#mast .brand{font-weight:530;opacity:.98;font-size:1rem;letter-spacing:-.015em}
+#mast .brand svg{width:30px;height:30px}
+#mast .headTools{margin-left:auto}
+#mast #showOperation{display:flex;align-items:center;gap:7px;color:white;border:1px solid #ffffff87;border-radius:8px;background:none;padding:5px 14px;min-height:clamp(2rem,4.95dvh,2.625rem);font-size:.9375rem;font-weight:600}
+#mast #showOperation:hover{background:#ffffff19}
+#mast #showOperation:disabled{opacity:.52}
+#mast #showOperation svg{width:17px;height:17px;margin:0}
+body.framed #mast .heading>div:first-child{border-left:none;padding:0}
+html:root main:not([hidden]){display:block;min-width:0;padding-top:0}
+main .scenarioBar{display:block;margin:0}
+main .scenarioBar .lineup{margin:0;gap:clamp(8px,1.5vw,22px);border-bottom:0}
+main .scenarioBar .scenarioFeedback{flex:1 1 auto;min-width:0;justify-content:flex-end;margin:0}
+main .scenarioBar .scenarioFeedback #scenarioMessage{margin-right:auto;overflow-wrap:anywhere}
+main .scenarioBar #scenarioMessage:empty{display:none}
+main .scenarioBar #scenarioMessage:not(:empty)+#scopeStorage:not(.warnStorage){display:none}
+main .scenarioBar #newVisit{white-space:nowrap}
+html[data-theme] main .scenarioBar .lineup #compareScenarios,html[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{margin:5px 0 0;padding-inline:14px}
+main .scenarioBar .lineup #scenarioTabs{padding-top:3px}
+main .scenarioBar #scenarioTabs .scenarioTab.active::after{height:3px}
+main .scenarioBar .lineup #scenarioTabs .scenarioTab button:first-child{padding-inline:4px}
+main .scenarioBar .lineup #scenarioTabs .editScenario{min-width:27px}
+main>.giroPanel,main>details.giroPanel#scenarioDialog,main>details.giroPanel#flow{
+  position:relative;display:block;isolation:isolate;
+  width:100%;min-width:0;max-width:100%;height:auto;max-height:none;
+  margin:var(--panel-gap) 0 0;padding:0;overflow:visible;
+  color:var(--cg-text);background:var(--cg-panel);
+  border:1px solid var(--cg-line);border-radius:12px;box-shadow:0 2px 4px #00173506;
+  scroll-margin-top:calc(var(--cg-nav-h) + var(--panel-gap));
+}
+main>.giroPanel>.panelHead{
+  cursor:pointer;list-style:none;position:relative;display:flex;align-items:center;
+  gap:clamp(14px,1.65vw,24px);min-height:var(--panel-h);
+  padding:5px var(--panel-x);margin:0;border:0;
+  border-radius:11px;background:var(--cg-panel);line-height:1.2;
+  color:var(--cg-text);font-size:1rem;text-align:left;
+  scroll-margin-top:calc(var(--cg-nav-h) + var(--panel-gap));
+}
+main>.giroPanel>.panelHead::-webkit-details-marker{display:none}
+main>.giroPanel>.panelHead:after{display:none}
+main>.giroPanel[open]>.panelHead{background:var(--panel-head);border-radius:11px 11px 0 0;border-bottom:1px solid var(--panel-line)}
+main>.giroPanel>.panelHead:before{
+  content:'';position:absolute;inset:22% auto 22% 0;width:4px;border-radius:0 3px 3px 0;
+  background:transparent
+}
+main>.giroPanel[open]>.panelHead:before{background:var(--cg-accent)}
+main>.giroPanel>.panelHead:hover{background:var(--panel-head)}
+main>.giroPanel>.panelHead:focus-visible{outline:3px solid var(--cg-focus);outline-offset:-3px}
+.panelHead .panelName{display:flex;align-items:center;gap:11px;font-size:clamp(1.0625rem,1.47vw,1.3rem);font-weight:690;letter-spacing:-.027em;flex:0 0 clamp(10.75rem,15vw,13rem)}
+#previewBasis{display:block;color:var(--cg-sub);font-size:.8125rem;font-weight:500;line-height:1.15;letter-spacing:0}
+@media(max-width:760px){#previewBasis:not(:empty){display:inline;margin-left:10px}}
+.panelHead .panelName svg{color:var(--panel-icon);flex:none}
+.panelHead .fold{margin-left:auto;display:grid;place-items:center;flex:none;width:22px;height:22px;color:var(--cg-link)}
+.panelHead .fold:before,.panelHead .fold:after{content:"";grid-area:1/1;width:15px;height:2px;border-radius:2px;background:currentColor}
+.panelHead .fold:after{transform:rotate(90deg)}
+.giroPanel[open]>.panelHead .fold:after{display:none}
+.panelHead .panelNote{flex:1;min-width:0;color:var(--cg-sub);font-weight:450;font-size:.9375rem;line-height:1.27;overflow-wrap:anywhere}
+#simulationBox[open] #simPreview,#simulationBox:not([open]) #duration{display:none}
+.panelHead .withMetrics{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.panelHead .metric{display:flex;flex-direction:column;min-width:0;padding:0 8px 0 clamp(12px,1.6vw,24px);border-left:1px solid var(--panel-line);gap:2px}
+.panelHead .metric>span{font-size:.875rem;line-height:1.15}
+.panelHead .metric b{font-size:clamp(.9375rem,1.2vw,1.0625rem);font-weight:620;line-height:1.2;color:var(--cg-text)}
+.panelHead .currentMetric{border-left:3px solid var(--cg-accent)}
+.panelHead .currentMetric b,.panelHead .currentMetric>span{color:var(--cg-link);font-weight:720}
+#termsBox #compare{margin:0;box-shadow:none;border:none;border-radius:0 0 11px 11px}
+#termsBox #compare>.row h2{font-size:1.125rem;letter-spacing:-.02em}
+#termsBox #compare>.row{flex-wrap:wrap}
+#scenarioDialog #compareStart{background:none;border:0;border-radius:0;margin:0;justify-content:space-between;gap:10px;padding:12px var(--panel-x);color:var(--cg-text)}
+#scenarioDialog #compareStart>div{display:flex;gap:8px;flex-wrap:wrap}
+#compareStart #copyForCompare{background:var(--cg-blue);color:white;border-radius:8px;padding-inline:14px}
+#flow .flowBody{border-radius:0 0 11px 11px}
+#simGrid .card{min-width:0;box-shadow:none;border:0;border-radius:0;background:transparent}
+#simGrid .right{overflow:visible}
+#simGrid .hero{border-radius:10px}
+#simGrid .durationStats{display:contents}
+#simGrid .moneyField{min-width:0}
+#simGrid #terms .capitalInputs .moneyMode label{min-width:0}
+#simGrid #terms .capitalInputs .moneyMode{flex-wrap:wrap}
+#simGrid #terms .capitalInputs .box{min-width:0}
+#simGrid #terms .capitalInputs input{min-width:0}
+#simGrid .right .stats.pad{background:transparent}
+main footer{font-size:.8125rem;line-height:1.25;color:var(--cg-sub);margin:0;padding-block:var(--panel-gap)}
+@media(min-width:960px){
+  html:root{
+    --cg-nav-h:clamp(44px,6.55dvh,64px);
+    --form-field:clamp(2rem,5.05dvh,2.875rem);
+    --form-gap:clamp(5px,calc(3.4dvh - 16px),16px);
+    --form-line:clamp(1.9375rem,4.9dvh,2.75rem);
+    --sum-line:clamp(1.5rem,calc(4.9dvh - 5px),2.625rem);
+  }
+  #mast nav,main{max-width:1440px;padding-inline:clamp(18px,2.5vw,42px)}
+  #simGrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;align-items:stretch}
+  #simGrid #terms{
+    padding:calc(var(--form-gap) + 3px) var(--panel-x);align-content:start;
+    grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(10px,1.2vw,18px)
+  }
+  #simGrid #terms .formHeadline{gap:clamp(10px,1.45vw,22px)}
+  #simGrid #terms .formHeadline h2{font-size:1.125rem}
+  #simGrid #terms .capitalInputs{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:var(--form-gap)}
+  #simGrid #terms #inputPair{gap:12px;align-items:start}
+  #simGrid #terms #inputPair:not(.bullet){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #simGrid #terms #inputPair .box{gap:4px;padding-inline:8px}
+  #simGrid #terms #inputPair .box span{font-size:.875rem}
+  #simGrid #terms .capitalInputs :is(.moneyMode,#inputPair label:not(.checkGiro)){
+    min-height:clamp(24px,3.7dvh,34px);margin:0 0 3px;display:flex;align-items:center;gap:4px
+  }
+  #simGrid #terms .capitalInputs .moneyMode{justify-content:space-between}
+  #simGrid #terms .capitalInputs .moneyMode label{font-size:.875rem;line-height:1.15;margin:0}
+  #simGrid #terms #amountKind button{min-height:clamp(22px,3.4dvh,32px);padding:2px 7px;font-size:.8125rem}
+  #simGrid #terms .capitalInputs .box.big{min-height:var(--form-field)}
+  #simGrid #terms .capitalInputs .box.big input{font-size:1.125rem}
+  #simGrid #terms>details.moreTerms:not([open])>summary{display:flex;align-items:center;font-size:.9rem;justify-content:space-between;min-height:var(--form-line);gap:4px;padding-block:3px}
+  #simGrid #terms>details.moreTerms:not([open])>summary small{display:none}
+  #simGrid #terms>details.moreTerms:not([open])>summary:after{margin-right:6px}
+  #simGrid #terms #method,#simGrid #terms:has(#budget[hidden]) #method{grid-column:auto;align-self:center;line-height:1.18;font-size:.8125rem;padding:3px 0}
+  #simGrid #terms:has(#budget[hidden]) #method{grid-column:span 2}
+  #simGrid #terms .place{margin-bottom:var(--form-gap)}
+  #simGrid #terms .place label:not(.checkGiro),#simGrid #terms #termLabel{margin-top:var(--form-gap)}
+  #simGrid .right{border-left:1px solid var(--panel-line);padding:calc(var(--form-gap) + 3px) var(--panel-x);position:relative;top:0}
+  #simGrid .hero{padding:calc(var(--form-gap) + 1px) 15px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:10px}
+  #simGrid .hero .row{font-size:.9375rem}
+  #simGrid .hero #payment{grid-row:2;grid-column:1;font-size:clamp(1.875rem,min(4.95dvh,3vw),3rem);line-height:1.1;margin:0}
+  #simGrid .hero #payment.longMoney{font-size:clamp(1.375rem,2.35vw,2.25rem)}
+  #simGrid .heroMeta{grid-row:1/3;grid-column:2;display:flex;justify-content:flex-end;font-size:.9375rem;gap:3px 7px}
+  #simGrid .heroMeta>*+*:before{margin-right:7px}
+  #simGrid .heroMeta #annualCet{flex-basis:100%;text-align:right;font-size:1.0625rem;font-weight:650}
+  #simGrid .heroMeta #annualCet:before{display:none}
+  #simGrid .right #operationSummary.stats.pad{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:3px 0 0}
+  #simGrid #operationSummary>*{grid-column:1/-1;min-width:0}
+  #simGrid #operationSummary .durationStats{display:grid;grid-template-columns:1fr 1.2fr;gap:18px}
+  #simGrid #operationSummary .durationStats .row+.row{position:relative}
+  #simGrid #operationSummary .durationStats .row+.row:before{content:'';position:absolute;left:-9px;inset-block:22%;width:1px;background:var(--panel-line)}
+  #simGrid #operationSummary>.row,#simGrid #operationSummary .durationStats>.row{font-size:.9375rem;padding:3px 0;min-height:var(--sum-line);line-height:1.2;gap:6px}
+  #simGrid #operationSummary>.row:is(.sum,.netValue){font-size:1rem}
+  #simGrid #operationSummary #moreResults:not([open]){grid-column:1}
+  #simGrid #operationSummary #moreResults>summary{min-height:var(--form-line);font-size:.9rem;gap:6px;line-height:1.2}
+  #simGrid .summaryActions{margin-top:3px;gap:6px}
+  #simGrid #operationSummary #moreResults:not([open])+.summaryActions{grid-column:2}
+  #simGrid #operationSummary .summaryActions :is(#open,#onlyActive){padding:4px 10px;min-height:var(--form-line);font-size:.875rem;white-space:nowrap}
+  #simGrid #operationSummary .summaryActions #onlyActive{order:-1}
+}
+@media (min-width:960px) and (max-width:1220px){
+  #simGrid #terms .capitalInputs{grid-template-columns:1.05fr 1fr;gap:8px}
+  #simGrid #terms #inputPair{gap:8px}
+  #simGrid #terms .capitalInputs .moneyMode{flex-wrap:nowrap}
+  #simGrid #terms #amountKind button{padding-inline:5px}
+  #simGrid #terms .moneyMode #amountKind{flex:none}
+  #simGrid #terms .capitalInputs #inputPair label{font-size:.875rem}
+  #simGrid #terms #inputPair .box span{font-size:.8125rem}
+  #simGrid #operationSummary .summaryActions :is(#open,#onlyActive){padding:4px 5px;white-space:normal}
+  #simGrid #operationSummary #moreResults:not([open])+.summaryActions{max-width:24vw}
+  #simGrid .heroMeta{font-size:.875rem;gap:3px}
+  #simGrid .heroMeta>*+*:before{margin-right:3px}
+  #simGrid #operationSummary>.row,#simGrid #operationSummary .durationStats>.row{font-size:.875rem}
+  .panelHead .metric{padding-left:10px;padding-right:3px}
+  .panelHead .metric b{font-size:.875rem}
+}
+@media (min-width:960px) and (max-height:695px){
+  html:root{--panel-gap:5px;--panel-h:2.25rem}
+  main>.giroPanel>.panelHead{padding-block:3px}
+  #simGrid #terms,#simGrid .right{padding-block:6px}
+  #simGrid #terms .place{margin-bottom:4px}
+  #simGrid #terms .moneyMode label{font-size:.875rem}
+  #simGrid #terms #method{padding-block:1px}
+  #simGrid .hero{padding-block:5px}
+  #simGrid #operationSummary>.row,#simGrid #operationSummary .durationStats>.row{padding-block:2px}
+  #simGrid #operationSummary #monthPeak:not([hidden]){padding-block:3px;margin-block:1px}
+  #simGrid .summaryActions{margin-top:2px}
+  .panelHead .metric{gap:1px}
+  main footer{padding-block:4px}
+}
+@media(max-width:959px){
+  #mast .brand span,#mast .brand{display:none}
+  #mast .heading>div:first-child{border:none;padding:0}
+  #mast .viewTools{margin-left:0}
+  #mast nav{gap:8px}
+  #simGrid .right{padding:12px;position:static}
+  .panelHead .panelName{flex:0 0 auto}
+  .panelHead .metric{padding-inline:6px}
+  .panelHead .metric>span{font-size:.8125rem}
+  .panelHead .metric b{font-size:.875rem}
+  #simGrid .hero #payment{font-size:clamp(1.625rem,4.2vw,2.375rem)}
+  #simGrid #terms .capitalInputs .moneyMode{flex-wrap:nowrap}
+  #scenarioDialog #scenarioOverview.withMetrics{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));grid-auto-flow:row;gap:8px}
+}
+@media(max-width:760px){
+  html:root{--panel-gap:10px;--panel-x:12px}
+  #mast nav{gap:5px;padding:6px 12px}
+  #mast h1{font-size:1.125rem}
+  #mast #showOperation{padding-inline:9px;min-height:40px;font-size:.875rem;gap:5px}
+  #mast #toggleTheme{width:37px}
+  #mast #viewPrefs>summary{padding-inline:4px;min-width:28px}
+  main .scenarioBar .lineup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin-top:3px}
+  main .scenarioBar .lineup #scenarioTabs{grid-column:1/-1;padding:0}
+  main .scenarioBar .lineup .scenarioFeedback{grid-column:1/-1;order:5;display:flex;justify-content:space-between;gap:0 8px}
+  main .scenarioBar .lineup .scenarioFeedback #scopeStorage{margin-left:0}
+  main .scenarioBar .scenarioFeedback #scenarioMessage:not(:empty){order:0;flex:1;min-width:0}
+  main .scenarioBar .lineup #newVisit{padding:4px;min-height:32px}
+  html[data-theme] main .scenarioBar .lineup #compareScenarios,html[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{margin:0;min-height:40px;padding-inline:9px;font-size:.875rem}
+  main .scenarioBar .lineup #newScenario{font-size:.875rem;white-space:normal}
+  main .scenarioBar .lineup:has(#compareScenarios:disabled){border:0}
+  main .scenarioBar #scenarioTabs .scenarioTab .editScenario{min-width:34px}
+  main>.giroPanel>.panelHead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding-block:11px}
+  .panelHead .panelName{grid-column:1;gap:8px}
+  .panelHead .fold{grid-area:1/2}
+  .panelHead .panelNote{grid-column:1/-1;font-size:.875rem}
+  .panelHead .panelNote.withMetrics{grid-template-columns:repeat(auto-fit,minmax(124px,1fr));grid-auto-flow:row;gap:9px 3px;margin:4px 0}
+  .panelHead .metric{border-left:none;padding:0}
+  .panelHead .metric b{font-size:.9375rem;overflow-wrap:anywhere}
+  .panelHead .currentMetric{border-left:3px solid var(--cg-accent);padding-left:7px}
+  .giroPanel[open]>.panelHead .panelNote.withMetrics{display:none}
+  #simGrid .right{padding:0 10px 10px}
+  #simGrid #terms{padding:12px}
+  #simGrid .right #operationSummary.stats.pad{padding-inline:4px;border:none}
+  #simGrid .hero #payment{font-size:clamp(1.625rem,8vw,2.375rem)}
+  #simGrid .right #operationSummary .row{flex-wrap:wrap}
+  #simGrid .hero{position:relative}
+  #simGrid .summaryActions{display:flex;flex-direction:column;gap:3px}
+  #simGrid #terms .capitalInputs .moneyMode label{line-height:1.18}
+  #termsBox #compare{padding:10px}
+  #termsBox #compare>.row h2{display:none}
+  #termsBox #compare .termSwitch{margin:0;width:100%}
+  #termsBox #compare .termSwitch button{flex:1}
+  #scenarioDialog #compareStart{font-size:.9375rem}
+}
+@media(max-width:380px){
+  #mast #showOperation svg{display:none}
+  #mast #showOperation{padding-inline:6px}
+  #mast h1{font-size:1.0625rem}
+  main{padding-inline:8px}
+  #simGrid #terms .moneyMode #amountKind button{padding-inline:6px;font-size:.8125rem}
+}
+#simulationBox:not([open]) #monthPeak{display:none}
+#simulationBox .panelHead #monthPeak:not([hidden]){
+  margin:0;line-height:1.25;padding:3px 9px;flex:0 1 auto;max-width:46%;
+  color:var(--cg-text);border-radius:6px;background:var(--cg-panel);font-weight:520
+}
+#simulationBox .panelHead #monthPeak span{font-size:.875rem}
+@media(min-width:960px){
+  html:root{--sum-line:clamp(1.5rem,calc(4.35dvh - 3px),2.5rem);--panel-gap:clamp(5px,calc(1.68dvh - 5px),15px)}
+  main .scenarioBar .lineup #scenarioTabs .scenarioTab.active{min-height:var(--form-field)}
+  main .scenarioBar .lineup #scenarioTabs .scenarioTab button{height:auto}
+  #simGrid #terms,#simGrid .right{padding-block:var(--form-gap)}
+  #simGrid #terms #method{padding-block:1px;line-height:1.12}
+  #simGrid .hero{padding-block:clamp(5px,calc(2dvh - 7px),12px)}
+  #simGrid #operationSummary>.row,#simGrid #operationSummary .durationStats>.row{padding-block:2px}
+  #simGrid #operationSummary .summaryActions :is(#open,#onlyActive){flex:1 1 auto;min-width:0;width:auto;white-space:normal;line-height:1.12}
+  #simGrid #operationSummary #moreResults>summary span{white-space:normal}
+  #simGrid #operationSummary #moreResults:not([open])+.summaryActions{max-width:min(22vw,320px)}
+  main footer{padding-block:clamp(3px,1.1dvh - 4px,9px)}
+}
+@media(min-width:960px) and (max-width:1279px){
+  #simGrid #operationSummary #moreResults>summary .wideLabel{display:none}
+  #simGrid #terms .capitalInputs .moneyMode label{max-width:100%;font-size:.875rem}
+}
+@media(max-width:959px){
+  main>.giroPanel>.panelHead{padding-block:9px}
+  #simulationBox .panelHead #monthPeak:not([hidden]){grid-column:1/-1;max-width:none;flex:1}
+  #simulationBox .panelHead #duration{font-size:.875rem}
+  #simulationBox:not([open]) .panelHead{background:var(--panel-head)}
+  #simulationBox:not([open]) .panelHead:before{background:var(--cg-accent)}
+  #simPreview{color:var(--cg-text);font-weight:550}
+}
+@media(max-width:760px){
+  html:root{--panel-gap:7px}
+  .panelHead .panelNote.withMetrics{margin:1px 0;gap:6px}
+  #flowOverview .metric:first-child{display:none}
+  #flowOverview.withMetrics{grid-template-columns:1fr 1fr}
+  #scenarioDialog #scenarioOverview.withMetrics{gap:5px;grid-template-columns:1fr 1fr}
+  .panelHead .panelNote .metric b{font-size:.875rem}
+  main footer{padding-block:6px;font-size:.8125rem}
+  #simGrid #terms .capitalInputs .moneyMode{flex-wrap:nowrap}
+  #simGrid #terms .capitalInputs .moneyMode #amountKind{flex:none}
+  #simGrid #terms .capitalInputs .moneyMode label{min-width:0}
+}
+/* Em negociações a partir da prestação, dar mais espaço ao valor digitado. */
+@media(min-width:960px) {
+  #simGrid #terms.infer .capitalInputs{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  #simGrid #terms.infer .capitalInputs #inputPair:not(.bullet){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  #simGrid #terms.infer #contractHelp:not([hidden]){line-height:1.2;padding:0;margin:4px 0 0}
+  #simGrid #terms.infer .capitalInputs #contractPayment{font-size:1rem}
+  #simGrid #terms #method{font-weight:450}
+  #simGrid #terms #contractHelp{font-size:.875rem}
+  #simGrid #operationSummary #moreResults>summary{min-width:0}
+  #simGrid #operationSummary #moreResults>summary:after{flex-shrink:0}
+  #scenarioDialog .compareBody{--compare-row-pad:clamp(2px,calc(1.25dvh - 6.5px),7px)}
+  #scenarioDialog .execPanel .execDelta{order:-2;margin:0 0 var(--panel-gap)}
+  #scenarioDialog .execPanel .execCommon{margin-bottom:var(--panel-gap)}
+}
+@media(min-width:960px) and (max-height:700px) {
+  #simulationBox .panelHead #duration{font-size:.875rem}
+  main>.giroPanel>.panelHead{padding-block:2px}
+  .panelHead .metric b{font-size:.925rem}
+  #simGrid #terms .place{margin-bottom:3px}
+  #simGrid #terms.infer #contractHelp:not([hidden]){font-size:.8125rem;line-height:1.16;margin-top:2px}
+  #simGrid #terms.infer .capitalInputs :is(.moneyMode,#inputPair label:not(.checkGiro)){min-height:20px}
+  #simGrid #terms #method{padding-block:0}
+}
+@media(max-width:959px){
+  #simPreview.withMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:6px}
+  #scenarioDialog .execPanel .execDelta{order:-2;margin:0 0 9px}
+  #simPreview.withMetrics .metric:nth-child(2) b{font-size:.8125rem}
+}
+@media(max-width:355px){
+  #mast nav{padding-inline:8px;gap:3px}
+  #mast .heading{flex-wrap:nowrap;gap:4px}
+  #mast h1{white-space:normal;font-size:1rem}
+  html:root{--panel-x:9px}
+  #scenarioDialog #scenarioOverview .metric b{font-size:.8125rem}
+}
+@media(max-width:760px) and (max-height:775px){
+  html:root{--panel-gap:5px}
+  main>.giroPanel>.panelHead{padding-block:6px;row-gap:4px}
+  .panelHead .panelNote.withMetrics,#simPreview.withMetrics{row-gap:4px}
+}

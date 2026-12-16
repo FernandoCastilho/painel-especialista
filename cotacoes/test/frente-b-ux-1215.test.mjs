@@ -7,6 +7,7 @@ import { giroEmailLink, giroGradeTexto, LIMITE_LINK } from '../src/giroEmail.js'
 import { finameGradeTexto } from '../src/bndesEml.js'
 
 const read = name => readFile(new URL(`../src/${name}`, import.meta.url), 'utf8')
+const novoGiro = name => read('../giro/dist/' + name)
 const readRoot = name => readFile(new URL(`../../${name}`, import.meta.url), 'utf8')
 
 test('e-mail do giro: nenhum link acima de 2.000 caracteres, mesmo com muitos cenários e nomes longos', () => {
@@ -32,15 +33,17 @@ test('líquido liberado na grade em texto dos dois e-mails', () => {
   assert.ok(finame.some(l => l.startsWith('Líquido liberado: R$')))
 })
 
-test('aria-live só anuncia total e líquido; tirar cenário e taxa manual têm Desfazer', async () => {
-  const giro = await read('CapitalDeGiro.jsx')
+test('aria-live só anuncia total e líquido; Giro confirma a exclusão e Finame oferece Desfazer', async () => {
+  const giro = await novoGiro('totais27.js')
   const finame = await read('FinameMateriais.jsx')
-  assert.doesNotMatch(giro, /giro-outcome[^>]*aria-live/)
+  const pagina = await novoGiro('index.html')
+  assert.match(pagina, /role="status" id="totalsLive"/)
+  assert.doesNotMatch(pagina, /id="results27"[^>]*aria-live/)
   assert.doesNotMatch(finame, /aria-live="polite" id="fm-result"/)
   assert.doesNotMatch(finame, /fm-financed" aria-live/)
-  assert.match(giro, /role="status">\{result \? `Total /)
+  assert.match(giro, /put\('totalsLive','Total pago '[^\n]*Valor líquido/)
   assert.match(finame, /role="status">\{res \? `Total /)
-  assert.match(giro, /Cenário removido da grade[\s\S]{0,300}Desfazer/)
+  assert.match(await novoGiro('scenarios.js'), /request\('Excluir cenário\?'[\s\S]{0,240}items\.splice/)
   assert.match(finame, /Cenário removido da grade[\s\S]{0,300}Desfazer/)
   assert.match(finame, /Taxa manual removida/)
   // Aviso de Desfazer não usa a classe de erro da grade (senão o smoke bndes-workspace lê aviso como erro).
@@ -49,36 +52,38 @@ test('aria-live só anuncia total e líquido; tirar cenário e taxa manual têm 
 })
 
 test('exportação na ordem e sem cópia silenciosa; ECG só com FGI; um primário no giro', async () => {
-  const giro = await read('CapitalDeGiro.jsx')
+  const giro = await novoGiro('envio.js')
   const finame = await read('FinameMateriais.jsx')
-  assert.doesNotMatch(giro, /onClick=\{copiarCronograma\}\s*\n?\s*title=|aria-disabled=\{email/)
-  assert.match(giro, /Abrir rascunho no Outlook/)
-  assert.equal((giro.match(/giro-acao-primaria/g) ?? []).length, 1, 'um único primário laranja')
+  assert.doesNotMatch(giro, /fetch\(|XMLHttpRequest|sendBeacon/)
+  assert.match(giro, /mailto:/)
+  assert.equal(((await novoGiro('index.html')).match(/id="newScenario"/g) ?? []).length, 1)
   assert.ok(finame.indexOf('fm-cen-cliente') < finame.indexOf('fm-export-acoes'), 'cliente antes das ações de envio')
   assert.match(finame, /\{fgiOn && <li>ECG/)
   assert.doesNotMatch(finame, /fm-iof-premise/)
 })
 
 test('erro junto ao campo e taxa do Finame só inválida pelo próprio erro', async () => {
-  const giro = await read('CapitalDeGiro.jsx')
+  const giro = await novoGiro('app.js')
   const finame = await read('FinameMateriais.jsx')
-  for (const campo of ['term', 'grace', 'rate']) assert.match(giro, new RegExp(`erroCampoGrade\\(i, '${campo}'\\)`))
+  for (const campo of ['months', 'grace', 'rate']) assert.ok(giro.includes("issues.set('" + campo + "'"))
+  assert.match(giro, /setAttribute\('aria-invalid','true'\)/)
   for (const campo of ['prazo', 'carencia', 'taxa']) assert.match(finame, new RegExp(`erroCampoGrade\\(i, '${campo}'\\)`))
   assert.doesNotMatch(finame, /aria-invalid=\{calculados\[i\] && !calculados\[i\]\.ok\}/)
 })
 
 test('hover/focus de coluna sem teto, sem seletor morto e sem side-tab', async () => {
-  const giroCss = await read('CapitalDeGiro.css')
+  const giroCss = await novoGiro('selecao28.css')
   const finameCss = await read('FinameCenarios.css')
   for (const css of [giroCss, finameCss]) {
     assert.doesNotMatch(css, /nth-child\(30\):hover/)
     assert.doesNotMatch(css, /giro-grade-wrap|fm-cen-wrap|fm-grade-wrap/)
-    assert.match(css, /is-coluna-ativa/)
+    assert.match(css, css === giroCss ? /columnPeek28/ : /is-coluna-ativa/)
   }
   assert.doesNotMatch(giroCss, /border-left: 4px solid/)
-  const giro = await read('CapitalDeGiro.jsx')
+  const giro = await novoGiro('selecao28.js')
   const finame = await read('FinameMateriais.jsx')
-  assert.match(giro, /onFocus=\{destacarColuna\}/)
+  assert.match(giro, /addEventListener\('focusin'/)
+  assert.match(giro, /addEventListener\('pointerover'/)
   assert.match(finame, /onFocus=\{destacarColuna\}/)
 })
 
@@ -107,28 +112,25 @@ test('contains de evento sempre com guarda instanceof Node (relatedTarget/target
 })
 
 test('dica da grade cabe no limite de explicação visível do smoke de layout (180 caracteres)', async () => {
-  const giro = await read('CapitalDeGiro.jsx')
-  const dica = giro.match(/giro-grade-dica">([^<]+)</)[1]
+  const giro = await novoGiro('index.html')
+  const dica = giro.match(/id="compareGuide">([^<]+)</)[1]
   assert.ok(dica.length <= 180, `dica do giro com ${dica.length} caracteres`)
   const finame = await read('FinameMateriais.jsx')
   const intro = finame.match(/fm-cen-intro">([^<{]+)\{giro \? '([^']+)'/s)
   assert.ok(intro[1].length + intro[2].length <= 180, `intro da grade com ${intro[1].length + intro[2].length} caracteres no BNDES Giro`)
 })
 
-test('Capital de Giro em três cartões preto e âmbar no escuro, sem slider nem valor rápido (15/12/2026)', async () => {
-  const giro = await read('CapitalDeGiro.jsx')
-  const css = await read('CapitalDeGiro.css')
-  for (const titulo of ["step(1, 'Dados da operação')", "step(2, 'Encargos e custos')", 'title="Resultado da simulação"', '<legend>Cenários por prazo</legend>'])
+test('Giro com três cartões, sem controle deslizante e com seleção do prazo', async () => {
+  const giro = await novoGiro('index.html')
+  const css = await novoGiro('cartoes27.css')
+  for (const titulo of ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de prazos'])
     assert.ok(giro.includes(titulo), titulo)
-  // Prazo, carência, taxa e amortização do cartão Dados são os da coluna em Detalhes.
-  for (const campo of ['term', 'grace', 'rate', 'system'])
-    assert.match(giro, new RegExp(`mudaCenario\\(escolhidoIndice, \\{ ${campo}:`))
+  for (const id of ['months', 'grace', 'rate', 'system']) assert.ok(giro.includes('id="' + id + '"'))
   assert.doesNotMatch(giro, /type="range"|50 mil|100 mil|150 mil/)
-  assert.match(giro, /Total em encargos/)
-  assert.match(giro, /encargoValor\(id\)/)
-  assert.match(giro, /Exportar simulação/)
-  // Preto e âmbar só no escuro desta calculadora; celular empilha os cartões.
-  assert.match(css, /html:root\[data-theme="dark"\] body \.giro-screen\.giro-screen\.giro-screen \{[^}]*--p-card: #15110B/)
-  assert.match(css, /@media \(min-width: 1200px\) \{\s*\.giro-cartoes \{ grid-template-columns: minmax\(0, 1\.08fr\)/)
-  assert.match(css, /\.giro-cartoes \{ display: grid; grid-template-columns: minmax\(0, 1fr\)/)
+  assert.match(giro, /Total dos encargos/)
+  assert.match(giro, /id="expenseTotal"/)
+  assert.match(giro, /id="showOperation"/)
+  assert.ok((await novoGiro('interacao28.css')).includes('--panel-head:#17325F'))
+  assert.match(css, /grid-template-columns:minmax\(0,1.04fr\) minmax\(0,1fr\) minmax\(0,1fr\)/)
+  assert.match(css, /main #terms\{grid-template-columns:100%/)
 })

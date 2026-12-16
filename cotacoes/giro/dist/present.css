@@ -1,0 +1,232 @@
+/* Tela de apresentação. As áreas de detalhe reutilizam as tabelas do especialista. */
+html:has(#presentGiro[open]){overflow:hidden}
+#presentGiro{
+ --pr-paper:var(--cg-panel,#fff);--pr-wash:#e3f1ff;--pr-gutter:clamp(1rem,3.2vw,3rem);
+ inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;
+ border-radius:0;overflow:auto;overscroll-behavior:contain;background:var(--cg-bg,#f3f6fb);
+ color:var(--cg-text,#08182d);font-variant-numeric:tabular-nums;line-height:1.32;
+}
+#presentGiro::backdrop{background:var(--cg-bg,#fafbfd)}
+[data-theme=dark] #presentGiro{--pr-paper:var(--cg-bg,#081426);--pr-wash:#163455}
+#presentGiro .prWrap{max-width:90rem;margin:auto;padding-bottom:1.5rem;background:var(--pr-paper)}
+#presentGiro .prHead{
+ display:flex;justify-content:space-between;align-items:center;gap:.5rem;
+ padding:.45rem var(--pr-gutter);position:sticky;top:0;z-index:5;background:var(--pr-paper);
+ border-bottom:1px solid var(--cg-line,#b7c7db);
+}
+#presentGiro .prHeading{min-width:0;display:flex;align-items:center;gap:.75rem;overflow-wrap:anywhere}
+#presentGiro .prBrand{color:var(--cg-sub);font-size:.95rem}
+#presentGiro.prCompare .prBrand{display:none}
+#presentGiro h2{font-size:clamp(1rem,1.35vw,1.4rem);font-weight:700;margin:0}
+#presentGiro .prTools{display:flex;align-items:center;gap:.4rem;flex-shrink:0}
+#presentGiro .prTools button{
+ min-height:44px;min-width:44px;padding:.5rem .8rem;font-size:.9rem;line-height:1.2;
+ color:var(--cg-text);background:transparent;border:1px solid var(--cg-line);border-radius:.5rem
+}
+#presentGiro .prTools button:hover{background:var(--pr-wash)}
+#presentGiro .prTools .prTheme{padding-inline:0}
+#presentGiro .prTools .prExit{font-weight:700;border-color:currentColor}
+#presentGiro .prTools button[hidden],#presentGiro .prStatus:empty,
+html:not([data-theme=dark]) #presentGiro .prSun,[data-theme=dark] #presentGiro .prMoon{display:none}
+#presentGiro .prStatus{margin:.8rem var(--pr-gutter)}
+#presentGiro :is(button,summary):focus-visible{outline:3px solid var(--cg-blue,#2362bd);outline-offset:2px}
+#presentGiro .prContent{overflow-wrap:anywhere}
+#presentGiro .prMetrics,#presentGiro .prBand{
+ display:grid;padding:clamp(1rem,2.2vh,2rem) var(--pr-gutter);background:var(--cg-banner,#06264e);color:#fff
+}
+#presentGiro .prBand{grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:1.1rem}
+[data-theme=dark] #presentGiro .prBand{background:var(--pr-paper);border-bottom:1px solid var(--cg-line)}
+#presentGiro .prBand>div:first-child,#presentGiro .prCallout>.execSummary{
+ padding-left:clamp(.8rem,1.9vw,2rem);border-left:clamp(.3rem,.5vw,.5rem) solid var(--cg-accent,#ff7900)
+}
+#presentGiro .prBand strong{display:block;font-size:clamp(1.8rem,min(4.7vw,7vh),4.2rem);letter-spacing:-.032em;line-height:1.15}
+#presentGiro .prBand span{font-size:clamp(1rem,min(2vw,3vh),1.65rem);color:#d6eaff}
+#presentGiro .prNet{text-align:right}
+#presentGiro .prNet strong{font-size:clamp(1.5rem,min(4.55vw,7vh),4rem)}
+#presentGiro .prQuestion{
+ margin:clamp(.9rem,2.2vh,1.6rem) var(--pr-gutter);
+ font-size:clamp(1.7rem,min(3.65vw,5.6vh),3.3rem);letter-spacing:-.035em;line-height:1.12
+}
+#presentGiro .prCards{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:clamp(.9rem,2.5vh,1.8rem)
+}
+#presentGiro .prCard{
+ display:grid;grid-template-rows:subgrid;grid-row:span 6;padding-inline:var(--pr-gutter);
+ min-width:0;container-type:inline-size
+}
+#presentGiro .prCard:nth-child(even){border-left:1px solid var(--cg-line)}
+#presentGiro .prName{
+ background:#06439c;color:white;display:block;justify-self:start;align-self:start;
+ padding:.23em .65em;border-radius:.25rem;max-width:100%;font-size:clamp(.95rem,min(4cqi,2.7vh),1.5rem);font-weight:700
+}
+#presentGiro .prCard h4{font-size:clamp(1.2rem,min(6.5cqi,4.7vh),2.6rem);line-height:1.14;letter-spacing:-.028em;margin:.32em 0 .4em}
+#presentGiro :is(.prLegend,.prBeginning){font-size:clamp(1rem,min(4.15cqi,2.85vh),1.6rem);color:var(--cg-sub)}
+#presentGiro .prAmount{
+ font-size:clamp(1.6rem,min(10.8cqi,7.5vh),4.4rem);font-weight:750;
+ letter-spacing:-.04em;line-height:1.13;margin:.07em 0
+}
+#presentGiro :is(.prCard,.prGroup) dl{padding:0;margin:0}
+#presentGiro .prCard dl{margin-top:clamp(.7rem,2.5vh,1.6rem);border-bottom:1px solid var(--cg-line)}
+#presentGiro :is(.prCard,.prGroup) dl>div{
+ display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.15rem .5rem;
+ border-top:1px solid var(--cg-line);padding:clamp(.39rem,1vh,.75rem) 0
+}
+#presentGiro .prCard dl>div{font-size:clamp(1rem,min(4.2cqi,2.85vh),1.6rem)}
+#presentGiro :is(.prCard,.prGroup) dd{margin:0 0 0 auto;text-align:right;font-weight:700}
+#presentGiro .prCard dd{font-size:1.1em;letter-spacing:-.015em}
+#presentGiro .prCallout{padding:clamp(.9rem,2vh,1.5rem) var(--pr-gutter);background:var(--pr-wash)}
+#presentGiro .prCallout h3{font-size:clamp(1.3rem,min(3vw,4.65vh),2.6rem);margin:0;letter-spacing:-.03em;line-height:1.12}
+#presentGiro .prCallout p{margin:.3em 0 0;font-size:clamp(1rem,min(1.85vw,2.6vh),1.5rem);line-height:1.35}
+#presentGiro .prCallout .execReview{font-size:.95rem;font-weight:600}
+#presentGiro :is(.prDetails,.prFoot,.prCash,.prLimits,.prHighlights){margin:.65rem var(--pr-gutter)}
+#presentGiro .prFoot{font-size:.875rem;line-height:1.4;color:var(--cg-sub)}
+#presentGiro :is(.prDetails,.prLimits){padding:0;border:none}
+#presentGiro :is(.prDetails,.prLimits)>summary{
+ padding:.65rem 0;min-height:44px;cursor:pointer;font-size:1rem;color:var(--cg-blue);font-weight:650
+}
+#presentGiro :is(.prDetails,.prLimits)>summary:hover{text-decoration:underline}
+#presentGiro .prExecutive .execDelta{display:none}
+#presentGiro .prExecutive .prFoot{margin-inline:0}
+#presentGiro .prMetrics{grid-template-columns:1.12fr 1fr 1fr;gap:1.2rem}
+#presentGiro .prMetric{display:grid;align-content:space-between;gap:.4rem}
+#presentGiro .prMetric+.prMetric{padding-left:1.2rem;border-left:1px solid #ffffff60}
+#presentGiro .prMetric span{font-size:clamp(.95rem,1.35vw,1.25rem);color:#e2edff}
+#presentGiro .prMetric strong{font-size:clamp(1.4rem,2.55vw,2.3rem);letter-spacing:-.035em}
+#presentGiro .prGrid,#presentGiro .prHighlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem}
+#presentGiro .prHighlights{margin-top:1.35rem}
+#presentGiro .prGroup h3{margin:0 0 .6rem;font-size:clamp(1.2rem,1.85vw,1.65rem);letter-spacing:-.02em}
+#presentGiro .prGroup dl>div{font-size:clamp(1rem,1.25vw,1.2rem);padding:.75rem 0}
+#presentGiro .prGroup dt{color:var(--cg-sub)}
+#presentGiro .prHighlights .prGroup:last-child dl>div:last-child{font-weight:700;font-size:1.15em}
+#presentGiro .prCash{padding:.65rem .85rem;background:var(--pr-wash);font-size:1rem;border-radius:.5rem}
+#presentGiro .prOver{color:#723804;background:#ffefce}
+[data-theme=dark] #presentGiro .prOver{color:#ffe0a8;background:#4b331f}
+#presentGiro .prCards:is(.prCards3,.prCards4) .prCard:nth-child(n+3){margin-top:1.5rem}
+@media (min-width:1080px){
+ #presentGiro .prCards3{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #presentGiro .prCards4{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #presentGiro .prCards:is(.prCards3,.prCards4) .prCard{padding-inline:1.35rem}
+ #presentGiro .prCards:is(.prCards3,.prCards4) .prCard:nth-child(n+3){margin-top:0;border-left:1px solid var(--cg-line)}
+}
+@media (max-width:940px){
+ #presentGiro .prBrand{display:none}
+ #presentGiro .prMetrics{gap:.8rem}
+ #presentGiro .prMetric+.prMetric{padding-left:.8rem}
+}
+@media (max-width:760px){
+ #presentGiro.prCompare .prHeading{display:none}
+ #presentGiro:not(.prCompare) .prHead{flex-wrap:wrap;gap:.4rem}
+ #presentGiro:not(.prCompare) .prHeading{order:1;padding-left:.25rem}
+ #presentGiro:not(.prCompare) .prBrand{display:inline;font-size:.875rem}
+ #presentGiro:not(.prCompare) h2{font-size:.95rem}
+ #presentGiro .prTools{width:100%;gap:.3rem}
+ #presentGiro .prTools .prTheme{margin-left:auto}
+ #presentGiro .prTools button{font-size:.875rem;padding:.35rem .45rem}
+ #presentGiro .prMetrics,#presentGiro .prGrid,#presentGiro .prHighlights{grid-template-columns:minmax(0,1fr);gap:.8rem}
+ #presentGiro .prMetric{grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr);align-items:center;gap:.2rem .5rem}
+ #presentGiro .prMetric+.prMetric{border:0;border-top:1px solid #ffffff55;padding:.8rem 0 0}
+ #presentGiro .prMetric strong{text-align:right;font-size:clamp(1.05rem,4.8vw,1.4rem)}
+ #presentGiro .prMetric .prNote{grid-column:1/-1;text-align:right;font-size:.875rem}
+ #presentGiro .prBand{grid-template-columns:minmax(0,1fr);gap:.75rem}
+ #presentGiro .prNet{text-align:left;padding-left:1.1rem}
+ #presentGiro .prNet strong{font-size:1.85rem}
+ #presentGiro .prQuestion{font-size:clamp(1.3rem,4.8vw,1.7rem)}
+ #presentGiro .prCard dl>div{display:grid;gap:.25rem;line-height:1.2}
+ #presentGiro .prCard dl>div>*{margin:0;text-align:left}
+ #presentGiro .prGroup dl>div{padding:.55rem 0}
+}
+@media (max-width:545px){
+ #presentGiro .prHead{padding:.35rem .45rem}
+ #presentGiro .prTools button{font-size:.8125rem;padding:.35rem .3rem}
+ #presentGiro .prTools .prFull{display:none}
+ #presentGiro .prHead{gap:.3rem}
+ #presentGiro .prCards{padding-inline:.2rem}
+ #presentGiro .prCard{padding-inline:.72rem}
+ #presentGiro .prCard h4{font-size:clamp(1.05rem,4.5vw,1.25rem)}
+ #presentGiro :is(.prLegend,.prBeginning,.prName,.prCard dl>div){font-size:.875rem}
+ #presentGiro .prAmount{font-size:clamp(1.1rem,11.5cqi,1.5rem)}
+ #presentGiro .prCard dl>div{min-height:4.45rem;align-content:space-between}
+ #presentGiro .prCard dt{align-self:start}
+ #presentGiro .prCard dd{font-size:clamp(.94rem,9.7cqi,1.15rem)}
+ #presentGiro .prCard span{line-height:1.25}
+}
+@media (max-width:370px){
+ #presentGiro .prTools button{font-size:.8rem;padding:.2rem .28rem}
+ #presentGiro .prTools{gap:.18rem}
+ #presentGiro .prCard{padding-inline:.55rem}
+}
+@media (max-height:530px){#presentGiro .prHead{position:relative}}
+
+/* No notebook, reservar altura para a síntese e os avisos. Tudo continua em
+   fluxo normal para acomodar texto ampliado, nomes longos e detalhes abertos. */
+@media (min-width:60rem) and (max-height:68rem){
+ #presentGiro{--pr-gap:clamp(.45rem,2.3vh - .375rem,1.25rem)}
+ #presentGiro .prWrap{padding-bottom:.375rem}
+ #presentGiro .prHead{padding-block:.25rem}
+ #presentGiro .prMetrics,#presentGiro .prBand,#presentGiro .prCallout{padding-block:var(--pr-gap)}
+ #presentGiro .prMetric{gap:clamp(.125rem,1vh - .2rem,.4rem)}
+ #presentGiro .prHighlights{margin-block:var(--pr-gap) .25rem}
+ #presentGiro .prHighlights .prGroup h3{margin-bottom:.35rem}
+ #presentGiro .prHighlights .prGroup dl>div{padding-block:clamp(.25rem,2vh - .45rem,.75rem)}
+ #presentGiro .prContent>:is(.prDetails,.prLimits,.prFoot){margin-block:0}
+ #presentGiro .prContent>.prFoot{padding-block:.25rem;line-height:1.32}
+ #presentGiro .prContent>:is(.prDetails,.prLimits)>summary{color:var(--cg-link);padding-block:.625rem}
+ #presentGiro .prContent>:is(.prDetails,.prLimits)[open]{margin-bottom:var(--pr-gap)}
+ #presentGiro.prCompare .prContent:has(>.prDetails:not([open])){
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center
+ }
+ #presentGiro .prBoard{grid-column:1/-1;--pr-body:clamp(1rem,2.6vh,1.45rem);--pr-row:clamp(.25rem,.75vh,.7rem)}
+ #presentGiro.prCompare .prDetails:not([open]){margin-right:1.25rem}
+ #presentGiro.prCompare .prDetails:not([open])+.prFoot{margin-left:0;text-align:right}
+ #presentGiro .prBand strong{font-size:clamp(1.8rem,min(4.5vw,6.25vh),4rem);line-height:1.12}
+ #presentGiro .prBand span{display:block;font-size:clamp(1rem,min(1.95vw,2.55vh),1.55rem);line-height:1.3}
+ #presentGiro .prQuestion{font-size:clamp(1.55rem,min(3.5vw,5vh),3.2rem);margin-block:var(--pr-gap)}
+ #presentGiro .prCards{margin-bottom:var(--pr-gap)}
+ #presentGiro .prName{font-size:clamp(1rem,min(4cqi,2.45vh),1.45rem);padding-block:.18em}
+ #presentGiro .prCard h4{font-size:clamp(1.2rem,min(6.4cqi,4.3vh),2.5rem);margin:.22em 0 .24em}
+ #presentGiro .prCard :is(.prLegend,.prBeginning,dl>div){font-size:min(var(--pr-body),max(1rem,4.2cqi))}
+ #presentGiro .prAmount{font-size:clamp(1.6rem,min(10.8cqi,7vh),4.35rem);margin-block:.06em}
+ #presentGiro .prCard dl{margin-top:var(--pr-gap)}
+ #presentGiro .prCard dl>div{padding-block:var(--pr-row)}
+ #presentGiro .prCallout h3{font-size:clamp(1.3rem,min(2.8vw,3.95vh),2.5rem)}
+ #presentGiro .prCallout p:not(.execReview){margin-top:.2em;font-size:clamp(1rem,min(1.8vw,2.4vh),1.45rem);line-height:1.32}
+ /* Com mais indicadores, alinhar o nome e as condições na mesma linha.
+    O subgrid mantém as duas operações comparáveis, inclusive se uma linha quebrar. */
+ #presentGiro .prBoard:has(.prCards2 dl>div:nth-child(4)){
+  --pr-gap:clamp(.3rem,2.3vh - .55rem,1.125rem);--pr-body:clamp(1rem,2.25vh,1.3rem);
+  --pr-row:clamp(.15rem,.78vh - .12rem,.48rem)
+ }
+ #presentGiro .prCards2:has(dl>div:nth-child(4)) .prCard{
+  grid-template-columns:fit-content(35%) minmax(0,1fr);column-gap:.75rem;grid-row:span 5
+ }
+ #presentGiro .prCards2:has(dl>div:nth-child(4)) .prCard h4{
+  font-size:clamp(1.125rem,min(4.3cqi,3.6vh),1.8rem);margin:0;align-self:center
+ }
+ #presentGiro .prCards2:has(dl>div:nth-child(4)) :is(.prLegend,.prAmount,.prBeginning,dl){grid-column:1/-1}
+ #presentGiro .prCards2:has(dl>div:nth-child(4)) .prLegend{margin-top:var(--pr-gap)}
+ #presentGiro .prCards2:has(dl>div:nth-child(4)) dd{font-size:1.06em}
+ /* Ex.: prazos diferentes com juros pagos na carência. Usar a área horizontal
+    da faixa superior quando o líquido já aparece na tabela de cada cenário. */
+ #presentGiro .prBoard:has(.prCards2 dl>div:nth-child(6)):not(:has(.prNet)){
+  display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)
+ }
+ #presentGiro .prBoard:has(.prCards2 dl>div:nth-child(6)):not(:has(.prNet)) .prBand{grid-template-columns:1fr;gap:0;padding-right:0}
+ #presentGiro .prBoard:has(.prCards2 dl>div:nth-child(6)):not(:has(.prNet)) .prQuestion{
+  margin:0;padding:var(--pr-gap) var(--pr-gutter);text-align:right;align-content:center;
+  color:#fff;background:var(--cg-banner);font-size:clamp(1.4rem,min(3vw,4.4vh),2.6rem)
+ }
+ [data-theme=dark] #presentGiro .prBoard:has(.prCards2 dl>div:nth-child(6)):not(:has(.prNet)) .prQuestion{
+  background:var(--pr-paper);border-bottom:1px solid var(--cg-line)
+ }
+ #presentGiro .prCards2:has(dl>div:nth-child(6)){grid-column:1/-1;margin-top:var(--pr-gap)}
+ #presentGiro .prBoard .prCallout{grid-column:1/-1}
+ #presentGiro .prBoard:has(.prCards2 dl>div:nth-child(6)) .prCard dl>div{line-height:1.22}
+ #presentGiro .prBoard:has(.prCards2 dl>div:nth-child(6)) .prAmount{font-size:clamp(1.6rem,min(8cqi,5.5vh),3.6rem)}
+}
+@media (min-width:60rem) and (max-height:42rem){
+ /* Em comparações extensas, rótulo e valor principal dividem a mesma linha. */
+ #presentGiro .prBoard:has(.prCards2 dl>div:nth-child(6)){--pr-gap:.25rem;--pr-row:.125rem}
+ #presentGiro .prCards2:has(dl>div:nth-child(6)) .prCard{grid-row:span 4;grid-template-columns:fit-content(40%) minmax(0,1fr)}
+ #presentGiro .prCards2:has(dl>div:nth-child(6)) :is(.prAmount,.prLegend){grid-column:auto;align-self:center;margin:0}
+ #presentGiro .prCards2:has(dl>div:nth-child(6)) :is(h4,.prAmount){text-align:right}
+}

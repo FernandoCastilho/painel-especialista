@@ -1,0 +1,37 @@
+#presentGiro .prTools {flex-wrap:wrap;max-width:100%}
+#presentGiro .prTools .prEmail {white-space:nowrap}
+#presentGiro #giroRascunho {
+  width:min(44rem,95vw); max-height:94dvh; margin:auto;
+  padding:clamp(.75rem,3vw,1.4rem); background:var(--cg-panel); color:var(--cg-text);
+  border:1px solid var(--cg-line); border-radius:.875rem;
+}
+#giroRascunho::backdrop {background:#0009}
+#presentGiro #giroRascunho header, #presentGiro #giroRascunho > div {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.5rem;
+  position:static; background:none; color:inherit; border:0; padding:0;
+}
+#presentGiro #giroRascunho header {justify-content:space-between}
+#presentGiro #giroRascunho p {color:var(--cg-sub); font-size:.94rem; margin:.75rem 0}
+#presentGiro #giroRascunho p:empty {display:none}
+#presentGiro #giroRascunho textarea {
+  display:block; width:100%; height:clamp(8rem,40dvh,24rem); resize:vertical; margin:0 0 .75rem;
+  padding:.75rem; background:var(--cg-bg); color:inherit; font:inherit; line-height:1.5;
+  border:1px solid var(--cg-line); border-radius:.5rem;
+}
+#presentGiro #giroRascunho :is(button,a) {
+  display:inline-flex; align-items:center; justify-content:center;
+  border:1px solid var(--cg-line); border-radius:.5rem; min-height:44px;
+  padding:.4rem .65rem; color:inherit; font-size:.94rem; font-weight:600; background:transparent;
+}
+#presentGiro #giroRascunho button:hover {background:var(--pr-wash)}
+#presentGiro #giroRascunho a {background:#ff6200; color:#050505; border-color:transparent; text-decoration:none}
+#presentGiro #giroRascunho a[hidden] {display:none}
+#presentGiro #giroRascunho a:hover {background:#ff9452}
+#presentGiro #giroRascunho :focus-visible {outline:3px solid var(--cg-focus); outline-offset:2px}
+@media(max-width:480px){
+  #presentGiro #giroRascunho > div > * {flex:1}
+  #presentGiro #giroRascunho > div > a {flex-basis:100%}
+}
+@media(max-width:545px){
+  #presentGiro .prTools :is(.prPDF,.prFlowPDF) {flex:1 1 3rem; min-width:0; padding-inline:2px; overflow-wrap:anywhere}
+}

@@ -1,0 +1,42 @@
+#whatToFind{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;border-radius:12px;background:var(--inset,#edf2f8);margin:16px 0}
+#whatToFind button{border-radius:9px;color:var(--calm);min-height:40px;line-height:1.25;padding:8px 4px;font-size:14px}
+#whatToFind button[aria-pressed=true]{background:var(--panel,#fff);box-shadow:0 1px 5px #0c2b551f;color:var(--focus)}
+[data-theme=dark] #whatToFind button[aria-pressed=true]{background:#204682;color:#f1f6ff;box-shadow:inset 0 0 0 1px #447ac8}
+#terms .moneyMode{margin-top:12px}
+#inputPair{grid-template-columns:1.12fr 1fr}
+#contractHelp{margin-top:11px}
+#contractPayment{font-size:16px;font-weight:600}
+#fixContractRate{border-radius:8px;background:var(--pale);color:var(--target);margin-bottom:10px}
+#payment.rateResult{font-size:clamp(26px,2.95vw,42px);letter-spacing:-.035em;line-height:1.42}
+@media(max-width:760px){#payment.rateResult{font-size:clamp(23px,7vw,31px)}#inputPair .box{padding-inline:10px}}
+@media(max-width:360px){#whatToFind button{font-size:13px}#inputPair{grid-template-columns:1fr}}
+
+#terms #method{display:block;width:100%;text-align:left;color:var(--accent,#1746ae);padding:12px 0 4px;min-height:42px;font-weight:500}
+#method:hover{text-decoration:underline;background:transparent}
+#calendar :is(.calBar,.localEntry,.calLinks){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+#calendar .calBar label{margin:0}
+#calendar .calBar .box{min-width:100px;height:40px}
+#calendar .localEntry{border-top:1px solid var(--separator);padding-top:10px;line-height:1.42}
+#calendar .localEntry>div{min-width:0}
+#calendar .localEntry b{font-weight:600;display:block;font-size:14px}
+#calendar .unconfirmed{color:var(--warn)}
+#calendar button{font-weight:600;color:var(--target);background:var(--pale);border-radius:9px;min-height:42px;padding:8px 12px}
+#calendar a{font-size:13px;color:var(--accent,#1747aa);text-underline-offset:3px;overflow-wrap:anywhere}
+#calendar .calLinks{flex-wrap:wrap}
+#calendar .calLinks a{font-size:14px}
+#calendar #extras{margin:8px 0;display:flex;flex-wrap:wrap;gap:6px}
+#calendar #batchHolidays{background:var(--inset,#f6f9fd);border-radius:9px;font:inherit;resize:vertical;padding:10px;width:100%;color:inherit;border:1px solid var(--rule)}
+#calendar #acceptDays{margin-block:10px}
+#calendar :is(#batchError,#dayError){color:var(--warn)}
+#terms #calendar{scroll-margin-top:190px}
+#whatToFind button:disabled{opacity:.7}
+#terms :is(#tariffRef,#rules,#advDates) a{color:var(--target,#1746ae);text-underline-offset:3px}
+#terms #ratePrecision:not([hidden]),#terms #termAlert:not([hidden]){display:block;margin:9px 0 0;padding:8px 11px;line-height:1.45;color:var(--target,#1746ae);background:var(--pale,#edf4ff);border-radius:8px;font-size:13px}
+#rules .ruleCopy{font-size:14px;line-height:1.5;overflow-wrap:anywhere;color:var(--calm,#354c68)}
+#rules .ruleCopy h3{font-size:15px;margin:18px 0 6px;color:var(--ink,#10294c)}
+#rules p{margin:7px 0 10px}
+#rules :is(#priceSummary,#dueSummary){font-weight:600}
+#terms #tariffRef>summary{font-size:14px}
+#terms :is(#rules,#tariffRef) a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#terms #rules .equation{white-space:nowrap;font-weight:600}
+#options .termPeak{white-space:nowrap}

@@ -1,0 +1,242 @@
+/* Uma linha de entrada. O restante das condições só aparece ao abrir Opções. */
+#simulationBox,#termsBox{--head-size:clamp(44px,6.3dvh,60px);--control-size:clamp(34px,4.8dvh,42px)}
+main>.giroPanel:is(#simulationBox,#termsBox)[open]>.panelHead{
+  min-height:var(--head-size);display:flex;gap:12px;padding-block:0
+}
+#simulationBox[open] .panelName,#termsBox[open] .panelName{flex:0 0 auto}
+#simGrid,#simGrid #terms,#termsBox #compare,#simSettings,#compare>.row{
+  overflow:visible;position:static;display:block;min-width:0;max-width:none;margin:0;border:0
+}
+#simGrid #terms{padding:clamp(12px,1.9dvh,22px) var(--panel-x)}
+#simulationBox #simGrid #terms #inputPair{
+  display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));
+  align-items:start;gap:clamp(12px,1.8vw,28px);margin:0
+}
+#simulationBox #simGrid #terms #inputPair.bullet{grid-template-columns:1.4fr 1fr 1fr}
+#simulationBox #simGrid #terms #inputPair>div{min-width:0}
+#simulationBox #simGrid #terms #inputPair label{display:block;margin:0 0 6px;font-size:1rem;line-height:1.2;font-weight:580;letter-spacing:0;color:var(--cg-text)}
+#simulationBox #simGrid #terms #inputPair .box{
+  display:flex;align-items:center;gap:7px;width:100%;padding:0 13px;margin:0;
+  min-height:clamp(42px,6.3dvh,54px);font-size:1rem;line-height:1.2;color:var(--cg-sub)
+}
+#simulationBox #simGrid #terms #inputPair input{
+  flex:1 1 0;width:100%;min-width:0;text-align:left;font-weight:610;font-size:clamp(1.125rem,1.48vw,1.375rem);
+  line-height:1.25;color:var(--cg-text);padding:0
+}
+#simulationBox #simGrid #terms #inputPair .box span{white-space:nowrap;font-size:.9375rem}
+#simulationBox #simGrid #terms #inputPair :is(#rateBox,#graceBlock,#contractBox)[hidden],
+#editNotice:has(#manualNotice[hidden]),#simSettings[hidden],#terms #error:empty{display:none}
+#terms #inverseRate:not([hidden]){display:block;font-size:1.125rem;font-weight:680;margin-top:12px;color:var(--cg-link)}
+#terms :is(#paymentWarnings,#editNotice,#cashFit):not([hidden]){margin:8px 0 0}
+#terms #manualNotice{margin:0}
+#terms #editNotice:not(:has([hidden])){display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#terms #open{padding:4px 8px;color:var(--cg-link);background:none;font-size:.875rem}
+#simGrid #terms #simSettings{margin:0;padding:0}
+#simSettings>.panelControl,#termsBox #compare .termSwitch{
+  position:absolute;z-index:1;top:calc((var(--head-size) - var(--control-size))/2);
+  right:calc(var(--panel-x) + 2.5rem);margin:0;display:flex;align-items:center;
+  justify-content:center;width:auto;gap:0;min-height:var(--control-size);padding:0;
+  border-radius:8px;color:var(--cg-link);box-sizing:border-box
+}
+#simSettings>.panelControl{
+  background:transparent;cursor:pointer;list-style:none;font-size:.9375rem;font-weight:580;
+  line-height:1;gap:7px;padding:0 10px;border:1px solid transparent
+}
+#simSettings>.panelControl::after,#simSettings>.panelControl::-webkit-details-marker{display:none}
+#simSettings>.panelControl:hover,#simSettings[open]>.panelControl{border-color:var(--cg-line);background:var(--cg-panel)}
+#simSettings>.panelControl:focus-visible,#individualView:focus-visible{outline:2px solid var(--cg-focus)}
+#simSettings .advancedBody{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;
+  border-top:1px solid var(--panel-line);margin-top:16px;padding-top:14px
+}
+#simSettings .advancedBody>*{grid-column:1/-1;min-width:0}
+#simSettings .advancedBody>details.moreTerms:not([open]){grid-column:auto}
+#simSettings .advancedBody>details.moreTerms{margin:0;padding:0;border:0;border-top:1px solid var(--cg-line)}
+#simSettings .advancedBody>details[open].moreTerms{padding-bottom:12px}
+#simSettings .advancedBody>details.moreTerms>summary{
+  display:flex;align-items:center;gap:8px;font-size:.9375rem;min-height:44px;color:var(--cg-text)
+}
+#simSettings .advancedBody>details>summary small{margin-left:auto;text-align:right;font-size:.875rem;color:var(--cg-sub)}
+#simSettings .advancedBody .place{margin-bottom:15px}
+#simSettings .advancedBody #method{font-size:.875rem;grid-column:1/-1;justify-self:start;text-align:left;margin:4px 0 0}
+#simSettings .adjustModes{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+#simSettings #whatToFind{flex:0 1 auto;margin:0}
+#simSettings .adjustModes :is(#whatToFind,#amountKind):not([hidden]){display:flex;min-width:0}
+#simSettings .adjustModes :is(#whatToFind,#amountKind) button{min-height:38px;padding:5px 16px;font-size:.9375rem;line-height:1.2}
+#simSettings .toolsRow{margin:0 0 0 auto;position:static;display:flex;align-items:center}
+#simSettings .toolsRow .editTools{position:static;display:flex}
+#simSettings #editCount:empty{display:none}
+#simSettings #payBlock:not([hidden]){display:flex;margin:8px 0 0}
+#individualView{margin-top:12px;border:1px solid var(--cg-line);border-radius:8px;color:var(--cg-link);width:100%;font-size:.9375rem}
+
+/* A linha marcada corresponde ao cenário. As alternativas podem ser selecionadas na tabela. */
+#termsBox[open] :is(#termOverview,#previewBasis),#termsBox:not([open]) .termsCurrency,
+#termsBox.needsInput #compare,#termsBox.needsInput .termsCurrency{display:none}
+#termsBox.needsInput[open] #termOverview{display:block;flex:1}
+#termsBox .termsCurrency{font-size:.875rem;font-weight:480;color:var(--cg-sub)}
+#termsBox #compare{padding:0;background:var(--cg-panel)}
+#termsBox #compare .termSwitch{border:1px solid var(--panel-line);background:var(--cg-panel);overflow:hidden}
+#termsBox #compare .termSwitch button{
+  box-shadow:none;border-radius:0;min-height:calc(var(--control-size) - 2px);padding:0 15px;
+  flex:none;font-size:.875rem;line-height:1.2;color:var(--cg-sub);font-weight:530
+}
+#termsBox #compare .termSwitch button[aria-pressed=true]{background:var(--cg-link);color:var(--cg-panel);font-weight:680}
+#termsBox #compare .termSwitch button:focus-visible{outline-offset:-4px}
+#termsBox #compare #options{width:100%;max-width:100%;margin:0;border:0;border-radius:0 0 11px 11px;overscroll-behavior-x:contain}
+#termsBox #compare:not(:has(#expand[aria-pressed=true])) #options{max-height:none}
+#termsBox #compare #options table{margin:0;min-width:0;width:100%;font-variant-numeric:tabular-nums}
+#termsBox #compare #options :is(th,td){padding:0 clamp(7px,1vw,15px);font-size:clamp(.90625rem,1.15vw,1.0625rem);line-height:1.25}
+#termsBox #compare #options thead th{
+  height:clamp(32px,4.85dvh,46px);font-size:clamp(.875rem,1.07vw,1rem);
+  color:var(--cg-sub);background:var(--cg-panel);font-weight:570
+}
+#termsBox #compare #options tbody :is(th,td){height:clamp(34px,5.6dvh,56px)}
+#termsBox #compare #options :is(th,td):first-child{padding-left:var(--panel-x);text-align:left;box-shadow:none}
+#termsBox #compare #options :is(th,td):last-child{padding-right:var(--panel-x)}
+#termsBox #compare #options tbody label{margin:0;min-height:inherit;justify-content:start;gap:8px;font-size:inherit}
+#termsBox #compare #options tbody label small{font-size:.8125rem;font-weight:600;color:var(--cg-link);background:none;padding:1px 4px}
+#termsBox #compare #options .termCurrent>*{background:var(--panel-head);font-weight:640}
+#termsBox #compare #options tr.termCurrent th{box-shadow:inset 4px 0 var(--cg-accent)}
+#termsBox #compare #options tr:not(.termCurrent).termChosen>*{background:var(--term-pick)}
+#termsBox #compare #options tr:last-child>*{border-bottom:none}
+#termsBox #compare #options tbody tr[data-term]:hover>*{background:var(--term-fill)}
+#termsBox #compare #termPreview{margin:0;border:0;border-top:1px solid var(--panel-line);padding:12px var(--panel-x)}
+#termsBox #compare :is(#hint,#basis,#termDefinition){display:none}
+#termsBox #compare:has(#expand[aria-pressed=true]) :is(#basis,#termDefinition),
+#termsBox #compare.hasEdits #basis{display:block;font-size:.875rem;padding:8px var(--panel-x);margin:0;line-height:1.35}
+#termsBox #compare:has(#expand[aria-pressed=true]) #options{max-height:clamp(200px,42dvh,500px)}
+
+/* O detalhamento financeiro fica disponível dentro de Parcelas. */
+#flow #operationSummary{margin-top:9px;padding:0;border-top:1px solid var(--panel-line);color:var(--cg-text)}
+#flow #operationSummary>summary{padding:9px 0;cursor:pointer;color:var(--cg-link);font-weight:620;font-size:.9375rem}
+#costLines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(20px,4vw,72px)}
+#flow #costLines .row,#flow #monthPeak:not([hidden]){
+  display:flex;flex-wrap:wrap;gap:3px 10px;justify-content:space-between;align-items:center;border:0;
+  border-bottom:1px solid var(--panel-line);min-height:38px;margin:0;padding:6px 0;
+  color:var(--cg-text);font-size:.9375rem;line-height:1.25
+}
+#flow #costLines :is(#duration,#contractExtra,#retainedNote,#peakInline){padding:6px 0;margin:0;font-size:.875rem;color:var(--cg-sub)}
+#flow #costLines :is(#payment,#net,#total,#cet,#cost){font-size:1rem;color:var(--cg-link);line-height:1.35}
+#flow #costLines #schedule p:empty,#flow #costLines [hidden],#terms [hidden]{display:none!important}
+@media (min-width:761px) and (max-width:1140px){
+ #termsBox #compare #options :is(th,td){font-size:.875rem;padding-inline:7px}
+ #termsBox #compare #options tr>:nth-child(6){padding-right:var(--panel-x)}
+}
+@media (max-width:760px){
+ #simGrid #terms{padding:12px var(--panel-x)}
+ #simulationBox,#termsBox{--head-size:46px;--control-size:36px}
+ #simulationBox #simGrid #terms #inputPair,#simulationBox #simGrid #terms #inputPair.bullet{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:11px}
+ #simulationBox #simGrid #terms #inputPair.bullet #rateBox{grid-column:1/-1}
+ #simulationBox #simGrid #terms #inputPair label{font-size:.9375rem;margin:0 0 4px}
+ #simulationBox #simGrid #terms #inputPair .box{padding:0 9px;min-height:42px;gap:4px;font-size:.875rem}
+ #simulationBox #simGrid #terms #inputPair .box span{font-size:.875rem}
+ #simulationBox #simGrid #terms #inputPair input{font-size:1.0625rem}
+ #simSettings .advancedBody,#costLines{display:block}
+ #simSettings .adjustModes{gap:9px}
+ #simSettings .adjustModes #whatToFind{flex:1 0 100%;width:100%}
+ #simSettings .adjustModes #whatToFind button{flex:1;font-size:.875rem;padding-inline:4px}
+ #simSettings .adjustModes #amountKind button{padding-inline:8px;font-size:.875rem}
+ #simSettings .toolsRow{flex-wrap:wrap}
+ #simSettings #editCount{display:none}
+ #simGrid #terms #simSettings .moreTerms{margin:0}
+ #simSettings .advancedBody>details>summary small{max-width:47%;overflow-wrap:anywhere}
+ #termsBox .termsCurrency{font-size:.8125rem}
+ #termsBox #compare .termSwitch,#simSettings>.panelControl{right:calc(var(--panel-x) + 2rem)}
+ #termsBox #compare .termSwitch button{padding-inline:10px;font-size:.875rem}
+ #termsBox #compare #options :is(th,td){font-size:.875rem;min-width:0;padding-inline:6px}
+ #termsBox #compare #options tbody :is(th,td){height:clamp(35px,4.8dvh,44px)}
+ #termsBox #compare #options thead th{font-size:.8125rem;min-width:0;white-space:normal;height:36px;line-height:1.15}
+ #termsBox #compare #options tbody label{display:flex;gap:6px;min-height:34px}
+ #termsBox #compare #options tbody label small{display:none}
+ #termsBox #compare #options thead th:first-child:after{display:none}
+ #termsBox #compare #options tr>:first-child{min-width:66px}
+ #termsBox #compare #options tbody .termUnit{display:inline;font-size:.8125rem}
+ #termsBox #compare:has(#expand[aria-pressed=true]) #options table{min-width:800px}
+ #termsBox #compare:has(#expand[aria-pressed=true]) #options tr>:first-child{min-width:85px}
+ #termsBox #compare:has(#expand[aria-pressed=true]) #hint{display:block;margin:0;padding:0 var(--panel-x) 8px}
+ #termsBox #compare #termPreview .termSummary{width:100%}
+ #flow #costLines .row{font-size:.875rem}
+}
+@media(max-width:440px){
+ #termsBox .termsCurrency{display:none}
+ #termsBox #compare #options thead th:nth-child(2):after{content:' (R$)'}
+ #termsBox #compare #options tr>:first-child{min-width:0}
+ #termsBox #compare #options :is(th,td){padding-inline:4px}
+ #termsBox #compare #options tr>:first-child{padding-left:9px}
+ #termsBox #compare #options tbody .termUnit{display:none}
+ #termsBox #compare #options thead th:first-child:after{display:block;content:'(meses)';font-size:.75rem}
+ #termsBox #compare #options tbody label{gap:4px}
+ #termsBox #compare #options tbody input{width:16px;height:16px}
+ #termsBox #compare #options thead th{max-width:100px}
+}
+@media(max-width:364px){
+ #simulationBox #simGrid #terms #inputPair{gap:8px}
+ #simulationBox #simGrid #terms #inputPair input{font-size:1rem}
+ #simulationBox #simGrid #terms #inputPair .box{padding-inline:6px}
+ #termsBox #compare .termSwitch button{padding:0 7px}
+}
+@media(max-width:349px){
+}
+/* Área útil em janelas baixas e telas táteis. */
+html:root main:not([hidden]){padding-bottom:0}
+@media(min-width:761px) and (max-height:670px){
+ #simGrid #terms{padding-block:9px}
+ #simulationBox #simGrid #terms #inputPair .box{min-height:38px}
+ #termsBox #compare #options tbody :is(th,td){height:32px}
+ #termsBox #compare #options tbody label{min-height:30px}
+}
+@media(max-width:760px){
+ main .scenarioBar .lineup .scenarioFeedback{min-height:0}
+ #simulationBox #simGrid #terms #inputPair .box{min-height:41px;height:41px}
+ #simulationBox #simGrid #terms #inputPair label{font-size:.875rem}
+ #simulationBox #simGrid #terms #inputPair{gap:9px 10px}
+ #simGrid #terms{padding-block:10px}
+ #scenarioDialog:not([open]) #scenarioOverview:not(.withMetrics){display:none}
+ #scenarioDialog:not([open])>.panelHead:has(#scenarioOverview:not(.withMetrics)){grid-template-rows:auto;padding-block:10px}
+ #flow:not([open]) #flowOverview .metric:is(:nth-child(2),:nth-child(3)){display:none}
+ #flow:not([open]) #flowOverview.withMetrics{gap:4px}
+ #termsBox #compare #options tbody :is(th,td){height:clamp(34px,4.5dvh,42px)}
+ #termsBox #compare #options tbody label{min-height:32px}
+ main footer{padding-block:6px}
+}
+@media(max-width:760px) and (max-height:860px){
+ main>.giroPanel#flow:not([open])>.panelHead{display:flex;gap:6px;min-height:46px;padding-block:6px}
+ #flow:not([open]) #flowOverview.withMetrics{display:flex;justify-content:end;text-align:right;padding-right:8px}
+ #flow:not([open]) #flowOverview .metric:nth-child(4){display:none}
+ #flow:not([open]) #flowOverview .metric:nth-child(5){gap:0}
+ main>.giroPanel#scenarioDialog:not([open])>.panelHead{padding-block:8px;min-height:44px}
+}
+@media(max-width:760px) and (max-height:810px){
+ #termsBox #compare #options tbody :is(th,td){height:34px}
+ #termsBox #compare #options tbody label{min-height:31px}
+ main>.giroPanel#scenarioDialog:not([open])>.panelHead:has(.withMetrics){display:flex;gap:5px}
+ #scenarioDialog:not([open]) #scenarioOverview.withMetrics{display:none}
+}
+/* No celular, o próprio título de Comparação é o acesso ao comparativo. */
+@media(max-width:760px){
+ html[data-theme] main .scenarioBar .lineup #compareScenarios{display:none}
+ main .scenarioBar .lineup #scenarioTabs{grid-column:1;border-bottom:none}
+ main .scenarioBar .lineup #renameWrap:not([hidden])~.scenarioActions #newScenario{display:none}
+ html[data-theme] main .scenarioBar .lineup #newScenario{
+   grid-column:2;grid-row:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+   width:auto;min-height:40px;padding:5px 10px;background:var(--cg-accent);border-radius:8px;
+   font-weight:700;white-space:nowrap;color:#071d3b
+ }
+ main .scenarioBar .lineup #newScenario svg{display:block;margin:0}
+ main .scenarioBar .lineup #scenarioTabs:has(.scenarioTab:nth-child(2))~.scenarioActions .wideScenario{display:none}
+ main .scenarioBar .lineup #scenarioTabs .scenarioTab button:first-child{font-size:.9375rem}
+ main .scenarioBar .lineup #newVisit{min-height:28px}
+}
+@media(max-width:760px) and (max-height:775px){
+ #simGrid #terms{padding-block:7px}
+ #simulationBox #simGrid #terms #inputPair{row-gap:6px}
+ #simulationBox #simGrid #terms #inputPair .box{height:38px;min-height:38px}
+ main .scenarioBar .lineup #scenarioTabs .scenarioTab,
+ main .scenarioBar .lineup #scenarioTabs .scenarioTab button{min-height:40px}
+}
+@media(max-width:520px){
+ #simGrid #terms #simSettings .place{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+ #simGrid #terms #simSettings .place>div{min-width:0}
+ #termsBox #compare #options thead th:nth-child(4) .fullCostLabel{display:none}
+ #termsBox #compare #options thead th:nth-child(4):after{content:' (R$)'}
+}

@@ -1,0 +1,43 @@
+@media screen {
+  #flow,#executiveView {
+    --scan-tint:color-mix(in srgb,var(--cg-link) 9%,var(--cg-panel));
+    --scan-picked:color-mix(in srgb,var(--cg-accent) 15%,var(--cg-panel));
+  }
+  #flow[open] .scroll tbody tr[data-index],
+  #executiveView .execScroll :is(td,th[data-scenario-id]) {cursor:pointer}
+  #flow[open] .scroll tbody tr[data-index] :is(input,.inputIssue) {cursor:text}
+  @media(hover:hover) and (pointer:fine) {
+    #flow[open] .scroll tbody tr[data-index]:hover:not(.overRow) {--row-color:var(--scan-tint)}
+    #flow[open] .scroll tbody tr[data-index]:hover>th:first-child {box-shadow:inset 3px 0 var(--cg-link)}
+  }
+  #flow[open] .scroll tbody tr[data-index]:focus-within:not(.overRow) {--row-color:var(--scan-tint)}
+  #flow[open] .scroll tbody tr[data-index]:focus-within>th:first-child {box-shadow:inset 3px 0 var(--cg-link)}
+  #flow[open] .scroll tbody tr[data-index]>th:focus-visible {outline:2px solid var(--cg-link);outline-offset:-3px}
+  #flow[open] .scroll tbody tr[data-index][aria-current=true]:not(.overRow) {--row-color:var(--scan-picked)}
+  #flow[open] .scroll tbody tr[data-index].overRow {--row-color:var(--warn-bg)}
+  #flow[open] .scroll tbody tr[data-index][aria-current=true]>th:first-child {
+    box-shadow:inset 4px 0 var(--cg-accent);font-weight:750;
+  }
+  #scenarioDialog #executiveView .columnPick28 {
+    display:block;width:100%;margin:0;padding:0;border:0;box-shadow:none;border-radius:2px;
+    font:inherit;letter-spacing:inherit;text-align:inherit;white-space:inherit;
+    background:transparent;color:inherit;overflow-wrap:anywhere;cursor:pointer;
+  }
+  #scenarioDialog #executiveView .columnPick28:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+  #scenarioDialog #executiveView td.columnPeek28 {background:var(--scan-tint)}
+  #scenarioDialog #executiveView th.columnPeek28 {background:color-mix(in srgb,white 12%,var(--cg-banner))}
+  #scenarioDialog #executiveView td.columnPicked28 {background:var(--scan-picked)}
+  #scenarioDialog #executiveView th.columnPicked28 {
+    background:color-mix(in srgb,var(--cg-accent) 18%,var(--cg-banner));box-shadow:inset 0 3px var(--cg-accent);
+  }
+  #scenarioDialog #executiveView th.columnPicked28.execChoice {
+    box-shadow:inset 0 3px var(--cg-accent),inset 0 -4px var(--cg-accent);
+  }
+  #scenarioDialog #executiveView tbody tr:last-child td.columnPicked28 {box-shadow:inset 0 -3px var(--cg-accent)}
+  @media(prefers-reduced-motion:no-preference) {
+    #flow[open] .scroll tbody tr[data-index] > :is(th,td),
+    #scenarioDialog #executiveView .execScroll :is(td,th[data-scenario-id]) {
+      transition:background-color .14s ease,box-shadow .14s ease;
+    }
+  }
+}

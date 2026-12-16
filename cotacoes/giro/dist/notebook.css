@@ -1,0 +1,142 @@
+/* A tela usa o espaço do navegador. Alturas são mínimas. Alertas, texto ampliado
+   e painéis abertos podem aumentar o documento sem competir com outra barra. */
+@media screen and (min-width: 960px) {
+  html:root {
+    --cg-nav-h:clamp(44px,6.65dvh,60px);
+    --form-field:clamp(2rem,5.2dvh,2.875rem);
+    --form-gap:clamp(5px,calc(3dvh - 14px),16px);
+    --card-inset:clamp(14px,1.55vw,24px);
+    --sum-line:clamp(1.625rem,calc(5.6dvh - 9.5px),2.75rem);
+    --form-line:clamp(1.9375rem,4.95dvh,2.875rem);
+    --shell-gap:clamp(4px,calc(2.8dvh - 13px),16px);
+  }
+  #stage{margin:9px auto;overflow:clip}
+  #mast nav, main {padding-inline:clamp(20px,2.9vw,48px);max-width:1390px}
+  main:not([hidden]) {
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center;column-gap:clamp(12px,1.65vw,28px);
+    padding-block:var(--shell-gap) 0;
+  }
+  main .heading, main .scenarioBar {display:contents}
+  main .heading>div:first-child {grid-area:1/1}
+  main .heading>.headTools {grid-area:1/3}
+  main .scenarioFeedback {grid-area:1/2;line-height:1.2}
+  main .scenarioBar .scenarioFeedback #scenarioMessage:not(:empty){flex:1 1 230px;overflow-wrap:anywhere}
+  main .scenarioBar .lineup {grid-area:2/1/3/-1;min-width:0;gap:clamp(10px,1.65vw,28px);margin:1px 0 var(--shell-gap)}
+  main> :is(#compareStart,#simGrid,#compare,footer){grid-column:1/-1;min-width:0}
+  main h1{font-size:clamp(1.625rem,4.15dvh,2.625rem)}
+  main .heading button#showOperation{min-height:var(--form-line);padding:4px 13px;font-size:.9375rem;gap:8px}
+  main .heading button#showOperation svg{width:18px;height:18px}
+  main .scenarioBar #scenarioTabs .scenarioTab {min-height:var(--form-field)}
+  html[data-theme] main .scenarioBar .lineup :is(#newScenario,#compareScenarios),main .scenarioBar #scenarioTabs .scenarioTab button{
+    min-height:var(--form-line);height:auto;font-size:1rem;line-height:1.18;padding-block:4px
+  }
+  main .scenarioBar #scenarioTabs .scenarioTab button:first-child{min-height:var(--form-line)}
+  main .scenarioBar #scenarioTabs .scenarioTab .editScenario{min-height:var(--form-line)}
+  html[data-theme] main .scenarioBar .lineup #compareScenarios,
+  html[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{
+    min-height:var(--form-line);padding:5px 18px;margin:2px 0 4px auto
+  }
+  #simGrid{gap:clamp(12px,1.4vw,24px);grid-template-columns:minmax(0,1fr) minmax(0,1.04fr)}
+  #simGrid #terms {
+    padding:calc(var(--form-gap) + 4px) var(--card-inset);
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
+    column-gap:clamp(14px,1.55vw,24px);
+  }
+  #simGrid #terms>* {grid-column:1/-1;min-width:0}
+  #simGrid #terms .formHeadline {display:flex;align-items:center;gap:clamp(9px,1.3vw,20px)}
+  #simGrid #terms .toolsRow {order:2;flex:none}
+  #simGrid #terms .toolsRow .editTools{position:static;gap:1px}
+  #simGrid #terms .toolsRow .editTools button{min-height:var(--form-line);min-width:clamp(29px,2.55vw,38px)}
+  #simGrid #terms .toolsRow .editTools #reset{margin-left:3px;padding-left:3px}
+  #simGrid #terms h2{font-size:clamp(1.125rem,1.65vw,1.45rem)}
+  #terms #whatToFind{flex:1;margin:0}
+  #terms #whatToFind button,#terms .termQuick .choice button{
+    min-height:calc(var(--form-field) - 2px);padding:4px 3px
+  }
+  #terms #whatToFind button{font-size:clamp(.875rem,1.15vw,1rem)}
+  #terms .termQuick .choice button{font-size:1rem}
+  #simGrid #terms .termQuick{grid-template-columns:minmax(0,1fr) 7.5rem}
+  #terms #amountKind button{min-height:clamp(1.75rem,4.05dvh,2.25rem);padding:3px 12px}
+  #simGrid #terms .moneyMode{margin:var(--form-gap) 0 4px}
+  #simGrid #terms label:not(.checkGiro){margin:var(--form-gap) 0 4px;font-size:.9375rem;line-height:1.25}
+  #simGrid #terms .moneyMode label:not(.checkGiro){margin:0}
+  #simGrid #terms .box{height:auto;min-height:var(--form-field)}
+  #simGrid #terms .box.big{min-height:calc(var(--form-field) + 2px)}
+  #simGrid #terms .box.big input{font-size:1.1875rem}
+  #simGrid #terms .dateWrap .datePick{min-height:calc(var(--form-field) - 2px)}
+  #simGrid #terms .termHeading{display:flex;align-items:center;gap:0 12px;flex-wrap:wrap}
+  #simGrid #terms #termLabel{order:-1;margin-right:auto}
+  #simGrid #terms #ratePrecision{flex-basis:100%;order:1}
+  #simGrid #terms #payBlock{margin:2px 0 0;min-height:clamp(1.625rem,4dvh,2.5rem);font-size:.9rem}
+  #simGrid #terms #duration{margin-top:4px;line-height:1.28}
+  #simGrid #terms .place{margin-bottom:var(--form-gap)}
+  #simGrid #terms>details.moreTerms,#simGrid #terms #method{
+    grid-column:auto;margin:0;padding:0;border-top:1px solid var(--cg-line);
+    min-width:0;min-height:var(--form-line)
+  }
+  #simGrid #terms #advCosts{margin:0;border-bottom:0}
+  #simGrid #terms>details.moreTerms[open]{grid-column:1/-1;padding-bottom:10px}
+  #simGrid #terms>details.moreTerms>summary{
+    min-height:var(--form-line);font-size:.9rem;padding:5px 0;gap:4px;line-height:1.22
+  }
+  #simGrid #terms>details.moreTerms>summary:after {margin-inline:4px}
+  #simGrid #terms>details.moreTerms>summary small{font-size:.84375rem;line-height:1.25;max-width:54%}
+  #simGrid #terms #method{font-size:.8125rem;line-height:1.25;min-height:var(--form-line);padding:3px 0}
+  #simGrid #terms>details.moreTerms[open]+#method,
+  #simGrid #terms:has(#budget[hidden]) #method {grid-column:1/-1}
+  #simGrid #terms :is(#ratePrecision,#contractHelp):not([hidden]){margin:6px 0 0;line-height:1.36;padding-block:3px}
+  #simGrid #terms>details.moreTerms{scroll-margin-top:calc(var(--cg-nav-h) + 10px)}
+  #simGrid #terms #advCosts[open] .box,#terms #termsPanel[open] .box{min-height:2.5rem}
+  #simGrid .right {top:calc(var(--cg-nav-h) + 6px)}
+  #simGrid .hero{padding:calc(var(--form-gap) + 5px) calc(var(--card-inset) + 2px)}
+  #simGrid .hero .row{font-size:clamp(1rem,2.35dvh,1.1875rem);line-height:1.25}
+  #simGrid .hero #payment{font-size:clamp(2rem,min(6.3dvh,4.1vw),3.85rem);margin:3px 0 4px;line-height:1.1}
+  #simGrid .hero #payment.longMoney{font-size:clamp(1.625rem,min(5dvh,3.4vw),3rem)}
+  #simGrid .heroMeta{font-size:clamp(.9375rem,1.25vw,1.125rem);line-height:1.25}
+  #simGrid .right .stats.pad{padding:4px calc(var(--card-inset) + 2px) calc(var(--form-gap) + 4px)}
+  #simGrid .stats.pad>.row{min-height:var(--sum-line);padding:3px 0;line-height:1.25}
+  #simGrid #moreResults>summary{min-height:var(--form-line);padding:5px 0}
+  #simGrid .summaryActions{display:flex;align-items:stretch;gap:8px;margin-top:3px}
+  #simGrid .summaryActions :is(#open,#onlyActive){flex:1;min-height:var(--form-field);font-size:.9375rem;line-height:1.2;padding:6px 4px;margin:0}
+  #simGrid .summaryActions #onlyActive{border-radius:7px}
+  #simGrid #monthPeak:not([hidden]),#simGrid #manualNotice:not([hidden]),#simGrid #cashFit:not([hidden]){padding:5px 10px;margin:3px 0;line-height:1.25}
+  main footer{font-size:.8125rem;margin:0;padding:var(--shell-gap) 0 4px;line-height:1.25}
+}
+@media screen and (min-width:960px) and (max-width:1119px){
+  #simGrid #terms .formHeadline{gap:7px}
+  #simGrid #terms .toolsRow .editTools button{min-width:27px}
+  #simGrid #terms .toolsRow .editTools button svg{width:17px;height:17px}
+  #simGrid #terms #whatToFind button{font-size:.875rem}
+  #simGrid #terms .moreTerms>summary small{font-size:.8125rem}
+  #simGrid #terms .place .box{padding-inline:7px}
+  #simGrid #terms .place .cityPin{display:none}
+}
+@media screen and (min-width:960px) and (max-height:680px){
+  #mast .brand svg{width:29px;height:29px}
+  #mast .brand{font-size:1.125rem}
+  #simGrid #terms .moneyMode{margin:4px 0 3px}
+  #simGrid #terms label:not(.checkGiro){font-size:.875rem;margin:5px 0 3px}
+  #simGrid #terms .box :is(#months,#grace,#rate,#contractPayment){font-size:1.0625rem}
+  #simGrid #terms>details.moreTerms>summary{font-size:.875rem;min-height:31px;padding:4px 0}
+  #simGrid #terms #duration{font-size:.8125rem}
+  #simGrid #terms #contractHelp:not([hidden]){margin:3px 0 0;padding:0;line-height:1.24}
+  #simGrid #terms:has(#budget[hidden]) #method{min-height:1.625rem}
+  #simGrid #terms>details.moreTerms>summary small{font-size:.8125rem}
+  #simGrid .stats.pad>.row{font-size:.9375rem;padding:2px 0}
+  #simGrid #monthPeak:not([hidden]){margin:1px 0;padding-block:4px}
+  #simGrid .stats.pad>.row:is(.netValue,.sum){font-size:1rem}
+  #simGrid .hero{padding-block:8px}
+}
+@media screen and (min-width:960px) and (max-height:645px){
+  #simGrid #terms, #simGrid .hero {padding-block:6px}
+  #simGrid .right .stats.pad{padding-block:2px 6px}
+  #simGrid #terms #method{padding-block:1px}
+  #simGrid #terms:has(#budget[hidden]) #method{min-height:1.5rem}
+  #simGrid #terms #duration{margin-top:2px;line-height:1.2}
+  #simGrid #terms .place{margin-bottom:3px}
+  #simGrid .summaryActions{margin-top:1px}
+  #simGrid .hero #payment{margin:1px 0 2px}
+  main .scenarioBar .lineup {margin:0 0 3px}
+  main footer{padding:3px 0}
+}

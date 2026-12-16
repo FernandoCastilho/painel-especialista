@@ -68,7 +68,7 @@ const base=process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5220';
  await p.getByRole('searchbox',{name:'Buscar ativo',exact:true}).waitFor();
  assert.equal(await p.getByRole('button',{name:'Simular carteira',exact:true}).count(),0);
  // Closing search never remounts the current calculator or changes its values.
- await p.goto(base+'/#calculadora/giro');const field=p.locator('#cx-value');await field.fill('123456');await field.blur();const saved=await field.inputValue();await trigger.click();await input.fill('zzq-inexistente');await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await field.inputValue(),saved);assert.match(p.url(),/#calculadora\/giro$/);
+ await p.goto(base+'/#calculadora/giro');const field=p.frameLocator('iframe.giro-simulador').locator('#amount');await field.fill('123456');await field.blur();const saved=await field.inputValue();await trigger.click();await input.fill('zzq-inexistente');await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await field.inputValue(),saved);assert.match(p.url(),/#calculadora\/giro$/);
  assert.ok(!requests.some(u=>new URL(u).search.includes('INADIMPLENCIA') || new URL(u).search.includes('zzq-inexistente')),'queries stay local');
  await p.goto(base+'/#cenarios/inadimplencia');await p.locator('.credit-card').first().waitFor();await p.locator('.credit-controls select').nth(1).selectOption('12');await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const svg=p.locator('.credit-panel .ml-svg');await svg.scrollIntoViewIfNeeded();const b=await svg.boundingBox();

@@ -1,0 +1,79 @@
+.scenarioBar{margin:0 0 18px;scroll-margin-top:16px}
+.lineup,.scenarioActions,.scenarioTab,.scenarioActions button,#scenarioTabs,#renameWrap,.scenarioFeedback{display:flex;align-items:center}
+.lineup{gap:18px;justify-content:space-between;border-bottom:1px solid var(--line,#d2deee);padding-bottom:10px}
+#scenarioTabs{gap:6px;position:relative;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line,#d2deee) transparent;max-width:100%;min-width:0}
+.scenarioTab{flex:none;min-height:42px;border:1px solid transparent;border-radius:10px}
+.scenarioTab button{display:flex;align-items:center;justify-content:center;height:40px;padding:0 12px;white-space:nowrap;border-radius:9px;color:var(--soft,#496080)}
+.scenarioTab.active{background:var(--surface,#fff);border-color:var(--line,#cfdcf0);box-shadow:0 1px 4px #0a31650a}
+.scenarioTab.active button{color:var(--accent,#1646b9)}
+.scenarioTab button.unready{text-decoration:underline dotted;text-underline-offset:4px}
+.scenarioTab.active button:first-child{padding-right:6px}
+.scenarioTab .editScenario{padding-inline:8px}
+.scenarioTab svg{margin:0}
+.scenarioActions{flex:none;gap:9px}
+.scenarioActions button{gap:7px;min-height:42px;border-radius:10px;padding-inline:16px;justify-content:center;white-space:nowrap}
+.scenarioActions button svg{margin:0}
+#newScenario{border:1px solid var(--line,#c5d6f1);background:var(--surface,#fff)}
+#newScenario:hover{background:var(--selected,#edf3ff)}
+#compareScenarios{margin:0;padding-block:10px;width:auto}
+#compareScenarios:disabled{color:var(--soft,#566c88);background:var(--elevated,#e2eaf4);opacity:1}
+.scenarioFeedback{flex-wrap:wrap;justify-content:flex-start;gap:10px;color:var(--soft,#566b87);font-size:13px;margin-top:9px;line-height:1.4}
+#scenarioMessage{color:var(--accent,#2453ae)}
+#scopeStorage{white-space:nowrap;margin-left:auto}
+#renameWrap{max-width:380px;min-width:0;width:100%;gap:5px}
+#renameWrap input{min-width:0;flex:1;height:42px;border-radius:10px;border:1px solid var(--line,#96b4ee);background:var(--surface,#fff);padding:8px 14px;font-size:16px}
+#renameWrap input:focus{outline:2px solid var(--accent,#3868df)}
+#scenarioDialog{width:min(990px,97vw);padding:24px 28px 20px;border-radius:18px;max-height:94dvh;overscroll-behavior:contain}
+#scenarioDialog .eyebrow{margin-bottom:5px;color:var(--accent,#275bc7)}
+.scenarioHead h2{font-size:23px;letter-spacing:-.65px}
+#backSimulation{white-space:nowrap}
+#subsetControls{display:flex;flex-wrap:wrap;gap:6px;max-height:28dvh;overflow:auto;padding-block:5px}
+#subsetControls button{max-width:100%;min-height:40px;overflow-wrap:anywhere;border-radius:8px;border:1px solid var(--line,#cfdbec);color:var(--soft,#45607b)}
+#subsetControls button[aria-pressed=true]{color:var(--accent,#1457cc);background:var(--selected,#e5efff);opacity:1}
+#subsetText,.goalNote{display:block;font-size:14px;color:var(--soft,#415a79);margin-top:14px;line-height:1.4}
+@media(max-width:760px){
+ .scenarioBar{margin-bottom:13px}
+ .lineup{flex-direction:column;align-items:stretch;gap:8px;border:none;padding-bottom:0}
+ .scenarioActions{gap:8px}
+ .scenarioActions button,#compareScenarios{flex:1;min-height:42px;font-size:14px;padding-inline:8px}
+ #scenarioTabs{gap:3px}
+ .scenarioTab button{padding-inline:10px}
+ .scenarioFeedback{font-size:12px;margin-top:6px}
+ #scenarioDialog{padding:15px 12px;width:98vw;max-width:98vw}
+ .scenarioHead h2{font-size:19px}
+ #backSimulation{font-size:14px;padding:6px}
+ .goalNote{font-size:13px}
+}
+@media(max-width:350px){.scenarioActions button svg{display:none}}
+
+#scenarioTabs .scenarioTab .editScenario{min-width:40px;min-height:40px;padding:0 10px}
+#scenarioTabs .scenarioTab .unready,#scenarioTabs .scenarioTab .unready+button{color:var(--warn,#934009)}
+#scenarioMessage:empty{display:none}
+#newVisit,#recoverScenario,#removeScenario,#visitConfirm button{min-height:38px;border-radius:8px;padding:7px 10px;font-size:14px}
+#newVisit,#recoverScenario{font-weight:600;color:var(--focus,#174db2)}
+#newVisit{min-height:36px;padding-inline:7px;flex:none}
+#newVisit:hover,#recoverScenario:hover{background:var(--pale,#edf3ff)}
+#recoverScenario{background:var(--pale,#edf3ff)}
+#removeScenario{color:var(--warn,#934009)}
+#subsetControls button[aria-pressed=true]{border-color:var(--focus,#174db2)}
+#subsetControls button[aria-pressed=true]::before{content:"";display:inline-block;width:6px;height:11px;margin:0 9px 1px 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#subsetControls button:focus-visible{outline-offset:-3px}
+#choiceNote{margin:8px 0;font-size:14px;color:var(--warn,#934009)}
+#choiceNote:empty{display:none}
+#showPair:disabled{opacity:.55}
+#visitConfirm{max-width:430px;width:calc(100% - 32px);padding:23px;border:1px solid var(--line,#ccd9ef);background:var(--surface,#fff);color:var(--ink,#112643);border-radius:16px}
+#visitConfirm h2{font-size:21px;letter-spacing:-.5px}
+#visitConfirm p{font-size:15px;line-height:1.5;color:var(--soft,#445b79);overflow-wrap:anywhere}
+#visitConfirm .visitActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#visitConfirm button{min-height:42px;padding-inline:15px}
+#visitConfirm #visitAccept{background:#2055d5;color:white}
+#visitConfirm #visitCancel{color:var(--accent,#1646b9)}
+#visitConfirm::backdrop{background:rgb(4 17 38 / .62)}
+@media(max-width:760px){
+ .scenarioBar .scenarioFeedback{margin-top:5px;gap:4px 9px;justify-content:space-between}
+ .scenarioBar .scenarioFeedback #scopeStorage{margin-left:0;font-size:13px}
+ .scenarioBar #scenarioMessage:not(:empty){order:2;width:100%;font-size:13px}
+ .scenarioBar #recoverScenario{order:3}
+ .scenarioBar #newVisit{min-height:36px;padding:6px}
+ .scenarioBar #renameWrap{max-width:none}
+}
