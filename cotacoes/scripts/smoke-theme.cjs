@@ -234,7 +234,20 @@ async function assertSectorHeader(page, initial) {
           assert.equal(await giro.locator('#results27').innerText(), before, 'prévia não altera o cenário aberto')
         }
         await page.screenshot({path:path.join(out, `${label}.png`), fullPage:true})
-        if (route === 'calculadora/giro') await page.keyboard.press('Escape')
+        if (route === 'calculadora/giro') {
+          // O Giro usa premissas expansíveis. A prévia compartilhada das outras
+          // calculadoras continua exercitada com a ajuda de Conta Garantida.
+          await page.goto(`${base}/#calculadora/conta-garantida`)
+          const help = page.getByRole('button', { name: 'Ajuda: Conta Garantida', exact: true })
+          await help.scrollIntoViewIfNeeded()
+          await page.mouse.move(0, 0)
+          await help.hover()
+          await page.locator('.calc-workspace-heading .fi-help button[aria-describedby]').waitFor()
+          const previewId = await help.getAttribute('aria-describedby')
+          assert.ok(previewId, 'hovered help identifies its own preview')
+          await page.locator(`[role="tooltip"][id="${previewId}"]`).waitFor()
+          await page.keyboard.press('Escape')
+        }
         if (route === 'resumo') {
           const noticias = page.locator('.market-terminal .terminal-news')
           await noticias.getByRole('tab', {name:'Moedas',exact:true}).waitFor()
