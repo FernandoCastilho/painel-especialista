@@ -1,0 +1,81 @@
+#options {
+  overflow: auto;
+  max-height: min(65vh, 570px);
+  min-width: 0;
+  max-width: 100%;
+  isolation: isolate;
+  scroll-padding: 46px 0 0 96px;
+  border: 1px solid #dce4f0;
+  border-radius: 12px;
+  background: white;
+}
+#options > table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #172d4a;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+#options tr { --row-bg: #fff }
+#options tbody tr:nth-child(even) { --row-bg: #f7f9fd }
+#options tbody tr:hover { --row-bg: #f0f5ff }
+#options tbody tr.selected { --row-bg: #e5eeff; color: #123fa9; font-weight: 650 }
+#options :is(td,th) {
+  padding: 0 14px;
+  height: 48px;
+  text-align: right;
+  border: 0;
+  border-bottom: 1px solid #e2e8f2;
+  background: var(--row-bg);
+}
+#options tbody tr:last-child > * { border-bottom: 0 }
+#options thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #edf2fa;
+  color: #40536c;
+  height: 42px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#options tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  box-shadow: 1px 0 #dce4f0;
+}
+#options thead tr > :first-child { z-index: 3 }
+#options tr.selected > :first-child { box-shadow: inset 3px 0 #245beb, 1px 0 #dce4f0 }
+#options th button {
+  display: block;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: #174ec8;
+  text-align: left;
+  cursor: pointer;
+}
+#options th button:focus-visible { outline: 2px solid #245beb; outline-offset: -2px }
+@media (max-width: 720px) {
+  #options > table { font-size: 12px }
+  #options :is(td,th) { padding: 0 6px; height: 44px }
+  #options thead th { font-size: 11.5px; height: 38px }
+  #options :is(td,th):is(:nth-child(2),:nth-child(3)) { min-width: 102px; box-sizing: border-box }
+  #options :is(.currency,.currency-symbol) { display: none }
+}
+#options tbody th {top:auto}
+#options tbody tr {cursor:pointer}
+#options td:nth-child(3){font-weight:650}
+#options:empty{display:none}
+#hint{display:none}
+@media(max-width:850px){#hint{display:block;margin-top:8px;color:#325ba4}#options{margin-inline:-10px;max-width:none}}
+@media(min-width:721px) and (max-width:990px){#options :is(td,th){padding-inline:7px}}

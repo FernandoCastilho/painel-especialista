@@ -1,17 +1,8 @@
-/* Paleta única do Painel, derivada da paleta do Fernando (14/12/2026):
-   Navy #002B8F, Royal #0D47C9, Electric #2563EB, Bright Orange #FF5A00,
-   Soft Orange #FF7A1A, Off White #F4F4F4 e Dark Gray #1E1E1E.
-   Regras da revisão de design: laranja só como destaque (selo, borda, ícone e fundo
-   com texto branco ou sobre Navy), nunca texto pequeno no claro; cinza de apoio no
-   claro nunca mais claro que #505A70; amarelo e dourado só como fundo de aviso com
-   texto Dark Gray; estado sempre com cor mais ícone ou texto; foco Electric Blue
-   com contorno de 2px nos dois temas; números tabulares em grade e cronograma.
-   Carregado depois de Theme.css. As camadas das calculadoras chegam depois, sob demanda,
-   por isso os seletores abaixo levam html e classes repetidas para valer sobre elas. */
+/* O Mercado mantém suas cores originais. As demais telas usam as cores do Giro.
+   Paleta.css vem depois de Theme.css. Os componentes carregados sob demanda
+   recebem aqui os mesmos papéis de cor, inclusive nas janelas fora de main. */
 
 html:root[data-theme="dark"] {
-  /* Escuro único (Fernando, 15/12/2026): as cores da tela de Mercado, preto e âmbar, valem no Painel inteiro.
-     Âmbar = marca e seleção; o "tom forte" (antes azul-marinho) vira a superfície de destaque com traço âmbar. */
   color-scheme: dark;
   --p-bg:#050505; --p-card:#121215; --p-surface-2:#1b1b20; --p-surface-3:#24242a;
   --p-line:#2e2a22; --p-line-strong:#857a62;
@@ -37,6 +28,60 @@ html:root[data-theme="light"] {
   --p-flash-up:#D8EDDC; --p-flash-down:#F8DEDA;
 }
 
+/* O documento muda de paleta quando o React troca de aba. A guarda na raiz
+   preserva também o menu, a faixa de cotações e os diálogos do Mercado. */
+html:root[data-theme="dark"]:not(:has(main.app[data-tab="resumo"])) {
+  --p-card:#171A21; --p-field:#0D0F14; --p-surface-2:#20242C; --p-surface-3:#252F40;
+  --p-line:#434955; --p-line-strong:#606979;
+  --p-fg:#F6F7FA; --p-mut:#BCC4D2;
+  --p-accent:#FF9452; --p-on-accent:#090B10; --p-accent-soft:#213858;
+  --p-strong:#10254A; --p-on-strong:#FFFFFF; --p-result-head:#17325F;
+  --p-orange:#FF6200; --p-orange-soft:#FF9452; --p-on-orange:#090B10;
+  --p-banner:#101318; --p-brand:var(--p-orange); --p-focus:var(--p-accent);
+  --p-down:#FF9489; --p-warn:#FFC240;
+}
+html:root[data-theme="light"]:not(:has(main.app[data-tab="resumo"])) {
+  --p-bg:#EFF3F8; --p-field:#FFFFFF; --p-surface-2:#E7EEF7; --p-surface-3:#DCE7F5;
+  /* Borda mais escura que a do protótipo para manter contraste de 3:1. */
+  --p-line:#C3D0DF; --p-line-strong:#7186A0;
+  --p-fg:#091B37; --p-mut:#485E78;
+  --p-accent:#124F9D; --p-accent-soft:#E7EEF7;
+  --p-strong:#062C57; --p-result-head:#052956;
+  --p-orange:#FF7400; --p-orange-soft:#FF9452; --p-on-orange:#091B37;
+  --p-focus:#1469C7;
+}
+
+/* Cores locais herdadas de telas antigas. Os slides claros têm paleta própria
+   para preservar a legibilidade na apresentação e na impressão. */
+html:root[data-theme]:not(:has(main.app[data-tab="resumo"])) {
+  & .skip-link { color:var(--p-on-accent); }
+  & .rpn-workspace {
+    --rpn-ink:var(--p-fg); --rpn-muted:var(--p-mut);
+    --rpn-surface:var(--p-card); --rpn-edge:var(--p-line-strong);
+  }
+  & .rpn-float, & .site-map.sm-azul { background:var(--p-card); border-color:var(--p-line); }
+  & .rpn-float-bar { background:var(--p-result-head); color:var(--p-on-strong); }
+  & .apz { --navy:var(--p-strong); --blue:var(--p-accent); --orange:var(--p-orange); }
+  & .apz-btn-primario:hover:not(:disabled) { color:var(--p-on-accent); }
+  & .apz-on { background:var(--p-bg); }
+  & :is(.apz-campos, .acesso-card, .global-search-field, .base-busca, .learn-search, .reforma-busca, .bn-series-search, .bcp-search) input {
+    background:var(--p-field); color:var(--p-fg); border-color:var(--p-line-strong);
+  }
+}
+html:root[data-theme="dark"]:not(:has(main.app[data-tab="resumo"])) {
+  & .topbar, & .term-head { background:var(--p-banner); }
+  & .topbar-mark { background:var(--p-orange); }
+  & .online-pop { background:var(--p-card); }
+  & .kpi:hover { background:var(--p-surface-2); }
+  & .desk-tabs-grupo, & .global-search-scope, & .global-search-results h3 small,
+  & .global-search-result small, & .search-destination small, & .global-search-field input::placeholder { color:var(--p-mut); }
+  & .site-map { --sm-calculadoras:var(--p-accent); }
+}
+
+/* Links comuns do terminal. Os botões e os links dentro dos slides mantêm
+   a cor de seu componente. */
+:where(html[data-theme="dark"]:not(:has(main.app[data-tab="resumo"]))) main :is(a, a:visited) { color:var(--p-accent); }
+
 /* Os mesmos nomes que o Painel já usa passam a apontar para a paleta única,
    no corpo da página e dentro das calculadoras, do mapa do site e do comparador. */
 html:root[data-theme],
@@ -52,11 +97,11 @@ html:root[data-theme] body .site-map.sm-azul.sm-azul {
   --fg:var(--p-fg); --mut:var(--p-mut); --muted:var(--p-mut);
   --up:var(--p-up); --down:var(--p-down); --warn:var(--p-warn);
   --accent:var(--p-accent); --amber:var(--p-accent);
-  --brand-fill:var(--p-accent); --on-brand:var(--p-on-accent);
+  --brand-fill:var(--p-brand, var(--p-accent)); --on-brand:var(--p-on-accent);
   --pop-bg:var(--p-card); --flash-up:var(--p-flash-up); --flash-down:var(--p-flash-down);
 
   /* Calculadoras */
-  --cx-field-bg:var(--p-card); --cx-line-strong:var(--p-line-strong);
+  --cx-field-bg:var(--p-field, var(--p-card)); --cx-line-strong:var(--p-line-strong);
   --cx-select-bg:var(--p-strong); --cx-select-fg:var(--p-on-strong);
   --cx-primary-bg:var(--p-orange); --cx-primary-fg:var(--p-on-orange);
   --cx-result-bg:var(--p-strong); --cx-result-fg:var(--p-on-strong); --cx-result-line:var(--p-accent);
@@ -88,7 +133,7 @@ html:root[data-theme="light"] body .config-table .chip.down { background:var(--p
 
 /* Cabeçalho: mesma superfície da paleta nos dois temas (sai o preto puro) e marca legível sobre o acento. */
 html:root[data-theme] body .term-head, html:root[data-theme] body .topbar, html:root[data-theme] body .tape { background:var(--p-card); }
-html:root[data-theme] body .topbar-brand { background:var(--p-accent); color:var(--p-on-accent); }
+html:root[data-theme] body .topbar-brand { background:var(--p-brand, var(--p-accent)); color:var(--p-on-accent); }
 
 /* Largura: até 1440 px, centralizado; no notebook o Painel ocupa a tela toda com margem de 16 px.
    O cabeçalho segue como estava, na largura toda (o menu do topo precisa caber em uma linha). TV e Apresentar seguem em tela cheia (não usam main.app).
@@ -131,7 +176,7 @@ html:root[data-theme] body:not(#u) :is(.cx-panel > header, .giro-screen .lm-head
 html:root[data-theme] body .podcast-page .podcast-art { background:var(--p-strong); color:#DCE8FA; }
 html:root[data-theme] body .podcast-page .podcast-program-art { background:var(--p-strong); color:#DCE8FA; }
 
-/* Foco visível padronizado: contorno de 2px; Electric Blue no claro, azul claro no escuro (8,5:1 sobre o preto). */
+/* Foco visível padronizado para o tema e a tela. */
 html:root[data-theme] body :focus-visible {
   outline: 2px solid var(--p-focus, #2563EB);
   outline-offset: 2px;
@@ -161,8 +206,7 @@ html:has(.laser-canvas) main.app-calculators :is(button, select, summary, a, lab
 main.app-calculators :is(input, textarea) { cursor: text; }
 main.app-calculators :is(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
 
-/* Mercado no claro: segue nas cores anteriores (15/12/2026). No escuro, as cores do Mercado
-   viraram a paleta do Painel inteiro (bloco html:root[data-theme="dark"] no topo). */
+/* Mercado no claro mantém as cores originais do quadro e do cabeçalho. */
 html:root[data-theme="light"] body main.app[data-tab="resumo"] {
   --bg:#f3f3f1; --card:#fff; --surface-2:#ebebe8; --surface-3:#dfdeda; --raised:#ebebe8;
   --line:#d4d3ce; --line-strong:#5c5b57; --fg:#1c1c1e; --mut:#5c5b57; --muted:#5c5b57;
@@ -176,14 +220,13 @@ html:root[data-theme="light"] body:has(main.app[data-tab="resumo"]) :is(.term-he
 /* BNDES: o campo "Buscar série ou código" aparecia cinza claro no escuro; passa a usar o campo padrão da paleta. */
 html:root[data-theme="dark"] body :is(.bn-series-search, .bcp-search) input { background:var(--p-card); color:var(--p-fg); border-color:var(--p-line-strong); }
 
-/* Dividendos via empréstimo: prazo escolhido usa o laranja da tela com letra branca; no escuro o laranja é âmbar, então a letra fica preta (11,5:1). */
+/* Dividendos via empréstimo: texto escuro sobre o laranja. */
 html:root[data-theme="dark"] body .cx.de-pattern .de-prazos button[aria-pressed="true"] { color:var(--p-on-orange); }
 
 /* Mercado no escuro: "Sem dado" (sem cotação) é ausência, não alerta: cinza. No claro segue como estava. */
 html:root[data-theme="dark"] body .market-terminal .market-open .market-state.is-empty { color:var(--p-mut); font-weight:500; }
 
-/* BNDES (Finame e grade de projeção) no escuro único: saem o azul-marinho e o laranja escritos à mão.
-   Faixas dos passos e coluna escolhida viram a superfície de destaque com traço âmbar; o claro não muda. */
+/* BNDES: faixas dos passos e coluna em detalhes seguem o tema. */
 html:root[data-theme="dark"] body:not(#u) .bw .cx-finame .fm-group > h3 { background:var(--p-strong); color:var(--p-fg); border-bottom-color:var(--p-accent); }
 html:root[data-theme="dark"] body:not(#u) .bw .cx-finame #fm-fgi:checked { border-color:var(--p-accent); background:var(--p-accent); }
 html:root[data-theme="dark"] body:not(#u) .bw .cx-finame #fm-fgi:checked::after { background:var(--p-on-accent); }

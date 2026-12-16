@@ -1,0 +1,224 @@
+/* Fluxo em formato de planilha. A primeira coluna numera todo o fluxo,
+   inclusive as cobranças de juros anteriores à amortização. */
+details#flow {
+  --flow-index: 48px;
+  --flow-window:var(--flow-max-height,clamp(185px,calc(79dvh - 310px),62dvh));
+  --flow-touch:clamp(34px,5dvh,43px);
+  --flow-head: #e8eef7;
+  --flow-selected: #e0ecff;
+  --flow-hover: #eef4fd;
+  --flow-rule: #becbdd;
+  --flow-focus: #a44000;
+  --flow-page: var(--cg-panel,#fff);
+  width:100%;
+  min-width:0;
+}
+html[data-theme=dark] details#flow {
+  --flow-page:var(--cg-panel,#102339);
+  --flow-head:#192f4c;
+  --flow-selected:#1d3b60;
+  --flow-hover:#14263e;
+  --flow-rule:#425976;
+  --flow-focus:#ff974a;
+}
+/* A superfície e o título pertencem ao quadro. Apenas a tabela tem rolagem. */
+#flow .flowBody {
+  min-width:0;padding:clamp(6px,1dvh,12px) clamp(12px,1.55vw,24px);
+  color:var(--cg-text);background:var(--flow-page);
+}
+#flow .flowBody :is(#flowTitle,#close){display:none}
+#flow .flowBody>.row {gap:4px 12px;flex-wrap:wrap}
+#flow .flowContext {
+  min-width:0;flex:1 1 420px;display:flex;flex-wrap:wrap;align-items:baseline;
+  gap:2px 12px;overflow-wrap:anywhere;line-height:1.25;
+}
+#flow .flowScenario {font-size:1rem}
+#flow .flowTerms {font-size:.9375rem}
+#flow .flowWarning {color:var(--warn);line-height:1.45}
+#flow .editTools {margin-left:auto;gap:5px}
+#flow .editTools button,#flow .flowPages button,#flow #clearEdits {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:var(--flow-touch);min-width:var(--flow-touch);border-radius:7px;
+  color:var(--cg-text);background:none;line-height:1.1;
+}
+#flow .editTools button[data-undo],#flow .editTools button[data-redo] { font-size:0;gap:0;padding:0 }
+#flow .editTools button svg { width:19px;height:19px;margin:0 }
+#flow .editTools .flowPDF {font-size:.875rem;border:1px solid var(--cg-fieldline);padding:6px 13px;margin-left:4px}
+#flow :is(.editTools,.flowPages) button:disabled {opacity:.42}
+#flow :is(.editTools,.flowPages) button:enabled:hover,#flow #clearEdits:enabled:hover {background:var(--flow-head)}
+#flow :is(#flowInfo,#flowHelp,#flowFoot) {
+  font-size:.8125rem;line-height:1.28;color:var(--cg-sub);margin:0;
+}
+#flow #flowInfo {flex-basis:100%}
+#flow #flowHelp {margin-top:4px}
+#flow #fixContractRate {margin:6px 0;min-height:var(--flow-touch)}
+#flow[open] .flowBody .scroll,
+#flow[open]:has(#dateScope:not([hidden])) .flowBody .scroll {
+  container-type:inline-size;
+  margin-top:6px;
+  overflow:auto;
+  max-height:var(--flow-window);
+  scroll-padding:46px 5px 8px calc(var(--flow-index) + 146px);
+  overscroll-behavior-x:contain;
+  scrollbar-color:var(--flow-rule) transparent;
+  border:1px solid var(--flow-rule);border-radius:8px;
+  isolation:isolate;
+}
+#flow .scroll table { min-width:765px;line-height:1.25;color:inherit }
+#flow .scroll table tr { --row-color:var(--flow-page) }
+#flow .scroll thead tr { --row-color:var(--flow-head) }
+#flow .scroll tbody tr[data-index]:hover { --row-color:var(--flow-hover) }
+#flow .scroll tbody tr.overRow { --row-color:var(--warn-bg) }
+#flow .scroll tbody tr[data-index]:is(:focus-within,:has(.inlineValue)) { --row-color:var(--flow-selected) }
+#flow .scroll table tr > :is(td,th) {
+  font-size:clamp(15px,1.25vw,17px);font-variant-numeric:tabular-nums lining-nums;
+  background:var(--row-color);color:var(--cg-text);
+  border:0;border-bottom:1px solid var(--flow-rule);padding:2px clamp(6px,calc(2.35vw - 16px),16px);
+  text-align:right;box-shadow:none;
+}
+#flow .scroll table tr > :not(:last-child) { border-right:1px solid var(--flow-rule) }
+#flow .scroll table tbody tr:last-child > * { border-bottom:0 }
+#flow .scroll table thead th { top:0;height:clamp(36px,5.3dvh,45px);z-index:4;font-weight:650 }
+#flow .scroll table tr > :first-child:not([colspan]) {
+  left:0;top:auto;position:sticky;width:var(--flow-index);
+  min-width:var(--flow-index);max-width:var(--flow-index);
+  padding-inline:2px;text-align:center;font-weight:500;z-index:2;
+}
+#flow .scroll table tr > :nth-child(2) {
+  position:sticky;left:var(--flow-index);z-index:2;text-align:center;
+}
+#flow .scroll table thead tr th:is(:first-child,:nth-child(2)) { top:0;z-index:5;font-weight:650 }
+#flow .scroll table tr > :nth-child(3) { color:var(--cg-sub);text-align:center;font-size:14px;padding-inline:8px }
+#flow .scroll table th.canEdit::after {
+  content:"";display:inline-block;
+  width:16px;height:16px;margin-left:6px;vertical-align:-2px;
+  background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 5 4 4M4 16 17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#flow .scroll table td button[data-key] {
+  display:block;width:100%;padding:4px;min-height:var(--flow-touch);
+  font:inherit;font-weight:500;text-decoration:none;
+  border-radius:6px;color:inherit;text-align:inherit;
+}
+#flow .scroll td button[data-key]:hover { background:var(--flow-selected);text-decoration:underline;text-underline-offset:4px }
+#flow .scroll table td button.changed {
+  background:var(--flow-selected);color:var(--cg-text);font-weight:700;
+  box-shadow:inset 0 -2px var(--cg-accent,#ff6200);
+}
+#flow .scroll table tr:has(.inlineValue) > :is(th,td),
+#flow .scroll table tr:has(.inlineValue) button[data-key] { font-weight:650 }
+#flow .scroll td small { font-size:12px;padding:0 4px 5px;white-space:normal }
+#flow .scroll table td .inlineValue {
+  width:clamp(108px,11vw,155px);max-width:none;min-height:42px;font:inherit;
+  font-size:16px;font-weight:650;scroll-margin:4px;color:var(--cg-text);
+  border:2px solid var(--cg-accent,#ff6200);border-radius:7px;
+  background:var(--flow-page);padding:5px;
+}
+#flow .scroll table td:nth-child(2) .inlineValue { width:126px;text-align:center }
+#flow .scroll table .inlineValue[aria-invalid="true"] { border-color:var(--warn);outline:1px solid var(--warn) }
+#flow button:focus-visible,#flow[open] .scroll:focus-visible,#flow #dateScope button:focus-visible {
+  outline:2px solid var(--flow-focus);outline-offset:-3px;
+}
+#flow #editError { padding:0;max-width:172px;font-weight:500;white-space:normal }
+#flow #editError:not(:empty) { padding:2px 0 6px }
+#flow .scroll td:has(.inlineValue) { scroll-margin-top:48px }
+/* Largura da região visível, mesmo quando as demais colunas ficam à direita. */
+#flow .scroll table tr.flowScopeRow > td:first-child {
+  position:static;padding:0;background:var(--flow-head);text-align:left;
+  white-space:normal;border-color:var(--flow-rule);
+}
+#flow #dateScope:not([hidden]) {
+  position:sticky;left:0;z-index:1;
+  width:100cqi;max-width:100%;padding:12px 16px;gap:12px;
+  margin:0;border:0;border-radius:0;
+  color:var(--cg-text);background:var(--flow-head);
+}
+#flow #scopeTitle { font-size:16px;line-height:1.3 }
+#flow #scopeInfo { font-size:13px;line-height:1.35;color:var(--cg-sub) }
+#flow #dateScope .scopeActions { gap:9px }
+#flow #dateScope .scopeActions button {
+  padding:8px 14px;border-radius:8px;font-size:14px;
+  font-weight:650;color:var(--cg-text);background:none;line-height:1.2;
+}
+#flow #dateScope #firstOnly { border:1px solid currentColor }
+#flow #dateScope #allDue { color:#0c1727;border:1px solid transparent;background:var(--cg-accent,#ff6200) }
+#flow #dateScope #cancelDue { padding:0;min-width:42px;font-size:26px;font-weight:400 }
+#flow #dateScope #firstOnly:hover,#flow #dateScope #cancelDue:hover { background:var(--flow-page) }
+#flow #dateScope #allDue:hover { background:#ff8437 }
+#flow #dateScope #allDue:focus-visible { outline-color:#071b3b;outline-offset:-4px }
+#flow .flowActions {
+  padding:3px 0;margin:0;border:0;gap:3px 10px;justify-content:space-between;
+}
+#flow .flowPager {display:flex;align-items:center;gap:6px}
+#flow .flowRange {font-size:.875rem;color:var(--cg-sub);font-variant-numeric:tabular-nums}
+#flow .flowPages:not([hidden]) {display:flex}
+#flow .flowPages button {font-size:26px;font-weight:400;padding:0 6px 4px}
+#flow .flowActions .bottom {flex:1 1 510px;min-width:0;margin:0;padding:0}
+#flow #flowCost {font-size:clamp(.875rem,1.12vw,1rem);font-weight:650;line-height:1.4}
+@media(max-width:1100px) {
+  details#flow {--flow-index:42px}
+  #flow #flowCost {font-size:.8125rem}
+  #flow .flowActions .bottom {flex-basis:480px}
+  #flow .flowActions {column-gap:6px}
+  #flow .scroll table tr > :is(td,th){font-size:.875rem}
+}
+@media(pointer:coarse),(max-width:760px){
+  details#flow {--flow-touch:44px}
+}
+@media(max-width:760px) {
+  details#flow {
+    --flow-index:38px;
+    --flow-window:clamp(235px,49dvh,550px);
+  }
+  #flow .flowBody{padding:8px 10px}
+  #flow .flowContext {gap:3px 8px}
+  #flow .flowBody>.row{gap:6px}
+  #flow .flowScenario {font-size:.9375rem}
+  #flow .flowTerms {font-size:.875rem}
+  #flow .editTools {gap:2px;width:100%}
+  #flow .editTools .flowPDF {font-size:.875rem;margin-left:auto;padding-inline:12px}
+  #flow #flowCost {font-size:.875rem}
+  #flow[open] .flowBody .scroll,
+  #flow[open]:has(#dateScope:not([hidden])) .flowBody .scroll {
+    scroll-padding-left:calc(var(--flow-index) + 124px);
+  }
+  #flow .scroll table { min-width:664px }
+  #flow .scroll table tr > :is(td,th) { font-size:14px;padding:1px 4px }
+  #flow .scroll table tr > :nth-child(3) { padding:1px 4px;font-size:13px }
+  #flow .scroll table thead th { height:42px }
+  #flow .scroll table th.canEdit::after { width:13px;height:13px;margin-left:4px }
+  #flow .scroll table td button[data-key] { padding-inline:3px;min-height:44px }
+  #flow .scroll table td:nth-child(2) .inlineValue { width:116px }
+  #flow .scroll table td small { font-size:12px;padding-inline:1px }
+  #flow #dateScope:not([hidden]) { padding:10px;gap:6px }
+  #flow #scopeTitle { font-size:14px }
+  #flow #dateScope .scopeActions { display:grid;width:100%;grid-template-columns:1fr 1.4fr 42px;gap:5px }
+  #flow #dateScope .scopeActions button { padding:5px 4px;font-size:13px;min-height:44px }
+  #flow .flowActions {gap:2px}
+  #flow .flowActions .bottom {flex-basis:100%;padding-block:6px}
+  #flow .flowRange,#flow #clearEdits {font-size:.8125rem}
+  #flow .flowPager {gap:3px}
+}
+@media(max-width:365px) {
+  details#flow { --flow-index:32px }
+  #flow .flowBody { padding-inline:7px }
+  #flow .scroll table tr > :nth-child(2) { left:auto;position:static }
+  #flow .scroll table thead tr > :nth-child(2) { position:sticky }
+  #flow[open] .flowBody .scroll,
+  #flow[open]:has(#dateScope:not([hidden])) .flowBody .scroll {scroll-padding-left:38px}
+  #flow #clearEdits {padding-inline:4px}
+}
+#flow[open] .scroll table tbody tr[data-index] > th:first-child { background:var(--row-color) }
+#flow[open] .scroll table thead th:first-child { background:var(--flow-head) }
+#flow[open] .scroll table td:nth-child(2):has(.inlineValue)::before {
+  content:"";position:absolute;top:50%;right:calc(50% - 55px);
+  width:16px;height:16px;transform:translateY(-50%);background:currentColor;
+  pointer-events:none;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M8 3v4m8-4v4M3 10h18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#flow[open] .scroll table td:nth-child(2) .inlineValue { text-align:left;padding-right:26px;width:132px }
+#flow[open] .scroll table td:nth-child(2):has(:is(small,[aria-invalid],#editError:not(:empty)))::before { display:none }
+@media(max-width:760px) {
+  #flow[open] .scroll table td:nth-child(2):has(.inlineValue)::before { display:none }
+  #flow[open] .scroll table td:nth-child(2) .inlineValue { width:116px;padding-inline:4px;text-align:center }
+}

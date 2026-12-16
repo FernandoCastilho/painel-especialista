@@ -199,41 +199,39 @@ async function assertSectorHeader(page, initial) {
         diagnostics.push({kind:'console',width,initial,message:message.text()})
         console.error(`Widget ${initial} ${width}: ${message.text()}`)
       })
-      for (const [route, selector] of [['resumo','.terminal-desk'],['calculadora/giro','.giro-screen #cx-value'],['aprender','.learn'],['juros','.juros-grafico .chart'],['cenarios/commodities','.cen-nav button'], ...(width === 320 ? [['setores','main.app .top h1']] : [])]) {
+      for (const [route, selector] of [['resumo','.terminal-desk'],['calculadora/giro','.giro-screen iframe.giro-simulador'],['aprender','.learn'],['juros','.juros-grafico .chart'],['cenarios/commodities','.cen-nav button'], ...(width === 320 ? [['setores','main.app .top h1']] : [])]) {
         await page.goto(`${base}/#${route}`); await page.locator(selector).first().waitFor()
         const label = `${initial}-${width}-${route.replace('/', '-')}`
         report.push({ label, ...await assertTheme(page, initial, label) })
         if (route === 'setores') headerScenarios.push(await assertSectorHeader(page, initial))
         if (route === 'calculadora/giro') {
-          // A grade calcula ao vivo, sem botão Simular (11/12/2026): esperar o resultado do novo valor chegar
-          // (o valor anterior muda; sem isso o teste leria o resultado da simulação inicial).
-          // Rótulo do resultado nos três cartões (15/12/2026): "Parcela mensal", antes "Quanto paga por mês".
-          const anterior = await page.evaluate(() => {
-            const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Parcela mensal')
-            return div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() ?? ''
-          })
-          await page.locator('#cx-value').fill('250.000,00')
-          await page.waitForFunction(anterior => {
-            const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Parcela mensal')
-            const text = div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() ?? ''
-            return /^R\$/.test(text) && text !== anterior
-          }, anterior)
-          const before = await page.locator('.giro-result').innerText()
+          const giro = page.frameLocator('iframe.giro-simulador')
+          const valor = giro.locator('#amount'), parcela = giro.locator('#payment')
+          await giro.locator('#voltarPainel').waitFor()
+          await giro.locator('html[data-theme="' + initial + '"]').waitFor({ state: 'attached' })
+          const anterior = await parcela.innerText()
+          await valor.fill('275.000,00')
+          await valor.blur()
+          assert.match(await parcela.innerText(), /^R\$/)
+          assert.notEqual(await parcela.innerText(), anterior, 'alterar o valor atualiza a primeira parcela')
+          const before = await giro.locator('#results27').innerText()
           const other = initial === 'dark' ? 'light' : 'dark'
           await page.emulateMedia({colorScheme:other})
           report.push({ label:`${label}-live`, ...await assertTheme(page, other, `${label} live`) })
-          assert.equal(await page.locator('#cx-value').inputValue(), '250.000,00', 'live switch keeps input')
-          assert.equal(await page.locator('.giro-result').innerText(), before, 'live switch keeps financial results')
+          await giro.locator('html[data-theme="' + other + '"]').waitFor({ state: 'attached' })
+          assert.equal(await valor.inputValue(), '275.000,00', 'live switch keeps input')
+          assert.equal(await giro.locator('#results27').innerText(), before, 'live switch keeps financial results')
           await page.emulateMedia({colorScheme:initial})
           await assertTheme(page, initial, label)
-          const help = page.getByRole('button', {name:/^Ajuda:/}).first()
-          await help.scrollIntoViewIfNeeded()
-          await page.mouse.move(0, 0)
-          await help.hover()
-          await page.waitForFunction(() => document.querySelector('.giro-header .fi-help button')?.hasAttribute('aria-describedby'))
-          const previewId = await help.getAttribute('aria-describedby')
-          assert.ok(previewId, 'hovered help identifies its own preview')
-          await page.locator(`[role="tooltip"][id="${previewId}"]`).waitFor()
+          await giro.locator('html[data-theme="' + initial + '"]').waitFor({ state: 'attached' })
+          const prazo = giro.locator('#options tr[data-term="24"] th')
+          await prazo.hover()
+          assert.equal(await prazo.evaluate(el => el.matches(':hover')), true)
+          assert.equal(await giro.locator('#options tr.termChosen').getAttribute('data-term'), '36', 'hover não muda a escolha')
+          await prazo.click()
+          assert.equal(await giro.locator('#options tr.termChosen').getAttribute('data-term'), '24')
+          await giro.locator('#termImpact').waitFor()
+          assert.equal(await giro.locator('#results27').innerText(), before, 'prévia não altera o cenário aberto')
         }
         await page.screenshot({path:path.join(out, `${label}.png`), fullPage:true})
         if (route === 'calculadora/giro') await page.keyboard.press('Escape')

@@ -37,9 +37,19 @@ const giroOracle = (system, principal = 100000, daily = 0.0082) => {
     payments.push(cents(a + j))
   })
   const paid = cents(payments.reduce((s, v) => s + v, 0))
-  return { first: payments[0], last: payments.at(-1), interest, iof: cents(iof), total: paid + cents(iof) }
+  // Nesta conferência, use Newton sobre as saídas efetivas para obter a taxa anual.
+  const net = principal - cents(iof)
+  let taxa = .3
+  for (let i = 0; i < 10; i++) {
+    const pv = payments.map((valor, k) => valor / (1 + taxa) ** (days[k] / 365))
+    const derivada = pv.reduce((s, v, k) => s - v * days[k] / 365 / (1 + taxa), 0)
+    taxa -= (pv.reduce((s, v) => s + v, 0) - net) / derivada
+  }
+  const annual = (taxa * 100).toFixed(2).replace('.', ',') + '%'
+  return { first: payments[0], last: payments.at(-1), interest, iof: cents(iof), total: paid + cents(iof), net, annual }
 }
 
+const { exemploGiro, conferirGiro } = require('./smoke-calculadora.cjs')
 const brl = value => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s+/g, ' ')
 
 
@@ -70,6 +80,91 @@ async function fixtures(page) {
   } }))
 }
 
+// O Giro é um documento local com os estilos próprios do simulador. Conferir as
+// dimensões externas na página e as interações dentro do documento carregado.
+const telaGiro = page => page.frameLocator('section.giro-screen iframe.giro-simulador[title="Capital de Giro"]')
+async function verificarTelaGiro(page, label) {
+  const tela = telaGiro(page)
+  await tela.locator('#voltarPainel').waitFor()
+  const tema = await page.locator('html').getAttribute('data-theme')
+  assert.equal(await tela.locator('html').getAttribute('data-theme'), tema, label + ': tema do painel')
+  const geometria = await tela.locator('html').evaluate(raiz => {
+    const caixa = sel => {
+      const r = raiz.querySelector(sel).getBoundingClientRect()
+      return { x:r.x, y:r.y, largura:r.width, fim:r.right, base:r.bottom }
+    }
+    const campos = [...raiz.querySelectorAll('#terms .box, #advCosts .finLine select, #payBlock')]
+      .filter(e => e.getBoundingClientRect().width > 0)
+    const quantia = caixa('#amount')
+    const unidade = raiz.querySelector('#amount').parentElement
+    const prefixo = document.createRange()
+    prefixo.selectNodeContents(unidade.firstChild)
+    return {
+      largura: raiz.clientWidth, document: raiz.scrollWidth,
+      cartoes: ['#simulationBox', '#advCosts', '#results27'].map(caixa),
+      blocos: ['#terms', '#termsBox', '#flow', '#scenarioDialog'].map(caixa),
+      campos: campos.length, menores: campos.filter(e => e.offsetHeight < (raiz.clientWidth > 1000 ? 36 : 44))
+        .map(e => e.id || e.dataset.pay || e.querySelector('input,select')?.id),
+      prefixo: prefixo.getBoundingClientRect().right <= quantia.x && quantia.fim <= unidade.getBoundingClientRect().right + 1,
+      desalinhados: [['#amount','#months'], ['#grace','#rate']].filter(([a,b]) =>
+        Math.abs(raiz.querySelector(a).closest('.box').getBoundingClientRect().top - raiz.querySelector(b).closest('.box').getBoundingClientRect().top) > 1),
+      ativos: [...raiz.querySelectorAll('#termMain[aria-pressed=true], #expand[aria-pressed=true]')].map(e => e.id),
+    }
+  })
+  const { largura, cartoes, blocos } = geometria
+  assert.ok(geometria.document <= largura+1, label + ': documento do Giro sem rolagem horizontal')
+  assert.ok(geometria.campos >= 20, label + ': dados e encargos presentes')
+  assert.deepEqual(geometria.menores, [], label + ': altura dos campos')
+  assert.equal(geometria.prefixo, true, label + ': valor sem sobrepor o prefixo')
+  assert.deepEqual(geometria.desalinhados, [], label + ': campos de cada linha alinhados')
+  assert.deepEqual(geometria.ativos, ['termMain'])
+  const [dados,encargos,resultado] = cartoes
+  if (largura >= 1000) {
+    assert.ok(encargos.x >= dados.fim && resultado.x >= encargos.fim, label + ': três cartões lado a lado')
+    assert.ok(Math.abs(dados.y - encargos.y) < 2 && Math.abs(dados.y - resultado.y) < 2)
+  } else if (largura <= 760) {
+    assert.ok(encargos.y >= dados.base && resultado.y >= encargos.base, label + ': cartões empilhados sem sobreposição')
+  } else {
+    assert.ok(encargos.x >= dados.fim && resultado.y >= Math.max(dados.base, encargos.base), label + ': resultado abaixo dos dois cartões')
+  }
+  for (let i = 1; i < blocos.length; i++) {
+    assert.ok(blocos[i].y >= blocos[i-1].base, label + ': simulação, prazos, parcelas e cenários nessa ordem')
+    assert.ok(Math.abs(blocos[i].largura - blocos[0].largura) < 2, label + ': quadros na largura dos cartões')
+  }
+  assert.equal(await tela.locator('input[type=range]').count(), 0, 'sem sliders no Capital de Giro')
+}
+
+async function ajudaGiro(page, directory) {
+  const tela = telaGiro(page)
+  const abrir = tela.locator('#simSettings > summary')
+  await abrir.press('Enter')
+  const regras = tela.locator('#rules')
+  await regras.locator('summary').press('Enter')
+  const texto = normalize(await regras.innerText())
+  assert.match(texto, /dias corridos.*próximo dia útil/)
+  assert.match(texto, /CET anual.*365 dias/)
+  assert.ok(await regras.locator('a[href*="bcb.gov.br"]').count() > 0)
+  assert.ok(await regras.locator('a[href*="itau.com.br"]').count() > 0)
+  await page.screenshot({ path: path.join(directory, 'giro-help.png') })
+  await regras.locator('summary').press('Enter')
+  await abrir.press('Enter')
+  // As premissas agora são expansíveis. O modo de apresentação é a janela modal.
+  const apresentar = tela.locator('#showOperation')
+  await apresentar.click()
+  const dialog = tela.locator('#presentGiro')
+  await dialog.waitFor()
+  assert.equal(await dialog.evaluate(e => e.matches(':modal') && e.contains(document.activeElement)), true)
+  assert.equal(await tela.locator('#amount').evaluate(e => { e.focus(); return e === document.activeElement }), false)
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key)
+    assert.equal(await dialog.evaluate(e => e.matches(':modal') && (e.contains(document.activeElement) || document.activeElement === document.body)), true)
+  }
+  await page.screenshot({ path: path.join(directory, 'giro-apresentacao.png') })
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state:'hidden' })
+  assert.equal(await apresentar.evaluate(e => e === document.activeElement), true, 'Escape devolve foco ao botão Apresentar')
+}
+
 async function assertWorkspace(page, section, label) {
   const geometry = await section.evaluate(element => {
     const main = element.closest('main.app'), box = element.getBoundingClientRect(), frame = main.getBoundingClientRect(), style = getComputedStyle(main)
@@ -83,15 +178,18 @@ async function assertWorkspace(page, section, label) {
   assert.ok(Math.abs(geometry.section - geometry.available) <= 2, `${label}: calculadora ocupa toda a área útil ${JSON.stringify(geometry)}`)
   assert.ok(geometry.max === 'none' || parseFloat(geometry.max) >= geometry.available, `${label}: sem limite estreito herdado`)
 
-  const controls = await section.locator('input:not([type=checkbox]):not([type=hidden]), select, textarea, .fi-help > button').evaluateAll(elements => elements.filter(element => element.getClientRects().length).map(element => {
+  const integrada = await section.locator('iframe.giro-simulador').count() > 0
+  if (integrada) await verificarTelaGiro(page, label)
+  const conteudo = integrada ? telaGiro(page) : section
+  const controls = integrada ? null : await section.locator('input:not([type=checkbox]):not([type=hidden]), select, textarea, .fi-help > button').evaluateAll(elements => elements.filter(element => element.getClientRects().length).map(element => {
     const rect = element.getBoundingClientRect()
     // Decisões de 11/11/2026 (Finame) e 18/11/2026 (todas as calculadoras): em tela de computador (acima de 1000px), os campos têm 36px;
     // o "?" e as telas menores seguem com 44px.
     const compact = innerWidth > 1000 && !element.closest('.fi-help')
     return { id: element.id || element.getAttribute('aria-label'), width: rect.width, height: rect.height, min: compact ? 36 : 44 }
   }))
-  assert.ok(controls.length > 0)
-  assert.deepEqual(controls.filter(control => control.height < control.min - .1 || control.width < control.min - .1), [], `${label}: campos e ? com a altura mínima combinada (44px; 36px nos campos em computador)`)
+  if (!integrada) assert.ok(controls.length > 0)
+  if (!integrada) assert.deepEqual(controls.filter(control => control.height < control.min - .1 || control.width < control.min - .1), [], `${label}: campos e ? com a altura mínima combinada (44px; 36px nos campos em computador)`)
   const currencyOverlaps = await section.locator('.money-wrap').evaluateAll(elements => elements.filter(element => element.getClientRects().length).filter(element => {
     const input = element.querySelector('input'), prefix = element.querySelector('i')
     return input && prefix && prefix.getBoundingClientRect().right + 4 > input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft)
@@ -100,11 +198,13 @@ async function assertWorkspace(page, section, label) {
   const checkboxes = await section.locator('input[type=checkbox]').evaluateAll(elements => elements.filter(element => element.getClientRects().length).map(element => ({ label: element.closest('label')?.textContent.trim(), height: element.closest('label')?.getBoundingClientRect().height || 0 })))
   assert.deepEqual(checkboxes.filter(control => control.height < 43.9), [], `${label}: checkbox possui rótulo com área de toque acessível`)
 
-  const selectedContrast = await section.locator('.seg button[aria-pressed="true"]').evaluateAll(buttons => buttons.map(button => {
+  const selectedContrast = await conteudo.locator(integrada ? '#termMain[aria-pressed="true"], #options tr.termChosen th' : '.seg button[aria-pressed="true"]').evaluateAll(buttons => buttons.map(button => {
     const style = getComputedStyle(button)
     const luminance = color => {
+      // color-mix() no Giro claro pode devolver color(srgb ...), com valores de 0 a 1.
+      const escala = color.startsWith('color(srgb ') ? 1 : 255
       const channels = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
-        const channel = value / 255
+        const channel = value / escala
         return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
       })
       return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
@@ -115,7 +215,7 @@ async function assertWorkspace(page, section, label) {
   assert.deepEqual(selectedContrast.filter(button => button.ratio < 4.5), [], `${label}: texto selecionado legível sobre seu fundo`)
 
   // Tables may be wider than the viewport only when a local scrolling region contains them.
-  const escapedTables = await section.locator('table').evaluateAll(tables => tables.filter(table => {
+  const escapedTables = await conteudo.locator('table').evaluateAll(tables => tables.filter(table => {
     const box = table.getBoundingClientRect()
     if (box.width <= document.documentElement.clientWidth) return false
     for (let parent = table.parentElement; parent; parent = parent.parentElement) {
@@ -126,9 +226,10 @@ async function assertWorkspace(page, section, label) {
   }).map(table => table.className))
   assert.deepEqual(escapedTables, [], `${label}: tabelas largas têm rolagem própria`)
 
-  const explanations = await section.locator('p').evaluateAll(paragraphs => paragraphs.filter(element => {
+  const explanations = await conteudo.locator('p').evaluateAll(paragraphs => paragraphs.filter(element => {
     if (element.closest('dialog, [role=tooltip], .sr-only, [hidden], [role=alert], .cx-error, .cg-notice, .desconto-notice, .lcd-warnings, [role=status]')) return false
     if (element.closest('.fm-premises')) return false // A ressalva tributária continua visível.
+    if (element.closest('#terms details:not([open])')) return false // Conteúdo recolhido das premissas do Giro.
     const rect = element.getBoundingClientRect(), style = getComputedStyle(element)
     return rect.width > 2 && rect.height > 2 && style.visibility !== 'hidden' && style.display !== 'none' && element.textContent.replace(/\s+/g, ' ').trim().length > 180
   }).map(element => element.textContent.replace(/\s+/g, ' ').trim()))
@@ -136,6 +237,7 @@ async function assertWorkspace(page, section, label) {
 }
 
 async function assertHelp(page, section, label, directory) {
+  if (label === 'giro') return ajudaGiro(page, directory)
   const help = section.getByRole('button', { name: /^Ajuda: / }).first()
   assert.ok(await help.count(), `${label}: ajuda disponível`)
   // Tira o ponteiro de onde o último clique o deixou e espera a prévia anterior fechar (160 ms): se ele já estiver
@@ -182,94 +284,30 @@ async function assertHelp(page, section, label, directory) {
 
 async function fillScenario(page, section, route) {
   if (route === 'giro') {
-    // Grade de cenários (11/12/2026): definição da operação acima, grade abaixo, resultado por último.
-    // A grade calcula ao vivo, sem botão Simular; o prazo é editável em cada coluna (duplo clique, 13/12/2026)
-    // e carência, taxa e amortização vivem no cenário.
-    // O caso de referência é o mesmo de antes (R$ 100.000,00 em 12 meses, sem carência, 2% a.m.).
-    await section.locator('#cx-value').fill('100.000,00')
-    await section.locator('#cx-start').fill('2026-11-06')
-    await section.locator('#cx-firstDue').fill('2026-12-06')
-    // O preenchimento recalcula a grade ao vivo; esperar fontes e animações assentarem antes de clicar no
-    // título, senão o clique pode cair no meio de uma re-renderização e ficar 30 s sendo interceptado
-    // (CI #1387: TimeoutError no "Cenário 1" em 1440, ora th, ora o cabeçalho fixo, ora o botão RPN).
-    // Não enfraquece nada: o clique continua sendo o mesmo, só depois da grade pronta.
-    await settleLayout(page)
-    // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso de referência.
-    // As células mostram texto: duplo clique abre o campo (13/12/2026); um clique só não edita.
-    await section.getByRole('button', { name: /Cenário 1:/ }).click()
-    await section.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
-    await section.getByLabel('Taxa do cenário 1', { exact: true }).fill('2,00')
-    await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
-    const amount = async label => normalize(await section.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd').first().innerText())
-    // A grade recalcula ao vivo: esperar o valor chegar antes de conferir (sem Simular para dar o ritmo).
-    const aguardar = async (label, esperado) => {
-      await page.waitForFunction(({ label, esperado }) => {
-        const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === label)
-        return div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() === esperado
-      }, { label, esperado })
-      assert.equal(await amount(label), esperado)
-    }
-    await aguardar('Parcela mensal', brl(giroOracle('price').first))
-    await aguardar('Custo total', brl(giroOracle('price').total - 100000))
-    await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
-    await aguardar('Custo total', brl(giroOracle('sac').total - 100000))
-    // Grade nova (12/12/2026): 5 colunas com o prazo no cabeçalho, largura fixa e compacta, "+" no canto
-    // e "−" em cada coluna; a lista da praça abre por cima. Sem selo e sem destaque verde (13/12/2026):
-    // as colunas são neutras e ordenadas do menor para o maior custo total.
-    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
-      ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
-    const larguras = await section.locator('.giro-grade thead th').evaluateAll(ths => ths.map(th => th.offsetWidth))
-    assert.deepEqual(larguras.slice(1), [160, 160, 160, 160, 160], 'colunas de cenário com largura fixa e igual')
-    assert.ok(larguras[0] <= 130, 'coluna de atributo compacta')
-    const ordem = await section.evaluate(() => {
-      const table = document.querySelector('.giro-grade table')
-      const totais = [...table.querySelectorAll('tbody tr')].find(tr => tr.querySelector('th')?.textContent.trim() === 'Total').querySelectorAll('td')
-      const valores = [...totais].map(td => parseFloat(td.textContent.replace(/[^\d,]/g, '').replace(',', '.')))
-      return { valores, selos: table.querySelectorAll('.giro-grade-selo').length, destaques: table.querySelectorAll('.is-melhor').length }
-    })
-    assert.equal(ordem.selos, 0, 'sem selo "Menor CET" na grade')
-    assert.equal(ordem.destaques, 0, 'sem coluna destacada em verde')
-    assert.deepEqual(ordem.valores, [...ordem.valores].sort((a, b) => a - b), 'colunas ordenadas do menor para o maior custo total')
-    await section.getByRole('button', { name: 'Incluir cenário', exact: true }).click()
-    // O "+" inclui o prazo de 6 meses, o menor custo total — ele vai para a primeira coluna (13/12/2026).
-    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
-      ['6 meses', '12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
-    await section.getByRole('button', { name: 'Tirar cenário 6', exact: true }).click()
-    assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
-      ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
-    const topo = async selector => section.locator(selector).evaluate(el => el.getBoundingClientRect().top + window.scrollY)
-    const antes = { encargos: await topo('.giro-encargos'), grade: await topo('.giro-grade') }
-    await section.getByRole('combobox', { name: 'Praça do contrato' }).click()
-    await section.getByRole('listbox', { name: 'Praças cadastradas' }).waitFor()
-    assert.deepEqual({ encargos: await topo('.giro-encargos'), grade: await topo('.giro-grade') }, antes,
-      'a lista da praça não empurra nada para baixo')
-    await page.keyboard.press('Escape')
-    const definicao = await section.locator('.giro-cartoes').boundingBox()
-    const dados = await section.locator('.giro-dados').boundingBox()
-    const encargosBox = await section.locator('.giro-encargos').boundingBox()
-    const grade = await section.locator('.giro-grade').boundingBox()
-    const result = await section.locator('.giro-result').boundingBox()
-    const installments = await section.getByText('Ver parcelas', { exact: true }).boundingBox()
-    assert.ok(installments.y >= Math.max(grade.y + grade.height, result.y + result.height), 'parcelas abaixo da grade e do resultado')
-    // Três cartões de 15/12/2026: Dados, Encargos e Resultado lado a lado no notebook
-    // (empilhados no celular) e a grade Cenários por prazo abaixo, em largura total.
-    assert.equal(await section.locator('.rt-timeline').count(), 0, 'sem linha do tempo')
-    assert.ok(grade.y >= definicao.y + definicao.height, 'grade abaixo dos três cartões')
-    assert.ok(Math.abs(grade.width - definicao.width) < 2, 'grade na largura toda')
-    if (page.viewportSize().width >= 1200) {
-      assert.ok(encargosBox.x >= dados.x + dados.width && Math.abs(encargosBox.y - dados.y) < 2, 'dados e encargos lado a lado no notebook')
-      assert.ok(result.x >= encargosBox.x + encargosBox.width && Math.abs(result.y - dados.y) < 2, 'resultado é o terceiro cartão no notebook')
-    } else if (page.viewportSize().width < 760) {
-      assert.ok(encargosBox.y >= dados.y + dados.height && result.y >= encargosBox.y + encargosBox.height, 'cartões empilhados no celular, sem sobreposição')
-    }
-    // O envelope de e-mail fica na faixa de exportação entre os cartões e a grade.
-    const envelope = section.getByRole('link', { name: 'Abrir rascunho no Outlook' })
-    await envelope.waitFor()
-    const envelopeBox = await envelope.boundingBox()
-    const outcomeBox = await section.locator('.giro-email-bloco').boundingBox()
-    assert.ok(envelopeBox.x >= outcomeBox.x && envelopeBox.x + envelopeBox.width <= outcomeBox.x + outcomeBox.width && envelopeBox.y >= outcomeBox.y && envelopeBox.y + envelopeBox.height <= outcomeBox.y + outcomeBox.height, 'envelope do e-mail dentro da faixa de exportação')
-    assert.ok(await envelope.getAttribute('href'), 'envelope com endereço do Outlook')
-    assert.equal(await section.locator('input[type=range]').count(), 0, 'sem sliders no Capital de Giro')
+    const giro = telaGiro(page)
+    await exemploGiro(giro)
+    await giro.locator('#date').fill('2026-11-06')
+    await giro.locator('#firstDue').fill('2026-12-06')
+    await conferirGiro(giro, giroOracle('price'))
+    await giro.locator('#system').selectOption('sac')
+    await conferirGiro(giro, giroOracle('sac'))
+    const tabela = giro.locator('#options table')
+    const prazos = () => tabela.locator('tbody tr').evaluateAll(linhas => linhas.map(l => Number(l.dataset.term)))
+    assert.deepEqual(await prazos(), [12, 24, 36, 48, 60])
+    assert.deepEqual((await tabela.locator('thead th').allTextContents()).slice(0, 4), ['Prazo', 'Taxa a.m.', '1ª parcela', 'Juros totais'])
+    await giro.locator('#expand').click()
+    assert.deepEqual(await prazos(), Array.from({length: 49}, (_, i) => i + 12))
+    await giro.locator('#termMain').click()
+    assert.deepEqual(await prazos(), [12, 24, 36, 48, 60])
+    const linha = tabela.locator('tr[data-term="24"]')
+    await linha.locator('th').hover()
+    assert.equal(await tabela.locator('input:checked').inputValue(), '12', 'passar o mouse preserva a seleção')
+    await linha.locator('th').click()
+    assert.equal(await linha.locator('input').isChecked(), true)
+    assert.match(await giro.locator('#termImpact').innerText(), /parcela.*juros totais/i)
+    await tabela.locator('tr[data-term="12"] th').click()
+    assert.equal(await giro.locator('#termPreview').isVisible(), false)
+    await conferirGiro(giro, giroOracle('sac'))
   } else if (route === 'conta-garantida') {
     assert.equal(await section.getByRole('button', { name: 'Tabela do mês', exact: true }).getAttribute('aria-pressed'), 'true')
     await section.locator('#cg-month').fill('2026-11')
@@ -469,7 +507,7 @@ const workspaceRoutes = {
   'bndes-selic-lcd': '#lcd-heading, #lcd-title',
   'conta-garantida': '#cg-rate',
   'finimp': '#fi-currency',
-  'giro': '#cx-value',
+  'giro': 'iframe.giro-simulador',
   'analise-desconto': '#ad-lm-start',
 }
 
@@ -590,8 +628,6 @@ async function assertComparatorFamily(browser) {
         await page.locator(anchor).first().waitFor()
         if (route === 'giro') {
           const giro = page.locator('.giro-screen')
-          // Desde 19/11/2026 o Capital de Giro usa a moldura e as cores das outras calculadoras, nos dois temas.
-          assert.equal(await giro.evaluate(element => element.classList.contains('bw')), true, 'Capital de Giro na moldura padrão')
           await assertWorkspace(page, giro, `Capital de Giro · ${width}px · ${theme}`)
           if (width === 390 || width === 1440) await page.screenshot({ path: path.join(out, `giro-${width}-${theme}.png`), fullPage: true })
           continue
@@ -1160,7 +1196,8 @@ async function assertCambioFuturo(browser) {
           await assertWorkspace(page, section, `${route} ${width}`)
           await page.screenshot({ path: path.join(directory, `${route}-initial.png`), fullPage: true })
           await fillScenario(page, section, route)
-          await section.locator('.calc-back').first().focus()
+          if (route === 'giro') await telaGiro(page).locator('#voltarPainel').focus()
+          else await section.locator('.calc-back').first().focus()
           await page.evaluate(() => window.scrollTo(0, 0))
           await settleLayout(page)
           await assertWorkspace(page, section, `${route} preenchida ${width}`)

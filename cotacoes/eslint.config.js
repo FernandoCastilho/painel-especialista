@@ -6,6 +6,9 @@ import react from 'eslint-plugin-react'
 export default [
   { ignores: ['dist/**', 'node_modules/**', 'public/**', 'workspace-qa/**', 'qa-followup/**', 'table-qa/**'] },
   js.configs.recommended,
+  // Scripts clássicos carregados na ordem de giro/dist/index.html.
+  { files: ['giro/dist/*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser } } },
+  { files: ['giro/tests/*.cjs'], languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser } } },
   {
     files: ['src/**/*.{js,jsx}'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.browser, parserOptions: { ecmaFeatures: { jsx: true } } },

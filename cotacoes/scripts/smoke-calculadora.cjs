@@ -29,13 +29,268 @@ const giroOracle = (system, principal = 100000, daily = 0.0082, monthly = 0.02) 
     payments.push(cents(a + j))
   })
   const paid = cents(payments.reduce((s, v) => s + v, 0))
-  return { first: payments[0], last: payments.at(-1), interest, iof: cents(iof), total: paid + cents(iof) }
+  const net = principal - cents(iof)
+  // Resolve o CET sobre o fluxo exibido, não pela taxa contratual.
+  let lo = 0, hi = 2
+  for (let i = 0; i < 64; i++) {
+    const rate = (lo + hi) / 2
+    const pv = payments.reduce((sum, amount, k) => sum + amount / (1 + rate) ** (days[k] / 365), 0)
+    if (pv > net) lo = rate
+    else hi = rate
+  }
+  const annual = (lo * 100).toFixed(2).replace('.', ',') + '%'
+  return { first: payments[0], last: payments.at(-1), interest, iof: cents(iof), total: paid + cents(iof), annual, net, payments }
 }
 
 const brl = value => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s+/g, ' ')
 const normalize = text => text.replace(/\s+/g, ' ').trim()
 
-;(async () => {
+const semMoeda = v => brl(v).replace(/^R\$ /, '')
+
+async function preencher(giro, campo, valor) {
+  const el = giro.locator('#' + campo)
+  await el.fill(valor)
+  await el.blur()
+}
+
+// A data prevista é domingo. Os cálculos de juros, IOF e CET devem usar as datas efetivas.
+async function exemploGiro(giro) {
+  for (const [id, valor] of Object.entries({
+    amount: '100.000,00', months: '12', grace: '0', rate: '2,00', city: 'Votorantim - SP',
+  })) await preencher(giro, id, valor)
+}
+
+async function conferirGiro(giro, esperado) {
+  const { first, interest, iof, total, net, annual } = esperado
+  const valores = {
+    payment: brl(first), costInterest27: brl(interest), costTax27: brl(iof),
+    totalPaid27: brl(total), net: brl(net), cost: brl(interest + iof), annualCet27: annual,
+  }
+  for (const [id, valor] of Object.entries(valores)) {
+    assert.equal(normalize(await giro.locator('#' + id).innerText()), valor, id)
+  }
+  assert.equal(await giro.locator('#iof').inputValue(), semMoeda(iof))
+  assert.match(await giro.locator('#paymentNote27').innerText(), /07\/12\/2026/)
+  const linha = giro.locator('#options tr.termChosen')
+  const cols = (await linha.locator('td').allTextContents()).map(normalize)
+  assert.deepEqual(cols.slice(0, 8), ['2,00%', semMoeda(first), semMoeda(interest), semMoeda(net),
+    semMoeda(interest + iof), semMoeda(total - iof), annual, semMoeda(iof)])
+}
+
+// Mesmo exemplo nas provas de navegação e nas capturas de layout.
+module.exports = { exemploGiro, conferirGiro }
+
+async function testarGiro(p, width, out) {
+  const giro = p.frameLocator('section.giro-screen iframe.giro-simulador[title="Capital de Giro"]')
+  const campo = id => giro.locator('#' + id)
+  const digitar = (id, v) => preencher(giro, id, v)
+  const dinheiro = async (id, v) => assert.equal(normalize(await campo(id).innerText()), brl(v), id)
+  const forma = (nome, pago) => giro.locator('select[data-pay="fin' + nome + '"]').selectOption(pago ? '1' : '0')
+  const abrir = async (id, sim = true) => {
+    const alvo = campo(id)
+    if (await alvo.evaluate(el => el.open) !== sim) await alvo.locator(':scope > summary').click()
+    assert.equal(await alvo.evaluate(el => el.open), sim)
+  }
+  const linhas = giro.locator('#flow table[aria-label="Fluxo de pagamentos em reais"] tbody tr')
+  const editar = async (n, chave, valor, acao) => {
+    const botao = linhas.nth(n - 1).locator('button[data-key="' + chave + '"]')
+    if (width <= 760) await botao.click()
+    else await botao.dblclick()
+    const editor = giro.locator('#flow input.inlineValue')
+    await editor.fill(valor)
+    if (acao) await campo(acao).click()
+    else await editor.press('Enter')
+  }
+
+  await campo('voltarPainel').waitFor()
+  assert.equal(await campo('termsBox').evaluate(e => e.open), true, 'prazos abertos ao entrar')
+  assert.equal(await campo('iof').evaluate(e => e.readOnly), true)
+  assert.equal(await campo('payGrace').isVisible(), true)
+  assert.equal(await campo('scenarioDialog').evaluate(e => e.open), false)
+  assert.equal(await campo('flow').evaluate(e => e.open), false)
+  assert.deepEqual(await giro.locator('#advCosts .expense > label').evaluateAll(labels => labels.map(l => l.htmlFor)),
+    ['iof', 'fee', 'tariff', 'registry', 'insurancePct', 'other'])
+  await exemploGiro(giro)
+  await campo('date').fill('2026-11-06')
+  await campo('firstDue').fill('2026-12-06')
+  assert.equal(await campo('dateBR').inputValue(), '06/11/2026')
+  assert.equal(await campo('firstDueBR').inputValue(), '06/12/2026')
+  const price = giroOracle('price'), sac = giroOracle('sac')
+  await conferirGiro(giro, price)
+  await abrir('flow')
+  assert.equal(await linhas.count(), 12)
+  assert.deepEqual((await linhas.locator('button[data-key=date]').allInnerTexts()),
+    ['07/12/2026', '06/01/2027', '10/02/2027', '08/03/2027', '06/04/2027', '06/05/2027',
+      '07/06/2027', '06/07/2027', '06/08/2027', '06/09/2027', '06/10/2027', '08/11/2027'])
+  assert.deepEqual(await linhas.locator('td:nth-child(4)').allInnerTexts(), price.payments.map(semMoeda))
+  assert.equal(await linhas.last().locator('td').last().innerText(), '0,00')
+  const anteriores = (await linhas.allInnerTexts()).slice(0, 2)
+  // O terceiro vencimento editado cai num sábado. Deslocá-lo altera inclusive o IOF e o CET.
+  await editar(3, 'date', '13/02/2027', 'firstOnly')
+  assert.match(await linhas.nth(2).innerText(), /15\/02\/2027/)
+  assert.match(await linhas.nth(3).innerText(), /08\/03\/2027/)
+  await dinheiro('costInterest27', 13691.23)
+  await dinheiro('costTax27', 2061.81)
+  assert.equal(await campo('annualCet27').innerText(), '32,43%')
+  await editar(3, 'date', '14/02/2027', 'allDue')
+  assert.deepEqual((await linhas.allInnerTexts()).slice(0, 2), anteriores)
+  assert.match(await linhas.nth(3).innerText(), /15\/03\/2027/)
+  assert.match(await linhas.nth(4).innerText(), /14\/04\/2027/)
+  assert.match(await linhas.last().innerText(), /16\/11\/2027/)
+  await dinheiro('costTax27', 2109.25)
+  await giro.locator('#flow [data-undo]:visible').click()
+  assert.match(await linhas.nth(3).innerText(), /08\/03\/2027/)
+  await campo('clearEdits').click()
+  await conferirGiro(giro, price)
+  for (const [chave, valor] of [['interest', '1.800,00'], ['principal', '8.000,00']]) {
+    await editar(2, chave, valor)
+    assert.equal(await linhas.nth(1).locator('button[data-key="' + chave + '"]').innerText(), valor)
+    assert.equal(await linhas.last().locator('td').last().innerText(), '0,00')
+    await campo('clearEdits').click()
+  }
+  await campo('system').selectOption('sac')
+  await conferirGiro(giro, sac)
+  assert.equal(await linhas.last().locator('td').nth(2).innerText(), semMoeda(sac.last))
+  await abrir('flow', false)
+
+  // Custos retidos reduzem o líquido e não entram novamente no saldo.
+  for (const [id, v] of Object.entries({ fee:'1.200,00', tariff:'250,00', registry:'80,00', insurancePct:'0,10', other:'40,00' })) await digitar(id, v)
+  await dinheiro('costOther27', 1670)
+  await dinheiro('net', 100000 - sac.iof - 1670)
+  await dinheiro('totalPaid27', sac.total + 1670)
+  for (const id of ['tariff', 'registry', 'insurancePct', 'other']) await digitar(id, '0,00')
+  await forma('Fee', true)
+  await dinheiro('funded', 101200)
+  await dinheiro('costTax27', giroOracle('sac', 101200).iof)
+  await forma('Iof', true)
+  await dinheiro('funded', 103266.94)
+  await dinheiro('costTax27', 2066.94)
+  await dinheiro('net', 100000)
+  await forma('Iof', false)
+  await forma('Fee', false)
+  await digitar('fee', '0,00')
+  await campo('system').selectOption('bullet')
+  await dinheiro('payment', 127411.54)
+  await forma('Iof', true)
+  await dinheiro('funded', 103490.74)
+  await dinheiro('costTax27', 3490.74)
+  await dinheiro('payment', 131859.15)
+  await campo('period').selectOption('3')
+  await abrir('flow')
+  assert.equal(await linhas.count(), 4)
+  assert.equal(await linhas.filter({ hasText: /Só juros/ }).count(), 3)
+  await abrir('flow', false)
+  await forma('Iof', false)
+  await campo('system').selectOption('price')
+  await campo('period').selectOption('1')
+  await abrir('taxSettings')
+  for (const [modo, iof] of [['adicional', 380], ['zero', 0], ['pj', price.iof]]) {
+    await campo('taxMode').selectOption(modo)
+    await dinheiro('costTax27', iof)
+    await dinheiro('net', 100000 - iof)
+    await dinheiro('totalPaid27', price.total - price.iof + iof)
+  }
+  await campo('taxMode').selectOption('simples')
+  await digitar('amount', '30.000,00')
+  await dinheiro('costTax27', giroOracle('price', 30000, 0.00274).iof)
+  await digitar('amount', '30.000,01')
+  await dinheiro('costTax27', giroOracle('price', 30000.01).iof)
+  await campo('taxMode').selectOption('pj')
+  await abrir('taxSettings', false)
+  await digitar('amount', '1,000.00')
+  assert.equal(await campo('amount').getAttribute('aria-invalid'), 'true')
+  assert.equal(await campo('payment').innerText(), '—')
+  await digitar('amount', '100.000,00')
+  await conferirGiro(giro, price)
+
+  // A exibição usa duas casas e não trunca o contrato no cálculo.
+  await campo('rateUnit').selectOption('aa')
+  assert.equal(await campo('annualRate').inputValue(), '26,82')
+  await digitar('annualRate', '12,6825')
+  const anual = giroOracle('price', 100000, 0.0082, (1 + 12.6825 / 100) ** (1 / 12) - 1)
+  await dinheiro('payment', anual.first)
+  await campo('rateUnit').selectOption('am')
+  assert.equal(await campo('rate').inputValue(), '1,00')
+  await dinheiro('payment', anual.first)
+  await campo('feeUnit').selectOption('percent')
+  await digitar('fee', '1,50')
+  await dinheiro('net', anual.net - 1500)
+  await campo('feeUnit').selectOption('real')
+  await digitar('fee', '1.500,00')
+  await dinheiro('net', anual.net - 1500)
+  await digitar('fee', '0,00')
+
+  await campo('clearFirst').click()
+  await campo('period').selectOption('3')
+  await digitar('grace', '1')
+  assert.match((await giro.locator('[role=alert]:visible').allInnerTexts()).join(' '), /múltiplo de 3 meses[\s\S]*10 ou 13 meses/)
+  assert.equal(await campo('payment').innerText(), '—')
+  await digitar('grace', '0')
+  assert.match(await campo('paymentNote27').innerText(), /1ª de 4/)
+  await digitar('grace', '3')
+  await campo('payGrace').check()
+  await abrir('flow')
+  assert.equal(await linhas.count(), 4)
+  assert.match(normalize(await linhas.first().innerText()), /10\/02\/2027 Só juros .* 0,00 100.000,00/)
+  const fim = await linhas.last().innerText()
+  await editar(3, 'payment', '50.000,00')
+  assert.match(await linhas.nth(2).innerText(), /50\.000,00/)
+  assert.notEqual(await linhas.last().innerText(), fim)
+  await editar(2, 'payment', '1,00')
+  assert.match(await campo('editError').innerText(), /cobrir os juros/)
+  await campo('editError').getByRole('button', { name: 'Adiar juros' }).click()
+  assert.match(await linhas.nth(1).innerText(), /Adiados/)
+  assert.match(await linhas.nth(2).innerText(), /Dos anteriores/)
+  await campo('clearEdits').click()
+  assert.equal(await linhas.last().innerText(), fim)
+  await abrir('flow', false)
+
+  // O cenário criado depois é o mais barato e precisa aparecer primeiro.
+  await campo('payGrace').uncheck()
+  await digitar('grace', '0')
+  await campo('period').selectOption('1')
+  await digitar('months', '36')
+  await digitar('rate', '2,00')
+  await abrir('termsBox')
+  await giro.locator('#options tr[data-term="12"] th').click()
+  assert.equal(await campo('months').inputValue(), '36')
+  assert.match(await campo('termImpact').innerText(), /parcela .*juros totais/i)
+  await abrir('flow')
+  assert.equal(await giro.locator('#flow table:visible tbody tr').count(), 12)
+  await campo('termCreate').click()
+  assert.equal(await campo('months').inputValue(), '12')
+  await conferirGiro(giro, price)
+  await abrir('scenarioDialog')
+  const grade = giro.locator('#scenarioDialog table').first()
+  const nomes = () => grade.locator('thead .columnPick28').allInnerTexts()
+  assert.deepEqual(await nomes(), ['Cenário 2', 'Cenário 1'])
+  const custos = await grade.locator('tbody tr').filter({ hasText: 'Custo da operação' }).locator('td').allInnerTexts()
+  assert.ok(custos[0].includes(semMoeda(price.total - 100000)))
+  await grade.locator('thead .columnPick28').last().click()
+  assert.equal(await grade.locator('thead .columnPick28').last().getAttribute('aria-pressed'), 'true')
+  await campo('showPair').click()
+  const apresentacao = campo('presentGiro')
+  await apresentacao.waitFor()
+  const texto = await apresentacao.innerText()
+  assert.ok(texto.includes('Cenário 2') && texto.indexOf('Cenário 2') < texto.indexOf('Cenário 1'))
+  assert.ok(normalize(texto).includes(brl(price.total - 100000)))
+  const [pdf] = await Promise.all([p.waitForEvent('download'), apresentacao.locator('.prFlowPDF').click()])
+  assert.match(pdf.suggestedFilename(), /\.pdf$/i)
+  assert.equal(fs.readFileSync(await pdf.path()).subarray(0, 5).toString(), '%PDF-')
+  await p.keyboard.press('Escape')
+  await apresentacao.waitFor({ state: 'hidden' })
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  await p.screenshot({ path: path.join(out, 'giro-cenarios-' + width + '.png'), fullPage: true })
+  await p.reload()
+  await campo('voltarPainel').waitFor()
+  assert.equal(await campo('months').inputValue(), '12')
+  await abrir('scenarioDialog')
+  assert.deepEqual(await nomes(), ['Cenário 2', 'Cenário 1'])
+  await campo('voltarPainel').click()
+  await p.waitForURL('**/#calculadora')
+}
+
+if (require.main === module) (async () => {
   const b = await chromium.launch(require('./smoke-launch.cjs')()), base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5216'
   const out = process.env.CALCULATOR_QA_OUTPUT ? path.join(process.env.CALCULATOR_QA_OUTPUT, 'functional') : process.env.SMOKE_OUT || 'workspace-qa/calculadoras'
   fs.mkdirSync(out, { recursive: true })
@@ -51,360 +306,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       assert.ok((await tile.boundingBox()).height >= 44)
       await tile.click()
       await p.waitForURL('**/#calculadora/giro')
-      const sec = p.locator('.giro-screen'); await sec.waitFor()
-      const value = sec.getByLabel('Valor solicitado', { exact: true })
-      const amount = async label => normalize(await sec.locator('dl > div').filter({ has: p.getByText(label, { exact: true }) }).locator('dd').first().innerText())
-      const resultado = async () => normalize(await sec.locator('.giro-result').innerText())
-      // A grade calcula ao vivo, sem botão Simular (11/12/2026): esperar o valor chegar antes de conferir.
-      const aguardar = async (label, esperado) => {
-        await p.waitForFunction(({ label, esperado }) => {
-          const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === label)
-          return div?.querySelector('dd')?.innerText.replace(/\s+/g, ' ').trim() === esperado
-        }, { label, esperado })
-        assert.equal(await amount(label), esperado)
-      }
-      // O IOF do cenário escolhido fica na linha IOF da grade (a tela nova não tem "Valor do IOF" nos encargos).
-      // O seletor interno do filter({ has }) tem de ser da página (p.locator): com sec.locator ele carrega o
-      // ancestral .giro-screen e, avaliado dentro de cada tr, nunca casa — o innerText expirava em 30 s
-      // (run #1385, 12/12/2026). Comprovado em teste local: sec.locator falha, p.locator funciona.
-      const iof = async () => normalize(await sec.locator('.giro-grade tbody tr').filter({ has: p.locator('th[scope="row"]', { hasText: 'IOF' }) }).locator('td').first().innerText())
-      const aguardarIof = async esperado => {
-        await p.waitForFunction(esperado => {
-          const row = [...document.querySelectorAll('.giro-grade tbody tr')].find(tr => tr.querySelector('th')?.textContent.trim() === 'IOF')
-          return row?.querySelector('td')?.innerText.replace(/\s+/g, ' ').trim() === esperado
-        }, esperado)
-        assert.equal(await iof(), esperado)
-      }
-      const expectedPrice = giroOracle('price'), expectedSac = giroOracle('sac')
-      // Três cartões de 15/12/2026 (imagem preto e âmbar): 1 Dados da operação, 2 Encargos e custos,
-      // 3 Resultado da simulação lado a lado no notebook, e a grade Cenários por prazo abaixo.
-      // Prazo, carência, taxa e amortização do cartão Dados são os da coluna em Detalhes da grade.
-      assert.deepEqual((await sec.locator('.lm h3, legend, .giro-outcome h3').allInnerTexts()).map(normalize),
-        ['1 Dados da operação', '2 Encargos e custos', '3 Resultado da simulação', 'Cenários por prazo'])
-      assert.equal(await sec.locator('input[type=range]').count(), 0, 'sem sliders')
-      assert.deepEqual((await sec.getByRole('button').allInnerTexts()).map(normalize).filter(text => /^(50|100|150|200|300) mil$/.test(text)), [], 'sem valores rápidos clicáveis')
-      assert.equal(await sec.locator('.rt-timeline').count(), 0, 'sem linha do tempo')
-      assert.deepEqual(await sec.locator('.lm > .lm-grid .lm-label label').allInnerTexts(),
-        ['Valor solicitado', 'Prazo (meses)', 'Carência', 'Taxa de juros', 'Amortização', 'Periodicidade', 'Garantia', 'Data da liberação', 'Praça do contrato', 'Primeiro vencimento (opcional)'])
-      // Trava visual de notebook (14/12/2026): a conferência publicada reprovou porque o bundle
-      // ainda era anterior ao CSS; estas medidas impedem a regressão silenciosa dos mesmos itens.
-      const visual = await sec.evaluate(el => {
-        const q = s => el.querySelector(s), qa = s => [...el.querySelectorAll(s)]
-        const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { const x = v / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }
-        const ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05)
-        const labels = qa('.lm > .lm-grid .lm-label label').map(l => ({ t: l.textContent.trim(), clip: l.scrollHeight - l.clientHeight, y: Math.round(l.getBoundingClientRect().y) }))
-        const fields = qa('.lm > .lm-grid .lm-field').map(f => Math.round(f.getBoundingClientRect().y))
-        const esc = q('.giro-grade thead th.is-detalhes')
-        const meses = esc?.querySelector('.giro-grade-prazo-campo > span')
-        const toggle = qa('.giro-iof-toggle button').map(b => ({ on: b.classList.contains('is-on'), bg: getComputedStyle(b).backgroundColor, fg: getComputedStyle(b).color }))
-        const seguroUnit = q('#cx-seguro')?.closest('.giro-input-unit')
-        const pct = seguroUnit?.querySelector('span')
-        return {
-          labels, fields,
-          mesesRatio: esc && meses ? ratio(getComputedStyle(meses).color, getComputedStyle(esc).backgroundColor) : 0,
-          toggle, toggleRatio: toggle.filter(t => t.on).map(t => ratio(t.fg, t.bg))[0] || 0,
-          pctGap: seguroUnit && pct ? Math.round(seguroUnit.getBoundingClientRect().right - pct.getBoundingClientRect().right) : -1,
-          datePad: parseFloat(getComputedStyle(q('#cx-firstDue')).paddingRight),
-          // Alinhamento do bloco 1 (captura 14/12/2026): rótulos com altura igual, campos com
-          // mesmo topo/altura por fileira, datas largas para dd/mm/aaaa e sem vão entre fileiras.
-          labelH: qa('.lm > .lm-grid .lm-label').map(l => Math.round(l.getBoundingClientRect().height)),
-          controls: qa('.lm > .lm-grid .lm-field').slice(0, 6).map(f => {
-            const c = f.querySelector(':scope > :is(input, select, output, .money-wrap, .praca-busca, .lm-unit, .giro-input-unit)')
-            const r = c.getBoundingClientRect(); return { y: Math.round(r.y), h: Math.round(r.height), w: Math.round(r.width) }
-          }),
-          dateW: ['#cx-start', '#cx-firstDue'].map(s => Math.round(q(s).getBoundingClientRect().width)),
-          overlap: (() => { const a = q('.giro-dados').getBoundingClientRect(), b = q('.giro-encargos').getBoundingClientRect()
-            const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
-            const y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return Math.round(x * y) })(),
-          overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        }
-      })
-      assert.deepEqual(visual.labels.filter(l => l.clip > 2), [], 'rótulos da definição sem corte (opcional inteiro)')
-      if (width > 1000) assert.equal(new Set(visual.labels.slice(0, 2).map(l => l.y)).size, 1, 'primeira fileira de rótulos alinhada')
-      if (width > 1000) assert.equal(new Set(visual.fields.slice(0, 2)).size, 1, 'primeira fileira de campos alinhada')
-      assert.ok(visual.mesesRatio >= 4.5, `meses da coluna legível (${visual.mesesRatio.toFixed(2)}:1)`)
-      assert.equal(visual.toggle.filter(t => t.on).length, 1, 'Sim/Não do IOF com um estado marcado')
-      assert.notEqual(visual.toggle[0].bg, visual.toggle[1].bg, 'Sim/Não do IOF com fundos distintos')
-      assert.ok(visual.toggleRatio >= 4.5, `estado marcado do IOF legível (${visual.toggleRatio.toFixed(2)}:1)`)
-      // O respiro da unidade vale só acima de 600px (CSS); no celular o campo é estreito e o % fica junto da borda por desenho.
-      if (width > 600) assert.ok(visual.pctGap >= 6, `% do Seguro afastado da borda (${visual.pctGap}px)`)
-      assert.ok(visual.datePad >= 30, `data do primeiro vencimento com respiro para o ícone (${visual.datePad}px)`)
-      if (width > 1000) {
-        assert.equal(new Set(visual.labelH.slice(0, 2)).size, 1, `rótulos da primeira fileira com altura igual (${visual.labelH.slice(0, 2)})`)
-        assert.equal(new Set(visual.labelH.slice(2, 4)).size, 1, `rótulos da segunda fileira com altura igual (${visual.labelH.slice(2, 4)})`)
-        assert.equal(new Set(visual.controls.slice(0, 2).map(c => c.y)).size, 1, 'campos da primeira fileira com o mesmo topo')
-        assert.equal(new Set(visual.controls.slice(2, 4).map(c => c.y)).size, 1, 'campos da segunda fileira com o mesmo topo')
-        assert.deepEqual([...new Set(visual.controls.map(c => c.h))], [44], `campos da definição com a mesma altura (${visual.controls.map(c => c.h)})`)
-        assert.ok(visual.controls[2].y - (visual.controls[0].y + visual.controls[0].h) <= 90, 'sem vão desproporcional entre as fileiras dos dados')
-        assert.ok(visual.dateW.every(w => w >= 150), `datas cabem no cartão para dd/mm/aaaa inteiro (${visual.dateW}px)`)
-      }
-      assert.equal(visual.overlap, 0, `Dados e Encargos sem sobreposição (${visual.overlap}px²)`)
-      assert.ok(visual.overflowX <= 1, `sem estouro horizontal (${visual.overflowX}px)`)
-      assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isVisible(), true)
-      // Tela limpa: nenhuma nota de explicação à vista (vão para os "?"). A frase do rodapé da definição saiu
-      // da tela (13/12/2026, pedido do Fernando): ficou só na ajuda do título, junto com as demais premissas.
-      assert.equal(await sec.locator('.giro-hint, .giro-rounding').count(), 0)
-      assert.equal(await sec.locator('.lm-foot').count(), 0, 'sem rodapé na definição')
-      await sec.getByRole('button', { name: 'Ajuda: Capital de Giro: cálculo e premissas', exact: true }).click()
-      const giroHelp = p.getByRole('dialog', { name: 'Capital de Giro: cálculo e premissas', exact: true }); await giroHelp.waitFor()
-      assert.equal((await giroHelp.innerText()).split('Valor, liberação e praça valem também nas outras calculadoras de empréstimo, até você fechar esta aba. Ficam só neste navegador.').length - 1, 1, 'FOOT uma vez só na ajuda')
-      await p.keyboard.press('Escape'); await giroHelp.waitFor({ state: 'hidden' })
-      // A liberação fica na definição, sempre à vista. Padrão próprio do Capital de Giro: 36 meses (22/11/2026),
-      // e o gráfico de juros termina no prazo do cenário escolhido.
-      assert.equal(await sec.locator('#cx-start').isVisible(), true, 'liberação à vista na definição')
-      // A grade já nasce com 12, 24, 36, 48 e 60 meses, um por coluna, ordenadas do menor para o maior custo total
-      // (13/12/2026); o prazo fica no cabeçalho e muda com duplo clique na célula. O escolhido é o de 36 meses, o prazo da demanda.
-      assert.deepEqual((await sec.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
-        ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
-      assert.equal(await sec.getByRole('button', { name: /Cenário 3:/ }).getAttribute('aria-pressed'), 'true')
-      assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · de 12 a 36 meses')
-      assert.equal(await sec.locator('section.fp path.fp-juros').count(), 36, 'fluxo de pagamentos da simulação inicial: 36 parcelas mensais')
-      // Taxa vazia é erro da grade, não de data: quem avisa é a grade, e o resultado some. O erro tem de ser
-      // no cenário escolhido (o de 36 meses): um erro noutra coluna avisa na grade, mas o resultado segue.
-      // A célula mostra texto: duplo clique abre o campo (13/12/2026); um clique só não edita.
-      await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('')
-      assert.match(await sec.locator('.giro-grade-erro').innerText(), /taxa entre 0% e 1\.000%/)
-      await aguardar('Parcela mensal', '—')
-      await sec.getByLabel('Taxa do cenário 3', { exact: true }).fill('2,00')
-      assert.deepEqual((await sec.locator('.giro-cost-label').allInnerTexts()).map(text => normalize(text.replace('?', ''))),
-        ['IOF', 'Fee', 'TAC', 'Registro / Avaliação', 'Seguro prestamista % da operação', 'Outros'])
-      // Perfil tributário na definição, sem a gaveta "Enquadramento do IOF"; a explicação e a base legal ficam no "?" do IOF.
-      assert.equal(await sec.getByText('Enquadramento do IOF', { exact: true }).count(), 0)
-      // Acima de R$ 30 mil não há seletor de perfil: a operação é pessoa jurídica (regra geral) por construção.
-      assert.equal(await sec.locator('#cx-profile').count(), 0, 'sem campo Perfil tributário (ordem de Fernando)')
-      assert.equal(await sec.getByText(/Perfil tributário|Detalhamento de custos operacionais/).count(), 0, 'textos removidos não voltam')
-      assert.equal(await sec.locator('.giro-grade .is-escolhido').count(), 0, 'nenhuma coluna marcada como melhor')
-      assert.doesNotMatch(await sec.innerText(), /\b(escolher|escolhido|recomendado)\b/i, 'sem escolher/escolhido/recomendado na tela')
-      await sec.getByRole('button', { name: 'IOF (ajuda: IOF: como é calculado)', exact: true }).click()
-      const iofHelp = p.getByRole('dialog', { name: 'IOF: como é calculado', exact: true }); await iofHelp.waitFor()
-      assert.match(await iofHelp.innerText(), /0,38%[\s\S]*365 dias/)
-      assert.equal(await iofHelp.getByRole('link', { name: 'Base legal do IOF automático' }).count(), 1)
-      await p.keyboard.press('Escape'); await iofHelp.waitFor({ state: 'hidden' })
-      assert.equal(await sec.getByLabel('Unidade do Fee').inputValue(), 'brl')
-      // Painel Ajustar (13/12/2026): taxa de todos os cenários ±0,10% a.m. e arredondar o valor.
-      await sec.getByRole('button', { name: 'Ajustar', exact: true }).click()
-      await sec.getByRole('button', { name: '-0,10% a.m. em todos', exact: true }).click()
-      assert.equal(await sec.getByLabel('Taxa do cenário 3', { exact: true }).inputValue(), '1,90')
-      await sec.getByRole('button', { name: '+0,10% a.m. em todos', exact: true }).click()
-      assert.equal(await sec.getByLabel('Taxa do cenário 3', { exact: true }).inputValue(), '2,00')
-      await value.fill('123.456,00')
-      await sec.getByRole('button', { name: 'Arredondar valor (R$ 10 mil)', exact: true }).click()
-      assert.equal(await value.inputValue(), '120.000,00')
-      await sec.getByRole('button', { name: 'Ajustar', exact: true }).click()
-      // Seguro prestamista em % da operação tem campo próprio (13/12/2026).
-      assert.equal(await sec.getByLabel('Seguro prestamista em % da operação', { exact: true }).inputValue(), '0,00')
-      assert.equal(await sec.getByLabel('Valor de Registro / Avaliação', { exact: true }).inputValue(), '0,00')
-      // Parcelas truncadas nas 12 primeiras, com "Ver todas" (13/12/2026): o escolhido inicial tem 36.
-      await sec.getByText('Ver parcelas', { exact: true }).click()
-      assert.equal(await sec.getByRole('region', { name: 'Cronograma de pagamentos' }).locator('tbody tr').count(), 12)
-      await sec.getByRole('button', { name: 'Ver todas as 36 parcelas', exact: true }).click()
-      assert.equal(await sec.getByRole('region', { name: 'Cronograma de pagamentos' }).locator('tbody tr').count(), 36)
-      await sec.getByRole('button', { name: 'Mostrar só as 12 primeiras', exact: true }).click()
-      assert.equal(await sec.getByRole('region', { name: 'Cronograma de pagamentos' }).locator('tbody tr').count(), 12)
-      await sec.getByText('Ver parcelas', { exact: true }).click()
-      assert.equal(await sec.evaluate(el => el.classList.contains('bw')), true, 'mesma moldura das outras calculadoras')
-      await value.fill('100.000,00')
-      // O preenchimento recalcula a grade ao vivo; esperar as fontes assentarem antes de clicar no título,
-      // senão o clique pode cair no meio de uma re-renderização e ficar 30 s sendo interceptado
-      // (CI #1387: TimeoutError no "Cenário 1" em 1440, ora th, ora o cabeçalho fixo, ora o botão RPN).
-      // Não enfraquece nada: o clique continua sendo o mesmo, só depois da grade pronta.
-      await p.evaluate(async () => { await document.fonts.ready })
-      // O cenário 1 já é o de 12 meses: é só escolhê-lo para a visão única mostrar o caso do oráculo.
-      await sec.getByRole('button', { name: /Cenário 1:/ }).click()
-      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
-      await sec.locator('#cx-start').fill('2026-11-06')
-      // 1º vencimento antes da liberação: erro de data, marcado no campo.
-      await sec.locator('#cx-firstDue').fill('2026-11-01')
-      assert.match(await sec.locator('#cx-firstDue-err').innerText(), /primeiro vencimento posterior/)
-      await sec.locator('#cx-firstDue').fill('2026-12-06')
-      await aguardar('Parcela mensal', brl(expectedPrice.first))
-      assert.equal(await iof(), brl(expectedPrice.iof))
-      assert.equal(await amount('Custo total'), brl(expectedPrice.total - 100000))
-      assert.equal(await amount('Total pago'), brl(expectedPrice.total))
-      assert.equal(await amount('Valor líquido'), brl(100000 - expectedPrice.iof))
-      // As partes do custo trazem o percentual sobre o custo total no rótulo (21/11/2026), com duas casas (23/11/2026): "IOF · 9,32%".
-      assert.equal(await amount(/^IOF · \d+,\d{2}%$/), brl(expectedPrice.iof), 'composição do custo repete o IOF dos encargos')
-      const shares = (await sec.locator('.rt-parts dt').allInnerTexts()).map(normalize).slice(0, 3)
-      const custo = expectedPrice.total - 100000
-      assert.deepEqual(shares, [`Juros · ${(expectedPrice.interest / custo * 100).toFixed(2).replace('.', ',')}%`,
-        `IOF · ${(expectedPrice.iof / custo * 100).toFixed(2).replace('.', ',')}%`, 'Fee, TAC, registro, seguro e outros · 0,00%'])
-      // Exportação na faixa entre os cartões e a grade (15/12/2026): rascunho curto no Outlook
-      // com a trava de 2.000 caracteres (o login da Microsoft recusava endereço longo, AADSTS90015).
-      // Quando a grade completa não cabe, o rascunho leva o essencial de cada cenário e o
-      // cronograma completo vai no botão Copiar, sem cópia silenciosa ao abrir o rascunho.
-      const envelope = sec.getByRole('link', { name: 'Abrir rascunho no Outlook' })
-      const href = await envelope.getAttribute('href')
-      assert.ok(href.length <= 2000, `endereço do rascunho com ${href.length} caracteres, acima da trava de 2.000`)
-      const mail = decodeURIComponent(href).replace(/\u00a0/g, ' ')
-      assert.match(mail, /^https:\/\/outlook\.office\.com\/mail\/deeplink\/compose\?subject=Cotação de Capital de Giro - R\$ 100\.000,00/)
-      assert.ok(mail.includes(`Cenário 1: 12 meses, total ${brl(expectedPrice.total)}, líquido liberado ${brl(100000 - expectedPrice.iof)}, CET ${await amount('CET')}`), 'rascunho traz total, líquido e CET do cenário em Detalhes')
-      assert.doesNotMatch(mail, /recomendad|escolhid/i, 'sem recomendação nem escolhido no e-mail')
-      await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
-      await sec.getByRole('button', { name: 'Copiar cronograma completo', exact: true }).click()
-      const copiado = (await p.evaluate(() => navigator.clipboard.readText()).catch(() => null))?.replace(/\u00a0/g, ' ') ?? null
-      if (copiado !== null) {
-        assert.match(copiado, /PARCELAS — CENÁRIO 1/)
-        assert.equal(copiado.split('\r\n').filter(line => /^\d+ \|/.test(line)).length, 12, 'cronograma completo copiado')
-        assert.ok(copiado.includes(`Total das parcelas: ${brl(expectedPrice.total - expectedPrice.iof)}`))
-      }
-      const [aba] = await Promise.all([p.context().waitForEvent('page'), envelope.click()])
-      await aba.close()
-      assert.match(await amount('CET'), /^\d+,\d{2}% a\.a\.$/)
-      // Fluxo de pagamentos depois da referência de mercado: 12 barras mensais, uma por parcela; e o gráfico de juros até 12 meses.
-      assert.equal(normalize(await sec.locator('.rm h4').first().innerText()), 'Curva DI x pré (B3) · até 12 meses')
-      const fluxo = sec.locator('section.fp')
-      assert.equal(await fluxo.evaluate(el => el.previousElementSibling?.matches('.rm:not(.fp)')), true, 'logo depois da referência de mercado')
-      assert.equal(await fluxo.locator('path.fp-juros').count(), 12)
-      // Valores escritos nas barras (22/11/2026): com 12 barras há espaço para o total de cada uma, igual ao balão em mil reais.
-      assert.equal(await fluxo.locator('text.fp-rotulo-total').count(), 12)
-      assert.equal(await fluxo.locator('text.fp-rotulo-total').first().textContent(), `${Math.round(expectedPrice.first / 1000)} mil`)
-      // Seleção por arrasto (22/11/2026): arrastar de lado marca o trecho com linhas pontilhadas e o balão soma parcela, juros e
-      // principal (a soma é testada em giro-fluxo.test.mjs). Clique sem arrastar limpa.
-      const grafico = fluxo.locator('svg'); await grafico.scrollIntoViewIfNeeded(); const caixa = await grafico.boundingBox()
-      const yArrasto = caixa.y + caixa.height * 0.7
-      await p.mouse.move(caixa.x + 60, yArrasto); await p.mouse.down()
-      for (let k = 1; k <= 8; k++) await p.mouse.move(caixa.x + 60 + (caixa.width - 70) * k / 8, yArrasto)
-      await p.mouse.up()
-      assert.equal(await fluxo.locator('.fp-selecao line').count(), 2, 'duas linhas pontilhadas')
-      const balao = normalize(await fluxo.locator('.tip').innerText())
-      assert.match(balao, /12 meses 12 pagamentos Parcelas: R\$ [\d.,]+ Juros: R\$ [\d.,]+ Principal: R\$ [\d.,]+/)
-      await p.mouse.click(caixa.x + 60, yArrasto)
-      assert.equal(await fluxo.locator('.fp-selecao').count(), 0, 'clique sem arrastar limpa a seleção')
-      const footer = sec.getByText('Ver parcelas', { exact: true })
-      assert.ok((await footer.boundingBox()).y > (await sec.locator('.giro-result').boundingBox()).y)
-      await footer.click()
-      assert.equal(await sec.getByRole('region', { name: 'Cronograma de pagamentos' }).locator('tbody tr').count(), 12)
-      await sec.getByText('Comparar amortizações', { exact: true }).click()
-      assert.ok((await sec.getByRole('row', { name: /^SAC/ }).innerText()).replace(/\s+/g, ' ').includes(brl(expectedSac.total)))
-      await footer.click()
-      await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
-      await aguardar('Parcela mensal', brl(expectedSac.first))
-      assert.ok((await resultado()).includes(`A última é de ${brl(expectedSac.last)}`), 'última parcela do SAC')
-      assert.equal(await iof(), brl(expectedSac.iof))
-      await sec.getByLabel('Valor de Fee').fill('1.200,00')
-      await sec.getByLabel('Forma de pagamento de Fee').selectOption('financed')
-      await sec.getByLabel('Valor de Outros').fill('300,00')
-      // A grade recalcula ao vivo: não há resultado anterior para invalidar; o saldo já vem com o Fee financiado.
-      await aguardar('Saldo financiado', brl(101200))
-      const financedFeeIof = giroOracle('sac', 101200).iof
-      assert.equal(await iof(), brl(financedFeeIof))
-      await sec.getByLabel('Forma de pagamento do IOF').selectOption('financed')
-      // Recálculo independente do IOF com amortização em centavos sobre o saldo bruto.
-      await aguardar('Saldo financiado', brl(103266.94))
-      assert.equal(await iof(), brl(2066.94))
-      await sec.getByLabel('Forma de pagamento do IOF').selectOption('upfront')
-      await sec.getByLabel('Valor de Fee').fill('0,00')
-      await sec.getByLabel('Valor de Outros').fill('0,00')
-      // Bullet: vencimento único no fim do prazo (1º vencimento em branco segue a linha mestra: 06/11/2026 + 12 meses).
-      await sec.locator('#cx-firstDue').fill('')
-      await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('bullet')
-      await aguardar('Pagamento único', brl(127411.54))
-      await sec.getByLabel('Forma de pagamento do IOF').selectOption('financed')
-      await aguardar('Saldo financiado', brl(103490.74))
-      assert.equal(await iof(), brl(3490.74))
-      assert.equal(await amount('Pagamento único'), brl(127411.54085294812 * 103490.74 / 100000))
-      await sec.getByLabel('Forma de pagamento do IOF').selectOption('upfront')
-      // No Bullet a carência não tem campo: a célula mostra "—" (13/12/2026, o campo desabilitado virou texto).
-      // A coluna do Cenário 1 pode não ser a primeira — a grade ordena pelo custo total — então a posição vem do cabeçalho.
-      const colunas = sec.locator('.giro-grade thead th')
-      const indiceCenario1 = await colunas.evaluateAll(els => els.findIndex(el => el.querySelector('.giro-grade-titulo')?.getAttribute('aria-label')?.startsWith('Cenário 1:')))
-      assert.ok(indiceCenario1 > 0, 'Cenário 1 na grade')
-      assert.equal(normalize(await sec.locator('.giro-grade tbody tr').first().locator('td').nth(indiceCenario1 - 1).innerText()), '—')
-      // Bullet com juros periódicos (decisão de Fernando, 22/11/2026): a periodicidade vale para os juros. Padrão: pagamento único,
-      // idêntico ao de antes. Trimestral: três pagamentos só de juros e, no fim, principal com os juros do último trimestre.
-      const periodicidade = sec.getByLabel('Periodicidade', { exact: true })
-      assert.equal(await periodicidade.isDisabled(), false, 'no Bullet a periodicidade vale para os juros')
-      assert.equal(await periodicidade.inputValue(), '0', 'Bullet abre em pagamento único')
-      await periodicidade.selectOption('3')
-      await p.waitForFunction(() => document.querySelector('.giro-result')?.innerText.includes('3 pagamentos só de juros'))
-      const finalTrimestral = Number((await amount('Pagamento único')).replace(/[^\d,]/g, '').replace(',', '.'))
-      assert.ok(finalTrimestral > 100000 && finalTrimestral < 127411.54, 'com juros trimestrais, o vencimento paga principal e só os juros do último trimestre')
-      assert.match(await resultado(), /3 pagamentos só de juros/)
-      await periodicidade.selectOption('0')
-      await aguardar('Pagamento único', brl(127411.54))
-      assert.equal(await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).isDisabled(), true)
-      // O seletor de amortização continua com o foco depois de escolher (o editor só fecha ao perder o foco):
-      // Tab tira o foco e fecha a edição antes do próximo duplo clique.
-      await p.keyboard.press('Tab')
-      await sec.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('price')
-      // Sem perfil: operação de R$ 30 mil também usa a regra geral PJ (0,0082% ao dia).
-      await value.fill('30.000,00')
-      assert.equal(await sec.locator('#cx-profile').count(), 0, 'sem seletor de perfil nem até R$ 30 mil')
-      await aguardarIof(brl(giroOracle('price', 30000, 0.0082).iof))
-      await value.fill('100.000,00')
-      await sec.getByLabel('Período da taxa do cenário 1').selectOption('aa')
-      await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')
-      const expectedAnnualPrice = giroOracle('price', 100000, 0.0082, (1 + 12.6825 / 100) ** (1 / 12) - 1)
-      await aguardar('Parcela mensal', brl(expectedAnnualPrice.first))
-      await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('')
-      assert.match(await sec.locator('.giro-grade-erro').innerText(), /taxa entre 0% e 1\.000%/)
-      await aguardar('Parcela mensal', '—')
-      await sec.getByLabel('Taxa do cenário 1', { exact: true }).fill('12,6825')
-      await aguardar('Parcela mensal', brl(expectedAnnualPrice.first))
-      await value.fill('1,000.00')
-      assert.match(await sec.locator('#cx-value-err').innerText(), /formato brasileiro/)
-      assert.equal(await value.getAttribute('aria-invalid'), 'true')
-      await value.fill('100.000,00')
-      await aguardar('Parcela mensal', brl(expectedAnnualPrice.first))
-      assert.equal(await sec.locator('[role="alert"]').count(), 0)
-      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
-      // Ajustes de 21/11/2026. Fee em %: 1,5% de R$ 100.000,00 = R$ 1.500,00, igual ao Fee de R$ 1.500,00.
-      // O Fee estava financiado no passo anterior (saldo 101.200): volta para à vista, senão o valor não abate no caixa.
-      await sec.getByLabel('Forma de pagamento de Fee').selectOption('upfront')
-      const feePct = brl(100000 - expectedAnnualPrice.iof - 1500)
-      await sec.getByLabel('Unidade do Fee').selectOption('pct')
-      await sec.getByLabel('Valor de Fee').fill('1,5')
-      await aguardar('Valor líquido', feePct)
-      await sec.getByLabel('Unidade do Fee').selectOption('brl')
-      await sec.getByLabel('Valor de Fee').fill('1.500,00')
-      await aguardar('Valor líquido', feePct)
-      await sec.getByLabel('Valor de Fee').fill('0,00')
-      // Periodicidade: prazo menos carência precisa ser múltiplo; trimestral em 12 meses = 4 parcelas.
-      await sec.getByLabel('Periodicidade', { exact: true }).selectOption('3')
-      // Com o prazo em 12 meses, quem quebra o múltiplo é a carência: 12 − 1 não é múltiplo de 3.
-      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('1')
-      assert.match(await sec.locator('#cx-period-err').innerText(), /múltiplo de 3 meses[\s\S]*10 ou 13 meses/)
-      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
-      await sec.locator('#cx-firstDue').fill('')
-      await p.waitForFunction(() => {
-        const div = [...document.querySelectorAll('.giro-screen dl > div')].find(d => d.querySelector('dt')?.textContent.trim() === 'Parcela trimestral')
-        return div?.innerText.includes('1ª de 4 parcelas trimestrais')
-      })
-      assert.ok((await sec.locator('dl > div').filter({ has: p.getByText('Parcela trimestral', { exact: true }) }).innerText()).includes('1ª de 4 parcelas trimestrais'))
-      // Juros na carência: 3 meses de carência, trimestral em 12 meses = 1 pagamento só de juros e 3 parcelas.
-      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('3')
-      await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).check()
-      await footer.click()
-      const cronograma = sec.getByRole('region', { name: 'Cronograma de pagamentos' })
-      await p.waitForFunction(() => document.querySelectorAll('[aria-label="Cronograma de pagamentos"] tbody tr').length === 4)
-      assert.equal(await cronograma.locator('tbody tr').count(), 4)
-      assert.match(normalize(await cronograma.locator('tbody tr').first().innerText()), /^1 só juros \d\d\/02\/2027 R\$ 0,00 /)
-      // Flex: a parcela 3 paga R$ 50.000,00; a seguinte é recalculada e "Desfazer ajustes" volta ao fluxo padrão.
-      const antesFlex = normalize(await cronograma.locator('tbody tr').nth(3).innerText())
-      await cronograma.getByRole('button', { name: 'Ajustar parcela 3' }).click()
-      await cronograma.getByLabel('Pagamento da parcela 3').fill('50.000,00')
-      await cronograma.getByRole('button', { name: 'Aplicar' }).click()
-      assert.match(normalize(await cronograma.locator('tbody tr').nth(2).innerText()), /^3 ajustada .* R\$ 50\.000,00 /)
-      assert.notEqual(normalize(await cronograma.locator('tbody tr').nth(3).innerText()), antesFlex)
-      assert.match(await sec.locator('.giro-result').innerText(), /1 parcela ajustada/)
-      await cronograma.getByRole('button', { name: 'Ajustar parcela 2' }).click()
-      await cronograma.getByLabel('Pagamento da parcela 2').fill('1,00')
-      await cronograma.getByRole('button', { name: 'Aplicar' }).click()
-      assert.match(await cronograma.locator('.giro-flex-edit [role=alert]').innerText(), /não cobre os juros do período/)
-      await cronograma.getByRole('checkbox', { name: 'Levar juros não pagos para a próxima parcela' }).check()
-      await cronograma.getByRole('button', { name: 'Aplicar' }).click()
-      const simb = cronograma.locator('tbody tr').nth(1)
-      assert.equal(normalize(await simb.locator('td').nth(3).innerText()), 'R$ 1,00')
-      assert.match(await simb.innerText(), /Carregados:/)
-      assert.match(await cronograma.locator('tbody tr').nth(2).innerText(), /De parcelas anteriores:/)
-      await sec.getByRole('button', { name: 'Desfazer ajustes' }).click()
-      assert.equal(normalize(await cronograma.locator('tbody tr').nth(3).innerText()), antesFlex)
-      await footer.click()
-      await sec.getByRole('checkbox', { name: 'Pagar juros na carência' }).uncheck()
-      await sec.getByLabel('Carência do cenário 1 em meses', { exact: true }).fill('0')
-      await sec.getByLabel('Periodicidade', { exact: true }).selectOption('1')
-      await aguardar('Parcela mensal', brl(expectedAnnualPrice.first))
-      await sec.getByRole('button', { name: 'Voltar para a lista de calculadoras' }).click(); await p.waitForURL('**/#calculadora')
+      await testarGiro(p, width, out)
       const help = async (title, content, scope = p) => {
         await scope.getByRole('button', { name: `Ajuda: ${title}`, exact: true }).click()
         const dialog = p.getByRole('dialog', { name: title, exact: true }); await dialog.waitFor()

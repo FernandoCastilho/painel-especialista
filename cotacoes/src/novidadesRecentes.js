@@ -3,6 +3,16 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '16/12/2026',
+    destaques: ['Capital de Giro com comparação de prazos, parcelas editáveis e apresentação de cenários', 'Nova paleta no Painel, com as cores originais do Mercado'],
+    items: [
+      'Capital de Giro abre com dados, encargos e resultado lado a lado no computador. No celular, os cartões ficam em sequência. A tabela de prazos já vem aberta. Selecione um prazo para conferir a parcela e a diferença de juros.',
+      'Edite o vencimento de uma parcela ou dela em diante. Compare os cenários do menor para o maior custo e leve o resumo para a reunião em PDF ou rascunho de e-mail. As novas simulações ficam na aba até fechá-la.',
+      'Unificamos a taxa anual equivalente, identificamos os juros incorporados ao saldo e corrigimos o arredondamento do IOF, a simulação do Simples no limite de enquadramento e o rateio a taxa zero. A diária zero com adicional e a isenção integral agora são opções distintas.',
+      'No modo escuro, os quadros usam grafite, o resultado usa azul e os destaques usam laranja. A tela inicial de Mercado mantém as cores anteriores.',
+    ],
+  },
+  {
     date: '15/12/2026',
     destaques: ['Capital de Giro: três cartões preto e âmbar no escuro', 'Calculadoras: grade com Desfazer e líquido liberado', 'BNDES Giro, TLP e Selic + LCD: grades próprias de cenários', 'Calculadoras: cabeçalho da coluna em Detalhes legível no claro', 'Mercado: cores anteriores de volta e coluna PTAX sem corte'],
     items: [

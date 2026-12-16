@@ -1,0 +1,8 @@
+/* Apenas a área do Giro recebe a altura restante do painel. */
+.giro-screen.giro-integrado { width:100%; min-width:0; max-width:none; margin:0; padding:0; }
+.giro-integrado .giro-simulador {
+  display:block; width:100%; min-width:0; border:none;
+  height:calc(100vh - var(--giro-topo,100px) - 12px);
+  height:max(340px, calc(100dvh - var(--giro-topo,100px) - 12px));
+}
+@media print { .giro-integrado .giro-simulador { height:auto } }
