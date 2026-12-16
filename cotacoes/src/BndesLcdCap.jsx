@@ -14,6 +14,8 @@ import { dmy, nbr5891, nf } from './format.js'
 import { LCDCAP_SOURCE, lcdQuoteAt, parseLcdSchedule, simulateLcdCap } from './bndesLcdCap.js'
 import { BNDES_PROFILE_IOF_OPTIONS } from './bndesProfileIof.js'
 import { LCD_SNAPSHOT_AS_OF, withOfficialLcdSnapshot } from './lcdOfficialSnapshot.js'
+import BndesProjecaoGrade from './BndesProjecaoGrade.jsx'
+import { LCD_CENARIOS_KEY, abrirDetalhes, adicionarCenario, atualizarCenario, calcularCenarios, carregarCenarios, estadoInicialCenarios, removerCenario, salvarCenarios } from './bndesProjecaoCenarios.js'
 import './BndesLcdCap.css'
 
 const brl = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -40,14 +42,20 @@ export default function BndesLcdCap({ onBack }) {
   const [selic, setSelic] = useState(''), [scenarioAccepted, setScenarioAccepted] = useState(false), [ld1Confirmed, setLd1Confirmed] = useState(false)
   const [iofProfile, setIofProfile] = useState('pj'), [iofEligible, setIofEligible] = useState(false)
   const [scheduleText, setScheduleText] = useState(''), [scheduleSource, setScheduleSource] = useState(''), [scheduleConfirmed, setScheduleConfirmed] = useState(false)
+  // Grade de cenários (Frente C): mesmo cronograma informado, Selic e spread do agente por coluna.
+  const [grade, setGrade] = useState(() => carregarCenarios(LCD_CENARIOS_KEY) ?? estadoInicialCenarios())
+  const guardaGrade = proxima => { setGrade(proxima); salvarCenarios(proxima, LCD_CENARIOS_KEY) }
   const principal = parseMoneyInput(principalText), fee = parseMoneyInput(feeText, { optional: true }), schedule = parseLcdSchedule(scheduleText)
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
   const quote = lcdQuoteAt(moedasData, contractDate, today)
-  const result = simulateLcdCap({ mode: 'projection', principalCents: principal.ok ? Math.round(principal.value * 100) : null, releaseFeeCents: fee.ok ? Math.round(fee.value * 100) : null, contractDate, releaseDate,
+  const simularCenario = cenario => simulateLcdCap({ mode: 'projection', principalCents: principal.ok ? Math.round(principal.value * 100) : null, releaseFeeCents: fee.ok ? Math.round(fee.value * 100) : null, contractDate, releaseDate,
     ld1: { annualPct: decimal(ld1Text), fixingDate, source: ld1Source, confirmed: ld1Confirmed },
-    spreads: { bndes: decimal(bndes), intermediation: decimal(intermediation), agent: decimal(agent) },
-    selicScenario: { annualPct: decimal(selic), acknowledged: scenarioAccepted }, schedule: { events: schedule.events, source: scheduleSource, confirmed: scheduleConfirmed },
+    spreads: { bndes: decimal(bndes), intermediation: decimal(intermediation), agent: decimal(cenario.agente.trim() || agent) },
+    selicScenario: { annualPct: decimal(cenario.indice.trim() || selic), acknowledged: scenarioAccepted }, schedule: { events: schedule.events, source: scheduleSource, confirmed: scheduleConfirmed },
     iof: { profile: iofProfile, eligible: iofProfile === 'simples' && iofEligible } })
+  const calculados = calcularCenarios({ cenarios: grade.cenarios, simularCenario })
+  const detalhes = grade.detalhes < calculados.length ? grade.detalhes : 0
+  const result = calculados[detalhes]?.result ?? simularCenario(grade.cenarios[0])
   const field = (id, label, value, setValue, type = 'text', hint, fixar) => <div className="cx-field"><div className="cx-field-label"><label htmlFor={`lcd-${id}`}>{label}</label>{hint && <Help title={label}>{hint}</Help>}</div><input id={`lcd-${id}`} type={type} inputMode={type === 'text' && !['source', 'schedule-source'].includes(id) ? 'decimal' : undefined} value={value} onChange={event => setValue(event.target.value)} autoComplete="off"
     onBlur={type === 'text' && fixar ? formatarAoSair(lerTaxaTexto, fixar) : undefined} /></div>
   const selicPoints = moedasData?.series?.['143']?.points?.filter(point => point[0] <= today) ?? []
@@ -92,6 +100,13 @@ export default function BndesLcdCap({ onBack }) {
       </div>
     </article>
     </div>
+    {result.ok && <article className="desk-panel cx-panel"><BndesProjecaoGrade
+      rotuloIndice="Selic" rotuloCusto="Custo com Selic projetada a.a." grade={grade} calculados={calculados}
+      baseIndice={selic} baseAgente={agent} brl={brl} percent={percent}
+      onMudar={(i, patch) => guardaGrade(atualizarCenario(grade, i, patch))}
+      onDetalhes={i => guardaGrade(abrirDetalhes(grade, i))}
+      onAdicionar={() => guardaGrade(adicionarCenario(grade))}
+      onRemover={i => guardaGrade(removerCenario(grade, i))} /></article>}
     <article className="desk-panel cx-panel calc-result-shell" aria-live="polite">
       <ExpandablePanel title="Projeção do fluxo" toggleLabel="Modo apresentação"><div className="calc-panel-context"><Help title="Memória de cálculo e limites">{methodology}</Help><small>Projeção · CET sem Selic</small></div>
       {!result.ok ? <p className="status cx-pad" role="status">{!principalText.trim() ? 'Preencha o valor liberado e as condições da operação para projetar o fluxo.' : <>Resultado indisponível: {scheduleText && !schedule.ok ? schedule.error.message : !fee.ok ? `Tarifa na liberação: ${fee.error}` : result.error.message} Dados ausentes não são tratados como zero.</>}</p> : <>
