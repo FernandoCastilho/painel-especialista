@@ -150,7 +150,7 @@ function NodeContextMenu({ node, point, onClose, onSelect, onOpen, portalTarget 
     const rect = el.getBoundingClientRect()
     setPosition(contextPosition(point, rect.width, rect.height))
     el.querySelector('[role="menuitem"]:not([aria-disabled="true"])')?.focus({ preventScroll: true })
-    const outside = e => { if (!el.contains(e.target)) onClose() }
+    const outside = e => { if (!((typeof Node === 'undefined' || e.target instanceof Node) && el.contains(e.target))) onClose() }
     const dismiss = () => onClose()
     // o próprio clique às vezes gera um ajuste de rolagem logo após abrir; rolagem só fecha o menu passado esse instante
     const openedAt = Date.now()

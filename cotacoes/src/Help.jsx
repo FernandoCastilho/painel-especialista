@@ -87,7 +87,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
 
   useEffect(() => {
     if (!pinned) return
-    const onDown = (e) => !ref.current?.contains(e.target) && !popRef.current?.contains(e.target) && setPinned(false)
+    const onDown = (e) => !((typeof Node === 'undefined' || e.target instanceof Node) && ref.current?.contains(e.target)) && !((typeof Node === 'undefined' || e.target instanceof Node) && popRef.current?.contains(e.target)) && setPinned(false)
     document.addEventListener('pointerdown', onDown)
     return () => {
       document.removeEventListener('pointerdown', onDown)
@@ -100,7 +100,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
       if (e.key !== 'Escape') return
       // Dentro de um modal, ajuda só sob o mouse não toma o Esc do controle com foco.
       const modal = e.target?.closest?.('dialog:modal')
-      if (modal && (!modal.contains(ref.current) || (!pinned && !ref.current?.contains(e.target) && !popRef.current?.contains(e.target)))) return
+      if (modal && (!modal.contains(ref.current) || (!pinned && !((typeof Node === 'undefined' || e.target instanceof Node) && ref.current?.contains(e.target)) && !((typeof Node === 'undefined' || e.target instanceof Node) && popRef.current?.contains(e.target))))) return
       e.preventDefault()
       e.stopPropagation()
       clearTimeout(leaveTimer.current)
@@ -119,7 +119,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
   const pop = (
         <span role="tooltip" id={id} ref={popRef} className={`pop ${align}${wide ? ' wide' : ''}`} style={floating ? { position: 'fixed', zIndex: 70, top: pos?.top ?? -9999, left: pos?.left ?? 0, right: 'auto', maxWidth: 'none', ...(pos?.width ? { width: pos.width } : {}) } : shift ? { transform: `translateX(${shift}px)` } : undefined}
           onPointerEnter={floating ? enter : undefined} onPointerLeave={floating ? leave : undefined}
-          onFocus={() => setFocusIn(true)} onBlur={(e) => { if (!popRef.current?.contains(e.relatedTarget)) setFocusIn(false) }}>
+          onFocus={() => setFocusIn(true)} onBlur={(e) => { if (!((typeof Node === 'undefined' || e.relatedTarget instanceof Node) && popRef.current?.contains(e.relatedTarget))) setFocusIn(false) }}>
           {children}
           {(pinned || fixed) && mobile && <button type="button" className="pop-close" onClick={() => { clearTimeout(leaveTimer.current); setDismissed(true); setPinned(false); setHover(false); setFocusIn(false) }}>Fechar</button>}
         </span>

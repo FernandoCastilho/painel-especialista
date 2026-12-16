@@ -256,7 +256,7 @@ async function fillScenario(page, section, route) {
     assert.ok(result.y >= grade.y + grade.height, 'dados e resultado nesta ordem')
     assert.ok(Math.abs(result.width - definicao.width) < 2, 'resultado na largura toda')
     // O envelope de e-mail fica no bloco abaixo do resultado, dentro do quadro.
-    const envelope = section.getByRole('link', { name: 'Abrir no Outlook' })
+    const envelope = section.getByRole('link', { name: 'Abrir rascunho no Outlook' })
     await envelope.waitFor()
     const envelopeBox = await envelope.boundingBox()
     const outcomeBox = await section.locator('.giro-outcome').boundingBox()

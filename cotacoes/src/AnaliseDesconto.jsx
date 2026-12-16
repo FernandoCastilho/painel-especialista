@@ -134,7 +134,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
           <div className="lm-field"><span className="lm-label"><label htmlFor="ad-gross">Valor total dos títulos</label></span><output id="ad-gross" className="dsc-readonly">{brl(operation?.value)}</output></div>
           <div className="desconto-titles lm-wide">
             <div className="cx-field-label"><h4>Títulos ou grupos com o mesmo vencimento</h4><CalculatorHelp title="Títulos ou grupos com o mesmo vencimento"><p>Informe o valor nominal total de cada grupo e a quantidade de títulos. Não multiplique o valor pela quantidade. Todos usam a taxa de juros dos encargos.</p></CalculatorHelp></div>
-            {form.titleRows.map((row, index) => <fieldset key={index} className="cx-form" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) visit('titleRow' + index) }}><legend>Grupo {index + 1}</legend>
+            {form.titleRows.map((row, index) => <fieldset key={index} className="cx-form" onBlur={(event) => { if (!((typeof Node === 'undefined' || event.relatedTarget instanceof Node) && event.currentTarget.contains(event.relatedTarget))) visit('titleRow' + index) }}><legend>Grupo {index + 1}</legend>
               <label>Valor nominal total do grupo<MoneyInput value={row.value} onChange={value => setRow(index, 'value', value)} /></label>
               <label>Quantidade de títulos<input inputMode="numeric" value={row.count} onChange={event => setRow(index, 'count', event.target.value)} /></label>
               <label>Vencimento contratual<input type="date" value={row.dueDate} onChange={event => setRow(index, 'dueDate', event.target.value)} /></label>

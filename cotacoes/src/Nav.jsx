@@ -58,13 +58,13 @@ export default function Nav({ tab, onTab, desktop = false }) {
   const secondary = groups.flatMap(g => g.items)
   useEffect(() => {
     if (!more) return
-    const onDown = (e) => !ref.current?.contains(e.target) && setMore(false)
+    const onDown = (e) => !((typeof Node === 'undefined' || e.target instanceof Node) && ref.current?.contains(e.target)) && setMore(false)
     const items = [...(menu.current?.querySelectorAll('[role="menuitem"]') || [])]
     items.at(firstItem.current)?.focus()
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMore(false); trigger.current?.focus() }
     }
-    const onFocus = (e) => !ref.current?.contains(e.target) && setMore(false)
+    const onFocus = (e) => !((typeof Node === 'undefined' || e.target instanceof Node) && ref.current?.contains(e.target)) && setMore(false)
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
     document.addEventListener('focusin', onFocus)

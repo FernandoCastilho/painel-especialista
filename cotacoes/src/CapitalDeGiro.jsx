@@ -190,7 +190,7 @@ export default function CapitalDeGiro({ onBack }) {
     setFocoGrade(true)
   }
   const desfocarGrade = event => {
-    if (event.currentTarget.contains(event.relatedTarget)) return
+    if ((typeof Node === 'undefined' || event.relatedTarget instanceof Node) && event.currentTarget.contains(event.relatedTarget)) return
     ordemRef.current = null
     setFocoGrade(false)
   }
@@ -309,7 +309,9 @@ export default function CapitalDeGiro({ onBack }) {
     tabela.querySelectorAll('tr').forEach(linha => linha.cells[celula.cellIndex]?.classList.add('is-coluna-ativa'))
   }
   const limparColuna = event => {
-    if (event.currentTarget.contains(event.relatedTarget)) return
+    // relatedTarget pode ser window ao sair para a interface do navegador (Chrome novo):
+    // Node.contains(window) lança TypeError e derruba o smoke; não-Node conta como fora.
+    if ((typeof Node === 'undefined' || event.relatedTarget instanceof Node) && event.currentTarget.contains(event.relatedTarget)) return
     event.currentTarget.querySelectorAll('.is-coluna-ativa').forEach(el => el.classList.remove('is-coluna-ativa'))
   }
   // Erro junto ao campo (Impeccable 15/12): cada campo da grade aponta para o erro da sua coluna.
@@ -455,7 +457,7 @@ export default function CapitalDeGiro({ onBack }) {
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
             Cenário</button>
         </div>
-        <p className="giro-grade-dica">Edite prazo, carência, taxa e amortização direto nos campos — os valores recalculam na hora. O botão Detalhes de uma coluna mostra parcelas, ajustes e e-mail daquele cenário. Ordenar por custo total só muda a ordem das colunas, do menor para o maior custo; não marca nenhuma operação como melhor.</p>
+        <p className="giro-grade-dica">Edite prazo, carência, taxa e amortização nos campos — recalcula na hora. Detalhes mostra parcelas e e-mail da coluna. Ordenar por custo não marca melhor operação.</p>
         <div className="giro-table-scroll giro-grade-scroll" role="region" aria-label="Grade de cenários" tabIndex={0} onMouseOver={destacarColuna} onFocus={destacarColuna} onMouseLeave={limparColuna} onBlur={limparColuna}>
           <table onBlur={desfocarGrade}>
             <thead><tr>

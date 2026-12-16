@@ -13,7 +13,7 @@ export function useRecoveryMapTooltip() {
   useEffect(() => {
     if (!active) return
     const key = event => { if (event.key === 'Escape') setActive(null) }
-    const outside = event => { if (!root.current?.contains(event.target)) setActive(null) }
+    const outside = event => { if (!((typeof Node === 'undefined' || event.target instanceof Node) && root.current?.contains(event.target))) setActive(null) }
     document.addEventListener('keydown', key)
     document.addEventListener('pointerdown', outside)
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', outside) }

@@ -55,7 +55,7 @@ export function OnlineBadge() {
   const ref = useRef(null)
   useEffect(() => {
     if (!aberto) return undefined
-    const fora = (e) => { if (!ref.current?.contains(e.target)) setAberto(false) }
+    const fora = (e) => { if (!((typeof Node === 'undefined' || e.target instanceof Node) && ref.current?.contains(e.target))) setAberto(false) }
     const esc = (e) => { if (e.key === 'Escape') setAberto(false) }
     document.addEventListener('pointerdown', fora); document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc) }

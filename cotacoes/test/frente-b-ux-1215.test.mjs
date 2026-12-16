@@ -91,3 +91,26 @@ test('persistência do Finame, 4131 CET 365 visível e PRODUCT/DESIGN registrado
   assert.match(await readRoot('PRODUCT.md'), /Nenhuma coluna é marcada/)
   assert.match(await readRoot('DESIGN.md'), /Paleta\.css/)
 })
+
+test('contains de evento sempre com guarda instanceof Node (relatedTarget/target pode ser window no Chrome novo)', async () => {
+  const { readdir } = await import('node:fs/promises')
+  const dir = new URL('../src/', import.meta.url)
+  for (const name of await readdir(dir)) {
+    if (!/\.(jsx|js)$/.test(name)) continue
+    const src = await readFile(new URL(name, dir), 'utf8')
+    for (const line of src.split('\n')) {
+      if (/\.contains\((e|event)\.(target|relatedTarget)\)/.test(line)) {
+        assert.match(line, /(e|event)\.(target|relatedTarget) instanceof Node/, `${name}: contains sem guarda: ${line.trim()}`)
+      }
+    }
+  }
+})
+
+test('dica da grade cabe no limite de explicação visível do smoke de layout (180 caracteres)', async () => {
+  const giro = await read('CapitalDeGiro.jsx')
+  const dica = giro.match(/giro-grade-dica">([^<]+)</)[1]
+  assert.ok(dica.length <= 180, `dica do giro com ${dica.length} caracteres`)
+  const finame = await read('FinameMateriais.jsx')
+  const intro = finame.match(/fm-cen-intro">([^<{]+)\{giro \? '([^']+)'/s)
+  assert.ok(intro[1].length + intro[2].length <= 180, `intro da grade com ${intro[1].length + intro[2].length} caracteres no BNDES Giro`)
+})

@@ -229,7 +229,7 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
       // Envelope de e-mail no bloco abaixo do resultado: rascunho no Outlook com operação, grade e parcelas do cenário
       // escolhido. Endereço curto (22/11/2026: com o cronograma inteiro o login da Microsoft recusava, AADSTS90015):
       // quando o rascunho não cabe, ele leva o resumo das parcelas e o clique copia o cronograma completo para colar.
-      const envelope = sec.getByRole('link', { name: 'Abrir no Outlook' })
+      const envelope = sec.getByRole('link', { name: 'Abrir rascunho no Outlook' })
       const href = await envelope.getAttribute('href')
       // O rascunho leva o resumo das parcelas (o completo não cabe no endereço): o cronograma vai para a área de transferência.
       // Medido em 12/12/2026 no cenário do smoke: o endereço curto tem 2.429 caracteres — acima da folga de 2.000 do
