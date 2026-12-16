@@ -286,6 +286,25 @@ async function testarGiro(p, width, out) {
   assert.equal(await campo('months').inputValue(), '12')
   await abrir('scenarioDialog')
   assert.deepEqual(await nomes(), ['Cenário 2', 'Cenário 1'])
+  if (width === 390) {
+    // O menu inferior do Painel deve ficar fora da área clicável do Giro,
+    // inclusive depois de girar o aparelho para uma tela baixa.
+    const tamanho = p.viewportSize()
+    await abrir('scenarioDialog', false)
+    for (const [w,h] of [[844,390], [667,375], [740,360], [568,320]]) {
+      await p.setViewportSize({ width:w, height:h })
+      await p.waitForFunction(() => {
+        const limite = document.querySelector('iframe.giro-simulador').getBoundingClientRect().bottom
+        return [...document.querySelectorAll('.panel-header .nav-top, .panel-header .nav-top .tabs')].every(el => {
+          const box = el.getBoundingClientRect()
+          return !box.height || getComputedStyle(el).position !== 'fixed' || box.bottom < innerHeight - 1 || limite <= box.top
+        })
+      })
+      await abrir('scenarioDialog')
+      await abrir('scenarioDialog', false)
+    }
+    await p.setViewportSize(tamanho)
+  }
   await campo('voltarPainel').click()
   await p.waitForURL('**/#calculadora')
 }

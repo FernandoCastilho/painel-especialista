@@ -3,7 +3,7 @@
 .giro-integrado .giro-simulador {
   display:block; width:100%; min-width:0; border:none;
   height:calc(100vh - var(--giro-topo,100px) - var(--giro-rodape,0px) - 12px);
-  height:max(340px, calc(100dvh - var(--giro-topo,100px) - var(--giro-rodape,0px) - 12px));
+  height:max(120px, calc(100dvh - var(--giro-topo,100px) - var(--giro-rodape,0px) - 12px));
 }
 @media print { .giro-integrado .giro-simulador { height:auto } }
 
