@@ -209,7 +209,7 @@ async function fillScenario(page, section, route) {
       }, { label, esperado })
       assert.equal(await amount(label), esperado)
     }
-    await aguardar('Quanto paga por mês', brl(giroOracle('price').first))
+    await aguardar('Parcela mensal', brl(giroOracle('price').first))
     await aguardar('Custo total', brl(giroOracle('price').total - 100000))
     await section.getByLabel('Amortização do cenário 1', { exact: true }).selectOption('sac')
     await aguardar('Custo total', brl(giroOracle('sac').total - 100000))
@@ -238,36 +238,38 @@ async function fillScenario(page, section, route) {
     assert.deepEqual((await section.locator('.giro-grade thead .giro-grade-prazo-input').evaluateAll(els => els.map(el => `${el.value} meses`))),
       ['12 meses', '24 meses', '36 meses', '48 meses', '60 meses'])
     const topo = async selector => section.locator(selector).evaluate(el => el.getBoundingClientRect().top + window.scrollY)
-    const antes = { encargos: await topo('.giro-definicao .giro-card'), grade: await topo('.giro-grade') }
+    const antes = { encargos: await topo('.giro-encargos'), grade: await topo('.giro-grade') }
     await section.getByRole('combobox', { name: 'Praça do contrato' }).click()
     await section.getByRole('listbox', { name: 'Praças cadastradas' }).waitFor()
-    assert.deepEqual({ encargos: await topo('.giro-definicao .giro-card'), grade: await topo('.giro-grade') }, antes,
+    assert.deepEqual({ encargos: await topo('.giro-encargos'), grade: await topo('.giro-grade') }, antes,
       'a lista da praça não empurra nada para baixo')
     await page.keyboard.press('Escape')
-    const definicao = await section.locator('.giro-definicao').boundingBox()
+    const definicao = await section.locator('.giro-cartoes').boundingBox()
+    const dados = await section.locator('.giro-dados').boundingBox()
+    const encargosBox = await section.locator('.giro-encargos').boundingBox()
     const grade = await section.locator('.giro-grade').boundingBox()
     const result = await section.locator('.giro-result').boundingBox()
     const installments = await section.getByText('Ver parcelas', { exact: true }).boundingBox()
     assert.ok(installments.y >= Math.max(grade.y + grade.height, result.y + result.height), 'parcelas abaixo da grade e do resultado')
-    // Roteiro de 11/12/2026 (a grade substitui o formulário único de 21/11/2026): a tela conta a operação de cima para baixo,
-    // em toda largura. Definição, depois a grade, depois o resultado (a linha do tempo saiu nos ajustes de 21/11/2026).
+    // Três cartões de 15/12/2026: Dados, Encargos e Resultado lado a lado no notebook
+    // (empilhados no celular) e a grade Cenários por prazo abaixo, em largura total.
     assert.equal(await section.locator('.rt-timeline').count(), 0, 'sem linha do tempo')
-    assert.ok(grade.y >= definicao.y + definicao.height, 'grade abaixo da definição')
-    assert.ok(result.y >= grade.y + grade.height, 'dados e resultado nesta ordem')
-    assert.ok(Math.abs(result.width - definicao.width) < 2, 'resultado na largura toda')
-    // O envelope de e-mail fica no bloco abaixo do resultado, dentro do quadro.
+    assert.ok(grade.y >= definicao.y + definicao.height, 'grade abaixo dos três cartões')
+    assert.ok(Math.abs(grade.width - definicao.width) < 2, 'grade na largura toda')
+    if (page.viewportSize().width >= 1200) {
+      assert.ok(encargosBox.x >= dados.x + dados.width && Math.abs(encargosBox.y - dados.y) < 2, 'dados e encargos lado a lado no notebook')
+      assert.ok(result.x >= encargosBox.x + encargosBox.width && Math.abs(result.y - dados.y) < 2, 'resultado é o terceiro cartão no notebook')
+    } else if (page.viewportSize().width < 760) {
+      assert.ok(encargosBox.y >= dados.y + dados.height && result.y >= encargosBox.y + encargosBox.height, 'cartões empilhados no celular, sem sobreposição')
+    }
+    // O envelope de e-mail fica na faixa de exportação entre os cartões e a grade.
     const envelope = section.getByRole('link', { name: 'Abrir rascunho no Outlook' })
     await envelope.waitFor()
     const envelopeBox = await envelope.boundingBox()
-    const outcomeBox = await section.locator('.giro-outcome').boundingBox()
-    assert.ok(envelopeBox.x >= outcomeBox.x && envelopeBox.x + envelopeBox.width <= outcomeBox.x + outcomeBox.width && envelopeBox.y >= outcomeBox.y && envelopeBox.y + envelopeBox.height <= outcomeBox.y + outcomeBox.height, 'envelope do e-mail dentro do resultado')
+    const outcomeBox = await section.locator('.giro-email-bloco').boundingBox()
+    assert.ok(envelopeBox.x >= outcomeBox.x && envelopeBox.x + envelopeBox.width <= outcomeBox.x + outcomeBox.width && envelopeBox.y >= outcomeBox.y && envelopeBox.y + envelopeBox.height <= outcomeBox.y + outcomeBox.height, 'envelope do e-mail dentro da faixa de exportação')
     assert.ok(await envelope.getAttribute('href'), 'envelope com endereço do Outlook')
-    if (page.viewportSize().width >= 1200) {
-      const [demanda, encargos] = [await section.locator('.giro-definicao .lm').boundingBox(), await section.locator('.giro-definicao .giro-card').boundingBox()]
-      // Empilhados até 1699px (sem sobreposição); lado a lado só em tela muito larga.
-      if (page.viewportSize().width >= 1700) assert.ok(encargos.x >= demanda.x + demanda.width && Math.abs(encargos.y - demanda.y) < 2, 'demanda e encargos lado a lado no computador largo')
-      else assert.ok(encargos.y >= demanda.y + demanda.height && Math.abs(encargos.x - demanda.x) < 2, 'definição e encargos empilhados sem sobreposição')
-    }
+    assert.equal(await section.locator('input[type=range]').count(), 0, 'sem sliders no Capital de Giro')
   } else if (route === 'conta-garantida') {
     assert.equal(await section.getByRole('button', { name: 'Tabela do mês', exact: true }).getAttribute('aria-pressed'), 'true')
     await section.locator('#cg-month').fill('2026-11')
@@ -441,9 +443,10 @@ async function fillScenario(page, section, route) {
   } else if (route === 'finame-materiais') {
     await section.locator('.be-grid').waitFor()
     assert.equal(await section.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
-    const eligibilityWarning = section.locator('.fm-iof-premise')
+    // Premissa do IOF dita uma vez, nos Encargos (Frente B, 15/12/2026): .fm-iof-nota.
+    const eligibilityWarning = section.locator('.fm-iof-nota')
     assert.equal(await eligibilityWarning.isVisible(), true, 'aviso tributário obrigatório permanece visível')
-    assert.match(await eligibilityWarning.innerText(), /FINAME|Finame/)
+    assert.match(await eligibilityWarning.innerText(), /IOF: zero.*FINAME/)
     assert.match(await section.locator('.be-cet > span').innerText(), /CET estimado/)
     for (const label of ['Taxa final', 'Valor financiado', 'Primeira parcela após carência', 'Última parcela', 'Juros totais', 'TAC à vista', 'IOF']) assert.equal(await section.locator('.be-grid').getByText(label, {exact:true}).first().isVisible(), true, label)
     assert.equal(await section.locator('.fm-hero').count(), 0, 'sem comparação não há faixa vazia')

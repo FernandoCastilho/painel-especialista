@@ -659,3 +659,156 @@ main.app.app-calculators:not(#u) .giro-screen .giro-definicao .lm .lm-field > :i
   :root[data-theme] body .giro-screen .giro-grade th[scope="row"] { font-size: .82rem; padding-inline: 6px; }
   :root[data-theme] body .giro-screen .giro-grade thead th:first-child { font-size: .78rem; padding-inline: 4px; }
 }
+
+/* Três cartões (15/12/2026, imagem preto e âmbar do Fernando): Dados da operação,
+   Encargos e custos e Resultado da simulação lado a lado no notebook; Cenários por
+   prazo abaixo, em largura total. Sem sliders e sem valores rápidos clicáveis.
+   Celular empilha os cartões, sem corte nem estouro horizontal. */
+.giro-cartoes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
+.giro-cartoes > * { min-width: 0; }
+@media (min-width: 760px) and (max-width: 1199px) {
+  .giro-cartoes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .giro-cartoes > .giro-outcome { grid-column: 1 / -1; }
+}
+@media (min-width: 1200px) {
+  .giro-cartoes { grid-template-columns: minmax(0, 1.08fr) minmax(0, .94fr) minmax(0, 1fr); }
+}
+/* Dados: campos dois a dois dentro do cartão (Valor/Prazo, Carência/Taxa...). */
+:root[data-theme] body .giro-screen .giro-dados .lm > .lm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 559px) {
+  :root[data-theme] body .giro-screen .giro-dados .lm > .lm-grid { grid-template-columns: minmax(0, 1fr); }
+}
+:root[data-theme] body .giro-screen .giro-dados .lm-field .giro-input-unit {
+  display: flex; align-items: center; min-width: 0; min-height: 44px; padding: 0 6px 0 10px;
+  border: 1px solid var(--bw-field-line); border-radius: 8px; background: var(--cx-field-bg); color: var(--bw-ink);
+}
+:root[data-theme] body .giro-screen .giro-dados .lm-field .giro-input-unit :is(input, select) {
+  border: 0; min-height: 42px; height: 42px; padding-left: 2px; padding-right: 2px; background: transparent;
+}
+:root[data-theme] body .giro-screen .giro-dados .lm-field .giro-input-unit input { flex: 1 1 auto; min-width: 0; width: 100%; }
+:root[data-theme] body .giro-screen .giro-dados .lm-field .giro-input-unit select { width: auto; flex: 0 0 auto; }
+.giro-dados .giro-ajustar { margin-top: 12px; }
+.giro-dados .giro-ajustar-painel { flex-direction: column; align-items: stretch; }
+
+/* Encargos e custos: nome, nota e valor calculado em cima; campo e como paga embaixo. */
+:root[data-theme] body .giro-screen .giro-encargos .giro-cost {
+  display: block; padding: 10px 0; border-top: 1px solid var(--bw-line);
+}
+:root[data-theme] body .giro-screen .giro-encargos .giro-cost:first-child { border-top: 0; padding-top: 2px; }
+.giro-cost-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
+.giro-cost-nome { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+:root[data-theme] body .giro-screen .giro-encargos .giro-cost-label { min-height: 0; padding: 0; font-weight: 700; color: var(--bw-ink); }
+:root[data-theme] body .giro-screen .giro-cost-nota { color: var(--bw-mut); font-size: .75rem; line-height: 1.3; }
+:root[data-theme] body .giro-screen .giro-cost-valor { flex: none; font-size: 1rem; font-weight: 800; white-space: nowrap; }
+.giro-cost-controles { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); gap: 8px; margin-top: 8px; align-items: start; }
+.giro-cost-controles > * { min-width: 0; }
+:root[data-theme] body .giro-screen .giro-encargos .giro-cost-controles > select { width: 100%; height: 44px; }
+:root[data-theme] body .giro-screen .giro-encargos-total {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
+  margin-top: 6px; padding-top: 12px; border-top: 2px solid var(--bw-line); color: var(--bw-ink);
+}
+.giro-encargos-total span { font-weight: 700; }
+.giro-encargos-total strong { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+.giro-encargos-total small { flex-basis: 100%; color: var(--bw-mut); font-size: .78rem; }
+
+/* Resultado da simulação: parcela grande; Total pago logo abaixo, maior que CET e
+   líquido (hierarquia do total); composição e exportação no mesmo cartão. */
+:root[data-theme] body .giro-screen .giro-result .rt-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root[data-theme] body .giro-screen .giro-result .rt-answers > .rt-answer-main {
+  grid-column: 1 / -1; align-items: center; text-align: center; padding: 18px 12px;
+}
+:root[data-theme] body .giro-screen .giro-result .rt-answers > .rt-answer-main dd:not(.rt-answer-note) {
+  font-size: clamp(1.9rem, 4.5vw, 2.6rem); white-space: normal; overflow-wrap: anywhere;
+}
+:root[data-theme] body .giro-screen .giro-result .rt-answers > div:nth-child(2) {
+  grid-column: 1 / -1; border-top: 3px solid var(--cp-orange);
+}
+:root[data-theme] body .giro-screen .giro-result .rt-answers > div:nth-child(2) dd:not(.rt-answer-note) { font-size: 1.5rem; }
+:root[data-theme] body .giro-screen .giro-outcome .giro-email-campos { grid-template-columns: minmax(0, 1fr); }
+:root[data-theme] body .giro-screen .giro-exportar {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 100%;
+  min-height: 48px; padding: 10px 16px; border: 1px solid var(--cp-orange); border-radius: 8px;
+  background: transparent; color: var(--bw-ink); font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer;
+}
+:root[data-theme] body .giro-screen .giro-exportar:hover:not(:disabled) { background: var(--bw-soft); }
+:root[data-theme] body .giro-screen .giro-exportar:disabled { opacity: .5; cursor: default; }
+:root[data-theme] body .giro-screen .giro-outcome .giro-email-envio > .giro-email-botao { flex: 1 1 100%; text-align: center; }
+:root[data-theme] body .giro-screen .giro-outcome .giro-email-meta { overflow-wrap: anywhere; }
+
+/* Preto e âmbar no escuro, só nesta calculadora (15/12/2026). O claro segue azul/laranja. */
+:root[data-theme="dark"] body .giro-screen {
+  --bg: #0B0906; --card: #15110B; --surface-2: #1E1810; --fg: #F5EFE6; --mut: #C9BBA6; --line: #3A2F1E;
+  --amber: #E8A33D; --down: #FF9B9B;
+  --bw-page: #0B0906; --bw-card: #15110B; --bw-soft: #1E1810; --bw-tint: #2E2110;
+  --bw-good-soft: #16240F; --bw-warm-soft: #2B1E0C; --bw-warm-tint: #3D2A10; --bw-bad-soft: #2D1416;
+  --bw-ink: #F5EFE6; --bw-mut: #C9BBA6; --bw-link: #F2C063; --bw-warm-ink: #F2C063; --bw-warn-ink: #FFD9A6; --bw-bad-ink: #FF9B9B;
+  --bw-line: #3A2F1E; --bw-field-line: #6E5A38; --bw-strong-line: #E8A33D;
+  --cx-field-bg: #100D08; --cx-line-strong: #6E5A38;
+  --cx-primary-bg: #E8A33D; --cx-primary-fg: #171208; --cx-select-bg: #E8A33D; --cx-select-fg: #171208;
+  --cx-result-bg: #1A1409; --cx-result-fg: #F5EFE6; --cx-result-line: #E8A33D;
+  --cp-navy: linear-gradient(110deg, #171208, #2A1E0E); --cp-orange: #E8A33D;
+  background: #0B0906; color: #F5EFE6;
+}
+:root[data-theme="dark"] body .giro-screen .giro-chip svg { color: #E8A33D; }
+:root[data-theme="dark"] body .giro-screen .giro-acao:hover { background: #E8A33D; color: #171208; }
+:root[data-theme="dark"] body .giro-screen .giro-acao-primaria { background: #E8A33D; border-color: #E8A33D; color: #171208; }
+:root[data-theme="dark"] body .giro-screen .giro-acao-primaria:hover { background: #F2B544; color: #171208; }
+:root[data-theme="dark"] body .giro-screen :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible { outline-color: #F2C063; }
+:root[data-theme="dark"] body .giro-screen .giro-grade thead th { background: #1D1508; color: #F5EFE6; }
+:root[data-theme="dark"] body .giro-screen .giro-grade thead th:first-child { background: #1D1508; }
+:root[data-theme="dark"] body .giro-screen .giro-grade :is(td, th).is-detalhes { background: #2E2110; }
+:root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-detalhes { background: #2E2110; color: #F5EFE6; box-shadow: inset 0 -3px 0 #E8A33D; }
+:root[data-theme="dark"] body .giro-screen .giro-grade-scroll thead th.is-coluna-ativa { background-color: #3D2A10; }
+:root[data-theme="dark"] body .giro-screen .giro-grade-scroll table:has(:is(th,td):hover) thead th:not(.is-detalhes) { background-color: #1D1508; }
+:root[data-theme="dark"] body .giro-screen .giro-grade :is(input, select):focus { border-color: #E8A33D; box-shadow: 0 0 0 2px #E8A33D; }
+:root[data-theme="dark"] body .giro-screen .giro-installments thead th { background: #1D1508; color: #F5EFE6; }
+:root[data-theme="dark"] body .giro-screen .giro-iof-toggle button.is-on { background: #E8A33D; border-color: #E8A33D; color: #171208; box-shadow: none; }
+:root[data-theme="dark"] body .giro-screen .rt-answers > .rt-answer-main {
+  background: linear-gradient(160deg, #2A1E0E, #171208); border-color: #E8A33D; color: #F5EFE6;
+}
+:root[data-theme="dark"] body .giro-screen .rt-answers > .rt-answer-main :is(dt, dd.rt-answer-note) { color: #F2C063; }
+:root[data-theme="dark"] body .giro-screen .rt-tone-1 { background: #E8A33D; }
+:root[data-theme="dark"] body .giro-screen .rt-tone-2 { background: #8A6A3B; }
+:root[data-theme="dark"] body .giro-screen .rt-tone-3 { background: #5C4A2E; }
+:root[data-theme="dark"] body .giro-screen .giro-email-botao { background: #E8A33D; color: #171208; }
+:root[data-theme="dark"] body .giro-screen .giro-exportar { border-color: #E8A33D; color: #F2C063; }
+:root[data-theme="dark"] body .giro-screen .giro-encargos-total strong { color: #F2C063; }
+@keyframes giroFlashAmbar { from { color: #F2C063; } to { color: inherit; } }
+:root[data-theme="dark"] body .giro-screen .giro-flash { animation-name: giroFlashAmbar; }
+
+/* Ajustes da captura (15/12/2026): a Paleta.css define as variáveis com classes
+   repetidas (.bw.bw) e vencia o preto e âmbar; aqui a tela repete a classe para
+   valer só nela. Respostas em 2 colunas vencendo a regra antiga de 4. */
+html:root[data-theme="dark"] body .giro-screen.giro-screen.giro-screen {
+  --p-bg: #0B0906; --p-card: #15110B; --p-surface-2: #1E1810; --p-surface-3: #2A2114;
+  --p-line: #3A2F1E; --p-line-strong: #6E5A38; --p-fg: #F5EFE6; --p-mut: #C9BBA6;
+  --p-accent: #F2C063; --p-on-accent: #171208; --p-accent-soft: #2E2110;
+  --p-strong: #241A0C; --p-on-strong: #F5EFE6; --p-orange: #E8A33D; --p-orange-soft: #F2B544; --p-on-orange: #171208;
+  --bg: #0B0906; --card: #15110B; --surface-2: #1E1810; --fg: #F5EFE6; --mut: #C9BBA6; --line: #3A2F1E;
+  --bw-card: #15110B; --bw-soft: #1E1810; --bw-tint: #2E2110; --bw-ink: #F5EFE6; --bw-mut: #C9BBA6;
+  --bw-link: #F2C063; --bw-line: #3A2F1E; --bw-field-line: #6E5A38; --bw-strong-line: #E8A33D;
+  --cx-field-bg: #100D08; --cp-navy: linear-gradient(110deg, #171208, #2A1E0E); --cp-orange: #E8A33D;
+  background: #0B0906;
+}
+html:root[data-theme="dark"] body:not(#u) .giro-screen :is(.lm-head, legend) .rt-step { color: #F2C063; }
+main.app.app-calculators:not(#u) .giro-screen .giro-result .rt-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  main.app.app-calculators:not(#u) .giro-screen .giro-result .rt-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html:root[data-theme] body .giro-screen .giro-exportar {
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px;
+  height: auto; min-height: 52px; line-height: 1.2;
+}
+.giro-exportar svg { flex: none; }
+:root[data-theme] body .giro-screen .giro-dados .giro-ajustar { margin-top: 2px; }
+:root[data-theme] body .giro-screen > .giro-flow .giro-email-bloco { margin-top: 0; }
+:root[data-theme] body .giro-screen .giro-email-bloco .giro-email-campos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  :root[data-theme] body .giro-screen .giro-email-bloco .giro-email-campos { grid-template-columns: minmax(0, 1fr); }
+}
+:root[data-theme] body .giro-screen .giro-email-bloco .giro-exportar { flex: 0 1 auto; min-width: min(280px, 100%); }
+:root[data-theme] body .giro-screen .giro-email-bloco .giro-email-envio > .giro-email-botao { flex: 0 1 auto; }
+main.app.app-calculators:not(#u) .giro-screen .giro-exportar { width: auto; min-width: min(280px, 100%); height: auto; min-height: 52px; }
+main.app.app-calculators:not(#u) .giro-screen .giro-exportar { display: flex; flex-direction: row; align-items: center; justify-content: center; }
+:root[data-theme] body .giro-screen .giro-dados .lm-field .lm-unit { height: 44px; }
+:root[data-theme] body .giro-screen .giro-dados .lm-field .lm-unit input { height: 44px; min-height: 44px; }

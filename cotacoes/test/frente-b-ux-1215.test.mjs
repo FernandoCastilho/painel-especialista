@@ -114,3 +114,21 @@ test('dica da grade cabe no limite de explicação visível do smoke de layout (
   const intro = finame.match(/fm-cen-intro">([^<{]+)\{giro \? '([^']+)'/s)
   assert.ok(intro[1].length + intro[2].length <= 180, `intro da grade com ${intro[1].length + intro[2].length} caracteres no BNDES Giro`)
 })
+
+test('Capital de Giro em três cartões preto e âmbar no escuro, sem slider nem valor rápido (15/12/2026)', async () => {
+  const giro = await read('CapitalDeGiro.jsx')
+  const css = await read('CapitalDeGiro.css')
+  for (const titulo of ["step(1, 'Dados da operação')", "step(2, 'Encargos e custos')", 'title="Resultado da simulação"', '<legend>Cenários por prazo</legend>'])
+    assert.ok(giro.includes(titulo), titulo)
+  // Prazo, carência, taxa e amortização do cartão Dados são os da coluna em Detalhes.
+  for (const campo of ['term', 'grace', 'rate', 'system'])
+    assert.match(giro, new RegExp(`mudaCenario\\(escolhidoIndice, \\{ ${campo}:`))
+  assert.doesNotMatch(giro, /type="range"|50 mil|100 mil|150 mil/)
+  assert.match(giro, /Total em encargos/)
+  assert.match(giro, /encargoValor\(id\)/)
+  assert.match(giro, /Exportar simulação/)
+  // Preto e âmbar só no escuro desta calculadora; celular empilha os cartões.
+  assert.match(css, /html:root\[data-theme="dark"\] body \.giro-screen\.giro-screen\.giro-screen \{[^}]*--p-card: #15110B/)
+  assert.match(css, /@media \(min-width: 1200px\) \{\s*\.giro-cartoes \{ grid-template-columns: minmax\(0, 1\.08fr\)/)
+  assert.match(css, /\.giro-cartoes \{ display: grid; grid-template-columns: minmax\(0, 1fr\)/)
+})

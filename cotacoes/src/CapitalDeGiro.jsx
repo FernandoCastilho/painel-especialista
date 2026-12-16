@@ -27,6 +27,9 @@ import CalcBack from './CalcBack.jsx'
 // Nomes padrão dos encargos nas calculadoras (escolha do Fernando, 21/11/2026): Taxa, IOF, Fee, TAC, Outros.
 // Registro / Avaliação e Seguro prestamista ganharam campo próprio em 13/12/2026 (antes moravam em Outros).
 const EXPENSES = [{ id: 'iof', label: 'IOF' }, ...GIRO_ENCARGOS]
+// Nota curta de cada encargo no cartão Encargos e custos (imagem de 15/12/2026).
+const EXPENSE_NOTES = { iof: 'Imposto sobre operações financeiras', fee: 'Taxa de originação',
+  tac: 'Taxa administrativa de contrato', registro: 'Registro e avaliação', seguro: 'Opcional', other: 'Outros custos da operação' }
 const GUARANTEES = ['A definir', 'Sem garantia', 'Aval', 'Recebíveis', 'Aplicação financeira', 'Imóvel', 'Outras']
 // Por período, no plural e no "quanto paga por ..." da resposta.
 const PERIOD_WORDS = { 1: ['mensais', 'mês'], 2: ['bimestrais', 'bimestre'], 3: ['trimestrais', 'trimestre'], 4: ['quadrimestrais', 'quadrimestre'], 6: ['semestrais', 'semestre'] }
@@ -68,7 +71,10 @@ function FlexEditor({ row, onApply, onCancel, error }) {
   </td></tr>
 }
 
-// Roteiro da tela (11/12/2026): 1 Definição da operação (com os encargos), 2 Cenários (grade), 3 Resultado.
+// Roteiro da tela (15/12/2026, imagem preto e âmbar do Fernando): três cartões lado a lado no
+// notebook — 1 Dados da operação, 2 Encargos e custos, 3 Resultado da simulação — e a grade
+// Cenários por prazo abaixo. Sem sliders e sem valores rápidos clicáveis. Prazo, carência, taxa e
+// amortização do cartão Dados são os da coluna em Detalhes da grade (mesmo estado, dois lugares).
 // A grade compara vários prazos, taxas e carências ao vivo, sem botão Simular, como o "Comparar amortizações" já faz:
 // cada cenário é uma chamada de giroConta com a mesma base. A conta é a giroConta: nas opções de hoje, idêntica ao
 // giroOperation; com periodicidade, juros na carência e flex, as regras estão em docs/giro-conta-ajustes-2026-11-21.md.
@@ -237,6 +243,15 @@ export default function CapitalDeGiro({ onBack }) {
   const calculation = !hasErrors ? giroConta({ ...params, system: escolhido.system, flex }) : null
   const result = calculation?.ok ? calculation : null
   const moneyText = value => result ? brl(value) : '—'
+  // Valor calculado de cada encargo no cartão (15/12/2026): IOF da coluna em Detalhes; os demais,
+  // o valor já composto por giroEncargos (Fee/Seguro em % viram R$ sobre o valor solicitado).
+  const encargoValor = id => id === 'iof'
+    ? (form.iofOn ? (escolhidoCalc.ok ? brl(escolhidoCalc.result.iof) : '—') : brl(0))
+    : brl(expenses.find(item => item.id === id)?.parsed.value ?? 0)
+  const iofValor = form.iofOn && escolhidoCalc.ok ? escolhidoCalc.result.iof : 0
+  const totalEncargos = iofValor + feesAvista + financedFees
+  const encargosAvista = feesAvista + (form.timings.iof ? 0 : iofValor)
+  const encargosFinanciados = financedFees + (form.timings.iof ? iofValor : 0)
   const last = result?.rows.at(-1)
   const adjusted = result ? result.rows.filter(row => row.fixed).length : 0
   // Tabela truncada nas 12 primeiras parcelas (13/12/2026): ajuste manual além da 12ª nunca fica
@@ -245,7 +260,7 @@ export default function CapitalDeGiro({ onBack }) {
   const ajustesAlem12 = Object.keys(flex).map(Number).filter(numero => numero > 12).sort((a, b) => a - b)
   const graceRows = result ? result.rows.filter(row => row.juros).length : 0
   const installments = result ? result.rows.length - graceRows : 0
-  const [plural, per] = PERIOD_WORDS[period] ?? PERIOD_WORDS[1]
+  const [plural] = PERIOD_WORDS[period] ?? PERIOD_WORDS[1]
   // Custo total = juros + IOF + despesas (à vista e financiadas): só reparte o que a conta já devolve.
   // O percentual de cada parte sobre o custo total é só apresentação, com uma casa (não precisa somar 100).
   const parts = [
@@ -263,7 +278,8 @@ export default function CapitalDeGiro({ onBack }) {
   const single = isBullet || installments === 1 ? 'Pagamento único' : null
   const upfront = result ? Math.round((result.value - result.net) * 100) / 100 : 0
   const totalNote = upfront > 0 ? `${single ?? 'Parcelas'} mais o que é pago na liberação` : single ?? 'Soma das parcelas'
-  const paymentQuestion = isBullet ? 'Quanto paga no vencimento' : `Quanto paga por ${per}`
+  const PARCELA_WORD = { 1: 'mensal', 2: 'bimestral', 3: 'trimestral', 4: 'quadrimestral', 6: 'semestral' }
+  const paymentQuestion = isBullet ? 'Pagamento único' : `Parcela ${PARCELA_WORD[period] ?? 'mensal'}`
   // Aviso do quadro de resultado enquanto não há resultado.
   const resultAlert = result ? null : { error: !!calculation?.error, warning: !!calculation?.error || hasErrors,
     text: calculation?.error || 'Confira os campos indicados.' }
@@ -340,9 +356,10 @@ export default function CapitalDeGiro({ onBack }) {
         <p>Carência: sem marcar “Pagar juros na carência”, os juros da carência (da liberação até liberação + carência) são somados ao saldo. Sem carência, os juros do 1º período entram na 1ª parcela. Marcando, há pagamentos só de juros na mesma periodicidade, contados para trás a partir do fim da carência (como no BNDES: o período mais curto fica no começo); o saldo fica igual ao valor financiado.</p>
         <p>Bullet: o principal é pago no fim do prazo. Em Periodicidade, “Pagamento único” paga também todos os juros no fim (somados ao saldo); escolhendo mensal, trimestral etc., os juros são pagos a cada período, contados para trás a partir do vencimento, e no fim paga o principal com os juros do último período.</p>
         <p>Os custos à vista são abatidos na liberação. Custos financiados compõem o saldo e as parcelas. O Fee pode ser em R$ ou em % do valor solicitado (arredondado a centavos); o Seguro prestamista é sempre em % do valor solicitado, também arredondado a centavos. Registro / Avaliação e Outros são em R$. O CET é anual, calculado sobre o fluxo em dias corridos na base de 365 dias. O CET do contrato prevalece.</p>
-        <p>O botão “Ajustar”, abaixo da definição da operação, abre o ajuste rápido de negociação: baixar ou subir a taxa de todos os cenários em 0,10% a.m. de uma vez (quem está em % a.a. anda o equivalente mensal) e arredondar o valor solicitado para a dezena de milhar mais próxima. É só entrada de dados: a conta continua a mesma.</p>
+        <p>O botão “Ajustar”, no cartão Dados da operação, abre o ajuste rápido de negociação: baixar ou subir a taxa de todos os cenários em 0,10% a.m. de uma vez (quem está em % a.a. anda o equivalente mensal) e arredondar o valor solicitado para a dezena de milhar mais próxima. É só entrada de dados: a conta continua a mesma.</p>
         <p>Em “Do que é feito o custo”, o percentual de cada parte é sobre o custo total, com uma casa; por arredondamento, a soma pode não dar exatamente 100%.</p>
-        <p>A grade já vem com 12, 24, 36, 48 e 60 meses, um por coluna, na ordem de prazo; o prazo, a carência, a taxa e a amortização de cada coluna são campos diretos, editáveis na própria grade. 1ª parcela, IOF, total e CET são calculados na hora; o “?” ao lado de “CET a.a.” explica o CET. O botão Detalhes de uma coluna mostra as parcelas, os ajustes e o e-mail daquele cenário, sem marcar nenhuma operação como melhor. O botão “+ Cenário” inclui um prazo novo, o “−” tira a coluna (mínimo 1) e “Ordenar por custo total” alterna a ordem das colunas entre custo total e prazo.</p>
+        <p>Prazo, carência, taxa e amortização do cartão Dados da operação são os da coluna aberta em Detalhes na grade: mudar num lugar muda no outro, e o resultado recalcula na hora, sem botão Calcular.</p>
+        <p>A grade Cenários por prazo já vem com 12, 24, 36, 48 e 60 meses, um por coluna, na ordem de prazo; o prazo, a carência, a taxa e a amortização de cada coluna são campos diretos, editáveis na própria grade. 1ª parcela, IOF, total e CET são calculados na hora; o “?” ao lado de “CET a.a.” explica o CET. O botão Detalhes de uma coluna mostra as parcelas, os ajustes e o e-mail daquele cenário, sem marcar nenhuma operação como melhor. O botão “+ Cenário” inclui um prazo novo, o “−” tira a coluna (mínimo 1) e “Ordenar por custo total” alterna a ordem das colunas entre custo total e prazo.</p>
         <p>O envelope baixa um arquivo .eml com a cotação completa (operação, grade de cenários e parcelas do cenário em Detalhes), sem limite de tamanho. O botão de rascunho abre um e-mail curto no Outlook, sempre dentro do limite de 2.000 caracteres do endereço; quando o cronograma não cabe nesse endereço, o botão Copiar cronograma completo copia o cronograma para colar no e-mail (Ctrl+V). Abrir o rascunho não copia nada.</p>
         <p>{FOOT}</p>
         <p>{PRACA_AJUDA}</p>
@@ -351,10 +368,47 @@ export default function CapitalDeGiro({ onBack }) {
     </div>
 
     <div className="giro-flow">
-      <div className="giro-definicao">
-        <LinhaMestra prefix="cx" helpOnLabel pracaControl={PracaContratoBusca} title={step(1, 'Definição da operação')} values={lm} onChange={changeLm} foot={null}
-          onClear={limparTudo} fields={['value', 'start', 'praca']}
-          labels={{ value: 'Valor solicitado' }} errors={{ value: errors.value, dates: errors.dates }}>
+      <div className="giro-cartoes">
+      <div className="giro-definicao giro-dados">
+        <LinhaMestra prefix="cx" helpOnLabel pracaControl={PracaContratoBusca} title={step(1, 'Dados da operação')} values={lm} onChange={changeLm} foot={null}
+          onClear={limparTudo} fields={['value']}
+          labels={{ value: 'Valor solicitado' }} errors={{ value: errors.value }}>
+          {/* Prazo, carência, taxa e amortização da coluna em Detalhes (15/12/2026): mesmo estado da grade. */}
+          <div className="lm-field">
+            <span className="lm-label"><label htmlFor="cx-term">Prazo (meses)</label></span>
+            <div className="lm-unit"><input id="cx-term" inputMode="numeric" autoComplete="off" value={escolhido.term} {...erroCampoGrade(escolhidoIndice, 'term')}
+              onFocus={() => { termoAnteriorRef.current = escolhido.term }} onBlur={conferirPrazo(escolhidoIndice)}
+              onChange={event => mudaCenario(escolhidoIndice, { term: event.target.value.replace(/\D/g, '').slice(0, 3) })}
+              onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} /><span aria-hidden="true">meses</span></div>
+          </div>
+          <div className="lm-field">
+            <span className="lm-label"><label htmlFor="cx-grace">Carência</label></span>
+            {isBullet
+              ? <input id="cx-grace" disabled value="" placeholder="Pagamento único" />
+              : <div className="lm-unit"><input id="cx-grace" inputMode="numeric" autoComplete="off" value={escolhido.grace} {...erroCampoGrade(escolhidoIndice, 'grace')}
+                  onChange={event => mudaCenario(escolhidoIndice, { grace: event.target.value.replace(/\D/g, '').slice(0, 3) })}
+                  onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} /><span aria-hidden="true">meses</span></div>}
+          </div>
+          <div className="lm-field">
+            <span className="lm-label"><label htmlFor="cx-rate">Taxa de juros</label></span>
+            <div className="giro-input-unit">
+              <input id="cx-rate" inputMode="decimal" autoComplete="off" value={escolhido.rate} {...erroCampoGrade(escolhidoIndice, 'rate')}
+                onChange={event => mudaCenario(escolhidoIndice, { rate: event.target.value })}
+                onBlur={formatarAoSair(parseDecimal, rate => mudaCenario(escolhidoIndice, { rate }))}
+                onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }} />
+              <select aria-label="Período da taxa" value={escolhido.unit}
+                onChange={event => mudaCenario(escolhidoIndice, { unit: event.target.value })}>
+                <option value="am">% a.m.</option><option value="aa">% a.a.</option>
+              </select>
+            </div>
+          </div>
+          <div className="lm-field">
+            <span className="lm-label"><label htmlFor="cx-system">Amortização</label></span>
+            <select id="cx-system" value={escolhido.system}
+              onChange={event => mudaCenario(escolhidoIndice, { system: event.target.value })}>
+              {SYSTEMS.map(system => <option key={system.id} value={system.id}>{system.label}</option>)}
+            </select>
+          </div>
           <div className="lm-field">
             <span className="lm-label"><label htmlFor="cx-period">Periodicidade</label></span>
             <select id="cx-period" value={period} {...fieldError('period', 'cx-period')}
@@ -368,6 +422,16 @@ export default function CapitalDeGiro({ onBack }) {
             <select id="cx-guarantee" {...bind('guarantee')}>{GUARANTEES.map(label => <option key={label}>{label}</option>)}</select>
           </div>
           <div className="lm-field">
+            <span className="lm-label"><label htmlFor="cx-start">Data da liberação</label></span>
+            <input id="cx-start" type="date" max="9999-12-31" value={lm.start ?? ''} {...fieldError('dates', 'cx-start')}
+              onChange={event => changeLm('start', event.target.value)} />
+            {errors.dates && <small id="cx-start-err" className="lm-error" role="alert">{errors.dates}</small>}
+          </div>
+          <div className="lm-field">
+            <span className="lm-label"><label htmlFor="cx-praca">Praça do contrato</label></span>
+            <PracaContratoBusca id="cx-praca" value={lm.praca} onChange={value => changeLm('praca', value)} />
+          </div>
+          <div className="lm-field">
             <span className="lm-label"><label htmlFor="cx-firstDue">{isBullet ? 'Vencimento (opcional)' : 'Primeiro vencimento (opcional)'}</label></span>
             <input id="cx-firstDue" type="date" {...fieldError('dates', 'cx-firstDue')} {...bind('firstDue')} />
             {errors.dates && <small id="cx-firstDue-err" className="lm-error" role="alert">{errors.dates}</small>}
@@ -376,20 +440,39 @@ export default function CapitalDeGiro({ onBack }) {
             <label><input id="cx-graceInterest" type="checkbox" disabled={!graceAllowed} checked={graceInterest}
               onChange={event => change({ graceInterest: event.target.checked })} /> Pagar juros na carência</label>
           </div>
+        <div className="lm-field lm-wide giro-ajustar">
+          <button type="button" className="giro-acao" aria-expanded={painelAjustar}
+            aria-controls="giro-painel-ajustar" onClick={() => setPainelAjustar(!painelAjustar)}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 6h10v2H4V6zm12 0h4v2h-4V6zM4 11h4v2H4v-2zm6 0h10v2H10v-2zM4 16h12v2H4v-2zm14 0h2v2h-2v-2zM15 4h2v6h-2V4zM7 9h2v6H7V9zM17 14h2v6h-2v-6z"/></svg>
+            Ajustar</button>
+          {painelAjustar && <div id="giro-painel-ajustar" className="giro-ajustar-painel">
+            <div className="giro-ajustar-texto">
+              <strong>Ajuste rápido de negociação</strong>
+              <span>Baixe ou suba a taxa de todos os cenários de uma vez, ou arredonde o valor solicitado.</span>
+            </div>
+            <div className="giro-ajustar-acoes">
+              <button type="button" className="giro-acao" onClick={() => ajustarTaxas(-0.10)}>-0,10% a.m. em todos</button>
+              <button type="button" className="giro-acao" onClick={() => ajustarTaxas(0.10)}>+0,10% a.m. em todos</button>
+              <button type="button" className="giro-acao" onClick={arredondarValor}
+                disabled={!principal.ok || principal.value <= 0}>Arredondar valor (R$ 10 mil)</button>
+            </div>
+          </div>}
+        </div>
         </LinhaMestra>
-        <fieldset className="giro-card">
-          <legend>Encargos</legend>
+      </div>
+      <fieldset className="giro-card giro-encargos">
+          <legend>{step(2, 'Encargos e custos')}</legend>
+          <p className="giro-card-nota">Inclusos na simulação, com o valor de cada um.</p>
           <div className="giro-costs">
-            <div className="giro-cost-head" aria-hidden="true"><span>Encargo</span><span>Valor</span><span>Como paga</span></div>
             {EXPENSES.map(({ id, label }) => <div className={`giro-cost${id === 'fee' ? ' giro-cost-fee' : ''}`} key={id}>
-              <span className="giro-cost-label">{id === 'iof' ? <><Help title="IOF: como é calculado" trigger={label}>
+              <div className="giro-cost-topo"><span className="giro-cost-nome"><span className="giro-cost-label">{id === 'iof' ? <><Help title="IOF: como é calculado" trigger={label}>
                 <p>IOF da operação de crédito (Decreto 6.306/2007, art. 7º): alíquota adicional de 0,38% sobre o valor da operação, mais a alíquota diária sobre o principal de cada parcela, pelos dias corridos até o vencimento, com limite de 365 dias.</p>
                 <p>Regra geral de pessoa jurídica: diária de 0,0082%.</p>
                 <p>À vista, o IOF é abatido na liberação. Financiado (incorporado ao principal da mesma operação), integra o saldo financiado.</p>
                 <p>O IOF incide sobre as amortizações e seus prazos: pagamentos só de juros, na carência, não pagam IOF.</p>
                 {tax.ok && <p><a href={tax.source} target="_blank" rel="noreferrer">Base legal do IOF automático</a></p>}
-              </Help></> : id === 'seguro' ? <>{label} <small>% da operação</small></> : label}</span>
-              {id === 'iof' ? <div className="giro-iof-toggle" role="group" aria-label="IOF">
+              </Help></> : id === 'seguro' ? <>{label} <small>% da operação</small></> : label}</span><small className="giro-cost-nota">{EXPENSE_NOTES[id]}</small></span><strong className="giro-cost-valor">{encargoValor(id)}</strong></div>
+              <div className="giro-cost-controles">{id === 'iof' ? <div className="giro-iof-toggle" role="group" aria-label="IOF">
                   <button type="button" className={form.iofOn ? 'is-on' : undefined} aria-pressed={form.iofOn} onClick={() => change({ iofOn: true })}>Sim</button>
                   <button type="button" className={!form.iofOn ? 'is-on' : undefined} aria-pressed={!form.iofOn} onClick={() => change({ iofOn: false })}>Não</button>
                 </div>
@@ -421,32 +504,67 @@ export default function CapitalDeGiro({ onBack }) {
                   onChange={event => change({ timings: { ...form.timings, [id]: event.target.value === 'financed' } })}>
                   <option value="upfront">À vista</option><option value="financed">Financiado</option>
                 </select>}
+              </div>
             </div>)}
           </div>
-        </fieldset>
-      </div>
+          <div className="giro-encargos-total">
+            <span>Total em encargos</span><strong>{brl(totalEncargos)}</strong>
+            <small>À vista {brl(encargosAvista)} · Financiado {brl(encargosFinanciados)}</small>
+          </div>
+      </fieldset>
 
-      <div className="giro-ajustar">
-        <button type="button" className="giro-acao" aria-expanded={painelAjustar}
-          aria-controls="giro-painel-ajustar" onClick={() => setPainelAjustar(!painelAjustar)}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 6h10v2H4V6zm12 0h4v2h-4V6zM4 11h4v2H4v-2zm6 0h10v2H10v-2zM4 16h12v2H4v-2zm14 0h2v2h-2v-2zM15 4h2v6h-2V4zM7 9h2v6H7V9zM17 14h2v6h-2v-6z"/></svg>
-          Ajustar</button>
-        {painelAjustar && <div id="giro-painel-ajustar" className="giro-ajustar-painel">
-          <div className="giro-ajustar-texto">
-            <strong>Ajuste rápido de negociação</strong>
-            <span>Baixe ou suba a taxa de todos os cenários de uma vez, ou arredonde o valor solicitado.</span>
-          </div>
-          <div className="giro-ajustar-acoes">
-            <button type="button" className="giro-acao" onClick={() => ajustarTaxas(-0.10)}>-0,10% a.m. em todos</button>
-            <button type="button" className="giro-acao" onClick={() => ajustarTaxas(0.10)}>+0,10% a.m. em todos</button>
-            <button type="button" className="giro-acao" onClick={arredondarValor}
-              disabled={!principal.ok || principal.value <= 0}>Arredondar valor (R$ 10 mil)</button>
-          </div>
-        </div>}
+      {/* O quadro de resultado é o que o modo Apresentar mostra em "Resultado". */}
+      <div className="rt-outcome giro-outcome calc-result-shell">
+        <p className="giro-sr" role="status">{result ? `Total ${brl(result.total)}. Valor líquido liberado ${brl(result.net)}.` : 'Sem resultado: confira os campos indicados.'}</p>
+        <Resultado id="giro-result-title" number={3} title="Resultado da simulação" className="giro-result" alert={resultAlert}>
+          {flexNotice && <small className="rt-alert">{flexNotice}</small>}
+          <Respostas items={[
+            { question: paymentQuestion, value: moneyText(isBullet ? last?.payment : result?.installment), note: paymentNote, main: true },
+            { question: 'Total pago', value: moneyText(result?.total), note: totalNote },
+            { question: 'CET', value: result ? percent(result.cet) : '—', note: 'Custo Efetivo Total, em dias corridos' },
+            { question: 'Valor líquido', value: moneyText(result?.net), note: result ? `Recebido na conta, de ${brl(result.value)} solicitados` : 'Valor líquido liberado' },
+          ]} />
+          <ComposicaoDoCusto parts={parts} format={moneyText} total={{ label: 'Custo total', value: result?.cost }} rows={[
+            { label: 'Saldo financiado', value: moneyText(result?.financedBalance), kind: 'muted' },
+            ...(result?.capitalizedGrace > 0 ? [{ label: 'Juros da carência somados ao saldo', value: brl(result.capitalizedGrace), kind: 'muted' }] : []),
+          ]} />
+        </Resultado>
+      </div>
+      </div>
+      <div className="giro-email-bloco giro-email">
+        <div className="giro-email-campos">
+          <label>Nome do cliente<input value={grade.cliente.nome} onChange={event => mudaCliente({ nome: event.target.value })} placeholder="[Nome do cliente]" /></label>
+          <label>Empresa<input value={grade.cliente.empresa} onChange={event => mudaCliente({ empresa: event.target.value })} placeholder="[empresa]" /></label>
+          <label>E-mail do cliente<input type="email" value={grade.cliente.email} onChange={event => mudaCliente({ email: event.target.value })} placeholder="[e-mail do cliente]" /></label>
+        </div>
+        <div className="giro-email-envio">
+          <button type="button" className="credit-email giro-email giro-exportar" disabled={!result}
+            aria-label="Baixar e-mail com o resultado (.eml)" title="Baixar e-mail com o resultado (.eml), mesmo perfil do BNDES"
+            onClick={() => { const eml = giroEml({ itens: emailItens, escolhido: escolhidoIndice,
+              base: { value: principal.value, start: lm.start, pracaLabel: PRACAS_CONTRATO.find(praca => praca.id === lm.praca)?.label,
+                periodLabel: isBullet ? (period ? `Juros ${PERIOD_WORDS[period][0]}, principal no fim` : 'Pagamento único no fim')
+                  : PERIODICIDADES.find(item => item.id === period).label, guarantee: form.guarantee, iofOn: form.iofOn,
+                charges: expenses.map(item => ({ label: item.label, value: item.parsed.value, timing: form.timings[item.id] ? 'financiado' : 'à vista, na liberação',
+                  note: item.pct ? `${item.pct.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}% do valor solicitado` : null })) },
+              cliente: grade.cliente, simuladoEm: cgToday() }); baixarEml(eml.nome, eml.conteudo) }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" />
+            </svg>
+            <span>Exportar simulação</span>
+          </button>
+          {email?.copiar && <button type="button" className="giro-acao" onClick={copiarCronograma}>Copiar cronograma completo</button>}
+          {email?.href
+            ? <a className="giro-email-botao" href={email.href} target="_blank" rel="noopener noreferrer"
+                title="Abrir rascunho curto no Outlook (endereço dentro do limite de 2.000 caracteres)">Abrir rascunho no Outlook</a>
+            : <span className="giro-email-meta">Rascunho por link indisponível nesta configuração: use o arquivo .eml ou copie o cronograma.</span>}
+          <p className="giro-email-meta">Para: {grade.cliente.email.trim() || '[e-mail do cliente]'}<br />
+            Assunto: {email?.subject ?? 'Cotação de Capital de Giro'}</p>
+        </div>
+        {flexDesfeito && <small className="giro-copia" role="status">Ajustes de parcela removidos pela mudança na base. <button type="button" className="giro-link" onClick={() => { setFlex(flexDesfeito); setFlexDesfeito(null) }}>Desfazer</button></small>}
       </div>
 
       <fieldset className="giro-card giro-grade">
-        <legend>{step(2, 'Cenários')}</legend>
+        <legend>Cenários por prazo</legend>
         <div className="giro-grade-acoes">
           <button type="button" className="giro-acao" onClick={() => setOrdenacao(ordenacao === 'custo' ? 'prazo' : 'custo')}
             aria-pressed={ordenacao === 'custo'}>
@@ -546,61 +664,8 @@ export default function CapitalDeGiro({ onBack }) {
         </div>
         {calculados.map((item, i) => !item.ok && <p key={i} id={`giro-grade-erro-${i}`} className="giro-error giro-grade-erro" role="alert">{`Cenário ${item.numero}: ${item.error}`}</p>)}
         {cenarioRemovido && <p className="giro-notice" role="status">Cenário removido da grade. <button type="button" className="giro-link" onClick={() => { guardaGrade(cenarioRemovido); setCenarioRemovido(null) }}>Desfazer</button> <button type="button" className="giro-link" onClick={() => setCenarioRemovido(null)}>Fechar aviso</button></p>}
-        <div className="giro-resumo" aria-label="Resumo">
-          <div><span>Valor solicitado · base</span><strong key={String(principal.value)} className="giro-flash">{principal.ok ? brl(principal.value) : '—'}</strong></div>
-          <div><span>Custos operacionais · base</span><strong key={String(financedFees + feesAvista)} className="giro-flash">{brl(financedFees + feesAvista)}</strong></div>
-          <div><span>IOF · coluna em Detalhes</span><strong key={String(escolhidoCalc.ok ? escolhidoCalc.result.iof : 'x')} className="giro-flash">{escolhidoCalc.ok ? brl(escolhidoCalc.result.iof) : '—'}</strong></div>
-          <div><span className="giro-resumo-destaque">Valor líquido liberado · coluna em Detalhes</span><strong key={String(result?.net ?? 'x')} className="giro-flash">{moneyText(result?.net)}</strong></div>
-        </div>
       </fieldset>
 
-      {/* O quadro de resultado é o que o modo Apresentar mostra em "Resultado". */}
-      <div className="rt-outcome giro-outcome calc-result-shell">
-        <p className="giro-sr" role="status">{result ? `Total ${brl(result.total)}. Valor líquido liberado ${brl(result.net)}.` : 'Sem resultado: confira os campos indicados.'}</p>
-        <Resultado id="giro-result-title" number={3} className="giro-result" alert={resultAlert}>
-          {flexNotice && <small className="rt-alert">{flexNotice}</small>}
-          <Respostas items={[
-            { question: 'Quanto paga no total', value: moneyText(result?.total), note: totalNote, main: true },
-            { question: 'Quanto entra no caixa', value: moneyText(result?.net), note: result ? `Valor líquido, de ${brl(result.value)} solicitados` : 'Valor líquido liberado' },
-            { question: paymentQuestion, value: moneyText(isBullet ? last?.payment : result?.installment), note: paymentNote },
-            { question: 'Quanto custa', value: result ? percent(result.cet) : '—', note: 'Custo Efetivo Total (CET), em dias corridos' },
-          ]} />
-          <ComposicaoDoCusto parts={parts} format={moneyText} total={{ label: 'Custo total', value: result?.cost }} rows={[
-            { label: 'Saldo financiado', value: moneyText(result?.financedBalance), kind: 'muted' },
-            ...(result?.capitalizedGrace > 0 ? [{ label: 'Juros da carência somados ao saldo', value: brl(result.capitalizedGrace), kind: 'muted' }] : []),
-          ]} />
-        </Resultado>
-        <div className="giro-email-bloco giro-email">
-          <div className="giro-email-campos">
-            <label>Nome do cliente<input value={grade.cliente.nome} onChange={event => mudaCliente({ nome: event.target.value })} placeholder="[Nome do cliente]" /></label>
-            <label>Empresa<input value={grade.cliente.empresa} onChange={event => mudaCliente({ empresa: event.target.value })} placeholder="[empresa]" /></label>
-            <label>E-mail do cliente<input type="email" value={grade.cliente.email} onChange={event => mudaCliente({ email: event.target.value })} placeholder="[e-mail do cliente]" /></label>
-          </div>
-          <div className="giro-email-envio">
-            <button type="button" className="credit-email giro-email" disabled={!result}
-              aria-label="Baixar e-mail com o resultado (.eml)" title="Baixar e-mail com o resultado (.eml), mesmo perfil do BNDES"
-              onClick={() => { const eml = giroEml({ itens: emailItens, escolhido: escolhidoIndice,
-                base: { value: principal.value, start: lm.start, pracaLabel: PRACAS_CONTRATO.find(praca => praca.id === lm.praca)?.label,
-                  periodLabel: isBullet ? (period ? `Juros ${PERIOD_WORDS[period][0]}, principal no fim` : 'Pagamento único no fim')
-                    : PERIODICIDADES.find(item => item.id === period).label, guarantee: form.guarantee, iofOn: form.iofOn,
-                  charges: expenses.map(item => ({ label: item.label, value: item.parsed.value, timing: form.timings[item.id] ? 'financiado' : 'à vista, na liberação',
-                    note: item.pct ? `${item.pct.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}% do valor solicitado` : null })) },
-                cliente: grade.cliente, simuladoEm: cgToday() }); baixarEml(eml.nome, eml.conteudo) }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" />
-              </svg>
-            </button>
-            {email?.copiar && <button type="button" className="giro-acao" onClick={copiarCronograma}>Copiar cronograma completo</button>}
-            {email?.href
-              ? <a className="giro-email-botao" href={email.href} target="_blank" rel="noopener noreferrer"
-                  title="Abrir rascunho curto no Outlook (endereço dentro do limite de 2.000 caracteres)">Abrir rascunho no Outlook</a>
-              : <span className="giro-email-meta">Rascunho por link indisponível nesta configuração: use o arquivo .eml ou copie o cronograma.</span>}
-            <p className="giro-email-meta">Para: {grade.cliente.email.trim() || '[e-mail do cliente]'}<br />
-              Assunto: {email?.subject ?? 'Cotação de Capital de Giro'}</p>
-          </div>
-          {flexDesfeito && <small className="giro-copia" role="status">Ajustes de parcela removidos pela mudança na base. <button type="button" className="giro-link" onClick={() => { setFlex(flexDesfeito); setFlexDesfeito(null) }}>Desfazer</button></small>}
-        </div>
-      </div>
     </div>
 
     {result ? <details className="giro-installments">
