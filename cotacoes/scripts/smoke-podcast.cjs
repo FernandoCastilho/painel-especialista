@@ -67,7 +67,7 @@ const report = { fixture: 'RSS + 90-second silent WAV, actual HTMLAudioElement; 
       else assert.ok(geometry.programs.x >= geometry.player.right - 1, 'programs alongside player')
       const link = page.locator('.podcast-external a').first()
       const linkColor = await link.evaluate(a => getComputedStyle(a).color)
-      // Paleta única de 28/11/2026: o link usa o acento índigo da paleta (claro #4338ca, escuro #a5b4fc).
+      // Link usa o acento da paleta: claro Royal #0D47C9, escuro âmbar #ffb000 (escuro único de 15/12/2026).
       assert.equal(linkColor, theme === 'dark' ? 'rgb(255, 176, 0)' : 'rgb(13, 71, 201)', 'card link uses palette accent')
       await link.hover()
       assert.equal(await link.evaluate(a => getComputedStyle(a).color), linkColor, 'hover contrast preserved')

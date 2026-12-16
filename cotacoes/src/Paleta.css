@@ -178,3 +178,15 @@ html:root[data-theme="dark"] body :is(.bn-series-search, .bcp-search) input { ba
 
 /* Dividendos via empréstimo: prazo escolhido usa o laranja da tela com letra branca; no escuro o laranja é âmbar, então a letra fica preta (11,5:1). */
 html:root[data-theme="dark"] body .cx.de-pattern .de-prazos button[aria-pressed="true"] { color:var(--p-on-orange); }
+
+/* Mercado no escuro: "Sem dado" (sem cotação) é ausência, não alerta: cinza. No claro segue como estava. */
+html:root[data-theme="dark"] body .market-terminal .market-open .market-state.is-empty { color:var(--p-mut); font-weight:500; }
+
+/* BNDES (Finame e grade de projeção) no escuro único: saem o azul-marinho e o laranja escritos à mão.
+   Faixas dos passos e coluna escolhida viram a superfície de destaque com traço âmbar; o claro não muda. */
+html:root[data-theme="dark"] body:not(#u) .bw .cx-finame .fm-group > h3 { background:var(--p-strong); color:var(--p-fg); border-bottom-color:var(--p-accent); }
+html:root[data-theme="dark"] body:not(#u) .bw .cx-finame #fm-fgi:checked { border-color:var(--p-accent); background:var(--p-accent); }
+html:root[data-theme="dark"] body:not(#u) .bw .cx-finame #fm-fgi:checked::after { background:var(--p-on-accent); }
+html:root[data-theme="dark"] body :is(.bw .cx-finame .fm-cen-grade, .bp-cen-grade) thead th.is-detalhes { background:var(--p-accent-soft); color:var(--p-fg); box-shadow:inset 0 -3px 0 var(--p-accent); }
+html:root[data-theme="dark"] body .bw .cx-finame .fm-recalc { color:var(--p-mut); }
+html:root[data-theme="dark"] body .bw .cx-finame .fm-recalc svg { color:var(--p-accent); }

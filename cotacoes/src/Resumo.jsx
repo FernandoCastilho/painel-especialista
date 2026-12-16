@@ -97,8 +97,9 @@ function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaqu
   const series = quote?.source || code
   const stamp = compact ? quoteTimestampShort(quote) : null
   const age = quoteAgeLabel(quote)
-  const neutral = !quote || age.tone === 'neutral' || (quote?.stale && offHours(quote)) // sem cotação é ausência, não alerta: cinza
-  const stateClass = 'market-state' + (neutral ? ' is-neutral' : '')
+  const neutral = age.tone === 'neutral' || (quote?.stale && offHours(quote))
+  // is-empty: sem cotação é ausência, não alerta; fica cinza só no escuro (Paleta.css), o claro não muda.
+  const stateClass = 'market-state' + (neutral ? ' is-neutral' : '') + (quote ? '' : ' is-empty')
   const detailId = 'market-quote-detail-' + code
   return <tbody className={'market-record' + (selected ? ' is-selected' : '')} style={{ '--series': color }}>
     <tr className="market-values" onClick={open}>
