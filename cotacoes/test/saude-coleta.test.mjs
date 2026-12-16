@@ -65,7 +65,7 @@ test('saúde: item desatualizado aparece com limiar; RTC em dia não marca desat
 
 test('saúde: falha de leitura vira "desconhecido", nunca derruba a montagem', async () => {
   const buscarFalha = async () => { throw new Error('rede fora do ar') }
-  const saude = await montarSaude({ agora, ler: async () => null, buscar: buscarFalha, dist: 'dist', publico: new URL('file:///tmp/saude-teste/public/'), fontes: new URL('file:///tmp/saude-teste/src/'), runnerTemp: '/tmp' })
+  const saude = await montarSaude({ agora, ambiente: {}, ler: async () => null, buscar: buscarFalha, dist: 'dist', publico: new URL('file:///tmp/saude-teste/public/'), fontes: new URL('file:///tmp/saude-teste/src/'), runnerTemp: '/tmp' })
   assert.equal(saude.deploy, null)
   assert.equal(saude.desatualizados, null)
   assert.equal(saude.coleta.quotes.idadeMin, null)
