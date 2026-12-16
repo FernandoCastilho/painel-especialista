@@ -60,15 +60,16 @@ export async function montarSaude(opcoes = {}) {
   const dist = opcoes.dist ?? 'dist'
   const publico = opcoes.publico ?? new URL('../public/', import.meta.url)
   const fontes = opcoes.fontes ?? new URL('../src/', import.meta.url)
-  const runnerTemp = opcoes.runnerTemp ?? process.env.RUNNER_TEMP ?? '/tmp'
-  const repo = opcoes.repo ?? process.env.GITHUB_REPOSITORY ?? 'FernandoCastilho/painel-especialista'
-  const token = opcoes.token ?? process.env.GH_TOKEN ?? ''
+  const ambiente = opcoes.ambiente ?? process.env
+  const runnerTemp = opcoes.runnerTemp ?? ambiente.RUNNER_TEMP ?? '/tmp'
+  const repo = opcoes.repo ?? ambiente.GITHUB_REPOSITORY ?? 'FernandoCastilho/painel-especialista'
+  const token = opcoes.token ?? ambiente.GH_TOKEN ?? ''
 
   const marcador = await ler(resolve(dist, 'painel-release.json'))
   const stale = await ler(resolve(runnerTemp, 'stale.json'))
   // No prebuild o marcador ainda não existe: o CI expõe sha/execução no ambiente.
-  const deployAmbiente = process.env.GITHUB_SHA
-    ? { sha: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID ?? null, runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null }
+  const deployAmbiente = ambiente.GITHUB_SHA
+    ? { sha: ambiente.GITHUB_SHA, runId: ambiente.GITHUB_RUN_ID ?? null, runAttempt: ambiente.GITHUB_RUN_ATTEMPT ?? null }
     : null
 
   const coleta = {}
