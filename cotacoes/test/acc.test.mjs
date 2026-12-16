@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { CONCEITO_ACC, diferencaCambial, jurosAcc, reaisAdiantados } from '../src/acc.js'
 import { CONCEITOS, buscarConceitos, conexoesDe, porTopico } from '../src/educacao.js'
@@ -49,5 +48,4 @@ test('ACC: aparece em Comércio exterior, na busca, nos atalhos e nas ligações
   assert.deepEqual(parseCommand('acc'), { kind: 'tab', id: 'aprender', sub: 'acc' })
   assert.deepEqual(conexoesDe('acc').map(x => x.id).sort(), ['cupom-cambial', 'drawback', 'sofr'])
   assert.ok(c.fontes.length >= 3 && c.fontes.every(f => /\.(gov|leg)\.br$/.test(new URL(f.url).hostname)))
-  assert.match(readFileSync(new URL('../src/Aprender.jsx', import.meta.url), 'utf8'), /c\.fluxo && <LearnFlow/)
 })

@@ -4,8 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '16/12/2026',
-    destaques: ['Giro com parcelas editáveis e comparação de prazos e cenários', 'Nova paleta no Painel, com as cores originais do Mercado'],
+    destaques: ['Giro com parcelas editáveis e comparação de prazos e cenários', 'Nova paleta no Painel, com as cores originais do Mercado', 'Base de dados: saúde da coleta num só lugar'],
     items: [
+      'Em Configurações, a Base de dados mostra no topo a saúde da coleta: idade de cada dado, último deploy e itens desatualizados, num só lugar.',
       'Capital de Giro abre com dados, encargos e resultado lado a lado no computador. No celular, os cartões ficam em sequência. A tabela de prazos já vem aberta. Selecione um prazo para conferir a parcela e a diferença de juros.',
       'Edite o vencimento de uma parcela ou dela em diante. Compare os cenários do menor para o maior custo e leve o resumo para a reunião em PDF ou rascunho de e-mail. As novas simulações ficam na aba até fechá-la.',
       'Unificamos a taxa anual equivalente, identificamos os juros incorporados ao saldo e corrigimos o arredondamento do IOF, a simulação do Simples no limite de enquadramento e o rateio a taxa zero. A diária zero com adicional e a isenção integral agora são opções distintas.',

@@ -2,7 +2,7 @@
 // Guarda a chave da IA, confere o anti-robô e os limites de uso e conversa com a IA usando só os dados do painel.
 import Anthropic from '@anthropic-ai/sdk'
 import { validarConversa } from '../src/fredixSeguranca.js'
-import { conferirLimites, conversar, lerLimites, periodos, RESERVA_POR_PERGUNTA, somarUso } from './fredix-core.mjs'
+import { conferirLimites, conversar, lerLimites, periodos, RESERVA_POR_PERGUNTA, resumoUso, somarUso } from './fredix-core.mjs'
 
 const SITE_PADRAO = 'https://fernandocastilho.github.io/painel-especialista'
 const COTACOES_PADRAO = 'https://raw.githubusercontent.com/fernandocastilho/painel-especialista/data'
@@ -53,7 +53,18 @@ export async function atender(request, env, { fetcher = fetch, cliente, agora = 
   const headers = cabecalhos(origem, env)
   const url = new URL(request.url)
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
-  if (url.pathname === '/saude') return responder({ ok: true }, 200, headers)
+  if (url.pathname === '/saude') {
+    // Só agregados de uso (gasto e contagens do dia/mês): nunca perguntas, respostas ou IPs.
+    let uso = null
+    try {
+      const limites = lerLimites(env)
+      if (env.FREDIX_KV) {
+        const geral = await env.FREDIX_KV.get('geral', 'json')
+        uso = { ...resumoUso(geral, agora), tetoDiarioUsd: limites.tetoDiarioUsd, tetoMensalUsd: limites.tetoMensalUsd, perguntasDiaMax: limites.perguntasDia }
+      }
+    } catch { uso = null }
+    return responder({ ok: true, uso }, 200, headers)
+  }
   if (url.pathname !== '/pergunta' || request.method !== 'POST') return responder({ erro: 'Endereço não encontrado.' }, 404, headers)
   if (!headers['access-control-allow-origin']) return responder({ erro: 'Origem não autorizada.' }, 403, headers)
   if (!env.ANTHROPIC_API_KEY || !env.FREDIX_KV) return responder({ erro: 'O Fredix está em configuração.' }, 503, headers)
