@@ -34,7 +34,6 @@ import { usePanorama } from './usePanorama.js'
 import { avisoPendente } from './avisoInicial.js'
 import Recado from './Recado.jsx'
 import AlertaVariacao from './AlertaVariacao.jsx'
-import { OnlineBadge } from './Acessos.jsx'
 import Laser from './Laser.jsx'
 import MascotSlot from './MascotSlot.jsx'
 const Feriados = lazy(() => import('./Feriados.jsx'))
@@ -337,8 +336,16 @@ export default function App() {
     </div>
     {tab === 'resumo' && (
       <div className="clocks-top">
-        <Clock codes={['BRL', 'USD', 'GBP', 'JPY', 'CNH']} />
-        <OnlineBadge /><AvisosButton className="clocks-info" /><span className="laser-slot laser-slot-m" /><ThemeControl className="theme-mobile" /><MascotSlot className="mascot-slot-m" />
+        <Clock codes={['BRL', 'USD', 'GBP']} extraCodes={['JPY', 'CNH']} />
+        <span className="laser-slot laser-slot-m" />
+        <details className="clocks-tools">
+          <summary aria-label="Ferramentas: informações e tema" title="Informações e tema"><span aria-hidden="true">•••</span></summary>
+          <div className="clocks-tools-panel">
+            <span className="clocks-tool"><AvisosButton className="clocks-info" /> Informações</span>
+            <span className="clocks-tool"><ThemeControl className="theme-mobile" /> Tema</span>
+          </div>
+        </details>
+        <MascotSlot className="mascot-slot-m" />
       </div>
     )}
     <FeedbackMascot onSearch={setMascotSearch} section={tab} />

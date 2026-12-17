@@ -36,7 +36,7 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
    await page.waitForFunction(expected=>document.documentElement.dataset.theme===expected,theme)
    const nav=page.getByRole('navigation',{name:width>=1000?'Navegação principal':'Seções',exact:true})
    const expected=width>=1000?['','Mercado','Cenários','Juros','Calculadoras','Setores','M&A','Notícias','Podcast','Mais','TV']
-    :width<=359?['Merc.','Cen.','Juros','Calc.','RPN','Setores','Mais']:['Mercado','Cenários','Juros','Calculadoras','RPN','Setores','Mais']
+    :width<=359?['Merc.','Juros','Calc.','Setores','Mais']:['Mercado','Juros','Calculadoras','Setores','Mais']
    await page.evaluate(()=>document.fonts.ready)
    if(width>=1400){
     const {flagSvg}=await import('../src/flags.js')
@@ -107,9 +107,10 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
    const destinations=[['Mercado','resumo'],['Cenários','cenarios'],['Juros','juros'],['Calculadoras','calculadora'],['Calculadora RPN','rpn'],['Setores','setores']]
    if(width>=1000) destinations.push(['M&A','ma'],['Notícias','noticias'],['Podcast','podcast'])
    for(const [label,id] of destinations){
-    await nav.getByRole('button',{name:label,exact:true}).click()
+    if(width<1000&&['cenarios','rpn'].includes(id)){await nav.getByRole('button',{name:'Mais',exact:true}).click();await nav.getByRole('menuitem',{name:label,exact:true}).click()}else await nav.getByRole('button',{name:label,exact:true}).click()
     await page.waitForURL('**/#'+id)
-    assert.equal(await nav.getByRole('button',{name:label,exact:true}).getAttribute('aria-current'),'page')
+    if(width<1000&&['cenarios','rpn'].includes(id)) assert.equal(await nav.getByRole('button',{name:'Mais',exact:true}).getAttribute('aria-current'),'page')
+    else assert.equal(await nav.getByRole('button',{name:label,exact:true}).getAttribute('aria-current'),'page')
     if(id==='rpn'){
      const panel=page.getByRole('region',{name:'Calculadora RPN',exact:true})
      const display=panel.getByLabel('Resultado da calculadora',{exact:true})

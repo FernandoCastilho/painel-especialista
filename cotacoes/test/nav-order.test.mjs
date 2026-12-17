@@ -46,8 +46,8 @@ test('Calculadoras aparece no menu e mantém busca e acesso direto', () => {
 import { DESKTOP_PRIMARY, MOBILE_PRIMARY, MORE_GROUPS, shortcutTitle } from '../src/navigationPriority.js'
 test('prioridade aprovada separa visual de atalhos históricos', () => {
  assert.deepEqual(DESKTOP_PRIMARY, ['rpn','resumo','cenarios','juros','calculadora','setores','ma','noticias','podcast'])
- assert.deepEqual(MOBILE_PRIMARY, ['resumo','cenarios','juros','calculadora','rpn','setores'])
- assert.deepEqual(MORE_GROUPS, [{label:'Acompanhar',ids:['ma','noticias','podcast']},{label:'Consultar',ids:['bancos','feriados','novidades','mapa']},{label:'Aprender',ids:['aprender','historias']}])
+ assert.deepEqual(MOBILE_PRIMARY, ['resumo','juros','calculadora','setores'])
+ assert.deepEqual(MORE_GROUPS, [{label:'Trabalhar',ids:['cenarios','rpn']},{label:'Acompanhar',ids:['ma','noticias','podcast']},{label:'Consultar',ids:['bancos','feriados','novidades','mapa']},{label:'Aprender',ids:['aprender','historias']}])
  assert.deepEqual(parseCommand('Novidades da semana'), {kind:'tab',id:'novidades',sub:''})
  assert.deepEqual(APP_SECTIONS.filter(t=>!t.oculto).slice(0,10).map(t=>shortcutTitle(t.id)),['Alt+1','Alt+2','Alt+3','Alt+4','Alt+5','Alt+6','Alt+7','Alt+8','Alt+9','Alt+0'])
  assert.deepEqual(parseCommand('BNDES'), {kind:'tab',id:'bndes',sub:''})
@@ -57,9 +57,10 @@ test('prioridade aprovada separa visual de atalhos históricos', () => {
  assert.match(calc,/href="#bndes">Taxas BNDES/)
 })
 
-test('Juros fica imediatamente após Cenários em todas as telas, nunca duplicado em Mais', () => {
+test('Juros fica após Mercado no celular e após Cenários no computador, nunca duplicado em Mais', () => {
+ assert.equal(MOBILE_PRIMARY[MOBILE_PRIMARY.indexOf('resumo') + 1], 'juros')
  for (const primary of [DESKTOP_PRIMARY, MOBILE_PRIMARY]) {
-  assert.equal(primary[primary.indexOf('cenarios') + 1], 'juros')
+  if (primary.includes('cenarios')) assert.equal(primary[primary.indexOf('cenarios') + 1], 'juros')
   assert.equal(primary.filter(id => id === 'juros').length, 1)
   const secondary = MORE_GROUPS.flatMap(group => group.ids).filter(id => !primary.includes(id))
   assert.ok(!secondary.includes('juros'))
@@ -70,13 +71,13 @@ test('Juros fica imediatamente após Cenários em todas as telas, nunca duplicad
  assert.equal(shortcutTitle('juros'), 'Alt+2')
 })
 
-test('Calculadora RPN é destino principal distinto e não muda Alt+1 a Alt+0', () => {
+test('Calculadora RPN é destino principal no computador, fica no Mais no celular e não muda Alt+1 a Alt+0', () => {
   const rpn = APP_SECTIONS.find(section => section.id === 'rpn')
   assert.equal(rpn.label, 'Calculadora RPN')
   assert.equal(rpn.mobileLabel, 'RPN')
   assert.equal(DESKTOP_PRIMARY[0], 'rpn')
- assert.equal(MOBILE_PRIMARY[MOBILE_PRIMARY.indexOf('calculadora') + 1], 'rpn')
-  assert.ok(!MORE_GROUPS.flatMap(x => x.ids).includes('rpn'))
+ assert.ok(!MOBILE_PRIMARY.includes('rpn'))
+  assert.ok(MORE_GROUPS.flatMap(x => x.ids).includes('rpn'))
   assert.equal(shortcutTitle('rpn'), undefined)
   assert.deepEqual(parseCommand('RPN'), { kind: 'tab', id: 'rpn', sub: '' })
   assert.deepEqual(parseCommand('CALCULADORAS'), { kind: 'tab', id: 'calculadora', sub: '' })

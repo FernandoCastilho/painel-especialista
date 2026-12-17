@@ -95,7 +95,7 @@ export default function Nav({ tab, onTab, desktop = false }) {
         </button>
       ))}
       <div className="more-tab">
-        <button type="button" className={secondary.some((t) => t.id === tab) ? 'on' : ''} ref={trigger} data-tv-trigger={desktop ? undefined : ''} id={`${menuId}-trigger`} aria-expanded={more} aria-haspopup="menu" aria-controls={more ? menuId : undefined}
+        <button type="button" className={secondary.some((t) => t.id === tab) ? 'on' : ''} aria-current={secondary.some((t) => t.id === tab) ? 'page' : undefined} ref={trigger} data-tv-trigger={desktop ? undefined : ''} id={`${menuId}-trigger`} aria-expanded={more} aria-haspopup="menu" aria-controls={more ? menuId : undefined}
           onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); firstItem.current = event.key === 'ArrowUp' ? -1 : 0; setMore(true) } }}
           onClick={() => { firstItem.current = 0; setMore((m) => !m) }}>
           {!desktop && <Icon d={DOTS} />}

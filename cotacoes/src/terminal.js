@@ -78,7 +78,7 @@ const priceDigits = (code) => (code === 'JPY' ? 5 : 4)
 // Sem os dois números coerentes, não há faixa: nada é estimado nem preenchido.
 export function dayRange(high, low, at, digits) {
   if (!Number.isFinite(high) || !Number.isFinite(low) || !(low > 0) || low > high || !Number.isFinite(at)) return null
-  return { high: nf(high, digits), low: nf(low, digits), amplitude: amplitudeText(high, low, digits), at }
+  return { high: nf(high, digits), low: nf(low, digits), highValue: high, lowValue: low, amplitude: amplitudeText(high, low, digits), at }
 }
 const brDay = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
 // "Máx. 5,6525 · Mín. 5,6513"; quando a cotação não é de hoje (Brasília), leva a data: "… · 26/11".
@@ -98,7 +98,7 @@ function fxItems(quotes) {
     // Yuan: máxima e mínima do cruzamento seriam só limites calculados, não negócios; ficam de fora. Referência de reserva (BCE) não tem faixa.
     const range = code === 'CNH' || q.fallback || q.cross ? null : dayRange(q.high, q.low, q.timestamp, priceDigits(code))
     const age = quoteAgeLabel(q)
-    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range, note: q.cross ? (q.crossLabel || 'cruzamento') : age.tone === 'alert' ? age.text : null })
+    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, raw: q.bid, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range, note: q.cross ? (q.crossLabel || 'cruzamento') : age.tone === 'alert' ? age.text : null })
   }
   return out
 }
@@ -182,7 +182,7 @@ export function ibovItem(file) {
   const note = brDay(last[0])
   // Máxima e mínima só quando a coleta trouxe a barra do mesmo pregão do último ponto.
   const range = s.lastDay?.t === last[0] ? dayRange(s.lastDay.high, s.lastDay.low, last[0], 0) : null
-  return { key: 'IBOV', code: 'IBOV', label: 'Ibovespa', value: nf(last[1], 0), change: prev ? (last[1] / prev[1] - 1) * 100 : null, unit: 'pct', note, stale: !!s.stale, range }
+  return { key: 'IBOV', code: 'IBOV', label: 'Ibovespa', raw: last[1], value: nf(last[1], 0), change: prev ? (last[1] / prev[1] - 1) * 100 : null, unit: 'pct', note, stale: !!s.stale, range }
 }
 // Minigráfico do Ibovespa: os últimos 30 fechamentos.
 export const ibovSpark = (file) => (file?.series?.ibov?.points ?? []).slice(-30).map(([t, v]) => ({ t, bid: v }))
