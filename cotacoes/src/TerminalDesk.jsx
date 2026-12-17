@@ -112,6 +112,11 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const stale = age?.tone === 'alert'
         const staleText = stale ? age.text.replace(/^Dado antigo · /, 'antigo · ') : null
         const freshTime = quote && !stale && Number.isFinite(quote.timestamp) ? new Date(quote.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }) : null
+        const quoteDay = quote && Number.isFinite(quote.timestamp) ? new Date(quote.timestamp).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }) : null
+        const todayDay = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+        const otherDay = quoteDay && quoteDay !== todayDay ? quoteDay : null
+        const freshLabel = freshTime ? `${otherDay ? `${otherDay} ` : ''}${freshTime}` : null
+        const staleLabel = staleText ? `${staleText}${otherDay ? ` · ${otherDay}` : ''}` : null
         const referenceLabel = quote?.stale ? 'Última válida' : stale ? age.text : 'Cotação'
         const id = quote ? `${referenceId}-${i.code}` : undefined
         // Máxima e mínima do dia, só quando a fonte do card as informa (câmbio, paridade direta e Ibovespa).
@@ -122,12 +127,11 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const amplitudePct = i.range?.amplitude?.match(/\(([^)]+)\)/)?.[1]
         const chartLabel = preview ? `gráfico do dia ${preview.day.split('-').reverse().join('/')}${i.code === 'PAR' ? ', cruzado' : ''}` : note ? `gráfico: ${note}` : null
         const card = (
-          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${i.rate ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${stale ? `, ${age.text}` : freshTime ? `, atualizado às ${freshTime}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
-            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className="kpi-stale-badge"><span aria-hidden="true">◷</span> {staleText}</span> : <>{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
+          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${i.rate ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${stale ? `, ${age.text}` : freshTime ? `, atualizado às ${freshLabel}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
+            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className="kpi-stale-badge"><span aria-hidden="true">◷</span> {staleLabel}</span> : <>{freshTime && <span className="kpi-clock" aria-hidden="true"><span className="kpi-clock-icon">◷</span><time dateTime={new Date(quote.timestamp).toISOString()}>{freshLabel}</time></span>}{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
             <RollingNumber className="kpi-value" value={i.value} />
             <span className={`kpi-change ${i.tone}`} title={i.key === 'IPCA' ? 'Variação em pontos percentuais contra o mês anterior' : i.rate ? 'Variação contra o valor anterior da taxa' : 'Variação da última cotação contra o fechamento anterior'}>
               <span>{i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}</span>
-              {freshTime && <small className="kpi-fresh">atualizado {freshTime}</small>}
             </span>
             {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : { 'aria-hidden': true })}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={i.tone} height={44} /></span>}
             {faixa && posicaoFaixa !== null && (
@@ -142,7 +146,7 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         )
         const fin = i.key === 'EURUSD' ? finimpParidade(i.raw) : null
         if (!fin) return card
-        // "?" fica fora do botão do quadro (botão dentro de botão não é válido), no canto superior direito
+        // "?" fora do botão do quadro e fora do canto do reloginho (botão dentro de botão não é válido)
         return (
           <div key={i.key} className="kpi-cell" style={{ '--i': ordem }}>
             {card}
