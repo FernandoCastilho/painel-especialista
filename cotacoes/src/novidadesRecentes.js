@@ -3,6 +3,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '17/12/2026',
+    destaques: ['Euro: cruzamento identificado quando a fonte para o EUR/BRL'],
+    items: [
+      'A fonte parou de atualizar o EUR/BRL direto em 16/12 às 13h45 e o Painel aceitava o valor velho como fresco. Agora par defasado é sinalizado, gera alerta e, com EUR/USD e USD/BRL frescos e alinhados, o euro exibido é o cruzamento EUR/USD × USD/BRL, identificado no cartão, sem máxima, mínima ou variação inventadas. Sem pontas boas, fica o último direto preservado e sinalizado. A saúde da coleta passa a mostrar a idade de cada par.',
+    ],
+  },
+  {
     date: '16/12/2026',
     destaques: ['Giro com parcelas editáveis e comparação de prazos e cenários', 'Nova paleta no Painel, com as cores originais do Mercado', 'Base de dados: saúde da coleta num só lugar'],
     items: [

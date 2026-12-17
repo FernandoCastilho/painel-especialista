@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DATA_POLL_MS, startVisiblePolling } from './visiblePolling.js'
 import { b3ClosedDay, fxSessionOpen } from '../scripts/data-schedules.mjs'
-import { rawQuoteError, cnhCross, cnhQuoteError, withCnhVariation, cnhTimingError } from './quoteSafety.js'
+import { rawQuoteError, cnhCross, cnhQuoteError, withCnhVariation, cnhTimingError, eurCross, eurCrossError, PAIR_DEFASADO_MS } from './quoteSafety.js'
 
 export const CURRENCIES = [
   { code: 'USD', name: 'Dólar americano', flag: '🇺🇸', sources: ['USD'] },
@@ -31,7 +31,7 @@ export function friendlyError(msg) {
 
 // Uma única consulta traz as quatro moedas; o yuan (CNH) sai do cruzamento USD/BRL ÷ USD/CNH.
 const PAIRS = { USD: 'USDBRL', EUR: 'EURBRL', JPY: 'JPYBRL', CNH: 'USDCNH', EURUSD: 'EURUSD' }
-const ALL = 'USD-BRL,EUR-BRL,JPY-BRL,USD-CNH'
+const ALL = 'USD-BRL,EUR-BRL,JPY-BRL,USD-CNH,EUR-USD'
 
 // Se a fonte devolveu 429 (cota), não insiste por 60 s: as reservas atendem enquanto isso.
 let blockedUntil = 0
@@ -97,7 +97,7 @@ async function fetchEcb(code, signal, meta) {
   return quote
 }
 
-async function complete(code, batch, batchError, signal, { cnh, rejected = {} } = {}, meta) {
+async function complete(code, batch, batchError, signal, { cnh, eur, rejected = {} } = {}, meta) {
   const errors = batchError ? [batchError] : []
   let quote = null
   if (batch) {
@@ -126,6 +126,18 @@ async function complete(code, batch, batchError, signal, { cnh, rejected = {} } 
       } else {
         errors.push(sourceError || 'CNH: uma cotação de origem foi retida; aguardando um novo valor válido')
       }
+    } else if (code === 'EUR') {
+      // Direto defasado na fonte: cruzamento EUR/USD × USD/BRL identificado, sem
+      // máxima/mínima/variação inventadas. Vale o da coleta central ou o calculado
+      // aqui na consulta direta; sem pontas alinhadas, fica o direto sinalizado.
+      const direct = toQuote(batch.EURBRL, 'EUR')
+      const cross = (eur && !eurCrossError(eur) ? eur : null) || eurCross(batch.EURUSD, batch.USDBRL)
+      if (cross && (!direct || cross.timestamp - direct.timestamp > PAIR_DEFASADO_MS)) {
+        quote = { source: 'EUR', cross: true, crossLabel: cross.crossLabel, bid: cross.bid, ask: cross.ask, high: NaN, low: NaN, pct: null, delta: null, timestamp: cross.timestamp, legTimestamps: cross.legTimestamps }
+      } else if (direct) {
+        quote = direct
+        if (rejected.EURBRL) { quote.stale = true; quote.error = friendlyError(rejected.EURBRL) }
+      } else errors.push(rejected.EURBRL || rawQuoteError(batch.EURBRL, 'EURBRL'))
     } else {
       const pair = PAIRS[code]
       const raw = batch[pair]

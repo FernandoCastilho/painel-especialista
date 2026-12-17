@@ -107,7 +107,7 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const quote = i.code === 'USD' || i.code === 'EUR' ? quotes?.[i.code] : i.direct ? quotes?.EURUSD : null
         const stamp = quoteTimestampShort(quote)
         const age = quote ? quoteAgeLabel(quote) : null
-        const referenceLabel = quote?.stale ? 'Última válida' : age?.tone === 'alert' ? age.text : 'Cotação'
+        const referenceLabel = quote?.cross ? 'Cruzamento EUR/USD × USD/BRL' : quote?.stale ? 'Última válida' : age?.tone === 'alert' ? age.text : 'Cotação'
         const id = quote ? `${referenceId}-${i.code}` : undefined
         // Máxima e mínima do dia, só quando a fonte do card as informa (câmbio, paridade direta e Ibovespa).
         const faixa = rangeText(i.range)

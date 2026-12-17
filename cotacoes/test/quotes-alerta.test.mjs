@@ -60,11 +60,14 @@ test('cotação retida pela régua de segurança: avisa quando um par em reais f
   // a coleta roda (arquivo novo), mas o dólar está retido há 40 min
   const retido = em(tarde, 2, { USDBRL: par(tarde, 40, true), EURBRL: par(tarde, 1), JPYBRL: par(tarde, 1) })
   assert.equal(retido.alert, true)
-  assert.match(retido.reason, /cotação do dólar está retida há 40 min/)
+  assert.match(retido.reason, /cotação do dólar está parada há 40 min/)
   // retido há pouco: nem avisa nem dá por normalizado
   assert.equal(em(tarde, 2, { USDBRL: par(tarde, 10, true) }).alert, null)
-  // cotação antiga mas NÃO retida (ex.: par sem negócio) não é problema da coleta
-  assert.equal(em(tarde, 2, { USDBRL: par(tarde, 500), EURBRL: par(tarde, 1), JPYBRL: par(tarde, 1) }).alert, false)
+  // cotação antiga sem `stale` também alerta (16/12/2026: EUR-BRL parou 21 h na
+  // fonte e a coleta antiga aceitava o velho como fresco, sem rejeição nem aviso)
+  const velhoSemStale = em(tarde, 2, { USDBRL: par(tarde, 500), EURBRL: par(tarde, 1), JPYBRL: par(tarde, 1) })
+  assert.equal(velhoSemStale.alert, true)
+  assert.match(velhoSemStale.reason, /dólar está parada há 500 min/)
   // o cruzamento do yuan tem retenção própria e fica fora deste aviso
   assert.equal(em(tarde, 2, { USDCNH: par(tarde, 90, true) }).alert, false)
   // feriado: retenção não gera aviso
