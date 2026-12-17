@@ -1,12 +1,12 @@
-name: Vigia das cotações (pregão, de 15 em 15 min)
+name: Vigia das cotações (pregão, de 10 em 10 min)
 
 # Se a coleta central de cotações parar no pregão (o GitHub às vezes pula o agendamento), dispara quotes.yml de novo.
 # Também avisa o dono (issue + Teams) quando a cotação fica parada por 30 min ou mais dentro do pregão; fecha a issue quando normaliza.
 on:
   schedule:
-    - cron: '*/15 12-21 * * 1-5' # 9h a 18h45 de Brasília; o script só age das 9h05 às 18h
+    - cron: '*/10 12-21 * * 1-5' # 9h a 18h45 de Brasília; o script só age das 9h05 às 18h
     # Segunda agenda, em minutos diferentes: o GitHub às vezes pula uma agenda inteira (09/11/2026), então duas aumentam a chance de a vigia rodar.
-    - cron: '7,22,37,52 12-21 * * 1-5'
+    - cron: '5,15,25,35,45,55 12-21 * * 1-5'
   # Reforço que não depende de agenda: quando uma coleta ou uma publicação termina (inclusive com falha), a vigia confere na hora.
   workflow_run:
     workflows: ['Cotações (coleta central)', 'Deploy do PEME (GitHub Pages)']
@@ -86,7 +86,7 @@ jobs:
               if (prev) return core.info(`Pendência #${prev.number} já aberta; nada a fazer.`)
               const body = [
                 process.env.MOTIVO,
-                'A página continua mostrando a última cotação válida, com a idade indicada na tela. O vigia tenta religar a coleta sozinho a cada 15 minutos.',
+                'A página continua mostrando a última cotação válida, com a idade indicada na tela. O vigia tenta religar a coleta sozinho a cada 10 minutos.',
                 `O que conferir: a última execução de "Cotações (coleta central)" em ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/workflows/quotes.yml e se a fonte (AwesomeAPI) está no ar.`,
                 `Esta pendência fecha sozinha quando a cotação voltar a atualizar.\n\nExecução do vigia: ${run}`,
               ].join('\n\n')
