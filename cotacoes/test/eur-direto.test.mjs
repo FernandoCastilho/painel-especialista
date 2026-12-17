@@ -14,9 +14,9 @@ const now = Date.parse('2026-12-17T16:10:00Z') // 13h10 BRT, pregão aberto
 const ts = (ms) => String(Math.floor(ms / 1000))
 const q = (bid, at, extra = {}) => ({ bid: String(bid), ask: String(bid * 1.0004), high: String(bid * 1.004), low: String(bid * 0.996), pctChange: '0.1', varBid: '0.001', timestamp: ts(at), ...extra })
 const yahoo = (at = now - 60000) => ({ chart: { result: [{
-  meta: { regularMarketPrice: 6.1143, regularMarketDayHigh: 6.1743, regularMarketDayLow: 6.1036, chartPreviousClose: 6.1548, regularMarketTime: Math.floor(at / 1000) },
-  timestamp: [Math.floor((at - 300000) / 1000), Math.floor(at / 1000)],
-  indicators: { quote: [{ close: [6.12, 6.1143], high: [6.1743, 6.13], low: [6.11, 6.1036] }] },
+  meta: { regularMarketPrice: 6.1143, regularMarketDayHigh: 6.1743, regularMarketDayLow: 6.1036, chartPreviousClose: 6.0, regularMarketTime: Math.floor(at / 1000) },
+  timestamp: [Math.floor((at - 86400000) / 1000), Math.floor((at - 300000) / 1000), Math.floor(at / 1000)],
+  indicators: { quote: [{ close: [6.1548, 6.12, 6.1143], high: [6.16, 6.1743, 6.13], low: [6.15, 6.11, 6.1036] }] },
 }] } })
 const api = (eurAt, { yahooAt = now - 60000, yahooOk = true } = {}) => async (url) => {
   if (String(url).includes('query1.finance.yahoo.com')) return yahooOk
@@ -35,7 +35,7 @@ test('parseYahooEur: direto com máxima/mínima e variação vs fechamento anter
   assert.equal(quote.high, '6.1743'); assert.equal(quote.low, '6.1036')
   assert.ok(Math.abs(Number(quote.pctChange) - -0.658) < 0.001)
   assert.ok(Math.abs(Number(quote.varBid) - (6.1143 - 6.1548)) < 1e-9)
-  assert.equal(quote.directSource, 'Yahoo Finance'); assert.equal(points.length, 2)
+  assert.equal(quote.directSource, 'Yahoo Finance'); assert.equal(points.length, 3)
 })
 
 test('pairDefasado: pregão ou outro par fresco; pausa de todos juntos não é parada', () => {

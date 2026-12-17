@@ -49,9 +49,13 @@ export function parseYahooEur(json, now = Date.now()) {
   const last = points.at(-1)
   const bid = Number(meta.regularMarketPrice) || last?.[1]
   const timestamp = Number(meta.regularMarketTime) || (last ? last[0] / 1000 : NaN)
-  const previous = Number(meta.chartPreviousClose ?? meta.previousClose)
   const q = r?.indicators?.quote?.[0] ?? {}
   const day = new Date(timestamp * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+  // Fechamento anterior de verdade: previousClose da fonte ou último ponto de dia
+  // anterior (Brasília). chartPreviousClose é o fechamento antes do range de 5 dias
+  // pedido na URL — não serve como base da variação do dia (Auditor, 17/12/2026).
+  const prevDayClose = points.filter(([t]) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) < day).at(-1)?.[1]
+  const previous = Number(meta.previousClose) > 0 ? Number(meta.previousClose) : Number(prevDayClose)
   const sameDay = (r?.timestamp ?? []).map((t, i) => [t * 1000, q.high?.[i], q.low?.[i]])
     .filter(([t]) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) === day)
   const high = Number(meta.regularMarketDayHigh) || Math.max(...sameDay.map(([, h]) => Number(h)).filter(Number.isFinite))
