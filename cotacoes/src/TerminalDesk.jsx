@@ -130,7 +130,7 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
               {freshTime && <small className="kpi-fresh">atualizado {freshTime}</small>}
               {stale && <small className="kpi-fresh">referência anterior</small>}
             </span>
-            {points?.length > 1 && <span className="kpi-spark" aria-hidden="true"><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={i.tone} height={44} /></span>}
+            {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : { 'aria-hidden': true })}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={i.tone} height={44} /></span>}
             {faixa && posicaoFaixa !== null && (
               <span className="kpi-range" title="Máxima e mínima do dia informadas pela fonte; amplitude é a máxima menos a mínima, em % sobre a mínima">
                 <span className="kpi-range-track" aria-hidden="true"><span className="kpi-range-fill" style={{ width: `${posicaoFaixa}%` }} /><span className="kpi-range-dot" style={{ left: `${posicaoFaixa}%` }} /></span>
