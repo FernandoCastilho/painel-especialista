@@ -83,7 +83,7 @@ test('mobile More supports repeated keyboard opening, Tab exit and selecting a d
   }
   a.trigger().props.onClick(); await a.render.settle()
   a.menuItems()[0].props.onClick(); await a.render.settle()
-  assert.deepEqual(a.destinations, ['ma'])
+  assert.deepEqual(a.destinations, ['cenarios'])
   assert.equal(a.document.activeElement, a.triggerTarget)
   assert.equal(a.menu(), undefined)
 })

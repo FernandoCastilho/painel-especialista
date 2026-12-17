@@ -4,9 +4,10 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '17/12/2026',
-    destaques: ['Euro: cruzamento identificado quando a fonte para o EUR/BRL'],
+    destaques: ['Mercado no celular: moedas primeiro, cartões curtos e navegação com cinco itens', 'Euro: cruzamento identificado quando a fonte para o EUR/BRL'],
     items: [
       'A fonte parou de atualizar o EUR/BRL direto em 16/12 às 13h45 e o Painel aceitava o valor velho como fresco. Agora par defasado é sinalizado, gera alerta e, com EUR/USD e USD/BRL frescos e alinhados, o euro exibido é o cruzamento EUR/USD × USD/BRL, identificado no cartão, sem máxima, mínima ou variação inventadas. Sem pontas boas, fica o último direto preservado e sinalizado. A saúde da coleta passa a mostrar a idade de cada par.',
+      'A tela de Mercado no celular ficou mais direta: relógios de Brasil, EUA e Reino Unido com o nome do lugar (Japão e China no botão +), feriado em uma linha expansível e título Moedas · hoje. Os cartões de dólar e euro mostram valor, variação, frescor, minigráfico limpo e régua de mínima e máxima do dia com a amplitude em %, sem repetir os extremos. Cotação antiga ganha selo âmbar no topo do cartão e a variação fica marcada como referência anterior. EUR/USD e IPCA ficam menores na segunda fileira. A navegação inferior passa a Mercado, Juros, Calculadoras, Setores e Mais; Cenários e RPN ficam dentro de Mais.',
     ],
   },
   {

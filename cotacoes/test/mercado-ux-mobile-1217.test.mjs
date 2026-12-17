@@ -1,0 +1,46 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { MOBILE_PRIMARY, MORE_GROUPS } from '../src/navigationPriority.js'
+
+const read = (name) => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')
+
+test('Mercado mobile aprovado: topo enxuto, feriado em uma linha e cartões sem repetição', () => {
+  const app = read('App.jsx')
+  assert.match(app, /<Clock codes=\{\['BRL', 'USD', 'GBP'\]\} extraCodes=\{\['JPY', 'CNH'\]\} \/>/)
+  assert.doesNotMatch(app, /<OnlineBadge \/><AvisosButton className="clocks-info"/)
+
+  const clock = read('Clock.jsx')
+  assert.match(clock, /place: 'Brasil'/)
+  assert.match(clock, /place: 'Reino Unido'/)
+  assert.match(clock, /className="clock-more"/)
+  assert.match(clock, /Mostrar horários de/)
+
+  const holiday = read('HolidayNotice.jsx')
+  assert.match(holiday, /<details className="holiday-notice compact">/)
+  assert.match(holiday, /Feriado \{dmShort\(first\.date\)\}/)
+  assert.match(holiday, /sem liquidação em USD/)
+
+  const desk = read('TerminalDesk.jsx')
+  assert.match(desk, /Moedas · hoje/)
+  assert.match(desk, /kpi-stale-badge/)
+  assert.match(desk, /referência anterior/)
+  assert.match(desk, /kpi-range-track/)
+  assert.match(desk, /mín\/máx do dia/)
+  assert.doesNotMatch(desk, /kpi-chart-date|máx\. gráfico|mín\. gráfico/)
+  assert.doesNotMatch(desk, /fmt=\{formatoComo/)
+
+  const css = read('Terminal.css')
+  assert.match(css, /\.clock-more > summary \{[^}]*width: 44px; min-width: 44px; height: 44px/)
+  assert.match(css, /\.holiday-notice\.compact > summary \{[^}]*min-height: 48px/)
+  assert.match(css, /\.kpi-compact \.kpi-spark, \.kpi-compact \.kpi-range \{ display: none; \}/)
+})
+
+test('navegação do celular tem quatro destinos mais o Mais', () => {
+  assert.deepEqual(MOBILE_PRIMARY, ['resumo', 'juros', 'calculadora', 'setores'])
+  assert.equal(MOBILE_PRIMARY.length + 1, 5)
+  const more = MORE_GROUPS.flatMap((group) => group.ids)
+  assert.ok(more.includes('cenarios'))
+  assert.ok(more.includes('rpn'))
+  assert.match(read('Nav.css'), /grid-template-columns:repeat\(5,minmax\(44px,1fr\)\)/)
+})

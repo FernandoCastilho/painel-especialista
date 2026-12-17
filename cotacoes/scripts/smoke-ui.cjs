@@ -29,7 +29,7 @@ const assert = require('node:assert/strict')
  await page.goto(`${base}/#resumo`)
  await page.getByRole('button',{name:'Dólar americano: abrir gráfico',exact:true}).waitFor()
  const holidays=page.locator('.holiday-notice')
- assert.match(await holidays.innerText(),/^Próximo feriado: \d{2}\/\d{2}\/\d{4} · [a-zç-]+ \((hoje|amanhã|em \d+ dias)\)/,'aviso mostra só o próximo feriado e quantos dias faltam')
+ assert.match(await holidays.locator('summary').innerText(),/Feriado \d{2}\/\d{2}/,'feriado em uma linha');await holidays.locator('summary').click();assert.match(await holidays.innerText(),/Próximo feriado: \d{2}\/\d{2}\/\d{4} · [a-zç-]+ \((hoje|amanhã|em \d+ dias)\)/,'detalhe mostra só o próximo feriado e quantos dias faltam')
  assert.doesNotMatch(await holidays.innerText(),/Feriados nos próximos/)
  for(const label of ['Juros','Feriados','Cenários','Notícias','Mercado hoje']){
   const navigation=page.getByRole('navigation',{name:'Navegação principal'})

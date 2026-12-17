@@ -5,7 +5,6 @@ import { marketDate } from './marketReturns.js'
 import { marketPreviews } from './marketPreviews.js'
 import { upcoming } from './agenda.js'
 import Sparkline from './Sparkline.jsx'
-import { formatoComo } from './chartMarcas.js'
 import { FINIMP_MARGEM, FINIMP_MODOS, SPARK_NOTE, finimpConverte, finimpParidade, ibovSpark, kpiItems, kpiSparks, rangeText, tapeItems } from './terminal.js'
 import HelpDialog from './HelpDialog.jsx'
 import MoneyInput from './MoneyInput.jsx'
@@ -97,7 +96,10 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
     <section className="kpi-block" aria-labelledby="kpi-title">
       {/* Feriados acima do Mapa de variação (pedido de Fernando, 30/11/2026). */}
       {aviso}
-      <h2 ref={titulo} id="kpi-title" className="kpi-title" tabIndex={-1}>Mapa de variação – dia</h2>
+      <div className="kpi-head">
+        <h2 ref={titulo} id="kpi-title" className="kpi-title" tabIndex={-1}>Moedas · hoje</h2>
+        {quotes?.USD?.timestamp && <span className="kpi-updated">Atualizado {new Date(quotes.USD.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' })}</span>}
+      </div>
     <div className="kpis" role="group" aria-label="Indicadores principais">
       {items.map((i, ordem) => {
         const pair = KPI_CURRENCY_PAIRS[i.code]
@@ -107,21 +109,37 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const quote = i.code === 'USD' || i.code === 'EUR' ? quotes?.[i.code] : i.direct ? quotes?.EURUSD : null
         const stamp = quoteTimestampShort(quote)
         const age = quote ? quoteAgeLabel(quote) : null
-        const referenceLabel = quote?.cross ? 'Cruzamento EUR/USD × USD/BRL' : quote?.stale ? 'Última válida' : age?.tone === 'alert' ? age.text : 'Cotação'
+        const stale = age?.tone === 'alert'
+        const cross = !!quote?.cross
+        const staleText = cross ? 'cruzamento' : stale ? age.text.replace(/^Dado antigo · /, 'antigo · ') : null
+        const freshTime = quote && !cross && !stale && Number.isFinite(quote.timestamp) ? new Date(quote.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }) : null
+        const referenceLabel = cross ? 'Cruzamento EUR/USD × USD/BRL' : quote?.stale ? 'Última válida' : stale ? age.text : 'Cotação'
         const id = quote ? `${referenceId}-${i.code}` : undefined
         // Máxima e mínima do dia, só quando a fonte do card as informa (câmbio, paridade direta e Ibovespa).
         const faixa = rangeText(i.range)
+        const posicaoFaixa = i.range && Number.isFinite(i.raw) && i.range.highValue > i.range.lowValue
+          ? Math.min(100, Math.max(0, (i.raw - i.range.lowValue) / (i.range.highValue - i.range.lowValue) * 100))
+          : null
+        const amplitudePct = i.range?.amplitude?.match(/\(([^)]+)\)/)?.[1]
+        const chartLabel = preview ? `gráfico do dia ${preview.day.split('-').reverse().join('/')}${i.code === 'PAR' ? ', cruzado' : ''}` : note ? `gráfico: ${note}` : null
         const card = (
-          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
-            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</span>
+          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${ordem >= 2 ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${cross ? ', cruzamento EUR/USD × USD/BRL' : stale ? `, ${age.text}, referência anterior` : freshTime ? `, atualizado às ${freshTime}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
+            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className="kpi-stale-badge"><span aria-hidden="true">◷</span> {staleText}</span> : <>{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
             <RollingNumber className="kpi-value" value={i.value} />
             <span className={`kpi-change ${i.tone}`}>
-              {i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}
+              <span>{i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}</span>
+              {freshTime && <small className="kpi-fresh">atualizado {freshTime}</small>}
+              {stale && <small className="kpi-fresh">referência anterior</small>}
             </span>
-            {faixa && <span className="kpi-range" title="Máxima e mínima do dia informadas pela fonte; amplitude é a máxima menos a mínima, em % sobre a mínima"><span>{faixa}</span><span>{i.range.amplitude}</span></span>}
-            {quote && <span className="kpi-reference" id={id}>{referenceLabel}{stamp && <> · <time dateTime={new Date(quote.timestamp).toISOString().slice(0, quote.fallback ? 10 : undefined)}>{stamp}</time></>}</span>}
-            {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : {})}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={i.tone} height={44} fmt={formatoComo(i.value)} /></span>}
-            {points?.length > 1 && <span className="kpi-chart-date">{preview ? `Gráfico do dia ${preview.day.split('-').reverse().join('/')}${i.code === 'PAR' ? ' · cruzado' : ''}` : note ? `Gráfico: ${note}` : 'Gráfico'} · máx. gráfico {Math.max(...points.map(p => p.bid)).toLocaleString('pt-BR', { maximumFractionDigits: i.key === 'IBOV' ? 0 : 4 })} · mín. gráfico {Math.min(...points.map(p => p.bid)).toLocaleString('pt-BR', { maximumFractionDigits: i.key === 'IBOV' ? 0 : 4 })}</span>}
+            {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : { 'aria-hidden': true })}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={i.tone} height={44} /></span>}
+            {faixa && posicaoFaixa !== null && (
+              <span className="kpi-range" title="Máxima e mínima do dia informadas pela fonte; amplitude é a máxima menos a mínima, em % sobre a mínima">
+                <span className="kpi-range-track" aria-hidden="true"><span className="kpi-range-fill" style={{ width: `${posicaoFaixa}%` }} /><span className="kpi-range-dot" style={{ left: `${posicaoFaixa}%` }} /></span>
+                <span className="kpi-range-labels"><span>{i.range.low}</span><span>{i.range.high}</span></span>
+                <span className="kpi-range-foot">mín/máx do dia{amplitudePct ? <> · amplitude <b>{amplitudePct}</b></> : null}</span>
+              </span>
+            )}
+            {quote && <span className="sr-only" id={id}>{referenceLabel}{stamp && <> · <time dateTime={new Date(quote.timestamp).toISOString().slice(0, quote.fallback ? 10 : undefined)}>{stamp}</time></>}</span>}
           </button>
         )
         const fin = i.key === 'EURUSD' ? finimpParidade(i.raw) : null
