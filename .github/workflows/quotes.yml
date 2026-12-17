@@ -66,6 +66,19 @@ jobs:
               gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f dados_horarios=true || echo "::warning::Não foi possível disparar a atualização das bases e notícias; tenta de novo na próxima rodada."
             fi
           }
+          # Encadeamento: uma partida cedo consome o teto de 340 min esperando a abertura e
+          # terminava no meio do pregão (buraco 12h15-13h10 em 17/12/2026) se a agenda seguinte
+          # fosse pulada. Antes de sair, se ainda é pregão (ou espera da abertura), dispara a
+          # próxima coleta; ela espera na fila (concurrency) e assume sem depender de agenda.
+          disparar_sucessora() {
+            if in_session || antes_da_abertura; then
+              local na_fila
+              na_fila=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow quotes.yml --limit 10 --json status --jq '[.[] | select(.status=="queued" or .status=="waiting" or .status=="pending")] | length' 2>/dev/null || echo 0)
+              if [ "${na_fila:-0}" -eq 0 ]; then
+                gh workflow run quotes.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" || echo "::warning::Não foi possível disparar a coleta sucessora; o vigia religa em até 10 min."
+              fi
+            fi
+          }
           # Dados anteriores (branch data). Devolve 0 quando o estado é conhecido: arquivos baixados, ou a branch ainda não existe
           # (primeira publicação). Falha de rede NÃO é "branch não existe": devolve 1 e a rodada não coleta nem publica, porque a
           # publicação substitui a branch inteira e o intradiário de 5 dias recomeçaria do zero.
@@ -94,7 +107,7 @@ jobs:
               if baixar_anteriores; then base_ok=true
               else echo "::warning::Não foi possível ler os dados anteriores (branch data). Rodada sem coleta e sem publicação, para não apagar o histórico; tenta de novo na próxima."; return 0; fi
             fi
-            node cotacoes/scripts/fetch-quotes.mjs || echo "coleta com erro; mantidos os arquivos anteriores"
+            timeout 120 node cotacoes/scripts/fetch-quotes.mjs || echo "coleta com erro; mantidos os arquivos anteriores"
             # Manchetes do dólar do dia (notícias perto da máxima): na 1ª rodada e de 15 em 15 minutos. Nunca trava as cotações.
             if [ ! -f "$DATA_DIR/fx-agora.json" ] || [ $((10#$(date -u +%M) % 15)) -lt 5 ]; then
               timeout 60 node cotacoes/scripts/fetch-fx-agora.mjs || echo "manchetes do momento com erro; mantido o arquivo anterior"
@@ -133,4 +146,5 @@ jobs:
             atualizar_bases
             rounds=$((rounds + 1))
           done
+          disparar_sucessora
           echo "rodadas nesta execução: $rounds"
