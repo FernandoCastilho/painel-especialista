@@ -12,8 +12,8 @@ export function startVisiblePolling(load, intervalMs) {
   let stopped = false
   let pending = false
   let lastStarted = -Infinity
-  const run = () => {
-    if (stopped || document.hidden || pending || Date.now() - lastStarted < intervalMs) return
+  const run = (force = false) => {
+    if (stopped || document.hidden || pending || (Date.now() - lastStarted < (force ? 5000 : intervalMs))) return
     pending = true
     lastStarted = Date.now()
     Promise.resolve().then(() => !stopped && load()).then(
@@ -27,7 +27,7 @@ export function startVisiblePolling(load, intervalMs) {
       timer = null
       return
     }
-    run()
+    run(true)
     if (timer === null) timer = setInterval(run, intervalMs)
   }
   resume()

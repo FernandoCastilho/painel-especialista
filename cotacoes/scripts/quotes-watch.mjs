@@ -1,12 +1,12 @@
 // Vigia da coleta de cotações: o agendamento do GitHub às vezes pula a partida do pregão (03/11/2026: coleta parada das 7h44
-// às 11h15). De 15 em 15 min, no pregão (9h05 às 18h de Brasília, dias de pregão da B3), se o quotes.json da branch `data` tiver mais de
-// 15 min e não houver coleta rodando ou na fila, dispara a coleta (quotes.yml), que fica ligada até o fim do pregão.
+// às 11h15). De 10 em 10 min, no pregão (9h05 às 18h de Brasília, dias de pregão da B3), se o quotes.json da branch `data` tiver mais de
+// 10 min e não houver coleta rodando ou na fila, dispara a coleta (quotes.yml), que fica ligada até o fim do pregão.
 // O mesmo vigia avisa o dono (issue + Teams, em quotes-watch.yml) quando a cotação fica parada por 30 min dentro do pregão.
 import { appendFile, readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { b3ClosedDay, fxSessionOpen, FX_ABERTURA as ABERTURA, saoPauloParts } from './data-schedules.mjs'
 
-export const LIMITE_MIN = 15
+export const LIMITE_MIN = 10
 // Relógio do pregão em Brasília: minuto do dia e se o câmbio está aberto (9h05 às 18h, dia de pregão da B3).
 function pregao(now) {
   const p = saoPauloParts(now)
@@ -26,16 +26,12 @@ export function quotesWatchDecision({ generatedAt, running = false, now = Date.n
 // - null: não mexer (fora do pregão, feriado da B3, arquivo não lido ou atraso ainda abaixo de 30 min).
 // "Parada" é a coleta sem publicar (generatedAt velho) ou um par em reais retido pela régua de segurança (stale) há 30 min.
 // O tempo só conta a partir da abertura (9h05): o que ficou parado antes do pregão não gera aviso às 9h06.
+// Euro parado alerta sempre: a tela usa cotação direta (AwesomeAPI ou Yahoo), nunca cruzamento.
 export const ALERTA_MIN = 30
 const PARES_BRL = { USDBRL: 'dólar', EURBRL: 'euro', JPYBRL: 'iene' }
-export function quotesAlertDecision({ generatedAt, quotes, eur, now = Date.now() }) {
+export function quotesAlertDecision({ generatedAt, quotes, now = Date.now() }) {
   const idade = Number.isFinite(generatedAt) ? (now - generatedAt) / 60000 : null
-  // Par parado na fonte pode vir sem `stale` (coleta antiga aceitava velho como
-  // fresco): horário do par também conta. Euro coberto por cruzamento fresco não
-  // alerta o dono — a tela está atual; a fonte defasada vai pela validação.
-  const eurCoberto = eur && !eur.stale && Number.isFinite(Number(eur.timestamp)) && now - Number(eur.timestamp) <= 3600000
   const retidos = Object.keys(PARES_BRL).filter((par) => {
-    if (par === 'EURBRL' && eurCoberto) return false
     const q = quotes?.[par]
     if (!q) return false
     return q.stale || (Number.isFinite(Number(q.timestamp)) && now - Number(q.timestamp) * 1000 > 3600000)
@@ -61,7 +57,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const generatedAt = Number(file?.generatedAt ?? process.env.GENERATED_AT)
   const running = process.env.RUNNING === 'true'
   const d = quotesWatchDecision({ generatedAt, running })
-  const a = quotesAlertDecision({ generatedAt, quotes: file?.quotes, eur: file?.eur })
+  const a = quotesAlertDecision({ generatedAt, quotes: file?.quotes })
   console.log('Cotações:', d.reason)
   console.log('Aviso ao dono:', a.alert === true ? `ABRIR. ${a.reason}` : a.alert === false ? `em dia (${a.reason})` : `nada a fazer (${a.reason})`)
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `run=${d.run}\nalert=${a.alert ?? ''}\nalert_reason=${a.reason.replace(/[\r\n]+/g, ' ')}\n`)

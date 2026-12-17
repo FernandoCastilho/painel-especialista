@@ -187,6 +187,6 @@ test('coleta: branch data inexistente é primeira publicação; branch ilegível
 
   const q = yml('quotes.yml')
   // a rodada só coleta e publica depois de conhecer o estado da branch; senão registra aviso e espera a próxima
-  assert.match(q, /collect_and_publish\(\) \{\n\s+if \[ "\$base_ok" != true \]; then\n\s+if baixar_anteriores; then base_ok=true\n\s+else echo "::warning::[^"]*Rodada sem coleta e sem publicação[^"]*"; return 0; fi\n\s+fi\n\s+node cotacoes\/scripts\/fetch-quotes\.mjs/)
+  assert.match(q, /collect_and_publish\(\) \{\n\s+if \[ "\$base_ok" != true \]; then\n\s+if baixar_anteriores; then base_ok=true\n\s+else echo "::warning::[^"]*Rodada sem coleta e sem publicação[^"]*"; return 0; fi\n\s+fi\n\s+timeout 120 node cotacoes\/scripts\/fetch-quotes\.mjs/)
   assert.doesNotMatch(q, /2>\/dev\/null \|\| true; done/) // o padrão antigo, que tratava falha de leitura como arquivo ausente
 })

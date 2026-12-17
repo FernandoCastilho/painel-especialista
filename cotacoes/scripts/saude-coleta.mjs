@@ -88,11 +88,10 @@ export async function montarSaude(opcoes = {}) {
   const paresDefasados = []
   for (const [k, t] of stamps) {
     pares[k] = { geradoEm: isoOuNull(t), idadeMin: idadeMin(t, agora), stale: !!quotes.quotes[k].stale }
-    if (newest - t > 3600000 && !(k === 'EURBRL' && quotes.eur && agora - Number(quotes.eur.timestamp) <= 3600000)) {
+    if (newest - t > 3600000) {
       paresDefasados.push({ file: 'quotes', key: k, label: k, hours: Math.round((agora - t) / 360000) / 10, limitHours: 1, detail: `${k}: cotação defasada há ${Math.round((agora - t) / 360000) / 10} h na fonte (par mais novo em dia)` })
     }
   }
-  if (quotes?.eur) pares.EUR_CRUZADO = { geradoEm: isoOuNull(quotes.eur.timestamp), idadeMin: idadeMin(quotes.eur.timestamp, agora), stale: !!quotes.eur.stale }
   coleta.quotes.pares = pares
 
   const rtcPainel = (await ler(new URL('rtcOficial.json', fontes)))?.fonte ?? null

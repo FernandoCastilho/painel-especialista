@@ -115,6 +115,11 @@ test('IPCA 12 meses no topo: valor, diferença em p.p. sobre o mês anterior e m
   assert.equal(ipcaItem({ points: [] }), null)
   assert.equal(ipcaItem(null), null)
   assert.equal(changeText(0.001, 'pp'), '0,00 p.p.')
+  // card igual aos demais: régua 12 meses com média/mediana (Auditor: 4,42/4,44, mín 3,81, máx 4,82, amplitude 1,01 p.p.)
+  const y12 = [4.32,4.30,3.81,4.08,4.18,4.44,4.44,4.51,4.63,4.72,4.79,4.82]
+  const full = ipcaItem({ points: y12.map((v,i)=>({ period: i===0?'2025-12':`2026-${String(i).padStart(2,'0')}`, y12:v })) })
+  assert.equal(full.range.low, '3,81%'); assert.equal(full.range.high, '4,82%')
+  assert.match(full.range.amplitude, /1,01 p\.p\./); assert.equal(full.range.stats, 'média 4,42% · mediana 4,44%')
 })
 
 test('Brent inválido ou de outra série não entra', () => {

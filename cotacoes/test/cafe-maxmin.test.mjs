@@ -49,8 +49,10 @@ test('faixa do dia nos cards: texto, data quando não é de hoje e nada inventad
   const ibov = { series: { ibov: { points: [[t - 864e5, 150000], [t, 151000]], lastDay: { t, high: 152000, low: 149500 } } } }
   const ipca = { points: [{ period: '2026-09', y12: 5.1 }, { period: '2026-10', y12: 5 }] }
   const byKey = Object.fromEntries(kpiItems(quotes, rates, ipca, ibov).map((i) => [i.key, i.range ?? null]))
-  for (const k of ['USDBRL', 'EURBRL', 'EURUSD', 'IBOV']) assert.ok(byKey[k], `${k} tem faixa`)
-  for (const k of ['IPCA', 'selic', 'cdi', 'di1']) assert.equal(byKey[k], null, `${k} sem faixa`)
+  for (const k of ['USDBRL', 'EURBRL', 'EURUSD', 'IBOV', 'IPCA']) assert.ok(byKey[k], `${k} tem faixa`)
+  for (const k of ['selic', 'cdi', 'di1']) assert.equal(byKey[k], null, `${k} sem faixa`)
+  assert.equal(byKey.IPCA.foot, 'mín/máx 2 meses')
+  assert.equal(byKey.IPCA.stats, 'média 5,05% · mediana 5,05%')
   assert.equal(byKey.IBOV.high, '152.000')
 
   const fb = kpiItems({ USD: q(5, { source: 'USD', fallback: true, high: NaN, low: NaN }) }, [])

@@ -78,16 +78,13 @@ export function validateQuotes(file, now = Date.now()) {
   }
   // Idade por par: arquivo novo não basta — um par pode parar sozinho na fonte
   // (EUR-BRL em 16/12/2026, 21 h) enquanto os outros andam. No pregão, par com
-  // mais de 1 h é achado, mesmo com cruzamento cobrindo a tela.
+  // mais de 1 h é achado: nenhum cruzamento cobre a tela do euro.
   if (fxSessionOpen(now)) {
     for (const key of ['USDBRL', 'EURBRL', 'JPYBRL', 'USDCNH', 'EURUSD']) {
       const r = q[key]
       if (!r || !pos(r.timestamp)) continue
       const ageMs = now - num(r.timestamp) * 1000
-      if (ageMs > PAIR_DEFASADO_MS) {
-        const cross = key === 'EURBRL' && file.eur && !file.eur.stale && now - num(file.eur.timestamp) <= PAIR_DEFASADO_MS
-        add('quotes', `${key} defasado há ${hours(ageMs)} h na fonte${cross ? '; cruzamento EUR/USD × USD/BRL em uso na tela' : ''}`)
-      }
+      if (ageMs > PAIR_DEFASADO_MS) add('quotes', `${key} defasado há ${hours(ageMs)} h na fonte`)
     }
     if (file.cnh && !file.cnh.stale && pos(file.cnh.timestamp) && now - num(file.cnh.timestamp) > PAIR_DEFASADO_MS) add('quotes', `CNH/BRL cruzado defasado há ${hours(now - num(file.cnh.timestamp))} h`)
   }

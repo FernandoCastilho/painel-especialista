@@ -3,8 +3,8 @@
 //  - intraday.json: pontos acumulados a cada coleta (5 dias), que formam o gráfico de intraday.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { mergeSnapshots } from './intraday-lib.mjs'
-import { RAW_PAIRS, rawQuoteError, cnhCross, cnhQuoteError, cnhTimingError, withCnhVariation, eurCross, pairDefasado } from '../src/quoteSafety.js'
+import { mergeSnapshots, parseYahoo, yahooUrl } from './intraday-lib.mjs'
+import { RAW_PAIRS, rawQuoteError, cnhCross, cnhQuoteError, cnhTimingError, withCnhVariation, pairDefasado } from '../src/quoteSafety.js'
 import { fxSessionOpen } from './data-schedules.mjs'
 
 export const ALL = 'USD-BRL,EUR-BRL,JPY-BRL,USD-CNH,EUR-USD'
@@ -39,13 +39,48 @@ async function refreshCnhLegs(incoming, { key, fetchFn, now, previous }) {
   return fresh.every(Boolean) && cnhCross(fresh[0], fresh[1], now)
     ? { ...incoming, USDBRL: fresh[0], USDCNH: fresh[1] } : incoming
 }
+// EUR/BRL direto de reserva (Yahoo EURBRL=X), usado só quando a AwesomeAPI para ou
+// invalida o par. É cotação direta do par, nunca cruzamento: preço, máxima/mínima
+// do dia e variação da última cotação contra o fechamento anterior vêm da fonte.
+export function parseYahooEur(json, now = Date.now()) {
+  const r = json?.chart?.result?.[0]
+  const meta = r?.meta ?? {}
+  const points = parseYahoo(json)
+  const last = points.at(-1)
+  const bid = Number(meta.regularMarketPrice) || last?.[1]
+  const timestamp = Number(meta.regularMarketTime) || (last ? last[0] / 1000 : NaN)
+  const q = r?.indicators?.quote?.[0] ?? {}
+  const day = new Date(timestamp * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+  // Fechamento anterior de verdade: previousClose da fonte ou último ponto de dia
+  // anterior (Brasília). chartPreviousClose é o fechamento antes do range de 5 dias
+  // pedido na URL — não serve como base da variação do dia (Auditor, 17/12/2026).
+  const prevDayClose = points.filter(([t]) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) < day).at(-1)?.[1]
+  const previous = Number(meta.previousClose) > 0 ? Number(meta.previousClose) : Number(prevDayClose)
+  const sameDay = (r?.timestamp ?? []).map((t, i) => [t * 1000, q.high?.[i], q.low?.[i]])
+    .filter(([t]) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) === day)
+  const high = Number(meta.regularMarketDayHigh) || Math.max(...sameDay.map(([, h]) => Number(h)).filter(Number.isFinite))
+  const low = Number(meta.regularMarketDayLow) || Math.min(...sameDay.map(([, , l]) => Number(l)).filter(Number.isFinite))
+  if (!(bid > 0) || !(previous > 0) || !(high >= bid) || !(low > 0 && low <= bid)) return null
+  const quote = {
+    bid: String(bid), ask: String(bid), high: String(high), low: String(low),
+    varBid: String(bid - previous), pctChange: String((bid / previous - 1) * 100),
+    timestamp: String(Math.floor(timestamp)), directSource: 'Yahoo Finance', symbol: 'EURBRL=X',
+  }
+  return rawQuoteError(quote, 'EURBRL', now) ? null : { quote, points }
+}
+async function fetchYahooEur(fetchFn, now) {
+  try {
+    const res = await fetchFn(yahooUrl('EURBRL=X'), { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(10000) })
+    return res.ok ? parseYahooEur(await res.json(), now) : null
+  } catch { return null }
+}
 export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tries = 3 }) {
   const url = `https://economia.awesomeapi.com.br/json/last/${ALL}${key ? `?token=${encodeURIComponent(key)}` : ''}`
   let quotes = null
   let lastError = ''
   for (let i = 1; i <= tries && !quotes; i++) {
     try {
-      const res = await fetchFn(url, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(25000) })
+      const res = await fetchFn(url, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(10000) })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const j = await res.json()
       if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('resposta sem cotação')
@@ -82,11 +117,11 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
   }
   // Par aceito mas velho (a fonte parou só nele, ex.: EUR-BRL em 16/12/2026): sem
   // esta régua ele entrava como fresco a cada coleta, sem rejeição nem alerta.
-  // Marca retido/defasado; EURBRL espera o cruzamento logo abaixo.
+  // Marca retido/defasado; EURBRL tenta a cotação direta de reserva logo abaixo.
   const sessionOpen = fxSessionOpen(now)
   const newestOther = (pair) => Math.max(0, ...RAW_PAIRS.filter((x) => x !== pair).map((x) => Number(incoming[x]?.timestamp) || 0))
   for (const pair of RAW_PAIRS) {
-    if (pair === 'EURBRL' || !accepted[pair]) continue
+    if (!accepted[pair]) continue
     if (pairDefasado(accepted[pair].timestamp, now, { sessionOpen, newestOtherSec: newestOther(pair) })) {
       const h = Math.round((now - Number(accepted[pair].timestamp) * 1000) / 36000) / 100
       rejected[pair] = `${pair}: fonte defasada há ${h} h; último valor preservado e sinalizado`
@@ -118,7 +153,7 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
     !pairDefasado(incoming.EURUSD.timestamp, now, { sessionOpen, newestOtherSec: Number(incoming.USDBRL?.timestamp) || 0 })
   if (!batchEurOk) {
     try {
-      const res = await fetchFn(`https://economia.awesomeapi.com.br/json/last/EUR-USD${key ? `?token=${encodeURIComponent(key)}` : ''}`, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(25000) })
+      const res = await fetchFn(`https://economia.awesomeapi.com.br/json/last/EUR-USD${key ? `?token=${encodeURIComponent(key)}` : ''}`, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(10000) })
       const raw = res.ok ? (await res.json())?.EURUSD : null
       if (raw) eurCandidates.push(raw)
       else if (!eurCandidates.length) rejected.EURUSD = `EURUSD: HTTP ${res.status}`
@@ -144,23 +179,22 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
     } else if (!rejected.EURUSD) rejected.EURUSD = rawQuoteError(best, 'EURUSD', now) || 'EURUSD: cotação ausente'
   }
   if (eurusd) quotes.EURUSD = eurusd
-  // Euro: direto defasado e pontas frescas/alinhadas -> cruzamento identificado.
-  // Sem pontas boas, o direto velho fica preservado e sinalizado (nunca como fresco).
-  let eur = null
-  const eurDirect = quotes.EURBRL
-  if (eurDirect && accepted.USDBRL && eurusd && !eurusd.stale) {
-    const cross = eurCross(eurusd, accepted.USDBRL, now)
-    if (cross && cross.timestamp - Number(eurDirect.timestamp) * 1000 > 3600000) eur = cross
+  // Euro: AwesomeAPI parada/inválida -> EUR/BRL direto do Yahoo, no mesmo formato
+  // dos demais pares. Sem direto fresco, fica a última direta sinalizada (a PTAX
+  // diária segue na tabela oficial); cruzamento não é exibido como cotação.
+  let eurPoints = null
+  if (!accepted.EURBRL) {
+    const yahoo = await fetchYahooEur(fetchFn, now)
+    const currentTs = Number(quotes.EURBRL?.timestamp) || 0
+    if (yahoo && Number(yahoo.quote.timestamp) > currentTs &&
+        !pairDefasado(yahoo.quote.timestamp, now, { sessionOpen, newestOtherSec: newestOther('EURBRL') })) {
+      quotes.EURBRL = yahoo.quote
+      accepted.EURBRL = yahoo.quote
+      eurPoints = yahoo.points
+      delete rejected.EURBRL
+    }
   }
-  if (eurDirect && (eur || (accepted.EURBRL && pairDefasado(eurDirect.timestamp, now, { sessionOpen, newestOtherSec: newestOther('EURBRL') })))) {
-    const h = Math.round((now - Number(eurDirect.timestamp) * 1000) / 36000) / 100
-    rejected.EURBRL = eur
-      ? `EURBRL: fonte defasada há ${h} h; exibindo cruzamento EUR/USD × USD/BRL`
-      : `EURBRL: fonte defasada há ${h} h; último valor preservado e sinalizado`
-    quotes.EURBRL = { ...eurDirect, stale: true, error: rejected.EURBRL }
-    delete accepted.EURBRL
-  }
-  await writeFile(join(dir, 'quotes.json'), JSON.stringify({ generatedAt: now, source: 'AwesomeAPI', quotes, cnh, eur, rejected }))
+  await writeFile(join(dir, 'quotes.json'), JSON.stringify({ generatedAt: now, source: accepted.EURBRL?.directSource ? 'AwesomeAPI + Yahoo Finance (EUR/BRL direto)' : 'AwesomeAPI', quotes, cnh, rejected }))
 
   // Só observações novas e aceitas entram no intraday. Retenção não vira um novo ponto.
   const prev = await readJson(join(dir, 'intraday.json'))
@@ -169,9 +203,12 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
     const q = accepted[pair]
     if (q) snaps[code] = [Number(q.timestamp) * 1000, Number(q.bid)]
   }
-  if (eur) snaps.EUR = [eur.timestamp, eur.bid]
   if (cnh && !cnh.stale) snaps.CNH = [cnh.timestamp, cnh.bid]
   const series = mergeSnapshots(prev?.series, snaps, 5 * 864e5, now)
+  if (eurPoints?.length) {
+    const byTime = new Map([...(series.EUR?.points ?? []), ...eurPoints].filter(([t]) => now - t <= 5 * 864e5))
+    series.EUR = { ...(series.EUR ?? {}), points: [...byTime.entries()].sort((a, b) => a[0] - b[0]) }
+  }
   await writeFile(join(dir, 'intraday.json'), JSON.stringify({ generatedAt: now, source: 'AwesomeAPI (coleta central a cada 5 min)', resolution: '5 min', series }))
   return { ok: true, pairs: Object.keys(accepted).length, rejected, points: Object.values(series).reduce((n, s) => n + s.points.length, 0) }
 }
@@ -221,7 +258,7 @@ async function getDaily(pair, { key, fetchFn, range }) {
   if (range) { q.set('start_date', range.start); q.set('end_date', range.end) }
   if (key) q.set('token', key)
   const url = `https://economia.awesomeapi.com.br/json/daily/${pair}/360${q.size ? `?${q}` : ''}`
-  const res = await fetchFn(url, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(25000) })
+  const res = await fetchFn(url, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(10000) })
   if (!res.ok) throw new Error(`${pair}: HTTP ${res.status}`)
   return res.json()
 }
