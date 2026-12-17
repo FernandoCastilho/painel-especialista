@@ -3,7 +3,8 @@
 import { MOEDAS_CATALOG } from './moedas-lib.mjs'
 import { BNDES_SERIES } from './bndes-lib.mjs'
 import { isJump } from '../src/jumps.js'
-import { CNH_MAX_LEG_GAP_MS } from '../src/quoteSafety.js'
+import { CNH_MAX_LEG_GAP_MS, PAIR_DEFASADO_MS } from '../src/quoteSafety.js'
+import { fxSessionOpen } from './data-schedules.mjs'
 const PAIRS = { USD: 'USDBRL', EUR: 'EURBRL', JPY: 'JPYBRL' }
 const CODES = ['USD', 'EUR', 'JPY', 'CNH']
 const pos = (v) => Number.isFinite(Number(v)) && Number(v) > 0
@@ -74,6 +75,21 @@ export function validateQuotes(file, now = Date.now()) {
   for (const [code, key] of Object.entries(PAIRS)) {
     const r = q[key]; const [lo, hi] = RANGE[code]
     if (pos(r?.bid) && (num(r.bid) < lo || num(r.bid) > hi)) add('quotes', `${code}/BRL fora do plausível (${r.bid})`)
+  }
+  // Idade por par: arquivo novo não basta — um par pode parar sozinho na fonte
+  // (EUR-BRL em 16/12/2026, 21 h) enquanto os outros andam. No pregão, par com
+  // mais de 1 h é achado, mesmo com cruzamento cobrindo a tela.
+  if (fxSessionOpen(now)) {
+    for (const key of ['USDBRL', 'EURBRL', 'JPYBRL', 'USDCNH', 'EURUSD']) {
+      const r = q[key]
+      if (!r || !pos(r.timestamp)) continue
+      const ageMs = now - num(r.timestamp) * 1000
+      if (ageMs > PAIR_DEFASADO_MS) {
+        const cross = key === 'EURBRL' && file.eur && !file.eur.stale && now - num(file.eur.timestamp) <= PAIR_DEFASADO_MS
+        add('quotes', `${key} defasado há ${hours(ageMs)} h na fonte${cross ? '; cruzamento EUR/USD × USD/BRL em uso na tela' : ''}`)
+      }
+    }
+    if (file.cnh && !file.cnh.stale && pos(file.cnh.timestamp) && now - num(file.cnh.timestamp) > PAIR_DEFASADO_MS) add('quotes', `CNH/BRL cruzado defasado há ${hours(now - num(file.cnh.timestamp))} h`)
   }
   if (pos(q.EURBRL?.bid) && pos(q.USDBRL?.bid)) {
     const eurusd = num(q.EURBRL.bid) / num(q.USDBRL.bid)

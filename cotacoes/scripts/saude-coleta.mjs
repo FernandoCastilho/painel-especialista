@@ -80,6 +80,20 @@ export async function montarSaude(opcoes = {}) {
   // Cotações: vivem na branch `data`, não em public/ — lidas na URL pública que o app usa.
   const quotes = await buscarJson(`https://raw.githubusercontent.com/${repo}/data/quotes.json`, { buscar })
   coleta.quotes = { geradoEm: isoOuNull(quotes?.generatedAt), idadeMin: idadeMin(quotes?.generatedAt, agora) }
+  // Idade por par: arquivo novo com um par parado (EUR-BRL, 16/12/2026) não pode
+  // parecer saúde perfeita. Defasado = mais de 1 h atrás do par mais novo.
+  const pares = {}
+  const stamps = Object.entries(quotes?.quotes ?? {}).map(([k, v]) => [k, Number(v?.timestamp) * 1000]).filter(([, t]) => t > 0)
+  const newest = Math.max(0, ...stamps.map(([, t]) => t))
+  const paresDefasados = []
+  for (const [k, t] of stamps) {
+    pares[k] = { geradoEm: isoOuNull(t), idadeMin: idadeMin(t, agora), stale: !!quotes.quotes[k].stale }
+    if (newest - t > 3600000 && !(k === 'EURBRL' && quotes.eur && agora - Number(quotes.eur.timestamp) <= 3600000)) {
+      paresDefasados.push({ file: 'quotes', key: k, label: k, hours: Math.round((agora - t) / 360000) / 10, limitHours: 1, detail: `${k}: cotação defasada há ${Math.round((agora - t) / 360000) / 10} h na fonte (par mais novo em dia)` })
+    }
+  }
+  if (quotes?.eur) pares.EUR_CRUZADO = { geradoEm: isoOuNull(quotes.eur.timestamp), idadeMin: idadeMin(quotes.eur.timestamp, agora), stale: !!quotes.eur.stale }
+  coleta.quotes.pares = pares
 
   const rtcPainel = (await ler(new URL('rtcOficial.json', fontes)))?.fonte ?? null
   const rtcOficial = await versaoOficialRtc({ buscar, token })
@@ -96,7 +110,7 @@ export async function montarSaude(opcoes = {}) {
       ? { sha: marcador?.sha ?? deployAmbiente.sha, curto: String(marcador?.sha ?? deployAmbiente.sha).slice(0, 8), runId: marcador?.runId ?? deployAmbiente?.runId ?? null, runAttempt: marcador?.runAttempt ?? deployAmbiente?.runAttempt ?? null }
       : null,
     coleta,
-    desatualizados: stale?.items ?? null,
+    desatualizados: stale?.items ? [...stale.items, ...paresDefasados] : (paresDefasados.length ? paresDefasados : null),
     calendarioB3: stale?.calendarioB3 ?? null,
     reformaTributaria: {
       painel: rtcPainel

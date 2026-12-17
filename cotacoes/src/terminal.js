@@ -96,9 +96,9 @@ function fxItems(quotes) {
     if (!q || !(q.bid > 0)) continue
     const hasDay = !q.fallback && Number.isFinite(q.pct)
     // Yuan: máxima e mínima do cruzamento seriam só limites calculados, não negócios; ficam de fora. Referência de reserva (BCE) não tem faixa.
-    const range = code === 'CNH' || q.fallback ? null : dayRange(q.high, q.low, q.timestamp, priceDigits(code))
+    const range = code === 'CNH' || q.fallback || q.cross ? null : dayRange(q.high, q.low, q.timestamp, priceDigits(code))
     const age = quoteAgeLabel(q)
-    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range, note: age.tone === 'alert' ? age.text : null })
+    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range, note: q.cross ? (q.crossLabel || 'cruzamento') : age.tone === 'alert' ? age.text : null })
   }
   return out
 }

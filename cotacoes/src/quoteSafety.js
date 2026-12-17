@@ -63,3 +63,42 @@ export function cnhCross(brl, cnh, now = Date.now()) {
   })
   return cnhQuoteError(quote, now) ? null : quote
 }
+
+// Euro cruzado: EUR/USD × USD/BRL, só quando o EUR/BRL direto parou na fonte e as
+// duas pontas estão frescas e alinhadas. Sem máxima/mínima/variação inventadas:
+// esses campos vão nulos e a tela mostra "var. indisponível" e o selo de cruzamento.
+export const EUR_CROSS_MAX_LEG_GAP_MS = 3600000
+export const PAIR_DEFASADO_MS = 3600000
+export function eurTimingError(eurusd, usdbrl) {
+  const gap = Math.abs(Number(eurusd?.timestamp) - Number(usdbrl?.timestamp)) * 1000
+  return Number.isFinite(gap) && gap > EUR_CROSS_MAX_LEG_GAP_MS ? `EUR: pontas do cruzamento com ${Math.round(gap/60000)} min de diferença` : ''
+}
+export function eurCrossError(q, now = Date.now()) {
+  if (!q || q.source !== 'EUR' || q.cross !== true) return 'EUR: cruzamento ausente'
+  if (!positive(q.bid) || !positive(q.ask) || !positive(q.timestamp)) return 'EUR: cruzamento inválido'
+  if (q.legTimestamps && (Object.values(q.legTimestamps).some(t=>!positive(t)) || Math.abs(q.legTimestamps.EURUSD-q.legTimestamps.USDBRL)>EUR_CROSS_MAX_LEG_GAP_MS || q.timestamp!==Math.min(q.legTimestamps.EURUSD,q.legTimestamps.USDBRL))) return 'EUR: horários de origem incompatíveis'
+  if (q.timestamp > now + 60000 || q.bid < RANGE.EURBRL[0] || q.ask > RANGE.EURBRL[1] || q.bid > q.ask * 1.001) return 'EUR: cruzamento fora da faixa de segurança'
+  return ''
+}
+export function eurCross(eurusd, usdbrl, now = Date.now()) {
+  if (rawQuoteError(eurusd, 'EURUSD', now) || rawQuoteError(usdbrl, 'USDBRL', now) || eurTimingError(eurusd, usdbrl)) return null
+  const n = Number
+  const quote = {
+    source: 'EUR', cross: true, crossLabel: 'cruzamento EUR/USD × USD/BRL',
+    legTimestamps: { EURUSD: n(eurusd.timestamp) * 1000, USDBRL: n(usdbrl.timestamp) * 1000 },
+    bid: n(eurusd.bid) * n(usdbrl.bid), ask: n(eurusd.ask) * n(usdbrl.ask),
+    high: null, low: null, pct: null, delta: null,
+    timestamp: Math.min(n(eurusd.timestamp), n(usdbrl.timestamp)) * 1000,
+  }
+  return eurCrossError(quote, now) ? null : quote
+}
+// Par defasado: velho em relação ao relógio E (pregão aberto OU outro par fresco
+// provando que a fonte anda). Fora do pregão com todos velhos juntos é pausa, não parada.
+export function pairDefasado(timestampSec, now, { sessionOpen = false, newestOtherSec = 0 } = {}) {
+  const ts = Number(timestampSec) * 1000
+  if (!Number.isFinite(ts) || ts <= 0) return false
+  if (now - ts <= PAIR_DEFASADO_MS) return false
+  if (sessionOpen) return true
+  const other = Number(newestOtherSec) * 1000
+  return other > 0 && now - other <= PAIR_DEFASADO_MS && other - ts > PAIR_DEFASADO_MS
+}

@@ -4,9 +4,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { mergeSnapshots } from './intraday-lib.mjs'
-import { RAW_PAIRS, rawQuoteError, cnhCross, cnhQuoteError, cnhTimingError, withCnhVariation } from '../src/quoteSafety.js'
+import { RAW_PAIRS, rawQuoteError, cnhCross, cnhQuoteError, cnhTimingError, withCnhVariation, eurCross, pairDefasado } from '../src/quoteSafety.js'
+import { fxSessionOpen } from './data-schedules.mjs'
 
-export const ALL = 'USD-BRL,EUR-BRL,JPY-BRL,USD-CNH'
+export const ALL = 'USD-BRL,EUR-BRL,JPY-BRL,USD-CNH,EUR-USD'
 const SNAP = { USD: 'USDBRL', EUR: 'EURBRL', JPY: 'JPYBRL' }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -79,10 +80,24 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
       accepted[pair] = clean
     }
   }
+  // Par aceito mas velho (a fonte parou só nele, ex.: EUR-BRL em 16/12/2026): sem
+  // esta régua ele entrava como fresco a cada coleta, sem rejeição nem alerta.
+  // Marca retido/defasado; EURBRL espera o cruzamento logo abaixo.
+  const sessionOpen = fxSessionOpen(now)
+  const newestOther = (pair) => Math.max(0, ...RAW_PAIRS.filter((x) => x !== pair).map((x) => Number(incoming[x]?.timestamp) || 0))
+  for (const pair of RAW_PAIRS) {
+    if (pair === 'EURBRL' || !accepted[pair]) continue
+    if (pairDefasado(accepted[pair].timestamp, now, { sessionOpen, newestOtherSec: newestOther(pair) })) {
+      const h = Math.round((now - Number(accepted[pair].timestamp) * 1000) / 36000) / 100
+      rejected[pair] = `${pair}: fonte defasada há ${h} h; último valor preservado e sinalizado`
+      quotes[pair] = { ...accepted[pair], stale: true, error: rejected[pair] }
+      delete accepted[pair]
+    }
+  }
   // O cruzamento tem seu próprio último valor válido: nunca mistura uma ponta nova com outra rejeitada.
   let cnh = accepted.USDBRL && accepted.USDCNH ? cnhCross(accepted.USDBRL, accepted.USDCNH, now) : null
   if (!cnh) {
-    rejected.CNH = rejected.USDBRL || rejected.USDCNH || cnhTimingError(accepted.USDBRL, accepted.USDCNH) || 'CNH: cruzamento inválido'
+    rejected.CNH = cnhTimingError(incoming.USDBRL, incoming.USDCNH) || rejected.USDBRL || rejected.USDCNH || 'CNH: cruzamento inválido'
     let previousCnh = previous?.cnh
     if (cnhQuoteError(previousCnh, now) || (!previousCnh?.legTimestamps && cnhTimingError(previous?.quotes?.USDBRL,previous?.quotes?.USDCNH))) {
       const oldLegRetained = previous?.quotes?.USDBRL?.stale || previous?.quotes?.USDCNH?.stale
@@ -93,23 +108,59 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
     rejected.CNH = 'CNH: horário anterior à última referência válida'
     cnh = { ...withCnhVariation(previous.cnh), stale: true, error: rejected.CNH }
   }
-  // EUR/USD direto (paridade de mercado, usada na Paridade para a Finimp). Consulta separada: se falhar, não derruba
-  // as moedas em reais; vale a mesma regra de retenção (último valor válido, marcado como retido).
+  // EUR/USD direto (paridade de mercado, usada na Paridade para a Finimp e no cruzamento do euro).
+  // Vem no lote; o endpoint individual é reserva (já devolveu cache velho com o lote fresco).
+  // Fica o válido mais novo; falha não derruba as moedas em reais e retém o último válido.
   let eurusd = null
-  try {
-    const res = await fetchFn(`https://economia.awesomeapi.com.br/json/last/EUR-USD${key ? `?token=${encodeURIComponent(key)}` : ''}`, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(25000) })
-    const raw = res.ok ? (await res.json())?.EURUSD : null
+  const eurCandidates = []
+  if (incoming.EURUSD) eurCandidates.push(incoming.EURUSD)
+  const batchEurOk = incoming.EURUSD && !rawQuoteError(incoming.EURUSD, 'EURUSD', now) &&
+    !pairDefasado(incoming.EURUSD.timestamp, now, { sessionOpen, newestOtherSec: Number(incoming.USDBRL?.timestamp) || 0 })
+  if (!batchEurOk) {
+    try {
+      const res = await fetchFn(`https://economia.awesomeapi.com.br/json/last/EUR-USD${key ? `?token=${encodeURIComponent(key)}` : ''}`, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(25000) })
+      const raw = res.ok ? (await res.json())?.EURUSD : null
+      if (raw) eurCandidates.push(raw)
+      else if (!eurCandidates.length) rejected.EURUSD = `EURUSD: HTTP ${res.status}`
+    } catch (e) {
+      if (!eurCandidates.length) rejected.EURUSD = 'EURUSD: ' + e.message
+    }
+  }
+  {
     const old = previous?.quotes?.EURUSD
     const oldValid = old && !rawQuoteError(old, 'EURUSD', now)
-    const reason = !res.ok ? `EURUSD: HTTP ${res.status}` : rawQuoteError(raw, 'EURUSD', now) || (oldValid && Number(raw.timestamp) < Number(old.timestamp) ? 'EURUSD: horário anterior à última referência válida' : '')
-    if (!reason) { eurusd = { ...raw }; delete eurusd.stale; delete eurusd.error }
-    else if (oldValid) eurusd = { ...old, stale: true, error: reason }
-  } catch (e) {
-    const old = previous?.quotes?.EURUSD
-    if (old && !rawQuoteError(old, 'EURUSD', now)) eurusd = { ...old, stale: true, error: 'EURUSD: ' + e.message }
+    const valid = eurCandidates.filter((c) => !rawQuoteError(c, 'EURUSD', now))
+      .sort((a, b) => Number(b.timestamp) - Number(a.timestamp))
+    const best = valid[0]
+    if (best && (!oldValid || Number(best.timestamp) >= Number(old.timestamp))) {
+      eurusd = { ...best }; delete eurusd.stale; delete eurusd.error
+      if (pairDefasado(eurusd.timestamp, now, { sessionOpen, newestOtherSec: Number(incoming.USDBRL?.timestamp) || 0 })) {
+        rejected.EURUSD = 'EURUSD: fonte defasada; último valor preservado e sinalizado'
+        eurusd = { ...eurusd, stale: true, error: rejected.EURUSD }
+      } else delete rejected.EURUSD
+    } else if (oldValid) {
+      rejected.EURUSD = rejected.EURUSD || rawQuoteError(best, 'EURUSD', now) || 'EURUSD: horário anterior à última referência válida'
+      eurusd = { ...old, stale: true, error: rejected.EURUSD }
+    } else if (!rejected.EURUSD) rejected.EURUSD = rawQuoteError(best, 'EURUSD', now) || 'EURUSD: cotação ausente'
   }
   if (eurusd) quotes.EURUSD = eurusd
-  await writeFile(join(dir, 'quotes.json'), JSON.stringify({ generatedAt: now, source: 'AwesomeAPI', quotes, cnh, rejected }))
+  // Euro: direto defasado e pontas frescas/alinhadas -> cruzamento identificado.
+  // Sem pontas boas, o direto velho fica preservado e sinalizado (nunca como fresco).
+  let eur = null
+  const eurDirect = quotes.EURBRL
+  if (eurDirect && accepted.USDBRL && eurusd && !eurusd.stale) {
+    const cross = eurCross(eurusd, accepted.USDBRL, now)
+    if (cross && cross.timestamp - Number(eurDirect.timestamp) * 1000 > 3600000) eur = cross
+  }
+  if (eurDirect && (eur || (accepted.EURBRL && pairDefasado(eurDirect.timestamp, now, { sessionOpen, newestOtherSec: newestOther('EURBRL') })))) {
+    const h = Math.round((now - Number(eurDirect.timestamp) * 1000) / 36000) / 100
+    rejected.EURBRL = eur
+      ? `EURBRL: fonte defasada há ${h} h; exibindo cruzamento EUR/USD × USD/BRL`
+      : `EURBRL: fonte defasada há ${h} h; último valor preservado e sinalizado`
+    quotes.EURBRL = { ...eurDirect, stale: true, error: rejected.EURBRL }
+    delete accepted.EURBRL
+  }
+  await writeFile(join(dir, 'quotes.json'), JSON.stringify({ generatedAt: now, source: 'AwesomeAPI', quotes, cnh, eur, rejected }))
 
   // Só observações novas e aceitas entram no intraday. Retenção não vira um novo ponto.
   const prev = await readJson(join(dir, 'intraday.json'))
@@ -118,6 +169,7 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
     const q = accepted[pair]
     if (q) snaps[code] = [Number(q.timestamp) * 1000, Number(q.bid)]
   }
+  if (eur) snaps.EUR = [eur.timestamp, eur.bid]
   if (cnh && !cnh.stale) snaps.CNH = [cnh.timestamp, cnh.bid]
   const series = mergeSnapshots(prev?.series, snaps, 5 * 864e5, now)
   await writeFile(join(dir, 'intraday.json'), JSON.stringify({ generatedAt: now, source: 'AwesomeAPI (coleta central a cada 5 min)', resolution: '5 min', series }))
