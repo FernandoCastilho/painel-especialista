@@ -686,7 +686,12 @@ main.app:focus { outline: none; }
 .kpi-label { align-items: center; min-height: 24px; }
 .kpi-value { margin: 8px 0 4px; font-size: clamp(1.55rem, 7vw, 2rem); }
 .kpi-change { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: .88rem; font-weight: 700; }
-.kpi-fresh { color: var(--mut); font: 500 .76rem var(--sans); }
+.kpi-clock { display: grid; justify-items: center; gap: 1px; margin-left: auto; color: var(--mut); font: 500 .76rem/1.15 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
+.kpi-clock-icon { font-size: .95rem; line-height: 1; }
+.kpi-clock time { white-space: nowrap; }
+.kpi-label:has(.kpi-clock) { align-items: start; }
+.kpi-stale-badge { max-width: 62%; white-space: normal; text-align: right; justify-content: flex-end; }
+.kpi-help { top: 52px; right: 2px; }
 .kpi-stale-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 4px 8px; border: 1px solid var(--p-warn, var(--amber)); border-radius: 999px; background: var(--p-warn-soft, var(--surface-2)); color: var(--p-warn-ink, var(--fg)); font: 700 .75rem/1 var(--sans); letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .kpi-spark { height: 52px; margin-top: 10px; }
 .kpi-range { display: grid; gap: 5px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--mut); font: .76rem/1.3 var(--mono); }
@@ -737,7 +742,8 @@ main.app:focus { outline: none; }
 .kpi-range > .kpi-range-track { display: block; }
 
 /* Cards principais iguais: espaço da régua/rodapé reservado; compacto só nas taxas. */
-.kpi:not(.kpi-taxa) { grid-template-rows: auto auto minmax(42px, auto) 52px minmax(88px, auto); }
-@media (min-width: 700px) { .kpi:not(.kpi-taxa) { grid-template-rows: auto auto minmax(42px, auto) 44px minmax(88px, auto); } }
-.kpi-espera { min-height: 292px; }
-@media (min-width: 700px) { .kpi-espera { min-height: 276px; } }
+.kpi:not(.kpi-taxa) { grid-template-rows: auto auto minmax(24px, auto) 52px minmax(88px, auto); }
+.kpi:not(.kpi-taxa) .kpi-label { min-height: 34px; align-items: start; }
+@media (min-width: 700px) { .kpi:not(.kpi-taxa) { grid-template-rows: auto auto minmax(24px, auto) 44px minmax(88px, auto); } }
+.kpi-espera { min-height: 274px; }
+@media (min-width: 700px) { .kpi-espera { min-height: 258px; } }

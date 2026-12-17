@@ -47,3 +47,18 @@ test('navegação do celular tem quatro destinos mais o Mais', () => {
   assert.ok(more.includes('rpn'))
   assert.match(read('Nav.css'), /grid-template-columns:repeat\(5,minmax\(44px,1fr\)\)/)
 })
+
+test('reloginho no canto do card, sem linha atualizado e antigo com selo', () => {
+  const desk = read('TerminalDesk.jsx')
+  assert.match(desk, /className="kpi-clock"/)
+  assert.match(desk, /kpi-clock-icon/)
+  assert.doesNotMatch(desk, /kpi-fresh|atualizado \{freshTime\}/)
+  assert.match(desk, /atualizado às \$\{freshLabel\}/)
+  assert.match(desk, /staleLabel/)
+  assert.match(desk, /otherDay/)
+  assert.match(desk, /IBGE\{i\.note/)
+  const css = read('Terminal.css')
+  assert.match(css, /\.kpi-clock \{[^}]*tabular-nums/)
+  assert.match(css, /\.kpi-help \{ top: 52px/)
+  assert.doesNotMatch(css, /\.kpi-fresh/)
+})
