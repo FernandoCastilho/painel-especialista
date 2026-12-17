@@ -33,7 +33,8 @@ test('celular: a coruja pequena mora na linha de ícones do topo, sem espaço re
   const css = await readFile(new URL('../src/FeedbackMascot.css', import.meta.url), 'utf8')
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8')
   // o lugar está na linha dos relógios do Mercado e no topo das outras telas, ao lado do botão de tema
-  assert.equal(app.match(/<ThemeControl className="theme-mobile" \/><MascotSlot className="mascot-slot-m" \/>/g)?.length, 2)
+  assert.equal(app.match(/<MascotSlot className="mascot-slot-m" \/>/g)?.length, 2)
+  assert.match(app, /clocks-tools[\s\S]*?<ThemeControl className="theme-mobile" \/> Tema/)
   assert.match(css, /@media\(max-width:999px\)\{\s*\.mascot-slot-m\{display:inline-flex/)
   assert.doesNotMatch(css, /\.mascot-tray\{position:relative;min-height:88px\}/)
   // ampliar no lugar não cobre os vizinhos: 36px × 1,12 cabe no espaço de 44px

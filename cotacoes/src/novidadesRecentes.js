@@ -3,6 +3,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '17/12/2026',
+    destaques: ['Mercado no celular: moedas primeiro, cartões curtos e navegação com cinco itens'],
+    items: [
+      'A tela de Mercado no celular ficou mais direta: relógios de Brasil, EUA e Reino Unido com o nome do lugar (Japão e China no botão +), feriado em uma linha expansível e título Moedas · hoje. Os cartões de dólar e euro mostram valor, variação, frescor, minigráfico limpo e régua de mínima e máxima do dia com a amplitude em %, sem repetir os extremos. Cotação antiga ganha selo âmbar no topo do cartão e a variação fica marcada como referência anterior. EUR/USD e IPCA ficam menores na segunda fileira. A navegação inferior passa a Mercado, Juros, Calculadoras, Setores e Mais; Cenários e RPN ficam dentro de Mais.',
+    ],
+  },
+  {
     date: '16/12/2026',
     destaques: ['Giro com parcelas editáveis e comparação de prazos e cenários', 'Nova paleta no Painel, com as cores originais do Mercado', 'Base de dados: saúde da coleta num só lugar'],
     items: [

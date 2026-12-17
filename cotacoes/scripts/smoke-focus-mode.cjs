@@ -49,6 +49,7 @@ const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:8787/'
       const navTop = await nav.boundingBox()
       const rect = await exit.boundingBox()
       assert.ok(navTop && navTop.y < 180 && rect && rect.y < 180, 'menu e ícone continuam no topo')
+      if (width < 1000) await nav.getByRole('button', { name: 'Mais', exact: true }).click()
       await nav.getByRole('button', { name: 'Cenários' }).click()
       await page.waitForURL('**/#cenarios')
       assert.equal(await page.evaluate(() => document.fullscreenElement === document.documentElement), true)
