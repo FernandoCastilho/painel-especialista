@@ -409,7 +409,7 @@ export function ResumoChart({ colors, spark, selection: sel, onSelection: setSel
           ))}
         </p>
       )}
-      <p className="chart-basis">{one && r0.points.length ? `Desde a 1ª amostra: ${dataTimestamp(r0.points[0].t)} até ${dataTimestamp(r0.points.at(-1).t)}. ` : 'Comparação normalizada desde a primeira amostra disponível de cada série. '}A variação deste gráfico não é o Δ dia da fonte contra a referência anterior. Horários em Brasília; amostras podem ter lacunas.</p>
+      <p className="chart-basis">{one && r0.points.length ? `Desde a 1ª amostra: ${dataTimestamp(r0.points[0].t)} até ${dataTimestamp(r0.points.at(-1).t)}. ` : 'Comparação normalizada desde a primeira amostra disponível de cada série. '}A variação deste gráfico não é o Δ dia da fonte contra o fechamento anterior. Horários em Brasília; amostras podem ter lacunas.</p>
       {staleNote}
       {qualityNote}
       {incompleteNote}

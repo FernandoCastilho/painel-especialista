@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as market from '../src/marketPopup.js'
+import { readFileSync } from 'node:fs'
 
 test('cartão compacto reaproveita as cinco variações e não converte ausência em zero', () => {
   const fx = [
@@ -19,4 +20,11 @@ test('cartão compacto reaproveita as cinco variações e não converte ausênci
   assert.match(items[2].reference, /01\/12.*Dado antigo/)
   assert.equal(items[3].reference, '01/12/2026 · B3')
   assert.equal(items[4].value, '148 p.b.')
+})
+
+test('imagem do Panorama e gráficos sem o texto referência anterior', () => {
+  for (const file of ['panoramaCard.js', 'Resumo.jsx', 'HistoryChart.jsx']) {
+    const src = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
+    assert.doesNotMatch(src, /referência anterior/, file)
+  }
 })

@@ -48,7 +48,7 @@ export function renderPanoramaCard(items, slot) {
     text(item.reference, x + 28, y + (hero ? 242 : 213), 25, muted, 500, w - 56)
   })
   text('Câmbio: variação na data da cotação.', 64, 1168, 29, muted)
-  text('DI e CDS: variação contra a referência anterior.', 64, 1210, 29, muted)
+  text('DI e CDS: variação contra o fechamento anterior.', 64, 1210, 29, muted)
   text('PME · Valores indicativos', 64, 1291, 28, ink, 650)
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => blob?.size ? resolve(blob) : reject(new Error('PNG vazio')), 'image/png')
