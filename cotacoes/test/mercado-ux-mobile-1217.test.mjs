@@ -24,7 +24,8 @@ test('Mercado mobile aprovado: topo enxuto, feriado em uma linha e cartões sem 
   const desk = read('TerminalDesk.jsx')
   assert.match(desk, /Moedas · hoje/)
   assert.match(desk, /kpi-stale-badge/)
-  assert.match(desk, /referência anterior/)
+  assert.doesNotMatch(desk, /referência anterior/)
+  assert.match(desk, /fechamento anterior/)
   assert.match(desk, /kpi-range-track/)
   assert.match(desk, /mín\/máx do dia/)
   assert.doesNotMatch(desk, /kpi-chart-date|máx\. gráfico|mín\. gráfico/)
@@ -34,6 +35,8 @@ test('Mercado mobile aprovado: topo enxuto, feriado em uma linha e cartões sem 
   assert.match(css, /\.clock-more > summary \{[^}]*width: 44px; min-width: 44px; height: 44px/)
   assert.match(css, /\.holiday-notice\.compact > summary \{[^}]*min-height: 48px/)
   assert.match(css, /\.kpi-compact \.kpi-spark, \.kpi-compact \.kpi-range \{ display: none; \}/)
+  assert.match(desk, /i\.rate \? ' kpi-compact'/)
+  assert.doesNotMatch(css, /kpi-stale[^}]*opacity/)
 })
 
 test('navegação do celular tem quatro destinos mais o Mais', () => {

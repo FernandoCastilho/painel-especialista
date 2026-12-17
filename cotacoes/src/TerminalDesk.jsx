@@ -110,10 +110,9 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const stamp = quoteTimestampShort(quote)
         const age = quote ? quoteAgeLabel(quote) : null
         const stale = age?.tone === 'alert'
-        const cross = !!quote?.cross
-        const staleText = cross ? 'cruzamento' : stale ? age.text.replace(/^Dado antigo · /, 'antigo · ') : null
-        const freshTime = quote && !cross && !stale && Number.isFinite(quote.timestamp) ? new Date(quote.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }) : null
-        const referenceLabel = cross ? 'Cruzamento EUR/USD × USD/BRL' : quote?.stale ? 'Última válida' : stale ? age.text : 'Cotação'
+        const staleText = stale ? age.text.replace(/^Dado antigo · /, 'antigo · ') : null
+        const freshTime = quote && !stale && Number.isFinite(quote.timestamp) ? new Date(quote.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }) : null
+        const referenceLabel = quote?.stale ? 'Última válida' : stale ? age.text : 'Cotação'
         const id = quote ? `${referenceId}-${i.code}` : undefined
         // Máxima e mínima do dia, só quando a fonte do card as informa (câmbio, paridade direta e Ibovespa).
         const faixa = rangeText(i.range)
@@ -123,20 +122,19 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const amplitudePct = i.range?.amplitude?.match(/\(([^)]+)\)/)?.[1]
         const chartLabel = preview ? `gráfico do dia ${preview.day.split('-').reverse().join('/')}${i.code === 'PAR' ? ', cruzado' : ''}` : note ? `gráfico: ${note}` : null
         const card = (
-          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${ordem >= 2 ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${cross ? ', cruzamento EUR/USD × USD/BRL' : stale ? `, ${age.text}, referência anterior` : freshTime ? `, atualizado às ${freshTime}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
+          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${i.rate ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${stale ? `, ${age.text}` : freshTime ? `, atualizado às ${freshTime}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
             <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className="kpi-stale-badge"><span aria-hidden="true">◷</span> {staleText}</span> : <>{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
             <RollingNumber className="kpi-value" value={i.value} />
-            <span className={`kpi-change ${i.tone}`}>
+            <span className={`kpi-change ${i.tone}`} title={i.key === 'IPCA' ? 'Variação em pontos percentuais contra o mês anterior' : i.rate ? 'Variação contra o valor anterior da taxa' : 'Variação da última cotação contra o fechamento anterior'}>
               <span>{i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}</span>
               {freshTime && <small className="kpi-fresh">atualizado {freshTime}</small>}
-              {stale && <small className="kpi-fresh">referência anterior</small>}
             </span>
             {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : { 'aria-hidden': true })}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={i.tone} height={44} /></span>}
             {faixa && posicaoFaixa !== null && (
-              <span className="kpi-range" title="Máxima e mínima do dia informadas pela fonte; amplitude é a máxima menos a mínima, em % sobre a mínima">
+              <span className="kpi-range" title={i.key === 'IPCA' ? 'Mínima e máxima do IPCA acumulado em 12 meses nos últimos 12 meses divulgados; amplitude em pontos percentuais' : 'Máxima e mínima do dia informadas pela fonte; amplitude é a máxima menos a mínima, em % sobre a mínima'}>
                 <span className="kpi-range-track" aria-hidden="true"><span className="kpi-range-fill" style={{ width: `${posicaoFaixa}%` }} /><span className="kpi-range-dot" style={{ left: `${posicaoFaixa}%` }} /></span>
-                <span className="kpi-range-labels"><span>{i.range.low}</span><span>{i.range.high}</span></span>
-                <span className="kpi-range-foot">mín/máx do dia{amplitudePct ? <> · amplitude <b>{amplitudePct}</b></> : null}</span>
+                <span className="kpi-range-labels"><span>{i.key === 'IPCA' ? `mín ${i.range.low}` : i.range.low}</span><span>{i.key === 'IPCA' ? `máx ${i.range.high}` : i.range.high}</span></span>
+                <span className="kpi-range-foot">{i.range.foot || 'mín/máx do dia'}{amplitudePct ? <> · amplitude <b>{amplitudePct}</b></> : null}</span>{i.range.stats && <span className="kpi-range-foot">{i.range.stats}</span>}
               </span>
             )}
             {quote && <span className="sr-only" id={id}>{referenceLabel}{stamp && <> · <time dateTime={new Date(quote.timestamp).toISOString().slice(0, quote.fallback ? 10 : undefined)}>{stamp}</time></>}</span>}

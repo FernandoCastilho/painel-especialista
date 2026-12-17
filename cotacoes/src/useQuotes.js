@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DATA_POLL_MS, startVisiblePolling } from './visiblePolling.js'
 import { b3ClosedDay, fxSessionOpen } from '../scripts/data-schedules.mjs'
-import { rawQuoteError, cnhCross, cnhQuoteError, withCnhVariation, cnhTimingError, eurCross, eurCrossError, PAIR_DEFASADO_MS } from './quoteSafety.js'
+import { rawQuoteError, cnhCross, cnhQuoteError, withCnhVariation, cnhTimingError } from './quoteSafety.js'
 
 export const CURRENCIES = [
   { code: 'USD', name: 'Dólar americano', flag: '🇺🇸', sources: ['USD'] },
@@ -37,10 +37,21 @@ const ALL = 'USD-BRL,EUR-BRL,JPY-BRL,USD-CNH,EUR-USD'
 let blockedUntil = 0
 let blockedMsg = ''
 
+// Nenhuma leitura pode ficar pendurada e travar o polling/reload ao voltar à aba.
+export async function fetchWithTimeout(url, { signal, timeoutMs = 15000, ...options } = {}, fetchFn = fetch) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(new Error('tempo esgotado ao ler cotações')), timeoutMs)
+  const abort = () => ctrl.abort(signal?.reason)
+  if (signal?.aborted) abort()
+  else signal?.addEventListener('abort', abort, { once: true })
+  try { return await fetchFn(url, { ...options, signal: ctrl.signal }) }
+  finally { clearTimeout(timer); signal?.removeEventListener('abort', abort) }
+}
+
 async function getJson(url, label, signal, meta) {
   if (Date.now() < blockedUntil) throw new Error(blockedMsg)
   if (meta) meta.checkedAt = Date.now()
-  const res = await fetch(url, { signal })
+  const res = await fetchWithTimeout(url, { signal })
   if (!res.ok) {
     const err = new Error(`${label}: HTTP ${res.status}`)
     if (res.status === 429) {
@@ -83,7 +94,7 @@ async function fetchEcb(code, signal, meta) {
   if (hit && Date.now() - hit.at < 30 * 60000) return hit.quote
   const from = code === 'CNH' ? 'CNY' : code
   if (meta) meta.checkedAt = Date.now()
-  const res = await fetch(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=BRL`, { signal })
+  const res = await fetchWithTimeout(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=BRL`, { signal })
   if (!res.ok) throw new Error(`BCE ${from}: HTTP ${res.status}`)
   const j = await res.json()
   const rate = Number(j?.rates?.BRL)
@@ -97,7 +108,7 @@ async function fetchEcb(code, signal, meta) {
   return quote
 }
 
-async function complete(code, batch, batchError, signal, { cnh, eur, rejected = {} } = {}, meta) {
+async function complete(code, batch, batchError, signal, { cnh, rejected = {} } = {}, meta) {
   const errors = batchError ? [batchError] : []
   let quote = null
   if (batch) {
@@ -126,18 +137,6 @@ async function complete(code, batch, batchError, signal, { cnh, eur, rejected = 
       } else {
         errors.push(sourceError || 'CNH: uma cotação de origem foi retida; aguardando um novo valor válido')
       }
-    } else if (code === 'EUR') {
-      // Direto defasado na fonte: cruzamento EUR/USD × USD/BRL identificado, sem
-      // máxima/mínima/variação inventadas. Vale o da coleta central ou o calculado
-      // aqui na consulta direta; sem pontas alinhadas, fica o direto sinalizado.
-      const direct = toQuote(batch.EURBRL, 'EUR')
-      const cross = (eur && !eurCrossError(eur) ? eur : null) || eurCross(batch.EURUSD, batch.USDBRL)
-      if (cross && (!direct || cross.timestamp - direct.timestamp > PAIR_DEFASADO_MS)) {
-        quote = { source: 'EUR', cross: true, crossLabel: cross.crossLabel, bid: cross.bid, ask: cross.ask, high: NaN, low: NaN, pct: null, delta: null, timestamp: cross.timestamp, legTimestamps: cross.legTimestamps }
-      } else if (direct) {
-        quote = direct
-        if (rejected.EURBRL) { quote.stale = true; quote.error = friendlyError(rejected.EURBRL) }
-      } else errors.push(rejected.EURBRL || rawQuoteError(batch.EURBRL, 'EURBRL'))
     } else {
       const pair = PAIRS[code]
       const raw = batch[pair]
@@ -178,13 +177,13 @@ export function centralMaxAge(now = Date.now()) {
   // Feriado da B3 em dia útil: só as partidas agendadas coletam (9h05, 12h20, 14h50 e de hora em hora a partir de 18h07).
   if (b3ClosedDay(now) === true) return 4 * 60 * 60000
   const minute = br.getUTCHours() * 60 + br.getUTCMinutes()
-  return (minute >= 545 && minute <= 1080 ? 45 : 75) * 60000
+  return (minute >= 545 && minute <= 1080 ? 15 : 75) * 60000
 }
 
 export async function fetchCentral(signal, base = DATA_BASE, meta) {
   if (!base) throw new Error('coleta central não configurada')
   if (meta) meta.checkedAt = Date.now()
-  const res = await fetch(`${base}/quotes.json?t=${Math.floor(Date.now() / 60000)}`, { signal })
+  const res = await fetchWithTimeout(`${base}/quotes.json?t=${Math.floor(Date.now() / 60000)}`, { signal })
   if (!res.ok) throw new Error(`coleta central: HTTP ${res.status}`)
   const j = await res.json()
   if (!j?.quotes || !j.generatedAt) throw new Error('coleta central: arquivo inválido')

@@ -96,9 +96,9 @@ function fxItems(quotes) {
     if (!q || !(q.bid > 0)) continue
     const hasDay = !q.fallback && Number.isFinite(q.pct)
     // Yuan: máxima e mínima do cruzamento seriam só limites calculados, não negócios; ficam de fora. Referência de reserva (BCE) não tem faixa.
-    const range = code === 'CNH' || q.fallback || q.cross ? null : dayRange(q.high, q.low, q.timestamp, priceDigits(code))
+    const range = code === 'CNH' || q.fallback ? null : dayRange(q.high, q.low, q.timestamp, priceDigits(code))
     const age = quoteAgeLabel(q)
-    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, raw: q.bid, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range, note: q.cross ? (q.crossLabel || 'cruzamento') : age.tone === 'alert' ? age.text : null })
+    out.push({ key: `${code}BRL`, code, label: `${q.source || code}/BRL`, raw: q.bid, value: nf(q.bid, priceDigits(code)), change: hasDay ? q.pct : null, unit: 'pct', range, note: age.tone === 'alert' ? age.text : null })
   }
   return out
 }
@@ -163,14 +163,21 @@ export function brentItem(oil) {
 // IPCA acumulado em 12 meses (IBGE, série já validada por normalizeIpca): valor do último mês e diferença em p.p. sobre o mês anterior.
 // Sem o mês anterior, a variação fica ausente; nunca vira zero.
 export function ipcaItem(series) {
-  const points = (series?.points ?? []).filter((p) => Number.isFinite(p?.y12))
+  const points = (series?.points ?? []).filter((p) => Number.isFinite(p?.y12) && /^\d{4}-\d{2}$/.test(p.period)).sort((a, b) => a.period.localeCompare(b.period))
   const last = points.at(-1)
   if (!last) return null
   const [y, m] = last.period.split('-').map(Number)
   const prevKey = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
   const prev = points.find((p) => p.period === prevKey)
   const note = new Date(`${last.period}-15T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'UTC' }).replace('.', '').replace(' de ', '/')
-  return { key: 'IPCA', code: 'IPCA', label: 'IPCA 12m', value: `${nf(last.y12, 2)}%`, change: prev ? last.y12 - prev.y12 : null, unit: 'pp', note }
+  const idx = (p) => Number(p.period.slice(0, 4)) * 12 + Number(p.period.slice(5))
+  const window = points.filter((p) => idx(last) - idx(p) < 12)
+  const values = window.map((p) => p.y12).sort((a, b) => a - b)
+  const mean = values.reduce((s, v) => s + v, 0) / values.length
+  const median = values.length % 2 ? values[(values.length - 1) / 2] : (values[values.length / 2 - 1] + values[values.length / 2]) / 2
+  const low = values[0], high = values.at(-1)
+  const range = values.length > 1 ? { low: `${nf(low, 2)}%`, high: `${nf(high, 2)}%`, lowValue: low, highValue: high, amplitude: `amplitude (${nf(high - low, 2)} p.p.)`, at: Date.parse(`${last.period}-15T12:00:00Z`), foot: `mín/máx ${window.length} meses`, stats: `média ${nf(mean, 2)}% · mediana ${nf(median, 2)}%` } : null
+  return { key: 'IPCA', code: 'IPCA', label: 'IPCA 12m', raw: last.y12, value: `${nf(last.y12, 2)}%`, change: prev ? last.y12 - prev.y12 : null, unit: 'pp', note, range }
 }
 
 // Ibovespa (arquivo indices.json, fechamento diário do Yahoo, atrasado): último fechamento e variação sobre o anterior, com a data.
