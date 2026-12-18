@@ -52,7 +52,7 @@ test('faixa do dia nos cards: texto, data quando não é de hoje e nada inventad
   for (const k of ['USDBRL', 'EURBRL', 'EURUSD', 'IBOV', 'IPCA']) assert.ok(byKey[k], `${k} tem faixa`)
   for (const k of ['selic', 'cdi', 'di1']) assert.equal(byKey[k], null, `${k} sem faixa`)
   assert.equal(byKey.IPCA.foot, 'mín/máx 2 meses')
-  assert.equal(byKey.IPCA.stats, 'média 5,05% · mediana 5,05%')
+  assert.equal(byKey.IPCA.stats, 'média das leituras 5,05% · mediana 5,05%')
   assert.equal(byKey.IBOV.high, '152.000')
 
   const fb = kpiItems({ USD: q(5, { source: 'USD', fallback: true, high: NaN, low: NaN }) }, [])
