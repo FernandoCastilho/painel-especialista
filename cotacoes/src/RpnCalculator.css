@@ -70,7 +70,7 @@
   overflow-wrap: anywhere;
   display: block;
 }
-.rpn-indicators { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font: 750 11px/1.2 system-ui,sans-serif; min-block-size: 15px; }
+.rpn-indicators { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font: 750 11px/1.2 var(--fonte-texto); min-block-size: 15px; }
 .rpn-indicators [data-prefix="f"] { color: #592d06; }
 .rpn-indicators [data-prefix="g"] { color: #093950; }
 .rpn-console-brand { display: none; text-transform: uppercase; color: #30291e; line-height: 1.25; font-size: 11px; letter-spacing: .07em; }
@@ -227,7 +227,7 @@
   .rpn-workspace[data-rpn-mobile-compact] .rpn-landscape-back {
     display: inline-grid; place-items: center; min-inline-size: 44px; min-block-size: 44px;
     color: #30291e; background: #e5d4b4; border-radius: 6px; border: 1px solid #685b43;
-    font: 750 23px/1 system-ui, sans-serif; text-decoration: none;
+    font: 750 23px/1 var(--fonte-texto); text-decoration: none;
   }
   :where(.rpn-workspace[data-rpn-mobile-compact]) .rpn-message { min-block-size: 0; margin: 3px 0; font-size: 11px; }
   :where(.rpn-workspace[data-rpn-mobile-compact]) .rpn-message:empty { margin: 0; }

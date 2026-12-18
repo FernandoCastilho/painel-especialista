@@ -27,7 +27,7 @@
 }
 
 /* ===== Mercado: a tela abre pelo número ===== */
-.manchete { margin: 2px 0 12px; color: var(--fg); font: 600 clamp(1.05rem, .92rem + .55vw, 1.375rem)/1.3 var(--sans); letter-spacing: -.01em; text-wrap: balance; }
+.manchete { margin: 2px 0 12px; color: var(--fg); font: 600 clamp(1.05rem, .92rem + .55vw, 1.375rem)/1.3 var(--fonte-titulo); letter-spacing: -.01em; text-wrap: balance; }
 .manchete-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sl-corpo .manchete { display: none; } /* slides: só os quadros */
 .terminal-desk .kpi-block > .holiday-notice { margin: 0 0 10px; }
@@ -61,11 +61,11 @@
    Mesmas regras do Mercado: títulos e nomes em branco, sem maiúsculas espaçadas; o âmbar fica com a aba aberta, o que está
    selecionado e os avisos (⚠, dado atrasado). Setas de comparação (acima/abaixo do Focus, do mês anterior) em branco: são
    posição, não alerta. Tema claro, demais telas e slides ficam como estavam. */
-:root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) .top h1 { color: var(--fg); font: 700 1.375rem/1.2 var(--sans); letter-spacing: -.01em; text-transform: none; }
+:root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) .top h1 { color: var(--fg); font: 700 1.375rem/1.2 var(--fonte-titulo); letter-spacing: -.01em; text-transform: none; }
 :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) .top h1::after { display: none; }
 /* Decisão de 28/11/2026: em Setores, "Central de setores" é o único título do topo, em letra grande. */
 :root main.app[data-tab="setores"] .top h1 { font-size: clamp(1.5rem, 3vw, 2rem); }
-:root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) :is(.history-head h2, section.macro > h2, .ctx-head > h2, .desk-panel > header h2) { color: var(--fg); font: 600 1.125rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; }
+:root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) :is(.history-head h2, section.macro > h2, .ctx-head > h2, .desk-panel > header h2) { color: var(--fg); font: 600 1.125rem/1.3 var(--fonte-titulo); letter-spacing: 0; text-transform: none; }
 :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) :is(.infl > h3, .outros section > h3, .cen-section > h3) { color: var(--fg); }
 :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) :is(.history-head h2, section.macro > h2, .ctx-head > h2)::after { display: none; } /* sem traço: as outras seções destas telas não têm */
 :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) .cen-nav button { font: 500 .8125rem/1 var(--sans); letter-spacing: 0; text-transform: none; }
@@ -80,7 +80,7 @@
 :root main.app[data-tab="cenarios"] .idx-link { color: var(--fg); }
 :root main.app[data-tab="cenarios"] .idx-link:hover { color: var(--amber); }
 /* Etapa 3 */
-:root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) :is(.history-head h1, .fer-month h2, .learn-list-title) { color: var(--fg); font: 600 1.125rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; }
+:root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) :is(.history-head h1, .fer-month h2, .learn-list-title) { color: var(--fg); font: 600 1.125rem/1.3 var(--fonte-titulo); letter-spacing: 0; text-transform: none; }
 :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) :is(.history-head h1, .fer-month h2)::after { display: none; }
 :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) .learn-list-title { font-size: .9375rem; }
 :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) .seg.bn-fam button { font: 500 .8125rem/1 var(--sans); letter-spacing: 0; text-transform: none; }
