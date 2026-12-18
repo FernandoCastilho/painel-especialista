@@ -747,3 +747,7 @@ main.app:focus { outline: none; }
 @media (min-width: 700px) { .kpi:not(.kpi-taxa) { grid-template-rows: auto auto minmax(24px, auto) 44px minmax(88px, auto); } }
 .kpi-espera { min-height: 274px; }
 @media (min-width: 700px) { .kpi-espera { min-height: 258px; } }
+
+.kpi-range-mean { position: absolute; top: 50%; width: 3px; height: 14px; border-radius: 2px; background: #4da3ff; translate: -50% -50%; box-shadow: 0 0 0 1px var(--card); }
+.kpi-mean-text { color: #4da3ff; white-space: nowrap; }
+.kpi-mean-text b { color: inherit; }

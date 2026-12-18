@@ -176,7 +176,7 @@ export function ipcaItem(series) {
   const mean = values.reduce((s, v) => s + v, 0) / values.length
   const median = values.length % 2 ? values[(values.length - 1) / 2] : (values[values.length / 2 - 1] + values[values.length / 2]) / 2
   const low = values[0], high = values.at(-1)
-  const range = values.length > 1 ? { low: `${nf(low, 2)}%`, high: `${nf(high, 2)}%`, lowValue: low, highValue: high, amplitude: `amplitude (${nf(high - low, 2)} p.p.)`, at: Date.parse(`${last.period}-15T12:00:00Z`), foot: `mín/máx ${window.length} meses`, stats: `média ${nf(mean, 2)}% · mediana ${nf(median, 2)}%` } : null
+  const range = values.length > 1 ? { low: `${nf(low, 2)}%`, high: `${nf(high, 2)}%`, lowValue: low, highValue: high, amplitude: `amplitude (${nf(high - low, 2)} p.p.)`, at: Date.parse(`${last.period}-15T12:00:00Z`), foot: `mín/máx ${window.length} meses`, meanValue: mean, stats: `média das leituras ${nf(mean, 2)}% · mediana ${nf(median, 2)}%` } : null
   return { key: 'IPCA', code: 'IPCA', label: 'IPCA 12m', raw: last.y12, value: `${nf(last.y12, 2)}%`, change: prev ? last.y12 - prev.y12 : null, unit: 'pp', note, range }
 }
 
@@ -284,3 +284,37 @@ export const SHORTCUTS = [
   ['Alt + 1 … 9', DESK_TABS.filter(tab => !tab.oculto).slice(0, 10).map(tab => tab.label).join(', ')],
   ['Ctrl + ~  ou  Ctrl + "', 'Laser pointer (Alt + L também vale): liga e desliga (Esc também para). Ligado, o mouse segue normal: clique clica; arrastar risca; Ctrl + arrastar faz um retângulo; Shift + arrastar, uma seta. Tudo se apaga sozinho'],
 ]
+
+// Média temporal das amostras coletadas (Auditor, 18/12/2026): step-hold com teto de 30 min,
+// cobertura mínima de 80% da janela decorrida, 30 min cobertos e 3 intervalos. Não é PTAX/VWAP.
+// barMinutes>0: barras completas (Ibovespa Yahoo 5 min), fechamento pesa a própria barra.
+export function timeWeightedMean(points, day, { barMinutes = 0, now = Date.now() } = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) return null
+  const start = Date.parse(`${day}T09:05:00-03:00`), end = Date.parse(`${day}T18:00:00-03:00`)
+  const byTime = new Map()
+  for (const p of points ?? []) {
+    const t = Array.isArray(p) ? p[0] : p?.t, v = Array.isArray(p) ? p[1] : p?.bid
+    if (Number.isFinite(t) && Number.isFinite(v) && v > 0) byTime.set(t, v)
+  }
+  const pts = [...byTime].sort((a, b) => a[0] - b[0])
+  let covered = 0, sum = 0, intervals = 0, from = null, to = null
+  if (barMinutes > 0) {
+    for (const [t, v] of pts) {
+      const b0 = Math.max(t, start), b1 = Math.min(t + barMinutes * 60000, end)
+      if (b1 <= b0 || t + barMinutes * 60000 > now) continue
+      const w = b1 - b0; covered += w; sum += v * w; intervals++; from ??= b0; to = b1
+    }
+  } else {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [t, v] = pts[i], next = pts[i + 1][0]
+      const b0 = Math.max(t, start), b1 = Math.min(next, t + 30 * 60000, end)
+      if (b1 <= b0) continue
+      const w = b1 - b0; covered += w; sum += v * w; intervals++; from ??= b0; to = Math.min(next, end)
+    }
+  }
+  if (!covered || covered < 30 * 60000 || intervals < 3 || !to) return null
+  const elapsed = Math.min(to, end) - start
+  const coverage = elapsed > 0 ? covered / elapsed : 0
+  if (coverage < 0.8) return null
+  return { value: sum / covered, from, to, coverage, partial: coverage < 0.999 }
+}

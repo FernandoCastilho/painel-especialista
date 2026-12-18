@@ -1,6 +1,6 @@
 // Índices de bolsa (fechamento diário pelo Yahoo Finance, atrasado e não oficial). Hoje: Ibovespa.
 export const INDICES = [
-  { id: 'ibov', symbol: '^BVSP', name: 'Ibovespa', unit: 'pontos', url: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?interval=1d&range=6mo' },
+  { id: 'ibov', symbol: '^BVSP', name: 'Ibovespa', unit: 'pontos', url: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?interval=1d&range=6mo', intradayUrl: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?interval=5m&range=5d' },
 ]
 // [[ms, valor]] -> pontos inteiros; inválidos ficam de fora, nunca viram zero.
 export const toIndexPoints = (raw) => raw.filter(([t, v]) => Number.isFinite(t) && Number.isFinite(v) && v > 0).map(([t, v]) => [t, Math.round(v)])
