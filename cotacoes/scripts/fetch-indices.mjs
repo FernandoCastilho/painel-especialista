@@ -21,7 +21,12 @@ for (const def of INDICES) {
     const points = toIndexPoints(parseYahoo(json))
     if (points.length < 5) throw new Error('poucos pontos')
     const lastDay = indexDayRange(parseYahooLastBar(json), points)
-    series[def.id] = { symbol: def.symbol, unit: def.unit, name: def.name, points, ...(lastDay ? { lastDay } : {}), checkedAt: now, stale: false }
+    let intraday = previous?.series?.[def.id]?.intraday
+    try {
+      const r2 = await fetch(def.intradayUrl, { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(20000) })
+      if (r2.ok) { const bars = toIndexPoints(parseYahoo(await r2.json())).filter(([t]) => now - t <= 5 * 864e5); if (bars.length) intraday = bars }
+    } catch { /* preserva intraday anterior */ }
+    series[def.id] = { symbol: def.symbol, unit: def.unit, name: def.name, points, ...(lastDay ? { lastDay } : {}), ...(intraday ? { intraday } : {}), checkedAt: now, stale: false }
   } catch (e) {
     errors.push(`${def.id}: ${e.message}`)
     if (previous?.series?.[def.id]) series[def.id] = { ...previous.series[def.id], stale: true }

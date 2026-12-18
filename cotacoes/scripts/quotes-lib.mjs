@@ -204,6 +204,7 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
     if (q) snaps[code] = [Number(q.timestamp) * 1000, Number(q.bid)]
   }
   if (cnh && !cnh.stale) snaps.CNH = [cnh.timestamp, cnh.bid]
+  if (eurusd && !eurusd.stale) snaps.EURUSD = [Number(eurusd.timestamp) * 1000, Number(eurusd.bid)]
   const series = mergeSnapshots(prev?.series, snaps, 5 * 864e5, now)
   if (eurPoints?.length) {
     const byTime = new Map([...(series.EUR?.points ?? []), ...eurPoints].filter(([t]) => now - t <= 5 * 864e5))

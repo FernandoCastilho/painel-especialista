@@ -14,7 +14,7 @@ function sessions(points, today) {
   return new Map([...days].sort(([a], [b]) => b.localeCompare(a)).map(([d, p]) => [d, p.sort((a, b) => a.t - b.t)]))
 }
 function preview(points, day, source) { return { points, day, source } }
-export function marketPreviews(usd, eur, today) {
+export function marketPreviews(usd, eur, today, eurusd) {
   const u = sessions(usd, today), e = sessions(eur, today)
   const latest = days => [...days].find(([, p]) => p.length > 1)
   const up = latest(u), ep = latest(e)
@@ -30,5 +30,6 @@ export function marketPreviews(usd, eur, today) {
     }
     if (points.length > 1) { par = preview(points, day, 'EUR/BRL ÷ USD/BRL'); break }
   }
-  return { USD: up ? preview(up[1], up[0], 'USD/BRL') : null, EUR: ep ? preview(ep[1], ep[0], 'EUR/BRL') : null, PAR: par }
+  const dp = latest(sessions(eurusd, today))
+  return { USD: up ? preview(up[1], up[0], 'USD/BRL') : null, EUR: ep ? preview(ep[1], ep[0], 'EUR/BRL') : null, PAR: dp ? preview(dp[1], dp[0], 'EUR/USD direto') : par }
 }
