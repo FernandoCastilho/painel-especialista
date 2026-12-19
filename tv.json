@@ -1,0 +1,27 @@
+{
+  "atualizado": "2026-12-19T14:53:29.374Z",
+  "canais": {
+    "cnn-brasil": {
+      "estado": "ao-vivo",
+      "videoId": "93-izn9JUbc",
+      "titulo": "AO VIVO: GOVERNO DE SP MOBILIZA GABINETE DE CRISE PARA CHUVAS - CNN AGORA MANHÃ",
+      "conferido": "2026-12-19T14:53:29.374Z"
+    },
+    "bloomberg": {
+      "estado": "ao-vivo",
+      "videoId": "GwR_81WbYxg",
+      "titulo": "Trump Threatens to Withdraw Troops From Korea |  Bloomberg This Weekend: Dec 19, 2026",
+      "conferido": "2026-12-19T14:53:29.374Z"
+    },
+    "cnn-money": {
+      "estado": "ao-vivo",
+      "videoId": "gwgmEriKHgM",
+      "titulo": "AO VIVO: CNN MONEY - 19/12/2026",
+      "conferido": "2026-12-19T14:53:29.374Z"
+    },
+    "bmc-news": {
+      "estado": "sem-live",
+      "conferido": "2026-12-19T14:53:29.374Z"
+    }
+  }
+}
