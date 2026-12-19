@@ -26,9 +26,7 @@ export function creditEmlConteudo({ results, contexto = {}, emitidoEm = new Date
   const cetDe = r => r.cet === null || r.cet === undefined ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.${/parte fixa/i.test(r.cetLabel || '') ? ' (parte fixa, regra do BC)' : r.x4131 ? ' (custo efetivo com NDF, estimado)' : ''}`
   const flutuante = results.some(r => r.floating && Number.isFinite(r.projectedCost))
 
-  // Leitura: o menor custo sobre o valor líquido, como no quadro do resultado da tela.
-  const menor = varias ? results.reduce((a, r, i) => (r.cost < results[a].cost ? i : a), 0) : null
-  const leitura = menor === null ? '' : `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:4px 0 0;"><tr><td style="${fonte}background:${AZUL};color:#ffffff;padding:14px 16px;border-radius:6px;"><div style="font-size:11px;color:#c9d6ee;text-transform:uppercase;letter-spacing:.04em;">Menor custo sobre o valor líquido</div><div style="font-size:18px;font-weight:700;margin-top:4px;">${html(nome(results[menor], menor, true))}</div><div style="font-size:13px;color:#c9d6ee;margin-top:2px;">${html(brl(results[menor].cost))} de custo</div></td></tr></table>`
+  // Sem leitura de destaque: as operações vão lado a lado, na ordem das colunas, como na tela.
 
   const comparacao = tabela(cab('Indicador'), [
     linha('Taxa / indexador', r => r.rateLabel || '—'),
@@ -72,7 +70,6 @@ export function creditEmlConteudo({ results, contexto = {}, emitidoEm = new Date
 <tr><td style="${fonte}padding:18px 4px 0;color:${TINTA};font-size:14px;line-height:1.5;">
 <p style="margin:0 0 14px;">Olá,</p>
 <p style="margin:0 0 16px;">Segue ${varias ? 'a comparação das operações de crédito' : 'a cotação de crédito'}, com as condições, os custos e o cronograma estimado de pagamentos.</p>
-${leitura}
 ${titulo(varias ? 'Comparação das operações' : 'Condições e custos')}${comparacao}
 ${cronogramas}
 <p style="${fonte}margin:22px 0 0;font-size:11px;color:${CINZA};line-height:1.5;">${notas.map(html).join(' ')}</p>
@@ -82,7 +79,6 @@ ${cronogramas}
   const texto = [
     'Olá,', '', `Segue ${varias ? 'a comparação das operações de crédito' : 'a cotação de crédito'}.`, '',
     ...results.map((r, i) => `${nome(r, i, varias)}: contratado ${brl(r.value)}, líquido ${brl(r.net)}, CET ${cetDe(r)}, custo ${brl(r.cost)}, total ${brl(r.total)}.`),
-    ...(menor === null ? [] : ['', `Menor custo sobre o valor líquido: ${nome(results[menor], menor, true)} (${brl(results[menor].cost)}).`]),
     '', ...notas,
   ].join('\r\n')
   return { assunto, html: corpoHtml, texto, nome: nomeDeArquivo(`${varias ? 'Comparacao de credito' : 'Cotacao de credito'} - ${brl(results[0].value)} - ${emitido.replace(/\//g, '-')}`) }

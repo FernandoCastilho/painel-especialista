@@ -9,14 +9,14 @@ import ReferenciaMercado from './ReferenciaMercado.jsx'
 import { lmClear, lmDefaults, lmLoad, lmSave } from './linhaMestra.js'
 import { PRACA_AJUDA, PRACA_RESSALVA, PRACAS_CONTRATO } from './pracaContrato.js'
 import { parseMoneyInput } from './moneyInput.js'
-import { IOF_REGRA_GERAL_TEXTO, IOF_SIMPLES_TEXTO, IOF_SOURCE } from './iofRules.js'
+import { IOF_REGRA_GERAL_TEXTO, IOF_SIMPLES_TEXTO, IOF_SOURCE, IOF_STF_TEXTO } from './iofRules.js'
 import { parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
 import { cgToday } from './contaGarantida.js'
 import { useDataFile } from './useDataFile.js'
 import { creditMarketReference } from './creditComparison.js'
-import { MAX_COLUMNS, SYSTEM_OPTIONS, initialColumns, initialShared, evaluateAll, modalityLabel, CET_GROUPS } from './creditModalities.js'
-import { ModalityMatrix, ColumnHead, CustoFinal, selos, brl, pct, day, isCdi } from './CreditMatrix.jsx'
+import { MAX_COLUMNS, SYSTEM_OPTIONS, initialColumns, initialShared, evaluateAll, modalityLabel } from './creditModalities.js'
+import { ModalityMatrix, ColumnHead, CustoFinal, brl, pct, day, isCdi } from './CreditMatrix.jsx'
 import { useCurves } from './useCurves.js'
 import { useHolidays } from './useHolidays.js'
 import { forwardBetween } from './cdiFuturo.js'
@@ -32,16 +32,16 @@ import { baixarEml } from './emlOutlook.js'
 const COLUMN_COLORS = ['#0075bf', '#c76d00', '#2a8a4a', '#8a3ffc', '#c2185b']
 const COLUMN_DASH = ['', '8 4', '2 4', '10 3 2 3', '4 4']
 
-// Fluxo de pagamentos de uma operação da comparação, à escolha (com uma só, direto). Só apresenta o cronograma já calculado.
+// Fluxo de pagamentos de uma operação da comparação, a selecionada no campo (com uma só, direto). Só apresenta o cronograma já calculado.
 function FluxoDaComparacao({ results, inicio }) {
   const validas = results.map((r, i) => ({ r, i })).filter(({ r }) => r.ok && r.rows?.length)
-  const [escolha, setEscolha] = useState(0)
-  const atual = validas.find(v => v.i === escolha) ?? validas[0]
+  const [fluxo, setFluxo] = useState(0)
+  const atual = validas.find(v => v.i === fluxo) ?? validas[0]
   if (!atual) return null
   const rows = atual.r.rows.filter(p => p.payment > 0).map((p, k) => ({ number: p.number ?? k + 1, date: p.date, payment: p.payment,
     interest: p.interest ?? 0, amortization: p.payment - (p.interest ?? 0), juros: !(p.amortization > 0), fixed: false }))
   return <div className="credit-fluxo">
-    {validas.length > 1 && <label className="credit-field credit-fluxo-escolha">Fluxo exibido <select value={atual.i} onChange={e => setEscolha(Number(e.target.value))}>
+    {validas.length > 1 && <label className="credit-field credit-fluxo-seletor">Fluxo exibido <select value={atual.i} onChange={e => setFluxo(Number(e.target.value))}>
       {validas.map(({ r, i }) => <option key={i} value={i}>{i + 1}. {String(r.label || 'Operação').replace(/\s+/g, ' ').trim()}</option>)}</select></label>}
     <FluxoPagamentos rows={rows} inicio={inicio} />
   </div>
@@ -119,14 +119,12 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
     }
     return byDate
   })
-  // Selos de menor CET e menor custo: a mesma escrita da matriz (selos), sem vencedor absoluto e só quando há comparação.
-  const seal = selos(results)
-  const { best } = seal
+  // Sem selo nem classificação entre operações: os números aparecem lado a lado, na ordem das colunas.
   const head = i => `${i + 1}. ${results[i].label}`
-  const cetTag = (r, i) => !single && seal.cet(r, i) ? ` · ${seal.cet(r, i)}` : ''
+  const naoMensuravel = results.map((r, i) => r.cet === null ? i : null).filter(i => i !== null)
+  const tiposDiferentes = new Set(results.map(r => r.floating ? 'pos' : 'pre')).size > 1
   // Nome do custo: o 4131 com NDF diz que é estimado também na cotação de uma operação só.
   const cetName = r => `${r.cetLabel === 'CET' ? 'CET estimado' : r.cetLabel}${r.estimated ? ', estimado' : ''}`
-  const costTag = i => best.lowestCost === i ? ' · menor custo' : ''
   // Quadro de respostas (roteiro de 21/11/2026): as perguntas do Capital de Giro, uma coluna por operação.
   // Só repete números que a conta já devolve e que a matriz abaixo também mostra.
   const onePayment = r => r.rows.length === 1
@@ -136,9 +134,9 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
       note: r => onePayment(r) ? `Pagamento único em ${day(r.lastDate)}` : `1ª de ${r.rows.length} parcelas` },
     { label: 'Quanto paga no total', value: r => brl(r.total), note: r => `Total desembolsado até ${day(r.lastDate)}` },
     { label: 'Quanto custa', main: true, value: r => r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`,
-      note: (r, i) => <>{cetName(r)}{cetTag(r, i)}
+      note: r => <>{cetName(r)}
         {r.floating && <><br />{r.projectedLabel}: {r.projectedCost === null ? 'Não mensurável' : `${pct(r.projectedCost * 100)} a.a.`} (não é CET)</>}
-        <br /><strong>Custo sobre o líquido: {brl(r.cost)}</strong>{costTag(i)}</> },
+        <br /><strong>Custo sobre o líquido: {brl(r.cost)}</strong></> },
   ]
   // Linhas agrupadas por categoria: taxas; valor e parcelas; custos terminando no total; prazo; caixa próprio; garantia. A aplicação é a última coluna.
   const investAlone = investment?.alone.ok ? investment.alone : null
@@ -147,7 +145,7 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
   const groups = [
     ['Taxas e custo efetivo', [
       ['Taxa / indexador', r => r.rateLabel, '', () => investRateLabel],
-      ['CET estimado · parte fixa (regra do BC) · a.a.', (r, i) => `${pct(r.cet === null ? NaN : r.cet * 100)}${r.x4131 ? ` · custo efetivo com NDF${cetTag(r, i) ? '' : ', estimado'}` : ''}${cetTag(r, i)}`],
+      ['CET estimado · parte fixa (regra do BC) · a.a.', r => `${pct(r.cet === null ? NaN : r.cet * 100)}${r.x4131 ? ' · custo efetivo com NDF, estimado' : ''}`],
       ...(results.some(r => r.floating) ? [[`${[...new Set(results.filter(r => r.floating).map(r => r.projectedLabel))].length === 1 ? results.find(r => r.floating).projectedLabel : 'Custo com índice ou prazo de uso'} · a.a. (não é CET)`, r => pct(r.projectedCost === null ? NaN : r.projectedCost * 100)]] : []),
       ...(results.some(r => r.declaredCet !== null) ? [['CET informado pelo banco', r => r.declaredCet === null ? '—' : pct(r.declaredCet)]] : []),
     ]],
@@ -158,7 +156,7 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
     ['Custos da operação', [
       ['Juros totais', r => costPart(r.interest, r.cost), '', inv => `${brl(inv.gross)} de rendimento`], ['IOF', r => costPart(r.iof, r.cost), '', inv => brl(inv.iof)],
       ['Tarifas e encargos totais (sem IOF)', r => costPart(r.fees, r.cost), '', inv => `${brl(inv.tax + inv.pisCofins)} de impostos`],
-      ['Custo sobre o líquido', (r, i) => `${brl(r.cost)}${costTag(i)}`],
+      ['Custo sobre o líquido', r => brl(r.cost)],
       ...(!single ? [['Diferença de custo para a comparação 1', (r, i) => i === 0 ? '—' : brl(r.cost - results[0].cost)]] : []),
       ...(shared ? [[`Custo após IRPJ/CSLL (${regimeLabel(shared.regime)})`, r => brl(r.cost - expenseShield(shared.regime, shared.adicional) * r.cost)]] : []),
       [investAlone ? 'Total desembolsado · na aplicação, saldo final líquido' : 'Total desembolsado', r => brl(r.total), 'credit-total-row', inv => brl(inv.deposit + inv.net)],
@@ -169,7 +167,7 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
       ['Carência / observação', r => r.graceNote || '—'],
     ]],
     ...(investment ? [['Caixa próprio', [
-      ['Tomar o crédito e manter o caixa aplicado', (r, i) => { const v = investment.vsCash[i]; return !v?.ok ? (v?.error ?? '—') : `${v.leftover >= 0 ? '+' : '−'} ${brl(Math.abs(v.leftover))}${v.leftover >= 0 ? ' · compensa' : ' · melhor usar o caixa'}` }],
+      ['Tomar o crédito e manter o caixa aplicado', (r, i) => { const v = investment.vsCash[i]; return !v?.ok ? (v?.error ?? '—') : `${v.leftover >= 0 ? '+' : '−'} ${brl(Math.abs(v.leftover))}${v.leftover >= 0 ? ' · sobra mantendo o caixa aplicado' : ' · sobra usando o caixa próprio'}` }],
     ]]] : []),
     ['Garantia', [
       ['Garantia', r => r.guarantee], ['Valor da garantia', r => brl(r.guaranteeValue)], ['Cobertura nominal', r => pct(r.coverage)],
@@ -191,15 +189,15 @@ function Results({ results, columns, scenario, cdi, source, equivalent, investme
         ...rows.map(([label, get, rowClass, getInvest]) => <tr key={label} className={[groupClass, rowClass].filter(Boolean).join(' ') || undefined}><th scope="row">{label}</th>{results.map((r, i) => <td className={columnClass(i)} key={i}>{get(r, i)}</td>)}{investAlone && <td className="credit-invest-col">{getInvest ? getInvest(investAlone) : '—'}</td>}</tr>),
       ])}</tbody></table></div>
     </ResultPanel>
-    <section className="credit-analysis credit-reading"><h3>Leitura consultiva</h3>
-      <p>{single ? 'Cotação individual: confira custo, CET e fluxo da operação. ' : best.lowestCet !== null ? <>Menor CET estimado: <strong>{head(best.lowestCet)}</strong>. </> : best.mixed ? <>Há tipos diferentes de taxa. Entre tipos diferentes, compare o custo em reais. {Object.entries(best.lowestCetByGroup).map(([g, i]) => <span key={g}>Menor CET entre {CET_GROUPS[g]}: <strong>{head(i)}</strong>{results[i].x4131 ? ' (custo efetivo com NDF, estimado)' : ''}. </span>)}</> : 'O CET não pôde ser comparado entre as colunas. '}{best.lowestCost !== null && <>Menor custo em reais sobre o líquido: <strong>{head(best.lowestCost)}</strong>. </>}{best.unmeasurable.length > 0 && <>CET não mensurável em: {best.unmeasurable.map(i => head(i)).join(', ')}. </>}</p>
+    <section className="credit-analysis credit-reading"><h3>Leitura da comparação</h3>
+      <p>{single ? 'Cotação individual: confira custo, CET e fluxo da operação. ' : 'As operações aparecem lado a lado, na ordem das colunas, sem classificação. '}{!single && tiposDiferentes && 'Há tipos diferentes de taxa: o CET do pós-fixado é só o da parte fixa, então ele não se compara direto com o do prefixado; o custo em reais de cada operação está no quadro acima. '}{naoMensuravel.length > 0 && <>CET não mensurável em: {naoMensuravel.map(i => head(i)).join(', ')}. </>}</p>
       <div className="credit-help-line"><span>Como ler CET e custo projetado</span><CalculatorHelp title="Como ler CET e custo projetado"><p>O CET compara colunas do mesmo tipo (prefixado com prefixado, pós-fixado com pós-fixado). Prazos, risco de juros e garantias também importam.</p><p>CET estimado do fluxo informado, não certificado do contrato. Prefixado: juros compostos em dias corridos/30. CDI: dias úteis/252, segunda a sexta menos feriados nacionais, os da praça do contrato e os informados. Vencimento em dia não útil passa para o próximo dia útil, pelos mesmos feriados e também em 31/12 (sem expediente bancário). Cada modalidade segue as convenções da sua calculadora. Confira as condições contratuais.</p>
-      <p>No pós-fixado, o CET segue a Resolução CMN 4.881/2020, art. 5º: a taxa flutuante (CDI) não entra. Mostramos o CET da parte fixa (mesmo contrato com CDI zero, só o spread) e, à parte, o custo com o CDI projetado, que não é CET. A ordem de menor CET usa o CET da parte fixa. Nas modalidades prefixadas os dois números coincidem. No BNDES com TLP capitalizada, o IPCA fica fora do CET da mesma forma. Na conta garantida, o CET segue o art. 6º (30 dias sobre o limite, igual à calculadora própria) e o custo pelo prazo de uso aparece à parte. O CET da parte fixa refaz o IOF no ritmo de amortização sem CDI, o que pode mudar o líquido em centavos.</p></CalculatorHelp></div>
-      <p>{single ? 'Considere o valor líquido recebido. ' : new Set(results.map(r => r.net.toFixed(2))).size > 1 ? 'Os valores líquidos são diferentes. Use a comparação pelo mesmo valor líquido antes de comparar custos absolutos. ' : 'O líquido recebido é equivalente. '}{!single && 'Não há vencedor absoluto.'}</p>
+      <p>No pós-fixado, o CET segue a Resolução CMN 4.881/2020, art. 5º: a taxa flutuante (CDI) não entra. Mostramos o CET da parte fixa (mesmo contrato com CDI zero, só o spread) e, à parte, o custo com o CDI projetado, que não é CET. Nas modalidades prefixadas os dois números coincidem. No BNDES com TLP capitalizada, o IPCA fica fora do CET da mesma forma. Na conta garantida, o CET segue o art. 6º (30 dias sobre o limite, igual à calculadora própria) e o custo pelo prazo de uso aparece à parte. O CET da parte fixa refaz o IOF no ritmo de amortização sem CDI, o que pode mudar o líquido em centavos.</p></CalculatorHelp></div>
+      <p>{single ? 'Considere o valor líquido recebido. ' : new Set(results.map(r => r.net.toFixed(2))).size > 1 ? 'Os valores líquidos são diferentes. Use a comparação pelo mesmo valor líquido antes de comparar custos absolutos. ' : 'O líquido recebido é equivalente. '}</p>
       <div className="credit-help-line"><span>Cobertura nominal</span><CalculatorHelp title="Cobertura nominal"><p>Cobertura nominal = valor da garantia ÷ crédito contratado. Não representa avaliação, liquidez ou aceitação pelo banco e não indica condição melhor ou pior.</p></CalculatorHelp></div></section>
     {investment && <InvestmentBlock alone={investment.alone} regime={shared.regime} adicional={shared.adicional} product={investment.product} />}
     {investment && <section className="credit-analysis"><h3>Crédito ou caixa próprio?</h3>
-      <div className="credit-help-line"><span>Como funciona a comparação com caixa próprio</span><CalculatorHelp title="Crédito ou caixa próprio">      <p>Conta: a empresa recebe o líquido do crédito, mantém essa quantia na aplicação e resgata para pagar cada parcela, com o imposto do regime. {shared.regime === 'real' ? `No Lucro Real, juros, IOF e tarifas do crédito reduzem o IRPJ/CSLL (${shared.adicional ? '34%' : '24%'}).` : 'Neste regime, as despesas do crédito não reduzem o imposto.'}{investment.product.startsWith('fundo') && shared.regime !== 'simples' ? ' Fora do Simples, o come-cotas é antecipação e não muda o imposto final; não é simulado.' : ''} Sobra positiva no fim: compensa tomar o crédito; negativa: usar o caixa próprio sai mais barato.</p><p>Projeção pela curva DI do dia, não garantia. Prejuízo fiscal, compensações e o momento exato do recolhimento não são simulados.</p></CalculatorHelp></div>
+      <div className="credit-help-line"><span>Como funciona a comparação com caixa próprio</span><CalculatorHelp title="Crédito ou caixa próprio">      <p>Conta: a empresa recebe o líquido do crédito, mantém essa quantia na aplicação e resgata para pagar cada parcela, com o imposto do regime. {shared.regime === 'real' ? `No Lucro Real, juros, IOF e tarifas do crédito reduzem o IRPJ/CSLL (${shared.adicional ? '34%' : '24%'}).` : 'Neste regime, as despesas do crédito não reduzem o imposto.'}{investment.product.startsWith('fundo') && shared.regime !== 'simples' ? ' Fora do Simples, o come-cotas é antecipação e não muda o imposto final; não é simulado.' : ''} Sobra positiva no fim: manter o caixa aplicado deixa esse valor a mais; negativa: usar o caixa próprio deixa esse valor a mais.</p><p>Projeção pela curva DI do dia, não garantia. Prejuízo fiscal, compensações e o momento exato do recolhimento não são simulados.</p></CalculatorHelp></div>
       <ul>{results.map((r, i) => { const v = investment.vsCash[i]; return <li key={i}><b>{head(i)}:</b> {!v?.ok ? v?.error : v.leftover >= 0 ? <>manter o caixa aplicado deixa <b>{brl(v.leftover)}</b> a mais no fim ({day(r.lastDate)}).</> : <>usar o caixa próprio economiza <b>{brl(-v.leftover)}</b>{v.shortfall > 0 ? ' (a aplicação não cobre todas as parcelas)' : ''}.</>}</li> })}</ul></section>}
     {shared && <ResultPanel title="Dados básicos da operação">
       <dl className="credit-operation-summary">
@@ -256,7 +254,7 @@ function InvestmentFields({ invest, set, fixar, curveBase }) {
   return <section className="desk-panel credit-controls credit-invest" aria-labelledby="credit-invest-title">
     <h3 id="credit-invest-title"><label><input type="checkbox" checked={invest.on} onChange={e => update('on', e.target.checked)} /> Comparar com aplicação financeira</label></h3>
     {invest.on && !curveBase && <p className="credit-alert" role="status">Curva DI indisponível agora: a aplicação não pode ser calculada.</p>}
-    <div className="credit-help-line"><span>Tributação e projeção</span><CalculatorHelp title="Comparar com aplicação financeira"><p>Mostra quanto a empresa ganharia deixando o dinheiro aplicado e, em cada operação, se compensa tomar o crédito e manter o caixa aplicado ou usar o caixa próprio. Tributação pelo regime escolhido nos detalhes do contrato (bloco 1).</p>{curveBase && <p>Nos cenários de alta ou queda, a curva sobe ou desce na mesma variação.</p>}</CalculatorHelp></div>
+    <div className="credit-help-line"><span>Tributação e projeção</span><CalculatorHelp title="Comparar com aplicação financeira"><p>Mostra quanto a empresa ganharia deixando o dinheiro aplicado e, em cada operação, quanto sobra mantendo o caixa aplicado ou usando o caixa próprio. Tributação pelo regime informado nos detalhes do contrato (bloco 1).</p>{curveBase && <p>Nos cenários de alta ou queda, a curva sobe ou desce na mesma variação.</p>}</CalculatorHelp></div>
     {invest.on && <>
       <label className="credit-field" htmlFor="credit-invest-product"><span>Aplicação</span><select id="credit-invest-product" value={invest.product} onChange={e => update('product', e.target.value)}>{PRODUCTS.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
       <label className="credit-field" htmlFor="credit-invest-rate"><span>{pre ? 'Taxa (% a.a., 252 dias úteis)' : 'Remuneração (% do CDI)'}</span><input id="credit-invest-rate" inputMode="decimal" value={invest.rate} onChange={e => update('rate', e.target.value)} onBlur={formatarAoSair(parseDecimal, v => fixarCampo('rate', v))} /></label>
@@ -370,7 +368,7 @@ export default function CreditComparison({ onBack, apresentacao }) {
   const allOk = results.every(r => r.ok)
   const emailDados = showResults && allOk ? { results, contexto: { equivalent, scenario, cdi, complete } } : null
   return <div className="credit-workspace"><section className="cx bw credit-comparison credit-bw" aria-labelledby="credit-title">
-    <div className="bw-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="credit-title"><span>Necessidade do Cliente</span></h2><CalculatorHelp title={count === 1 ? 'Como gerar a cotação' : 'Como usar o comparador'}><p>{count === 1 ? 'Preencha a operação e gere a cotação.' : 'Preencha a operação e compare as modalidades.'}</p><p>{count === 1 ? 'Preencha a demanda do cliente, escolha a modalidade e os encargos e confira custo, CET e fluxo.' : 'Preencha a demanda do cliente uma vez, escolha as modalidades e os encargos de cada uma e compare custo, CET e fluxo.'} Opcional: contra deixar o dinheiro aplicado, com a tributação da empresa.</p></CalculatorHelp></div>
+    <div className="bw-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="credit-title"><span>Necessidade do Cliente</span></h2><CalculatorHelp title={count === 1 ? 'Como gerar a cotação' : 'Como usar o comparador'}><p>{count === 1 ? 'Preencha a operação e gere a cotação.' : 'Preencha a operação e compare as modalidades.'}</p><p>{count === 1 ? 'Preencha a demanda do cliente, informe a modalidade e os encargos e confira custo, CET e fluxo.' : 'Preencha a demanda do cliente uma vez, informe as modalidades e os encargos de cada uma e compare custo, CET e fluxo.'} Opcional: contra deixar o dinheiro aplicado, com a tributação da empresa.</p></CalculatorHelp></div>
     <nav className="bw-nav" aria-label="Área da necessidade do cliente">
       <button type="button" aria-pressed={area === 'compare'} onClick={() => setArea('compare')}>{count === 1 ? 'Cotar operação' : 'Comparar operações'}</button>
       <button type="button" aria-pressed={area === 'rules'} onClick={() => setArea('rules')}>Premissas e fontes</button>
@@ -379,7 +377,7 @@ export default function CreditComparison({ onBack, apresentacao }) {
     <SharedFields shared={shared} set={invalidate(setShared)} onClear={clearShared} apresentacao={apresentacao} />
     <section className="credit-charges" aria-labelledby="credit-charges-title">
     <h3 id="credit-charges-title">{step(2, 'Encargos')}</h3>
-    <div className="credit-help-line"><span>{count === 1 ? 'Os campos da modalidade escolhida.' : 'Linhas comuns primeiro; as próprias de cada modalidade aparecem só quando ela está numa coluna.'}</span>
+    <div className="credit-help-line"><span>{count === 1 ? 'Os campos da modalidade da coluna.' : 'Linhas comuns primeiro; as próprias de cada modalidade aparecem só quando ela está numa coluna.'}</span>
       <CalculatorHelp title="Encargos"><p>Encargos: o que o banco cobra em cada operação.</p><p>Cada coluna usa a conta da calculadora da sua modalidade. Campo vazio segue a demanda do cliente, no topo.</p><p>Use + Modalidade para comparar até {MAX_COLUMNS}. Ao tirar uma coluna, o que foi digitado nela fica guardado e volta quando você acrescenta outra.</p></CalculatorHelp></div>
     <ModalityMatrix columns={visible} results={results} shared={shared} setColumn={setColumn} fixarColuna={fixarColuna} onAdd={addColumn} canAdd={count < MAX_COLUMNS} cdi={cdi} scenario={scenario}>
       {visible.map((col, i) => <ColumnHead individual={count === 1} key={i} index={i} col={col} set={setColumn(i)} onRemove={() => removeColumn(i)} canRemove={count > 1} result={results[i]} />)}
@@ -423,7 +421,7 @@ export default function CreditComparison({ onBack, apresentacao }) {
           <p>Giro e Outra modalidade: prefixado em juros compostos dias corridos/30; CDI em dias úteis/252 com os feriados nacionais, os da praça do contrato e os informados, taxa diária do CDI multiplicada pelo percentual e spread composto à parte. Price tem pagamento constante, SAC amortiza o mesmo valor; dias até o primeiro vencimento além de 30 são carência capitalizada. Bullet tem vencimento único. IOF incide sobre o principal original, com teto de 365 dias.</p>
           <p>BNDES: custo financeiro, taxa do BNDES e spread do agente compostos ou somados; carência com juros pagos; vencimentos no dia 15 ou próximo dia útil e juros por dias corridos; na TLP capitalizada, CET sem o IPCA (art. 5º) e custo com IPCA à parte; regras e limites de prazo e carência da calculadora BNDES; IOF zero nos recursos Finame ou alíquota PJ/Simples. FINIMP: juros simples ano de 360 dias, flat e TAC, em reais pelo câmbio informado, sem variação cambial e sem IOF de câmbio. Conta Garantida: saldo utilizado integralmente por todo o período, juros e IOF pagos no fim. Desconto de duplicata: juros descontados na liberação, nominal pago no vencimento. 4131 com NDF: a conta da calculadora 4131, com o valor do topo convertido pelo câmbio de entrada, pagamentos a cada 30 dias corridos (ou no próximo dia útil), IOF-câmbio automático pelo prazo médio e cada pagamento travado em reais pelo NDF estimado pelo DI e pelo cupom informados; o custo efetivo usa a mesma base de 365 dias das outras colunas (na tela do 4131 ele aparece em base 360).</p>
           <p>{PRACA_AJUDA} Vale para Giro, Outra modalidade, BNDES e Desconto de duplicata; FINIMP e Conta Garantida seguem as próprias convenções (na Conta Garantida, só os feriados informados). {PRACA_RESSALVA}</p>
-          <p>O CET de todas as modalidades é estimado pelo mesmo fluxo de caixa: líquido recebido na liberação e pagamentos datados, desconto ACT/365. Carência com juros pagos em giro, múltiplas liberações, amortizações extraordinárias, renegociação e garantias compartilhadas não são simuladas. Confira os cronogramas contra o contrato. <a href={IOF_SOURCE} target="_blank" rel="noreferrer">Fonte legal do IOF</a>. Regras compartilhadas com as demais calculadoras, para PJ e Simples/MEI a partir de 17/07/2025. {IOF_REGRA_GERAL_TEXTO}. {IOF_SIMPLES_TEXTO}.</p>
+          <p>O CET de todas as modalidades é estimado pelo mesmo fluxo de caixa: líquido recebido na liberação e pagamentos datados, desconto ACT/365. Carência com juros pagos em giro, múltiplas liberações, amortizações extraordinárias, renegociação e garantias compartilhadas não são simuladas. Confira os cronogramas contra o contrato. <a href={IOF_SOURCE} target="_blank" rel="noreferrer">Fonte legal do IOF</a>. Regras compartilhadas com as demais calculadoras, para PJ e Simples/MEI a partir de 17/07/2025. {IOF_REGRA_GERAL_TEXTO}. {IOF_SIMPLES_TEXTO}. {IOF_STF_TEXTO}</p>
         </CalculatorHelp>
       </header>
     </section>
@@ -432,7 +430,7 @@ export default function CreditComparison({ onBack, apresentacao }) {
         <h3>Aplicação financeira e tributação da empresa</h3>
         <CalculatorHelp title="Aplicação financeira e tributação da empresa">
           <p>Simples Nacional: o IR retido pelo banco é o imposto final (LC 123/2006, art. 13, § 1º, V). Lucro Presumido: o rendimento entra inteiro na base do IRPJ e da CSLL no resgate (Lei 9.430/1996, art. 25, II); o IR retido é antecipação; não há PIS/Cofins sobre o rendimento. Lucro Real: IRPJ e CSLL por competência; PIS/Cofins de 4,65% sobre o rendimento até 31/12/2026 (Decreto 8.426/2015), dedutível; a partir de 2027 a CBS não incide sobre rendimento financeiro (LC 214/2025, art. 6º, V); juros, IOF e tarifas do crédito reduzem o IRPJ/CSLL.</p>
-          <p>IOF regressivo sobre o rendimento no resgate com menos de 30 dias (Decreto 6.306/2007). Fundos: come-cotas em maio e novembro (15% longo prazo, 20% curto prazo), definitivo só no Simples. LCI e LCA não são isentas para empresa. Prejuízo fiscal e o momento exato do recolhimento não são simulados. Recomendada revisão de um tributarista antes do uso com cliente.</p>
+          <p>IOF regressivo sobre o rendimento no resgate com menos de 30 dias (Decreto 6.306/2007). Fundos: come-cotas em maio e novembro (15% longo prazo, 20% curto prazo), definitivo só no Simples. LCI e LCA não são isentas para empresa. Prejuízo fiscal e o momento exato do recolhimento não são simulados. Confira com um tributarista antes do uso com cliente.</p>
         </CalculatorHelp>
       </header>
     </section>

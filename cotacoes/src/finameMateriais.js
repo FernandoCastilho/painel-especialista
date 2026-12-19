@@ -6,6 +6,7 @@ import { iso, nextBusinessDay } from './holidays.js'
 import { contractCalendars } from './pracaContrato.js'
 import { actualActualCalendarYears } from './bndesCreditoPequenasEmpresas.js'
 import { creditCet } from './creditComparison.js'
+import { IOF_STF_TEXTO } from './iofRules.js'
 
 // Limite técnico para conservar precisão em centavos. Não é um limite de crédito ou enquadramento.
 export const LIMITE_MONETARIO = 1_000_000_000_000
@@ -46,7 +47,7 @@ export const REGRAS = {
   // operações do BNDES (art. 8º, XXX) foi revogada pelo Decreto 8.511/2015 sem afetar o inciso IX. É assim que o mercado contrata
   // (informativo da Abimaq de janeiro de 2026 sobre as condições do produto: sem incidência de IOF). Se o agente cobrar (funding diverso),
   // vale o IOF de crédito PJ: 0,38% + 0,0082% ao dia sobre o principal de cada parcela, até 365 dias (Decreto 12.499/2025).
-  iof: 'Sem IOF: a operação é feita com recursos da FINAME e tem alíquota zero (Decreto 6.306/2007, art. 8º, IX, vigente), sem o adicional de 0,38% do § 5º, que só alcança os incisos que ele lista. É assim que o mercado contrata (informativo da Abimaq de janeiro de 2026 sobre as condições do produto: sem incidência de IOF); a revogação da alíquota zero geral do BNDES (art. 8º, XXX, pelo Decreto 8.511/2015) não afeta o inciso IX. Risco residual: o § 4º do art. 8º cobra o imposto se houver desvio de finalidade ou descumprimento de condição. Só se o agente cobrar, por funding diverso, vale o IOF de crédito de pessoa jurídica: 0,38% sobre o valor, uma vez, mais 0,0082% ao dia sobre o principal de cada parcela, até 365 dias (Decreto 12.499/2025, com eficácia restabelecida pelo STF em julho de 2025; optante do Simples Nacional até R$ 30 mil: 0,00274% ao dia)',
+  iof: `Sem IOF: a operação é feita com recursos da FINAME e tem alíquota zero (Decreto 6.306/2007, art. 8º, IX, vigente), sem o adicional de 0,38% do § 5º, que só alcança os incisos que ele lista. É assim que o mercado contrata (informativo da Abimaq de janeiro de 2026 sobre as condições do produto: sem incidência de IOF); a revogação da alíquota zero geral do BNDES (art. 8º, XXX, pelo Decreto 8.511/2015) não afeta o inciso IX. Risco residual: o § 4º do art. 8º cobra o imposto se houver desvio de finalidade ou descumprimento de condição. Só se o agente cobrar, por funding diverso, vale o IOF de crédito de pessoa jurídica: 0,38% sobre o valor, uma vez, mais 0,0082% ao dia sobre o principal de cada parcela, até 365 dias (optante do Simples Nacional até R$ 30 mil: 0,00274% ao dia). ${IOF_STF_TEXTO}`,
 }
 
 // Finame Veículos · Ônibus e caminhões (pedido de 26/11/2026): produto BNDES Finame BK Aquisição e Comercialização, mesma conta da
@@ -139,7 +140,7 @@ export const REGRAS_BNDES_GIRO = Object.freeze({
   foraDoProduto: null,
   nacionalizacao: 'não se aplica: não há bem nem credenciamento CFI nesta linha',
   notaReembolso: null,
-  iof: 'IOF de crédito PJ geral: 0,38% sobre o valor, uma vez, mais 0,0082% ao dia sobre o principal de cada amortização, em dias corridos desde a liberação, com teto de 365 dias (Decreto 6.306/2007, art. 7º; Decreto 12.499/2025). Cobrado na liberação: sai do valor líquido do CET e entra no total. Não vale a alíquota zero de recursos FINAME (art. 8º, IX) nesta linha; alíquota zero só com enquadramento próprio confirmado pela instituição, fora desta simulação',
+  iof: `IOF de crédito PJ geral: 0,38% sobre o valor, uma vez, mais 0,0082% ao dia sobre o principal de cada amortização, em dias corridos desde a liberação, com teto de 365 dias (Decreto 6.306/2007, art. 7º; diária com a redação do Decreto 12.499/2025). ${IOF_STF_TEXTO} Cobrado na liberação: sai do valor líquido do CET e entra no total. Não vale a alíquota zero de recursos FINAME (art. 8º, IX) nesta linha; alíquota zero só com enquadramento próprio confirmado pela instituição, fora desta simulação`,
 })
 // Perfis da calculadora Finame: 'materiais' (padrão), 'veiculos-onibus', 'bk-maquinas', 'brasil-soberano-bk'
 // e 'bndes-giro' (capital de giro BNDES, mesma grade, regras e IOF próprios).
@@ -161,7 +162,7 @@ export const FONTES = [
   { regra: 'TLP: parcela prefixada (taxa real) mais IPCA', fonte: 'Lei 13.483/2017 e Resolução CMN 4.600/2017; guia de custos financeiros do BNDES', url: 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2017/lei/l13483.htm' },
   { regra: 'TLP exigível e TLPCAP são perfis distintos; esta interface encaminha TLP exigível à projeção própria', fonte: 'BNDES, Anexo IV: Condições a serem observadas na contratação, seções 1 e 2', url: 'https://www.bndes.gov.br/sbn/BNDES_online/Arquivos/04-22Cir13-Anexo-IV-Condicoes-a-Serem-Observadas-na-Contratacao.pdf' },
   { regra: 'Cobranças na carência contadas retroativamente desde seu fim; data-base no primeiro dia 15 após a formalização; o simulador considera uma única liberação anterior ao primeiro mês do fluxo', fonte: 'BNDES, Anexo I: Procedimentos Operacionais, itens 5.1–5.4', url: 'https://www.bndes.gov.br/sbn/BNDES_online/Arquivos/01-22Cir13-Anexo-I-Procedimentos-Operacionais.pdf' },
-  { regra: 'IOF: alíquota zero na operação com recursos da FINAME (art. 8º, IX), sem o adicional de 0,38% (§ 5º não lista o inciso IX); se cobrado por funding diverso, crédito PJ 0,38% + 0,0082% ao dia sobre o principal de cada parcela, até 365 dias', fonte: 'Decreto 6.306/2007, texto consolidado na Câmara dos Deputados, lido em 04/11/2026: art. 8º, IX vigente, XXX revogado pelo Decreto 8.511/2015, §§ 4º e 5º; art. 7º, I, b e § 1º; Decreto 12.499/2025 (STF, ADI 7827 e ADC 96, jul/2025); informativo da Abimaq de janeiro de 2026 sobre o Finame Materiais ("sem incidência de IOF"; página não lida diretamente)', url: 'https://www2.camara.leg.br/legin/fed/decret/2007/decreto-6306-14-dezembro-2007-566561-normaatualizada-pe.html' },
+  { regra: 'IOF: alíquota zero na operação com recursos da FINAME (art. 8º, IX), sem o adicional de 0,38% (§ 5º não lista o inciso IX); se cobrado por funding diverso, crédito PJ 0,38% + 0,0082% ao dia sobre o principal de cada parcela, até 365 dias', fonte: 'Decreto 6.306/2007, texto consolidado na Câmara dos Deputados, lido em 04/11/2026: art. 8º, IX vigente, XXX revogado pelo Decreto 8.511/2015, §§ 4º e 5º; art. 7º, I, b e § 1º; Decreto 12.499/2025 e liminar do STF de 16/07/2025 (ADC 96 e ADIs 7.827 e 7.839), conferida no STF em 19/12/2026; informativo da Abimaq de janeiro de 2026 sobre o Finame Materiais ("sem incidência de IOF"; página não lida diretamente)', url: 'https://www2.camara.leg.br/legin/fed/decret/2007/decreto-6306-14-dezembro-2007-566561-normaatualizada-pe.html' },
 ]
 export const PORTES = [
   { id: 'mpme-nne', label: 'MPME no Norte ou Nordeste', taxa: REGRAS.taxaBndes['mpme-nne'], mpme: true },

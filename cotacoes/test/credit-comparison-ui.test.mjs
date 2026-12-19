@@ -145,7 +145,7 @@ test('cinco colunas geram tabela com cinco séries no gráfico', async t => {
   const html = renderToStaticMarkup(ui.find('Results'))
   assert.equal([...html.matchAll(/<polyline /g)].length, 5)
   assert.equal([...html.match(/<table class="credit-table credit-matrix">([\s\S]*?)<\/table>/)[1].matchAll(/<th scope="col" class="[^"]*">\d\. /g)].length, 5)
-  assert.match(html, /menor CET/)
+  assert.doesNotMatch(html, /menor CET|menor custo|vencedor/i)
 })
 test('cenário do CDI só aparece com coluna indexada e muda só essa coluna', async t => {
   const ui = await setup(t)
@@ -199,7 +199,8 @@ test('aplicação financeira: regime na linha mestra, bloco da aplicação e cr�
   await clickCompare(ui)
   const html = renderToStaticMarkup(ui.render.value)
   for (const label of ['Regime tributário da empresa', 'Comparar com aplicação financeira', 'Rendimento líquido', 'IR retido na fonte (imposto final)', 'Tomar o crédito e manter o caixa aplicado', 'Crédito ou caixa próprio?']) assert.ok(html.includes(label), label)
-  assert.ok(/compensa|melhor usar o caixa/.test(html))
+  assert.ok(/sobra mantendo o caixa aplicado|sobra usando o caixa próprio/.test(html))
+  assert.doesNotMatch(html, /compensa|melhor usar o caixa/)
 })
 
 
@@ -281,13 +282,13 @@ test('explicações ficam em ajuda clicável e alertas essenciais continuam vis�
   assert.match(html, /Ajuda: Como usar o comparador/)
   assert.match(html, /Ajuda: Como ler CET e custo projetado/)
   assert.match(html, /Ajuda: Comparar pelo mesmo valor líquido/)
-  assert.doesNotMatch(html, /A ordem de menor CET usa o CET da parte fixa/)
+  assert.doesNotMatch(html, /menor CET|menor custo|vencedor/i)
   assert.doesNotMatch(html, /o que foi digitado nela fica guardado/)
   // Tela limpa (21/11/2026): "Valores iniciais são exemplos" foi para o "?" de cada coluna.
   assert.doesNotMatch(html, /Valores iniciais são exemplos/)
-  for (const warning of ['resultados são preliminares', 'não CET certificado do contrato', 'não é CET', 'Projeção, não taxa futura garantida', 'Não há vencedor absoluto']) assert.ok(html.includes(warning), warning)
+  for (const warning of ['resultados são preliminares', 'não CET certificado do contrato', 'não é CET', 'Projeção, não taxa futura garantida', 'sem classificação']) assert.ok(html.includes(warning), warning)
   const source = await readFile(new URL('../src/CreditComparison.jsx', import.meta.url), 'utf8')
-  assert.match(source, /A ordem de menor CET usa o CET da parte fixa/)
+  assert.match(source, /CET da parte fixa \(mesmo contrato com CDI zero/)
   assert.match(source, /o que foi digitado nela fica guardado/)
   const matrixSource = await readFile(new URL('../src/CreditMatrix.jsx', import.meta.url), 'utf8')
   assert.match(matrixSource, /Valores iniciais são exemplos/)
@@ -312,7 +313,7 @@ test('cotação individual exibe resultado sem inventar concorrente e preserva c
   assert.match(renderToStaticMarkup(ui.card(1)), /<span>Operação<\/span>/)
   assert.match(html, /Cotação individual/)
   assert.match(html, /Cotação da operação/)
-  assert.doesNotMatch(html, /segunda mais barata|a menos.*que|O CET não pôde ser comparado|Diferença de custo para a comparação 1|Não há vencedor absoluto/)
+  assert.doesNotMatch(html, /segunda mais barata|a menos.*que|Diferença de custo para a comparação 1|vencedor|menor custo|menor CET/i)
   assert.match(html, /Necessidade do Cliente|Custo sobre o líquido/)
   for (const n of [5, 2, 1]) {
     await choose(n)
@@ -429,7 +430,7 @@ const cells = (html, table, label) => {
   const row = body.match(new RegExp(`<tr[^>]*><th scope="row">${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</th>([\\s\\S]*?)</tr>`))[1]
   return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(c => c[1])
 }
-test('resultado: menor custo em destaque e, ao lado, custo, total pago e parcela das outras', async t => {
+test('resultado: um cartão por operação, todos iguais e na ordem das colunas, sem selo', async t => {
   const ui = await setup(t)
   await ui.count(5)
   await ui.change(5, { fDays: '180' })
@@ -437,57 +438,45 @@ test('resultado: menor custo em destaque e, ao lado, custo, total pago e parcela
   const results = ui.find('Results').props.results
   const html = renderToStaticMarkup(ui.find('Results'))
   assert.doesNotMatch(html, /class="credit-answers"/)
-  const best = modalities.highlights(results).lowestCost
-  const win = html.match(/<article class="credit-final-win">([\s\S]*?)<\/article>/)[1]
-  assert.ok(win.includes(`${best + 1}. ${results[best].label}`), 'vencedor')
-  for (const v of [results[best].cost, results[best].total, results[best].net]) assert.ok(win.includes(reais(v)), reais(v))
-  const others = [...html.matchAll(/<article class="credit-final-other">([\s\S]*?)<\/article>/g)].map(m => m[1])
-  assert.equal(others.length, 4)
+  assert.doesNotMatch(html, /menor custo|menor CET|vencedor|a mais que/i)
+  const cards = [...html.matchAll(/<article class="credit-final-card">([\s\S]*?)<\/article>/g)].map(m => m[1])
+  assert.equal(cards.length, 5)
   results.forEach((r, i) => {
-    if (i === best) return
-    const card = others.find(o => o.includes(`<h4>${i + 1}. `))
-    assert.ok(card.includes(`<b>${reais(r.cost)}</b>`), `custo ${i + 1}`)
-    assert.ok(card.includes(reais(r.total)), `total ${i + 1}`)
-    assert.ok(card.includes(`${reais(r.cost - results[best].cost)} a mais`), `diferença ${i + 1}`)
+    const card = cards[i]
+    assert.ok(card.includes(`<h4>${i + 1}. ${r.label}</h4>`), `ordem ${i + 1}`)
+    for (const v of [r.cost, r.total, r.net]) assert.ok(card.includes(reais(v)), reais(v))
     assert.match(card, /Parcela|Pagamento único/)
   })
-  // Os mesmos números da matriz, e o selo de menor custo na mesma operação.
+  // Os mesmos números da matriz, sem selo em nenhuma célula.
   const costs = cells(html, 'credit-table credit-matrix', 'Custo sobre o líquido')
-  results.forEach((r, i) => assert.ok(costs[i].startsWith(reais(r.cost)), `matriz ${i + 1}`))
-  assert.ok(costs[best].includes('menor custo'))
+  results.forEach((r, i) => assert.equal(costs[i], reais(r.cost), `matriz ${i + 1}`))
   // O 4131 (coluna 3) não é CET regulatório: a célula diz que é o custo efetivo com NDF.
   const cets = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
   assert.match(cets[2], /custo efetivo com NDF.*estimado/)
   assert.doesNotMatch(cets[0], /NDF/)
-  assert.match(html, /É a única medida que vale para comparar prefixado, pós-CDI e 4131 juntos/)
+  assert.match(html, /sem classificação/)
 })
-test('tipos de taxa misturados: a leitura diz que o menor CET do 4131 é estimado, e a legenda do custo vale para todas', async t => {
+test('tipos de taxa misturados: a leitura avisa que o CET não se compara direto, sem apontar operação', async t => {
   const ui = await setup(t)
   await ui.change(1, modalities.newColumn('giro-cdi'))
   await clickCompare(ui)
-  const results = ui.find('Results').props.results
-  const best = modalities.highlights(results)
-  assert.ok(best.mixed)
-  assert.equal(best.lowestCetByGroup.pre, 2)
   const html = renderToStaticMarkup(ui.find('Results'))
   const reading = html.match(/<section class="credit-analysis credit-reading">([\s\S]*?)<\/section>/)[1]
-  assert.match(reading, /<strong>3\. 4131 com NDF<\/strong> \(custo efetivo com NDF, estimado\)/)
+  assert.match(reading, /tipos diferentes de taxa/)
+  assert.match(reading, /sem classificação/)
+  assert.doesNotMatch(reading, /menor CET|menor custo|vencedor/i)
   // Custo em reais = pago nos vencimentos menos o que entra no caixa (vale também no Desconto, em que o total é o nominal).
   assert.match(ui.matrix(), /pago nos vencimentos menos o que entra no caixa/)
   assert.doesNotMatch(html + ui.matrix(), /menos o valor contratado/)
 })
-// Ajustes de 01/12/2026: o selo de menor CET tem a mesma escrita na matriz e na tabela, e o 4131 diz "estimado" uma vez só.
-test('selo de menor CET: a mesma escrita na matriz e na tabela de resultado', async t => {
+// Sem selo (19/12/2026): matriz e tabela mostram o CET de cada operação, e o 4131 diz "estimado" uma vez só na célula.
+test('sem selo de CET: matriz e tabela só com os números, 4131 estimado uma vez', async t => {
   const ui = await setup(t)
   await clickCompare(ui)
   const html = renderToStaticMarkup(ui.find('Results'))
   const tb = cells(html, 'credit-table credit-matrix', 'CET estimado · parte fixa (regra do BC) · a.a.')
-  // A matriz tem uma célula a mais, a do botão + Modalidade: compara só as três operações.
-  const mx = cells(ui.matrix(), 'credit-mx', 'CET').slice(0, tb.length).map(c => c.match(/<span class="credit-mx-pill">([^<]*)<\/span>/)?.[1] ?? '')
   assert.equal(tb.length, 3)
-  assert.equal(mx[2], 'menor CET · estimado')
-  mx.forEach((seal, i) => seal ? assert.ok(tb[i].endsWith(` · ${seal}`), `${i + 1}: ${tb[i]}`) : assert.doesNotMatch(tb[i], /menor CET/))
-  assert.doesNotMatch(html + ui.matrix(), /menor CET entre prefixados/)
+  assert.doesNotMatch(html + ui.matrix(), /menor CET|menor custo|credit-mx-pill/i)
   assert.equal(tb[2].match(/estimado/g).length, 1)
 })
 test('cotação individual do 4131 diz que o custo efetivo com NDF é estimado', async t => {

@@ -146,7 +146,7 @@ function giroLike(col, p, ctx, kind) {
     systemLabel: `${p.system.toUpperCase()} · ${r.rows.length} pagamento(s)`, declaredCet: declared,
     graceNote: r.graceDays > 0 ? `Carência capitalizada: ${r.graceDays} dias · R$ ${r.capitalizedGrace.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '',
     ...(cdiMode ? { cetRegulatory: r.cetRegulatory } : {}),
-    notes: cdiMode ? ['CDI constante no cenário escolhido; projeção, não taxa futura garantida.', 'CET · parte fixa (regra do BC): mesmo contrato com CDI zero, só o spread, na mesma base de dias úteis/252, feriados e datas (Res. CMN 4.881/2020, art. 5º). O custo com CDI projetado aparece à parte e não é CET.'] : [],
+    notes: cdiMode ? ['CDI constante no cenário informado; projeção, não taxa futura garantida.', 'CET · parte fixa (regra do BC): mesmo contrato com CDI zero, só o spread, na mesma base de dias úteis/252, feriados e datas (Res. CMN 4.881/2020, art. 5º). O custo com CDI projetado aparece à parte e não é CET.'] : [],
   })
 }
 
