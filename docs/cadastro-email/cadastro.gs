@@ -2,7 +2,8 @@
 // Cola-se dentro da planilha: Extensões > Apps Script. Passo a passo em LEIAME.md.
 // Faz quatro coisas: envia o código de 6 números para e-mails autorizados, confere o código,
 // anota quem confirmou na aba "Liberados" (sem precisar de aprovação) e registra cada entrada na aba "Acessos".
-// Para barrar alguém, ponha o e-mail na aba "Bloqueados". Quem está na aba "Entrada direta" entra sem código.
+// Para barrar alguém, ponha o e-mail na aba "Bloqueados". Não há entrada sem código: todo acesso confirmado
+// passa pelo código enviado ao e-mail (a antiga aba "Entrada direta" não é mais lida; pode ser apagada).
 
 // Deixe vazio se o script foi colado dentro da planilha (Extensões > Apps Script).
 // Preencha com o código da planilha (o trecho entre /d/ e /edit no endereço dela) se o script for um projeto separado.
@@ -11,6 +12,7 @@ var ID_PLANILHA = ''
 var LIMITE_PEDIDOS_POR_HORA = 5   // por e-mail
 var LIMITE_TENTATIVAS = 5         // por código
 var VALIDADE_CODIGO_S = 600       // 10 minutos
+var VALIDADE_SESSAO_S = 7 * 24 * 3600  // sessão lembrada: 7 dias (escolha conservadora de 19/12/2026); depois, código de novo
 var MSG_BLOQUEADO = 'Este e-mail está bloqueado. Fale com o administrador.'
 var MSG_DOMINIO = 'Use um e-mail institucional autorizado.'
 var PROPRIEDADE_EMAIL_PESSOAL = 'EMAIL_PESSOAL_AUTORIZADO'
@@ -76,7 +78,7 @@ function pedir_(emailBruto, pedidoBruto) {
   lock.waitLock(10000)
   try {
     var cache = CacheService.getScriptCache()
-    var chave = pedido ? 'pedido:' + token_(email) + ':' + pedido : ''
+    var chave = pedido ? 'pedido:' + assinatura_(email) + ':' + pedido : ''
     var anterior = chave && cache.get(chave)
     if (anterior) return JSON.parse(anterior)
     registrar_('solicitacao', email)
@@ -91,11 +93,6 @@ function pedir_(emailBruto, pedidoBruto) {
 }
 
 function enviarPedido_(email) {
-  if (entradaDireta_(email)) {
-    liberar_(email)
-    registrar_('entrada direta', email)
-    return { ok: true, token: token_(email) }
-  }
   var cache = CacheService.getScriptCache()
     var chaveQtd = 'qtd:' + email
     var qtd = Number(cache.get(chaveQtd) || 0)
@@ -139,7 +136,8 @@ function confirmar_(emailBruto, codigoBruto) {
     cache.remove('cod:' + email)
     liberar_(email)
     registrar_('cadastro', email)
-    return { ok: true, token: token_(email) }
+    var sessao = emitirToken_(email)
+    return { ok: true, token: sessao.token, expiraEm: sessao.expiraEm }
   } finally {
     lock.releaseLock()
   }
@@ -148,7 +146,9 @@ function confirmar_(emailBruto, codigoBruto) {
 function validar_(emailBruto, token) {
   var email = normalizar_(emailBruto)
   if (!emailAutorizado_(email)) return { ok: false, revogado: true, erro: MSG_DOMINIO }
-  if (!emailValido_(email) || String(token || '') !== token_(email)) return { ok: false, revogado: true, erro: 'Acesso não reconhecido.' }
+  var estado = estadoToken_(email, token)
+  if (estado === 'vencido') return { ok: false, revogado: true, erro: 'Sua sessão venceu. Entre de novo com o código.' }
+  if (!emailValido_(email) || estado !== 'valido') return { ok: false, revogado: true, erro: 'Acesso não reconhecido.' }
   if (bloqueado_(email)) return { ok: false, revogado: true, erro: MSG_BLOQUEADO }
   return { ok: true }
 }
@@ -175,12 +175,6 @@ function bloqueado_(email) {
   return contem_(aba_('Bloqueados', ['E-mail bloqueado']), email)
 }
 
-// Aba "Entrada direta": um e-mail por linha na coluna A. Quem estiver aqui entra sem código:
-// digita o e-mail e o painel abre. Cada entrada continua registrada em "Acessos".
-function entradaDireta_(email) {
-  return contem_(aba_('Entrada direta', ['E-mail sem código']), email)
-}
-
 function contem_(aba, email) {
   var n = aba.getLastRow()
   if (n < 2) return false
@@ -197,11 +191,30 @@ function aba_(nome, titulo) {
 }
 
 // Prova de que o e-mail foi confirmado: assinatura com uma chave secreta guardada só neste script.
-function token_(email) {
+// O token carrega o vencimento (segundos desde 1970) assinado junto: "<vencimento>.<assinatura>".
+// Token antigo, sem vencimento, não vale mais: a pessoa entra de novo com o código e recebe um novo.
+function emitirToken_(email) {
+  var expiraEm = Math.floor(Date.now() / 1000) + VALIDADE_SESSAO_S
+  return { token: expiraEm + '.' + assinatura_(email + '|' + expiraEm), expiraEm: expiraEm }
+}
+
+function estadoToken_(email, token) {
+  var partes = String(token || '').split('.')
+  if (partes.length !== 2 || !/^\d+$/.test(partes[0])) return 'invalido'
+  if (String(token) !== partes[0] + '.' + assinatura_(email + '|' + partes[0])) return 'invalido'
+  var agora = Math.floor(Date.now() / 1000)
+  var expiraEm = Number(partes[0])
+  if (expiraEm <= agora) return 'vencido'
+  // Teto: mesmo assinado, vencimento além da validade (mais 5 min de relógio) não é aceito.
+  if (expiraEm > agora + VALIDADE_SESSAO_S + 300) return 'invalido'
+  return 'valido'
+}
+
+function assinatura_(texto) {
   var props = PropertiesService.getScriptProperties()
   var segredo = props.getProperty('SEGREDO')
   if (!segredo) { segredo = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('SEGREDO', segredo) }
-  var bytes = Utilities.computeHmacSha256Signature(email, segredo)
+  var bytes = Utilities.computeHmacSha256Signature(texto, segredo)
   return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, '')
 }
 
