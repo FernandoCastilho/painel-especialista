@@ -1,6 +1,6 @@
 /* Apresentar: montagem (lista do que mostrar + slides ao lado) e slides claros em formato 16:9.
    Identidade das apresentações do painel: azul-marinho, azul e laranja sobre fundo claro, sem logotipo. */
-.apz { --navy: #001a57; --blue: #1e40af; --orange: #ff8200; display: grid; gap: 16px; padding: 4px 0 24px; }
+.apz { --navy: #001a57; --blue: #1e40af; --orange: #ff8200; --orange-ink: #b34500; /* laranja de texto pequeno sobre branco: 5,57:1 (o #ff8200 decorativo dá 2,49:1) */ display: grid; gap: 16px; padding: 4px 0 24px; }
 
 /* Cabeçalho da montagem: cliente, setor e a ação principal */
 .apz-topo { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
@@ -49,7 +49,7 @@
 .apz-escala { transform-origin: 0 0; }
 .apz-abrir { position: absolute; inset: 0; background: none; border: 0; padding: 0; cursor: zoom-in; border-radius: 8px; }
 .apz-abrir:hover { box-shadow: inset 0 0 0 3px var(--blue); }
-.apz-abrir:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+.apz-abrir:focus-visible { outline: 3px solid var(--orange-ink); outline-offset: -3px; }
 .apz-legenda { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 2px 0; font-size: .85rem; }
 .apz-num { min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--surface-2); color: var(--mut); font-weight: 600; font-size: .78rem; font-variant-numeric: tabular-nums; }
 .apz-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -74,7 +74,7 @@
 }
 
 /* ---------- Slide (palco lógico de 1120 x 630) ---------- */
-.sl { --navy: #001a57; --blue: #1e40af; --orange: #ff8200;
+.sl { --navy: #001a57; --blue: #1e40af; --orange: #ff8200; --orange-ink: #b34500;
   width: 1120px; height: 630px; box-sizing: border-box; display: flex; flex-direction: column; padding: 30px 48px 16px; background: #fff; color: #242424;
   font-family: var(--fonte-texto); font-size: 15px; line-height: 1.4; overflow: hidden; text-align: left; }
 .sl-topo { flex: none; margin-bottom: 14px; }
@@ -163,7 +163,7 @@
 .sl-estudo-nota { color: #58595b; font-size: .8em; }
 .sl-estudo-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; }
 .sl-estudo-perguntas, .sl-lista { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; line-height: 1.4; }
-.sl-estudo-perguntas li::marker, .sl-lista li::marker { color: var(--orange); font-weight: 700; }
+.sl-estudo-perguntas li::marker, .sl-lista li::marker { color: var(--orange-ink); font-weight: 700; }
 .sl-estudo-perguntas strong { display: block; color: var(--navy); }
 .apz-estudo { display: grid; gap: 8px; padding: 0 14px 8px; }
 .apz-estudo > label { display: grid; gap: 4px; font-size: .82rem; font-weight: 600; }

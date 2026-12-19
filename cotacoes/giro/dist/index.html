@@ -51,7 +51,7 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
   <div class="lineup">
     <div id="scenarioTabs" role="group" aria-label="Simulações desta aba"></div>
     <div id="renameWrap" hidden><label class="sr" for="scenarioName">Nome do cenário</label><input id="scenarioName" maxlength="32" autocomplete="off"><button type="button" id="doneName">OK</button></div>
-    <div class="scenarioFeedback"><span id="scenarioMessage" role="status"></span><span id="scopeStorage">Salvo nesta aba até fechá-la.</span></div>
+    <div class="scenarioFeedback"><span class="recalcNote" role="status">Recalcula ao alterar</span><span id="scenarioMessage" role="status"></span><span id="scopeStorage">Salvo nesta aba até fechá-la.</span></div>
     <div class="scenarioActions">
       <button id="newScenario" aria-label="Novo cenário" title="Copiar as condições atuais para outro cenário"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10H17M10 3V17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Novo<span class="wideScenario"> cenário</span></span></button>
       <button id="compareScenarios" class="primary" disabled><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4" width="6" height="12" rx="1.5"/><rect x="12" y="4" width="6" height="12" rx="1.5"/></svg><span>Comparar</span></button>
@@ -192,9 +192,8 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 </div>
 <details id="taxSettings"><summary>IOF e tarifas</summary>
 <small hidden id="chargeNote"></small>
-<label for="taxMode">Enquadramento do IOF</label><div class="box"><select id="taxMode"><option value="pj">Pessoa jurídica · regra geral</option><option value="simples">Simples ou MEI · com declaração</option><option value="adicional">Apenas diária zero comprovada + 0,38%</option><option value="zero">Isenção integral comprovada (diária e adicional)</option></select></div>
-<p class="sub note" id="taxInfo"></p>
-<details><summary>Como o IOF foi calculado</summary><p class="sub note" id="taxBreak"></p><p class="sub note">Crédito novo com principal definido. Para cada amortização, contam-se os dias corridos da liberação até o vencimento, limitados a 365. A base acompanha o principal original amortizado. Marque como financiadas apenas as despesas que constituem crédito adicional no contrato. Ao financiar o IOF, a simulação recalcula o imposto até o saldo fechar em centavos. Na carência, distribui esse principal proporcionalmente às amortizações e exclui os juros incorporados da base do imposto. Confirme a base fiscal no contrato.</p><p class="sub note">Para Simples Nacional ou MEI, a redução exige operação total de até R$ 30.000,00 e declaração do representante legal em duas vias. Acima desse limite vale a regra geral. Se a diária for zero, confira se o adicional de 0,38% continua devido. A isenção integral exige comprovação para ambos.</p><p class="sub note"><a target="_blank" rel="noopener noreferrer" href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/decreto/d6306compilado.htm">Regulamento do IOF · arts. 3º, 7º, 8º § 5º, 9º e 45</a> · Regras conferidas em 16/12/2026. Estimativa para novas operações, sem histórico de alíquotas.</p></details>
+<p class="sub note">IOF PJ geral fixo: 0,38% + 0,0082% ao dia, teto de 365 dias.</p><p class="sub note" id="taxInfo"></p>
+<details><summary>Como o IOF foi calculado</summary><p class="sub note" id="taxBreak"></p><p class="sub note">Crédito novo com principal definido. Para cada amortização, contam-se os dias corridos da liberação até o vencimento, limitados a 365. A base acompanha o principal original amortizado. Marque como financiadas apenas as despesas que constituem crédito adicional no contrato. Ao financiar o IOF, a simulação recalcula o imposto até o saldo fechar em centavos. Na carência, distribui esse principal proporcionalmente às amortizações e exclui os juros incorporados da base do imposto. Confirme a base fiscal no contrato.</p><p class="sub note"><a target="_blank" rel="noopener noreferrer" href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/decreto/d6306compilado.htm">Regulamento do IOF · arts. 3º, 7º, 8º § 5º, 9º e 45</a> · Regras conferidas em 16/12/2026. Estimativa para novas operações, sem histórico de alíquotas.</p></details>
 <p class="sub note" id="feeHint">Custos à vista reduzem o valor liberado. Ao selecionar Financiado, o custo entra no saldo das parcelas. Os percentuais incidem sobre o bruto solicitado.</p>
 <details id="tariffRef"><summary>Referência de tarifa do Itaú</summary>
 <p id="tariffGuide" class="sub note"></p><p class="sub note">A tabela de tarifas máximas do Giropré indica 3,00% do valor contratado, com limites de R$ 50,00 e R$ 5.000,00 para essa referência. Só a tarifa informada entra no cálculo. <a href="https://www.itau.com.br/media/dam/m/4428b7a6c585420e/original/tabela_geral_de_tarifas_empresas_pdf.pdf#page=9" target="_blank" rel="noopener noreferrer">Itaú Empresas · tabela de 01/12/2026, pág. 9</a></p></details>
@@ -203,8 +202,8 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 <details class="giroPanel tile" id="results27" open><summary class="panelHead"><span class="panelName"><span class="cardNumber">03</span>Resultado da simulação</span><span aria-hidden="true" class="fold"></span></summary><div class="tileBody">
 <div class="rMetrics">
   <div class="rPrimary"><span id="payLabel">Primeira parcela</span><b id="payment"></b><small id="paymentNote27"></small></div>
-  <div><span>Total pago</span><b id="totalPaid27"></b><small id="totalPaidNote27"></small></div>
-  <div><span>CET anual</span><b id="annualCet27"></b></div>
+  <div class="rTotal"><span>Total pago</span><b id="totalPaid27"></b><small id="totalPaidNote27"></small></div>
+  <div class="rCet"><span>CET anual</span><b id="annualCet27"></b></div>
   <div><span>Valor líquido</span><b id="net"></b></div>
 </div>
 <div class="costBreak">

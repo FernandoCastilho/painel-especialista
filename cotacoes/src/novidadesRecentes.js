@@ -3,10 +3,40 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '19/12/2026',
+    destaques: ['Entrada sempre com código e sessão de 7 dias', 'Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas', 'Capital de Giro: IOF PJ geral fixo, sem enquadramento', 'Capital de Giro: e-mail em HTML e cenários na ordem de criação'],
+    items: [
+      'O Painel e o Capital de Giro usam as fontes Itaú Pro quando disponíveis no aparelho. As cotações mantêm a JetBrains Mono.',
+      'A entrada no painel passa a exigir o código enviado ao e-mail para todo mundo, sem exceção: acabou a entrada direta sem código. Quem confirma o código fica com a sessão lembrada por 7 dias; depois disso, o painel pede o código de novo na abertura. Na troca, todo mundo entra uma vez com o código e recebe a sessão nova.',
+      'Quem volta com a sessão lembrada também ganha a onda de luz ao entrar: terminada a conferência do acesso, ela atravessa a tela e revela o painel, sem precisar deslizar. Acesso negado ou expirado não tem efeito, e quem prefere menos movimento no aparelho continua entrando direto. A verificação de acesso não mudou.',
+      'Necessidade do Cliente: saíram os selos de menor custo e menor CET, o cartão em destaque e a leitura que apontava uma operação. Os cartões do resultado ficaram todos iguais, na ordem das colunas, e o e-mail da comparação segue o mesmo desenho. Nenhum número mudou.',
+      'O diagrama da cadeia de valor dos Setores (como o do TIC) fixa a paleta clara dentro dele: o texto não some mais sobre o fundo claro no tema escuro, inclusive no celular. O traço azul da média do dia e o texto da média ganharam azul legível no tema claro, e o laranja de texto pequeno da Apresentação escureceu para leitura sobre branco; a apresentação continua sempre clara.',
+      'O texto da liminar do STF sobre o IOF ficou o mesmo no 4131, no Finame e no Comparador: liminar de 16/07/2025 (ADC 96 e ADIs 7.827 e 7.839) restabeleceu o Decreto 12.499/2025, exceto no trecho do risco sacado, e o Plenário ainda não julgou o mérito. Conferido no STF em 19/12/2026; nenhuma alíquota mudou.',
+      'O Capital de Giro não pede mais enquadramento de IOF: a regra é sempre a de pessoa jurídica geral, adicional de 0,38% e diária com teto de 365 dias, sem opção de Simples, MEI ou isenção. Cenários salvos com o campo antigo abrem migrados, com o IOF recalculado pela regra geral.',
+      'Os cenários do giro aparecem na ordem em que foram criados, na tela, na apresentação, no PDF e no e-mail, sem ordenar por custo e sem selo de menor custo ou recomendação. O total pago tem peso maior que o CET no resultado, o aviso Recalcula ao alterar é só status, sem cara de botão, e os botões de cenário e do calendário têm alvo de toque de pelo menos 44px.',
+      'No modo escuro, o giro fica preto e âmbar conforme a imagem aprovada, sem sliders nem valores rápidos; o modo claro segue legível. O e-mail do giro ganhou a versão em HTML no mesmo perfil visual do BNDES, com cenários lado a lado, condições, assinatura e cronograma, mantendo a versão em texto.',
+    ],
+  },
+  {
+    date: '18/12/2026',
+    destaques: ['Entrada com Slide to Explode após o código aceito', 'Mercado: média do dia na régua mínima–máxima'],
+    items: [
+      'Depois do código de acesso aceito, a entrada ganhou o deslize de vidro âmbar: arraste a bolinha até o fim e ela estoura numa onda de luz que atravessa a tela e revela o painel. Soltar antes faz a bolinha voltar. Pelo teclado, as setas deslizam e Enter entra; quem prefere menos movimento no aparelho entra direto, sem onda, e o link Entrar direto continua disponível. A verificação de acesso não mudou: código por e-mail continua exigido, código errado só treme e avisa em texto, sem efeito.',
+      'Os cartões de USD/BRL, EUR/BRL e IPCA ganharam a média do dia na régua mínima–máxima: um traço azul na posição proporcional da média, com o valor no rodapé do cartão, sem linha nova. A média é ponderada pelo tempo das coletas do pregão. EUR/USD direto e Ibovespa ganham a média conforme a coleta nova acumula.',
+    ],
+  },
+  {
+    date: '17/12/2026',
+    destaques: ['Mercado no celular: moedas primeiro, cartões curtos e navegação com cinco itens', 'Euro sempre por cotação direta e IPCA com régua de 12 meses'],
+    items: [
+      'A fonte parou de atualizar o EUR/BRL em 16/12 às 13h45. O euro agora é sempre cotação direta: se a AwesomeAPI parar esse par, a coleta usa o EUR/BRL direto do Yahoo Finance, com máxima, mínima e variação contra o fechamento anterior, no card igual aos demais. Sem direto fresco, fica a última direta sinalizada como antiga; cruzamento não é exibido como cotação. O IPCA ganhou régua dos últimos 12 meses com mínima, máxima, amplitude em pontos percentuais, média e mediana. Saiu o texto referência anterior. A coleta encadeia a próxima execução antes de terminar e o vigia religa com 10 minutos, para não repetir o buraco das 12h15 às 13h10.',
+      'A tela de Mercado no celular ficou mais direta: relógios de Brasil, EUA e Reino Unido com o nome do lugar (Japão e China no botão +), feriado em uma linha expansível e título Moedas · hoje. Os cartões de dólar e euro mostram valor, variação, frescor, minigráfico limpo e régua de mínima e máxima do dia com a amplitude em %, sem repetir os extremos. Cotação antiga ganha selo âmbar no topo do cartão. EUR/USD e IPCA ficam menores na segunda fileira. A navegação inferior passa a Mercado, Juros, Calculadoras, Setores e Mais; Cenários e RPN ficam dentro de Mais.',
+    ],
+  },
+  {
     date: '16/12/2026',
     destaques: ['Giro com parcelas editáveis e comparação de prazos e cenários', 'Nova paleta no Painel, com as cores originais do Mercado', 'Base de dados: saúde da coleta num só lugar'],
     items: [
-      'O Painel e o Capital de Giro usam as fontes Itaú Pro quando disponíveis no aparelho. As cotações mantêm a JetBrains Mono.',
       'Em Configurações, a Base de dados mostra no topo a saúde da coleta: idade de cada dado, último deploy e itens desatualizados, num só lugar.',
       'Capital de Giro abre com dados, encargos e resultado lado a lado no computador. No celular, os cartões ficam em sequência. A tabela de prazos já vem aberta. Selecione um prazo para conferir a parcela e a diferença de juros.',
       'Edite o vencimento de uma parcela ou dela em diante. Compare os cenários do menor para o maior custo e leve o resumo para a reunião em PDF ou rascunho de e-mail. As novas simulações ficam na aba até fechá-la.',
