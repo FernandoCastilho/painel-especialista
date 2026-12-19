@@ -11,3 +11,78 @@
 .acesso-link:disabled { color: var(--mut); cursor: default; text-decoration: none; }
 .acesso-card .acesso-erro { min-height: 1.5em; margin: 12px 0 0; font-size: .9rem; color: var(--down); }
 .acesso-card .acesso-aviso { margin: 8px 0 0; font-size: .78rem; color: var(--mut); }
+
+/* Slide to Explode: trilho de vidro âmbar e onda que atravessa a tela (18/12/2026). */
+.acesso-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.acesso-treme { animation: acesso-tremor .4s ease; }
+@keyframes acesso-tremor {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+.acesso-deslize {
+  position: relative; height: 56px; margin: 4px 0 6px; border-radius: 999px;
+  background: rgba(232, 163, 61, .12); border: 1px solid rgba(232, 163, 61, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 6px 24px rgba(232, 163, 61, .14);
+  touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.acesso-deslize:focus-visible { outline: 2px solid #E8A33D; outline-offset: 3px; }
+.acesso-deslize.is-arrastando { cursor: grabbing; }
+.acesso-deslize-preenchimento {
+  position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(232, 163, 61, .25), rgba(232, 163, 61, .55));
+  transition: width .45s cubic-bezier(.2, 1.6, .4, 1);
+}
+.acesso-deslize.is-arrastando .acesso-deslize-preenchimento,
+.acesso-deslize.is-estourando .acesso-deslize-preenchimento { transition: none; }
+.acesso-deslize-rotulo {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-size: .92rem; font-weight: 600; letter-spacing: .04em; color: var(--mut);
+}
+.acesso-deslize-bolinha {
+  position: absolute; top: 4px; width: 48px; height: 48px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.5rem; line-height: 1; color: #1E1503;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .95), rgba(255, 214, 140, .9) 38%, rgba(232, 163, 61, .92) 72%, rgba(180, 110, 20, .95));
+  border: 1px solid rgba(255, 226, 170, .8);
+  box-shadow: 0 4px 18px rgba(232, 163, 61, .45), inset 0 -6px 12px rgba(120, 70, 0, .35), inset 0 4px 8px rgba(255, 255, 255, .55);
+  transition: left .45s cubic-bezier(.2, 1.6, .4, 1), transform .22s ease, opacity .22s ease;
+}
+.acesso-deslize.is-arrastando .acesso-deslize-bolinha { transition: transform .15s ease; transform: scale(1.08); }
+.acesso-deslize.is-estourando .acesso-deslize-bolinha { transition: transform .22s ease, opacity .22s ease; transform: scale(2.6); opacity: 0; }
+
+.acesso-revelacao { animation: acesso-revela 1.25s linear forwards; }
+@keyframes acesso-revela {
+  0% { clip-path: circle(0px at var(--onda-x) var(--onda-y)); }
+  55% { clip-path: circle(30vmax at var(--onda-x) var(--onda-y)); }
+  100% { clip-path: circle(95vmax at var(--onda-x) var(--onda-y)); }
+}
+.acesso-onda { position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden; }
+.acesso-onda-veu, .acesso-onda-anel {
+  position: absolute; left: var(--onda-x); top: var(--onda-y); border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+}
+.acesso-onda-veu {
+  width: 170vmax; height: 170vmax;
+  background: radial-gradient(circle, rgba(255, 214, 140, .50) 0%, rgba(232, 163, 61, .34) 55%, rgba(232, 163, 61, 0) 72%);
+  animation: acesso-onda-espalha 1.25s linear forwards;
+}
+.acesso-onda-anel {
+  width: 170vmax; height: 170vmax;
+  border: 6px solid rgba(255, 232, 190, 1);
+  box-shadow: 0 0 90px rgba(232, 163, 61, .9), inset 0 0 90px rgba(232, 163, 61, .6);
+  animation: acesso-onda-espalha 1.25s linear forwards;
+}
+.acesso-onda-anel--rastro1 { border-width: 2px; border-color: rgba(232, 163, 61, .55); animation-delay: .12s; }
+.acesso-onda-anel--rastro2 { border-width: 2px; border-color: rgba(232, 163, 61, .32); animation-delay: .24s; }
+@keyframes acesso-onda-espalha {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+  55% { transform: translate(-50%, -50%) scale(.35); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acesso-treme, .acesso-revelacao, .acesso-onda-veu, .acesso-onda-anel { animation: none; }
+  .acesso-deslize-preenchimento, .acesso-deslize-bolinha { transition: none; }
+}

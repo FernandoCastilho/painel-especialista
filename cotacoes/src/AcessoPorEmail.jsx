@@ -3,9 +3,17 @@ import './AcessoPorEmail.css'
 import { codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, validarAcesso } from './acessoEmail.js'
 
 const ESPERA_REENVIO = 60
+const DURACAO_ONDA = 1250
+
+function movimentoReduzido() {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
+}
 
 // Porta de entrada: pede o e-mail, envia um código de 6 dígitos para ele e só libera o painel com o código certo.
 // Sessão lembrada só abre após conferência atual. A visita continua registrada no máximo uma vez por dia.
+// Com o código aceito, a entrada é comemorada com o deslize que estoura em onda pela tela (pedido de
+// Fernando em 18/12/2026, protótipo aprovado). É só apresentação: a verificação não muda, o deslize não
+// é barreira (teclado completa e há "Entrar direto") e qualquer falha do efeito entra mesmo assim.
 export default function AcessoPorEmail({ children }) {
   const [exigir] = useState(() => exigirAcesso())
   const [acesso, setAcesso] = useState(() => (exigir ? lerAcesso() : null))
@@ -19,6 +27,10 @@ export default function AcessoPorEmail({ children }) {
   const [ocupado, setOcupado] = useState(false)
   const envioEmCurso = useRef(false)
   const [espera, setEspera] = useState(0)
+  const [pendente, setPendente] = useState(null) // acesso já aceito, aguardando o deslize
+  const [onda, setOnda] = useState(null) // { x, y } do estouro, em px da tela
+  const [tremor, setTremor] = useState(0)
+  const codigoRef = useRef(null)
 
   useEffect(() => {
     if (!exigir || !acesso || validado === acesso) return
@@ -51,7 +63,59 @@ export default function AcessoPorEmail({ children }) {
     return () => clearTimeout(t)
   }, [espera])
 
+  // A onda é só o véu: passado o tempo dela, o painel fica de vez, aconteça o que acontecer na animação.
+  useEffect(() => {
+    if (!onda || !pendente) return undefined
+    const t = setTimeout(() => concluirEntrada(pendente), DURACAO_ONDA + 150)
+    return () => clearTimeout(t)
+  }, [onda, pendente])
+
+  function concluirEntrada(novo) {
+    setValidado(novo)
+    setAcesso(novo)
+    setPendente(null)
+    setOnda(null)
+  }
+
+  function entrar(novo) {
+    guardarAcesso(novo)
+    if (movimentoReduzido()) { concluirEntrada(novo); return }
+    setPendente(novo)
+  }
+
   if (!exigir || (acesso && validado === acesso)) return children
+
+  if (onda && pendente) {
+    const estilo = { '--onda-x': `${onda.x}px`, '--onda-y': `${onda.y}px` }
+    return (
+      <>
+        <div className="acesso-revelacao" style={estilo}>{children}</div>
+        <div className="acesso-onda" style={estilo} aria-hidden="true">
+          <span className="acesso-onda-veu" />
+          <span className="acesso-onda-anel" />
+          <span className="acesso-onda-anel acesso-onda-anel--rastro1" />
+          <span className="acesso-onda-anel acesso-onda-anel--rastro2" />
+        </div>
+        <p className="acesso-sr" role="status">Acesso confirmado. Entrando no painel.</p>
+      </>
+    )
+  }
+
+  if (pendente) {
+    return (
+      <main className="acesso-email">
+        <section className="acesso-card" aria-labelledby="acesso-titulo">
+          <h1 id="acesso-titulo">PME · Painel Especializado no Mercado</h1>
+          <p role="status">Código aceito. Deslize para entrar.</p>
+          <DeslizeExplode onCompleto={(ponto) => setOnda(ponto)} />
+          <div className="acesso-links">
+            <button type="button" className="acesso-link" onClick={() => concluirEntrada(pendente)}>Entrar direto</button>
+          </div>
+        </section>
+      </main>
+    )
+  }
+
   if (acesso) return <main className="acesso-email"><section className="acesso-card" aria-label="Conferência de acesso">
     <h1>PME · Painel Especializado no Mercado</h1>
     <p role="status">{validacaoErro || 'Conferindo seu acesso…'}</p>
@@ -79,19 +143,19 @@ export default function AcessoPorEmail({ children }) {
     setOcupado(true); setErro('')
     const r = await confirmarCodigo(email, codigo)
     setOcupado(false)
-    if (!r.ok || !r.token) { setErro(r.erro || 'Código incorreto.'); return }
+    if (!r.ok || !r.token) {
+      setErro(r.erro || 'Código incorreto.')
+      setTremor((t) => t + 1)
+      codigoRef.current?.focus()
+      codigoRef.current?.select()
+      return
+    }
     entrar({ email, token: r.token })
-  }
-
-  function entrar(novo) {
-    guardarAcesso(novo)
-    setValidado(novo)
-    setAcesso(novo)
   }
 
   return (
     <main className="acesso-email">
-      <form className="acesso-card" onSubmit={etapa === 'email' ? enviarCodigo : confirmar} noValidate aria-labelledby="acesso-titulo">
+      <form key={tremor} className={`acesso-card${tremor ? ' acesso-treme' : ''}`} onSubmit={etapa === 'email' ? enviarCodigo : confirmar} noValidate aria-labelledby="acesso-titulo">
         <h1 id="acesso-titulo">PME · Painel Especializado no Mercado</h1>
         {etapa === 'email' ? (
           <>
@@ -104,7 +168,7 @@ export default function AcessoPorEmail({ children }) {
           <>
             <p>Enviamos um código de 6 números para <b>{email}</b>. Veja também a caixa de spam.</p>
             <label htmlFor="acesso-codigo">Código</label>
-            <input id="acesso-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus required value={codigo} onChange={(e) => { setCodigo(e.target.value.replace(/\D/g, '')); setErro('') }} />
+            <input ref={codigoRef} id="acesso-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus required value={codigo} onChange={(e) => { setCodigo(e.target.value.replace(/\D/g, '')); setErro('') }} />
             <button type="submit" className="btn" disabled={ocupado}>{ocupado ? 'Conferindo…' : 'Entrar'}</button>
             <div className="acesso-links">
               <button type="button" className="acesso-link" disabled={ocupado || espera > 0} onClick={enviarCodigo}>{espera > 0 ? `Enviar de novo em ${espera}s` : 'Enviar de novo'}</button>
@@ -116,5 +180,93 @@ export default function AcessoPorEmail({ children }) {
         <p className="acesso-aviso">Usamos seu e-mail apenas para registrar quem acessa o painel. Não enviamos propaganda nem repassamos a terceiros.</p>
       </form>
     </main>
+  )
+}
+
+// Trilho de vidro âmbar: arrastar a bolinha até o fim estoura a onda; soltar antes volta com mola.
+// Teclado: setas deslizam, Enter ou End completam, Home volta. Implementação própria, sem biblioteca.
+function DeslizeExplode({ onCompleto }) {
+  const trilhoRef = useRef(null)
+  const arrasto = useRef(null)
+  const [fracao, setFracao] = useState(0)
+  const [arrastando, setArrastando] = useState(false)
+  const [estourando, setEstourando] = useState(false)
+
+  const completar = () => {
+    if (estourando) return
+    setFracao(1)
+    setEstourando(true)
+    let ponto = { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+    try {
+      const r = trilhoRef.current.getBoundingClientRect()
+      ponto = { x: r.right - 28, y: r.top + r.height / 2 }
+    } catch { /* centro da tela serve */ }
+    setTimeout(() => onCompleto(ponto), 220)
+  }
+
+  const fracaoDoPonteiro = (clientX) => {
+    const r = trilhoRef.current.getBoundingClientRect()
+    const util = r.width - 56
+    return Math.min(1, Math.max(0, (clientX - r.left - 28) / util))
+  }
+
+  const aoDescer = (e) => {
+    if (estourando) return
+    arrasto.current = e.pointerId
+    setArrastando(true)
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    setFracao(fracaoDoPonteiro(e.clientX))
+  }
+  const aoMover = (e) => {
+    if (!arrastando || arrasto.current !== e.pointerId) return
+    const f = fracaoDoPonteiro(e.clientX)
+    setFracao(f)
+    if (f >= 0.98) { setArrastando(false); completar() }
+  }
+  const aoSoltar = (e) => {
+    if (arrasto.current !== e.pointerId) return
+    arrasto.current = null
+    setArrastando(false)
+    if (fracao >= 0.9) completar()
+    else setFracao(0)
+  }
+  const aoTeclar = (e) => {
+    if (estourando) return
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'End') { e.preventDefault(); completar() }
+    else if (e.key === 'Home') { e.preventDefault(); setFracao(0) }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const f = Math.min(1, fracao + 0.1)
+      setFracao(f)
+      if (f >= 1) completar()
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setFracao(Math.max(0, fracao - 0.1)) }
+  }
+
+  return (
+    <div
+      ref={trilhoRef}
+      className={`acesso-deslize${arrastando ? ' is-arrastando' : ''}${estourando ? ' is-estourando' : ''}`}
+      role="slider"
+      tabIndex={0}
+      autoFocus
+      aria-label="Deslize para entrar no painel"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(fracao * 100)}
+      aria-valuetext={estourando ? 'Entrando' : `${Math.round(fracao * 100)}% do caminho`}
+      onPointerDown={aoDescer}
+      onPointerMove={aoMover}
+      onPointerUp={aoSoltar}
+      onPointerCancel={aoSoltar}
+      onKeyDown={aoTeclar}
+    >
+      <span className="acesso-deslize-preenchimento" style={{ width: `calc(28px + ${fracao} * (100% - 56px))` }} aria-hidden="true" />
+      <span className="acesso-deslize-rotulo" aria-hidden="true">Slide to Explode</span>
+      <span
+        className="acesso-deslize-bolinha"
+        style={{ left: `calc(4px + ${fracao} * (100% - 56px))` }}
+        aria-hidden="true"
+      >›</span>
+    </div>
   )
 }
