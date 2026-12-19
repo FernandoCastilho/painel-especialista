@@ -46,6 +46,28 @@ test('movimento reduzido entra direto e a onda nunca bloqueia o acesso', () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
 })
 
+test('sessão lembrada válida dispara a mesma onda uma vez, sem deslize', () => {
+  assert.match(jsx, /ondaSessaoRef\.current = true; setPendente\(acesso\); setOnda\(centroDaTela\(\)\)/)
+  assert.match(jsx, /const ondaSessaoRef = useRef\(false\)/, 'trava de uma vez só por abertura')
+  assert.match(jsx, /validarAcesso\(acesso\)/, 'a conferência atual da sessão continua a mesma')
+})
+
+test('sessão negada/expirada ou erro de conferência entra sem onda', () => {
+  const inicio = jsx.indexOf('else if (!r.revogado)')
+  const trecho = jsx.slice(inicio, jsx.indexOf('})', inicio))
+  assert.match(trecho, /limparAcesso\(\); setAcesso\(null\)/)
+  assert.doesNotMatch(trecho, /setOnda|setPendente/)
+})
+
+test('sessão lembrada com movimento reduzido entra direto, sem onda', () => {
+  assert.match(jsx, /if \(movimentoReduzido\(\) \|\| ondaSessaoRef\.current\) setValidado\(acesso\)/)
+})
+
+test('caminho código + deslize inalterado pela onda da sessão', () => {
+  assert.match(jsx, /entrar\(\{ email, token: r\.token \}\)/)
+  assert.match(jsx, /<DeslizeExplode onCompleto=\{\(ponto\) => setOnda\(ponto\)\} \/>/)
+})
+
 test('sem biblioteca nova: nada de Liquid Glass, Tailwind ou TypeScript na entrada', () => {
   assert.doesNotMatch(jsx, /liquid|tailwind/i)
   assert.doesNotMatch(css, /liquid|tailwind/i)
