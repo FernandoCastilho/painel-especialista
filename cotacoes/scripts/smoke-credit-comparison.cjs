@@ -141,9 +141,10 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await setCount(5)
     await compare()
     assert.equal(await row('Valor contratado').locator('td').count(), 5)
-    // Várias operações: menor custo em destaque e, ao lado, cada uma das outras; a matriz mostra os mesmos números.
-    assert.equal(await page.locator('.credit-final-win').count(), 1)
-    assert.equal(await page.locator('.credit-final-other').count(), 4)
+    // Várias operações: um cartão por operação, todos iguais e na ordem das colunas, sem destaque; a matriz mostra os mesmos números.
+    assert.equal(await page.locator('.credit-final-card').count(), 5)
+    assert.equal(await page.locator('.credit-final-win, .credit-final-other, .credit-mx-pill').count(), 0, 'sem cartão vencedor nem selo')
+    assert.doesNotMatch(await page.locator('.credit-results').first().innerText(), /menor custo|menor CET|vencedor/i)
     const mxRow = label => page.locator('table.credit-mx tr').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
     for (const [question, label] of [['Quanto entra no caixa', 'Valor líquido recebido'], ['Quanto paga no total', 'Total desembolsado']]) {
       assert.deepEqual(await mxRow(question).locator('td b').allInnerTexts(), await row(label).locator('td').allInnerTexts(), question)
@@ -176,13 +177,13 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     assert.match(comparacao.nome, /^Comparacao de credito - .*\.eml$/)
     assert.doesNotMatch(comparacao.eml, /^To:/m, 'sem destinatário: quem envia escolhe')
     assert.match(comparacao.html, /1\. Giro prefixado[\s\S]*2\. BNDES[\s\S]*3\. FINIMP/)
-    assert.match(comparacao.html, /Menor custo sobre o valor líquido/)
+    assert.doesNotMatch(comparacao.html, /menor custo|menor CET|vencedor/i, 'e-mail sem destaque de operação')
     assert.equal((comparacao.html.match(/Cronograma · /g) || []).length, 3, 'cronograma de cada operação')
-    // Fluxo de pagamentos depois do resultado, com a escolha da operação.
-    assert.deepEqual(await page.locator('.credit-fluxo-escolha option').allTextContents(), ['1. Giro prefixado', '2. BNDES', '3. FINIMP'])
-    await page.locator('.credit-fluxo-escolha select').selectOption('2')
+    // Fluxo de pagamentos depois do resultado, com o seletor da operação.
+    assert.deepEqual(await page.locator('.credit-fluxo-seletor option').allTextContents(), ['1. Giro prefixado', '2. BNDES', '3. FINIMP'])
+    await page.locator('.credit-fluxo-seletor select').selectOption('2')
     assert.equal(await page.locator('.credit-fluxo section.fp path.fp-juros').count(), 1, 'FINIMP: pagamento único')
-    await page.locator('.credit-fluxo-escolha select').selectOption('0')
+    await page.locator('.credit-fluxo-seletor select').selectOption('0')
     for (const theme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme })
       await page.locator(`html[data-theme="${theme}"]`).waitFor({ state: 'attached' })
@@ -270,7 +271,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.goBack(); await page.locator('#credit-title').waitFor()
     await page.goForward(); await page.locator('#calc-title').waitFor()
     assert.deepEqual(errors, [])
-    fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ passed: true, checks: ['roteiro: demanda, encargos, linha do tempo e resultado', 'matriz: 3 no início, 1 a 5 com + Modalidade e ×', 'custo final: menor custo e as outras', 'cotação individual e retorno 1 → 5 → 1', 'cotação individual 390/820/1440', 'modalidade por coluna', 'invalid outputs hidden', 'rascunhos individuais e consolidado', 'net equivalence', 'CDI scenarios', '390/820/1440 light/dark', 'presentation Escape/close/focus/history'], errors }, null, 2))
+    fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ passed: true, checks: ['roteiro: demanda, encargos, linha do tempo e resultado', 'matriz: 3 no início, 1 a 5 com + Modalidade e ×', 'custo final: cartões iguais na ordem das colunas, sem destaque', 'cotação individual e retorno 1 → 5 → 1', 'cotação individual 390/820/1440', 'modalidade por coluna', 'invalid outputs hidden', 'rascunhos individuais e consolidado', 'net equivalence', 'CDI scenarios', '390/820/1440 light/dark', 'presentation Escape/close/focus/history'], errors }, null, 2))
     console.log('Credit comparator browser checks passed')
   } catch (error) {
     if (page) { await page.screenshot({ path: path.join(out, 'failure.png'), fullPage: true }).catch(() => {}); fs.writeFileSync(path.join(out, 'failure.txt'), String(error)) }
