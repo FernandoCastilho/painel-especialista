@@ -14,6 +14,14 @@ export const ICBR = [
 ]
 export const SOJA_SACA = { id: 'soja-saca', label: 'Soja · R$/saca', unit: 'R$/saca de 60 kg', nature: 'estimativa mensal', benchmark: 'Soja FOB Golfo EUA × dólar médio do mês', sourceName: 'Banco Mundial (Pink Sheet) × Banco Central (SGS 1)', sourceUrl: PINK_PAGE_URL, decimals: 2 }
 export const IDS = [...ICBR.map(c => c.id), SOJA_SACA.id]
+// Prazo global da coleta: menor que os 180s do passo no workflow, para o fallback
+// por item (preservar o anterior como stale) rodar antes de o passo ser morto.
+export const GLOBAL_DEADLINE_MS = 150000
+// Orçamento de uma tentativa: teto de 30s, nunca além do prazo global; 0 = prazo esgotado.
+export function attemptBudget(deadline, nowMs = Date.now(), cap = 30000) {
+  const remaining = deadline - nowMs
+  return remaining <= 0 ? 0 : Math.min(cap, remaining)
+}
 
 const SGS_DATE = /^(\d{2})\/(0[1-9]|1[0-2])\/(\d{4})$/
 function rowsOf(rows, label, min) {

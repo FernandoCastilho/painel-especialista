@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildEiaDaily, parsePinkRows, validCommodity, commodityFallback, CENTS_PER_LB } from '../scripts/commodities-lib.mjs'
-import { icbrItem, ICBR, monthlyFx, sojaSacaItem, itemFallback } from '../scripts/commodities-brl-lib.mjs'
+import { icbrItem, ICBR, monthlyFx, sojaSacaItem, itemFallback, GLOBAL_DEADLINE_MS, attemptBudget } from '../scripts/commodities-brl-lib.mjs'
 import { discoverWeeklyFiles, parseWeek, mergeWeeks, fuelItems, fuelFallback, excelDay } from '../scripts/fuels-lib.mjs'
 const now = new Date('2026-10-30T14:00:00Z')
 const eia = (title, cells) => `<title>${title}</title><table><tr><td>2026 Oct-26 to Oct-30</td>${cells.map(c => `<td>${c}</td>`).join('')}</tr></table><td>Release Date: 10/28/2026</td><td>Next Release Date: 11/4/2026</td>`
@@ -150,4 +150,13 @@ test('régua dos veículos: repetição entre veículos de referência sai; tít
   assert.equal(semInformacaoUtil({ title: 'Os preços do petróleo subiram após incidentes no Estreito de Ormuz.', source: 'Vietnam.vn' }), false, 'matéria do Vietnam.vn sem ser coluna diária continua')
   assert.equal(semInformacaoUtil({ title: 'Petróleo hoje: preço sobe 2% com tensão no Oriente Médio', source: 'Valor Econômico' }), false, 'título em português com acento continua')
   assert.equal(semInformacaoUtil({ title: 'Ação da Petrobras sobe; câmbio e juros em foco', source: 'InfoMoney' }), false)
+})
+
+test('prazo global da coleta BRL: tentativa nunca passa de 150s nem do teto de 30s', () => {
+  assert.equal(GLOBAL_DEADLINE_MS, 150000)
+  const deadline = 1_000_000
+  assert.equal(attemptBudget(deadline, deadline - 120000), 30000)
+  assert.equal(attemptBudget(deadline, deadline - 5000), 5000)
+  assert.equal(attemptBudget(deadline, deadline), 0)
+  assert.equal(attemptBudget(deadline, deadline + 1000), 0)
 })
