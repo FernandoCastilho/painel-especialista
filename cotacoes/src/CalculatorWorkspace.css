@@ -23,7 +23,7 @@
 
 :root[data-theme] body .bw {
   width:100%; max-width:none; margin-inline:auto; color:var(--fg); background:var(--bw-soft);
-  border:1px solid var(--bw-line); border-radius:12px; gap:0; overflow:clip; font-family:'Segoe UI',system-ui,Arial,sans-serif;
+  border:1px solid var(--bw-line); border-radius:12px; gap:0; overflow:clip; font-family:var(--fonte-texto);
 }
 .bw [hidden] { display:none !important; }
 .bw-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }

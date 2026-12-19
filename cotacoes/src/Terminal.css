@@ -12,8 +12,7 @@
   --accent: #ffb000;
   --warn: #ffb000;
   --amber: #ffb000;
-  /* Letras próprias (Fonts.css); as do aparelho ficam só de reserva enquanto o arquivo não chega. */
-  --sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --sans: var(--fonte-texto);
   --mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
   /* Três níveis de fundo (página, painel, destaque), três cantos e três tempos de movimento. Ver docs/revisao-arte-2026-11-17.md. */
   --raised: #17171a;
