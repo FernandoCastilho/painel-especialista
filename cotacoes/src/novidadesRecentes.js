@@ -4,7 +4,7 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '19/12/2026',
-    destaques: ['Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas', 'Onda de entrada também na sessão lembrada'],
+    destaques: ['Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas'],
     items: [
       'Quem volta com a sessão lembrada também ganha a onda de luz ao entrar: terminada a conferência do acesso, ela atravessa a tela e revela o painel, sem precisar deslizar. Acesso negado ou expirado não tem efeito, e quem prefere menos movimento no aparelho continua entrando direto. A verificação de acesso não mudou.',
       'Necessidade do Cliente: saíram os selos de menor custo e menor CET, o cartão em destaque e a leitura que apontava uma operação. Os cartões do resultado ficaram todos iguais, na ordem das colunas, e o e-mail da comparação segue o mesmo desenho. Nenhum número mudou.',
