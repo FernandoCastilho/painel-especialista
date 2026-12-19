@@ -4,8 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '19/12/2026',
-    destaques: ['Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas', 'Capital de Giro: IOF PJ geral fixo, sem enquadramento', 'Capital de Giro: e-mail em HTML e cenários na ordem de criação'],
+    destaques: ['Entrada sempre com código e sessão de 7 dias', 'Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas', 'Capital de Giro: IOF PJ geral fixo, sem enquadramento', 'Capital de Giro: e-mail em HTML e cenários na ordem de criação'],
     items: [
+      'A entrada no painel passa a exigir o código enviado ao e-mail para todo mundo, sem exceção: acabou a entrada direta sem código. Quem confirma o código fica com a sessão lembrada por 7 dias; depois disso, o painel pede o código de novo na abertura. Na troca, todo mundo entra uma vez com o código e recebe a sessão nova.',
       'Quem volta com a sessão lembrada também ganha a onda de luz ao entrar: terminada a conferência do acesso, ela atravessa a tela e revela o painel, sem precisar deslizar. Acesso negado ou expirado não tem efeito, e quem prefere menos movimento no aparelho continua entrando direto. A verificação de acesso não mudou.',
       'Necessidade do Cliente: saíram os selos de menor custo e menor CET, o cartão em destaque e a leitura que apontava uma operação. Os cartões do resultado ficaram todos iguais, na ordem das colunas, e o e-mail da comparação segue o mesmo desenho. Nenhum número mudou.',
       'O diagrama da cadeia de valor dos Setores (como o do TIC) fixa a paleta clara dentro dele: o texto não some mais sobre o fundo claro no tema escuro, inclusive no celular. O traço azul da média do dia e o texto da média ganharam azul legível no tema claro, e o laranja de texto pequeno da Apresentação escureceu para leitura sobre branco; a apresentação continua sempre clara.',

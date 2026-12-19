@@ -144,7 +144,7 @@ export default function AcessoPorEmail({ children }) {
     envioEmCurso.current = false
     setOcupado(false)
     if (!r.ok) { setErro(r.erro || 'Não foi possível enviar o código.'); return }
-    if (r.token) { entrar({ email: normalizarEmail(email), token: r.token }); return } // e-mail com entrada direta: sem código
+    // Código sempre: pedir nunca libera; só confirmar o código enviado ao e-mail entra (19/12/2026).
     setEmail(normalizarEmail(email)); setCodigo(''); setEtapa('codigo'); setEspera(ESPERA_REENVIO)
   }
 
