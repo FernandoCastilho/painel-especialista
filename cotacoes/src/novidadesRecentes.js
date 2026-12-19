@@ -3,6 +3,14 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '18/12/2026',
+    destaques: ['Entrada com Slide to Explode após o código aceito', 'Mercado: média do dia na régua mínima–máxima'],
+    items: [
+      'Depois do código de acesso aceito, a entrada ganhou o deslize de vidro âmbar: arraste a bolinha até o fim e ela estoura numa onda de luz que atravessa a tela e revela o painel. Soltar antes faz a bolinha voltar. Pelo teclado, as setas deslizam e Enter entra; quem prefere menos movimento no aparelho entra direto, sem onda, e o link Entrar direto continua disponível. A verificação de acesso não mudou: código por e-mail continua exigido, código errado só treme e avisa em texto, sem efeito.',
+      'Os cartões de USD/BRL, EUR/BRL e IPCA ganharam a média do dia na régua mínima–máxima: um traço azul na posição proporcional da média, com o valor no rodapé do cartão, sem linha nova. A média é ponderada pelo tempo das coletas do pregão. EUR/USD direto e Ibovespa ganham a média conforme a coleta nova acumula.',
+    ],
+  },
+  {
     date: '17/12/2026',
     destaques: ['Mercado no celular: moedas primeiro, cartões curtos e navegação com cinco itens', 'Euro sempre por cotação direta e IPCA com régua de 12 meses'],
     items: [
