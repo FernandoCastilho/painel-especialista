@@ -4,8 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '19/12/2026',
-    destaques: ['Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas'],
+    destaques: ['Entrada sempre com código e sessão de 7 dias', 'Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas'],
     items: [
+      'A entrada no painel passa a exigir o código enviado ao e-mail para todo mundo, sem exceção: acabou a entrada direta sem código. Quem confirma o código fica com a sessão lembrada por 7 dias; depois disso, o painel pede o código de novo na abertura. Na troca, todo mundo entra uma vez com o código e recebe a sessão nova.',
       'Necessidade do Cliente: saíram os selos de menor custo e menor CET, o cartão em destaque e a leitura que apontava uma operação. Os cartões do resultado ficaram todos iguais, na ordem das colunas, e o e-mail da comparação segue o mesmo desenho. Nenhum número mudou.',
       'O diagrama da cadeia de valor dos Setores (como o do TIC) fixa a paleta clara dentro dele: o texto não some mais sobre o fundo claro no tema escuro, inclusive no celular. O traço azul da média do dia e o texto da média ganharam azul legível no tema claro, e o laranja de texto pequeno da Apresentação escureceu para leitura sobre branco; a apresentação continua sempre clara.',
       'O texto da liminar do STF sobre o IOF ficou o mesmo no 4131, no Finame e no Comparador: liminar de 16/07/2025 (ADC 96 e ADIs 7.827 e 7.839) restabeleceu o Decreto 12.499/2025, exceto no trecho do risco sacado, e o Plenário ainda não julgou o mérito. Conferido no STF em 19/12/2026; nenhuma alíquota mudou.',

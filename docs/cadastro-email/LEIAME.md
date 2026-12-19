@@ -8,7 +8,7 @@
 - `Liberados`: preenchida sozinha. Cada e-mail que confirmou o código aparece uma vez, com a data do primeiro cadastro.
 - `Acessos`: o histórico completo (cadastros e visitas).
 - `Bloqueados`: para barrar alguém, escreva o e-mail na coluna A (a linha 1 é o título). A pessoa deixa de receber código e é barrada na próxima vez que abrir o painel. Para desbloquear, apague a linha. Apagar alguém de `Liberados` não barra: a pessoa volta a aparecer quando confirmar de novo.
-- `Entrada direta`: quem estiver aqui (um e-mail por linha na coluna A) entra sem código: digita o e-mail e o painel abre. A entrada continua registrada em `Acessos`. Atenção: qualquer pessoa que digitar um desses e-mails entra, então use só para quem você confia e lembre que não há conferência de identidade. `Bloqueados` vale mais que esta aba.
+- Não há entrada sem código (19/12/2026): a antiga aba `Entrada direta` não é mais lida pelo script e pode ser apagada da planilha. Quem estava nela passa a receber o código como todo mundo.
 - As abas que faltarem são criadas na primeira vez.
 
 ## O que ligar (uma vez, uns 5 minutos)
@@ -32,12 +32,12 @@ Antes de instalar esta versão do `cadastro.gs` no Apps Script, em **Configuraç
 ## Contagem de solicitações de entrada (11/11/2026)
 
 Cada submissão válida de e-mail (inclusive reenvio deliberado) grava `solicitacao`
-em Acessos antes do OTP. Novos, cadastrados e Entrada direta usam a mesma regra.
+em Acessos antes do OTP. Novos e cadastrados usam a mesma regra.
 Não comprova identidade nem entrada concluída. Inválidos e bloqueados não contam.
 Cota, limite horário e falha de envio podem resultar em tentativa sem sucesso.
 O envio do código e as regras anteriores de autenticação são preservados.
 
-No relatório, contar somente `solicitacao`; não somar cadastro/entrada direta/visita.
+No relatório, contar somente `solicitacao`; não somar cadastro/visita. Linhas antigas `entrada direta` ficam no histórico, sem novas.
 Não é possível reconstruir essa métrica retroativamente. Abrir/recarregar/navegar
 com sessão lembrada não produz solicitação. Não forçamos novo login.
 
@@ -82,7 +82,7 @@ A conferência da sessão lembrada espera no máximo 15 segundos por tentativa, 
    a propriedade antes da reversão.
 
 Para conferir o relatório das 06h, usar o dia anterior em America/Sao_Paulo.
-Separar as solicitações dos cadastros confirmados, entradas diretas e visitas.
+Separar as solicitações dos cadastros confirmados e visitas (entradas diretas só no histórico anterior a 19/12/2026).
 O relatório por e-mail fica restrito ao destinatário autorizado.
 
 ### Roteiro tela a tela do passo manual (só o dono da conta faz)
@@ -101,3 +101,15 @@ O relatório por e-mail fica restrito ao destinatário autorizado.
    Resposta esperada: `{"ok":true,"transporte":"post"}`. Sem essa resposta, não publicar o frontend novo; o site atual continua no ar pelo GET legado.
 7. Com a resposta conferida, avisar para publicar o frontend (merge da PR). Depois de publicado, testar o fluxo completo com uma conta autorizada e conferir as linhas em `Acessos`.
 8. Por último, voltar em **Configurações do projeto > Propriedades do script** e apagar `PERMITIR_GET_LEGADO`. A partir daí o GET antigo é recusado e só o POST vale.
+
+## Código sempre e sessão de 7 dias (19/12/2026)
+
+Mudanças desta versão do `cadastro.gs`:
+
+- **Sem entrada direta:** pedir o código nunca devolve acesso; só confirmar o código de 6 números enviado ao e-mail libera o painel. A aba `Entrada direta`, se existir, é ignorada e pode ser apagada.
+- **Sessão com vencimento:** o token guardado no navegador vale **7 dias** contados da confirmação do código (escolha conservadora: curto o bastante para um aparelho esquecido não ficar aberto por meses, longo o bastante para não pedir código toda semana). Vencido, a próxima abertura pede o código de novo, com o aviso "Sua sessão venceu". O vencimento vai assinado dentro do token; adulterar a data invalida a assinatura. `Bloqueados` continua barrando na hora, sem esperar o vencimento.
+- **Tokens antigos** (sem vencimento, de antes desta versão) deixam de valer na instalação: todo mundo entra uma vez com o código e recebe o token novo. Ninguém perde o cadastro em `Liberados`.
+
+**Ordem de instalação (importante):** instale esta versão do Apps Script na implantação existente **antes** de publicar o frontend correspondente, ou logo em seguida. O frontend novo ignora qualquer token vindo do "pedir"; se ele entrar no ar com o script antigo, quem estava na aba `Entrada direta` fica esperando um código que o script antigo não envia, até o script novo ser instalado. Com o script novo primeiro, o frontend antigo continua funcionando (o token é texto opaco para ele) e o login por código não quebra em nenhum momento.
+
+Roteiro: o mesmo do passo manual acima (guardar `ID_PLANILHA`, não mexer em `SEGREDO`, colar o `cadastro.gs` inteiro, **Implantar > Gerenciar implantações > editar > Nova versão**, mesmo endereço `/exec`). Depois, testar: pedir com e-mail autorizado (tem que chegar código, mesmo para quem estava na `Entrada direta`), confirmar, fechar e reabrir o painel (entra direto, sessão válida) e conferir as linhas `solicitacao`/`cadastro` em `Acessos`.
