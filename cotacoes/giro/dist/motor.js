@@ -11,7 +11,7 @@
   const manualConflict = 'O ajuste conflita com uma parcela editada. Revise o fluxo ou os limites.';
   const asMonth = row => row.iso.slice(0,7);
   const options = p => ({
-    amountKind:'gross',rate:0,grace:0,fee:0,tariff:0,other:0,cap:0,base:'du',taxMode:'pj',
+    amountKind:'gross',rate:0,grace:0,fee:0,tariff:0,other:0,cap:0,base:'du',
     ...p,exceptions:p.exceptions||[],edits:p.edits||{},dates:p.dates||{},prefix:p.prefix||[]
   });
   function validate(p) {
@@ -28,7 +28,7 @@
   }
   function standard(p,a,edits=p.edits,template=false) {
     return fluxo(a,p.rate,p.months,p.grace,template?0:p.fee,template?0:p.tariff,template?0:p.other,
-      p.date,p.cal,edits,p.base,p.taxMode,p.dates,p.prefix,template);
+      p.date,p.cal,edits,p.base,p.dates,p.prefix,template);
   }
   function limitAt(p,row) {
     const ym=typeof row==='string'?row.slice(0,7):asMonth(row);
@@ -96,7 +96,7 @@
           anticipated=true;
         }
       }
-      const net=(cents(a)-charges-cents(iofPJ(a,rows,p.taxMode).total))/100;
+      const net=(cents(a)-charges-cents(iofPJ(a,rows).total))/100;
       return {net,edits,invalid:ledger.invalid,gross:a,anticipated};
     }
     function target(){
@@ -689,7 +689,6 @@
     let value=max/100;
     if(p.amountKind==='net'){
       value=model.price(value).net;
-      if(p.taxMode==='simples'&&max>3000000)value=Math.max(value,model.price(30000).net);
     }
     if(value<=0)error('A parcela não cobre os custos. Aumente o limite ou o prazo.');
     return result({...p,amount:value});

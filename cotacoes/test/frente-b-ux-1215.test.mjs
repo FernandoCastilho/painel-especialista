@@ -130,7 +130,7 @@ test('Giro com três cartões, sem controle deslizante e com seleção do prazo'
   assert.match(giro, /Total dos encargos/)
   assert.match(giro, /id="expenseTotal"/)
   assert.match(giro, /id="showOperation"/)
-  assert.ok((await novoGiro('interacao28.css')).includes('--panel-head:#17325F'))
+  assert.ok((await novoGiro('interacao28.css')).includes('--panel-head:#2A2110')) // preto e âmbar 19/12/2026
   assert.match(css, /grid-template-columns:minmax\(0,1.04fr\) minmax\(0,1fr\) minmax\(0,1fr\)/)
   assert.match(css, /main #terms\{grid-template-columns:100%/)
 })

@@ -33,11 +33,11 @@ test('opções de hoje: idêntico ao giroOperation, centavo a centavo, em 600 op
     const manual = r() < 0.2
     const firstDue = manual ? addMonths(start, 1 + Math.floor(r() * 4)).slice(0, 8) + String(1 + Math.floor(r() * 28)).padStart(2, '0')
       : addMonths(start, system === 'bullet' ? term : grace + 1)
-    const profile = r() < 0.2 ? 'simples' : 'pj'
+    const profile = 'pj' // IOF PJ geral fixo no giro (19/12/2026), sem enquadramento
     const p = {
       value: Math.round((1000 + r() * pick([30000, 1e6, 5e7])) * 100) / 100,
       n: system === 'bullet' ? 1 : term - grace, rate: Math.round(r() * 400) / 100, unit: pick(['am', 'aa']), system, start, firstDue,
-      profile, eligible: profile === 'simples' && r() < 0.7, fees: r() < 0.5 ? Math.round(r() * 20000 * 100) / 100 : 0,
+      profile, eligible: false, fees: r() < 0.5 ? Math.round(r() * 20000 * 100) / 100 : 0,
       financedFees: r() < 0.4 ? Math.round(r() * 15000 * 100) / 100 : 0, financeIof: r() < 0.4, calendars: pick(pracas),
     }
     const old = giroOperation(p)

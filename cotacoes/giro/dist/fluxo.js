@@ -97,7 +97,7 @@ function giroLedger(amount,rows,factors,grace,edits,strictDates=false,levelMonth
 }
 
 // Os índices n contam os meses desde a liberação, incluindo a carência.
-function fluxo(a,r,m,g,f,t,o,date,calendar,edits={},basis='du',taxMode='pj',dates={},prefix=[],calendarOnly=false) {
+function fluxo(a,r,m,g,f,t,o,date,calendar,edits={},basis='du',dates={},prefix=[],calendarOnly=false) {
   const fail = msg => { throw new RangeError(msg); };
   let charges=f+t+o, net=a-charges;
   if (![a,r,m,g,f,t,o,charges].every(Number.isFinite) || a<=0 || r<0 ||
@@ -168,7 +168,7 @@ function fluxo(a,r,m,g,f,t,o,date,calendar,edits={},basis='du',taxMode='pj',date
   const {total,invalid,interestFloor}=giroLedger(a,rows,factors,g,edits,overrides.size>0,
     basis==='mensal'&&!lastEdit&&!prefix.length);
   if(invalid)fail(invalid);
-  const tax=iofPJ(a,rows,taxMode);
+  const tax=iofPJ(a,rows);
   charges=(Math.round(charges*100)+Math.round(tax.total*100))/100;
   net=(Math.round(a*100)-Math.round(charges*100))/100;
   if(net<=0)fail('O IOF e os custos devem ser menores que o valor bruto.');
@@ -213,20 +213,20 @@ function fluxo(a,r,m,g,f,t,o,date,calendar,edits={},basis='du',taxMode='pj',date
     monthly:Math.expm1(annualLog/12)*100,cet};
 }
 
-// Crédito novo de principal definido. Decreto 6.306, arts. 7º, 8º § 5º, 9º e 45.
-// O Simples exige declaração. A diária zero pode manter o adicional.
+// Crédito novo de principal definido. IOF PJ geral fixo (decisão de Fernando,
+// 19/12/2026): adicional de 0,38% + diária de 0,0082% sobre o principal
+// amortizado, com teto de 365 dias por amortização. Sem enquadramento
+// selecionável nesta calculadora.
 // Centavos e coeficientes em décimos de milionésimo. Como no Painel, arredonde
 // uma vez sobre a soma e reconcilie o detalhamento com o imposto cobrado.
-function giroIOF(cents,weighted,mode){
- if(!['pj','simples','adicional','zero'].includes(mode))throw new RangeError('Confira o enquadramento do IOF.');
- const reduced=mode==='simples' && cents<=3000000;
- const rate=mode==='zero'||mode==='adicional'?0:reduced?274:820;
- const fixed=mode==='zero'?0n:BigInt(cents)*38000n;
+function giroIOF(cents,weighted){
+ const rate=820;
+ const fixed=BigInt(cents)*38000n;
  const roundTax=units=>Number((units+5000000n)/10000000n);
  const extra=roundTax(fixed),total=roundTax(fixed+weighted*BigInt(rate));
- return {extra:extra/100,daily:(total-extra)/100,total:total/100,rate,reduced};
+ return {extra:extra/100,daily:(total-extra)/100,total:total/100,rate};
 }
-function iofPJ(amount,rows,mode){
+function iofPJ(amount,rows){
  const cents=Math.round(amount*100);
  const base=rows.reduce((sum,x)=>sum+Math.max(0,Math.round(x.principal*100)),0);
  if(!base)throw new RangeError('Confira as amortizações do principal.');
@@ -242,7 +242,7 @@ function iofPJ(amount,rows,mode){
    weighted+=BigInt(next-allocated)*BigInt(row.taxDays);
    allocated=next;
  }
- return giroIOF(cents,weighted,mode);
+ return giroIOF(cents,weighted);
 }
 // Cada mês parte do dia escolhido, antes do ajuste bancário de cada vencimento.
 function recurringDueDates(iso,first,total,previous={},step=1) {

@@ -34,8 +34,8 @@ function create(parent){
  $('scenarioSubset').append(new Elem('details'));
  $('compareScenarios').append(new Elem('span'));
  $('renameWrap').hidden=true;$('periodMode').onchange=()=>{};
- const fields=['amount','rate','grace','months','fee','tariff','other','taxMode','city','date','base','cap'].map($);
- const seedValues=['250.000,00','1,50','0','36','0,00','0,00','0,00','pj','Votorantim - SP','2026-12-15','dc',''];
+ const fields=['amount','rate','grace','months','fee','tariff','other','city','date','base','cap'].map($);
+ const seedValues=['250.000,00','1,50','0','36','0,00','0,00','0,00','Votorantim - SP','2026-12-15','dc',''];
  fields.forEach((f,i)=>{f.value=f.defaultValue=seedValues[i];new Elem('div').append(f)});
  const undo=$('undo'),redo=$('redo');
  undo.setAttribute('data-undo',true);redo.setAttribute('data-redo',true);
@@ -51,7 +51,7 @@ function create(parent){
   ctx.operation={rate:ctx.effectiveRate(parse($('rate').value),ctx.plan),fee:parse($('fee').value),tariff:parse($('tariff').value),
     other:parse($('other').value),cap:parse($('cap').value||0),date:$('date').value,amount:parse($('amount').value),
     amountKind:ctx.plan.kind,cal:ctx.calendarFor(ctx.activeCity,ctx.days[ctx.activeCity]||[],ctx.plan.excluded?.[ctx.activeCity]||[],ctx.painelRateMode()),
-    base:$('base').value,edits:ctx.changes.k||{},dates:ctx.dates.k||{},taxMode:$('taxMode').value,
+    base:$('base').value,edits:ctx.changes.k||{},dates:ctx.dates.k||{},
     exceptions:ctx.plan.exceptions,adapt:ctx.plan.adapt};
   ctx.current=null;
   if(ctx.operation.amount>0&&Number($('months').value)>0){
@@ -86,8 +86,8 @@ val('amount','');eq($('recoverScenario').hidden,false);eq($('newScenario').disab
 const re=create();eq(re.$('amount').value,'');eq(re.$('recoverScenario').hidden,false);re.click('undo');eq(re.$('amount').value,'250.000,00');
 click('recoverScenario');eq($('amount').value,'250.000,00');eq($('months').value,'48');tab(0);click('redo');eq($('months').value,'24');
 click('newScenario');click('newScenario');click('newScenario');
-click('compareScenarios');eq(pair(),'Visita anterior/Cenário 2');sel(3);sel(4);eq(pair(),'Visita anterior/Cenário 4/Cenário 5/Cenário 2');
-sel(2);eq(pair(),'Visita anterior/Cenário 4/Cenário 5/Cenário 2');eq($('choiceNote').textContent.includes('Máximo'),true);sel(1);sel(2);eq(pair(),'Visita anterior/Cenário 3/Cenário 4/Cenário 5');click('backSimulation');click('compareScenarios');eq(pair(),'Visita anterior/Cenário 3/Cenário 4/Cenário 5');click('backSimulation');
+click('compareScenarios');eq(pair(),'Visita anterior/Cenário 2');sel(3);sel(4);eq(pair(),'Visita anterior/Cenário 2/Cenário 4/Cenário 5');
+sel(2);eq(pair(),'Visita anterior/Cenário 2/Cenário 4/Cenário 5');eq($('choiceNote').textContent.includes('Máximo'),true);sel(1);sel(2);eq(pair(),'Visita anterior/Cenário 3/Cenário 4/Cenário 5');click('backSimulation');click('compareScenarios');eq(pair(),'Visita anterior/Cenário 3/Cenário 4/Cenário 5');click('backSimulation');
 const r2=create();r2.click('compareScenarios');eq(r2.pair(),'Visita anterior/Cenário 3/Cenário 4/Cenário 5');
 edit();$('scenarioName').value='Visita anterior';ctx.presented=ctx.presentedPair=null;click('showOperation');eq($('renameWrap').hidden,false);eq(ctx.presented,null);eq(ctx.presentedPair,null);click('removeScenario');click('visitCancel');eq(book.items.length,5);click('removeScenario');click('visitAccept');eq(book.items.length,4);eq($('renameWrap').hidden,true);
 tab(0);val('date','2026-12-15');val('amount','123456');ctx.dates={k:{2:'2027-02-28'}};ctx.update();eq(ctx.getPresentationScenario().edited,true);
@@ -96,15 +96,15 @@ eq($('amount').value,'250.000,00');eq(book.items.length,1);eq(book.items[0].name
 ctx.giroTransfer(frame.ctx.values());eq($('undo').disabled,true);eq($('amount').value,'250.000,00');eq(JSON.stringify(storage).includes('Visita anterior'),false);eq(ctx.getPresentationScenario().edited,false);
 const r3=create();eq(r3.book.items.length,1);eq(r3.$('compareScenarios').disabled,true);eq(r3.$('undo').disabled,true);
 const oldVisit={...r3.ctx.values(),plan:{kind:'net',exceptions:[],adapt:false}};
-oldVisit.inputs[3]='24';oldVisit.inputs[10]='mensal';
+oldVisit.inputs[3]='24';oldVisit.inputs[9]='mensal';
 storage={'giro.book.v2':JSON.stringify({items:[{name:'Antigo',state:oldVisit,s:{gross:0}},{name:'Antigo 2',state:oldVisit,s:{gross:0}}],active:1})};
 const legacy=create();eq(legacy.book.items[0].s.net,250000);eq(legacy.book.items[1].s.net,250000);eq(storage['giro.book.v2'],undefined);
 eq(legacy.$('base').value,'mensal');
 // Restauração da v20, tanto para taxa descoberta como para taxa informada.
 // Ao converter de seis para duas casas, o valor efetivo deve acompanhar o cenário.
 const oldA=structuredClone(legacy.ctx.values()),oldB=structuredClone(oldA);
-oldA.inputs[1]='0,618341';oldA.inputs[10]='du';oldA.plan.exactRate=.6183413161253962;
-oldB.inputs[1]='1,376581';oldB.inputs[10]='dc';
+oldA.inputs[1]='0,618341';oldA.inputs[9]='du';oldA.plan.exactRate=.6183413161253962;
+oldB.inputs[1]='1,376581';oldB.inputs[9]='dc';
 storage={'giro.book.v3':JSON.stringify({items:[{state:oldA},{state:oldB}],active:1})};
 const migrated=create();eq(migrated.$('rate').value,'1,38');eq(migrated.ctx.operation.rate,1.376581);
 eq(migrated.$('base').value,'dc');eq(migrated.$('stickyRate').textContent,'1,38% a.m.');
@@ -128,13 +128,13 @@ eq(reopened.$('stickyRate').textContent,'1,50% a.m.');
 // Um mesmo atendimento pode conter cenários v21 e novas operações do Painel.
 // O período em meses e as linhas de juros não devem ser confundidos na reabertura.
 const legacyDC=structuredClone(oldVisit);
-legacyDC.inputs[10]='dc';legacyDC.inputs[2]='6';legacyDC.inputs[3]='36';legacyDC.inputs[9]='2026-12-15';
+legacyDC.inputs[9]='dc';legacyDC.inputs[2]='6';legacyDC.inputs[3]='36';legacyDC.inputs[8]='2026-12-15';
 const currentDC=structuredClone(legacyDC);currentDC.plan=ctx.giroDefaultPlan();
-currentDC.inputs[4]='1.000,00';currentDC.inputs[5]='500,00';currentDC.inputs[8]='Sorocaba - SP';
+currentDC.inputs[4]='1.000,00';currentDC.inputs[5]='500,00';currentDC.inputs[7]='Sorocaba - SP';
 storage={'giro.book.v3':JSON.stringify({items:[{state:legacyDC},{state:currentDC}],active:1})};
 const mix=create(),legacyTotal=mix.book.items[0].s.cost;
 mix.click('compareScenarios');mix.click('showPair');mix.click('backSimulation');
-const [panel,older]=mix.ctx.presentedPair;
+const [older,panel]=mix.ctx.presentedPair; // ordem de criação
 eq(panel.s.cost<older.s.cost,true);
 eq(older.painel,false);eq(older.grace,6);eq(older.s.rows.length,42);eq(older.s.net,250000);
 eq(panel.painel,true);eq(panel.term,36);eq(panel.graceMonths,6);eq(panel.grace,0);eq(panel.months,30);
@@ -185,21 +185,21 @@ rediscovered.click('newVisit');rediscovered.click('visitAccept');
 eq(rediscovered.ctx.plan.kind,'gross');eq(rediscovered.ctx.plan.system,'price');eq(rediscovered.ctx.operation.period,1);
 eq(rediscovered.ctx.plan.feePct,false);eq(rediscovered.ctx.operation.registry,0);eq(rediscovered.ctx.operation.insurancePct,0);
 eq(rediscovered.ctx.operation.graceMonths,0);eq(rediscovered.ctx.operation.term,36);eq(rediscovered.book.items.length,1);
-// A troca de abas e a reabertura preservam o regime e a forma de pagamento.
-rediscovered.val('taxMode','adicional')
+// A troca de abas e a reabertura preservam a forma de pagamento do IOF.
+// O IOF é sempre PJ geral: diária e adicional, sem enquadramento.
 rediscovered.ctx.plan.financed.iof=true
 rediscovered.ctx.update()
 const savedTax=rediscovered.ctx.current.tax.total
 rediscovered.click('newScenario')
-rediscovered.val('taxMode','zero')
+rediscovered.ctx.plan.financed.iof=false
+rediscovered.ctx.update()
 const reopenedTax=create()
-eq(reopenedTax.ctx.current.tax.total,0)
 eq(reopenedTax.ctx.current.financeIof,false)
+eq(reopenedTax.ctx.current.tax.rate,820)
 reopenedTax.tab(0)
-eq(reopenedTax.ctx.getPresentationScenario().taxCode,'adicional')
 eq(reopenedTax.ctx.current.financeIof,true)
 eq(reopenedTax.ctx.current.tax.total,savedTax)
-eq(reopenedTax.ctx.current.tax.daily,0)
-eq(reopenedTax.ctx.current.tax.extra,savedTax)
+eq(reopenedTax.ctx.current.tax.daily>0,true)
+eq(reopenedTax.ctx.current.tax.extra>0,true)
 eq(savedTax>0,true)
 console.log('Verificações de visita, rascunhos, comparação, foco, prévias e migração',n,'OK.');

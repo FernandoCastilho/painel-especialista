@@ -4,11 +4,14 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '19/12/2026',
-    destaques: ['Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas'],
+    destaques: ['Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas', 'Capital de Giro: IOF PJ geral fixo, sem enquadramento', 'Capital de Giro: e-mail em HTML e cenários na ordem de criação'],
     items: [
       'Necessidade do Cliente: saíram os selos de menor custo e menor CET, o cartão em destaque e a leitura que apontava uma operação. Os cartões do resultado ficaram todos iguais, na ordem das colunas, e o e-mail da comparação segue o mesmo desenho. Nenhum número mudou.',
       'O diagrama da cadeia de valor dos Setores (como o do TIC) fixa a paleta clara dentro dele: o texto não some mais sobre o fundo claro no tema escuro, inclusive no celular. O traço azul da média do dia e o texto da média ganharam azul legível no tema claro, e o laranja de texto pequeno da Apresentação escureceu para leitura sobre branco; a apresentação continua sempre clara.',
       'O texto da liminar do STF sobre o IOF ficou o mesmo no 4131, no Finame e no Comparador: liminar de 16/07/2025 (ADC 96 e ADIs 7.827 e 7.839) restabeleceu o Decreto 12.499/2025, exceto no trecho do risco sacado, e o Plenário ainda não julgou o mérito. Conferido no STF em 19/12/2026; nenhuma alíquota mudou.',
+      'O Capital de Giro não pede mais enquadramento de IOF: a regra é sempre a de pessoa jurídica geral, adicional de 0,38% e diária com teto de 365 dias, sem opção de Simples, MEI ou isenção. Cenários salvos com o campo antigo abrem migrados, com o IOF recalculado pela regra geral.',
+      'Os cenários do giro aparecem na ordem em que foram criados, na tela, na apresentação, no PDF e no e-mail, sem ordenar por custo e sem selo de menor custo ou recomendação. O total pago tem peso maior que o CET no resultado, o aviso Recalcula ao alterar é só status, sem cara de botão, e os botões de cenário e do calendário têm alvo de toque de pelo menos 44px.',
+      'No modo escuro, o giro fica preto e âmbar conforme a imagem aprovada, sem sliders nem valores rápidos; o modo claro segue legível. O e-mail do giro ganhou a versão em HTML no mesmo perfil visual do BNDES, com cenários lado a lado, condições, assinatura e cronograma, mantendo a versão em texto.',
     ],
   },
   {

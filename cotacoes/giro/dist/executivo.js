@@ -132,11 +132,6 @@ function giroFacts(v){
     full.push(describe(parts.join(', ')));
   }
   if((v.edited||Object.keys(dates).length)&&!flags.length){flags.push('Fluxo editado');full.push('Fluxo editado')}
-  const mode=v.taxCode||v.taxMode;
-  const onlyExtra=mode==='adicional'||/^Apenas diária zero/i.test(mode);
-  const zero=mode==='zero'||/^Isenção/i.test(mode);
-  if(onlyExtra){flags.push('Só adicional de IOF');full.push('Diária zero sujeita a comprovação. Incide o adicional de 0,38%')}
-  if(zero){flags.push('IOF zero');full.push('IOF zero sujeito a comprovação')}
   if(report.hasCarry){flags.push('Juros transferidos');full.push('Parte dos juros foi transferida para o pagamento seguinte')}
   if(s.earlyEnd){flags.push('Quitação antecipada');full.push('O fluxo termina antes do prazo previsto')}
   const manual=flags.length>0;
@@ -145,13 +140,7 @@ function giroFacts(v){
   const actual=giroDuration(v.date,last.iso||last.date.split('/').reverse().join('-'));
   const tolerance=report.panel&&report.system==='Price'&&!manual?2:1;
   return {report,duration:report.planned||actual,actual,periods,monthly,highest,
-    variable:different>tolerance,rounding:different>0&&different<=tolerance,combined:periods.some(p=>p.count>1),manual,zero,onlyExtra,flags,full};
-}
-
-// Custo da operação em centavos, como na tela. Ordenar somente cópias
-// preserva as abas e, em caso de empate, a ordem original dos cenários.
-function giroCompareCost(a,b){
-  return Math.round(a.s.cost*100)-Math.round(b.s.cost*100);
+    variable:different>tolerance,rounding:different>0&&different<=tolerance,combined:periods.some(p=>p.count>1),manual,flags,full};
 }
 
 function renderExecutive(container,...items){
@@ -191,12 +180,11 @@ function renderExecutive(container,...items){
       name:String(v.name||'').trim()||'Cenário '+(i+1),
       cost:cents(s.cost),net:cents(s.net),gross:cents(s.gross??v.amount),term:facts.duration,
       special:facts.variable?paid.length-Math.max(...counts.values()):0,first:paid[0],last:paid.at(-1)};
-  }).sort(giroCompareCost);
+  }); // ordem de criação, sem ordenar por custo
   if(list.length<2){container.replaceChildren(el('p','Crie um novo cenário para comparar.'));return}
   const [a,b]=list;
   const same=fn=>list.every(v=>fn(v)===fn(a));
-  const low=(key,arr=list)=>arr.filter(v=>v[key]===Math.min(...arr.map(x=>x[key])));
-  const cheap=low('cost'),light=low('cash'),combined=list.some(x=>x.facts.combined);
+  const combined=list.some(x=>x.facts.combined);
   const unequal=!same(x=>x.net),differentDate=!same(x=>x.v.date);
   const withLimit=list.some(x=>x.hasLimit);
   const shared=withLimit&&list.every(x=>x.tested)&&same(x=>x.key);
@@ -215,8 +203,6 @@ function renderExecutive(container,...items){
     same(x=>x.report.system)&&same(x=>x.report.period)&&same(x=>x.report.opening)&&same(x=>basis(x.v))&&
     same(x=>x.v.city)&&same(x=>x.report.amort.map(r=>r.iso).join(','))&&!a.report.bullet;
   const fits=list.filter(x=>x.tested&&!x.above.length);
-  const priced=low('cost',fits);
-  const chosen=comparable&&shared&&priced.length===1?priced[0]:null;
   const capMonths=[...new Set(list.flatMap(x=>x.exceptions.map(y=>y[0])))].sort();
   const amountAt=(x,month)=>{
     const v=giroAmountAt(x.facts.periods,month,x.v);
@@ -240,7 +226,7 @@ function renderExecutive(container,...items){
       let detail=desc(a)+' '+desc(b);
       if(!sameDates)detail+=' Os vencimentos diferem.';
       const delta=cents(b.s.tax.total)-cents(a.s.tax.total);
-      if(unequal&&same(x=>x.v.taxMode)&&same(x=>x.v.fee)&&same(x=>x.v.tariff)&&same(x=>x.v.other)&&
+      if(unequal&&same(x=>x.v.fee)&&same(x=>x.v.tariff)&&same(x=>x.v.other)&&
           a.net-b.net===delta)detail+=' A diferença de '+brl(delta)+' no líquido vem do IOF.';
       else if(unequal)detail+=' O valor líquido '+from(b)+' '+signed(b.net-a.net)+' em relação '+to(a)+'.';
       else detail+=' O valor líquido é o mesmo.';
@@ -274,8 +260,8 @@ function renderExecutive(container,...items){
         'Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
     }
     if(differentDate)return ['As datas de liberação são diferentes.','Confira quando o dinheiro entra no caixa e quando vence a primeira parcela de cada proposta.'];
-    if(withLimit&&list.some(x=>x.hasLimit&&!x.tested))return ['Há limites fora do período de pagamento.','Confira os meses escolhidos antes de comparar a capacidade de pagamento.'];
-    if(withLimit&&!shared)return ['Os limites de caixa variam entre os cenários.','Use os mesmos limites para identificar qual proposta atende ao caixa pelo menor custo.'];
+    if(withLimit&&list.some(x=>x.hasLimit&&!x.tested))return ['Há limites fora do período de pagamento.','Confira os meses informados antes de comparar a capacidade de pagamento.'];
+    if(withLimit&&!shared)return ['Os limites de caixa variam entre os cenários.','Use os mesmos limites para comparar quais propostas atendem ao caixa.'];
     if(shared){
       if(!fits.length){
         const least=Math.min(...list.map(x=>x.above.length));
@@ -286,16 +272,9 @@ function renderExecutive(container,...items){
         return ['Todas as propostas ultrapassam os limites informados.',
           'Em cada proposta, os pagamentos ultrapassam os limites em pelo menos '+months(least)+'. Veja os meses nos detalhes.'];
       }
-      if(!chosen)return ['Há empate no menor custo entre as opções que atendem aos limites.',
-        'O custo é de '+brl(priced[0].cost)+' em '+priced.length+' cenários. Compare os prazos e as maiores parcelas.'];
-      const candidates=(fits.length>1?fits:list).filter(x=>x!==chosen);
-      const score=x=>4*(x.term===chosen.term)+2*(x.report.graceMonths===chosen.report.graceMonths)+(+x.v.rate===+chosen.v.rate);
-      const peer=candidates.sort((x,y)=>score(y)-score(x)||x.cost-y.cost)[0];
-      const headline=fits.length===1?'Só '+subject(chosen)+' respeita os limites informados.':chosen.name+' tem o menor custo entre as opções que respeitam os limites.';
-      const saved=capMonths.find(k=>amountAt(peer,k)!=null&&amountAt(chosen,k)!=null&&amountAt(peer,k)>amountAt(chosen,k));
-      const take=chosen.facts.combined?'O maior desembolso mensal é de '+brl(chosen.cash)+' em '+strMonth(chosen.facts.monthly.month)+'.':saved?'Em '+strMonth(saved)+', o desembolso máximo cai de '+brl(amountAt(peer,saved))+' para '+brl(amountAt(chosen,saved))+'.':
-        (chosen.special?'A maior parcela é de '+brl(chosen.peak)+', com vencimento em '+chosen.firstMax.date+'.':'São '+chosen.paid.length+' pagamentos de até '+brl(chosen.peak)+'.');
-      return [headline,'A proposta '+vs(chosen,peer)+'. '+take];
+      const nomes=fits.map(x=>x.name).join(', ');
+      const detalhe=fits.map(x=>x.name+': custo de '+brl(x.cost)+', maior parcela de '+brl(x.peak)+'.').join(' ');
+      return [fits.length===1?'Só '+subject(fits[0])+' respeita os limites informados.':fits.length+' cenários respeitam os limites informados: '+nomes+'.',detalhe];
     }
     if(list.length===2){
       const cost=b.cost-a.cost,peak=b.cash-a.cash;
@@ -315,14 +294,13 @@ function renderExecutive(container,...items){
       }
       return [lead,text];
     }
-    const x=cheap[0],y=light[0];
-    if(cheap.length===list.length&&light.length===list.length)return ['Os custos e os maiores desembolsos mensais são iguais.','Confira o prazo e o CET anual de cada cenário.'];
-    const both=cheap.find(v=>light.includes(v));
-    if(both){
-      return [both.name+' combina o menor custo e o menor pico mensal.',
-        'O custo total é de '+brl(both.cost)+' e o maior desembolso mensal é de '+brl(both.cash)+'.'];
-    }
-    return [x.name+' tem o menor custo total.',y.name+' reduz '+varyingLabel+' em '+brl(y.cash-x.cash)+' em relação '+to(x)+', mas custa '+brl(y.cost-x.cost)+' a mais.'];
+    const custos=list.map(x=>x.cost),picos=list.map(x=>x.cash);
+    if(Math.max(...custos)===Math.min(...custos)&&Math.max(...picos)===Math.min(...picos))
+      return ['Os custos e os maiores desembolsos mensais são iguais.','Confira o prazo e o CET anual de cada cenário.'];
+    return [list.length+' cenários lado a lado, na ordem de criação.',
+      'O custo da operação vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+
+      ' e o maior desembolso mensal, de '+brl(Math.min(...picos))+' a '+brl(Math.max(...picos))+
+      '. Confira prazo, parcela, total e CET de cada cenário.'];
   }
   const panel=el('div',null,'execPanel execN'+list.length);
   const focus=el('section',null,'execDelta'),summary=el('div',null,'execSummary');
@@ -364,7 +342,6 @@ function renderExecutive(container,...items){
       const h=el('th',x.name);h.scope='col';
       if(x.v.id!=null)h.setAttribute('data-scenario-id',String(x.v.id));
       head.append(h);
-      if(x===chosen)h.className='execChoice';
     }
     thead.append(head);
     for(const [key,read,cls] of lines){
@@ -396,7 +373,7 @@ function renderExecutive(container,...items){
     if(list.some(x=>x.report.interestCount))main.push(['Só de juros',x=>String(x.report.interestCount)]);
   }
   if(list.some(x=>x.v.inferred)||!same(x=>+x.v.rate)||!same(x=>basis(x.v)))main.push(['Taxa mensal',x=>rateFmt(x.v.rate)]);
-  main.push([label,x=>tag(num(x.peak/100),!combined&&comparable&&light.length===1&&light[0]===x?(variable?'Menor pico':'Menor parcela'):'',true),'execKey']);
+  main.push([label,x=>num(x.peak/100),'execKey']);
   if(combined)main.push(['Maior desembolso mensal',x=>tag(num(x.cash/100),x.facts.monthly.month.split('-').reverse().join('/')+(x.facts.monthly.count>1?' · '+x.facts.monthly.count+' parcelas':'')),'execKey']);
   if(list.some(x=>x.facts.flags.length))main.push(['Ajustes',x=>x.facts.flags.join(' · ')||'—']);
   if(!panelMode&&list.some(x=>x.term!==months(x.rows.length)&&Object.keys(x.v.dates||x.s.dates||{}).length))main.push(['Parcelas',x=>String(x.paid.length)]);
@@ -420,9 +397,9 @@ function renderExecutive(container,...items){
     );
   }
   main.push(['Juros totais',x=>num(x.s.interest)],
-    ['Custo da operação',x=>tag(num(x.cost/100),!graceView&&comparable&&cheap.length===1&&cheap[0]===x?'Menor custo':'',true),'execKey'],
+    ['Custo da operação',x=>num(x.cost/100),'execKey'],
     ['Soma das parcelas',x=>num(x.s.total),'execKey'],['CET anual',x=>pct(x.s.cet)]);
-  if(list.length>2)panel.append(el('p','Deslize para ver os '+list.length+' cenários, do menor para o maior custo.','execHint'));
+  if(list.length>2)panel.append(el('p','Deslize para ver os '+list.length+' cenários, na ordem de criação.','execHint'));
   panel.append(table('Comparação de cenários',main));
   function aboveDates(x){
     if(!x.tested)return 'Sem análise';
@@ -470,7 +447,7 @@ function renderExecutive(container,...items){
     if(list.some(x=>x.report.fees[key]>0))details.push([title,x=>tag(num(x.report.fees[key]),hasFunding&&x.report.fees[key]?x.report.timing(key):'')]);
   }
   if(hasFunding)details.push(['Saldo financiado',x=>num(x.report.opening)],['Retido na liberação',x=>num(x.report.withheld)]);
-  details.push(['IOF',x=>tag(num(x.s.tax.total),hasFunding&&x.s.tax.total?x.report.timing('iof'):'')],['Regra de IOF',x=>({pj:'PJ geral',zero:'IOF zero',adicional:'Só adicional de 0,38%',simples:x.s.tax.reduced?'Simples ou MEI':'PJ geral (acima do limite)'})[x.v.taxCode||x.v.taxMode]||x.v.taxMode||'—'],['Soma das parcelas',x=>num(x.s.total)],['CET mensal',x=>pct(x.s.monthly)]);
+  details.push(['IOF',x=>tag(num(x.s.tax.total),hasFunding&&x.s.tax.total?x.report.timing('iof'):'')],['Regra de IOF',()=>'PJ geral · adicional de 0,38% e diária com teto de 365 dias'],['Soma das parcelas',x=>num(x.s.total)],['CET mensal',x=>pct(x.s.monthly)]);
   if(list.some(x=>x.facts.flags.length))details.push(['Ajustes detalhados',x=>x.facts.full.join(' · ')||'—']);
   if(list.some(x=>x.v.excludedDays?.length))details.push(['Datas locais retiradas',x=>x.v.excludedDays?.map(d=>d.split('-').reverse().join('/')).join(', ')||'—']);
   if(list.some(x=>x.v.extraDays?.length))details.push(['Datas adicionais',x=>x.v.extraDays?.map(d=>d.split('-').reverse().join('/')).join(', ')||'—']);

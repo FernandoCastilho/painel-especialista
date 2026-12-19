@@ -15,7 +15,7 @@ globalThis.document={createElement:t=>new Elem(t)};
 for(const f of ['estados','locais','referencias','calendar','fluxo','motor','regras','painel','executivo'])vm.runInThisContext(fs.readFileSync(f+'.js','utf8'),{filename:f});
 const city='Votorantim - SP',cal=calendarFor(city,[]);
 let id=0;
-const init={amount:250000,amountKind:'net',rate:1.5,months:48,grace:0,fee:1000,tariff:500,other:0,date:'2026-12-15',cal,base:'du',taxMode:'pj',city,edits:{},dates:{},prefix:[],cap:8000,exceptions:[{date:'2027-03',annual:true,value:5000}],adapt:false};
+const init={amount:250000,amountKind:'net',rate:1.5,months:48,grace:0,fee:1000,tariff:500,other:0,date:'2026-12-15',cal,base:'du',city,edits:{},dates:{},prefix:[],cap:8000,exceptions:[{date:'2027-03',annual:true,value:5000}],adapt:false};
 function create(data){
  const v={name:'Cenário '+(++id),...init,...data};v.s=GiroMath.solve(v);return v;
 }
@@ -27,7 +27,7 @@ function show(args,print=false){
  renderExecutive(t,...args);
  assert.equal(JSON.stringify(args),before);
  const summary=t.byClass('execSummary').str();
- const sorted=args.slice().sort((a,b)=>Math.round(a.s.cost*100)-Math.round(b.s.cost*100));
+ const sorted=args; // ordem de criação, sem ordenar por custo (19/12/2026)
  const table=t.byClass('execScroll').children[0];
  assert.deepEqual(table.children[0].children[0].children.slice(1).map(n=>n.textContent),sorted.map(x=>x.name));
  if(print)console.log(summary);
@@ -39,7 +39,8 @@ const [example,summary]=show(choices,true);
 console.log(example);
 // IOF diário e adicional formam um único imposto antes do arredondamento.
 assert.deepEqual([choices[3].s.cost,choices[1].s.cost],[115093.35,114461.38]);
-assert.ok(summary.includes('Cenário 4')&&summary.includes('631,97'));
+assert.ok(summary.includes('Só o Cenário 4 respeita os limites informados')&&summary.includes('115.093,35'));
+assert.ok(!/menor custo|recomend/i.test(summary));
 const plain={exceptions:[],cap:0};
 id=0;
 const regular=[create({...plain,months:36}),create(plain),create({...plain,grace:3,months:45})];
@@ -86,11 +87,11 @@ assert(funding.includes('SAC')&&funding.includes('Último pagamento'));
 for(const x of [paid,capitalized,sac,bullet,one])for(const y of [capitalized,sac,bullet,one,monthly])show([x,y]);
 console.log('Comparações verificadas',renders);
 
-// No celular, nem o destaque da síntese altera a ordem por custo.
+// No celular, a ordem é a de criação, sem ordenar por custo (19/12/2026).
 globalThis.matchMedia=()=>({matches:true});
 const mobile=new Elem('div'),unsorted=[choices[3],choices[1],choices[2],choices[0]].map((x,i)=>({...x,id:i+10}));
 renderExecutive(mobile,...unsorted);
-const ranked=unsorted.slice().sort((a,b)=>a.s.cost-b.s.cost);
+const ranked=unsorted;
 const tables=[];
 function visit(node){
  if(node?.tag==='table')tables.push(node);
@@ -106,4 +107,4 @@ for(const table of tables){
 assert.ok(mobile.str().includes('Variações em relação ao '+ranked[0].name));
 const costRow=tables[1].children[1].children.find(row=>row.children[0].textContent==='Custo total');
 assert.equal(costRow.children[1].str(),'—');
-assert.ok(costRow.children.slice(2).every(cell=>/^\+|Igual/.test(cell.str())));
+assert.ok(costRow.children.slice(2).every(cell=>/^[+−]|Igual/.test(cell.str())));

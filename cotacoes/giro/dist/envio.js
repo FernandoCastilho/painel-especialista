@@ -1,5 +1,8 @@
 /* global giroFacts, giroPct, giroFeeLabels, giroMonth, giroCalendarNote, module */
-// O e-mail e o PDF recebem a mesma seleção, já ordenada pela apresentação.
+// O e-mail e o PDF recebem a mesma seleção, na ordem de criação dos cenários
+// (sem ordenar por custo e sem recomendação, menor CET ou cenário destacado).
+// O arquivo .eml segue o perfil do e-mail do BNDES: HTML com cabeçalho,
+// tabelas e estilos em linha, mais a versão em texto simples.
 // Só o especialista pode abrir o rascunho, sem endereço ou envio automático.
 (() => {
   'use strict'
@@ -44,7 +47,24 @@
       'Custo total ' + brl(s.cost) + ' · Parcelas somadas ' + brl(s.total),
       full.length && 'Ajustes sujeitos a validação.',
     ])
-    return { resumo, fluxo, essencial }
+    const linhas = [
+      ['Prazo', duration + ' · ' + r.graceDesc],
+      ['Amortização', r.system + ' · ' + r.frequency],
+      ['Taxa', taxas],
+      ['Liberação', item.date.split('-').reverse().join('/')],
+      ['Valor bruto', brl(s.gross)],
+      ['Valor líquido', brl(s.net)],
+      ['Primeiro pagamento', vencimento(primeiro)],
+      ...(r.firstAmort !== primeiro ? [[r.bullet ? 'Pagamento final' : 'Primeira amortização', vencimento(r.firstAmort)]] : []),
+      ...((combined || variable) ? [['Maior saída mensal', brl(monthly.total) + ' em ' + giroMonth(monthly.month)]] : []),
+      ['Juros totais', brl(s.interest)],
+      ['IOF', brl(s.tax.total) + ' (' + r.timing('iof').toLowerCase() + ')'],
+      ['Custos operacionais', brl(r.costs)],
+      ...rubricas.map(texto => ['Encargo', texto]),
+      ['Custo da operação', brl(s.cost)],
+      ['Soma das parcelas', brl(s.total)],
+    ]
+    return { resumo, fluxo, essencial, nome, linhas, parcelas: r.paid, totalParcelas: s.total }
   }
 
   function rascunho(items, sintese = '') {
@@ -54,7 +74,7 @@
     const blocos = items.map((item, i) => descrever(item, numericos ? item.name : 'Opção ' + (i + 1)))
     const assunto = comparar ? 'Capital de Giro - Comparação de cenários' : 'Capital de Giro - Simulação'
     const juntar = partes => partes.filter(Boolean).join('\r\n\r\n')
-    const resumo = juntar(['Olá,', comparar ? 'Seguem os cenários de capital de giro, por custo crescente.' : 'Segue a simulação de capital de giro.',
+    const resumo = juntar(['Olá,', comparar ? 'Seguem os cenários de capital de giro, na ordem em que foram criados, para você comparar prazo, carência, taxa e custo total.' : 'Segue a simulação de capital de giro.',
       numericos && sintese, ...blocos.map(b => b.resumo), aviso + ' ' + giroCalendarNote(items)])
     const completo = juntar([resumo, ...blocos.map(b => b.fluxo)])
     const link = texto => 'mailto:?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(texto)
@@ -62,16 +82,90 @@
     const mensagem = link(resumo).length <= 2000 ? resumo : curto
     const href = link(mensagem)
     // Um resumo grande demais deve ser aberto por arquivo, sem cortar cenários.
-    return { assunto, mensagem, completo, href: href.length <= 2000 ? href : null }
+    return { assunto, mensagem, completo, html: htmlEmail(blocos, sintese, numericos, items), href: href.length <= 2000 ? href : null }
   }
 
-  function eml({ assunto, completo }) {
+  // Mesmo perfil visual do e-mail do BNDES (bndesEml.js): azul-marinho,
+  // laranja, títulos com barra, tabelas com estilos em linha para o Outlook.
+  const AZUL = '#0b2e63', LARANJA = '#ff6200', TINTA = '#10284c', CINZA = '#5b6b82', LINHA = '#d5dfec', FUNDO = '#f4f7fb'
+  const fonte = 'font-family:Segoe UI,Arial,Helvetica,sans-serif;'
+  const escapar = valor => String(valor ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const celula = (conteudo, { th = false, dir = false, forte = false, fundo = '' } = {}) =>
+    `<${th ? 'th' : 'td'} style="${fonte}padding:7px 10px;border-bottom:1px solid ${LINHA};text-align:${dir ? 'right' : 'left'};font-size:13px;color:${th ? CINZA : TINTA};${forte ? 'font-weight:700;' : 'font-weight:400;'}${fundo ? `background:${fundo};` : ''}">${conteudo}</${th ? 'th' : 'td'}>`
+  const tituloHtml = texto => `<h3 style="${fonte}margin:24px 0 8px;font-size:15px;color:${AZUL};border-left:4px solid ${LARANJA};padding-left:8px;">${escapar(texto)}</h3>`
+  const tabela = (cabecalho, linhas) => `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">${cabecalho ? `<tr>${cabecalho}</tr>` : ''}${linhas.join('')}</table>`
+
+  function htmlEmail(blocos, sintese, numericos, items) {
+    const comparar = blocos.length > 1
+    const abertura = comparar
+      ? 'Seguem os cenários de capital de giro, na ordem em que foram criados, para você comparar prazo, carência, taxa e custo total.'
+      : 'Segue a simulação de capital de giro.'
+    const rotulos = [...new Set(blocos.flatMap(b => b.linhas.map(([rotulo]) => rotulo)))]
+    const cab = celula('', { th: true }) + blocos.map(b => celula(escapar(b.nome), { th: true, dir: true })).join('')
+    const grade = tabela(cab, rotulos.map(rotulo => {
+      const forte = rotulo === 'Soma das parcelas'
+      return `<tr>${celula(escapar(rotulo))}${blocos.map(b => {
+        const achado = b.linhas.filter(([r]) => r === rotulo).map(([, v]) => v).join(' · ')
+        return celula(escapar(achado || '—'), { dir: true, forte })
+      }).join('')}</tr>`
+    }))
+    const condicoes = [
+      'O CET estimado inclui juros, IOF e encargos informados.',
+      'IOF PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias).',
+      aviso + ' ' + giroCalendarNote(items),
+    ]
+    const cronogramas = blocos.map(b => {
+      const cabCron = ['Nº', 'Vencimento', 'Principal', 'Juros pagos', 'Parcela', 'Saldo']
+        .map((r, i) => celula(r, { th: true, dir: i > 1 })).join('')
+      const linhas = b.parcelas.map((row, i) => {
+        const f = i % 2 ? FUNDO : ''
+        return `<tr>${celula(String(i + 1), { fundo: f })}${celula(escapar(row.date), { fundo: f })}` +
+          [row.principal, row.jurosPagos ?? row.interest, row.payment, row.balance]
+            .map((v, j) => celula(num(v), { dir: true, forte: j === 2, fundo: f })).join('') + '</tr>'
+      })
+      const total = `<tr>${celula('Total', { forte: true })}${celula('')}${celula('')}${celula('')}${celula(num(b.totalParcelas), { dir: true, forte: true })}${celula('')}</tr>`
+      return tituloHtml('Parcelas · ' + b.nome + ' (R$)') + tabela(cabCron, [...linhas, total])
+    }).join('')
+    const emitido = new Date().toLocaleDateString('pt-BR')
+    return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#ffffff;">
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#ffffff;"><tr><td align="center" style="padding:16px;">
+<table role="presentation" cellpadding="0" cellspacing="0" width="680" style="max-width:680px;width:100%;border-collapse:collapse;">
+<tr><td style="${fonte}background:${AZUL};padding:18px 20px;color:#ffffff;"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#c9d6ee;">Simulação de financiamento</div><div style="font-size:20px;font-weight:700;margin-top:4px;">Capital de Giro</div><div style="font-size:12px;color:#c9d6ee;margin-top:4px;">Emitida em ${escapar(emitido)}</div></td></tr>
+<tr><td style="height:4px;background:${LARANJA};font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td style="${fonte}padding:18px 4px 0;color:${TINTA};font-size:14px;line-height:1.5;">
+<p style="margin:0 0 14px;">Olá,</p>
+<p style="margin:0 0 16px;">${escapar(abertura)}</p>
+${numericos && sintese ? `<p style="margin:0 0 16px;">${escapar(sintese)}</p>` : ''}
+${tituloHtml(comparar ? 'Cenários' : 'Simulação')}${grade}
+${tituloHtml('Condições')}<ul style="${fonte}margin:0;padding-left:18px;font-size:13px;color:${TINTA};line-height:1.6;">${condicoes.map(c => `<li>${escapar(c)}</li>`).join('')}</ul>
+<p style="margin:22px 0 0;">Fico à disposição para ajustar qualquer cenário, prazo, carência ou taxa, e para tirar qualquer dúvida. É só responder este e-mail.</p>
+<p style="margin:16px 0 0;">Atenciosamente,<br>Fernando Toledo de Castilho<br>Gerente Comercial Regional, Itaú Empresas<br>[telefone - e-mail]</p>
+<p style="${fonte}margin:22px 0 0;font-size:11px;color:${CINZA};line-height:1.5;">Esta simulação não é uma proposta de crédito.</p>
+${cronogramas}
+</td></tr></table></td></tr></table></body></html>`
+  }
+
+  function eml({ assunto, completo, html }) {
     const base64 = texto => btoa(Array.from(new TextEncoder().encode(texto), n => String.fromCharCode(n)).join(''))
-    return [
+    const bloco = texto => base64(texto).match(/.{1,76}/g)
+    if (!html) return [
       'X-Unsent: 1', 'MIME-Version: 1.0',
       'Subject: =?UTF-8?B?' + base64(assunto) + '?=',
       'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
-      ...base64(completo).match(/.{1,76}/g), '',
+      ...bloco(completo), '',
+    ].join('\r\n')
+    const fronteira = 'painel-giro-' + Math.random().toString(36).slice(2)
+    return [
+      'X-Unsent: 1', 'MIME-Version: 1.0',
+      'Subject: =?UTF-8?B?' + base64(assunto) + '?=',
+      'Content-Type: multipart/alternative; boundary="' + fronteira + '"', '',
+      '--' + fronteira,
+      'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '',
+      ...bloco(completo),
+      '--' + fronteira,
+      'Content-Type: text/html; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '',
+      ...bloco(html),
+      '--' + fronteira + '--', '',
     ].join('\r\n')
   }
   if (typeof document === 'undefined') {

@@ -9,7 +9,7 @@
   const signature=s=>JSON.stringify({...s,inputs:s.inputs.map((v,i)=>val(v,i,s.plan)),
     plan:{...s.plan,exactRate:undefined,installment:installment(s.plan),
       insurancePct:numeric(s.plan.insurancePct),registry:numeric(s.plan.registry)}});
-  const initial=fields.map(el=>el.id==='base'?'dc':el.id==='taxMode'?'pj':el.defaultValue);
+  const initial=fields.map(el=>el.id==='base'?'dc':el.defaultValue);
   const defaults=window.giroDefaultPlan();
   const snapshot=()=>({state:clone(values()),valid:valid()});
   const book=window.giroBook;
@@ -136,10 +136,9 @@
     const aux=plan.findRate?(ok?cash(current.payment):'—'):
       Number.isFinite(r)&&r>=0&&r<=20?labelContractRate(r):'—';
     put('stickyRate',aux);
-    const mode={zero:'IOF zero · ',adicional:'IOF de 0,38% · ',simples:'Simples / MEI · ',pj:''}[$('taxMode').value];
     // O cabeçalho inclui também os encargos financiados. Só a retenção reduz o líquido.
     const charges=ok&&operation.painel?current.costs+current.tax.total:current?.charges;
-    put('chargeNote',ok?mode+cash(charges):'—');
+    put('chargeNote',ok?cash(charges):'—');
     const extra=(days[activeCity]||[]).length,removed=(plan.excluded?.[activeCity]||[]).length;
     const basis={du:'Dias úteis',dc:'Dias corridos',mensal:'Mensal fixa'}[$('base').value];
     put('dateNote',basis+(extra?' · +'+extra+(extra===1?' data':' datas'):'')+(removed?' · −'+removed:''));

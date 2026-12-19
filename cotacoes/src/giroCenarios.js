@@ -129,8 +129,8 @@ export function ajustarTaxaCenarios(estado, deltaMensal) {
   return { ...estado, cenarios }
 }
 
-// base: { value, start, firstDue, period, bulletPeriod, graceInterest, profile, eligible,
-//   fees, financedFees, financeIof, iofOn, calendars }. Cada item: { cenario, schedule, parcels,
+// base: { value, start, firstDue, period, bulletPeriod, graceInterest,
+//   fees, financedFees, financeIof, calendars }. IOF PJ geral fixo na conta. Cada item: { cenario, schedule, parcels,
 //   firstDue, ok, error?, result? }. O 1º vencimento de cada coluna é liberação + carência +
 //   periodicidade (Bullet: no fim do prazo); o 1º vencimento informado à mão prevalece em todas.
 export function calcularCenarios({ base, cenarios }) {
@@ -151,35 +151,16 @@ export function calcularCenarios({ base, cenarios }) {
     if (!valorOk) return { ...item, firstDue, error: 'Informe um valor maior que zero.' }
     const graceAllowed = !isBullet && (base.firstDue ? true : schedule.grace > 0)
     const result = giroConta({ value: base.value, n, rate, unit: cenario.unit, system: cenario.system, start: base.start,
-      firstDue, profile: base.profile, eligible: base.eligible, fees: base.fees, financedFees: base.financedFees,
+      firstDue, fees: base.fees, financedFees: base.financedFees,
       financeIof: base.financeIof, calendars: base.calendars, periodicidade: period,
-      jurosNaCarencia: graceAllowed && base.graceInterest, semIof: !base.iofOn })
+      jurosNaCarencia: graceAllowed && base.graceInterest })
     if (!result.ok) return { ...item, firstDue, error: result.error }
     return { ...item, firstDue, ok: true, result }
   })
 }
 
-// Índices dos cenários ordenados pelo custo total, do menor para o maior. O
-// custo total é a soma de todos os encargos (juros, IOF e demais), então ele
-// cresce com o prazo quando a taxa é a mesma — por isso a coluna mais curta
-// aparece primeiro. Cenário com erro vai para o fim, na ordem original.
-// Estável: empates mantêm a ordem original.
-export function ordenarPorCusto(calculados) {
-  return calculados
-    .map((item, i) => i)
-    .sort((a, b) => {
-      const custoA = calculados[a].ok ? calculados[a].result.cost : Infinity
-      const custoB = calculados[b].ok ? calculados[b].result.cost : Infinity
-      return custoA === custoB ? a - b : custoA - custoB
-    })
-}
-
-// Índice do menor CET entre os cenários calculados; null quando nenhum calculou.
-export function melhorCet(calculados) {
-  let best = null
-  calculados.forEach((item, i) => { if (item.ok && (best === null || item.result.cet < calculados[best].result.cet)) best = i })
-  return best
-}
+// Sem ordenar por custo e sem índice de menor CET (19/12/2026): os cenários
+// ficam na ordem de criação, sem vencedor, recomendação ou destaque.
 
 // 1ª parcela da grade: no Bullet, o pagamento único (última linha); nos demais, a 1ª parcela.
 export function primeiraParcela(item) {

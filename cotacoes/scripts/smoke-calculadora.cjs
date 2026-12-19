@@ -183,19 +183,17 @@ async function testarGiro(p, width, out) {
   await forma('Iof', false)
   await campo('system').selectOption('price')
   await campo('period').selectOption('1')
+  // IOF PJ geral fixo (19/12/2026): sem enquadramento selecionável.
   await abrir('taxSettings')
-  for (const [modo, iof] of [['adicional', 380], ['zero', 0], ['pj', price.iof]]) {
-    await campo('taxMode').selectOption(modo)
-    await dinheiro('costTax27', iof)
-    await dinheiro('net', 100000 - iof)
-    await dinheiro('totalPaid27', price.total - price.iof + iof)
-  }
-  await campo('taxMode').selectOption('simples')
+  assert.equal(await giro.locator('#taxMode').count(), 0)
+  assert.match(normalize(await giro.locator('#taxSettings').innerText()), /IOF PJ geral fixo/)
+  await dinheiro('costTax27', price.iof)
+  await dinheiro('net', 100000 - price.iof)
+  await dinheiro('totalPaid27', price.total)
   await digitar('amount', '30.000,00')
-  await dinheiro('costTax27', giroOracle('price', 30000, 0.00274).iof)
+  await dinheiro('costTax27', giroOracle('price', 30000).iof)
   await digitar('amount', '30.000,01')
   await dinheiro('costTax27', giroOracle('price', 30000.01).iof)
-  await campo('taxMode').selectOption('pj')
   await abrir('taxSettings', false)
   await digitar('amount', '1,000.00')
   assert.equal(await campo('amount').getAttribute('aria-invalid'), 'true')
@@ -245,7 +243,7 @@ async function testarGiro(p, width, out) {
   assert.equal(await linhas.last().innerText(), fim)
   await abrir('flow', false)
 
-  // O cenário criado depois é o mais barato e precisa aparecer primeiro.
+  // Cenários na ordem de criação (19/12/2026), sem ordenar por custo.
   await campo('payGrace').uncheck()
   await digitar('grace', '0')
   await campo('period').selectOption('1')
@@ -263,16 +261,16 @@ async function testarGiro(p, width, out) {
   await abrir('scenarioDialog')
   const grade = giro.locator('#scenarioDialog table').first()
   const nomes = () => grade.locator('thead .columnPick28').allInnerTexts()
-  assert.deepEqual(await nomes(), ['Cenário 2', 'Cenário 1'])
+  assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
   const custos = await grade.locator('tbody tr').filter({ hasText: 'Custo da operação' }).locator('td').allInnerTexts()
-  assert.ok(custos[0].includes(semMoeda(price.total - 100000)))
+  assert.ok(custos[1].includes(semMoeda(price.total - 100000)))
   await grade.locator('thead .columnPick28').last().click()
   assert.equal(await grade.locator('thead .columnPick28').last().getAttribute('aria-pressed'), 'true')
   await campo('showPair').click()
   const apresentacao = campo('presentGiro')
   await apresentacao.waitFor()
   const texto = await apresentacao.innerText()
-  assert.ok(texto.includes('Cenário 2') && texto.indexOf('Cenário 2') < texto.indexOf('Cenário 1'))
+  assert.ok(texto.includes('Cenário 2') && texto.indexOf('Cenário 1') < texto.indexOf('Cenário 2'))
   assert.ok(normalize(texto).includes(brl(price.total - 100000)))
   const [pdf] = await Promise.all([p.waitForEvent('download'), apresentacao.locator('.prFlowPDF').click()])
   assert.match(pdf.suggestedFilename(), /\.pdf$/i)
@@ -285,7 +283,7 @@ async function testarGiro(p, width, out) {
   await campo('voltarPainel').waitFor()
   assert.equal(await campo('months').inputValue(), '12')
   await abrir('scenarioDialog')
-  assert.deepEqual(await nomes(), ['Cenário 2', 'Cenário 1'])
+  assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
   if (width === 390) {
     // O menu inferior do Painel deve ficar fora da área clicável do Giro,
     // inclusive depois de girar o aparelho para uma tela baixa.

@@ -58,7 +58,8 @@ const one={amount:100000000,months:1};
 assert.equal(check(one,120000000).rate,20);
 near(check(one,119999999.99).rate,19.99999999,1e-13);
 reject(one,120000000.01,/20,00%/);
-assert.equal(check({amount:300000,grace:24,taxMode:'zero'},5000).rate,0);
+const semJuros=check({amount:300000,grace:24},5000);assert.equal(semJuros.rate,0);
+assert.ok(semJuros.s.tax.total>0&&semJuros.s.net<300000); // IOF PJ geral sempre entra
 reject({amount:300000.01},5000,/negativa/);
 
 // A liberação antecede duas capitalizações e o feriado de 8/12 em Votorantim.
@@ -86,11 +87,11 @@ assert.ok(check({base:'dc',grace:2},5000).rate<dated.rate);
 // fluxo inverso deve repetir a prestação em todos os vencimentos, até o fim.
 for(const base of ['du','dc','mensal'])for(const grace of [0,3,24])
   for(const months of [1,2,12,48,60,120])for(const rate of [0.01,0.67,1.5]){
-    const p={...example,base,grace,months,rate,amount:23456.78,taxMode:'simples'};
+    const p={...example,base,grace,months,rate,amount:23456.78};
     const original=solve(p);
     const ans=check(p,original.payment);
     near(ans.rate,rate,0.00006);
-    assert.ok(ans.s.tax.reduced);
+    assert.equal(ans.s.tax.rate,820); // IOF PJ geral fixo
   }
 
 // Vencimentos irregulares e juros acima da parcela impedem manter a série.
