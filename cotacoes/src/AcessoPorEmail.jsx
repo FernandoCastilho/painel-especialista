@@ -9,11 +9,18 @@ function movimentoReduzido() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
 }
 
+function centroDaTela() {
+  try { return { x: window.innerWidth / 2, y: window.innerHeight / 2 } } catch { return { x: 0, y: 0 } }
+}
+
 // Porta de entrada: pede o e-mail, envia um código de 6 dígitos para ele e só libera o painel com o código certo.
 // Sessão lembrada só abre após conferência atual. A visita continua registrada no máximo uma vez por dia.
 // Com o código aceito, a entrada é comemorada com o deslize que estoura em onda pela tela (pedido de
-// Fernando em 18/12/2026, protótipo aprovado). É só apresentação: a verificação não muda, o deslize não
-// é barreira (teclado completa e há "Entrar direto") e qualquer falha do efeito entra mesmo assim.
+// Fernando em 18/12/2026, protótipo aprovado). Na sessão lembrada, sem deslize, a mesma onda acontece
+// ao final da conferência com acesso liberado (pedido de Fernando em 19/12/2026), uma vez só por
+// abertura; acesso negado/expirado ou erro de conferência não tem onda. É só apresentação: a
+// verificação não muda, o deslize não é barreira (teclado completa e há "Entrar direto"), movimento
+// reduzido entra direto e qualquer falha do efeito entra mesmo assim.
 export default function AcessoPorEmail({ children }) {
   const [exigir] = useState(() => exigirAcesso())
   const [acesso, setAcesso] = useState(() => (exigir ? lerAcesso() : null))
@@ -31,6 +38,7 @@ export default function AcessoPorEmail({ children }) {
   const [onda, setOnda] = useState(null) // { x, y } do estouro, em px da tela
   const [tremor, setTremor] = useState(0)
   const codigoRef = useRef(null)
+  const ondaSessaoRef = useRef(false) // a onda da sessão lembrada dispara uma vez só por abertura
 
   useEffect(() => {
     if (!exigir || !acesso || validado === acesso) return
@@ -38,7 +46,11 @@ export default function AcessoPorEmail({ children }) {
     setValidacaoErro('')
     validarAcesso(acesso).then(r => {
       if (!ativo) return
-      if (r.ok) setValidado(acesso)
+      if (r.ok) {
+        // Sessão lembrada liberada: mesma onda do deslize, sem deslize, a partir do centro da tela.
+        if (movimentoReduzido() || ondaSessaoRef.current) setValidado(acesso)
+        else { ondaSessaoRef.current = true; setPendente(acesso); setOnda(centroDaTela()) }
+      }
       else if (!r.revogado) setValidacaoErro(r.erro || 'Não foi possível conferir seu acesso.')
       else { limparAcesso(); setAcesso(null); setErro(r.erro || 'Acesso não reconhecido.') }
     })
