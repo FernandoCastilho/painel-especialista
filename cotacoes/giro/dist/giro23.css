@@ -17,7 +17,8 @@ html:root[data-theme=dark]{
  --cg-hero:#073462;--elevated:#1c3955;
 }
 html:root body{background:var(--cg-bg);color:var(--cg-text);font-size:1rem;line-height:1.36;font-variant-numeric:tabular-nums}
-body,button,input,select,textarea{font-family:Inter,"Segoe UI",Roboto,-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+body,button,input,select,textarea{font-family:var(--fonte-texto)}
+h1,h2,h3,h4,.panelName,.rMetrics b,.prBand strong,.prMetric strong,.prAmount{font-family:var(--fonte-titulo)}
 button,summary{touch-action:manipulation}
 button:disabled{cursor:not-allowed}
 button:focus-visible,summary:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}

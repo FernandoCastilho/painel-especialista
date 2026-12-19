@@ -6,6 +6,7 @@ export const NOVIDADES_RECENTES = [
     date: '19/12/2026',
     destaques: ['Entrada sempre com código e sessão de 7 dias', 'Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas', 'Capital de Giro: IOF PJ geral fixo, sem enquadramento', 'Capital de Giro: e-mail em HTML e cenários na ordem de criação'],
     items: [
+      'O Painel e o Capital de Giro usam as fontes Itaú Pro quando disponíveis no aparelho. As cotações mantêm a JetBrains Mono.',
       'A entrada no painel passa a exigir o código enviado ao e-mail para todo mundo, sem exceção: acabou a entrada direta sem código. Quem confirma o código fica com a sessão lembrada por 7 dias; depois disso, o painel pede o código de novo na abertura. Na troca, todo mundo entra uma vez com o código e recebe a sessão nova.',
       'Quem volta com a sessão lembrada também ganha a onda de luz ao entrar: terminada a conferência do acesso, ela atravessa a tela e revela o painel, sem precisar deslizar. Acesso negado ou expirado não tem efeito, e quem prefere menos movimento no aparelho continua entrando direto. A verificação de acesso não mudou.',
       'Necessidade do Cliente: saíram os selos de menor custo e menor CET, o cartão em destaque e a leitura que apontava uma operação. Os cartões do resultado ficaram todos iguais, na ordem das colunas, e o e-mail da comparação segue o mesmo desenho. Nenhum número mudou.',

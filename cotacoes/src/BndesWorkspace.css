@@ -18,7 +18,7 @@
 .bw .cx-finame .fm-grade { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .bw .fm-hero { margin:20px; padding:16px 20px; border-radius:10px; background:var(--p-strong); color:white; }
 .bw .fm-hero h4 { margin:0; color:inherit; font-size:1.125rem; line-height:1.5; overflow-wrap:anywhere; }
-.bw .fm-show-result { grid-column:1/-1; min-height:48px; border:0; border-radius:8px; padding:12px; background:var(--accent); color:var(--on-brand); font:600 .9375rem/1.5 system-ui,sans-serif; cursor:pointer; }
+.bw .fm-show-result { grid-column:1/-1; min-height:48px; border:0; border-radius:8px; padding:12px; background:var(--accent); color:var(--on-brand); font:600 .9375rem/1.5 var(--fonte-texto); cursor:pointer; }
 .bw .fm-show-result:disabled { background:var(--surface-2); color:var(--mut); cursor:default; border:1px solid var(--line); }
 .bw .fm-details { border-top:1px solid var(--line); }
 .bw .fm-details > summary { min-height:44px; padding:12px 20px; cursor:pointer; font-size:.875rem; color:var(--fg); }

@@ -116,7 +116,7 @@
 :root[data-theme] body .cx.cf-cenario .cf-c-client textarea { width:100%; min-width:0; color:var(--bw-ink); background:var(--bw-card,var(--bw-soft)); font:inherit; }
 
 :root[data-theme] body .cx.cf-cenario .cf-c-compare-svg { display:block; width:100%; height:auto; color:var(--bw-ink); }
-:root[data-theme] body .cx.cf-cenario .cf-c-compare-svg text { fill:currentColor; font:11px system-ui,sans-serif; }
+:root[data-theme] body .cx.cf-cenario .cf-c-compare-svg text { fill:currentColor; font:11px var(--fonte-texto); }
 :root[data-theme] body .cx.cf-cenario .cf-c-compare-legend { display:flex; flex-wrap:wrap; gap:6px 16px; list-style:none; margin:4px 0; padding:0; }
 :root[data-theme] body .cx.cf-cenario .cf-c-compare-legend li { display:flex; align-items:center; gap:6px; }
 :root[data-theme] body .cx.cf-cenario .cf-c-compare-key { display:inline-block; flex:0 0 16px; border-top:3px solid currentColor; }

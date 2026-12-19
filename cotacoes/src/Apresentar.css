@@ -11,7 +11,7 @@
 .apz-campos input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .apz-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .apz-total { color: var(--mut); font-size: .9rem; }
-.apz-btn { min-height: 44px; padding: 0 16px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; font: 600 .9rem system-ui, sans-serif; cursor: pointer; }
+.apz-btn { min-height: 44px; padding: 0 16px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; font: 600 .9rem var(--fonte-texto); cursor: pointer; }
 .apz-btn:hover:not(:disabled) { border-color: var(--blue); }
 .apz-btn:disabled { opacity: .5; cursor: default; }
 .apz-btn-primario { background: var(--navy); border-color: var(--navy); color: #fff; padding: 0 28px; }
@@ -33,7 +33,7 @@
 .apz-grupo-conta { min-width: 28px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--mut); font-size: .78rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .apz-grupo-conta.on { background: var(--navy); color: #fff; }
 .apz-grupo-nota { margin: 0 14px 8px; color: var(--mut); font-size: .82rem; line-height: 1.4; }
-.apz-todos { margin: 0 14px 6px; padding: 6px 0; background: none; border: 0; color: var(--blue); font: 600 .82rem system-ui, sans-serif; cursor: pointer; text-decoration: underline; }
+.apz-todos { margin: 0 14px 6px; padding: 6px 0; background: none; border: 0; color: var(--blue); font: 600 .82rem var(--fonte-texto); cursor: pointer; text-decoration: underline; }
 .apz-sub { padding: 0 6px 8px; }
 .apz-sub-nome { margin: 6px 8px 2px; color: var(--mut); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .apz-opcao { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: .92rem; }
@@ -54,7 +54,7 @@
 .apz-num { min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--surface-2); color: var(--mut); font-weight: 600; font-size: .78rem; font-variant-numeric: tabular-nums; }
 .apz-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apz-ordem { display: flex; gap: 4px; }
-.apz-ordem button { width: 32px; height: 32px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; font: 600 .95rem system-ui, sans-serif; cursor: pointer; }
+.apz-ordem button { width: 32px; height: 32px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; font: 600 .95rem var(--fonte-texto); cursor: pointer; }
 .apz-ordem button:hover:not(:disabled) { border-color: var(--blue); }
 .apz-ordem button:disabled { opacity: .35; cursor: default; }
 
@@ -76,7 +76,7 @@
 /* ---------- Slide (palco lógico de 1120 x 630) ---------- */
 .sl { --navy: #001a57; --blue: #1e40af; --orange: #ff8200; --orange-ink: #b34500;
   width: 1120px; height: 630px; box-sizing: border-box; display: flex; flex-direction: column; padding: 30px 48px 16px; background: #fff; color: #242424;
-  font-family: 'Segoe UI', system-ui, Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.4; overflow: hidden; text-align: left; }
+  font-family: var(--fonte-texto); font-size: 15px; line-height: 1.4; overflow: hidden; text-align: left; }
 .sl-topo { flex: none; margin-bottom: 14px; }
 .sl-secao { margin: 0 0 2px; color: var(--blue); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .sl-topo h2 { margin: 0; color: var(--navy); font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }

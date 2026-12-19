@@ -1,6 +1,6 @@
 /* Base das apresentações em tela (Apresentar e as apresentações das calculadoras do BNDES e do 4131):
    fundo claro, azul-marinho, azul e laranja, sem logotipo. */
-.apr-player { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: #f5f5f5; color: #242424; font-family: 'Segoe UI', system-ui, Arial, Helvetica, sans-serif; outline: none;
+.apr-player { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: #f5f5f5; color: #242424; font-family: var(--fonte-texto); outline: none;
   --navy: #001a57; --blue: #1e40af; --orange: #ff8200; --orange-ink: #b34500; /* texto pequeno sobre branco: 5,57:1 */ --ink: #242424; --mut: #58595b; --line: #d9dde3; --card: #fff; --up: #1a7f37; --down: #cf222e; --fg: #242424;
   --txt: #242424; --bg: #ffffff; } /* --bg: contorno dos rótulos da seleção no gráfico (tema claro) */
 .apr-player:fullscreen { background: #f5f5f5; }

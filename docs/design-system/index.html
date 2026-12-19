@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design system · Painel do Especialista</title>
 <link rel="stylesheet" href="../../cotacoes/src/Paleta.css">
+<link rel="stylesheet" href="../../cotacoes/giro/dist/tipografia.css">
 <style>
   * { box-sizing:border-box }
   [hidden] { display:none !important }
   body {
     margin:0; background:var(--p-bg); color:var(--p-fg);
-    font:1rem/1.45 'Inter Variable',Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    font:1rem/1.45 var(--fonte-texto);
     font-variant-numeric:tabular-nums;
   }
   code,.mono { font-family:'JetBrains Mono Variable','JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace }
+  h1,h2,.title-sample,.values dd { font-family:var(--fonte-titulo) }
   h1,h2,h3,p,dl,dd { margin:0 }
   h1 { font-size:clamp(1.5rem,2vw,1.75rem); font-weight:650; letter-spacing:-.025em; line-height:1.3 }
   h2 { font-size:1.2rem; font-weight:650; letter-spacing:-.02em }
@@ -254,7 +256,7 @@
       <article class="panel">
         <h3>Tipografia e números</h3>
         <div class="inside">
-          <p class="muted">Inter na interface e JetBrains Mono nas cotações. O navegador usa fontes do sistema quando faltam as originais.</p>
+          <p class="muted">Itaú Text Pro nos textos e Itaú Display Pro nos títulos e destaques. Sem acesso às fontes locais, o navegador usa Arial ou a fonte do sistema. Nas cotações, o Painel usa JetBrains Mono.</p>
           <div class="line"><span class="title-sample">Capital de Giro</span><small>Título · 24 px</small></div>
           <div class="line"><strong>Dados da operação</strong><small>Seção · 16 px</small></div>
           <div class="line"><span class="label-sample">Valor solicitado</span><small>Rótulo · 13 px</small></div>
