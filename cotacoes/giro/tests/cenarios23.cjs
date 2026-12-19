@@ -50,11 +50,11 @@ click('backSimulation');click('recoverScenario');
 assert.equal(ctx.cloneGiroTerm(60),true);
 assert.equal(ctx.cloneGiroTerm(24),true);
 assert.equal(ctx.compareGiro(),true);sel(0);sel(1);
-assert.equal(pair(),'Cenário 5/Cenário 1/Cenário 2/Cenário 4');
+assert.equal(pair(),'Cenário 1/Cenário 2/Cenário 4/Cenário 5'); // ordem de criação
 click('backSimulation');tab(2);
 assert.equal(ctx.showGiroPresentation(),true);
 assert.equal(ctx.presentedPair.length,4);
-assert.equal(ctx.presentedPair.map(x=>x.name).join('/'),'Cenário 5/Cenário 1/Cenário 2/Cenário 4');
+assert.equal(ctx.presentedPair.map(x=>x.name).join('/'),'Cenário 1/Cenário 2/Cenário 4/Cenário 5');
 assert.ok(!ctx.presentedPair.some(x=>x.id===book.items[2].id));
 assert.equal(ctx.getPresentationScenario().name,'Cenário 3');
 edit();$('scenarioName').value='Cenário 1';
@@ -116,7 +116,7 @@ for(const text of ['22.752,23','10.449,34','102.793,81','95.913,02','343.113,26'
 assert.ok(read(view).includes('6.880,79'));
 console.log('Comparativo executivo v23 OK. Quitação efetiva e efeitos da carência.');
 
-// O custo inclui os encargos. A mesma parcela não impõe a mesma ordem.
+// Ordem de criação sempre (19/12/2026): custo e parcela não reordenam.
 const rankCreate=isolated(),rank=rankCreate();
 rank.val('date','2026-12-15');
 rank.val('fee','2.000,00');
@@ -125,19 +125,19 @@ rank.val('fee','1.000,00');
 rank.click('newScenario');
 rank.click('compareScenarios');
 const order=()=>rank.ctx.getComparisonPair().map(v=>v.id).join(',');
-assert.equal(order(),'2,3,1');
+assert.equal(order(),'1,2,3');
 assert.equal(rank.book.items[0].s.payment,rank.book.items[1].s.payment);
-assert.equal(rank.$('compareScenarios').title,'Cenário 2 · Cenário 3 · Cenário 1');
+assert.equal(rank.$('compareScenarios').title,'Cenário 1 · Cenário 2 · Cenário 3');
 rank.val('fee','0,00');
-assert.equal(order(),'3,2,1');
+assert.equal(order(),'1,2,3');
 const rankedTable=rank.$('executiveView').children[0].children.find(x=>x.className==='execScroll').children[0];
 const rankedHeaders=rankedTable.children[0].children[0].children.slice(1);
-assert.equal(rankedHeaders.map(col=>col.textContent).join(','),'Cenário 3,Cenário 2,Cenário 1');
+assert.equal(rankedHeaders.map(col=>col.textContent).join(','),'Cenário 1,Cenário 2,Cenário 3');
 assert.equal(rank.book.active,2);
 assert.equal(rank.book.items.map(v=>v.id).join(','),'1,2,3');
 assert.equal(rank.$('scenarioTabs').children.map(n=>n.children[0].textContent).join(','),'Cenário 1,Cenário 2,Cenário 3');
 rank.sel(1);
-assert.equal(order(),'3,1');
+assert.equal(order(),'1,3');
 rank.val('fee','3.000,00');
 assert.equal(order(),'1,3');
 rank.click('showPair');
@@ -145,6 +145,6 @@ assert.equal(rank.ctx.presentedPair.map(v=>v.id).join(','),'1,3');
 rank.val('fee','0,00');
 const restoredRank=rankCreate();
 restoredRank.click('compareScenarios');
-assert.equal(restoredRank.ctx.getComparisonPair().map(v=>v.id).join(','),'3,1');
+assert.equal(restoredRank.ctx.getComparisonPair().map(v=>v.id).join(','),'1,3'); // ordem de criação
 assert.equal(restoredRank.book.active,2);
-console.log('Custo crescente por centavo, empate, seleção, abas e reabertura OK.');
+console.log('Ordem de criação, empate, seleção, abas e reabertura OK.');

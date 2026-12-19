@@ -103,23 +103,20 @@ assert.throws(()=>solve({...tri,period:5}),/periodicidade/)
 assert.throws(()=>solve({dates:{2:'2027-07-12'}}),/vencimento/)
 assert.throws(()=>solve({date:'2025-07-16'}),/17.07.2025/)
 assert.throws(()=>solve({fee:101,feePct:true}),/100,00/)
-assert.equal(solve({amount:30000,taxMode:'simples'}).tax.rate,274)
-assert.equal(solve({amount:30000.01,taxMode:'simples'}).tax.rate,820)
-assert.equal(solve({amount:30000,taxMode:'zero'}).tax.total,0)
-// Adicional independente da diária, inclusive se financiado, segundo a opção informada.
-const fiscal={...one,firstDue:'',date:'2026-12-16',taxMode:'adicional'}
+// IOF PJ geral fixo (19/12/2026): sem enquadramento selecionável. Um taxMode
+// legado na entrada é ignorado e não zera nem reduz o imposto.
+assert.equal(solve({amount:30000}).tax.rate,820)
+assert.equal(solve({amount:30000,taxMode:'simples'}).tax.rate,820)
+assert.equal(solve({amount:30000,taxMode:'zero'}).tax.total,solve({amount:30000}).tax.total)
+const fiscal={...one,firstDue:'',date:'2026-12-16'}
 const extra=solve(fiscal)
-assert.deepEqual([extra.tax.total,extra.tax.extra,extra.tax.daily,extra.net],[380,380,0,99620])
-const noTax=solve({...fiscal,taxMode:'zero',financed:{iof:true}})
-assert.deepEqual([noTax.tax.total,noTax.tax.extra,noTax.financeIof,noTax.net],[0,0,false,100000])
-assert.ok(noTax.cet<extra.cet)
+assert.deepEqual([extra.tax.total,extra.tax.extra,extra.tax.daily,extra.net],[650.60,380,270.60,99349.40])
 const funded=solve({...fiscal,financed:{iof:true}})
 assert.equal(funded.net,100000)
-assert.equal(funded.financedBalance,100381.45)
-assert.equal(cent(funded.tax.total),Math.round(cent(funded.financedBalance)*.0038))
-assert.equal(solve({...fiscal,amount:99620,amountKind:'net'}).gross,100000)
-assert.throws(()=>solve({...fiscal,taxMode:'inválido'}),/enquadramento/)
-const split={...fiscal,amount:1001.32,rate:0,taxMode:'pj'}
+assert.equal(funded.financedBalance,100654.86)
+assert.equal(funded.tax.total,654.86)
+assert.equal(solve({...fiscal,amount:99349.40,amountKind:'net'}).gross,100000)
+const split={...fiscal,amount:1001.32,rate:0}
 for(const painel of [true,false]){
  const tx=GiroMath.solve({...base,...split,painel})
  assert.deepEqual([tx.rows[0].iso,tx.tax.extra,tx.tax.daily,tx.tax.total],['2027-01-18',3.81,2.70,6.51])
@@ -138,27 +135,25 @@ for(const term of [12,24,36,48,60]){
    assert.equal(cumulative,Math.floor((2*25013547*row.n+term)/(2*term)))
  }
 }
-const threshold={...fiscal,amount:29550,term:36,months:36,rate:1.5,taxMode:'simples'}
+const threshold={...fiscal,amount:29550,term:36,months:36,rate:1.5}
 for(const settings of [{financed:{iof:true},seedBalance:30500},{amountKind:'net',seedGross:30500}]){
  const tx=solve({...threshold,...settings})
- assert.deepEqual([tx.net,tx.financedBalance,tx.tax.rate,tx.tax.total],[29550,29926.45,274,376.45])
+ assert.deepEqual([tx.net,tx.financedBalance,tx.tax.rate,tx.tax.total],[29550,30466.22,820,916.22])
 }
 const financedLimit=solve({...threshold,amount:30000,financed:{iof:true}})
 assert.equal(financedLimit.tax.rate,820)
 const budget=solve({...threshold,amount:29720,term:12,months:12,financed:{iof:true},adapt:true,cap:1050,
  exceptions:[{date:'2027-01',value:35000}]})
-assert.deepEqual([budget.financedBalance,budget.tax.total,budget.tax.rate,budget.capacity.over.length],[29910.16,190.16,274,0])
-// Referência independente nos quatro regimes, com e sem carência. O valor presente
-// descontado pelo CET precisa coincidir com o líquido, verificado em inspect().
-for(const taxMode of ['zero','adicional','simples','pj'])for(const finance of [true,false]){
+assert.deepEqual([budget.financedBalance,budget.tax.total,budget.tax.rate,budget.capacity.over.length],[30067.91,347.91,820,0])
+// Referência independente do IOF PJ geral, com e sem carência. O valor
+// presente descontado pelo CET precisa coincidir com o líquido, em inspect().
+for(const finance of [true,false]){
  for(const graceMonths of [0,6])for(const payGrace of [true,false]){
-   const q={...threshold,amount:20000,taxMode,graceMonths,months:36-graceMonths,payGrace,grace:payGrace?graceMonths:0,
+   const q={...threshold,amount:20000,graceMonths,months:36-graceMonths,payGrace,grace:payGrace?graceMonths:0,
      fee:150,tariff:120,financed:{iof:finance,fee:finance}}
    const s=solve(q)
-   const fix=taxMode==='zero'?0:.0038
-   const rate=taxMode==='pj'?.000082:taxMode==='simples'?.0000274:0
-   const expected=s.rows.reduce((v,r)=>v+r.taxBase*Math.min(365,(Date.parse(r.iso)-Date.parse(q.date))/86400000)*rate,
-     s.financedBalance*fix)
+   const expected=s.rows.reduce((v,r)=>v+r.taxBase*Math.min(365,(Date.parse(r.iso)-Date.parse(q.date))/86400000)*.000082,
+     s.financedBalance*.0038)
    assert.equal(cent(s.tax.total),Math.round(expected*100+1e-7))
    assert.equal(cent(s.cost),cent(s.interest)+27000+cent(s.tax.total))
  }

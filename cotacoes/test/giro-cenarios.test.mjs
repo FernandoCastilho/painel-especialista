@@ -3,10 +3,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { adicionarCenario, ajustarTaxaCenarios, calcularCenarios, carregarCenarios, cenarioDaDemanda, cenarioParaDemanda, duplicarCenario,
-  escolherCenario, estadoInicialCenarios, melhorCet, ordenarPorCusto, primeiraParcela, removerCenario, salvarCenarios } from '../src/giroCenarios.js'
+  escolherCenario, estadoInicialCenarios, primeiraParcela, removerCenario, salvarCenarios } from '../src/giroCenarios.js'
 
 const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
-  profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
+  fees: 0, financedFees: 0, financeIof: false, calendars: ['BR'] }
 const lm = { term: '36', grace: '6', system: 'sac' }
 
 test('começa com 5 cenários, 12 a 60 meses, e o "+" inclui o próximo prazo da escada', () => {
@@ -45,33 +45,17 @@ test('N cenários: cada coluna calcula o 1º vencimento e os números da conta',
   assert.deepEqual(itens.map(item => item.result.rows.length), [12, 21, 30])
 })
 
-test('melhor CET: entre dois cenários iguais, só muda a taxa, vence a menor', () => {
-  const estado = { cenarios: [
-    { term: '12', grace: '0', rate: '2,10', unit: 'am', system: 'price' },
-    { term: '12', grace: '0', rate: '1,90', unit: 'am', system: 'price' },
-  ], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
-  const itens = calcularCenarios({ base, cenarios: estado.cenarios })
-  assert.ok(itens[1].result.cet < itens[0].result.cet)
-  assert.equal(melhorCet(itens), 1)
-  assert.equal(melhorCet([{ ok: false }, { ok: false }]), null)
-})
-
-test('ordem da grade (13/12/2026): do menor para o maior custo total; erro vai para o fim; empate mantém a ordem', () => {
+test('ordem da grade (19/12/2026): ordem de criação, sem ordenar por custo nem menor CET', async () => {
   const cenarios = [
     { term: '60', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
     { term: '12', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
     { term: '36', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
   ]
   const itens = calcularCenarios({ base, cenarios })
-  assert.deepEqual(ordenarPorCusto(itens), [1, 2, 0], 'a coluna mais curta (menor custo total) aparece primeiro')
-  const comErro = calcularCenarios({ base, cenarios: [...cenarios, { term: '24', grace: '0', rate: 'abc', unit: 'am', system: 'price' }] })
-  assert.equal(comErro[3].ok, false)
-  assert.deepEqual(ordenarPorCusto(comErro), [1, 2, 0, 3], 'o cenário com erro vai para o fim')
-  const empate = calcularCenarios({ base, cenarios: [
-    { term: '24', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
-    { term: '24', grace: '0', rate: '2,00', unit: 'am', system: 'price' },
-  ] })
-  assert.deepEqual(ordenarPorCusto(empate), [0, 1], 'empate mantém a ordem original')
+  assert.deepEqual(itens.map(item => item.cenario.term), ['60', '12', '36'], 'a grade mantém a ordem de criação')
+  const modulo = await import('../src/giroCenarios.js')
+  assert.equal(modulo.ordenarPorCusto, undefined, 'sem ordenação por custo')
+  assert.equal(modulo.melhorCet, undefined, 'sem índice de menor CET')
 })
 
 test('carregar cenário na visão única: prazo, carência e amortização da coluna vão para a demanda', () => {
@@ -101,15 +85,16 @@ test('tirar cenário: mínimo 1, e o escolhido acompanha a remoção', () => {
   assert.equal(removerCenario(tres, 9), tres, 'índice fora da grade não muda nada')
 })
 
-test('IOF Não zera o IOF: mesma coluna, com e sem IOF, e o total cai o valor do IOF', () => {
-  const cenarios = [{ term: '24', grace: '0', rate: '2,00', unit: 'am', system: 'price' }]
-  const comIof = calcularCenarios({ base, cenarios })[0]
-  const semIof = calcularCenarios({ base: { ...base, iofOn: false }, cenarios })[0]
-  assert.ok(comIof.ok && semIof.ok)
-  assert.ok(comIof.result.iof > 0)
-  assert.equal(semIof.result.iof, 0)
-  assert.equal(Math.round((comIof.result.total - semIof.result.total) * 100), Math.round(comIof.result.iof * 100))
+test('IOF PJ geral fixo (19/12/2026): iofOn/profile antigos não zeram nem reduzem o IOF', () => {
+  const cenarios = [{ term: '24', grace: '3', rate: '2,00', unit: 'am', system: 'price' }]
+  const normal = calcularCenarios({ base, cenarios })[0]
+  const legado = calcularCenarios({ base: { ...base, iofOn: false, profile: 'simples', eligible: true }, cenarios })[0]
+  assert.ok(normal.ok && legado.ok)
+  assert.ok(normal.result.iof > 0)
+  assert.equal(legado.result.iof, normal.result.iof)
+  assert.equal(legado.result.total, normal.result.total)
 })
+
 
 test('Bullet na grade: pagamento único no fim do prazo', () => {
   const cenarios = [{ term: '12', grace: '0', rate: '2,00', unit: 'am', system: 'bullet' }]

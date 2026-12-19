@@ -55,7 +55,7 @@ function show(...items){
   const root=dialog.querySelector(items.length===1?'.prHighlights':'.prBoard');
   const text=root.text();
   if(items.length>1){
-    const sorted=items.slice().sort((a,b)=>Math.round(100*a.s.cost)-Math.round(100*b.s.cost));
+    const sorted=items; // ordem de criação, sem ordenar por custo (19/12/2026)
     const names=root.querySelector('.prCards').children.map(card=>card.querySelector('.prName').text());
     assert.deepEqual(names,sorted.map(it=>it.name));
   }

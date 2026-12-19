@@ -81,9 +81,9 @@ function loanDates(start, firstDue, n, periodMonths = 1) {
 
 // A base tributável exclui os juros incorporados. Cada parcela conserva
 // os dias desde a liberação até o pagamento efetivo, com teto de 365.
-function creditFlowIof(principal, rows, mode) {
+function creditFlowIof(principal, rows) {
   const weighted = rows.reduce((sum,row) => sum + BigInt(asCents(row.originalAmortization)) * BigInt(Math.min(row.days,365)), 0n)
-  return giroIOF(asCents(principal),weighted,mode)
+  return giroIOF(asCents(principal),weighted)
 }
 
 const roundReais = amount => {
@@ -274,8 +274,8 @@ function applyFlex(base, flex, { opening, principal, system, graceEnd, logFactor
 // Parâmetros da ficha e da planilha editável.
 function prepare(raw, inverse = false) {
   const o = { rate: 0, amountKind: 'gross', fee: 0, tariff: 0, other: 0, registry: 0, insurancePct: 0,
-    system: 'price', graceMonths: 0, taxMode: 'pj', cap: 0, ...raw, exceptions: raw.exceptions || [] }
-  const { system, date: start, amount, rate, cal, graceMonths, taxMode } = o
+    system: 'price', graceMonths: 0, cap: 0, ...raw, exceptions: raw.exceptions || [] }
+  const { system, date: start, amount, rate, cal, graceMonths } = o
   if (!['price', 'bullet', 'sac'].includes(system)) error('Confira a amortização.')
   const bullet = system === 'bullet'
   const period = o.period ?? (bullet ? 0 : 1)
@@ -293,7 +293,6 @@ function prepare(raw, inverse = false) {
   if (!money(amount) || roundReais(amount)!==amount || amount<=0 || !['gross','net'].includes(o.amountKind))
     error('Confira o valor da operação. Use um valor positivo com até duas casas decimais.')
   if (!inverse && (!money(rate) || rate>20)) error('Informe uma taxa de 0,00% a 20,00% ao mês.')
-  if (!['pj','simples','adicional','zero'].includes(taxMode)) error('Confira o enquadramento do IOF.')
   if (![o.fee,o.tariff,o.other,o.registry,o.insurancePct].every(money)) error('Confira as despesas. Use valores positivos ou zero.')
   if ((o.feePct && o.fee > 100) || o.insurancePct > 100) error('Fee e seguro em percentual devem ficar entre 0,00% e 100,00%.')
   if (typeof cal !== 'function' || !cgDate(start)) error('Confira a data de liberação e o calendário.')
@@ -380,7 +379,7 @@ function expenses(o,gross) {
   const fees={fee:feePct?giroFee(gross,fee):roundReais(fee),tariff:roundReais(tariff),
     registry:roundReais(registry),insurance:giroFee(gross,insurancePct),other:roundReais(other)}
   const sum = isFinanced => Object.entries(fees).reduce((v,[k,x])=>v+(!!financed[k]===isFinanced?x:0),0)
-  return {fees,financedFees:sum(true),upfrontFees:sum(false),financeIof:o.taxMode!=='zero' && !!financed.iof}
+  return {fees,financedFees:sum(true),upfrontFees:sum(false),financeIof:!!financed.iof}
 }
 
 // A taxa mensal de prestações iguais resolve VP = saldo financiado.
@@ -472,15 +471,13 @@ function calculate(params,gross,payment) {
   const costs=expenses(o,gross)
   const {upfrontFees,financedFees,financeIof}=costs
   const value=roundReais(gross+financedFees)
-  // No limite do Simples, dois saldos podem liquidar o mesmo pedido.
-  // Parta do crédito sem imposto para tentar primeiro a alíquota reduzida.
-  let principal=financeIof && o.taxMode!=='simples' && money(o.seedBalance) && o.seedBalance>0 ? roundReais(o.seedBalance) : value
+  let principal=financeIof && money(o.seedBalance) && o.seedBalance>0 ? roundReais(o.seedBalance) : value
   for(let step=0;step<24;step++) {
     if(!money(principal)) error('Valor financiado fora do limite de cálculo.')
     const rate=payment==null?o.rate:implicitRate(principal,payment,dates,graceDates.at(-1)?.days||0)
     const flow=schedule(params,principal,rate,payment)
     if(!flow.ok) error(flow.error)
-    const tax=creditFlowIof(principal,flow.rows,o.taxMode)
+    const tax=creditFlowIof(principal,flow.rows)
     const iof=tax.total
     const next=roundReais(value+iof)
     if(!financeIof || next===principal) {
@@ -498,7 +495,7 @@ function targetNet(params) {
   const pct=((o.feePct && !o.financed?.fee?o.fee:0)+(!o.financed?.insurance?o.insurancePct:0))/100
   if(pct>=1) error('Os custos à vista consomem o valor bruto.')
   const wanted=asCents(o.amount)
-  let gross=asCents(o.taxMode!=='simples' && money(o.seedGross) && o.seedGross>0 ? o.seedGross : (o.amount+fixed)/(1-pct)), lo=0, hi=Infinity
+  let gross=asCents(money(o.seedGross) && o.seedGross>0 ? o.seedGross : (o.amount+fixed)/(1-pct)), lo=0, hi=Infinity
   for(let step=0;step<52;step++) {
     if(!money(gross/100)) error('O bruto necessário ultrapassa o limite de simulação.')
     const candidate=calculate(params,gross/100)

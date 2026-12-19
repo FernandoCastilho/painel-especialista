@@ -7,7 +7,7 @@ import { calcularCenarios } from '../src/giroCenarios.js'
 import { giroEmailLink, giroEmailText, giroEml, giroGradeTexto } from '../src/giroEmail.js'
 
 const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
-  profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
+  fees: 0, financedFees: 0, financeIof: false, calendars: ['BR'] }
 const cenarios = [
   { term: '12', grace: '0', rate: '1,90', unit: 'am', system: 'price' },
   { term: '24', grace: '3', rate: '2,00', unit: 'am', system: 'price' },
@@ -16,7 +16,7 @@ const cenarios = [
 const itens = calcularCenarios({ base, cenarios })
 const escolhido = 1
 const emailBase = { value: 500000, start: '2026-12-11', pracaLabel: 'São Paulo', periodLabel: 'Mensal',
-  guarantee: 'Sem garantia', iofOn: true, charges: [] }
+  guarantee: 'Sem garantia', charges: [] }
 const dados = (extra = {}) => ({ itens, escolhido, base: emailBase, cliente: { nome: '', empresa: '', email: '' },
   simuladoEm: '2026-12-11', ...extra })
 const plain = text => text.replace(/\u00a0/g, ' ')
@@ -33,7 +33,7 @@ test('corpo profissional: saudação, operação, grade, condições, fecho e ro
   assert.ok(!/recomend/i.test(body), 'e-mail sem recomendado/recomendo')
   // Operação: tópicos em negrito, valores sem negrito.
   for (const text of ['**Valor:** R$ 500.000,00', '**Liberação:** 11/12/2026', '**Praça:** São Paulo',
-    '**Periodicidade:** Mensal', '**Garantia:** Sem garantia', '**IOF:** incluído']) {
+    '**Periodicidade:** Mensal', '**Garantia:** Sem garantia', '**IOF:** PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias)']) {
     assert.ok(plain(body).includes(text.replace(/\u00a0/g, ' ')), text)
   }
   // Grade: cenários em colunas, itens em linhas, com os números da conta.
@@ -71,12 +71,11 @@ test('"Copiar tabela": o mesmo texto da grade do e-mail, cenários em colunas', 
   assert.ok(!linhas.some(linha => linha.includes('menor CET')))
 })
 
-test('IOF Não: a operação diz que não está incluído e a grade zera o IOF', () => {
-  const semIof = calcularCenarios({ base: { ...base, iofOn: false }, cenarios })
-  const { body } = giroEmailText({ itens: semIof, escolhido,
-    base: { ...emailBase, iofOn: false }, cliente: { nome: '', empresa: '', email: '' }, simuladoEm: '2026-12-11' })
-  assert.ok(body.includes('**IOF:** não incluído'))
-  assert.ok(plain(body).includes('IOF: R$ 0,00 | R$ 0,00 | R$ 0,00'))
+test('IOF PJ geral fixo (19/12/2026): sem enquadramento nem opção de zerar', () => {
+  const { body } = giroEmailText(dados())
+  assert.ok(body.includes('**IOF:** PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias)'))
+  assert.ok(itens.every(item => item.result.iof > 0), 'IOF sempre calculado pela regra geral')
+  assert.doesNotMatch(body, /não incluído|Simples|MEI|isenção/i)
 })
 
 test('cronograma longo: trava de 2.000 caracteres no link, cronograma completo vai para copiar (15/12/2026)', () => {
@@ -109,7 +108,12 @@ test('arquivo .eml no perfil do BNDES: rascunho do Outlook com cronograma comple
   assert.match(eml.nome, /\.eml$/)
   assert.match(eml.conteudo, /X-Unsent: 1/)
   assert.match(eml.conteudo, /multipart\/alternative/)
-  const texto = Buffer.from(eml.conteudo.split('Content-Transfer-Encoding: base64')[1].split('--')[0].replace(/\s/g, ''), 'base64').toString('utf8')
-  assert.match(texto, /PARCELAS — CENÁRIO 2/)
-  assert.doesNotMatch(texto, /recomendad|escolhid|menor CET/i)
+  const partes = eml.conteudo.split('Content-Transfer-Encoding: base64').slice(1)
+    .map(parte => Buffer.from(parte.split('--')[0].replace(/\s/g, ''), 'base64').toString('utf8'))
+  assert.match(partes[0], /PARCELAS — CENÁRIO 2/)
+  assert.match(partes[1], /background:#0b2e63/, 'HTML no perfil do BNDES')
+  assert.match(partes[1], /Capital de Giro/)
+  assert.match(partes[1], /IOF PJ geral \(0,38% \+ 0,0082% ao dia, teto de 365 dias\)/)
+  assert.match(partes[1], /Fernando Toledo de Castilho/)
+  for (const texto of partes) assert.doesNotMatch(texto, /recomendad|escolhid|menor CET|custo crescente/i)
 })

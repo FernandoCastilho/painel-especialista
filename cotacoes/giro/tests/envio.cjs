@@ -13,7 +13,7 @@ const city = 'Sorocaba - SP', cal = calendarFor(city, [], [], true)
 function exemplo(id, dados = {}) {
   const v = giroLayout({ painel: true, name: 'Cenário ' + id, system: 'price', term: 36, graceMonths: 0,
     period: 1, amountKind: 'gross', rate: 1.5, amount: 250000, date: '2026-12-16', base: 'dc', city, cal,
-    taxMode: 'pj', fee: 1000, tariff: 500, other: 0, edits: {}, dates: {}, cap: 0, exceptions: [], prefix: [], ...dados })
+    fee: 1000, tariff: 500, other: 0, edits: {}, dates: {}, cap: 0, exceptions: [], prefix: [], ...dados })
   return { ...v, s: GiroMath.solve(v) }
 }
 const curto = exemplo(2, { term: 12 })
@@ -48,7 +48,19 @@ for (const itens of [[curto], [editado], [juros], [curto, longo], [curto, longo,
   const arquivo = eml(mail)
   assert.match(arquivo, /^X-Unsent: 1\r\n/)
   assert.doesNotMatch(arquivo, /^(To|Cc|Bcc):/im)
-  assert.equal(Buffer.from(arquivo.split('\r\n\r\n')[1], 'base64').toString('utf8'), mail.completo)
+  // Perfil do BNDES: multipart com texto simples e HTML formatado.
+  assert.match(arquivo, /Content-Type: multipart\/alternative/)
+  const partes = arquivo.split(/--painel-giro-[^\r\n]+/).slice(1, 3)
+    .map(parte => Buffer.from(parte.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString('utf8'))
+  assert.equal(partes[0], mail.completo)
+  assert.equal(partes[1], mail.html)
+  assert.match(mail.html, /background:#0b2e63/)
+  assert.match(mail.html, /Capital de Giro/)
+  assert.match(mail.html, /IOF PJ geral \(0,38% \+ 0,0082% ao dia, teto de 365 dias\)/)
+  assert.match(mail.html, /Fernando Toledo de Castilho/)
+  for (const texto of [mail.completo, mail.html, mail.mensagem]) {
+    assert.doesNotMatch(texto, /custo crescente|recomend|menor CET|escolhido|escolher/i)
+  }
 }
 const par = rascunho([curto, longo], 'Síntese comparativa.')
 assert.ok(par.completo.indexOf('Cenário 2') < par.completo.indexOf('Cenário 1'))

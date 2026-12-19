@@ -62,7 +62,7 @@ function setupContract(){
   $('solveRate').onclick=()=>{
     if(plan.findRate||$('solveRate').disabled)return;
     const state=structuredClone(values());
-    const separate=(painelRateMode()&&!!Object.keys(operation?.dates||{}).length)||state.plan.adapt||state.plan.exceptions.length||state.inputs[11]?.trim()||Object.keys(state.changes).length;
+    const separate=(painelRateMode()&&!!Object.keys(operation?.dates||{}).length)||state.plan.adapt||state.plan.exceptions.length||state.inputs[10]?.trim()||Object.keys(state.changes).length;
     state.plan={...state.plan,findRate:true,previousKind:plan.kind,kind:'gross',adapt:false,exceptions:[],
       installment:(plan.kind==='gross'&&current&&!separate?fmt(current.payment):'')};
     if(painelRateMode()){
@@ -74,7 +74,7 @@ function setupContract(){
         if(!separate)state.plan.installment=fmt(current.payment);
       }
     }
-    state.changes={};state.inputs[11]='';
+    state.changes={};state.inputs[10]='';
     // Uma taxa implícita usa o fluxo inteiro. As datas escolhidas são preservadas.
     for(const [id,x] of Object.entries(state.prefixes||{}))state.prefixes[id]=x.repeat?{repeat:x.repeat}:{};
     if(separate&&current&&typeof window.cloneGiro==='function'){

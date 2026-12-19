@@ -7,7 +7,7 @@ html:root{
   --panel-line:color-mix(in srgb,var(--cg-line) 82%,transparent);
   --panel-icon:#135ba9;
 }
-html:root[data-theme=dark]{--panel-icon:#96caff;--panel-head:#142d47}
+html:root[data-theme=dark]{--panel-icon:#FFB000;--panel-head:#211B12}
 #mast nav{gap:clamp(12px,1.6vw,24px)}
 #mast .heading{display:flex;flex:1;gap:10px;min-width:0;align-items:center;margin:0}
 #mast .heading>div:first-child{min-width:0;padding-left:clamp(12px,1.6vw,24px);border-left:1px solid #ffffff53}

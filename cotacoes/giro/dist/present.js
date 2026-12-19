@@ -1,4 +1,4 @@
-/* global calendarFor, embedded, giroAmountAt, giroAnnual, giroCalendarNote, giroCompareCost, giroDuration, giroFacts, giroFeeLabels, giroLimit, giroMonth, giroPct, giroPctCents, giroSpecialKeys, goalText, renderExecutive */
+/* global calendarFor, embedded, giroAmountAt, giroAnnual, giroCalendarNote, giroDuration, giroFacts, giroFeeLabels, giroLimit, giroMonth, giroPct, giroPctCents, giroSpecialKeys, goalText, renderExecutive */
 (()=>{
   'use strict';
   const el=(tag,cls,text)=>{
@@ -41,7 +41,7 @@
   const clean=args=>{
     const items=args.flat().filter(Boolean).slice(0,4);
     if(!items.every(valid))return [];
-    return items.sort(giroCompareCost);
+    return items; // ordem recebida, sem ordenar por custo
   };
   function opinion(d){
     const {item,s,peak,first,over}=d;
@@ -441,7 +441,7 @@
       row('Saldo financiado',d=>amount(d.rep.opening));
       row('Retido na liberação',d=>amount(d.rep.withheld));
     }
-    if(ds.some(d=>d.facts.zero||d.facts.onlyExtra||d.s.tax.reduced))row('Regra do IOF',d=>d.facts.zero?'Isenção a validar':d.facts.onlyExtra?'Só adicional de 0,38%':d.s.tax.reduced?'Simples / MEI':'PJ geral');
+    row('Regra do IOF',()=>'PJ geral · adicional de 0,38% e diária com teto de 365 dias');
     row('Valor líquido',d=>amount(d.s.net),true);
     section('Fluxo de pagamentos');
     row('Liberação',d=>shortDate(d.item.date));
@@ -746,19 +746,16 @@
         (convention?' para '+convention:'')+'. O CET usa o líquido e os pagamentos nas datas efetivas, com ano de 365 dias.');
       paragraph('Os vencimentos respeitam a periodicidade informada e os ajustes indicados. Os lançamentos são conciliados em centavos. A última parcela quita o saldo.');
       titleBlock('IOF estimado');
-      const regime=facts.zero?'Isenção integral sujeita a comprovação':
-        facts.onlyExtra?'Diária zero sujeita a comprovação, com adicional devido':
-        tax.reduced?'Simples ou MEI com declaração do representante legal em duas vias':
-        (item.taxCode||item.taxMode)==='simples'?'Simples ou MEI com crédito total acima de R$ 30 mil. Regra geral':'Pessoa jurídica, regra geral';
+      const regime='Pessoa jurídica, regra geral';
       // O coeficiente diário é expresso em reais por R$ 100 mil para preservar
       // a alíquota legal sem exibir percentuais com mais de duas casas.
-      paragraph(regime+'. Adicional de '+rate(facts.zero?0:.38)+' sobre o saldo financiado ('+brl(tax.extra)+'). '+
+      paragraph(regime+'. Adicional de '+rate(.38)+' sobre o saldo financiado ('+brl(tax.extra)+'). '+
         'Por dia, '+brl(tax.rate/100)+' para cada R$ 100.000,00 de principal tributável. '+
         'Componente diário acumulado de '+brl(tax.daily)+'. IOF total de '+brl(tax.total)+(tax.total?' · '+rep.timing('iof').toLowerCase():'')+'.');
       paragraph('A base do IOF distribui o saldo financiado na proporção do principal amortizado, com arredondamento acumulado. O componente diário considera os dias corridos desde a liberação até cada pagamento, limitados a 365.');
       titleBlock('Ajustes e limites');
       paragraph((facts.full.length?facts.full.map(t=>t.replace(/[.]$/,'')).join('. ')+'. ':'')+
-        (facts.manual?'Confirme as condições editadas e o enquadramento do IOF. ':'')+
+        (facts.manual?'Confirme as condições editadas. ':'')+
         (item.adapt?'Adequação automática ao caixa ativada. ':'Adequação automática ao caixa desativada. ')+
         (+item.cap?'Limite mensal de '+brl(item.cap)+'. ':'Sem limite mensal geral. ')+cashStatus(d));
       if(item.exceptions?.length)paragraph('O limite vale para a soma dos vencimentos do mês. A exceção de um mês específico prevalece sobre a anual e a mensal. Exceções · '+item.exceptions.map(e=>
