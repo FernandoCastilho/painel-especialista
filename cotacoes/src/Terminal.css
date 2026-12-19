@@ -751,3 +751,6 @@ main.app:focus { outline: none; }
 .kpi-range-mean { position: absolute; top: 50%; width: 3px; height: 14px; border-radius: 2px; background: #4da3ff; translate: -50% -50%; box-shadow: 0 0 0 1px var(--card); }
 .kpi-mean-text { color: #4da3ff; white-space: nowrap; }
 .kpi-mean-text b { color: inherit; }
+/* No claro, #4da3ff sobre o cartão branco dá 2,63:1; o traço e o texto da média usam o azul do tema claro (7,98:1). */
+html[data-theme="light"] .kpi-range-mean { background: #124F9D; }
+html[data-theme="light"] .kpi-mean-text { color: #124F9D; }

@@ -273,7 +273,7 @@ export default function Apresentar({ quotes, macro, curves, hol, colors }) {
   const [atual, setAtual] = useState(null)
   const [agora] = useState(() => Date.now())
   useEffect(() => { guardarMontagem(m) }, [m])
-  // A apresentação é sempre clara: o painel inteiro passa para o tema claro enquanto esta aba está aberta.
+  // A apresentação é sempre clara (decisão registrada; DESIGN.md: fundo claro no modo de slides): o painel inteiro passa para o tema claro enquanto esta aba está aberta. O contraste do texto pequeno é corrigido no claro (laranja de texto #b34500), sem desfazer a decisão.
   useEffect(() => {
     setThemeOverride('light')
     document.documentElement.dataset.temaFixo = 'claro' // esconde o seletor de tema enquanto ele não tem efeito

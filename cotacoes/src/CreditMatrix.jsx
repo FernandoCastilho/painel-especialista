@@ -5,7 +5,7 @@ import CalculatorHelp from './CalculatorHelp.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
 import { FINIMP_TERMS } from './finimpComparison.js'
-import { MODALITIES, modalityLabel, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, newColumn, highlights, cetGroup, CET_GROUPS } from './creditModalities.js'
+import { MODALITIES, modalityLabel, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, newColumn } from './creditModalities.js'
 
 // Matriz da Necessidade do Cliente (desenho aprovado por Fernando em 01/12/2026): rótulos à esquerda e uma coluna por modalidade.
 // Primeiro as linhas comuns, no padrão do Capital de Giro; depois as linhas próprias de cada modalidade, só quando ela está numa coluna,
@@ -45,20 +45,8 @@ export function cetNote(r) {
   return `CET só da parte fixa (regra do BC). Custo com o CDI projetado: ${projected}, que não é CET.`
 }
 
-// Selos objetivos: menor custo em reais entre todas; menor CET dentro do mesmo tipo de taxa. O 4131 com NDF disputa com os
-// prefixados (decisão de Fernando, 01/12/2026); o pós-CDI fica de fora e se compara pelo custo em reais.
-export function selos(results) {
-  const best = highlights(results)
-  const cet = (r, i) => {
-    if (!r.ok) return ''
-    const g = cetGroup(r)
-    const won = best.lowestCet === i || best.lowestCetByGroup[g] === i
-    if (!won) return ''
-    const base = best.lowestCet === i || g === 'pre' ? 'menor CET' : `menor CET entre ${CET_GROUPS[g]}`
-    return r.estimated ? `${base} · estimado` : base
-  }
-  return { best, cost: i => best.lowestCost === i ? 'menor custo' : '', cet }
-}
+// Sem selo nem classificação entre operações (regra de Fernando, 19/12/2026, a mesma das grades do BNDES e do FINIMP):
+// custo e CET aparecem lado a lado, na ordem das colunas, e nenhuma operação é apontada como a melhor.
 
 function ModalityIcon({ id }) {
   const paths = {
@@ -108,7 +96,7 @@ const cell = (node, cap) => ({ node, cap })
 const fixed = (text, cap) => ({ node: <span className="credit-mx-fixed">{text}</span>, cap })
 const calc = (text, cap) => ({ node: <span className="credit-mx-calc">{text}</span>, cap })
 
-// Linhas comuns, na ordem do Capital de Giro (escolha de Fernando: as oito).
+// Linhas comuns, na ordem do Capital de Giro (ordem definida por Fernando: as oito).
 const COMMON = [
   ['indexador', 'Indexador'], ['taxa', 'Taxa de juros'], ['prazo', 'Prazo', 'vazio segue o topo'], ['carencia', 'Carência', 'vazio segue o topo'],
   ['tac', 'TAC e fee na liberação'], ['outros', 'Outros, em cada pagamento'], ['iof', 'IOF'], ['garantia', 'Garantia'],
@@ -257,7 +245,6 @@ export function ModalityMatrix({ columns, results, shared, setColumn, fixarColun
     if (!block) blocks.push(block = { modality: col.modality, labels: [] })
     for (const [label] of specs[i].extra) if (!block.labels.includes(label)) block.labels.push(label)
   })
-  const { best, cost, cet } = selos(results)
   const multi = columns.length > 1
   const res = (label, small, get, className = '') => <tr className={`credit-mx-res ${className}`}><th scope="row">{label}{small && <small>{small}</small>}</th>
     {results.map((r, i) => <td key={i}>{r?.ok ? get(r, i) : <span className="credit-mx-cap">—</span>}</td>)}{add}</tr>
@@ -286,41 +273,32 @@ export function ModalityMatrix({ columns, results, shared, setColumn, fixarColun
         {res('Quanto entra no caixa', null, r => <><b>{brl(r.net)}</b><span className="credit-mx-cap">{r.value - r.net > 0.005 ? `${brl(r.value - r.net)} descontados na liberação` : 'sem desconto na liberação'}</span></>)}
         {res('Parcela', 'média, quando ela varia', r => { const p = parcela(r, cdi); return <><b>{brl(p.value)}</b><span className="credit-mx-cap">{p.label === 'Parcela' ? p.note : `${p.label.toLowerCase()}, ${p.note}`}</span></> })}
         {res('Quanto paga no total', null, r => <b>{brl(r.total)}</b>)}
-        {res('Quanto custa em reais', 'pago nos vencimentos menos o que entra no caixa', (r, i) => <><b>{brl(r.cost)}</b>{multi && cost(i) && <span className="credit-mx-pill">{cost(i)}</span>}</>, 'credit-mx-cost')}
-        {res('CET', null, (r, i) => <><b>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}</b>{multi && cet(r, i) && <span className="credit-mx-pill">{cet(r, i)}</span>}{cetNote(r) && <span className="credit-mx-cap">{cetNote(r)}</span>}</>)}
+        {res('Quanto custa em reais', 'pago nos vencimentos menos o que entra no caixa', r => <b>{brl(r.cost)}</b>, 'credit-mx-cost')}
+        {res('CET', null, r => <><b>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}</b>{cetNote(r) && <span className="credit-mx-cap">{cetNote(r)}</span>}</>)}
       </tbody>
     </table>
-    {multi && best.mixed && <p className="credit-hint">O selo de menor CET compara só operações do mesmo tipo de taxa; o 4131 com NDF entra com os prefixados. Entre tipos diferentes, vale o custo em reais.</p>}
+    {multi && <p className="credit-hint">CET de tipos diferentes de taxa não se compara direto: o pós-fixado mostra o CET da parte fixa e, à parte, o custo com o índice projetado. O custo em reais está na linha acima, para cada operação.</p>}
   </div>
 }
 
-// Resultado da comparação (pedido de Fernando, 01/12/2026): o menor custo em destaque e, ao lado, o custo de cada uma das outras,
-// com o total pago e a parcela (a média, quando ela varia). Custo em reais = pago nos vencimentos menos o que entra no caixa.
+// Resultado da comparação: um cartão por operação, todos iguais e na ordem das colunas, sem destaque para nenhuma.
+// Custo em reais = pago nos vencimentos menos o que entra no caixa.
 export function CustoFinal({ results, cdi }) {
-  const { best, cet } = selos(results)
-  const w = best.lowestCost
-  if (w === null) return null
+  if (!results.length) return null
   const name = i => `${i + 1}. ${results[i].label}`
-  const win = results[w]
   const est = r => r.x4131 ? `estimado com DI de ${pct(r.x4131.di)} e ${(MOEDAS.find(x => x.id === r.x4131.currency) ?? MOEDAS[0]).juro.toLowerCase()} de ${pct(r.x4131.cupom)}` : ''
   const parc = r => { const p = parcela(r, cdi); return <div><dt>{p.label}</dt><dd>{brl(p.value)}<small>{p.note}</small></dd></div> }
   return <section className="credit-final" aria-label="Custo final para o cliente">
-    <article className="credit-final-win">
-      <span className="credit-mx-pill">Menor custo</span>
-      <h4>{name(w)}</h4>
-      <p className="credit-final-cost"><b>{brl(win.cost)}</b><span>custo em reais{win.estimated && est(win) ? `, ${est(win)}` : ''}</span></p>
-      <dl>
-        {parc(win)}
-        <div><dt>Paga no total</dt><dd>{brl(win.total)}</dd></div>
-        <div><dt>Entra no caixa</dt><dd>{brl(win.net)}</dd></div>
-        <div><dt>{win.cetLabel}</dt><dd>{win.cet === null ? 'Não mensurável' : `${pct(win.cet * 100)} a.a.`}{cet(win, w) && <small>{cet(win, w)}</small>}</dd></div>
-      </dl>
-    </article>
-    <div className="credit-final-others">{results.map((r, i) => i === w ? null : <article key={i} className="credit-final-other">
+    {results.map((r, i) => <article key={i} className="credit-final-card">
       <h4>{name(i)}</h4>
-      <p className="credit-final-cost"><b>{brl(r.cost)}</b><span>{brl(r.cost - win.cost)} a mais que {win.label}</span></p>
-      <dl>{parc(r)}<div><dt>Paga no total</dt><dd>{brl(r.total)}</dd></div></dl>
-    </article>)}</div>
-    <p className="credit-final-note">Custo em reais = o que o cliente paga nos vencimentos menos o que entra no caixa (o valor contratado, tirados IOF, tarifas e encargos descontados na liberação). É a única medida que vale para comparar prefixado, pós-CDI e 4131 juntos.</p>
+      <p className="credit-final-cost"><b>{brl(r.cost)}</b><span>custo em reais{r.estimated && est(r) ? `, ${est(r)}` : ''}</span></p>
+      <dl>
+        {parc(r)}
+        <div><dt>Paga no total</dt><dd>{brl(r.total)}</dd></div>
+        <div><dt>Entra no caixa</dt><dd>{brl(r.net)}</dd></div>
+        <div><dt>{r.cetLabel}</dt><dd>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}{r.estimated ? <small>estimado</small> : null}</dd></div>
+      </dl>
+    </article>)}
+    <p className="credit-final-note">Custo em reais = o que o cliente paga nos vencimentos menos o que entra no caixa (o valor contratado, tirados IOF, tarifas e encargos descontados na liberação). As operações aparecem na ordem das colunas, sem classificação: prazo, indexador, garantia e risco também entram na decisão.</p>
   </section>
 }
