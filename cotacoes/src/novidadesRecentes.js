@@ -3,6 +3,15 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '19/12/2026',
+    destaques: ['Capital de Giro: IOF PJ geral fixo, sem enquadramento', 'Capital de Giro: e-mail em HTML e cenários na ordem de criação'],
+    items: [
+      'O Capital de Giro não pede mais enquadramento de IOF: a regra é sempre a de pessoa jurídica geral, adicional de 0,38% e diária com teto de 365 dias, sem opção de Simples, MEI ou isenção. Cenários salvos com o campo antigo abrem migrados, com o IOF recalculado pela regra geral.',
+      'Os cenários do giro aparecem na ordem em que foram criados, na tela, na apresentação, no PDF e no e-mail, sem ordenar por custo e sem selo de menor custo ou recomendação. O total pago tem peso maior que o CET no resultado, o aviso Recalcula ao alterar é só status, sem cara de botão, e os botões de cenário e do calendário têm alvo de toque de pelo menos 44px.',
+      'No modo escuro, o giro fica preto e âmbar conforme a imagem aprovada, sem sliders nem valores rápidos; o modo claro segue legível. O e-mail do giro ganhou a versão em HTML no mesmo perfil visual do BNDES, com cenários lado a lado, condições, assinatura e cronograma, mantendo a versão em texto.',
+    ],
+  },
+  {
     date: '18/12/2026',
     destaques: ['Entrada com Slide to Explode após o código aceito', 'Mercado: média do dia na régua mínima–máxima'],
     items: [

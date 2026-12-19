@@ -50,15 +50,14 @@ function giroFeeInput(value,settings){
     value===giroPctCents(exact)/100?exact:value;
 }
 function giroOperationFields(settings,inputs){
-  const panel=settings.painel===true&&inputs[10]==='dc';
+  const panel=settings.painel===true&&inputs[9]==='dc';
   const m=Number(inputs[3]),g=Number(inputs[2]);
   if(!panel)return {painel:false,months:m,grace:g,term:m+g,graceMonths:g,period:1,system:'price',payGrace:false,feePct:false,registry:0,insurancePct:0,financed:{}};
   const system=settings.system||'price',bullet=system==='bullet';
   const period=settings.period??(bullet?0:1);
   const val=x=>typeof x==='number'?x:parse(String(x||'0'));
-  const f={painel:true,system,period,date:inputs[9],firstDue:bullet?'':settings.firstDue||'',term:settings.findRate?m*period+g:m,graceMonths:bullet?0:g,payGrace:!!settings.payGrace,
+  const f={painel:true,system,period,date:inputs[8],firstDue:bullet?'':settings.firstDue||'',term:settings.findRate?m*period+g:m,graceMonths:bullet?0:g,payGrace:!!settings.payGrace,
     registry:val(settings.registry),insurancePct:val(settings.insurancePct),feePct:!!settings.feePct,financed:{...settings.financed}};
-  if(inputs[7]==='zero')f.financed.iof=false;
   if(!(f.registry>=0&&f.registry<=1e9))throw new Error('Confira a despesa com registro ou avaliação.');
   if(!(f.insurancePct>=0&&f.insurancePct<=100))throw new Error('Informe o seguro entre 0,00% e 100,00%.');
   if(f.feePct)f.fee=giroFeeInput(val(inputs[4]),settings);
@@ -79,7 +78,7 @@ function setupGiroPanel(){
     const preserve=v.plan.findRate;
     v.plan={...giroDefaultPlan(),...v.plan,painel:true};
     if(!preserve)v.inputs[3]=String(+v.inputs[3]+Number(v.inputs[2]));
-    v.inputs[10]='dc';
+    v.inputs[9]='dc';
     const adjusted=hasLines(v.changes)||hasLines(v.dates);
     if(+v.inputs[2]&&adjusted){
       for(const group of ['changes','dates'])for(const key of Object.keys(v[group])){
@@ -182,7 +181,7 @@ function drawPanelControls(){
   for(const el of all('#advCosts .finLine'))el.hidden=!panel;
   for(const k of panelCosts){
     const node=finControl(k);
-    node.disabled=k==='iof'&&$('taxMode').value==='zero';
+    node.disabled=false;
     node.checked=!node.disabled&&!!plan.financed?.[k];
   }
   const busy=plan.painel&&(hasLines(changes)||hasLines(dates));

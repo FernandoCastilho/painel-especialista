@@ -1,4 +1,4 @@
-/* global $, activeCity, all, apply, changes, closeLimits, current, dates, days, embedded, expanded:writable, fields, fmtRate, giroCompareCost, giroOperationFields, goalText, operation, plan, put, q, renderExecutive, selected, suggest, update, values */
+/* global $, activeCity, all, apply, changes, closeLimits, current, dates, days, embedded, expanded:writable, fields, fmtRate, giroOperationFields, goalText, operation, plan, put, q, renderExecutive, selected, suggest, update, values */
 (()=>{
  'use strict';
  const STORE='giro.book.v3',oldKeys=['giro.book.v2','giro.current.v1','giro.scenarios.v1','giro.drafts.v1'];
@@ -37,11 +37,11 @@
  const simpleState=v=>Array.isArray(v?.inputs)&&[11,12].includes(v.inputs.length);
  // Aplicar os padrões do Painel somente a novas visitas. Em particular, uma
  // simulação antiga em dias corridos ainda usava carência adicional à parcela.
- const initial={inputs:fields.map(el=>el.id==='base'?'dc':el.id==='taxMode'?'pj':el.defaultValue),
+ const initial={inputs:fields.map(el=>el.id==='base'?'dc':el.defaultValue),
    days:{},changes:{},dates:{},prefixes:{},plan:window.giroDefaultPlan()};
  const fresh=()=>{
    const state=structuredClone(initial);
-   state.inputs[9]=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+   state.inputs[8]=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
    return state
  };
  const first=()=>({name:'Cenário 1',id:1,source:-1,state:fresh()});
@@ -72,8 +72,9 @@
  const selection=()=>{
    const ready=available(),picked=ready.filter(i=>!book.choice||book.choice.includes(items[i].id));
    if(pendingChoice&&ready.length>=2)return ready.filter(i=>pendingChoice.includes(items[i].id));
-   // Preservar quem foi incluído e ordenar só as colunas da comparação.
-   return (picked.length>=2?picked:ready).slice(0,4).sort((i,j)=>giroCompareCost(items[i],items[j]))
+   // Ordem de criação, sem ordenar por custo (19/12/2026): nenhum cenário
+   // aparece como vencedor, recomendado ou de menor custo/CET.
+   return (picked.length>=2?picked:ready).slice(0,4)
  };
  // Apresentar e Comparar respeitam a mesma seleção, inclusive ao consultar
  // uma simulação fora do grupo. Há outra ação para exibir só a operação ativa.
@@ -104,11 +105,11 @@
    // pagamentos do próprio fluxo, inclusive quando há só juros antes da amortização.
    return {...item,amount:current.gross,rate,months,grace,fee,tariff,other,cap,exceptions:structuredClone(plan.exceptions),adapt:plan.adapt,
      painel:painel===true,firstDue:operation.firstDue||'',term,graceMonths,system,period,payGrace,feePct,insurancePct,registry,financed:structuredClone(financed),
-     city:activeCity,date:$('date').value,base:$('base').selectedOptions[0].textContent,taxMode:$('taxMode').selectedOptions[0].textContent,
+     city:activeCity,date:$('date').value,base:$('base').selectedOptions[0].textContent,
      baseCode:operation.base,amountKind:operation.amountKind,locked:structuredClone(operation.edits||{}),prefix:structuredClone(operation.prefix||[]),
      inferred:!!plan.findRate,excludedDays:[...(plan.excluded?.[activeCity]||[])],
      calendarRecord:operation.cal?.record?.(operation.date,current.rows.at(-1).iso),
-     taxCode:$('taxMode').value,calendarNote:operation.cal?.summary?.(operation.date,current.rows.at(-1).iso)||$('method').textContent,extraDays:[...(days[activeCity]||[])],
+     calendarNote:operation.cal?.summary?.(operation.date,current.rows.at(-1).iso)||$('method').textContent,extraDays:[...(days[activeCity]||[])],
      edits,manual:edits,dates:due,edited:!!(Object.keys(edits).length||Object.keys(due).length),s:structuredClone(current)}
  }
  const equal=(a,b)=>a.trim().toLocaleLowerCase('pt-BR')===b.trim().toLocaleLowerCase('pt-BR');

@@ -4,14 +4,17 @@ const $=id=>document.getElementById(id),q=s=>document.querySelector(s),all=s=>[.
 const embedded=location.search.includes('frame=1');
 if(embedded)document.body.classList.add('framed');
 $('date').defaultValue=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
-const fields=['amount','rate','grace','months','fee','tariff','other','taxMode','city','date','base','cap'].map($);
+const fields=['amount','rate','grace','months','fee','tariff','other','city','date','base','cap'].map($);
 const normalizeCity=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const lookup=new Map(cidades.map(x=>[normalizeCity(x),x]));
 let days={},changes={},dates={},prefixes={},current,selected,make,activeCity;
 let plan=giroDefaultPlan(), operation;
 function values(){return {inputs:fields.map(el=>el.value),days,changes,dates,prefixes,plan}}
 function apply(v){
- fields.forEach((el,i)=>el.value=v.inputs[i]??'');
+ // Estado salvo antes de 19/12/2026 trazia o enquadramento do IOF no índice 7;
+ // ele não existe mais (IOF PJ geral fixo) e sai na leitura, sem deslocar o resto.
+ const inputs=v.inputs?.length===12?v.inputs.filter((_,i)=>i!==7):v.inputs;
+ fields.forEach((el,i)=>el.value=inputs[i]??'');
  plan={kind:'gross',adapt:false,...v.plan,exceptions:Array.isArray(v.plan?.exceptions)?v.plan.exceptions:[]};
  days=v.days||{};restoreControls();changes=v.changes||{};dates=v.dates||{};prefixes=v.prefixes||{};update()
 }
@@ -193,7 +196,7 @@ function recalculate(){
  fieldWarnings(issues);
  let err=issues.values().next().value||layoutError||'';
  const key=n=>JSON.stringify([a,inverse?'fixa':r,n,g,date,activeCity,days[activeCity]||[],$('base').value,...(plan.excluded?.[activeCity]?.length?[plan.excluded[activeCity]]:[]),...(plan.kind==='net'?['net']:[]),...(panel?['painel',detail.system,detail.period,detail.graceMonths,detail.payGrace,detail.term,detail.firstDue]:[]),...(plan.adapt?['adapt']:[])]);
- operation={amount:a,amountKind:plan.kind,rate:r,months:m,grace:g,fee:f,tariff:t,other:o,date,cal,base:$('base').value,taxMode:$('taxMode').value,cap,exceptions:plan.exceptions,adapt:plan.adapt,...detail};
+ operation={amount:a,amountKind:plan.kind,rate:r,months:m,grace:g,fee:f,tariff:t,other:o,date,cal,base:$('base').value,cap,exceptions:plan.exceptions,adapt:plan.adapt,...detail};
  selected=key(m);
  const fallback=[...new Set([...Object.keys(changes),...Object.keys(dates)])].reverse().find(k=>hasLines(changes[k])||hasLines(dates[k]));
  const views=new Map();
@@ -279,11 +282,7 @@ function recalculate(){
    $('retainedNote').hidden=false;
  }
  $('iof').value=fmt(iof);
- const mode=$('taxMode').value;
- put('taxInfo',mode==='zero'?'Isenção integral de IOF. Confirme a dispensa da diária e do adicional.':
-   mode==='adicional'?'Diária zero. Incide o adicional de 0,38% sobre o principal.':
-   (mode==='simples'&&!tax.reduced?'Acima de R$ 30 mil de crédito total, aplica-se a regra geral. ':'')+
-   'Adicional de 0,38% e '+(tax.reduced?'R$ 2,74':'R$ 8,20')+' ao dia por R$ 100.000,00 de principal, proporcionalmente, por até 365 dias.');
+ put('taxInfo','IOF PJ geral: adicional de 0,38% e R$ 8,20 ao dia por R$ 100.000,00 de principal, proporcionalmente, por até 365 dias.');
  put('taxBreak','Adicional de '+cash(tax.extra)+' e componente diário de '+cash(tax.daily)+'. IOF total de '+cash(iof)+'.');
  const first=s.rows[panel?0:g];
  const cents=s.rows.slice(g).map(row=>Math.round(row.payment*100));
@@ -321,7 +320,7 @@ function recalculate(){
  renderFlow(s,g,edits);
 }
 fields.forEach(el=>{el.oninput=()=>{if(el.id==='rate')delete plan.exactRate;if(el.id==='cap'&&!el.value.trim()&&!plan.exceptions.length)plan.adapt=false;if(el.id==='city'){clearCalendarInput();suggest();$('holiday').value='';put('dayError','')};update()};el.onfocus=()=>{if(el.type==='text')el.select()};el.onblur=()=>{if(el.id==='rate'){normalizeRateInput();update();return}const v=parse(el.value);if(Number.isFinite(v)&&['amount','fee','tariff','iof','other','cap'].includes(el.id))el.value=fmt(v);update()}});
-$('reset').onclick=()=>{apply({inputs:fields.map(e=>e.id==='base'?'dc':e.id==='taxMode'?'pj':e.defaultValue),days:{},changes:{},plan:giroDefaultPlan()});closeLimits();$('holiday').value='';put('dayError','');};
+$('reset').onclick=()=>{apply({inputs:fields.map(e=>e.id==='base'?'dc':e.defaultValue),days:{},changes:{},plan:giroDefaultPlan()});closeLimits();$('holiday').value='';put('dayError','');};
 $('open').onclick=()=>window.giroOpenPanel?.('flow');
 $('close').onclick=()=>{$('flow').open=false};
 let frame,w=0;const stage=$('stage');

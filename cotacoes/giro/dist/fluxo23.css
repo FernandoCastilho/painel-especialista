@@ -3,7 +3,7 @@
 details#flow {
   --flow-index: 48px;
   --flow-window:var(--flow-max-height,clamp(185px,calc(79dvh - 310px),62dvh));
-  --flow-touch:clamp(34px,5dvh,43px);
+  --flow-touch:44px;
   --flow-head: #e8eef7;
   --flow-selected: #e0ecff;
   --flow-hover: #eef4fd;
@@ -14,12 +14,12 @@ details#flow {
   min-width:0;
 }
 html[data-theme=dark] details#flow {
-  --flow-page:var(--cg-panel,#102339);
-  --flow-head:#192f4c;
-  --flow-selected:#1d3b60;
-  --flow-hover:#14263e;
-  --flow-rule:#425976;
-  --flow-focus:#ff974a;
+  --flow-page:var(--cg-panel,#161310);
+  --flow-head:#211B12;
+  --flow-selected:#2A2110;
+  --flow-hover:#241D13;
+  --flow-rule:#38302A;
+  --flow-focus:#FFB000;
 }
 /* A superfície e o título pertencem ao quadro. Apenas a tabela tem rolagem. */
 #flow .flowBody {

@@ -38,11 +38,11 @@ const fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDi
 const cents=n=>Math.round(n*100);
 function scenario(name,inputs={}){
   const v={name,amount:250000,amountKind:'net',rate:1.5,months:48,grace:0,fee:1000,tariff:500,other:125.25,
-    city:'Votorantim - SP',date:'2026-12-15',base:'du',taxMode:'pj',extraDays:[],excludedDays:[],
+    city:'Votorantim - SP',date:'2026-12-15',base:'du',extraDays:[],excludedDays:[],
     edits:{},dates:{},prefix:[],cap:0,exceptions:[],adapt:false,...inputs};
   const cal=calendarFor(v.city,v.extraDays,v.excludedDays,!!v.painel);
   const s=GiroMath.solve({...v,cal,edits:v.locked||v.edits});
-  return {...v,baseCode:v.base,taxCode:v.taxMode,manual:v.edits,s,
+  return {...v,baseCode:v.base,manual:v.edits,s,
     calendarRecord:v.calendarRecord||cal.record(v.date,s.rows.at(-1).iso)};
 }
 async function read(detailed){
@@ -138,9 +138,9 @@ function panel(name,extra={}){
     calendarRecord:{summary:'Cobertura parcial.',projected:true,sources:['Fonte de teste'],
       dates:['Feriado regional de teste'],excluded:['08/12/2027']}});
   const hidden=scenario('Cenário oculto',{calendarRecord:{sources:['Fonte oculta']}});
-  const max=scenario('Período máximo',{months:120,grace:24,base:'dc',taxMode:'zero',
+  const max=scenario('Período máximo',{months:120,grace:24,base:'dc',
     exceptions:Array.from({length:144},(_,i)=>({date:new Date(Date.UTC(2027,i,1)).toISOString().slice(0,7),value:10000+i}))});
-  const monthly=scenario('Mensal fixa',{months:1,base:'mensal',amountKind:'gross',amount:30000,taxMode:'simples'});
+  const monthly=scenario('Mensal fixa',{months:1,base:'mensal',amountKind:'gross',amount:30000});
   const adapted=scenario('Com limite',{city:'Abaré - BA',adapt:true,cap:8000,exceptions:[{date:'2027-03',annual:true,value:5000}]});
   window.giroBook={items:[base,hidden,adjusted,max,monthly,adapted]};
   window.getPresentationScenario=()=>adjusted;
@@ -161,7 +161,7 @@ function panel(name,extra={}){
   window.embedded=true;
   let received;
   window.parent={downloadGiroFlowPDF(...args){received=args;return downloadGiroFlowPDF(...args)}};
-  const byCost=chosen.slice().sort((a,b)=>cents(a.s.cost)-cents(b.s.cost));
+  const byCost=chosen; // ordem de criação, sem ordenar por custo (19/12/2026)
   flow.click();assert.deepEqual(received,byCost);
   const combo=await read(true);
   const firstPage=combo.data[0],costAt=firstPage.indexOf('Custo da operação');
@@ -172,7 +172,8 @@ function panel(name,extra={}){
   assert.equal(JSON.stringify(chosen),before);
   assert.ok(combo.all.includes('Sugestões locais não aplicadas ao cálculo'));
   assert.ok(combo.all.includes('19/07/2027'));
-  for(const t of ['dias corridos / 30','taxa mensal fixa vale por período','R$ 2,74 para cada R$ 100.000,00','Adicional de 0,00%','IOF zero','Adequação automática ao caixa ativada','12/2038'])assert.ok(combo.all.includes(t),t);
+  for(const t of ['dias corridos / 30','taxa mensal fixa vale por período','R$ 8,20 para cada R$ 100.000,00','Adicional de 0,38%','Adequação automática ao caixa ativada','12/2038'])assert.ok(combo.all.includes(t),t);
+  assert.doesNotMatch(combo.all,/IOF zero|R\$ 2,74|isenção/i);
   window.parent={};summary.click();await read(false);
   dialog.close();
   // Só os textos são arredondados. A operação e o fluxo preservam a taxa original.
@@ -233,7 +234,7 @@ function panel(name,extra={}){
   flow.click();
   const paired=await read(true);
   const titlesAt=paired.data[0].indexOf('Valores em R$');
-  assert.deepEqual(paired.data[0].slice(titlesAt+1,titlesAt+3),['Cenário 2','Cenário 1']);
+  assert.deepEqual(paired.data[0].slice(titlesAt+1,titlesAt+3),['Cenário 1','Cenário 2']); // ordem de criação
   for(const item of pair)verifyFlow(paired,item);
   for(const str of ['6 meses','6.880,79','Pagos','Capitalizados','36 meses','11.437,10','10.449,34','CET anual','Soma das parcelas'])assert.ok(paired.all.includes(str),str);
   dialog.close();
@@ -275,13 +276,14 @@ function panel(name,extra={}){
   assert.equal(giroReport(early).prior.length,0);
   assert.ok(downloadGiroFlowPDF(early));
   verifyFlow(await read(true),early);
-  const exemption=panel('Sem diária',{taxMode:'adicional',amount:100000});
+  const exemption=panel('IOF PJ geral',{amount:100000});
   assert.ok(downloadGiroFlowPDF(exemption));
   const withExtra=await read(true);
   verifyFlow(withExtra,exemption);
-  assert.ok(withExtra.all.includes('Diária zero sujeita a comprovação'));
+  assert.ok(withExtra.all.includes('R$ 8,20 para cada R$ 100.000,00'));
   assert.ok(withExtra.all.includes('Adicional de 0,38%'));
-  assert.ok(withExtra.all.includes('IOF total de R$ 380,00'));
-  assert.doesNotMatch(withExtra.all,/IOF zero|Isenção integral/);
+  assert.ok(withExtra.all.includes('IOF total de R$ '+fmt(exemption.s.tax.total)));
+  assert.ok(exemption.s.tax.daily>0&&exemption.s.tax.rate===820);
+  assert.doesNotMatch(withExtra.all,/IOF zero|Isenção|Diária zero/i);
   console.log('Exportação OK ·',downloads,'PDFs,',pages,'páginas,',entries,'linhas conferidas com carência, ajustes, limites, calendário e seleção.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,7 +1,7 @@
 /* O resultado tem uma superfície própria. Os campos permanecem em grafite. */
 html:root[data-theme=dark] #terms #results27 {
- --cg-panel:var(--cg-hero);--cg-line:#305786;--panel-line:#385782;
- --panel-head:#17325F;--cg-sub:#CAD7EB;--cg-text:#FFF;
+ --cg-panel:var(--cg-hero);--cg-line:#57451F;--panel-line:#4A3B20;
+ --panel-head:#2A2110;--cg-sub:#D8C9A8;--cg-text:#FFF;
  border-color:var(--cg-line)
 }
 html:root[data-theme=dark] #terms #results27 .costBreak{
@@ -10,17 +10,17 @@ html:root[data-theme=dark] #terms #results27 .costBreak{
 html:root[data-theme=dark] #terms #results27 .costBreak .sumLine{
  --outset:calc(var(--gutter)*.52);
  margin:3px calc(-1 * var(--outset)) 0;padding-inline:var(--outset);
- background:#1C4070;border:0;border-radius:7px
+ background:#2A2110;border:0;border-radius:7px
 }
 html:root[data-theme=dark] #terms .tile .sumLine b {color:var(--cg-text);font-weight:700}
 html:root[data-theme=dark] #terms .tile .cardNumber {
  background:#291D15;color:#FF842F;
  border:1px solid #674028;padding:3px 6px;font-variant-numeric:tabular-nums
 }
-html:root[data-theme=dark] #terms #results27 .cardNumber{background:#0B1D37;border-color:#39587C}
+html:root[data-theme=dark] #terms #results27 .cardNumber{background:#120E08;border-color:#57451F}
 html:root[data-theme=dark] #terms .rMetrics .rPrimary b{color:var(--cg-link)}
 html:root[data-theme=dark] #terms #results27 .rMetrics b{font-weight:730;font-size:clamp(1rem,1.7vw,1.65rem)}
-html:root[data-theme=dark] #terms #results27 .rMetrics span{color:#EDF3FF}
+html:root[data-theme=dark] #terms #results27 .rMetrics span{color:#EFE6D2}
 html:root[data-theme=dark] #terms .tile .box:has(#iof),
 html:root[data-theme=dark] #terms .tile .finLine select:not(.financed){background-color:var(--cg-field);border-color:var(--cg-fieldline)}
 html:root[data-theme=dark] #terms .tile .datePick{color:var(--cg-accent)}
@@ -40,10 +40,10 @@ html:root[data-theme=dark] #scenarioDialog #showPair:enabled,html:root[data-them
 html:root[data-theme=dark] #termsBox #compare .termSwitch button[aria-pressed=true]{
  background:var(--cg-tint);color:var(--cg-text);box-shadow:inset 0 -2px var(--cg-accent)
 }
-html:root[data-theme=dark] #termsBox #compare #options thead th{background:#1C2029;color:#D0D6E1}
+html:root[data-theme=dark] #termsBox #compare #options thead th{background:#211B12;color:#EFE6D2}
 html:root[data-theme=dark] #termsBox #compare #options tbody :is(td,th){border-color:var(--panel-line)}
-html:root[data-theme=dark] #presentGiro{--pr-wash:#17325F;--pr-paper:var(--cg-panel)}
-html:root[data-theme=dark] #scenarioDialog .execPanel thead th{background:#17325F}
+html:root[data-theme=dark] #presentGiro{--pr-wash:#2A2110;--pr-paper:var(--cg-panel)}
+html:root[data-theme=dark] #scenarioDialog .execPanel thead th{background:#2A2110}
 html:root[data-theme=dark] #scenarioDialog .execPanel .execDelta{background:var(--cg-hero)}
 /* Campos nativos, com a mesma seta em todas as plataformas. */
 html:root{
@@ -184,10 +184,47 @@ main .giroPanel>.panelHead:active{background:color-mix(in srgb,var(--cg-link) 14
 }
 /* Mesmo contraste no fluxo selecionado, na comparação e ao apresentar. */
 @media screen {
- html:root[data-theme=dark] :is(#flow,#executiveView) {--scan-tint:#252F40;--scan-picked:#193458}
- html:root[data-theme=dark] #scenarioDialog #executiveView th.columnPicked28 {background:#225083}
- html:root[data-theme=dark] #scenarioDialog #executiveView th.columnPeek28:not(.columnPicked28){background:#234674}
- html:root[data-theme=dark] #presentGiro .prName {background:#1C4070}
+ html:root[data-theme=dark] :is(#flow,#executiveView) {--scan-tint:#241D13;--scan-picked:#2A2110}
+ html:root[data-theme=dark] #scenarioDialog #executiveView th.columnPicked28 {background:#3A2C14}
+ html:root[data-theme=dark] #scenarioDialog #executiveView th.columnPeek28:not(.columnPicked28){background:#2A2110}
+ html:root[data-theme=dark] #presentGiro .prName {background:#2A2110}
  html:root[data-theme=dark] #presentGiro .prAmount{color:var(--cg-link)}
  html:root[data-theme=dark] #presentGiro :is(.prMetrics,.prBand){background:var(--cg-hero)}
+}
+
+
+/* Correções de 19/12/2026: alvos de toque de pelo menos 44px em todo o giro
+   (cenários, calendário e demais botões), aviso de recálculo sem cara de
+   botão e Total com peso maior que o CET no Resultado. */
+html:root button{min-height:44px}
+html:root summary{min-height:44px}
+html:root .scenarioBar #scenarioTabs .scenarioTab button,
+html:root .scenarioBar #newScenario,
+html:root .scenarioBar #compareScenarios,
+html:root .scenarioBar #newVisit,
+html:root .scenarioBar #doneName,
+html:root #scenarioDialog #showPair,
+html:root #scenarioDialog #backSimulation,
+html:root #scenarioDialog #subsetControls button{min-height:44px}
+html:root .scenarioBar #scenarioTabs .active .editScenario{min-width:44px;min-height:44px}
+html:root #calendar button{min-height:44px}
+html:root #calendar .calBar .box{min-height:44px}
+html:root #terms .tile .dateWrap .datePick{min-width:44px;min-height:44px}
+html:root #terms .tile #firstGroup .dateWrap #clearFirst{min-width:44px;min-height:44px}
+html:root #terms .tile #inputPair .dateWrap:has(#clearFirst:not([hidden])) .datePick{min-width:44px}
+html:root #themeMode{min-height:44px}
+html:root .recalcNote{
+  display:inline-flex;align-items:center;gap:6px;padding:2px 0;border:0;
+  background:transparent;box-shadow:none;cursor:default;
+  color:var(--cg-sub);font-size:13px;font-weight:500;white-space:nowrap;
+}
+html:root #terms #results27 .rMetrics .rTotal b{
+  font-size:clamp(1.25rem,2vw,1.9rem);font-weight:800;color:var(--cg-link);
+}
+html:root #terms #results27 .rMetrics .rCet b{
+  font-size:clamp(.95rem,1.3vw,1.2rem);font-weight:600;
+}
+@media(max-width:760px){
+  html:root #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.15rem,5.6vw,1.6rem)}
+  html:root #terms #results27 .rMetrics .rCet b{font-size:clamp(.9rem,4.2vw,1.1rem)}
 }
