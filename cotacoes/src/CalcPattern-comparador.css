@@ -47,7 +47,7 @@
 
 /* Aviso de dado faltante: faixa âmbar no topo do quadro. */
 :root[data-theme] body .credit-workspace .credit-alert { position:relative; margin:0; padding:10px 12px 10px 40px; border:0; border-left:4px solid var(--cp-alert-line); border-radius:6px; background:var(--cp-alert-bg); color:var(--cp-alert-ink); font-size:.875rem; line-height:1.45; }
-:root[data-theme] body .credit-workspace .credit-alert::before { content:'!'; position:absolute; left:12px; top:10px; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--cp-alert-line); color:var(--bw-card); font-weight:800; font-size:.8rem; line-height:1; }
+:root[data-theme] body .credit-workspace .credit-alert::before { content:'!'; position:absolute; left:12px; top:10px; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--cp-alert-line); color:var(--p-on-orange, var(--bw-card)); font-weight:800; font-size:.8rem; line-height:1; }
 :root[data-theme] body .credit-workspace .credit-bw .credit-controls > .credit-alert { flex:0 0 calc(100% - 2 * var(--cx-space, 20px)); box-sizing:border-box; margin-top:0; }
 
 /* Resultado: o único quadro com borda laranja; faixa azul-marinho sem linha laranja.

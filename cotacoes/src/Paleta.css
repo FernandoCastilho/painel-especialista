@@ -12,6 +12,8 @@ html:root[data-theme="dark"] {
   --p-orange:#ffb000; --p-orange-soft:#ffc240; --p-on-orange:#000000;
   --p-up:#12d977; --p-down:#ff4d4f; --p-warn:#ffb000;
   --p-up-soft:#10261c; --p-down-soft:#2c1618; --p-warn-soft:#2a2110; --p-warn-ink:#ffe1a6;
+  /* Texto de aviso: no escuro o âmbar já tem contraste alto; no claro usa o tom escuro do Mercado claro. */
+  --p-warn-text:var(--p-warn);
   --p-flash-up:#1b4721; --p-flash-down:#5a1d1a;
   --p-focus:#7fa8f0;
 }
@@ -25,6 +27,9 @@ html:root[data-theme="light"] {
   --p-orange:#FF5A00; --p-orange-soft:#FF7A1A; --p-on-orange:#1E1E1E;
   --p-up:#146C2E; --p-down:#B42318; --p-warn:#FFB000;
   --p-up-soft:#E4F2E7; --p-down-soft:#FBE9E7; --p-warn-soft:#FFF1CC; --p-warn-ink:#1E1E1E;
+  /* O âmbar #FFB000 sobre branco dá 1,83:1; este tom dá 6,34:1 (o --warn que Theme.css já previa).
+     --warn aponta para cá no Painel inteiro; faixas e bordas decorativas usam --p-warn. */
+  --p-warn-text:#865500;
   --p-flash-up:#D8EDDC; --p-flash-down:#F8DEDA;
 }
 
@@ -95,7 +100,7 @@ html:root[data-theme] body .site-map.sm-azul.sm-azul {
   --bg:var(--p-bg); --card:var(--p-card); --surface-2:var(--p-surface-2); --surface-3:var(--p-surface-3);
   --raised:var(--p-surface-2); --line:var(--p-line); --line-strong:var(--p-line-strong);
   --fg:var(--p-fg); --mut:var(--p-mut); --muted:var(--p-mut);
-  --up:var(--p-up); --down:var(--p-down); --warn:var(--p-warn);
+  --up:var(--p-up); --down:var(--p-down); --warn:var(--p-warn-text);
   --accent:var(--p-accent); --amber:var(--p-accent);
   --brand-fill:var(--p-brand, var(--p-accent)); --on-brand:var(--p-on-accent);
   --pop-bg:var(--p-card); --flash-up:var(--p-flash-up); --flash-down:var(--p-flash-down);
