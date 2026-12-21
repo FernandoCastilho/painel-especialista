@@ -4,7 +4,7 @@ Subaba de Notícias, a última do quadro (Eleições EUA e Veículos pesados sa�
 
 ## Atualização
 
-`pages.yml`: `0 11,18 * * *`, diariamente às 08h e 15h America/Sao_Paulo (UTC−3). GitHub Actions pode atrasar o início e a publicação. A coleta não garante atualização exatamente nesses horários.
+`pages.yml`: `0 11,18 * * 1-5`, de segunda a sexta às 08h e 15h America/Sao_Paulo (UTC−3). GitHub Actions pode atrasar o início e a publicação. A coleta não garante atualização exatamente nesses horários.
 
 As execuções exclusivas de Trends primeiro baixam e validam as demais bases publicadas; abortam se não puderem preservá-las. Os demais coletores são pulados. O hash de cada arquivo preservado é conferido após o build. Nos deploys horários o snapshot Trends anterior é reaproveitado. Pushes e execuções manuais também consultam o RSS para permitir publicação inicial. Erros conservam os itens e `generatedAt` original; `checkedAt` registra só a tentativa. Nunca existe data de coleta válida fabricada.
 
