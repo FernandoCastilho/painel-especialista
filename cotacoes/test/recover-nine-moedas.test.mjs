@@ -87,7 +87,7 @@ test('workflow orders recovery after TFC before CSV and fails closed',async()=>{
  assert.ok(text.indexOf('run: node scripts/recover-nine-moedas.mjs')<text.indexOf('run: node scripts/export-csv.mjs'))
  const step=text.split('- name: Recuperar nove moedas')[1].split('- name:')[0]
  assert.doesNotMatch(step,/continue-on-error:/)
- assert.ok(step.includes("github.event.schedule != '0 11,18 * * *'"))
+ assert.ok(step.includes("github.event.schedule != '0 11,18 * * 1-5'"))
  assert.ok(step.includes("github.event.schedule != '30 11 * * 1,2'"))
 })
 test('newer current observations and original freshness win over snapshot',()=>{
