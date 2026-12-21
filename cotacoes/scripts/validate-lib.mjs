@@ -4,7 +4,7 @@ import { MOEDAS_CATALOG } from './moedas-lib.mjs'
 import { BNDES_SERIES } from './bndes-lib.mjs'
 import { isJump } from '../src/jumps.js'
 import { CNH_MAX_LEG_GAP_MS, PAIR_DEFASADO_MS } from '../src/quoteSafety.js'
-import { fxSessionOpen } from './data-schedules.mjs'
+import { fxSessionOpen, FX_ABERTURA } from './data-schedules.mjs'
 const PAIRS = { USD: 'USDBRL', EUR: 'EURBRL', JPY: 'JPYBRL' }
 const CODES = ['USD', 'EUR', 'JPY', 'CNH']
 const pos = (v) => Number.isFinite(Number(v)) && Number(v) > 0
@@ -80,13 +80,20 @@ export function validateQuotes(file, now = Date.now()) {
   // (EUR-BRL em 16/12/2026, 21 h) enquanto os outros andam. No pregão, par com
   // mais de 1 h é achado: nenhum cruzamento cobre a tela do euro.
   if (fxSessionOpen(now)) {
+    // Abertura de hoje (Brasília, UTC-3 fixo): par com carimbo anterior a ela
+    // (sexta/feriado) só conta defasagem a partir da abertura — 1 h de tolerância
+    // para a fonte trazer a primeira cotação do dia (issue #864, seg 21/12/2026:
+    // alarme às 9h19 com dado de sexta, normalizado às 10h01).
+    const localNow = now - BRASILIA_OFFSET_MS
+    const sessionOpenMs = Math.floor(localNow / DAY_MS) * DAY_MS + FX_ABERTURA * 60000 + BRASILIA_OFFSET_MS
+    const sessionAgeMs = (tsMs) => now - Math.max(tsMs, sessionOpenMs)
     for (const key of ['USDBRL', 'EURBRL', 'JPYBRL', 'USDCNH', 'EURUSD']) {
       const r = q[key]
       if (!r || !pos(r.timestamp)) continue
       const ageMs = now - num(r.timestamp) * 1000
-      if (ageMs > PAIR_DEFASADO_MS) add('quotes', `${key} defasado há ${hours(ageMs)} h na fonte`)
+      if (sessionAgeMs(num(r.timestamp) * 1000) > PAIR_DEFASADO_MS) add('quotes', `${key} defasado há ${hours(ageMs)} h na fonte`)
     }
-    if (file.cnh && !file.cnh.stale && pos(file.cnh.timestamp) && now - num(file.cnh.timestamp) > PAIR_DEFASADO_MS) add('quotes', `CNH/BRL cruzado defasado há ${hours(now - num(file.cnh.timestamp))} h`)
+    if (file.cnh && !file.cnh.stale && pos(file.cnh.timestamp) && sessionAgeMs(num(file.cnh.timestamp)) > PAIR_DEFASADO_MS) add('quotes', `CNH/BRL cruzado defasado há ${hours(now - num(file.cnh.timestamp))} h`)
   }
   if (pos(q.EURBRL?.bid) && pos(q.USDBRL?.bid)) {
     const eurusd = num(q.EURBRL.bid) / num(q.USDBRL.bid)
