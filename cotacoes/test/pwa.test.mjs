@@ -37,7 +37,6 @@ test('coleta automática só de segunda a sexta (horário de Brasília) e app re
     const crons = [...rf(new URL(`../../.github/workflows/${f}`, import.meta.url), 'utf8').matchAll(/- cron: '([^']+)'/g)].map((m) => m[1])
     assert.ok(crons.length >= 1)
     for (const c of crons) {
-      if (f === 'pages.yml' && c === '0 11,18 * * *') continue // RSS de Trends tem agenda diária própria
       assert.notEqual(c.split(' ')[4], '*', `${f}: o agendamento "${c}" roda no fim de semana`)
     }
   }
