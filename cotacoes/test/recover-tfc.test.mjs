@@ -78,6 +78,6 @@ test('workflow gates recovery after collection and before CSV export with same s
   assert.ok(text.indexOf('run: node scripts/recover-tfc.mjs')<text.indexOf('run: node scripts/export-csv.mjs'))
   const step=text.split('- name: Recuperar somente séries TFC')[1].split('- name:')[0]
   assert.doesNotMatch(step,/continue-on-error:\s*true/)
-  assert.match(step,/github.event.schedule != '0 11,18 \* \* \*'/)
+  assert.match(step,/github.event.schedule != '0 11,18 \* \* 1-5'/)
   assert.match(step,/github.event.schedule != '30 11 \* \* 1,2'/)
 })

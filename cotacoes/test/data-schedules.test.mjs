@@ -18,14 +18,14 @@ test('B3 respects Brazil civil date and deduplicates only completed same-hour ch
 test('weekly Focus cron at 08:30 Brazil on Monday and Tuesday (Monday holiday); hourly crons and coin workflow not duplicated',async()=>{
  assert.equal(FOCUS_CRON,'30 11 * * 1,2');const p=saoPauloParts('2026-11-02T11:30:00Z');assert.equal(p.weekday,'Mon');assert.equal(p.hour,'08');assert.equal(p.minute,'30');assert.equal(saoPauloParts('2026-11-03T11:30:00Z').weekday,'Tue')
  const y=await readFile(new URL('../../.github/workflows/pages.yml',import.meta.url),'utf8')
- const crons=[...y.matchAll(/- cron: '([^']+)'/g)].map(m=>m[1]);assert.deepEqual(crons,['0 11,18 * * *','17 7-22 * * 1-5','30 11 * * 1,2']);assert.equal(new Set(crons).size,3)
+ const crons=[...y.matchAll(/- cron: '([^']+)'/g)].map(m=>m[1]);assert.deepEqual(crons,['0 11,18 * * 1-5','17 7-22 * * 1-5','30 11 * * 1,2']);assert.equal(new Set(crons).size,3)
  assert.match(y,/if: github.event.schedule == '30 11 \* \* 1,2'/)
  const deploy=y.split('\n  deploy:\n')[1];assert.ok(deploy)
- const regular=deploy.split('\n').filter(l=>l.includes("github.event.schedule != '30 11 * * 1,2'"));assert.equal(regular.length,40);assert.ok(regular.some(l=>l.includes('RADAR_REFRESH:') && l.includes("env.PAGES_REFRESH_DATA == 'true'")));assert.ok(regular.every(l=>l.includes("github.event.schedule != '0 11,18 * * *'")))
- assert.match(deploy,/Consumir snapshot institucional confirmado[^\n]*\n\s+if: github.event.schedule != '0 11,18 \* \* \*' && \(github.event.schedule != '30 11 \* \* 1,2'\) && env\.PAGES_REFRESH_DATA == 'true'\n\s+run: node scripts\/sector-news-live\.mjs --snapshot/)
+ const regular=deploy.split('\n').filter(l=>l.includes("github.event.schedule != '30 11 * * 1,2'"));assert.equal(regular.length,40);assert.ok(regular.some(l=>l.includes('RADAR_REFRESH:') && l.includes("env.PAGES_REFRESH_DATA == 'true'")));assert.ok(regular.every(l=>l.includes("github.event.schedule != '0 11,18 * * 1-5'")))
+ assert.match(deploy,/Consumir snapshot institucional confirmado[^\n]*\n\s+if: github.event.schedule != '0 11,18 \* \* 1-5' && \(github.event.schedule != '30 11 \* \* 1,2'\) && env\.PAGES_REFRESH_DATA == 'true'\n\s+run: node scripts\/sector-news-live\.mjs --snapshot/)
  const institutional=y.split('\n  institutional-news:\n')[1].split('\n  deploy:')[0]
  assert.match(institutional,/needs\.approve-source\.result == 'success'/)
- for(const cron of ['0 11,18 * * *','30 11 * * 1,2'])assert.ok(institutional.includes(`github.event.schedule != '${cron}'`))
+ for(const cron of ['0 11,18 * * 1-5','30 11 * * 1,2'])assert.ok(institutional.includes(`github.event.schedule != '${cron}'`))
 })
 test('Focus failure/skip preserves actual publication date, values and quote timestamps',()=>{
  const prev={generatedAt:1,focusCheckedAt:2,focus:{date:'2026-10-23',rows:[{values:{2026:10}}]},stale:{focus:1}}

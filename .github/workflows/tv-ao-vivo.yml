@@ -6,11 +6,11 @@ name: TV ao vivo (vídeo de cada canal)
 # O agendamento do GitHub parou de disparar (nenhuma agenda do repositório rodou de 28/11 18:41 a 29/11 11:15), e a TV
 # ficou com o vídeo da véspera da CNN Brasil Money. Por isso cada execução confere de 10 em 10 minutos por quase 6 horas
 # e, ao terminar, dispara a próxima (repositório público: os minutos do GitHub Actions não são cobrados).
-# A agenda continua como reserva: se ela voltar e disparar, a execução nova assume e a anterior é cancelada.
+# A agenda continua como reserva, só na janela de coleta (seg-sex, 4h-20h de Brasília): se ela voltar e disparar, a execução nova assume e a anterior é cancelada.
 # Em pull request só confere uma vez se o YouTube responde ao robô, sem publicar nada.
 on:
   schedule:
-    - cron: '13,43 * * * *'
+    - cron: '13,43 7-22 * * 1-5'
   workflow_dispatch:
   # Ao publicar uma mudança da TV, o robô roda na hora: a TV não fica esperando o próximo horário marcado.
   push:
@@ -62,6 +62,9 @@ jobs:
           }
           fim=$(( $(date +%s) + 330 * 60 ))  # termina antes do limite de 355 min do trabalho
           while :; do
+            # Silêncio de coleta: só de segunda a sexta, das 4h às 20h de Brasília.
+            dia=$(TZ=America/Sao_Paulo date +%u); hora=$(TZ=America/Sao_Paulo date +%H)
+            if [ "$dia" -gt 5 ] || [ "$hora" -lt 4 ] || [ "$hora" -ge 20 ]; then echo 'Fora da janela de coleta; encerrando.'; break; fi
             echo "== $(date -u +%H:%MZ)"
             # Uma volta que falha (YouTube fora do ar, push recusado) não derruba as próximas.
             if node cotacoes/scripts/fetch-tv.mjs "$RUNNER_TEMP/tv/tv.json"; then publicar || echo 'publicação falhou nesta volta'; fi
@@ -72,4 +75,7 @@ jobs:
         if: github.event_name != 'pull_request' && !cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run tv-ao-vivo.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"
+        run: |
+          dia=$(TZ=America/Sao_Paulo date +%u); hora=$(TZ=America/Sao_Paulo date +%H)
+          if [ "$dia" -gt 5 ] || [ "$hora" -lt 4 ] || [ "$hora" -ge 20 ]; then echo 'Fora da janela de coleta; a próxima execução não será disparada.'; exit 0; fi
+          gh workflow run tv-ao-vivo.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"

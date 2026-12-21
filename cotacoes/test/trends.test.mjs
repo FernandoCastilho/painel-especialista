@@ -141,13 +141,13 @@ test('incorporação oficial cobre cinco grupos, três termos e dois períodos s
 })
 test('cron exclusivo de Trends não consulta outras fontes e confere a retenção depois do build', async () => {
   const workflow = await readFile(new URL('../../.github/workflows/pages.yml', import.meta.url), 'utf8')
-  assert.match(workflow, /cron: '0 11,18 \* \* \*'/)
+  assert.match(workflow, /cron: '0 11,18 \* \* 1-5'/)
   assert.ok(workflow.indexOf('run: node scripts/fetch-trends.mjs') < workflow.indexOf('run: node scripts/preserve-for-trends.mjs'))
   for (const block of workflow.split('\n      - ')) {
-    if (/run: node scripts\/(?:fetch-(?!trends)[\w-]+|export-csv)\.mjs/.test(block)) assert.ok(block.includes("github.event.schedule != '0 11,18 * * *'"), block.split('\n')[0])
+    if (/run: node scripts\/(?:fetch-(?!trends)[\w-]+|export-csv)\.mjs/.test(block)) assert.ok(block.includes("github.event.schedule != '0 11,18 * * 1-5'"), block.split('\n')[0])
   }
   const verify = workflow.indexOf('run: node scripts/weekly-data.mjs')
   assert.ok(verify > workflow.indexOf('run: npm run build'))
   assert.ok(verify < workflow.indexOf('uses: actions/upload-pages-artifact'))
-  assert.ok(workflow.slice(workflow.lastIndexOf('\n      - ', verify), verify).includes("github.event.schedule == '0 11,18 * * *'"))
+  assert.ok(workflow.slice(workflow.lastIndexOf('\n      - ', verify), verify).includes("github.event.schedule == '0 11,18 * * 1-5'"))
 })
