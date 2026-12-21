@@ -81,11 +81,12 @@ details#scenarioDialog{
 #scenarioDialog .execPanel .execDelta{position:relative;margin:clamp(13px,2.3vh,26px) 0 2px;padding:14px 18px 14px 30px;color:var(--cg-text);border-radius:8px;background:color-mix(in srgb,var(--cg-blue) 13%,var(--cg-panel));line-height:1.46;font-size:clamp(16px,1.34vw,21px)}
 #scenarioDialog .execDelta::before{content:"";position:absolute;inset:10px auto 10px 11px;width:5px;border-radius:4px;background:var(--cg-accent)}
 #scenarioDialog .execDelta :is(.execOver,.execSummary,h3,p){display:inline;font-size:inherit;line-height:inherit;color:inherit;letter-spacing:normal;text-wrap:wrap}
+#scenarioDialog .execDelta :is(.execBullets,.execBullets li){color:inherit}
 #scenarioDialog .execDelta .execOver{font-weight:800}
 #scenarioDialog .execDelta .execOver::after{content:". "}
 #scenarioDialog .execDelta .execSummary h3{font-weight:600}
 #scenarioDialog .execDelta .execSummary h3::after{content:" "}
-#scenarioDialog .execDelta .execSummary .execReview{display:block;margin-top:7px;border-top:1px solid var(--cg-line);font-size:.9em}
+#scenarioDialog .execDelta .execSummary .execReview{display:block;color:inherit;margin-top:7px;border-top:1px solid var(--cg-line);font-size:.9em}
 #scenarioDialog .execPanel summary{font-size:16px}
 #scenarioDialog .execPanel details table{font-size:clamp(15px,1.2vw,19px)}
 #scenarioDialog .execPanel .execFoot,#scenarioDialog .goalNote{color:var(--cg-sub)}

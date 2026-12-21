@@ -112,3 +112,10 @@ assert.ok(mobile.str().includes('Variações em relação ao '+ranked[0].name));
 const costRow=tables[1].children[1].children.find(row=>row.children[0].textContent==='Custo total');
 assert.equal(costRow.children[1].str(),'—');
 assert.ok(costRow.children.slice(2).every(cell=>/^[+−]|Igual/.test(cell.str())));
+
+// Contraste Efeito no caixa: bullets herdam a cor do bloco (claro e escuro), nunca branco fixo.
+const cssExec=fs.readFileSync('executivo.css','utf8'),cssCen=fs.readFileSync('cenarios23.css','utf8');
+assert.ok(/\.execBullets\{[^}]*color:inherit/.test(cssExec),'bullets devem herdar a cor');
+assert.ok(!/\.execBullets\{[^}]*color:#f5f8ff/.test(cssExec),'bullets sem branco fixo');
+assert.ok(cssCen.includes(':is(.execBullets,.execBullets li){color:inherit}'),'cenários: bullets herdam cor do bloco claro');
+console.log('Contraste bullets Efeito no caixa verificado');
