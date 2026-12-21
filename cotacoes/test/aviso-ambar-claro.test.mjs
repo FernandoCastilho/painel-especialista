@@ -33,3 +33,15 @@ test('nas calculadoras, --warn usa o tom de texto de aviso, não o âmbar de sup
   assert.match(css, /--warn:var\(--p-warn-text\);/)
   assert.doesNotMatch(css, /--warn:var\(--p-warn\);/)
 })
+
+test('o ponto de exclamação do alerta do Comparador tem 4,5:1 sobre o âmbar nos quatro temas', async () => {
+  const css = await readFile(new URL('../src/CalcPattern-comparador.css', import.meta.url), 'utf8')
+  assert.match(css, /background:var\(--cp-alert-line\); color:var\(--p-on-orange/)
+  const todas = paletas()
+  for (const tela of ['painel', 'mercado']) {
+    for (const tema of ['escuro', 'claro']) {
+      const p = todas[tela][tema]
+      assert.ok(contraste(p['--p-on-orange'], p['--p-warn']) >= 4.5, `${tela} ${tema}: exclamação abaixo de 4,5:1`)
+    }
+  }
+})
