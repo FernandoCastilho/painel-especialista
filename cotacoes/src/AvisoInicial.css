@@ -1,4 +1,4 @@
-.aviso-inicial { max-width: min(440px, calc(100vw - 32px)); padding: 20px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-top: 3px solid var(--warn); border-radius: 12px; }
+.aviso-inicial { max-width: min(440px, calc(100vw - 32px)); padding: 20px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-top: 3px solid var(--p-warn, var(--warn)); border-radius: 12px; }
 .aviso-inicial::backdrop { background: rgba(0, 0, 0, .65); }
 .aviso-inicial h2 { margin: 0 0 8px; font-size: 1.05rem; }
 .aviso-inicial { max-height: calc(100dvh - 32px); overflow: auto; }

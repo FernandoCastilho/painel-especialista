@@ -27,7 +27,8 @@ html:root[data-theme="light"] {
   --p-orange:#FF5A00; --p-orange-soft:#FF7A1A; --p-on-orange:#1E1E1E;
   --p-up:#146C2E; --p-down:#B42318; --p-warn:#FFB000;
   --p-up-soft:#E4F2E7; --p-down-soft:#FBE9E7; --p-warn-soft:#FFF1CC; --p-warn-ink:#1E1E1E;
-  /* O âmbar #FFB000 sobre branco dá 1,83:1; este tom dá 6,34:1 e é o mesmo --warn do restante do claro. */
+  /* O âmbar #FFB000 sobre branco dá 1,83:1; este tom dá 6,34:1 (o --warn que Theme.css já previa).
+     --warn aponta para cá no Painel inteiro; faixas e bordas decorativas usam --p-warn. */
   --p-warn-text:#865500;
   --p-flash-up:#D8EDDC; --p-flash-down:#F8DEDA;
 }
