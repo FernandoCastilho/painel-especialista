@@ -407,7 +407,7 @@ function renderExecutive(container,...items){
         const check=el('span','✓','execCheck');
         check.setAttribute('role','img');
         check.setAttribute('aria-label','menor custo da operação');
-        check.title='Menor custo da operação';
+        check.title='menor custo da operação';
         cell.append(' ',check);
       }
       return cell;

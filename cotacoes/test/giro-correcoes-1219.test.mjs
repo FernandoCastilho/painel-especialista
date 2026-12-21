@@ -136,7 +136,7 @@ test('preto e âmbar no escuro do giro, sem azul de destaque', async () => {
   assert.doesNotMatch(interacao, /#17325F|#1C4070|#305786/)
 })
 
-test('sem ordenar por custo nem coroar cenário na apresentação e no e-mail', async () => {
+test('sem ordenar por custo nem recomendar; check verde só destaca menor custo (21/12/2026)', async () => {
   for (const nome of ['scenarios.js', 'executivo.js', 'present.js', 'envio.js']) {
     const texto = await dist(nome)
     assert.doesNotMatch(texto, /giroCompareCost|custo crescente|Menor custo|menor custo total|tem o menor custo/, nome)
