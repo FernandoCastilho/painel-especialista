@@ -16,7 +16,7 @@ class Elem {
   close(){this.open=false;this.events.close?.()}
   click(){if(this.tag==='a'){filename=this.download;downloads++}else this.onclick()}
   remove(){}
-  querySelectorAll(tag){return this.children.filter(c=>c?.tag===tag)}
+  querySelectorAll(sel){const tags=sel.split(',').map(x=>x.trim());const out=[];const walk=n=>{for(const c of n.children||[]){if(tags.includes(c?.tag))out.push(c);walk(c||{})}};walk(this);return out}
   querySelector(sel){
     if(!sel.startsWith('.'))return this.querySelectorAll(sel)[0];
     if(this.className.split(' ').includes(sel.slice(1)))return this;
