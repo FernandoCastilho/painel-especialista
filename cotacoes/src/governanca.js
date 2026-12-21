@@ -7,10 +7,10 @@ import { DATA_POLL_MS } from './visiblePolling.js'
 
 // Horários dos agendamentos (UTC, como nos workflows) e o que significam em Brasília.
 export const CRONS = {
-  pages: ['17 7-22 * * 1-5', '30 11 * * 1,2', '0 11,18 * * *'],
+  pages: ['17 7-22 * * 1-5', '30 11 * * 1,2', '0 11,18 * * 1-5'],
   focus: ['0,30 12-15 * * 1,2', '0 16 * * 1,2'],
   'quotes-watch': ['*/10 12-21 * * 1-5', '5,15,25,35,45,55 12-21 * * 1-5'],
-  quotes: ['5 12 * * 1-5', '20 15 * * 1-5', '50 17 * * 1-5', '7 3-11 * * 1-5', '7 21-23 * * 1-5', '7 0-2 * * 2-6'],
+  quotes: ['5 12 * * 1-5', '20 15 * * 1-5', '50 17 * * 1-5', '7 7-11 * * 1-5', '7 21-22 * * 1-5'],
 }
 
 // Idade máxima, em horas, antes de o app marcar a fonte como "Atrasado" (a pausa semanal não apaga atrasos anteriores).
@@ -20,7 +20,7 @@ const HORA = 'De hora em hora nos dias úteis (4h17 às 19h17); sem coleta das 2
 
 // Uma linha por fonte (`chaves` = linhas de "Estado dos dados" que ela cobre): nome, origem, como é coletada, quando o dado de fato muda e quando é marcado como atrasado.
 export const FONTES = [
-  { id: 'trends', chaves: ['trends'], nome: 'Google Trends: Em alta no Brasil', origem: 'Google Trends (RSS oficial)', coleta: 'Diariamente às 08h e 15h de Brasília; sujeito à fila do GitHub Actions', muda: 'Buscas com aumento recente. Não atualiza os snapshots históricos dos termos selecionados', atraso: `${ATRASO_H.trends} h` },
+  { id: 'trends', chaves: ['trends'], nome: 'Google Trends: Em alta no Brasil', origem: 'Google Trends (RSS oficial)', coleta: 'Nos dias úteis, às 08h e 15h de Brasília; sujeito à fila do GitHub Actions', muda: 'Buscas com aumento recente. Não atualiza os snapshots históricos dos termos selecionados', atraso: `${ATRASO_H.trends} h` },
   {id:'heavy-vehicles',chaves:['heavy-vehicles'],nome:'Veículos pesados: caminhões e ônibus',origem:'ANFAVEA; Renavam/Senatran',coleta:'Conferência diária em dias úteis, com retenção em falha ou mudança de formato',muda:'Publicação mensal da Carta da ANFAVEA; valores sujeitos a revisão',atraso:`${ATRASO_H['heavy-vehicles']} h`},
   { id: 'cambio', chaves: ['quotes'], nome: 'Câmbio (USD, EUR, JPY, CNH e EUR/USD)', origem: 'AwesomeAPI, Yahoo Finance (EUR/BRL direto de reserva) e BCB', coleta: 'A cada 5 min na janela intensiva (9h05 às 18h, seg–sex), com vigia (duas agendas e conferência ao fim de cada coleta ou publicação) que redispara a coleta se ela passar de 10 min parada; 1 vez por hora de 0h07 às 8h07 e de 18h07 às 23h07, seg–sex; sem coleta no fim de semana', muda: 'Continuamente no pregão', atraso: 'Acima do esperado para o horário (cerca de 1 h fora do pregão)' },
   { id: 'macro', chaves: ['macro'], nome: 'CDI, Selic, PTAX, SOFR e Focus', origem: 'Banco Central, NY Fed', coleta: HORA, muda: 'CDI, PTAX e SOFR a cada dia útil; Selic a cada reunião do Copom (cerca de 6 semanas); Focus toda segunda às 8h30; se ainda não saiu, nova tentativa de 30 em 30 min até 13h (10 tentativas); o mesmo na terça, para quando segunda é feriado', atraso: `${ATRASO_H.macro} h` },
