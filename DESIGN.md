@@ -29,6 +29,7 @@ A fonte das cores é [Paleta.css](cotacoes/src/Paleta.css). Cada variável repre
 | Texto da ação principal | `--p-on-orange` | `#090B10` | `#091B37` |
 | Links e destaque de valores | `--p-accent` | `#FF9452` | `#124F9D` |
 | Foco do teclado | `--p-focus` | `#FF9452` | `#1469C7` |
+| Texto de aviso (dado antigo, atenção) | `--p-warn-text` | `#FFC240` | `#865500` |
 
 No Giro, o cartão de resultado é azul-marinho no escuro. No claro, ele é branco e a parcela aparece em azul. A [folha do resultado](cotacoes/giro/dist/interacao28.css) aplica essa diferença. O simulador tem seu próprio documento e usa os nomes `--cg-*`. No restante do Painel, use `--p-*` ou os equivalentes `--cx-*` e `--bw-*`. Registre no código o motivo de qualquer cor adicional.
 

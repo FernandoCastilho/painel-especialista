@@ -30,7 +30,8 @@
       "--p-up-soft": "#10261C",
       "--p-warn": "#FFC240",
       "--p-warn-ink": "#FFE1A6",
-      "--p-warn-soft": "#2A2110"
+      "--p-warn-soft": "#2A2110",
+      "--p-warn-text": "#FFC240"
     },
     "claro": {
       "--p-accent": "#124F9D",
@@ -60,7 +61,8 @@
       "--p-up-soft": "#E4F2E7",
       "--p-warn": "#FFB000",
       "--p-warn-ink": "#1E1E1E",
-      "--p-warn-soft": "#FFF1CC"
+      "--p-warn-soft": "#FFF1CC",
+      "--p-warn-text": "#865500"
     }
   },
   "mercado": {
@@ -90,7 +92,8 @@
       "--p-up-soft": "#10261C",
       "--p-warn": "#FFB000",
       "--p-warn-ink": "#FFE1A6",
-      "--p-warn-soft": "#2A2110"
+      "--p-warn-soft": "#2A2110",
+      "--p-warn-text": "#FFB000"
     },
     "claro": {
       "--p-accent": "#0D47C9",
@@ -117,7 +120,8 @@
       "--p-up-soft": "#E4F2E7",
       "--p-warn": "#FFB000",
       "--p-warn-ink": "#1E1E1E",
-      "--p-warn-soft": "#FFF1CC"
+      "--p-warn-soft": "#FFF1CC",
+      "--p-warn-text": "#865500"
     }
   }
 }

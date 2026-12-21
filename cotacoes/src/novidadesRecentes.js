@@ -8,6 +8,7 @@ export const NOVIDADES_RECENTES = [
     items: [
       'Na comparação de cenários do Capital de Giro, a linha Custo da operação marca com um check verde o cenário de menor custo (no empate, todos os empatados), só para destacar o menor valor, sem recomendação. O texto Efeito no caixa virou lista de tópicos, sem mudar nenhum número.',
       'Correção de contraste: os tópicos do Efeito no caixa estavam brancos e ilegíveis no tema claro; agora herdam a cor do texto nos dois temas.',
+      'Correção de contraste: no tema claro, os avisos em âmbar dentro das calculadoras (como dado antigo) usavam amarelo sobre branco, quase ilegível. Agora usam o mesmo tom escuro de âmbar do restante do tema claro. O tema escuro não muda.',
       'Sessão vencida não trava mais a entrada: o painel apaga a sessão antiga e volta para a tela de código por e-mail, com o e-mail já preenchido. Se a conferência falhar por rede, há também a opção de entrar com código.',
     ],
   },
