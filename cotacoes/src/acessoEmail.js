@@ -55,3 +55,9 @@ export const registrarVisita = (acesso, opts) => chamar('visita', acesso, opts)
 
 // Conferência sem registrar visita nem enviar código.
 export const validarAcesso = (acesso, opts) => chamar('validar', acesso, { timeoutMs: 15000, ...opts })
+
+// Sessão encerrada de verdade: revogado explícito ou aviso de vencimento/não reconhecimento.
+// Script antigo respondia "Sessão vencida. Entre de novo." sem a marca revogado, e a tela
+// ficava presa no "Tentar novamente" sem campo de código (erro de 21/12/2026). Falha de rede
+// não encerra: a sessão pode continuar válida quando a conexão voltar.
+export const sessaoEncerrada = (r) => !!r && !r.ok && !r.rede && (r.revogado === true || /sess[aã]o vencida|acesso n[aã]o reconhecido|entre de novo/i.test(String(r.erro ?? '')))

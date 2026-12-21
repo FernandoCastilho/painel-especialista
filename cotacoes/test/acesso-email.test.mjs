@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 import { createHmac } from 'node:crypto'
-import { chamar, codigoValido, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail } from '../src/acessoEmail.js'
+import { chamar, codigoValido, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, sessaoEncerrada } from '../src/acessoEmail.js'
 
 test('e-mail válido: aceita endereços comuns e recusa os malformados', () => {
   for (const ok of ['a@b.co', 'nome.sobrenome@empresa.com.br', ' Fulano+x@Itau.COM.br ']) assert.equal(emailValido(ok), true, ok)
@@ -316,4 +316,14 @@ test('timeout cobre também corpo JSON pendente; HTTP inválido não autoriza', 
  assert.equal(r.rede,true)
  const http=await validarAcesso({}, {url:'https://fixture.invalid',fetchFn:async()=>({ok:false,json:async()=>({ok:true})})})
  assert.equal(http.ok,false);assert.equal(http.rede,true)
+})
+
+test('sessão vencida sem marca revogado encerra e volta para entrada por código (regressão 21/12/2026)', () => {
+  assert.equal(sessaoEncerrada({ ok: false, erro: 'Sessão vencida. Entre de novo.' }), true)
+  assert.equal(sessaoEncerrada({ ok: false, revogado: true, erro: 'x' }), true)
+  assert.equal(sessaoEncerrada({ ok: false, rede: true, erro: 'Sessão vencida. Entre de novo.' }), false, 'falha de rede não apaga sessão')
+  assert.equal(sessaoEncerrada({ ok: true }), false)
+  const tela = readFileSync(new URL('../src/AcessoPorEmail.jsx', import.meta.url), 'utf8')
+  assert.match(tela, /sessaoEncerrada\(r\)\) \{ limparAcesso\(\); setEmail\(acesso\.email\); setEtapa\('email'\); setAcesso\(null\)/)
+  assert.match(tela, /Entrar com código por e-mail/)
 })

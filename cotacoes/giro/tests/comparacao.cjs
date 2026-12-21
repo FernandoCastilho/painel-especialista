@@ -41,9 +41,13 @@ console.log(example);
 assert.deepEqual([choices[3].s.cost,choices[1].s.cost],[115093.35,114461.38]);
 assert.ok(summary.includes('Só o Cenário 4 respeita os limites informados')&&summary.includes('115.093,35'));
 assert.ok(!/menor custo|recomend/i.test(summary));
+// Check verde só no menor custo (21/12/2026) e efeito no caixa em bullets.
+assert.equal((example.match(/✓/g)||[]).length,1);
 const plain={exceptions:[],cap:0};
 id=0;
 const regular=[create({...plain,months:36}),create(plain),create({...plain,grace:3,months:45})];
+const [tie]=show([regular[0],regular[0]]);
+assert.equal((tie.match(/✓/g)||[]).length,2);
 const fee=create({...plain,fee:2000});
 const named=create({name:'Nome com <script> e caracteres & "especiais"'});
 const diffLiq=create({amountKind:'gross'});

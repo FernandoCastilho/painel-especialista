@@ -305,7 +305,11 @@ function renderExecutive(container,...items){
   const panel=el('div',null,'execPanel execN'+list.length);
   const focus=el('section',null,'execDelta'),summary=el('div',null,'execSummary');
   const [title,copy]=insight();
-  summary.append(el('h3',title),el('p',copy));
+  // Efeito no caixa em bullet points: título e cada frase viram um item.
+  const bullets=el('ul',null,'execBullets');
+  const frases=[title,...String(copy).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú0-9“])/).filter(Boolean)];
+  for(const frase of frases)bullets.append(el('li',frase));
+  summary.append(bullets);
   const revised=list.filter(x=>x.facts.manual);
   if(revised.length){
     const notes=revised.map(x=>x.name+' · '+x.facts.flags.slice(0,2).join(', ')+(x.facts.flags.length>2?' e outros ajustes':''));
@@ -397,7 +401,17 @@ function renderExecutive(container,...items){
     );
   }
   main.push(['Juros totais',x=>num(x.s.interest)],
-    ['Custo da operação',x=>num(x.cost/100),'execKey'],
+    ['Custo da operação',x=>{
+      const cell=el('span',num(x.cost/100));
+      if(x.cost===Math.min(...list.map(y=>y.cost))){
+        const check=el('span','✓','execCheck');
+        check.setAttribute('role','img');
+        check.setAttribute('aria-label','menor custo da operação');
+        check.title='Menor custo da operação';
+        cell.append(' ',check);
+      }
+      return cell;
+    },'execKey'],
     ['Soma das parcelas',x=>num(x.s.total),'execKey'],['CET anual',x=>pct(x.s.cet)]);
   if(list.length>2)panel.append(el('p','Deslize para ver os '+list.length+' cenários, na ordem de criação.','execHint'));
   panel.append(table('Comparação de cenários',main));
