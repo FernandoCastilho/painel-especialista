@@ -116,7 +116,7 @@ test('institutional live collection waits for exact source approval and cannot g
   assert.match(collect, /needs: approve-source/)
   assert.match(collect, /needs.approve-source.result == 'success'/)
   assert.match(collect, /needs.approve-source.outputs.pular != 'true'/)
-  for (const agenda of ["github.event.schedule != '0 11,18 * * *'", "github.event.schedule != '30 11 * * 1,2'"]) assert.ok(collect.includes(agenda))
+  for (const agenda of ["github.event.schedule != '0 11,18 * * 1-5'", "github.event.schedule != '30 11 * * 1,2'"]) assert.ok(collect.includes(agenda))
   assert.match(collect, /uses: \.\/\.github\/workflows\/institutional-news.yml/)
   assert.match(collect, /contents: write/)
   assert.match(global, /contents: read/)
