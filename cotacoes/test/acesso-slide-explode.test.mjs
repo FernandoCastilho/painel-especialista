@@ -53,9 +53,9 @@ test('sessão lembrada válida dispara a mesma onda uma vez, sem deslize', () =>
 })
 
 test('sessão negada/expirada ou erro de conferência entra sem onda', () => {
-  const inicio = jsx.indexOf('else if (!r.revogado)')
+  const inicio = jsx.indexOf('else if (sessaoEncerrada(r))')
   const trecho = jsx.slice(inicio, jsx.indexOf('})', inicio))
-  assert.match(trecho, /limparAcesso\(\); setAcesso\(null\)/)
+  assert.match(trecho, /limparAcesso\(\); setEmail\(acesso\.email\); setEtapa\('email'\); setAcesso\(null\)/)
   assert.doesNotMatch(trecho, /setOnda|setPendente/)
 })
 

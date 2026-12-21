@@ -418,7 +418,7 @@
     let intro=opinion(ds[0]);
     if(multi){
       const root=source?.querySelector('.execSummary');
-      const paragraphs=Array.from(root?.querySelectorAll?.('p')||[]).map(x=>x.textContent.trim()).filter(Boolean);
+      const paragraphs=Array.from(root?.querySelectorAll?.('p, li')||[]).map(x=>x.textContent.trim()).filter(Boolean);
       intro=paragraphs.join(' ')||root?.textContent||'Compare o valor líquido, a maior parcela e o custo total de cada alternativa.';
       const heading=root?.querySelector?.('h3')?.textContent;
       if(heading&&paragraphs.length&&!/^síntese comercial$/i.test(heading.trim()))intro=heading+(/[.!?]$/.test(heading)?' ':'. ')+intro;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './AcessoPorEmail.css'
-import { codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, validarAcesso } from './acessoEmail.js'
+import { codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, validarAcesso } from './acessoEmail.js'
 
 const ESPERA_REENVIO = 60
 const DURACAO_ONDA = 1250
@@ -51,8 +51,8 @@ export default function AcessoPorEmail({ children }) {
         if (movimentoReduzido() || ondaSessaoRef.current) setValidado(acesso)
         else { ondaSessaoRef.current = true; setPendente(acesso); setOnda(centroDaTela()) }
       }
-      else if (!r.revogado) setValidacaoErro(r.erro || 'Não foi possível conferir seu acesso.')
-      else { limparAcesso(); setAcesso(null); setErro(r.erro || 'Acesso não reconhecido.') }
+      else if (sessaoEncerrada(r)) { limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setErro(r.erro || 'Sessão vencida. Entre de novo.') }
+      else setValidacaoErro(r.erro || 'Não foi possível conferir seu acesso.')
     })
     return () => { ativo = false }
   }, [exigir, acesso, validado, tentativa])
@@ -132,6 +132,7 @@ export default function AcessoPorEmail({ children }) {
     <h1>PME · Painel Especializado no Mercado</h1>
     <p role="status">{validacaoErro || 'Conferindo seu acesso…'}</p>
     {validacaoErro && <button type="button" className="btn" onClick={() => setTentativa(t => t + 1)}>Tentar novamente</button>}
+    {validacaoErro && <div className="acesso-links"><button type="button" className="acesso-link" onClick={() => { limparAcesso(); setEmail(acesso.email); setEtapa('email'); setValidacaoErro(''); setAcesso(null) }}>Entrar com código por e-mail</button></div>}
   </section></main>
 
   const enviarCodigo = async (e) => {

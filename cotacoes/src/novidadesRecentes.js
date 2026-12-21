@@ -3,6 +3,14 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '21/12/2026',
+    destaques: ['Capital de Giro: menor custo com check verde e efeito no caixa em tópicos'],
+    items: [
+      'Na comparação de cenários do Capital de Giro, a linha Custo da operação marca com um check verde o cenário de menor custo (no empate, todos os empatados), só para destacar o menor valor, sem recomendação. O texto Efeito no caixa virou lista de tópicos, sem mudar nenhum número.',
+      'Sessão vencida não trava mais a entrada: o painel apaga a sessão antiga e volta para a tela de código por e-mail, com o e-mail já preenchido. Se a conferência falhar por rede, há também a opção de entrar com código.',
+    ],
+  },
+  {
     date: '19/12/2026',
     destaques: ['Entrada sempre com código e sessão de 7 dias', 'Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas', 'Capital de Giro: IOF PJ geral fixo, sem enquadramento', 'Capital de Giro: e-mail em HTML e cenários na ordem de criação'],
     items: [
