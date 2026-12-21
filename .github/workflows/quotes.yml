@@ -14,10 +14,9 @@ on:
     - cron: '5 12 * * 1-5'
     - cron: '20 15 * * 1-5'
     - cron: '50 17 * * 1-5'
-    # Fora do pregão, 1 vez por hora, só de segunda a sexta: 0h07 às 8h07 e 18h07 às 23h07 de Brasília. Nada no sábado e no domingo.
-    - cron: '7 3-11 * * 1-5'
-    - cron: '7 21-23 * * 1-5'
-    - cron: '7 0-2 * * 2-6'
+    # Fora do pregão, 1 vez por hora, só de segunda a sexta: 4h07 às 8h07 e 18h07 às 19h07 de Brasília. Nada no sábado e no domingo.
+    - cron: '7 7-11 * * 1-5'
+    - cron: '7 21-22 * * 1-5'
   workflow_dispatch:
 
 concurrency:
