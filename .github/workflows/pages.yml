@@ -552,7 +552,7 @@ jobs:
             const body = `${status}\n\nExecução: ${run}\nGatilho: ${context.eventName}`
             const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 50 })
             const prev = open.data.find((i) => i.title === title && !i.pull_request)
-            if (prev) await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body })
+            if (prev) await require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body })
             else await github.rest.issues.create({ ...context.repo, title, body })
             await avisarTeams(`${title}: ${run}`)
       - name: Alertar dados desatualizados há mais de 6 horas (issue + Teams, se configurado)
@@ -588,13 +588,13 @@ jobs:
             if (items.length) {
               const list = items.map((i) => `- ${i.detail ?? `${i.label}: ${i.hours == null ? 'data da coleta desconhecida' : `${i.hours} h sem atualizar`}`}`).join('\n')
               const body = `A página conserva dados anteriores. Consulte o motivo de cada item; a idade do dado, isoladamente, não comprova indisponibilidade da fonte:\n\n${list}\n\nExecução: ${run}`
-              if (prev) await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body })
+              if (prev) await require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body })
               else {
                 await github.rest.issues.create({ ...context.repo, title, body })
                 await avisarTeams(`${title}: ${items.map((i) => i.label).join(', ')}. ${run}`)
               }
             } else if (prev) {
-              await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `Normalizado: nenhum bloco desatualizado há mais de ${hours} horas.\n\nExecução: ${run}` })
+              await require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body: `Normalizado: nenhum bloco desatualizado há mais de ${hours} horas.\n\nExecução: ${run}` })
               await github.rest.issues.update({ ...context.repo, issue_number: prev.number, state: 'closed', state_reason: 'completed' })
             }
       - name: Alertar dados incoerentes (issue + Teams, se configurado)
@@ -630,13 +630,13 @@ jobs:
             if (items.length) {
               const list = items.map((i) => `- [${i.area}] ${i.message}`).join('\n')
               const body = `A validação automática encontrou incoerências nos dados publicados:\n\n${list}\n\nExecução: ${run}`
-              if (prev) await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body })
+              if (prev) await require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body })
               else {
                 await github.rest.issues.create({ ...context.repo, title, body })
                 await avisarTeams(`${title}: ${items.length} problema(s). ${run}`)
               }
             } else if (prev) {
-              await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `Normalizado: dados consistentes.\n\nExecução: ${run}` })
+              await require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body: `Normalizado: dados consistentes.\n\nExecução: ${run}` })
               await github.rest.issues.update({ ...context.repo, issue_number: prev.number, state: 'closed', state_reason: 'completed' })
             }
       - name: Lembrar do calendário da B3 perto do fim da cobertura (issue única + Teams, se configurado)
