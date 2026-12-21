@@ -90,3 +90,15 @@ test('validação e vigia: euro velho é achado/alerta; vigia religa com 10 min'
   assert.equal(quotesWatchDecision({ generatedAt: now - 11 * 60000, running: false, now }).run, true)
   assert.equal(quotesWatchDecision({ generatedAt: now - 9 * 60000, running: false, now }).run, false)
 })
+
+test('validação: segunda de manhã com dado de sexta não alarma na primeira hora (issue #864)', () => {
+  const sexta = Date.parse('2026-12-18T21:00:00Z') // 18h BRT
+  const seg0919 = Date.parse('2026-12-21T12:19:00Z') // 9h19 BRT, pregão aberto há 14 min
+  const file = { generatedAt: seg0919 - 300000, quotes: {
+    USDBRL: q(5.6782, sexta), EURBRL: q(6.089, sexta),
+    JPYBRL: q(0.0355, sexta), USDCNH: q(6.71, sexta), EURUSD: q(1.07, sexta),
+  } }
+  assert.equal(validateQuotes(file, seg0919).filter((i) => /defasado/.test(i.message)).length, 0)
+  const seg1030 = Date.parse('2026-12-21T13:30:00Z') // 10h30 BRT: tolerância vencida, alarma
+  assert.ok(validateQuotes(file, seg1030).some((i) => /USDBRL defasado/.test(i.message)))
+})
