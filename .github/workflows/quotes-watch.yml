@@ -7,6 +7,8 @@ on:
     - cron: '*/10 12-21 * * 1-5' # 9h a 18h45 de Brasília; o script só age das 9h05 às 18h
     # Segunda agenda, em minutos diferentes: o GitHub às vezes pula uma agenda inteira (09/11/2026), então duas aumentam a chance de a vigia rodar.
     - cron: '5,15,25,35,45,55 12-21 * * 1-5'
+    # Antes da abertura (4h13 às 8h43 de Brasília): se a partida da madrugada não rodou, liga a coleta, que espera a abertura.
+    - cron: '13,43 7-11 * * 1-5'
   # Reforço que não depende de agenda: quando uma coleta ou uma publicação termina (inclusive com falha), a vigia confere na hora.
   workflow_run:
     workflows: ['Cotações (coleta central)', 'Deploy do PEME (GitHub Pages)']
@@ -41,10 +43,15 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/contents/quotes.json?ref=data" -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/cotacoes-publicadas.txt" || true
           running=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow quotes.yml --limit 10 --json status --jq '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting" or .status=="pending")] | length > 0')
           echo "running=$running" >> "$GITHUB_OUTPUT"
+          # tentativa nos últimos 15 min (usado só antes da abertura, para uma coleta que falha logo não virar laço)
+          desde=$(date -u -d '15 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow quotes.yml --limit 10 --json createdAt --jq "[.[] | select(.createdAt >= \"$desde\")] | length > 0" || echo false)
+          echo "recent=$recent" >> "$GITHUB_OUTPUT"
       - id: decide
         env:
           QUOTES_FILE: ${{ runner.temp }}/cotacoes-publicadas.txt
           RUNNING: ${{ steps.estado.outputs.running }}
+          RECENT: ${{ steps.estado.outputs.recent }}
         run: node scripts/quotes-watch.mjs
       - name: Disparar a coleta de cotações
         if: steps.decide.outputs.run == 'true'

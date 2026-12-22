@@ -313,3 +313,42 @@ test('quotes: resposta direta tardia não substitui cache de requisição mais r
  const reused=await q.fetchQuotes()
  assert.equal(reused.results.USD.quote.bid,6);assert.equal(reused.collectedAt,newAt)
 })
+
+test('quotes: central atrasada com consulta direta sem cota mostra o último valor publicado, retido, e não a reserva do BCE', async (t) => {
+  const clock = browserClock(t), q = await quotesWithCentral(), urls = []
+  const publishedAt = clock.now - q.centralMaxAge(clock.now) - 300 * MIN
+  globalThis.fetch = async (url) => {
+    urls.push(url)
+    if (url.startsWith('https://central.example')) return json({ generatedAt: publishedAt, quotes: batch(publishedAt, 5.64) })
+    return { ok: false, status: 429 }
+  }
+  const r = await q.fetchQuotes()
+  assert.equal(urls.filter((u) => /frankfurter/.test(u)).length, 0)
+  assert.equal(r.via, 'central'); assert.equal(r.collectedAt, publishedAt)
+  assert.equal(r.results.USD.quote.bid, 5.64); assert.equal(r.results.USD.quote.stale, true); assert.equal(r.results.USD.quote.timestamp, publishedAt)
+  assert.match(r.results.USD.quote.error, /atrasada/)
+  assert.equal(r.results.EUR.quote.bid, 6.1); assert.equal(r.results.EUR.quote.stale, true)
+})
+
+test('quotes: consulta direta com horário mais velho que a central atrasada não volta a cotação no tempo', async (t) => {
+  const clock = browserClock(t), q = await quotesWithCentral()
+  const publishedAt = clock.now - q.centralMaxAge(clock.now) - 300 * MIN
+  const older = publishedAt - 3 * 24 * 60 * MIN
+  globalThis.fetch = async (url) => url.startsWith('https://central.example')
+    ? json({ generatedAt: publishedAt, quotes: batch(publishedAt, 5.64) })
+    : json({ ...batch(older, 5.68), EURBRL: batch(clock.now).EURBRL })
+  const r = await q.fetchQuotes()
+  assert.equal(r.results.USD.quote.bid, 5.64); assert.equal(r.results.USD.quote.stale, true) // dólar: a central é mais nova
+  assert.equal(r.results.EUR.quote.timestamp, clock.now); assert.notEqual(r.results.EUR.quote.stale, true) // euro: a direta é mais nova
+})
+
+test('quotes: aviso de recusa do arquivo atrasado não contamina par que veio fresco da consulta direta', async (t) => {
+  const clock = browserClock(t), q = await quotesWithCentral()
+  const publishedAt = clock.now - q.centralMaxAge(clock.now) - 300 * MIN
+  globalThis.fetch = async (url) => url.startsWith('https://central.example')
+    ? json({ generatedAt: publishedAt, quotes: batch(publishedAt, 5.64), rejected: { EURBRL: 'EURBRL: fonte defasada há 5 h' } })
+    : json({ EURBRL: batch(clock.now).EURBRL })
+  const r = await q.fetchQuotes()
+  assert.equal(r.results.USD.quote.stale, true)
+  assert.notEqual(r.results.EUR.quote.stale, true); assert.equal(r.results.EUR.quote.error, undefined)
+})
