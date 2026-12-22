@@ -225,7 +225,7 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
     : (({ fator, du }) => (du > 0 ? (fator ** (252 / du) - 1) * 100 : valorDoAno(trajetoria, anoInicial)))(fatorTaxaAnual(trajetoria, inicio, umAno, cals, feriados))
   const taxaNominal = custo === 'tfbd' ? ((1 + taxa / 100) * (1 + indicePrimeiroAno / 100) - 1) * 100 : Math.expm1(Math.log1p(taxa / 100) + Math.log1p(indicePrimeiroAno / 100)) * 100
   const avisos = []
-  if (custo === 'tfbd') avisos.push('TFBD não disponível no Itaú (tabela de premissas da calculadora BNDES).')
+  if (custo === 'tfbd') avisos.push('TFBD não operado nesta instituição (tabela de premissas da calculadora BNDES).')
   return {
     ok: true, perfil: custo, financiado: liberado, liberado, tac, cet, cetFixo, fgi: ecgCalc ? { percentual: fgi.percentual, incorporado: false, ecg, k: ecgCalc.k, periodos: ecgCalc.p } : null, taxa, taxaFixa,
     taxaMensal: monthlyRate(taxa, 'aa') * 100, taxaNominal, composicao: composicaoEfetiva, parcelas: fluxo,

@@ -10,15 +10,15 @@ export function finimpCost({ principal, annualRate, flatRate, tac = 0, days }) {
   return { ok: true, interest, flat, tac, cost, periodPercent, principalAndCosts: principal + cost }
 }
 
-export function compareFinimp({ principal, days, competitor, itau }) {
+export function compareFinimp({ principal, days, competitor, instituicao2 }) {
   const a = finimpCost({ ...competitor, principal, days })
-  const b = finimpCost({ ...itau, principal, days })
+  const b = finimpCost({ ...instituicao2, principal, days })
   if (!a.ok || !b.ok) return { ok: false, error: a.error || b.error }
   const rawDifference = b.cost - a.cost
   const tolerance = Number.EPSILON * Math.max(1, a.cost, b.cost) * 8
   // Remove apenas ruído binário de igualdade, sem arredondar custos/centavos.
   const difference = Math.abs(rawDifference) <= tolerance ? 0 : rawDifference
-  return { ok: true, competitor: a, itau: b, difference, deltaPp: difference === 0 ? 0 : b.periodPercent - a.periodPercent }
+  return { ok: true, competitor: a, instituicao2: b, difference, deltaPp: difference === 0 ? 0 : b.periodPercent - a.periodPercent }
 }
 
 // Resolve apenas taxa anual simples >= 0, mantendo flat e TAC informados.

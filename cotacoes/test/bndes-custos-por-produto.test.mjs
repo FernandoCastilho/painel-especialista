@@ -45,7 +45,7 @@ test('grupos e bases de cálculo da descrição dos custos', () => {
   assert.equal(base.TFBD, '360'); assert.equal(base.SOFR, '360'); assert.equal(base.TLP, '252'); assert.equal(base.SELIC_LCD, '252')
   assert.deepEqual(CUSTOS_BNDES.filter(c => c.grupo === 'pos').map(c => c.sigla), ['TFBD', 'TLP', 'SELIC_LCD', 'SOFR'])
   assert.deepEqual(CUSTOS_BNDES.filter(c => c.soMpme).map(c => c.sigla), ['Pré 3', 'TFC MPME'])
-  assert.equal(custoBndes('tfbd').foraDoItau, true)
+  assert.equal(custoBndes('tfbd').naoOperado, true)
   assert.equal(custoBndes('tfb').carenciaMaxMeses, 12)
 })
 

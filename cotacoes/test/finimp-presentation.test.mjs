@@ -50,7 +50,7 @@ const fixture = () => {
   draft.finimpDraftStore.update({
     principalText: '100000',
     competitor: { annualRate: '6', flatRate: '1', tac: '0' },
-    itau: { annualRate: '8', flatRate: '0,5', tac: '0' },
+    instituicao2: { annualRate: '8', flatRate: '0,5', tac: '0' },
   })
   return hookRenderer(() => module.exports.default({ onBack() {} }))
 }
@@ -69,9 +69,9 @@ test('FINIMP remove indicação automática de vencedor e mantém os 24 resultad
   assert.equal(rows.length, 12)
   assert.doesNotMatch(text(tree), /Instituição 2 com (?:menor|maior) custo|Custos iguais/)
   for (const [index, row] of rows.entries()) {
-    const result = comparison.compareFinimp({ principal: 100000, days: comparison.FINIMP_TERMS[index], competitor: { annualRate: 6, flatRate: 1 }, itau: { annualRate: 8, flatRate: 0.5 } })
+    const result = comparison.compareFinimp({ principal: 100000, days: comparison.FINIMP_TERMS[index], competitor: { annualRate: 6, flatRate: 1 }, instituicao2: { annualRate: 8, flatRate: 0.5 } })
     const costs = findAll(row, node => node.props?.className === 'fi-cost')
-    for (const [column, key] of ['competitor', 'itau'].entries()) {
+    for (const [column, key] of ['competitor', 'instituicao2'].entries()) {
       assert.equal(text(costs[column]), result[key].cost.toLocaleString('pt-BR', { style: 'currency', currency: 'USD' }))
     }
     const percentages = findAll(row, node => node.type === 'td' && /%$/.test(text(node)))
@@ -137,15 +137,15 @@ test('aplicar a meta usa a taxa completa, embora o campo desfocado mostre duas c
   draft.finimpDraftStore.update({ principalText: '123456,78', competitor: { annualRate: '6,1234567', flatRate: '0,1234567', tac: '0' } })
   const parsed = inputs.validateFinimpInputs(draft.finimpDraftStore.getSnapshot())
   const target = comparison.finimpCost({ ...parsed.competitor, principal: parsed.principal, days: 180 }).cost
-  const expected = comparison.solveFinimpRate({ principal: parsed.principal, days: 180, flatRate: parsed.itau.flatRate, tac: 0, targetCost: target })
+  const expected = comparison.solveFinimpRate({ principal: parsed.principal, days: 180, flatRate: parsed.instituicao2.flatRate, tac: 0, targetCost: target })
   let tree = renderer.render()
   find(tree, node => node.type === 'button' && text(node) === 'Aplicar taxa à Instituição 2').props.onClick()
   tree = renderer.render()
   const applied = inputs.validateFinimpInputs(draft.finimpDraftStore.getSnapshot())
-  assert.equal(applied.itau.annualRate, expected.annualRate)
-  assert.notEqual(applied.itau.annualRate, Number(expected.annualRate.toFixed(2)))
+  assert.equal(applied.instituicao2.annualRate, expected.annualRate)
+  assert.notEqual(applied.instituicao2.annualRate, Number(expected.annualRate.toFixed(2)))
   assert.equal(field(tree, 'fi-b-rate').props.value, presentation.formatFinimpRate(expected.annualRate))
-  assert.ok(Math.abs(comparison.finimpCost({ ...applied.itau, principal: applied.principal, days: 180 }).cost - target) < 1e-9)
+  assert.ok(Math.abs(comparison.finimpCost({ ...applied.instituicao2, principal: applied.principal, days: 180 }).cost - target) < 1e-9)
 })
 
 test('TAC permanece em reais nos campos e na tabela, com câmbio explícito somente para principal estrangeiro', () => {
@@ -154,7 +154,7 @@ test('TAC permanece em reais nos campos e na tabela, com câmbio explícito some
   assert.equal(field(tree, 'fi-principal').props.prefix, 'USD')
   assert.equal(field(tree, 'fi-tac-fx'), undefined)
   assert.equal(field(tree, 'fi-a-tac'), undefined)
-  draft.finimpDraftStore.update({ useTac: true, tacFxText: '5,432109876', competitor: { annualRate: '6', flatRate: '1', tac: '1234,56' }, itau: { annualRate: '8', flatRate: '0,5', tac: '654,32' } })
+  draft.finimpDraftStore.update({ useTac: true, tacFxText: '5,432109876', competitor: { annualRate: '6', flatRate: '1', tac: '1234,56' }, instituicao2: { annualRate: '8', flatRate: '0,5', tac: '654,32' } })
   tree = renderer.render()
   assert.equal(text(find(tree, node => node.type === 'label' && node.props.htmlFor === 'fi-tac-fx')), 'Câmbio da TAC (R$ por USD)')
   assert.equal(field(tree, 'fi-tac-fx').props.value, '5,432109876')
@@ -166,9 +166,9 @@ test('TAC permanece em reais nos campos e na tabela, com câmbio explícito some
   assert.match(text(bodyRows(tree)[0]), /R\$\s*1\.234,56/)
   assert.match(text(bodyRows(tree)[0]), /R\$\s*654,32/)
   const parsed = inputs.validateFinimpInputs(draft.finimpDraftStore.getSnapshot())
-  const expected = comparison.compareFinimp({ principal: parsed.principal, days: 30, competitor: parsed.competitor, itau: parsed.itau })
+  const expected = comparison.compareFinimp({ principal: parsed.principal, days: 30, competitor: parsed.competitor, instituicao2: parsed.instituicao2 })
   const costs = findAll(bodyRows(tree)[0], node => node.props?.className === 'fi-cost')
-  for (const [column, key] of ['competitor', 'itau'].entries()) assert.equal(text(costs[column]), expected[key].cost.toLocaleString('pt-BR', { style: 'currency', currency: 'USD' }))
+  for (const [column, key] of ['competitor', 'instituicao2'].entries()) assert.equal(text(costs[column]), expected[key].cost.toLocaleString('pt-BR', { style: 'currency', currency: 'USD' }))
   const original = draft.finimpDraftStore.getSnapshot()
   field(tree, 'fi-currency').props.onChange({ target: { value: 'EUR' } })
   tree = renderer.render()
@@ -209,18 +209,18 @@ test('câmbio ausente bloqueia TAC positiva e associa erro ao campo sem afetar T
 
 test('aplicar meta de custo inclui a TAC em reais convertida com a precisão completa do câmbio', () => {
   const renderer = fixture()
-  draft.finimpDraftStore.update({ useTac: true, tacFxText: '5,123456789', competitor: { annualRate: '6,1234567', flatRate: '0,1234567', tac: '1234,56' }, itau: { annualRate: '8', flatRate: '0,5', tac: '765,43' } })
+  draft.finimpDraftStore.update({ useTac: true, tacFxText: '5,123456789', competitor: { annualRate: '6,1234567', flatRate: '0,1234567', tac: '1234,56' }, instituicao2: { annualRate: '8', flatRate: '0,5', tac: '765,43' } })
   const parsed = inputs.validateFinimpInputs(draft.finimpDraftStore.getSnapshot())
   const target = comparison.finimpCost({ ...parsed.competitor, principal: parsed.principal, days: 180 }).cost
-  const expected = comparison.solveFinimpRate({ principal: parsed.principal, days: 180, flatRate: parsed.itau.flatRate, tac: parsed.itau.tac, targetCost: target })
+  const expected = comparison.solveFinimpRate({ principal: parsed.principal, days: 180, flatRate: parsed.instituicao2.flatRate, tac: parsed.instituicao2.tac, targetCost: target })
   let tree = renderer.render()
   find(tree, node => node.type === 'button' && text(node) === 'Aplicar taxa à Instituição 2').props.onClick()
   tree = renderer.render()
   const applied = inputs.validateFinimpInputs(draft.finimpDraftStore.getSnapshot())
-  assert.equal(applied.itau.annualRate, expected.annualRate)
-  assert.equal(applied.itau.tacBrl, 765.43)
+  assert.equal(applied.instituicao2.annualRate, expected.annualRate)
+  assert.equal(applied.instituicao2.tacBrl, 765.43)
   assert.equal(field(tree, 'fi-b-tac').props.value, '765,43')
-  assert.ok(Math.abs(comparison.finimpCost({ ...applied.itau, principal: applied.principal, days: 180 }).cost - target) < 1e-9)
+  assert.ok(Math.abs(comparison.finimpCost({ ...applied.instituicao2, principal: applied.principal, days: 180 }).cost - target) < 1e-9)
 })
 
 test('FINIMP inclui iene e yuan offshore sem converter o principal ou perder a TAC em reais', () => {

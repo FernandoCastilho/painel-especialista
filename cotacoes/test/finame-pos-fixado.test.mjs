@@ -46,7 +46,7 @@ test('TFBD: saldo pelo dólar e juros proporcionais em dias corridos/360', () =>
   assert.equal(constante.correcao, 0)
   perto(constante.juros, 1_000_000 * fixo(6.04) * (31 / 360))
   assert.equal(constante.baseJuros, 'dias corridos/360')
-  assert.ok(constante.avisos.some(a => /Itaú/.test(a)))
+  assert.ok(constante.avisos.some(a => /não operado/.test(a)))
   // Dólar subindo de 5,50 para 6,05 ao fim de 2027 (+10%): a correção do primeiro mês segue a interpolação geométrica.
   const sobe = simularPos({ ...base, custo: 'tfbd', taxaFixa: 6.04, trajetoria: [{ ano: 2027, valor: 6.05 }], cambioInicial: 5.5 })
   const fator = cambioNaData(5.5, '2027-03-15', [{ ano: 2027, valor: 6.05 }], '2027-04-15') / 5.5

@@ -7,12 +7,12 @@ const ler = caminho => readFile(new URL('../' + caminho, import.meta.url), 'utf8
 const fontes = await ler('src/Fonts.css')
 const familias = await ler('giro/dist/tipografia.css')
 
-test('Painel, Giro e catálogo compartilham as famílias locais sem baixar arquivos Itaú', async () => {
+test('Painel, Giro e catálogo compartilham as famílias locais sem baixar arquivos Instituição', async () => {
   assert.match(fontes, /@import ['"]\.\.\/giro\/dist\/tipografia\.css['"]/)
   assert.match(await ler('giro/dist/index.html'), /href="tipografia\.css"/)
   assert.match(await ler('../docs/design-system/index.html'), /href="\.\.\/\.\.\/cotacoes\/giro\/dist\/tipografia\.css"/)
-  assert.match(familias, /--fonte-texto:\s*'Itaú Text Pro',.*Arial,.*sans-serif;/)
-  assert.match(familias, /--fonte-titulo:\s*'Itaú Display Pro',.*var\(--fonte-texto\);/)
+  assert.match(familias, /--fonte-texto:\s*'Inter',.*Arial,.*sans-serif;/)
+  assert.match(familias, /--fonte-titulo:\s*'Inter',.*var\(--fonte-texto\);/)
   assert.doesNotMatch(familias, /url\(|@import|@font-face/i)
   for (const [, url] of fontes.matchAll(/url\(['"]?([^'")]+)/g)) {
     assert.ok(url.startsWith('@fontsource-variable/jetbrains-mono/'), url)

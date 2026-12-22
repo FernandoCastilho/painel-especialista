@@ -26,7 +26,7 @@ export default function BndesCustosProdutos() {
     <div className="bcp-lists">
       <div>
         <h4>Pode usar</h4>
-        <ul className="bcp-ok">{aceitos.map(custo => <li key={custo.id}><b>{custo.sigla}</b> <small>{custo.grupo === 'pre' ? 'prefixado' : 'pós-fixado'} · base {custo.base}</small><span>{custo.descricao}</span>{custo.soMpme && <em>Só MPME.</em>}{custo.foraDoItau && <em>Não disponível no Itaú.</em>}</li>)}</ul>
+        <ul className="bcp-ok">{aceitos.map(custo => <li key={custo.id}><b>{custo.sigla}</b> <small>{custo.grupo === 'pre' ? 'prefixado' : 'pós-fixado'} · base {custo.base}</small><span>{custo.descricao}</span>{custo.soMpme && <em>Só MPME.</em>}{custo.naoOperado && <em>Não operado nesta instituição.</em>}</li>)}</ul>
       </div>
       <div>
         <h4>Não pode usar</h4>

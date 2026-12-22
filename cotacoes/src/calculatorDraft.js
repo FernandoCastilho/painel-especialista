@@ -15,7 +15,7 @@ export function createDraftStore(initial) {
 export const newFinimpDraft = () => ({
   principalText: '', currency: 'USD',
   competitor: { annualRate: '', flatRate: '', tac: '0' },
-  itau: { annualRate: '', flatRate: '', tac: '0' },
+  instituicao2: { annualRate: '', flatRate: '', tac: '0' },
   useTac: false, tacFxText: '',
   goalMode: 'equal', goalTerm: 5, targetText: '',
 })

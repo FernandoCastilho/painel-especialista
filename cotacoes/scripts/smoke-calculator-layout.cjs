@@ -144,7 +144,7 @@ async function ajudaGiro(page, directory) {
   assert.match(texto, /dias corridos.*próximo dia útil/)
   assert.match(texto, /CET anual.*365 dias/)
   assert.ok(await regras.locator('a[href*="bcb.gov.br"]').count() > 0)
-  assert.ok(await regras.locator('a[href*="itau.com.br"]').count() > 0)
+  assert.ok(await regras.locator('a[href*="bcb.gov.br"]').count() > 0)
   await page.screenshot({ path: path.join(directory, 'giro-help.png') })
   await regras.locator('summary').press('Enter')
   await abrir.press('Enter')

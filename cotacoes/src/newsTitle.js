@@ -3,7 +3,7 @@
 const SOBRA_AGREGADOR = /\s*(?:[-–—|·:]\s*|\s(?:por|by)\s+)investing\.com(?:\s+(?:brasil|brazil|br))?\s*\.?\s*$/i
 
 // Nomes que continuam com maiúscula quando a manchete vem Com Maiúscula Em Cada Palavra.
-const NOMES = new Set(['ibovespa', 'brasil', 'eua', 'fed', 'copom', 'petrobras', 'vale', 'itaú', 'bradesco', 'santander', 'caixa', 'banco', 'central',
+const NOMES = new Set(['ibovespa', 'brasil', 'eua', 'fed', 'copom', 'petrobras', 'vale', 'instituição', 'bradesco', 'santander', 'caixa', 'banco', 'central',
   'tesouro', 'lula', 'haddad', 'galípolo', 'trump', 'powell', 'lagarde', 'china', 'japão', 'europa', 'estados', 'unidos', 'wall', 'street', 'nasdaq',
   'dow', 'jones', 's&p', 'selic', 'ipca', 'pib', 'focus', 'b3', 'opep', 'bce', 'nvidia', 'apple', 'microsoft', 'tesla', 'amazon', 'google', 'meta',
   'openai', 'embraer', 'ambev', 'natura', 'braskem', 'magalu', 'irã', 'israel', 'rússia', 'ucrânia', 'argentina', 'méxico', 'alemanha', 'frança',

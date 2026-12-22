@@ -4,9 +4,9 @@
 
 ## Origem das imagens
 
-Fernando esclareceu: “E aqui não tem nada a ver com Itaú, sou eu que tô montando, sou eu que tô gerando essas imagens pra fazer como teste e mandar pra você baseado nos cálculos oficiais.”
+Fernando esclareceu: “E aqui não tem nada a ver com Instituição, sou eu que tô montando, sou eu que tô gerando essas imagens pra fazer como teste e mandar pra você baseado nos cálculos oficiais.”
 
-Portanto, as imagens, o cronograma, o CET e o rodapé são **cenários de teste montados pelo usuário**, não documentos emitidos pelo Itaú. A presença de logotipo ou de um rótulo de spread não estabelece autoria do banco. A versão 0.2.1 corrige essa atribuição no perfil, nos relatórios e no resultado JSON.
+Portanto, as imagens, o cronograma, o CET e o rodapé são **cenários de teste montados pelo usuário**, não documentos emitidos pela instituição. A presença de logotipo ou de um rótulo de spread não estabelece autoria do banco. A versão 0.2.1 corrige essa atribuição no perfil, nos relatórios e no resultado JSON.
 
 As igualdades aritméticas das 34 linhas permanecem. A divergência entre o retorno ACT/365 de 20,15688993% a.a. e o CET indicado de 20,01% precisa ser rastreada à **fórmula e às entradas originais do próprio cenário**, sem atribuir erro ou cálculo ao banco.
 

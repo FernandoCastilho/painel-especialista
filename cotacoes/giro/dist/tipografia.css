@@ -1,4 +1,4 @@
 :root {
-  --fonte-texto: 'Itaú Text Pro', 'Itau Text Pro', 'ItauTextPro', Arial, system-ui, sans-serif;
-  --fonte-titulo: 'Itaú Display Pro', 'Itau Display Pro', 'ItauDisplayPro', var(--fonte-texto);
+  --fonte-texto: 'Inter', 'Instituicao2 Text Pro', 'Inter', Arial, system-ui, sans-serif;
+  --fonte-titulo: 'Inter', 'Instituicao2 Display Pro', 'Inter', var(--fonte-texto);
 }

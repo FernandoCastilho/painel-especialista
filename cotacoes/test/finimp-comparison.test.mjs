@@ -17,7 +17,7 @@ for (let i = 0; i < days.length; i++) {
 }
 test('diferença Instituição 2 − Instituição 1 conserva os três sinais', () => {
   for (const [days, sign] of [[30, -1], [90, 0], [360, 1]]) {
-    const r = compareFinimp({ principal: 100000, days, competitor: { annualRate: 6, flatRate: 1 }, itau: { annualRate: 8, flatRate: 0.5 } })
+    const r = compareFinimp({ principal: 100000, days, competitor: { annualRate: 6, flatRate: 1 }, instituicao2: { annualRate: 8, flatRate: 0.5 } })
     assert.equal(r.ok, true); assert.equal(Math.sign(r.difference), sign)
   }
 })
@@ -62,10 +62,10 @@ test('não arredonda valores intermediários', () => {
 })
 
 test('delta em pontos percentuais usa custos não arredondados, inclusive subcentavos', () => {
-  const r = compareFinimp({principal:100000,days:180,competitor:{annualRate:6,flatRate:1},itau:{annualRate:8,flatRate:0.5}})
+  const r = compareFinimp({principal:100000,days:180,competitor:{annualRate:6,flatRate:1},instituicao2:{annualRate:8,flatRate:0.5}})
   near(r.deltaPp,0.5)
   for(const sign of [-1,1]) {
-    const tiny=compareFinimp({principal:100000,days:180,competitor:{annualRate:6,flatRate:1},itau:{annualRate:6+sign*0.0000001,flatRate:1}})
+    const tiny=compareFinimp({principal:100000,days:180,competitor:{annualRate:6,flatRate:1},instituicao2:{annualRate:6+sign*0.0000001,flatRate:1}})
     assert.equal(Math.sign(tiny.difference),sign)
     assert.ok(Math.abs(tiny.difference)<0.005)
     near(tiny.deltaPp,sign*0.00000005)

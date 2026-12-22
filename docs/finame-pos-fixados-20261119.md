@@ -19,7 +19,7 @@ Comum aos três: vencimento no dia 15 ou próximo dia útil (feriados nacionais 
 
 CET: duas linhas. "Projetado", com a hipótese do Focus; "parte fixa", com o índice zerado (Res. CMN 4.881/2020, art. 5º).
 
-A TFBD mostra o aviso "não disponível no Itaú" (tabela de premissas da calculadora BNDES).
+A TFBD mostra o aviso "não operado nesta instituição" (tabela de premissas da calculadora BNDES).
 
 ## Onde está
 

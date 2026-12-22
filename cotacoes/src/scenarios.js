@@ -1,4 +1,4 @@
-export const INSTITUTIONS = ['FOCUS', 'Itaú BBA', 'Bradesco', 'Santander', 'BB', 'BTG']
+export const INSTITUTIONS = ['FOCUS', 'Instituição A', 'Bradesco', 'Santander', 'BB', 'BTG']
 export const INDICATORS = [
   { id: 'pib', label: 'PIB', unit: '% no ano', focus: 'PIB' },
   { id: 'ipca', label: 'IPCA', unit: '% no ano', focus: 'IPCA' },

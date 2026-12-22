@@ -10,7 +10,7 @@ Mesma conta da operação indireta do Finame Materiais: (1 + custo) × (1 + taxa
 
 - Prazo de até 120 meses; carência de até 24 meses (12 com TFB). Sem tetos por operação ou por cliente e sem reembolso de notas.
 - Taxa do BNDES: 0,95% a.a., ou 0,75% a.a. para MPME do Norte e Nordeste. Grande empresa no Norte e Nordeste: ajustar o campo para 0,75% a.a.
-- Custos: TFB, Pré 5 (Taxa Prefixada FAT, 5 anos), Pré 3 (FAT MPME, 3 anos, só MPME), TLP e Taxa LCD. Sem TFC (o BNDES não aceita para máquinas) e sem TFBD (não disponível no Itaú).
+- Custos: TFB, Pré 5 (Taxa Prefixada FAT, 5 anos), Pré 3 (FAT MPME, 3 anos, só MPME), TLP e Taxa LCD. Sem TFC (o BNDES não aceita para máquinas) e sem TFBD (não operado nesta instituição).
 - Pré 5 e Pré 3 não são coletadas pelo painel: a taxa vem da proposta do agente.
 
 ### Brasil Soberano · Bens de capital (perfil `brasil-soberano-bk`)

@@ -5,7 +5,7 @@ const focus = { rows: [{ label: 'PIB', values: { 2026: { median: 2.5 }, 2027: { 
 const banks = { institutions: [{ name: 'BB', years: { 2026: { pib: 1.8, usd: 5.4, selic: 0 }, 2027: { pib: 2.2 } } }] }
 test('scenario has exactly four metrics and ordered six institutions', () => {
   assert.deepEqual(INDICATORS.map(x => x.id), ['pib', 'ipca', 'selic', 'usd'])
-  assert.deepEqual(INSTITUTIONS, ['FOCUS', 'Itaú BBA', 'Bradesco', 'Santander', 'BB', 'BTG'])
+  assert.deepEqual(INSTITUTIONS, ['FOCUS', 'Instituição A', 'Bradesco', 'Santander', 'BB', 'BTG'])
 })
 test('year selection reads each year independently, without substituting missing years', () => {
   assert.equal(scenarioValue('FOCUS', INDICATORS[0], '2026', focus, banks), 2.5)

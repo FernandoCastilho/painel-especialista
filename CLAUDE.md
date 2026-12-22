@@ -14,7 +14,7 @@ Só nestes casos o Claude para e pede autorização:
 - gastar dinheiro;
 - publicar para fora: juntar ao ramo principal (merge), publicar no ar (deploy), postar em qualquer lugar;
 - apagar dados ou arquivos;
-- dados de cliente do Itaú ou senhas e chaves;
+- dados de cliente de banco ou senhas e chaves;
 - mudar regra de cálculo financeiro (taxa, IOF, CET, projeções);
 - dúvida cuja resposta muda o resultado final.
 

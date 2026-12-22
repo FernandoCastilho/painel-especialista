@@ -16,13 +16,15 @@ var VALIDADE_SESSAO_S = 7 * 24 * 3600  // sessão lembrada: 7 dias (escolha cons
 var MSG_BLOQUEADO = 'Este e-mail está bloqueado. Fale com o administrador.'
 var MSG_DOMINIO = 'Use um e-mail institucional autorizado.'
 var PROPRIEDADE_EMAIL_PESSOAL = 'EMAIL_PESSOAL_AUTORIZADO'
+var PROPRIEDADE_DOMINIOS = 'DOMINIOS_AUTORIZADOS'
 
 // Os domínios são comparados por igualdade, não por sufixo. A exceção é um único endereço exato,
 // guardado fora do repositório nas propriedades do script (EMAIL_PESSOAL_AUTORIZADO).
 function emailAutorizado_(email) {
   if (!emailValido_(email)) return false
   var dominio = email.slice(email.lastIndexOf('@') + 1)
-  if (dominio === 'itau-unibanco.com.br' || dominio === 'itaubba.com') return true
+  var dominios = String(PropertiesService.getScriptProperties().getProperty(PROPRIEDADE_DOMINIOS) || '').split(',').map(normalizar_).filter(Boolean)
+  if (dominios.indexOf(dominio) >= 0) return true
   var pessoal = normalizar_(PropertiesService.getScriptProperties().getProperty(PROPRIEDADE_EMAIL_PESSOAL))
   return email === pessoal
 }

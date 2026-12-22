@@ -53,7 +53,7 @@ export const REGRAS = {
 // Finame Veículos · Ônibus e caminhões (pedido de 26/11/2026): produto BNDES Finame BK Aquisição e Comercialização, mesma conta da
 // operação indireta. Muda só o que a página do produto diz de diferente: prazo de até 10 anos, sem o teto por operação e sem o
 // reembolso de notas do Finame Materiais. Custos aceitos para ônibus e caminhões: TFB, TFBD, TLP, Taxa LCD, TFC ou TFC MPME (Selic
-// suspensa); a linha do painel oferece os que a sugestão de 23/11/2026 vinculou (sem TFBD, que não está disponível no Itaú).
+// suspensa); a linha do painel oferece os que a sugestão de 23/11/2026 vinculou (sem TFBD, que não é operado nesta instituição).
 // Taxa do BNDES: 0,95% a.a. (MPME N/NE) ou 1,25% a.a. (MPME nas demais regiões e grandes), a mesma do Finame Materiais.
 export const REGRAS_VEICULOS = Object.freeze({
   ...REGRAS,

@@ -52,14 +52,14 @@ Preserve as cores das séries de gráfico e o sentido de alta e baixa: elas dist
 
 | Elemento | Aplicação |
 | --- | --- |
-| Textos, campos e botões | Itaú Text Pro, pela variável `--fonte-texto`. |
-| Títulos grandes e valores em destaque | Itaú Display Pro, pela variável `--fonte-titulo`. |
+| Textos, campos e botões | Inter, pela variável `--fonte-texto`. |
+| Títulos grandes e valores em destaque | Inter, pela variável `--fonte-titulo`. |
 | Cotações de Mercado | JetBrains Mono Variable em `--mono`. Alinhe valores à direita e use `tabular-nums` nas tabelas e nos cronogramas. |
 | Números nas calculadoras | Escreva `R$ 250.000,00`, `1,50% a.m.`, `21,76% a.a.` e `18/01/2027`. Preserve duas casas decimais nas taxas. Se a moeda valer para toda a coluna, declare a unidade no cabeçalho. |
 | Área de cálculo | Centralize a área de trabalho até 1.366 px. A faixa de mercado e a navegação ocupam a largura da tela. |
 | Cartões do Giro | Borda de 1 px, cantos de 12 px e campos com cantos de 6 px. Com largura de pelo menos 1.000 px e altura de até 800 px, os cantos dos campos passam para 5 px. A distância entre cartões acompanha a largura disponível. |
 
-O Painel, o Giro e o catálogo compartilham [tipografia.css](cotacoes/giro/dist/tipografia.css). As fontes Itaú Pro precisam estar instaladas no aparelho e acessíveis ao navegador. O projeto não distribui esses arquivos. Na ausência da família Itaú Pro, o navegador usa Arial ou a fonte do sistema.
+O Painel, o Giro e o catálogo compartilham [tipografia.css](cotacoes/giro/dist/tipografia.css). As fontes Inter precisam estar instaladas no aparelho e acessíveis ao navegador. O projeto não distribui esses arquivos. Na ausência da família Inter, o navegador usa Arial ou a fonte do sistema.
 
 O Painel inclui JetBrains Mono Variable em [Fonts.css](cotacoes/src/Fonts.css). No catálogo aberto diretamente no navegador, a amostra de cotações depende das fontes locais. Veja como conferir a fonte exibida no [guia de componentes](docs/design-system/componentes.md#tipografia-e-tamanhos).
 
