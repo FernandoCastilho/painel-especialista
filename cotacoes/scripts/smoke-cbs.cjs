@@ -149,7 +149,7 @@ async function run() {
     assert.match(await page.locator('.cbs-annual .cbs-month-pointer').innerText(), /“Editar meses e ver valores” no quadro “Faturamento, giro e impacto tributário”/)
     const { simulateCbsCash } = await import('../src/cbsCash.js')
     const snapshot = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/ibgeCbsSnapshot.json'), 'utf8'))
-    const taxes = { regime: 'regular', aliquotas: { cbs: 8.4, ibsUf: 0.05, ibsMun: 0.05 }, reducao: {}, isRate: 0 }
+    const taxes = { regime: 'regular', aliquotas: { cbs: 10.4, ibsUf: 0.05, ibsMun: 0.05 }, reducao: {}, isRate: 0 } // CBS 2027: Resolução do Senado nº 61/2026
     const expected = change => simulateCbsCash({ revenue: 1000000, spendingRatio: snapshot.datasets.find(d => d.kind === 'comercio').groups.find(g => g.id === 'comercio-83319').spendingRatio, eligibleShare: 70, taxes, currentNetRate: 3.65, splitShare: 50, receiveDays: 30, payDays: 30, stockDays: 30, currentDueDays: 40, futureDueDays: 40, creditDelayDays: 30, ...change })
     const format = value => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, '')
     async function checkReserves(result) {
