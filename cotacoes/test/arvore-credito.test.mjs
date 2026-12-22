@@ -167,7 +167,7 @@ async function carregarTela() {
   const raw = (await readFile(new URL('../src/ArvoreCredito.jsx', import.meta.url), 'utf8')).replace(/^import ['"].+\.css['"]\s*$/gm, '')
   const { code } = await transform(raw, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const mod = { exports: {} }
-  const req = (n) => (n === './arvoreCredito.js' ? ac : n === './CalculatorHelp.jsx' ? { __esModule: true, default: ({ children }) => createElement('aside', null, children) } : n === './ExpandablePanel.jsx' ? { __esModule: true, default: ({ title, children }) => createElement('div', { 'data-title': title }, children) } : n === './MoneyInput.jsx' ? { __esModule: true, default: (p) => createElement('input', { id: p.id, value: p.value, readOnly: true }) } : n === './moneyInput.js' ? { parseMoneyInput: (t) => ({ ok: true, value: Number(String(t).replace(/\D/g, '')) || 0 }) } : require(n))
+  const req = (n) => (n === './arvoreCredito.js' ? ac : n === './CalculatorHelp.jsx' ? { __esModule: true, default: ({ children }) => createElement('aside', null, children) } : n === './ExpandablePanel.jsx' ? { __esModule: true, default: ({ title, children }) => createElement('div', { 'data-title': title }, children) } : n === './MoneyInput.jsx' ? { __esModule: true, default: (p) => createElement('input', { id: p.id, value: p.value, readOnly: true }) } : n === './modoCliente.js' ? { AVISO_SIMULACAO: 'Simulação para estudo.', useModoCliente: () => [false, () => {}] } : n === './moneyInput.js' ? { parseMoneyInput: (t) => ({ ok: true, value: Number(String(t).replace(/\D/g, '')) || 0 }) } : require(n))
   runInNewContext(code, { module: mod, exports: mod.exports, require: withCalcBack(req) })
   return mod.exports
 }

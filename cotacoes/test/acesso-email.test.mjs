@@ -324,6 +324,6 @@ test('sessão vencida sem marca revogado encerra e volta para entrada por códig
   assert.equal(sessaoEncerrada({ ok: false, rede: true, erro: 'Sessão vencida. Entre de novo.' }), false, 'falha de rede não apaga sessão')
   assert.equal(sessaoEncerrada({ ok: true }), false)
   const tela = readFileSync(new URL('../src/AcessoPorEmail.jsx', import.meta.url), 'utf8')
-  assert.match(tela, /sessaoEncerrada\(r\)\) \{ limparAcesso\(\); setEmail\(acesso\.email\); setEtapa\('email'\); setAcesso\(null\)/)
+  assert.match(tela, /sessaoEncerrada\(r\)\) \{[\s\S]*?limparAcesso\(\); setEmail\(acesso\.email\); setEtapa\('email'\); setAcesso\(null\)/)
   assert.match(tela, /Entrar com código por e-mail/)
 })

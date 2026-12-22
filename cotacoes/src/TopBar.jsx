@@ -8,6 +8,7 @@ import { AvisosButton } from './Avisos.jsx'
 import MascotSlot from './MascotSlot.jsx'
 import './TopBar.css'
 import Nav from './Nav.jsx'
+import { useModoCliente } from './modoCliente.js'
 
 const CLOCKS = [
   ['BRL', 'BRT'],
@@ -41,6 +42,7 @@ function Clocks() {
 // Barra superior do terminal (computador): marca, seções, relógios e estado dos dados.
 // Atalho: Alt+1 a Alt+9 (e Alt+0 para a 10ª) trocam de seção (as teclas F1 a F12 ficam com o navegador).
 export default function TopBar({ tab, onTab, feed, feedAt, feedLabel, feedTitle }) {
+  const [modoCliente, setModoCliente] = useModoCliente()
   useEffect(() => {
     const onKey = (e) => {
       if (e.altKey && !e.ctrlKey && !e.metaKey && /^[0-9]$/.test(e.key)) {
@@ -86,6 +88,9 @@ export default function TopBar({ tab, onTab, feed, feedAt, feedLabel, feedTitle 
         {feedAt && feed !== 'loading' && <b>{feedAt}</b>}
       </div>
       <ThemeControl />
+      <button type="button" className="modo-cliente-toggle" aria-pressed={modoCliente} title={modoCliente ? 'Modo cliente ligado: avisos internos, faixa, TV e Podcast escondidos. Toque para desligar.' : 'Modo cliente: esconde avisos internos, faixa corrida, TV e Podcast para mostrar ao cliente'} onClick={() => setModoCliente(!modoCliente)}>
+        Cliente
+      </button>
       <AvisosButton className="topbar-info" />
       <span className="laser-slot laser-slot-top" />
       <MascotSlot className={calculadoras ? 'mascot-slot-top mascot-slot-m' : 'mascot-slot-top'} />

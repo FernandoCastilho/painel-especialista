@@ -6,7 +6,7 @@ main.app.app-calculators .calc-catalog-v2 .calc-catalog-search {
   background:var(--bw-card); color:var(--bw-ink); font:inherit; font-size:.95rem;
 }
 main.app.app-calculators .calc-catalog-v2 .calc-catalog-search:focus-visible { outline:2px solid var(--bw-link); outline-offset:1px; }
-main.app.app-calculators .calc-catalog-v2 .cx-construcao { margin:4px 0 18px; padding:0; border:0; background:none; color:var(--bw-mut); font-size:.85rem; }
+main.app.app-calculators .calc-catalog-v2 .cx-construcao, main.app.app-calculators .calc-catalog-v2 .cx-simulacao { margin:4px 0 18px; padding:0; border:0; background:none; color:var(--bw-mut); font-size:.85rem; }
 main.app.app-calculators .calc-catalog-v2 .cx-construcao strong { color:var(--bw-warm-ink); }
 main.app.app-calculators .calc-catalog-v2 .calc-catalog-groups { display:grid; gap:22px; min-width:0; }
 main.app.app-calculators .calc-catalog-v2 .calc-catalog-group { min-width:0; }

@@ -29,6 +29,23 @@ export function limparAcesso(storage = typeof localStorage !== 'undefined' ? loc
   try { storage?.removeItem(CHAVE) } catch { /* nada a limpar */ }
 }
 
+// Sessão assinada vale 7 dias (mesma validade do script em docs/cadastro-email/cadastro.gs).
+// O vencimento vai dentro do token ("<vencimento>.<assinatura>"), então dá para saber sem rede
+// se ela já venceu. A assinatura em si só o servidor confere: por isso a abertura sem rede é
+// provisória e a conferência em segundo plano derruba a sessão revogada ou adulterada.
+export const VALIDADE_SESSAO_S = 7 * 24 * 3600
+export function vencimentoToken(token) {
+  const partes = String(token ?? '').split('.')
+  if (partes.length !== 2 || !/^\d+$/.test(partes[0]) || !/^[A-Za-z0-9_-]{43}$/.test(partes[1])) return null
+  return Number(partes[0])
+}
+// Abre sem rede só com vencimento no futuro e dentro do teto de 7 dias (mais 5 min de relógio,
+// igual ao servidor). Vencida, malformada ou com vencimento longe demais nunca abre sem conferir.
+export function sessaoValidaOffline(acesso, agoraS = Math.floor(Date.now() / 1000)) {
+  const expiraEm = vencimentoToken(acesso?.token)
+  return expiraEm !== null && expiraEm > agoraS && expiraEm <= agoraS + VALIDADE_SESSAO_S + 300
+}
+
 // Envia os dados de entrada apenas no corpo da requisição.
 // Devolve { ok, ... } ou { ok: false, erro, rede: true } quando não foi possível falar com o script.
 export async function chamar(acao, params, { url = ACESSO_URL, fetchFn = globalThis.fetch, timeoutMs = 0 } = {}) {

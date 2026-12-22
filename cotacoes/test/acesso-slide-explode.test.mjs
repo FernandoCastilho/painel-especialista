@@ -56,7 +56,7 @@ test('sessão negada/expirada ou erro de conferência entra sem onda', () => {
   const inicio = jsx.indexOf('else if (sessaoEncerrada(r))')
   const trecho = jsx.slice(inicio, jsx.indexOf('})', inicio))
   assert.match(trecho, /limparAcesso\(\); setEmail\(acesso\.email\); setEtapa\('email'\); setAcesso\(null\)/)
-  assert.doesNotMatch(trecho, /setOnda|setPendente/)
+  assert.doesNotMatch(trecho, /setOnda\(centroDaTela|setPendente\(acesso\)/, 'negado não dispara onda; só limpa a que estava aberta')
 })
 
 test('sessão lembrada com movimento reduzido entra direto, sem onda', () => {

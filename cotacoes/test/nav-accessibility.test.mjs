@@ -31,6 +31,7 @@ async function setup(t) {
     './Nav.css': {},
     './appSections.js': appSections,
     './navigationPriority.js': navigationPriority,
+    './modoCliente.js': { useModoCliente: () => [false, () => {}] },
   }
   const source = await readFile(process.env.NAV_SOURCE || new URL('../src/Nav.jsx', import.meta.url), 'utf8')
   const { code } = await transform(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })

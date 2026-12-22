@@ -26,7 +26,7 @@ test('Configurações fica fora do menu (oculta), mas a rota continua', async ()
   assert.equal(SEARCH_SECTIONS.config, undefined)
   assert.equal(SEARCH_SECTIONS.resumo, 'Mercado hoje')
   assert.equal(DESK_TABS[0].label, 'Mercado')
-  assert.match(src, /TABS\.filter\(\(t\) => !t\.oculto\)/)
+  assert.match(src, /TABS\.filter\(\(t\) => !t\.oculto && \(!modoCliente \|\| t\.id !== 'podcast'\)\)/)
 })
 
 test('Apresentar fica fora do menu (desde 18/11/2026), abre pelo comando e não vira destino da busca', () => {

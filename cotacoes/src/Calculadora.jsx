@@ -8,6 +8,7 @@ import './CalculatorLayout.css'
 import './CalculatorTheme.css'
 import './CalcUnificado.css'
 import './CalcCatalogo.css'
+import { AVISO_SIMULACAO, useModoCliente } from './modoCliente.js'
 
 const CapitalDeGiro = lazy(() => import('./CapitalDeGiro.jsx'))
 const Cdc = lazy(() => import('./Cdc.jsx'))
@@ -73,15 +74,18 @@ const GRUPOS_SEM_DESTAQUE = CALCULATOR_GROUPS
 const STATUS_EM_CONSTRUCAO = 'Em construção'
 
 function Tile({ calc: { id, title, sub, Icon, emConstrucao }, onView }) {
-  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`} aria-describedby={emConstrucao ? `cx-status-${id}` : undefined}>
+  const [modoCliente] = useModoCliente()
+  const mostrarStatus = emConstrucao && !modoCliente
+  return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`} aria-describedby={mostrarStatus ? `cx-status-${id}` : undefined}>
     <span className="cx-icon" aria-hidden="true"><Icon /></span>
-    <span className="cx-tile-text"><b>{title}</b>{emConstrucao && <span id={`cx-status-${id}`} className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}<small>{sub}</small></span>
+    <span className="cx-tile-text"><b>{title}</b>{mostrarStatus && <span id={`cx-status-${id}`} className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}<small>{sub}</small></span>
     <span className="cx-go" aria-hidden="true">›</span>
   </button>
 }
 
 // Lista da primeira tela, sem estado próprio: a busca filtra por nome e descrição, sem acento.
 export function CatalogoLista({ query = '', onQuery = () => {}, onView }) {
+  const [modoCliente] = useModoCliente()
   const term = semAcento(query.trim())
   const found = term ? CALCS.filter(calc => semAcento(`${calc.title} ${calc.sub}`).includes(term)) : []
   return (
@@ -91,7 +95,9 @@ export function CatalogoLista({ query = '', onQuery = () => {}, onView }) {
         <input className="calc-catalog-search" type="search" value={query} onChange={event => onQuery(event.target.value)}
           placeholder="Buscar calculadora (ex.: giro, 4131, câmbio)" aria-label="Buscar calculadora" autoComplete="off" />
       </div>
-      <p className="cx-construcao" role="note"><strong>Em construção!</strong> Os cálculos podem conter erros. Use somente para estudo.</p>
+      {modoCliente
+        ? <p className="cx-simulacao" role="note">{AVISO_SIMULACAO}</p>
+        : <p className="cx-construcao" role="note"><strong>Em construção!</strong> Os cálculos podem conter erros. Use somente para estudo.</p>}
       {term ? <section className="calc-catalog-group calc-catalog-found" aria-labelledby="calc-group-busca">
         <h3 id="calc-group-busca">{found.length ? `Resultado da busca (${found.length})` : 'Nenhuma calculadora encontrada'}</h3>
         <div className="cx-tiles">{found.map(calc => <Tile key={calc.id} calc={calc} onView={onView} />)}</div>
