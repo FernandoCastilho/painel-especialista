@@ -470,6 +470,7 @@ export default function CambioFuturoCenario({ onBack, quotes }) {
           <div><dt>TIR anual com trava</dt><dd>{pct(result.tirComTravaPct)}</dd></div>
           <div><dt>TIR anual sem trava no cenário</dt><dd>{pct(result.tirSemTravaPct)}</dd></div>
         </dl>}
+        {result.iofRate > 0 && <p className="cf-notice" role="status">{`Prazo médio de ${decimal.format(result.prazoMedioDias)} dias corridos, até 364: IOF-câmbio de ${pct(result.iofRate)} sobre o valor que entra (Decreto 6.306/2007, art. 15-B, XII). O valor líquido informado já deve vir sem esse imposto; a tela não desconta de novo. Com prazo médio acima de 364 dias, o IOF é zero.`}</p>}
         {result.erro && inicio && <p className="cf-notice" role="status">{result.erro}</p>}
         {crossed && crossResults.some(value => value?.ok && value.status !== 'locked') &&
           <p className="cf-notice" role="status">Ainda há parcela sem trava integral. Abra os detalhes para conferir.</p>}

@@ -25,9 +25,14 @@ test('bullet reproduz a planilha e anualiza a TIR em base 252', () => {
   assert.equal(l.parcela, 111229.01)
   assert.equal(l.fcBrl, 723288.88)
   assert.equal(l.du, 246)
-  near(r.periodoPct, 22.26) // o número "TIR aa" da planilha é o custo no período, sem anualizar
-  near(r.tirPct, ((723288.88 / 591600) ** (252 / 246) - 1) * 100, 1e-6)
-  near(r.tirPct, 22.86)
+  // Prazo médio de 361 dias (até 364): IOF-câmbio de 3,5% sobre o valor que entra, fora da planilha original.
+  assert.equal(r.prazoMedioDias, 361)
+  assert.equal(r.iofRate, 3.5)
+  assert.equal(r.iofBrl, 20706)
+  assert.equal(r.liquidoBrl, 570894)
+  near(r.periodoPct, 26.69) // custo no período, sem anualizar, já sem o IOF no recebido
+  near(r.tirPct, ((723288.88 / 570894) ** (252 / 246) - 1) * 100, 1e-6)
+  near(r.tirPct, 27.43)
 })
 
 // Planilha de Fernando (26/11/2026), 4 parcelas de 25.000 USD.
@@ -62,7 +67,7 @@ test('TAC reduz o valor recebido e encarece a TIR', () => {
     parcelas: [{ prazo: 361, amortizacao: 100000, futuro: 6.5027 }] }
   const sem = calcularFluxoCambio(base)
   const com = calcularFluxoCambio({ ...base, tacBrl: 5000 })
-  assert.equal(com.liquidoBrl, 586600)
+  assert.equal(com.liquidoBrl, 565894) // 591.600 − TAC 5.000 − IOF 20.706
   assert.ok(com.tirPct > sem.tirPct)
 })
 
@@ -74,7 +79,8 @@ test('vencimento sem pagamento permanece no cronograma e não altera a TIR', () 
   assert.equal(comZero.completo, true)
   assert.deepEqual(comZero.linhas.map(linha => linha.fcBrl), [0, 531000])
   assert.ok(Number.isFinite(comZero.tirPct))
-  near(comZero.tirPct, ((531000 / 530000) ** (252 / 4) - 1) * 100, 1e-9)
+  assert.equal(comZero.iofBrl, 18550) // prazo médio de 4 dias: 3,5% de 530.000
+  near(comZero.tirPct, ((531000 / 511450) ** (252 / 4) - 1) * 100, 1e-9)
   assert.equal(tirBase252(100, [{ valor: 0, du: 252 }]), null)
   assert.equal(tirBase252(100, [{ valor: 110, du: 252 }, { valor: -1, du: 250 }]), null)
 })
@@ -227,4 +233,23 @@ test('tela: bullet da planilha preenchido campo a campo e abertura de parcelas',
   await fill('colar', 'texto qualquer')
   assert.match(text(field('colar-status')), /Cole as linhas/)
   assert.equal(field('externa').props.value, '6,6581') // texto inválido não apaga o que já foi preenchido
+})
+
+test('IOF-câmbio: fronteira do prazo médio em 364/365 dias e média ponderada pelo principal', () => {
+  const base = { inicio: '2026-11-13', valorUsd: 100000, spot: 5, taxas: { externa: 0, ir: 0, local: 0 } }
+  const em364 = calcularFluxoCambio({ ...base, parcelas: [{ prazo: 364, amortizacao: 100000, futuro: 5 }] })
+  assert.equal(em364.iofRate, 3.5)
+  assert.equal(em364.iofBrl, 17500)
+  assert.equal(em364.liquidoBrl, 482500)
+  const em365 = calcularFluxoCambio({ ...base, parcelas: [{ prazo: 365, amortizacao: 100000, futuro: 5 }] })
+  assert.equal(em365.iofRate, 0)
+  assert.equal(em365.iofBrl, 0)
+  assert.equal(em365.liquidoBrl, 500000)
+  // Metade em 180 dias e metade em 548: prazo médio de 364 dias, paga; um dia a mais na segunda, não paga.
+  const ponderado = calcularFluxoCambio({ ...base, parcelas: [{ prazo: 180, amortizacao: 50000, futuro: 5 }, { prazo: 548, amortizacao: 50000, futuro: 5 }] })
+  assert.equal(ponderado.prazoMedioDias, 364)
+  assert.equal(ponderado.iofRate, 3.5)
+  const acima = calcularFluxoCambio({ ...base, parcelas: [{ prazo: 180, amortizacao: 50000, futuro: 5 }, { prazo: 550, amortizacao: 50000, futuro: 5 }] })
+  assert.equal(acima.prazoMedioDias, 365)
+  assert.equal(acima.iofRate, 0)
 })

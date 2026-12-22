@@ -20,7 +20,7 @@ import { cgToday } from './contaGarantida.js'
 import { useHolidays } from './useHolidays.js'
 import { useCurves } from './useCurves.js'
 import { addDays, busDaysIn, nextBusinessDay } from './holidays.js'
-import { AMORTS, CALENDARIOS, FREQS, IOF_SHORT_TERM, FREQ_PLURAL, IRRF_OPTIONS, MAX_MONTHS, METAS, MOEDAS, curveFactors, diDoPrazo, fronteiraIof, hedge4131, lerTaxasFuturas, loan4131, metaTaxa4131, moedaOf, unhedged4131 } from './emprestimo4131.js'
+import { AMORTS, CALENDARIOS, FREQS, IOF_SHORT_TERM, FREQ_PLURAL, MAX_MONTHS, METAS, MOEDAS, curveFactors, diDoPrazo, fronteiraIof, hedge4131, lerTaxasFuturas, loan4131, metaTaxa4131, moedaOf, unhedged4131 } from './emprestimo4131.js'
 import { E4_FX_SCENARIOS, E4_QUOTE_NOTE, E4_SOURCES, condicoesE4, resumoE4 } from './emprestimo4131Presentation.js'
 import CalcBack from './CalcBack.jsx'
 import { IOF_STF_TEXTO } from './iofRules.js'
@@ -111,7 +111,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
   const [start, setStart] = useState(cgToday)
   const [monthsText, setMonthsText] = useState('36')
   const [freq, setFreq] = useState('1')
-  const [irrf, setIrrf] = useState('15')
+  const [irrfText, setIrrfText] = useState('15,00')
   const [grossUp, setGrossUp] = useState('nao')
   const [flatText, setFlatText] = useState('0,00')
   const [guaranteeText, setGuaranteeText] = useState('0,00')
@@ -163,6 +163,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
   const cupom = parseDecimal(cupomShown)
   const swapSpread = optional(swapText)
   const ndfMarkup = optional(ndfText)
+  const irrf = parseDecimal(irrfText)
   const errors = {
     valor: money.ok && money.value > 0 ? null : money.error || 'Informe um valor maior que zero.',
     rate: rate !== null && rate <= 100 ? null : 'Informe a taxa em % ao ano, por exemplo 5,80.',
@@ -176,6 +177,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
     cupom: cupom !== null ? null : `Informe o ${cur.juro.toLowerCase()} em % ao ano, por exemplo ${EXEMPLO[currency].cupom}.`,
     swap: swapSpread !== null ? null : 'Informe o spread do banco em % ao ano (zero se não houver).',
     ndf: ndfMarkup !== null ? null : 'Informe o acréscimo do banco em % (zero se não houver).',
+    irrf: grossUp !== 'sim' || (irrf !== null && irrf >= 0 && irrf < 100) ? null : 'Informe a alíquota do IR em %, de 0 a menos de 100 (regra geral: 15).',
   }
   // Curvas DI x pré e cupom cambial da B3 já coletadas pelo Painel. Sem elas, ou com desembolso antes da data-base, vale o modo manual.
   const diCurve = hojeOf(curves.data?.br)
@@ -185,8 +187,8 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
   const usingCurve = curveMode === 'painel' && !curveBlocked && !!start
   // Operação sem a taxa: prazos, datas e prazo médio não dependem dela. Serve ao DI do prazo, à conferência das taxas
   // coladas e ao Atingir meta, que funciona mesmo com o campo da taxa vazio.
-  const baseErrors = ['valor', 'spot', 'start', 'months', 'grace', 'flat', 'guarantee'].some((k) => errors[k])
-  const baseParams = baseErrors ? null : { currency, principal: money.value / spot, spot, start, months, freq: Number(freq), irrf: Number(irrf), grossUp: grossUp === 'sim', flat, guarantee, feesAbroad: feesAbroad === 'sim', amort, grace: amort === 'parcelas' ? grace : 0, calendar, nextBusDay: (d) => nextBusinessDay(d, ['BR'], hol.ctx) }
+  const baseErrors = ['valor', 'spot', 'start', 'months', 'grace', 'flat', 'guarantee', 'irrf'].some((k) => errors[k])
+  const baseParams = baseErrors ? null : { currency, principal: money.value / spot, spot, start, months, freq: Number(freq), irrf: irrf ?? 15, grossUp: grossUp === 'sim', flat, guarantee, feesAbroad: feesAbroad === 'sim', amort, grace: amort === 'parcelas' ? grace : 0, calendar, nextBusDay: (d) => nextBusinessDay(d, ['BR'], hol.ctx) }
   const esqueletoResult = baseParams ? loan4131({ ...baseParams, rate: 0 }) : null
   const esqueleto = esqueletoResult?.ok ? esqueletoResult : null
   const loanResult = baseParams && !errors.rate ? loan4131({ ...baseParams, rate }) : esqueletoResult && !esqueletoResult.ok ? esqueletoResult : null
@@ -239,7 +241,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
     ndfMarkup > 0 && `Há um acréscimo do banco de ${pct(ndfMarkup)} por cima das taxas coladas (em Mais encargos). Se elas já são as taxas fechadas, deixe o acréscimo em zero.`,
   ].filter(Boolean) : []
   const avisos = loan ? [
-    loan.iofRate > 0 && loan.avgTermExact >= 355 && `Prazo médio de ${dec(loan.avgTermExact, 1)} dias corridos, dentro do limite de ${IOF_SHORT_TERM.maxDays}: a tela aplica o IOF-câmbio de ${pct(IOF_SHORT_TERM.rate)}. Poucos dias a mais levam o IOF a zero: confirme o prazo médio com o câmbio do banco.`,
+    loan.iofRate > 0 && `Prazo médio de ${dec(loan.avgTermExact, 1)} dias corridos, até ${IOF_SHORT_TERM.maxDays}: IOF-câmbio de ${pct(IOF_SHORT_TERM.rate)} sobre o valor que entra (${usd(loan.iofUsd)}), já descontado do valor recebido e incluído no custo (Decreto 6.306/2007, art. 15-B, XII). Com prazo médio acima de ${IOF_SHORT_TERM.maxDays} dias, o IOF é zero${loan.avgTermExact >= 355 ? ': poucos dias a mais levam o IOF a zero, confirme o prazo médio com o câmbio do banco' : ''}.`,
     fronteiraIof(loan) && `Prazo médio de ${dec(loan.avgTermExact, 2)} dias corridos, entre ${IOF_SHORT_TERM.maxDays} e ${IOF_SHORT_TERM.maxDays + 1}: a tela usa o prazo exato, mostra ${loan.avgTermDays} (arredondado para cima) e aplica IOF-câmbio zero. Não localizamos regra oficial de arredondamento: se o banco ou a Receita desprezarem a fração, o IOF é de ${pct(IOF_SHORT_TERM.rate)} do valor. Confirme com o câmbio do banco antes de fechar.`,
     loan.amort === 'parcelas' && months % passo !== 0 && `O prazo de ${months} meses não é múltiplo do período dos pagamentos: a última parcela vence em intervalo mais curto que as demais.`,
     loan.start < '2025-07-17' && 'Desembolso anterior a 17/07/2025: o IOF-câmbio e a economia de IOF usam as alíquotas atuais, que não valiam nessa data.',
@@ -291,9 +293,9 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
   const padrao = freq === '1' && amort === 'parcelas'
   // Gavetas: o título mostra o que está valendo, e a gaveta abre sozinha se um campo de dentro tiver erro.
   const detalhesRef = useGaveta(!!errors.start)
-  const maisRef = useGaveta(!!(errors.ndf || errors.swap))
+  const maisRef = useGaveta(!!(errors.ndf || errors.swap || errors.irrf))
   const resumoDetalhes = [`cotação em ${start ? dm(start) : '—'}`, `pagamentos ${FREQ_PLURAL[freq]}`, `datas ${calendar === '30d' ? 'a cada 30 dias, em dia útil' : 'no dia fixo do mês'}`, `principal ${amort === 'parcelas' ? 'em parcelas iguais' : 'no vencimento'}`].join(' · ')
-  const resumoMais = [`IR ${grossUp === 'sim' ? `somado à taxa, alíquota de ${irrf}%` : 'já incluído na taxa all-in'}`, `tarifa e fiança pagas a ${feesAbroad === 'sim' ? 'banco no exterior' : 'banco no Brasil'}`, `acréscimo no NDF ${ndfText.trim() || '0'}%`, `spread no swap ${swapText.trim() || '0'}% a.a.`].join(' · ')
+  const resumoMais = [`IR ${grossUp === 'sim' ? `somado à taxa, alíquota de ${irrfText.trim() || '—'}%` : 'já incluído na taxa all-in'}`, `tarifa e fiança pagas a ${feesAbroad === 'sim' ? 'banco no exterior' : 'banco no Brasil'}`, `acréscimo no NDF ${ndfText.trim() || '0'}%`, `spread no swap ${swapText.trim() || '0'}% a.a.`].join(' · ')
   // A tabela de parcelas abre fechada; depois de aberta, continua aberta enquanto os dados são corrigidos.
   const [parcelasAbertas, setParcelasAbertas] = useState(false)
   const entrada = loan ? loan.flatUsd + loan.iofUsd + loan.flatIrUsd : 0
@@ -322,7 +324,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
     ['Valor líquido recebido', brl(loan.netBrl), usd(loan.netUsd), 'Principal menos flat, IOF e IR sobre o flat (quando pago ao exterior), convertido pelo câmbio de entrada.'],
     ['Flat na entrada', usd(loan.flatUsd), fatiaDoCusto(loan.flatUsd, pct(loan.flat))],
     ['IOF-câmbio na entrada', usd(loan.iofUsd), fatiaDoCusto(loan.iofUsd, pct(loan.iofRate)), `Prazo médio de ${loan.avgTermDays} dias corridos: ${pct(IOF_SHORT_TERM.rate)} até ${IOF_SHORT_TERM.maxDays} dias e zero acima (Decreto 6.306/2007, art. 15-B).`],
-    ['IR pago pelo tomador', usd(loan.totals.irrf + loan.flatIrUsd), fatiaDoCusto(loan.totals.irrf + loan.flatIrUsd, loan.grossUp ? `${pct(loan.irrf, 0)} sobre a base reajustada` : 'imposto suportado pelo credor'), 'Com gross-up, o IR é a alíquota sobre o valor reajustado: valor × alíquota ÷ (1 − alíquota). Incide sobre os juros e, quando flat e fiança são pagos ao exterior, também sobre essas comissões.'],
+    ['IR pago pelo tomador', usd(loan.totals.irrf + loan.flatIrUsd), fatiaDoCusto(loan.totals.irrf + loan.flatIrUsd, loan.grossUp ? `${pct(loan.irrf)} sobre a base reajustada` : 'imposto suportado pelo credor'), 'Com gross-up, o IR é a alíquota sobre o valor reajustado: valor × alíquota ÷ (1 − alíquota). Incide sobre os juros e, quando flat e fiança são pagos ao exterior, também sobre essas comissões.'],
     ['Juros totais', usd(loan.totals.interest), fatiaDoCusto(loan.totals.interest, `prazo médio de ${loan.avgTermDays} dias`)],
     ['Fiança / SBLC', usd(loan.totals.guarantee), fatiaDoCusto(loan.totals.guarantee)],
     ['Custo na moeda', usd(custoVisivel), null, 'Total das parcelas menos o valor líquido recebido, ambos na moeda da operação.'],
@@ -394,7 +396,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
                   <summary>Mais encargos<small> · {resumoMais}</small></summary>
                   <div className="fm-group-fields">
                     {field('gross', 'porte', 'IR na fonte sobre os juros', select('gross', grossUp, setGrossUp, IR_PAYERS), 'Já incluído: a taxa all-in da cotação já traz o imposto, e nada é somado. Somar à taxa: o tomador paga o imposto por cima dos juros (gross-up), com a base reajustada (RIR/2018, art. 786).')}
-                    {field('irrf', 'custo', 'Alíquota do IR', select('irrf', irrf, setIrrf, IRRF_OPTIONS, grossUp !== 'sim'), 'Usada só quando o IR é somado à taxa. Regra geral: 15% sobre os juros pagos ao exterior (RIR/2018, art. 760). Credor em país com tributação favorecida: 25%. Tratado ou isenção podem reduzir: confirme com o tributário.')}
+                    {field('irrf', 'custo', 'Alíquota do IR', rateInput('irrf', irrfText, setIrrfText, '%'), 'Campo livre, usado só quando o IR é somado à taxa. Regra geral: 15% sobre os juros pagos ao exterior (RIR/2018, art. 760). Credor em país com tributação favorecida: 25%. Tratado, isenção ou regime especial podem mudar a alíquota: digite a do caso e confirme com o tributário.')}
                     {field('fees', 'pagos', 'Tarifa e fiança pagas a', select('fees', feesAbroad, setFeesAbroad, FEE_PLACES), 'Comissão paga a banco no exterior sofre o mesmo IR na fonte dos juros (RIR/2018, art. 760), quando o IR é somado à taxa. Comissão paga a banco no Brasil não tem esse IR. Confirme com o tributário.')}
                     {field('ndf', 'ndf', 'Acréscimo do banco no NDF', rateInput('ndf', ndfText, setNdfText, '%'), 'Percentual que o banco soma à taxa futura de cada pagamento, seja a estimada, seja a colada. O efeito ao ano é maior em prazo curto e menor em prazo longo. Com as taxas fechadas da mesa coladas, deixe zero.')}
                     {field('swap', 'swap', 'Spread do banco no swap', rateInput('swap', swapText, setSwapText), 'Vale só para a comparação com swap. Taxa ao ano do banco no swap, composta com o custo: (1 + custo) × (1 + spread). Deixe zero para ver o custo teórico.')}

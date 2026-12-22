@@ -32,6 +32,7 @@ export function cdcResumo(r, { carenciaDias, dataSimulacao }) {
       ['Prazo', `${r.rows.length} parcelas mensais`],
       ['Carência até a 1ª parcela', `${carenciaDias} dias`],
       ['Taxa de juros', `${pct(r.taxa)} a.m. (${pct(taxaAa)} a.a.)`],
+      ['CET', r.cet ? `${pct(r.cet.mensal)} a.m. (${pct(r.cet.anual)} a.a.)` : 'Não calculado'],
       ['1ª e última parcela', `${dmy(r.primeira)} a ${dmy(r.ultima)}`],
       ['Tarifa de cadastro (financiada)', brl(r.tarifas)],
       ['IOF total (financiado)', brl(r.iof)],

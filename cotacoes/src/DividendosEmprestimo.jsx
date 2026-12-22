@@ -32,7 +32,7 @@ export default function DividendosEmprestimo({ onBack }) {
   const [transicaoConfirmada, setTransicaoConfirmada] = useState(false)
   const [cdiOwn, setCdiOwn] = useState(false)
   const [prazo, setPrazo] = useState(12)
-  const [formatoEscolhido, setFormatoEscolhido] = useState(null) // null = o mais eficiente do prazo
+  const [formatoEscolhido, setFormatoEscolhido] = useState(null) // null = primeiro formato da lista, sem destaque para nenhum
   const macro = useMacro()
   const cdiPainel = latestCdi(macro.data)
   useEffect(() => {
@@ -67,9 +67,8 @@ export default function DividendosEmprestimo({ onBack }) {
   const retencao = result?.retencao
   const prazos = result?.ok ? result.prazos : null
   const linha = prazos?.find((x) => x.n === prazo)
-  const formato = formatoEscolhido ?? linha?.melhor
+  const formato = formatoEscolhido ?? FORMATOS[0].id
   const r = resultadoDo(linha, formato)
-  const melhor = resultadoDo(linha, linha?.melhor)
   const diferencaCaixa = r && Math.round(r.emprestimoVsCaixa * 100) / 100
 
   const field = (key, label, input, hint) => (
@@ -142,7 +141,7 @@ export default function DividendosEmprestimo({ onBack }) {
                 <div className="de-formatos" role="group" aria-label="Formato de pagamento">
                   {linha.formatos.map((x) => (
                     <button key={x.formato} type="button" aria-pressed={x.formato === formato} onClick={() => setFormatoEscolhido(x.formato)}>
-                      <span>{nomeFormato(x.formato)}{x.formato === linha.melhor && <em>Mais eficiente</em>}</span>
+                      <span>{nomeFormato(x.formato)}</span>
                       <b className={x.eficiencia < 0 ? 'de-neg-ink' : undefined}>{brl(x.eficiencia)}</b>
                     </button>
                   ))}
@@ -152,7 +151,6 @@ export default function DividendosEmprestimo({ onBack }) {
                   <b className={r.eficiencia < 0 ? 'de-neg' : undefined}>{brl(r.eficiencia)}</b>
                   <span>Resultado conjunto estimado da empresa e do sócio</span>
                 </div>
-                {r.formato !== linha.melhor && <p className="cd-warn"><span aria-hidden="true">!</span><span>Neste prazo, <b>{nomeFormato(linha.melhor)}</b> é mais eficiente: <b>{brl(melhor.eficiencia)}</b> ({brl(melhor.eficiencia - r.eficiencia)} a mais). <button type="button" className="cd-link" onClick={() => setFormatoEscolhido(null)}>Usar o mais eficiente</button></span></p>}
 
                 <section className="cd-card" aria-labelledby="de-composicao">
                   <h4 id="de-composicao">De onde vem o resultado · {r.n} meses</h4>
@@ -184,27 +182,27 @@ export default function DividendosEmprestimo({ onBack }) {
                 {FORMATOS.map((f) => (
                   <tr key={f.id}><th scope="row">{f.label}</th>{prazos.map((x) => {
                     const c = resultadoDo(x, f.id)
-                    return <td key={x.n} className={x.melhor === f.id ? 'de-best' : c.eficiencia < 0 ? 'de-neg-cell' : undefined}>{brl(c.eficiencia)}</td>
+                    return <td key={x.n} className={c.eficiencia < 0 ? 'de-neg-cell' : undefined}>{brl(c.eficiencia)}</td>
                   })}</tr>
                 ))}
-                <tr className="de-block"><th scope="rowgroup" colSpan={prazos.length + 1}>No formato mais eficiente</th></tr>
+                <tr className="de-block"><th scope="rowgroup" colSpan={prazos.length + 1}>No formato exibido acima ({nomeFormato(formato)})</th></tr>
                 {[
                   ['Primeiro pagamento mensal da empresa', (c) => c.primeiroPagamento],
                   ['Juros e IOF', (c) => c.juros + c.iof],
                   ['Economia de IR/CSLL', (c) => c.economiaIr],
                   ['Rendimento líquido do sócio', (c) => c.ganhoSocio],
                   ['Empréstimo x caixa próprio (+ = empréstimo mais barato)', (c) => c.emprestimoVsCaixa],
-                ].map(([label, get]) => <tr key={label}><th scope="row">{label}</th>{prazos.map((x) => <td key={x.n}>{brl(get(resultadoDo(x, x.melhor)))}</td>)}</tr>)}
+                ].map(([label, get]) => <tr key={label}><th scope="row">{label}</th>{prazos.map((x) => <td key={x.n}>{brl(get(resultadoDo(x, formato)))}</td>)}</tr>)}
               </tbody>
             </table></div>
-            <p className="cx-hint cd-pad-x">Em destaque, o formato mais eficiente de cada prazo.</p>
+            <p className="cx-hint cd-pad-x">Cada célula é a eficiência daquele formato naquele prazo, sem destaque para nenhum formato.</p>
           </article>
         )}
 
         <article className="desk-panel cx-panel de-avisos" aria-labelledby="de-avisos-h">
           <header className="cx-heading"><h3 id="de-avisos-h">Como ler o resultado</h3></header>
           <ul>
-            <li><b>Eficiência.</b> Um valor positivo indica ganho conjunto estimado. Um valor negativo indica perda. O destaque compara os formatos de pagamento no mesmo prazo. A linha de caixa próprio compara somente o custo para a empresa.</li>
+            <li><b>Eficiência.</b> Um valor positivo indica ganho conjunto estimado. Um valor negativo indica perda. A tabela mostra os formatos de pagamento no mesmo prazo, sem destacar nenhum. A linha de caixa próprio compara somente o custo para a empresa.</li>
             <li><b>Retenção no dividendo.</b> Acima de R$ 50 mil tributáveis no mês, da mesma empresa para o mesmo sócio, o IRRF é de 10% sobre o total, abatido o que já foi retido. A simulação considera o desembolso agora. O ajuste anual depende dos demais rendimentos e das regras da declaração.</li>
             <li><b>Dedutibilidade.</b> A economia de IRPJ/CSLL depende da dedução admitida e de lucro tributável. A conta aplica a economia mensalmente. O tratamento de juros de empréstimo para distribuir dividendos exige validação fiscal.</li>
             <li><b>Rendimento do caixa.</b> A conta usa o mesmo percentual do CDI para a empresa e o sócio. No regime não cumulativo por competência, PIS/Cofins de {pctCurto(PIS_COFINS)} incide sobre o rendimento do caixa até {dateLabel(PIS_COFINS_END)}. IRPJ e CSLL incidem sobre o rendimento após essas contribuições. Na aproximação para fundo de longo prazo, o IR entra no resgate. O come-cotas fica fora.</li>

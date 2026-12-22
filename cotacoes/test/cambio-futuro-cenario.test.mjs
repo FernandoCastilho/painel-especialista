@@ -100,3 +100,29 @@ test('trava cruzada multiplica taxas decimais originais e arredonda centavos uma
   assert.equal(incompleto.totalComTravaBrl,null)
   assert.equal(incompleto.tirComTravaPct,null)
 })
+
+test('IOF-câmbio: prazo médio ponderado até 364 dias avisa 3,5%, acima zero, sem descontar do líquido informado', () => {
+  // 100 mil em 180 dias + 100 mil em 548 dias: prazo médio de 364 dias, paga 3,5%.
+  const fronteira = simular({ inicio, liquidoBrl: 100000, parcelas: [
+    parcela('a', '2027-05-19', 100000, 6, 6), parcela('b', '2028-05-21', 100000, 6, 6),
+  ] })
+  perto(fronteira.prazoMedioDias, 364)
+  assert.equal(fronteira.iofRate, 3.5)
+  // A TIR usa o líquido informado como está: o IOF não é descontado de novo nesta tela.
+  const soma = fronteira.parcelas.reduce((total, p) => total + p.comTravaBrl / (1 + fronteira.tirComTravaPct / 100) ** (p.dias / 365), 0)
+  perto(soma, 100000, 1e-6)
+  // Parcela única em 365 dias: IOF zero.
+  const acima = simular({ inicio, parcelas: [parcela('a', ano, 100000, 6, 6)] })
+  perto(acima.prazoMedioDias, 365)
+  assert.equal(acima.iofRate, 0)
+  // Ponderação pelo valor: 100 em 180 dias + 300 em 548 dias dá prazo médio de 456 dias.
+  const ponderado = simular({ inicio, parcelas: [
+    parcela('a', '2027-05-19', 100, 6, 6), parcela('b', '2028-05-21', 300, 6, 6),
+  ] })
+  perto(ponderado.prazoMedioDias, 456)
+  assert.equal(ponderado.iofRate, 0)
+  // Parcela sem valor ou sem data válida: prazo médio e IOF indefinidos, sem aviso enganoso.
+  const incompleto = simular({ inicio, parcelas: [parcela('a', ano, null, 6, 6)] })
+  assert.equal(incompleto.prazoMedioDias, null)
+  assert.equal(incompleto.iofRate, null)
+})
