@@ -50,6 +50,6 @@ test('prazo menor que 1 período: FV/PV/i pelo período irregular e n exato ao r
  assert.throws(()=>tvm('pmt',{n:0.5,i:2,pv:-1000,fv:1010}),/não tem parcela/)
  assert.throws(()=>tvm('fv',{n:0,i:2,pv:-1000,pmt:0}),/maior que zero/)
  const c=createClassicRpnController()
- input(c,0.5,'n');input(c,2);run(c,'g','i');input(c,-1000,'pv');input(c,0,'pmt');run(c,'fv')
+ input(c,0.5,'n');input(c,2,'i');input(c,-1000,'pv');input(c,0,'pmt');run(c,'fv')
  assert.equal(c.snapshot().display,'1.010,00')
 })

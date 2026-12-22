@@ -62,7 +62,7 @@ test('calcula a TIR datada de prazo curto sem o limite artificial de 1000% a.a.'
   assert.ok(Number.isFinite(r.tir) && r.tir > 1000)
   const expected = Math.expm1(Math.log(r.pagamentoBrl / r.liquidoBrl) * 365) * 100
   assert.ok(Math.abs(r.tir / expected - 1) < 1e-10)
-  close(r.liquidoBrl - r.pagamentoBrl / (1 + r.tir / 100) ** (1 / 365), 0)
+  assert.ok(Math.abs(r.liquidoBrl - r.pagamentoBrl / (1 + r.tir / 100) ** (1 / 365)) < 1e-6) // resíduo em reais, com TIR anualizada de 1 dia
 })
 
 test('hoje respeita São Paulo na troca do dia UTC', () => {
