@@ -4,8 +4,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '21/12/2026',
-    destaques: ['Capital de Giro: menor custo com check verde e efeito no caixa em tópicos'],
+    destaques: ['Reforma tributária: CBS de 2027 em 10,4%', 'Capital de Giro: menor custo com check verde e efeito no caixa em tópicos'],
     items: [
+      'A calculadora da reforma tributária abre 2027 com CBS de 10,4%: a Resolução do Senado nº 61/2026 (Diário Oficial de 11/12/2026) fixou a alíquota de referência em 10,5%, e a lei manda tirar 0,1 ponto em 2027. Antes a tela abria com 8,4%, número antigo da carga inicial da Receita. O ano de 2028 não mudou: a referência dele ainda será fixada. Os valores continuam editáveis na tela.',
       'Na comparação de cenários do Capital de Giro, a linha Custo da operação marca com um check verde o cenário de menor custo (no empate, todos os empatados), só para destacar o menor valor, sem recomendação. O texto Efeito no caixa virou lista de tópicos, sem mudar nenhum número.',
       'Correção de contraste: os tópicos do Efeito no caixa estavam brancos e ilegíveis no tema claro; agora herdam a cor do texto nos dois temas.',
       'Correção de contraste: no tema claro, os avisos escritos em âmbar (como dado antigo, evento a confirmar e status pendente) usavam amarelo sobre branco, quase ilegível. Agora usam um âmbar escuro legível em todo o Painel. As faixas de aviso continuam amarelas, o ponto de exclamação do alerta do Comparador ficou escuro e, no tema escuro, as cores dos avisos continuam as mesmas.',
