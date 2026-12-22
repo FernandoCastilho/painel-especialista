@@ -28,7 +28,7 @@
   button:enabled:active { transform:translateY(1px) }
   a { color:var(--p-accent); text-underline-offset:3px }
   small,.muted,dt { color:var(--p-mut); font-size:.8125rem }
-  .bar { border-bottom:1px solid var(--p-line); background:var(--p-banner,var(--p-card)) }
+  .bar { border-bottom:1px solid var(--p-line); background:var(--p-banner,var(--p-card)); color:var(--p-on-strong) }
   .brand,.heading,.line,.options,.top,.segments { display:flex; align-items:center; gap:12px }
   .top,.heading,.line { justify-content:space-between; flex-wrap:wrap }
   .brand { font-weight:650; letter-spacing:-.02em }
@@ -38,6 +38,7 @@
   nav { display:flex; gap:20px; flex-wrap:wrap; font-size:.875rem }
   nav a { display:flex; align-items:center; min-height:44px; font-weight:550; text-decoration:none; color:var(--p-fg) }
   nav a:hover { color:var(--p-accent); text-decoration:underline }
+  .bar nav a { color:inherit } .bar nav a:hover { color:var(--p-orange) }
   .heading { margin:24px 0; gap:16px }
   .options { flex-wrap:wrap }
   .segments { background:var(--p-card); border-radius:var(--r-ctl); border:1px solid var(--p-line); gap:0; padding:3px }
@@ -246,7 +247,7 @@
     <div class="swatches" id="principal"></div>
     <details class="extra"><summary>Mais cores e estados</summary><div class="swatches" id="estados"></div></details>
     <div id="locais" hidden>
-      <h3>Cores próprias do quadro de Mercado no tema claro</h3>
+      <h3>Cores locais do quadro de Mercado no tema claro</h3>
       <div class="swatches" id="quadro"></div>
     </div>
   </section>
@@ -291,7 +292,7 @@
   }
   const estados = {
     'surface-3':'Superfície elevada','result-head':'Cabeçalho do resultado','on-strong':'Texto em destaque',
-    'on-orange':'Texto da ação','orange-soft':'Laranja suave','on-accent':'Texto sobre o acento',
+    'on-orange':'Texto da ação','orange-soft':'Âmbar suave','on-accent':'Texto sobre o acento',
     'accent-soft':'Seleção', up:'Alta',down:'Queda',warn:'Atenção','warn-ink':'Texto do aviso',
     'warn-soft':'Fundo do aviso','up-soft':'Fundo de alta','down-soft':'Fundo de queda',
     'flash-up':'Realce de alta','flash-down':'Realce de queda',banner:'Faixa superior',brand:'Marca'
@@ -316,7 +317,7 @@
   function exibirCores() {
     aviso.textContent = dica
     const mercado = main.dataset.tab === 'resumo'
-    byId('coresTitulo').textContent = mercado ? 'Cores gerais de Mercado' : 'Cores'
+    byId('coresTitulo').textContent = 'Cores do Painel inteiro (preto e âmbar)'
     byId('locais').hidden = !mercado || root.dataset.theme !== 'light'
     const quadro = {bg:'Fundo',fg:'Texto',mut:'Texto de apoio',accent:'Destaque',up:'Alta',down:'Baixa'}
     for (const [id, itens] of Object.entries({principal, estados, quadro})) {

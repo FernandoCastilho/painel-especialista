@@ -1,23 +1,24 @@
 /* Moldura das calculadoras, também usada pelo catálogo e pelo modo Apresentar. */
 :root {
-  --cp-orange:#ff6200;
-  --cp-navy:linear-gradient(110deg,#052956,#07336b);
+  --cp-orange:var(--p-orange);
+  --cp-navy:var(--p-strong);
 }
+/* D9: preto e âmbar. Paleta.css reaplica os mesmos papéis por cima; aqui fica a base. */
 :root[data-theme] body .bw, :root[data-theme] body .bw .cx, :root[data-theme] body .bw :is(.bnp-dialog, .credit-presentation) {
-  --cx-field-bg:#fff; --cx-line-strong:#7a8fac; --cx-select-bg:#002B8F; --cx-select-fg:#FFFFFF; --cx-primary-bg:#FF5A00; --cx-primary-fg:#1E1E1E; --cx-result-bg:#002B8F; --cx-result-line:#FF5A00; --bg:#fff; --card:#fff; --surface-2:#f1f6fd; --fg:#10284c; --mut:#455c7a; --line:#c9d7e9; --amber:#0D47C9; --down:#a92727;
-  --bw-scheme:light; --bw-page:#f7faff; --bw-card:#fff; --bw-soft:#f4f7fb; --bw-tint:#d3e3f9; --bw-good-soft:#f3faf6; --bw-warm-soft:#fff6ee; --bw-warm-tint:#ffe1c3; --bw-bad-soft:#fff7f6;
-  --bw-ink:#10284c; --bw-mut:#455c7a; --bw-link:#006bdc; --bw-warm-ink:#1E1E1E; --bw-warn-ink:#1E1E1E; --bw-bad-ink:#9b2c20;
-  --bw-line:#c6d5e9; --bw-field-line:#7a8fac; --bw-strong-line:#0b2e63;
-  --bw-g1:linear-gradient(#fff,#e5f0fd); --bw-g2:linear-gradient(110deg,#fff,#f9fbff); --bw-g3:linear-gradient(100deg,#e3f1ff,#ccdef8); --bw-g4:linear-gradient(110deg,#fff,#fcfdff);
-  --bw-g5:linear-gradient(100deg,#edf3fc,#dde7f4); --bw-g6:linear-gradient(110deg,#f0f5fc,#e7eef8); --bw-g7:linear-gradient(110deg,#fff,#f5f8fd);
+  --cx-field-bg:#fff; --cx-line-strong:#5C5B57; --cx-select-bg:#1E1E1E; --cx-select-fg:#FFFFFF; --cx-primary-bg:#FFB000; --cx-primary-fg:#000000; --cx-result-bg:#1E1E1E; --cx-result-line:#FFB000; --bg:#F4F4F4; --card:#fff; --surface-2:#EBEBE8; --fg:#1E1E1E; --mut:#5C5B57; --line:#D4D3CE; --amber:#865500; --down:#B42318;
+  --bw-scheme:light; --bw-page:#F4F4F4; --bw-card:#fff; --bw-soft:#EBEBE8; --bw-tint:#F3E5C3; --bw-good-soft:#E4F2E7; --bw-warm-soft:#FFF1CC; --bw-warm-tint:#FFF1CC; --bw-bad-soft:#FBE9E7;
+  --bw-ink:#1E1E1E; --bw-mut:#5C5B57; --bw-link:#865500; --bw-warm-ink:#1E1E1E; --bw-warn-ink:#1E1E1E; --bw-bad-ink:#B42318;
+  --bw-line:#D4D3CE; --bw-field-line:#5C5B57; --bw-strong-line:#865500;
+  --bw-g1:#EBEBE8; --bw-g2:#fff; --bw-g3:#F3E5C3; --bw-g4:#fff;
+  --bw-g5:#EBEBE8; --bw-g6:#EBEBE8; --bw-g7:#fff;
 }
 @media screen {
   :root[data-theme="dark"] body .bw, :root[data-theme="dark"] body .bw .cx {
-    --cx-field-bg:#071122; --cx-line-strong:#6b7f9e; --bg:#071122; --card:#101b2e; --surface-2:#18263c; --fg:#f3f6ff; --mut:#bbc5d6; --line:#33435b; --down:#ff9b9b; --amber:#7FA8F0;
-    --bw-scheme:dark; --bw-page:#071122; --bw-card:#101b2e; --bw-soft:#18263c; --bw-tint:#22334f; --bw-good-soft:#0f2a21; --bw-warm-soft:#2b1c0e; --bw-warm-tint:#3d2812; --bw-bad-soft:#2d1416;
-    --bw-ink:#f3f6ff; --bw-mut:#bbc5d6; --bw-link:#8eb5ff; --bw-warm-ink:#ffb36b; --bw-warn-ink:#ffd9a6; --bw-bad-ink:#ff9b9b;
-    --bw-line:#33435b; --bw-field-line:#6b7f9e; --bw-strong-line:#5b78e8;
-    --bw-g1:#18263c; --bw-g2:#101b2e; --bw-g3:#22334f; --bw-g4:#101b2e; --bw-g5:#18263c; --bw-g6:#18263c; --bw-g7:#101b2e;
+    --cx-field-bg:#0D0B09; --cx-line-strong:#857A62; --bg:#050505; --card:#121215; --surface-2:#1B1B20; --fg:#ECE9E2; --mut:#9A9486; --line:#2E2A22; --down:#FF9489; --amber:#FFB000;
+    --bw-scheme:dark; --bw-page:#050505; --bw-card:#121215; --bw-soft:#1B1B20; --bw-tint:#2A2110; --bw-good-soft:#10261C; --bw-warm-soft:#2A2110; --bw-warm-tint:#2A2110; --bw-bad-soft:#2C1618;
+    --bw-ink:#ECE9E2; --bw-mut:#9A9486; --bw-link:#FFB000; --bw-warm-ink:#FFE1A6; --bw-warn-ink:#FFE1A6; --bw-bad-ink:#FF9489;
+    --bw-line:#2E2A22; --bw-field-line:#857A62; --bw-strong-line:#FFB000;
+    --bw-g1:#1B1B20; --bw-g2:#121215; --bw-g3:#2A2110; --bw-g4:#121215; --bw-g5:#1B1B20; --bw-g6:#1B1B20; --bw-g7:#121215;
   }
 }
 

@@ -4,10 +4,9 @@ import { readFile } from 'node:fs/promises'
 
 const css = await readFile(new URL('../src/Paleta.css', import.meta.url), 'utf8')
 
-// A exceção deve alcançar a raiz, pois a barra superior e os diálogos ficam fora de main.
-function paleta(tema, foraDoMercado = false) {
-  const guarda = foraDoMercado ? ':not(:has(main.app[data-tab="resumo"]))' : ''
-  const seletor = `html:root[data-theme="${tema}"]${guarda} {`
+// D9: uma paleta só na raiz, pois a barra superior e os diálogos ficam fora de main.
+function paleta(tema) {
+  const seletor = `html:root[data-theme="${tema}"] {`
   const bloco = css.split(seletor)[1]?.split('}')[0]
   assert.ok(bloco, seletor)
   return Object.fromEntries([...bloco.matchAll(/--p-([\w-]+):\s*#([\da-f]{6})/gi)]
@@ -20,22 +19,22 @@ function luminancia(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-test('Mercado mantém a base e as demais telas herdam as cores do Giro', () => {
-  const mercado = paleta('dark')
-  assert.equal(mercado.card, '121215')
-  assert.equal(mercado.accent, 'FFB000')
-  assert.equal(paleta('light').accent, '0D47C9')
-  const escuro = paleta('dark', true)
-  assert.deepEqual([escuro.card, escuro.field, escuro.strong, escuro.orange, escuro.accent],
-    ['171A21', '0D0F14', '10254A', 'FF6200', 'FF9452'])
-  const claro = paleta('light', true)
-  assert.deepEqual([claro.bg, claro.strong, claro.orange, claro.accent],
-    ['EFF3F8', '062C57', 'FF7400', '124F9D'])
+test('D9: preto e âmbar no Painel inteiro, calculadoras incluídas', () => {
+  const escuro = paleta('dark')
+  assert.deepEqual([escuro.bg, escuro.card, escuro.field, escuro.strong, escuro.orange, escuro.accent, escuro.focus],
+    ['050505', '121215', '0D0B09', '1B1B20', 'FFB000', 'FFB000', 'FFC240'])
+  const claro = paleta('light')
+  assert.deepEqual([claro.bg, claro.card, claro.strong, claro.orange, claro.accent, claro.focus],
+    ['F4F4F4', 'FFFFFF', '1E1E1E', 'FFB000', '865500', '865500'])
+  // PR #867: texto de aviso no claro segue o âmbar escuro legível, sem regredir.
+  assert.equal(claro['warn-text'], '865500')
+  assert.equal(claro.warn, 'FFB000', 'faixa de aviso continua âmbar viva')
+  assert.doesNotMatch(css, /:not\(:has\(main\.app\[data-tab="resumo"\]\)\) \{[^}]*--p-/)
 })
 
 for (const tema of ['dark', 'light']) {
-  test(`contraste do Giro no tema ${tema}`, () => {
-    const cores = { ...paleta(tema), ...paleta(tema, true) }
+  test(`contraste da paleta única no tema ${tema}`, () => {
+    const cores = paleta(tema)
     const conferir = (frente, fundo, minimo = 4.5) => {
       const a = luminancia(cores[frente])
       const b = luminancia(cores[fundo])

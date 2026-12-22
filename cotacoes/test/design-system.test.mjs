@@ -7,7 +7,7 @@ const ler = caminho => readFile(new URL('../../' + caminho, import.meta.url), 'u
 const guia = await ler('DESIGN.md')
 const { painel, mercado } = paletas()
 
-test('a paleta publicada em JSON acompanha as quatro combinações de tela e tema', async () => {
+test('a paleta publicada em JSON acompanha os dois temas da paleta única', async () => {
   const json = JSON.parse(await ler('docs/design-system/cores.json'))
   assert.deepEqual(json, { painel, mercado },
     'Atualize a paleta com node docs/design-system/cores.mjs > docs/design-system/cores.json')
@@ -22,14 +22,10 @@ test('a tabela do guia usa as cores do Painel nos dois temas', () => {
   }
 })
 
-test('o guia identifica a exceção do Mercado sem trocar os temas', () => {
-  const tabela = guia.split('### Exceção de Mercado')[1].split('## ')[0]
-  const linhas = tabela.split('\n\n').find(bloco => bloco.startsWith('| Mercado')).split('\n').slice(2)
-  const nomes = ['--p-bg', '--p-card', '--p-fg', '--p-mut', '--p-accent']
-  for (const [i, tema] of ['escuro', 'claro'].entries()) {
-    const valores = linhas.flatMap(linha => linha.split('|')[i + 2].match(/#[0-9A-F]{6}/g))
-    assert.deepEqual(valores, nomes.map(nome => mercado[tema][nome]))
-  }
+test('Mercado e Painel usam a mesma paleta preto e âmbar (D9)', () => {
+  assert.deepEqual(mercado, painel)
+  assert.match(guia, /preto e âmbar no Painel inteiro/)
+  assert.doesNotMatch(guia, /Exceção de Mercado|azul-marinho/)
 })
 
 test('as cores locais do quadro de Mercado claro seguem o CSS do aplicativo', async () => {

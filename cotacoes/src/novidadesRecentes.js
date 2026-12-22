@@ -3,6 +3,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '22/12/2026',
+    destaques: ['Painel inteiro preto e âmbar, calculadoras incluídas'],
+    items: [
+      'O Painel inteiro ficou preto e âmbar, como a tela de Mercado: calculadoras, menus e diálogos usam a mesma paleta, sem troca de cor ao mudar de aba. No tema claro, o fundo segue claro e legível, com texto, links e foco em âmbar escuro e a ação principal em âmbar vivo com texto preto. Nenhum cálculo mudou.',
+    ],
+  },
+  {
     date: '21/12/2026',
     destaques: ['Reforma tributária: CBS de 2027 em 10,4%', 'Capital de Giro: menor custo com check verde e efeito no caixa em tópicos'],
     items: [

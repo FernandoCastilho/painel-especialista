@@ -42,7 +42,7 @@
 /* Resposta principal */
 .bw:not(.e4) .fm-answer { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:10px; margin:8px 0 10px; }
 .bw:not(.e4) .fm-answer > div { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 14px; border-radius:10px; }
-.bw:not(.e4) .fm-answer-main { background:var(--cp-navy); color:#fff; border:1px solid #34507f; }
+.bw:not(.e4) .fm-answer-main { background:var(--cp-navy); color:#fff; border:1px solid var(--p-line-strong); }
 .bw:not(.e4) .fm-answer-main small,.bw:not(.e4) .fm-answer-main span { color:#c9d6ee; }
 .bw:not(.e4) .fm-answer-main b { font-size:1.9rem; line-height:1.1; font-weight:800; font-variant-numeric:tabular-nums; color:#fff; }
 .bw:not(.e4) .fm-answer-side { border:1px solid var(--bw-line); background:var(--bw-soft); }

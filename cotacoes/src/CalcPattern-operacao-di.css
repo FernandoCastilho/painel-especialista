@@ -2,8 +2,8 @@
    Tudo preso a .od-pattern: outras calculadoras usam .cx, .bw e .calc-standard e não podem mudar.
    Só apresentação: nenhuma regra de cálculo mora aqui. */
 :root[data-theme] body .cx.od-pattern {
-  --od-orange:#ff6200;
-  --od-navy:linear-gradient(110deg,#052956,#07336b);
+  --od-orange:var(--p-orange);
+  --od-navy:var(--p-strong);
   --od-amber:#f5a524;
 }
 
@@ -64,7 +64,7 @@
 :root[data-theme] body .cx.od-pattern .od-quote .calc-panel-context { justify-content:flex-end; margin:0 0 -8px; }
 
 /* 1. Resposta principal */
-:root[data-theme] body .cx.od-pattern .od-answer { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border:1px solid #34507f; border-radius:10px; background:var(--od-navy); color:#fff; }
+:root[data-theme] body .cx.od-pattern .od-answer { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border:1px solid var(--p-line-strong); border-radius:10px; background:var(--od-navy); color:#fff; }
 :root[data-theme] body .cx.od-pattern .od-answer small { color:#c9d6ee; font-size:.75rem; }
 :root[data-theme] body .cx.od-pattern .od-answer > b { display:flex; align-items:baseline; gap:8px; color:#fff; font-size:1.9rem; line-height:1.1; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
 :root[data-theme] body .cx.od-pattern .od-answer > b i { font-style:normal; font-size:1.1rem; }
