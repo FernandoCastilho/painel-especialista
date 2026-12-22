@@ -3,6 +3,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '22/12/2026',
+    destaques: ['Limpeza interna: calculadoras retiradas removidas de vez'],
+    items: [
+      'As calculadoras CDI x Dólar e Operação x DI, que já não apareciam na lista nem na busca, foram removidas de vez do código, junto com componentes sem uso e cópias antigas de arquivos. Nenhuma tela, número ou conta mudou: endereços antigos dessas calculadoras continuam abrindo o catálogo.',
+    ],
+  },
+  {
     date: '21/12/2026',
     destaques: ['Reforma tributária: CBS de 2027 em 10,4%', 'Capital de Giro: menor custo com check verde e efeito no caixa em tópicos'],
     items: [
