@@ -1,6 +1,6 @@
 # Painel do Especialista — produto
 
-Ferramenta interna de trabalho de Fernando (Itaú Empresas, estruturação de crédito)
+Ferramenta interna de trabalho de Fernando (estruturação de crédito)
 para cotar operações com o cliente na frente, presencial ou remoto: cotações de
 mercado, curvas e calculadoras de crédito (Capital de Giro, BNDES Finame e linhas
 BNDES, 4131 e demais modalidades).

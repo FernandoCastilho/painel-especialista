@@ -85,9 +85,9 @@ A rotina devolve `{ ok: true, value }` para um valor válido. Use o número na c
 
 ## Tipografia e tamanhos
 
-Use as variáveis de [tipografia.css](../../cotacoes/giro/dist/tipografia.css) no Painel e no documento do Giro. Aplique `--fonte-texto` (Itaú Text Pro) a textos, campos e controles. Reserve `--fonte-titulo` (Itaú Display Pro) para títulos grandes e valores em destaque. Nas cotações de Mercado, mantenha `--mono` com JetBrains Mono Variable, incluída no aplicativo por [Fonts.css](../../cotacoes/src/Fonts.css).
+Use as variáveis de [tipografia.css](../../cotacoes/giro/dist/tipografia.css) no Painel e no documento do Giro. Aplique `--fonte-texto` (Inter) a textos, campos e controles. Reserve `--fonte-titulo` (Inter) para títulos grandes e valores em destaque. Nas cotações de Mercado, mantenha `--mono` com JetBrains Mono Variable, incluída no aplicativo por [Fonts.css](../../cotacoes/src/Fonts.css).
 
-O navegador só usa as fontes Itaú Pro quando tem acesso à instalação local. Sem elas, procura Arial e depois uma fonte do sistema. Para verificar qual fonte apareceu de fato no Chrome, inspecione o elemento e consulte **Computed → Rendered Fonts**. Repita a verificação dentro do Giro, inclusive nos campos e no valor da parcela.
+O navegador só usa as fontes Inter quando tem acesso à instalação local. Sem elas, procura Arial e depois uma fonte do sistema. Para verificar qual fonte apareceu de fato no Chrome, inspecione o elemento e consulte **Computed → Rendered Fonts**. Repita a verificação dentro do Giro, inclusive nos campos e no valor da parcela.
 
 | Área | Comportamento da tela |
 | --- | --- |

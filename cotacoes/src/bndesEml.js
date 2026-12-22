@@ -120,7 +120,7 @@ ${titulo('Operação')}${operacao}
 ${titulo('Cenários')}${grade}
 ${titulo('Condições')}<ul style="${fonte}margin:0;padding-left:18px;font-size:13px;color:${TINTA};line-height:1.6;">${condicoes.map(c => `<li>${html(c)}</li>`).join('')}</ul>
 <p style="margin:22px 0 0;">Fico à disposição para ajustar qualquer cenário, prazo, carência ou custo, e para tirar qualquer dúvida. É só responder este e-mail.</p>
-<p style="margin:16px 0 0;">Atenciosamente,<br>Fernando Toledo de Castilho<br>Gerente Comercial Regional, Itaú Empresas<br>[telefone - e-mail]</p>
+<p style="margin:16px 0 0;">Atenciosamente,<br>Fernando Toledo de Castilho<br>Gerente Comercial Regional<br>[telefone - e-mail]</p>
 <p style="${fonte}margin:22px 0 0;font-size:11px;color:${CINZA};line-height:1.5;">Esta simulação não é uma proposta de crédito.</p>
 ${titulo(`Cronograma de pagamentos · Cenário ${escolhidoItem.numero}`)}${tabela(cabCron, [...linhasCron, totalCron])}
 <p style="${fonte}margin:22px 0 0;font-size:11px;color:${CINZA};line-height:1.5;">Estimativa com as regras do produto e os custos financeiros vigentes na data da simulação. O CET é estimado a partir deste fluxo e não substitui o CET do contrato. Estimativas sujeitas à confirmação das condições contratuais; a proposta do agente financeiro prevalece.</p>
@@ -153,7 +153,7 @@ ${titulo(`Cronograma de pagamentos · Cenário ${escolhidoItem.numero}`)}${tabel
     '',
     'Atenciosamente,',
     'Fernando Toledo de Castilho',
-    'Gerente Comercial Regional, Itaú Empresas',
+    'Gerente Comercial Regional',
     '[telefone - e-mail]',
     '',
     'Esta simulação não é uma proposta de crédito.',

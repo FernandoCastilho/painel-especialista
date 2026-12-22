@@ -37,7 +37,7 @@ test('Rascunho em memória preserva condições ao trocar assinantes e limpa exp
   let notifications = 0
   const leave = store.subscribe(() => notifications++)
   store.update({ principalText: '1000000', currency: 'EUR', useTac: true, goalMode: 'target', targetText: '40000', goalTerm: 11 })
-  store.update({ competitor: { annualRate: '6', flatRate: '1', tac: '1000' }, itau: { annualRate: '5,5', flatRate: '1,5', tac: '0' } })
+  store.update({ competitor: { annualRate: '6', flatRate: '1', tac: '1000' }, instituicao2: { annualRate: '5,5', flatRate: '1,5', tac: '0' } })
   const before = store.getSnapshot()
   leave()
   const returnToCalculator = store.subscribe(() => notifications++)
@@ -54,7 +54,7 @@ test('FINIMP associa erro ao campo, aceita custo zero e mantém os doze prazos f
   let r = validateFinimpInputs(draft)
   assert.equal(r.conditionsReady, false)
   assert.ok(r.errors['fi-principal'] && r.errors['fi-a-rate'] && r.errors['fi-b-flat'])
-  Object.assign(draft, { principalText: '100000', competitor: { annualRate: '0', flatRate: '0', tac: '0' }, itau: { annualRate: '0', flatRate: '0', tac: '0' } })
+  Object.assign(draft, { principalText: '100000', competitor: { annualRate: '0', flatRate: '0', tac: '0' }, instituicao2: { annualRate: '0', flatRate: '0', tac: '0' } })
   r = validateFinimpInputs(draft)
   assert.equal(r.conditionsReady, true); assert.deepEqual(r.errors, {})
   draft.principalText = '0'; draft.useTac = true; draft.competitor.tac = '-1'

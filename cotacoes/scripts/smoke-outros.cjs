@@ -470,7 +470,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
         { label: 'PIB', values: { 2026: { median: 2.5 }, 2027: { median: 2 } } }, { label: 'IPCA', values: { 2026: { median: 4.5 }, 2027: { median: 4 } } },
         { label: 'Selic', values: { 2026: { median: 14.25 }, 2027: { median: 12 } } }, { label: 'Câmbio', values: { 2026: { median: 5.4 }, 2027: { median: 5.5 } } }] } } }))
       await p.route('**/cenarios.json*', (r) => r.fulfill({ json: { institutions: [
-        { name: 'Itaú BBA', date: '2026-10-20', years: { 2026: { pib: 2.8, ipca: 4.2, selic: 14.25, usd: 5.4 } } },
+        { name: 'Instituição A', date: '2026-10-20', years: { 2026: { pib: 2.8, ipca: 4.2, selic: 14.25, usd: 5.4 } } },
         { name: 'Bradesco', date: '2026-10-20', years: { 2026: { pib: 2.5, ipca: 4.5 } } }] } }))
       const semana = (i) => new Date(Date.now() - i * 7 * 864e5).toISOString().slice(0, 10)
       const serieFocus = (base, passo) => Array.from({ length: 52 }, (_, i) => ({ d: semana(51 - i), v: +(base + i * passo).toFixed(2) }))
@@ -488,19 +488,19 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       // uma linha por instituição, uma coluna por indicador; o Focus abre a tabela e não recebe sinal
       const rowOf = (name) => sc.locator('tbody tr', { hasText: name }).first()
       const cell = (name, indicador, ano = '2026') => rowOf(name).locator(`td[data-y="${ano}"]`).nth(['PIB', 'IPCA', 'Selic', 'USD'].indexOf(indicador))
-      await cell('Itaú BBA', 'PIB').locator('.fm').waitFor()
-      assert.deepEqual((await sc.locator('tbody tr th[scope="row"]').allInnerTexts()).map((t) => t.split('\n')[0].trim()), ['Focus', 'Itaú BBA', 'Bradesco', 'Santander', 'BB', 'BTG'])
-      assert.equal(await cell('Itaú BBA', 'PIB').getByRole('img', { name: 'acima do Focus' }).count(), 1, 'Itaú acima no PIB')
+      await cell('Instituição A', 'PIB').locator('.fm').waitFor()
+      assert.deepEqual((await sc.locator('tbody tr th[scope="row"]').allInnerTexts()).map((t) => t.split('\n')[0].trim()), ['Focus', 'Instituição A', 'Bradesco', 'Santander', 'BB', 'BTG'])
+      assert.equal(await cell('Instituição A', 'PIB').getByRole('img', { name: 'acima do Focus' }).count(), 1, 'Instituição acima no PIB')
       assert.equal(await cell('Bradesco', 'PIB').getByRole('img', { name: 'igual ao Focus' }).count(), 1, 'Bradesco igual no PIB')
-      assert.equal(await cell('Itaú BBA', 'IPCA').getByRole('img', { name: 'abaixo do Focus' }).count(), 1, 'Itaú abaixo no IPCA')
-      assert.equal(await cell('Itaú BBA', 'Selic').getByRole('img', { name: 'igual ao Focus' }).count(), 1)
-      assert.equal(await cell('Itaú BBA', 'USD').getByRole('img', { name: 'igual ao Focus' }).count(), 1)
+      assert.equal(await cell('Instituição A', 'IPCA').getByRole('img', { name: 'abaixo do Focus' }).count(), 1, 'Instituição abaixo no IPCA')
+      assert.equal(await cell('Instituição A', 'Selic').getByRole('img', { name: 'igual ao Focus' }).count(), 1)
+      assert.equal(await cell('Instituição A', 'USD').getByRole('img', { name: 'igual ao Focus' }).count(), 1)
       assert.equal(await rowOf('Focus').locator('.fm').count(), 0, 'a linha do Focus não recebe sinal')
       assert.match(await cell('Focus', 'IPCA').innerText(), /4,50/)
       assert.match(await cell('Bradesco', 'Selic').innerText(), /—/, 'projeção ausente é travessão, nunca zero')
       assert.match(await sc.locator('caption').innerText(), /▲[\s\S]*acima[\s\S]*▼[\s\S]*abaixo[\s\S]*=[\s\S]*igual/)
       // a idade da projeção fica na linha do banco (20/10 já passou de 14 dias) e há uma só nota de aviso
-      assert.match(await rowOf('Itaú BBA').locator('th').innerText(), /20\/10[\s\S]*há \d+ dias/)
+      assert.match(await rowOf('Instituição A').locator('th').innerText(), /20\/10[\s\S]*há \d+ dias/)
       assert.equal(await p.locator('.scenarios .scenario-note').count(), 1)
       // computador: 2026 e 2027 lado a lado, sem botão de ano; celular: um ano por vez, tabela inteira na tela
       const anos = p.getByRole('group', { name: 'Ano das projeções' })

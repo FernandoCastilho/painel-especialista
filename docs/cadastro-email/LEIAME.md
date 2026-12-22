@@ -1,6 +1,6 @@
 # Tela de entrada por e-mail
 
-**O que faz:** registra quem acessa, sem você precisar aprovar ninguém. Quem abre o painel digita o e-mail, recebe um código de 6 números e entra com o código certo. Só e-mails dos domínios institucionais autorizados (`itau-unibanco.com.br` e `itaubba.com`, comparação exata) e um único endereço pessoal exato recebem código ou mantêm sessão. Ao confirmar, o e-mail entra sozinho na aba `Liberados` (com a data). Cada entrada vira uma linha na aba `Acessos` (data e hora, e-mail, tipo). Quem já confirmou entra direto nas próximas vezes; a visita do dia também é anotada.
+**O que faz:** registra quem acessa, sem você precisar aprovar ninguém. Quem abre o painel digita o e-mail, recebe um código de 6 números e entra com o código certo. Só e-mails dos domínios institucionais autorizados (propriedade `DOMINIOS_AUTORIZADOS` do script, lista separada por vírgula, comparação exata; fora do repositório) e um único endereço pessoal exato recebem código ou mantêm sessão. Ao confirmar, o e-mail entra sozinho na aba `Liberados` (com a data). Cada entrada vira uma linha na aba `Acessos` (data e hora, e-mail, tipo). Quem já confirmou entra direto nas próximas vezes; a visita do dia também é anotada.
 
 **Custo:** zero. Usa o Google (planilha + envio de e-mail pela sua conta Gmail).
 

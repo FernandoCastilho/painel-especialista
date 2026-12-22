@@ -22,7 +22,7 @@ Data: 05/11/2026. Escopo: fotografias das três páginas, transcrição, candida
 
 ## Retificação posterior de origem
 
-Fernando esclareceu que montou as imagens e os cenários para testes baseados em cálculos oficiais. O material não foi emitido pelo Itaú. As conclusões aritméticas abaixo permanecem, mas a autoria e a pendência de CET referem-se ao cenário do usuário. Esta retificação não é nova validação de fórmulas oficiais.
+Fernando esclareceu que montou as imagens e os cenários para testes baseados em cálculos oficiais. O material não foi emitido pela instituição. As conclusões aritméticas abaixo permanecem, mas a autoria e a pendência de CET referem-se ao cenário do usuário. Esta retificação não é nova validação de fórmulas oficiais.
 
 ## Ajuste do cálculo em 06/11/2026 — v0.2.2
 

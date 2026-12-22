@@ -1,6 +1,6 @@
 {
  "_como_editar": "Preencha 'source', 'date' e 'tables'. Cada tabela: title, unit (opcional), note (opcional), columns (texto ou {label, group, strong}), e rows [{label, decimals, values}] ou sections [{title, rows}]. Use null para célula vazia. O painel só aparece quando há tabelas.",
- "source": "Itaú BBA",
+ "source": "Instituição A",
  "date": "2026-11-03",
  "tables": [
   {
@@ -360,7 +360,7 @@
      ]
     }
    ],
-   "note": "Fontes: IBGE, FGV, BCB e Itaú. (*) Taxa de desemprego nacional medida pela PNADC, com ajuste sazonal. (**) Não considera o pagamento extraordinário de precatórios em 2023; incluindo-o, o gasto cresceu 12,5% em 2023 e caiu 0,9% em 2024. R$/US$ média de 2026 e 2027: a planilha do Itaú BBA de 03/11/2026 não traz; fica em branco até a próxima revisão."
+   "note": "Fontes: IBGE, FGV, BCB e Instituição. (*) Taxa de desemprego nacional medida pela PNADC, com ajuste sazonal. (**) Não considera o pagamento extraordinário de precatórios em 2023; incluindo-o, o gasto cresceu 12,5% em 2023 e caiu 0,9% em 2024. R$/US$ média de 2026 e 2027: a planilha do Instituição A de 03/11/2026 não traz; fica em branco até a próxima revisão."
   }
  ]
 }

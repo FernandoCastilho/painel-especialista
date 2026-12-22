@@ -244,8 +244,8 @@ export const GLOSSARY = {
     d: 'Publicado toda segunda-feira. Traz a mediana e o grupo Top 5, que reúne os que mais acertaram. As revisões da Selic de fim de ano e do IPCA guiam o debate sobre o Copom. Quando o DI diverge do Focus, a diferença é prêmio de risco ou aposta contra o consenso.',
   },
   projecoes: {
-    t: 'Projeções do Itaú BBA',
-    a: 'O cenário-base do Itaú BBA para as principais variáveis.',
+    t: 'Projeções do Instituição A',
+    a: 'O cenário-base do Instituição A para as principais variáveis.',
     b: 'É a visão de uma instituição, não a média do mercado (essa é o Focus).',
     c: 'Use como uma referência a mais, com a data da revisão em mente.',
   },

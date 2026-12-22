@@ -6,7 +6,7 @@ const pct = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2).
 // verde = alta, vermelho = queda (o triângulo vermelho dos emojis de seta parecia queda nos dois sentidos)
 const arrow = (v) => (v > 0 ? '🟢' : v < 0 ? '🔴' : '⚪')
 
-export const DISCLAIMER = 'Valores ilustrativos, em reais (paridade em dólares por euro). Para cotações reais, consulte a Tesouraria do Itaú.'
+export const DISCLAIMER = 'Valores ilustrativos, em reais (paridade em dólares por euro). Para cotações reais, consulte a tesouraria do seu banco.'
 
 const stampOf = (when) =>
   `${when.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${when.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`

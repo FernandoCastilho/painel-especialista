@@ -18,7 +18,7 @@ export const CUSTOS_BNDES = Object.freeze([
   { id: 'tfc', sigla: 'TFC', grupo: 'pre', base: '365/366', descricao: 'Taxa Fixa Composta: blended, combina a Taxa Prefixada FAT com a TFB; determinada pelo prazo da operação.' },
   { id: 'tfcMpme', sigla: 'TFC MPME', grupo: 'pre', base: '365/366', soMpme: true, descricao: 'Taxa Fixa Composta: blended, combina a Taxa Prefixada FAT com a TFB; determinada pelo prazo da operação, aplicada apenas para MPME.' },
   { id: 'tfcTr', sigla: 'TFC TR', grupo: 'pre', base: '365/366', descricao: 'Taxa Fixa Composta: blended, combina recurso do FAT TR (60%) com a TFB Selic (40%).' },
-  { id: 'tfbd', sigla: 'TFBD', grupo: 'pos', base: '360', foraDoItau: true, descricao: 'Taxa Fixa BNDES atualizada pelo índice de variação da taxa de câmbio. Não disponível no Itaú.' },
+  { id: 'tfbd', sigla: 'TFBD', grupo: 'pos', base: '360', naoOperado: true, descricao: 'Taxa Fixa BNDES atualizada pelo índice de variação da taxa de câmbio. Não operado nesta instituição.' },
   { id: 'tlp', sigla: 'TLP', grupo: 'pos', base: '252', descricao: 'Taxa de Longo Prazo exigível: (i) taxa de juros prefixada e (ii) variação acumulada do IPCA.' },
   { id: 'selicLcd', sigla: 'SELIC_LCD', grupo: 'pos', base: '252', descricao: 'Taxas médias diárias da Selic capitalizadas ao saldo devedor, acrescidas da sobretaxa fixa LD1.' },
   { id: 'sofr', sigla: 'SOFR', grupo: 'pos', base: '360', descricao: 'Taxa de juros americana, publicada pelo Federal Reserve Bank de Nova York e divulgada pela Bloomberg, determinada pelo prazo da operação; a conversão do dólar ocorre no vencimento de cada parcela.' },
@@ -32,7 +32,7 @@ export const PRODUTOS_BNDES = Object.freeze([
   { id: 'finame-demais-bks', tipo: 'Produto', nome: 'Finame - Demais BKs', custos: PADRAO_FINAME },
   { id: 'finame-materiais', tipo: 'Produto', nome: 'Finame - Materiais Industrializados', custos: PADRAO_TFC },
   // Fora da foto de 18/11: custos vinculados na sugestão do Painel de 23/11/2026 e conferidos na página do Finame BK (26/11/2026).
-  { id: 'finame-veiculos-onibus', tipo: 'Produto', nome: 'Finame - Veículos · Ônibus e caminhões', custos: Object.freeze(['tfb', 'tfc', 'tfcMpme', 'tlp', 'selicLcd']), fonte: 'Incluída em 26/11/2026: custos vinculados na sugestão do Painel de 23/11/2026 e aceitos para ônibus e caminhões na página do BNDES Finame BK Aquisição e Comercialização, lida em 26/11/2026. A página também aceita TFBD, que não está disponível no Itaú.' },
+  { id: 'finame-veiculos-onibus', tipo: 'Produto', nome: 'Finame - Veículos · Ônibus e caminhões', custos: Object.freeze(['tfb', 'tfc', 'tfcMpme', 'tlp', 'selicLcd']), fonte: 'Incluída em 26/11/2026: custos vinculados na sugestão do Painel de 23/11/2026 e aceitos para ônibus e caminhões na página do BNDES Finame BK Aquisição e Comercialização, lida em 26/11/2026. A página também aceita TFBD, que não é operado nesta instituição.' },
   { id: 'finame-baixo-carbono', tipo: 'Produto', nome: 'Finame - Baixo Carbono', custos: PADRAO_FINAME },
   { id: 'finame-maquinas-40', tipo: 'Produto', nome: 'Finame - Máquinas 4.0', custos: PADRAO_FINAME },
   { id: 'credito-pme', tipo: 'Produto', nome: 'BNDES - Crédito Pequenas e Médias Empresas', custos: PADRAO_TFC },
