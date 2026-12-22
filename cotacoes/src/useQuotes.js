@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DATA_POLL_MS, startVisiblePolling } from './visiblePolling.js'
 import { b3ClosedDay, fxSessionOpen } from '../scripts/data-schedules.mjs'
-import { rawQuoteError, cnhCross, cnhQuoteError, withCnhVariation, cnhTimingError } from './quoteSafety.js'
+import { rawQuoteError, cnhCross, cnhQuoteError, withCnhVariation, cnhTimingError, RAW_PAIRS } from './quoteSafety.js'
 
 export const CURRENCIES = [
   { code: 'USD', name: 'Dólar americano', flag: '🇺🇸', sources: ['USD'] },
@@ -190,6 +190,24 @@ export async function fetchCentral(signal, base = DATA_BASE, meta) {
   return j
 }
 
+export const LATE_CENTRAL_ERROR = 'coleta central atrasada; mantido o último valor publicado'
+// Junta a consulta direta (pode ser nula) com o arquivo central atrasado: por par, fica o horário mais novo.
+// O par que vem do arquivo atrasado é sempre marcado como retido. Devolve os pares usados do arquivo.
+export function preferLateCentral(direct, late) {
+  const out = { ...(direct ?? {}) }
+  const used = []
+  for (const pair of [...RAW_PAIRS, 'EURUSD']) {
+    const c = late?.quotes?.[pair]
+    // Horário depois da própria publicação do arquivo é incoerente: não usa.
+    if (!c || rawQuoteError(c, pair) || Number(c.timestamp) * 1000 > Number(late.generatedAt) + 60000) continue
+    const d = direct?.[pair]
+    if (d && !rawQuoteError(d, pair) && Number(d.timestamp) >= Number(c.timestamp)) continue
+    out[pair] = { ...c, stale: true, error: c.error || LATE_CENTRAL_ERROR }
+    used.push(pair)
+  }
+  return { batch: used.length ? out : direct, used }
+}
+
 let lastDirectAt = 0
 let lastDirectSnapshot = null
 let directRequestSeq = 0
@@ -203,6 +221,7 @@ export async function fetchQuotes(signal, { direct = false, base } = {}) {
   let centralSnapshot = null
   let via = 'direto'
   let collectedAt = Date.now()
+  let lateCentral = null
   if (!direct) {
     try {
       const c = await fetchCentral(signal, base, meta)
@@ -212,6 +231,9 @@ export async function fetchQuotes(signal, { direct = false, base } = {}) {
         centralSnapshot = c
         via = 'central'
         collectedAt = c.generatedAt
+      } else if (Number.isFinite(c.generatedAt) && c.generatedAt <= Date.now() + 60000) {
+        batchError = 'coleta central desatualizada'
+        lateCentral = c
       } else batchError = 'coleta central desatualizada'
     } catch (e) {
       if (e.name === 'AbortError') throw e
@@ -239,6 +261,22 @@ export async function fetchQuotes(signal, { direct = false, base } = {}) {
     batch = lastDirectSnapshot.batch
     collectedAt = lastDirectSnapshot.collectedAt
     via = 'direto'
+  }
+  // Coleta central atrasada (o GitHub não disparou a partida da madrugada): o arquivo continua sendo a última cotação real.
+  // Vale, sinalizado como retido, para cada par em que a consulta direta falhou (cota esgotada) ou devolveu horário mais velho;
+  // assim a tela nunca troca o dado real de ontem por uma resposta mais antiga nem pela reserva diária do BCE.
+  if (lateCentral) {
+    const late = preferLateCentral(batch, lateCentral)
+    if (late.used.length) {
+      const onlyCentral = !batch
+      batch = late.batch
+      batchError = null
+      if (late.used.includes('USDBRL') && late.used.includes('USDCNH')) centralSnapshot = { ...lateCentral, cnh: lateCentral.cnh && { ...lateCentral.cnh, stale: true, error: lateCentral.cnh.error || LATE_CENTRAL_ERROR } }
+      if (onlyCentral) {
+        via = 'central'
+        collectedAt = lateCentral.generatedAt
+      }
+    }
   }
   const results = await Promise.all(CURRENCIES.map((c) => complete(c.code, batch, batchError, signal, centralSnapshot ?? {}, meta)))
   // EUR/USD direto vem só da coleta central (a consulta direta do navegador mantém as 4 moedas); sem ele, a paridade é cruzada.

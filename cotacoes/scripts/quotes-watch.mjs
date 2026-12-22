@@ -4,7 +4,7 @@
 // O mesmo vigia avisa o dono (issue + Teams, em quotes-watch.yml) quando a cotação fica parada por 30 min dentro do pregão.
 import { appendFile, readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
-import { b3ClosedDay, fxSessionOpen, FX_ABERTURA as ABERTURA, saoPauloParts } from './data-schedules.mjs'
+import { antesDaAbertura, b3ClosedDay, fxSessionOpen, FX_ABERTURA as ABERTURA, saoPauloParts } from './data-schedules.mjs'
 
 export const LIMITE_MIN = 10
 // Relógio do pregão em Brasília: minuto do dia e se o câmbio está aberto (9h05 às 18h, dia de pregão da B3).
@@ -12,7 +12,17 @@ function pregao(now) {
   const p = saoPauloParts(now)
   return { min: Number(p.hour) * 60 + Number(p.minute), aberto: fxSessionOpen(now) }
 }
+// Antes da abertura (4h a 9h04, dia de pregão): o GitHub não disparou nenhuma partida da madrugada em 21 e 22/12/2026,
+// e a tela abria o dia com o dado da véspera. Se a última coleta tem mais de 75 min e nada roda, liga a coleta, que fica
+// esperando a abertura (quotes.yml) e coleta de hora em hora até lá.
+export const LIMITE_ANTES_MIN = 75
 export function quotesWatchDecision({ generatedAt, running = false, now = Date.now() }) {
+  if (antesDaAbertura(now)) {
+    const idade = Number.isFinite(generatedAt) ? Math.round((now - generatedAt) / 60000) : Infinity
+    if (idade <= LIMITE_ANTES_MIN) return { run: false, reason: `antes da abertura, coleta em dia (${idade} min)` }
+    if (running) return { run: false, reason: `antes da abertura, coleta com ${idade} min, mas já há execução rodando ou na fila` }
+    return { run: true, reason: `antes da abertura, coleta parada há ${idade === Infinity ? '?' : idade} min: disparando` }
+  }
   if (!fxSessionOpen(now)) return { run: false, reason: b3ClosedDay(now) === true ? 'sem pregão (fim de semana ou feriado da B3)' : 'fora do pregão' }
   const idade = Number.isFinite(generatedAt) ? Math.round((now - generatedAt) / 60000) : Infinity
   if (idade <= LIMITE_MIN) return { run: false, reason: `coleta em dia (${idade} min)` }
