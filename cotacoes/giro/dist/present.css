@@ -7,7 +7,7 @@ html:has(#presentGiro[open]){overflow:hidden}
  color:var(--cg-text,#08182d);font-variant-numeric:tabular-nums;line-height:1.32;
 }
 #presentGiro::backdrop{background:var(--cg-bg,#fafbfd)}
-[data-theme=dark] #presentGiro{--pr-paper:var(--cg-bg,#081426);--pr-wash:#163455}
+[data-theme=dark] #presentGiro{--pr-paper:var(--cg-bg,#050505);--pr-wash:#2A2110}
 #presentGiro .prWrap{max-width:90rem;margin:auto;padding-bottom:1.5rem;background:var(--pr-paper)}
 #presentGiro .prHead{
  display:flex;justify-content:space-between;align-items:center;gap:.5rem;
@@ -29,10 +29,10 @@ html:has(#presentGiro[open]){overflow:hidden}
 #presentGiro .prTools button[hidden],#presentGiro .prStatus:empty,
 html:not([data-theme=dark]) #presentGiro .prSun,[data-theme=dark] #presentGiro .prMoon{display:none}
 #presentGiro .prStatus{margin:.8rem var(--pr-gutter)}
-#presentGiro :is(button,summary):focus-visible{outline:3px solid var(--cg-blue,#2362bd);outline-offset:2px}
+#presentGiro :is(button,summary):focus-visible{outline:3px solid var(--cg-focus,#865500);outline-offset:2px}
 #presentGiro .prContent{overflow-wrap:anywhere}
 #presentGiro .prMetrics,#presentGiro .prBand{
- display:grid;padding:clamp(1rem,2.2vh,2rem) var(--pr-gutter);background:var(--cg-banner,#06264e);color:#fff
+ display:grid;padding:clamp(1rem,2.2vh,2rem) var(--pr-gutter);background:var(--cg-banner,#1E1E1E);color:#fff
 }
 #presentGiro .prBand{grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:1.1rem}
 [data-theme=dark] #presentGiro .prBand{background:var(--pr-paper);border-bottom:1px solid var(--cg-line)}

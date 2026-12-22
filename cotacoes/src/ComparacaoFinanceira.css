@@ -61,8 +61,8 @@
    Tudo preso a .cd-pattern: outras calculadoras usam .cx, .bw e .calc-standard e não podem mudar.
    Só apresentação: nenhuma regra de cálculo mora aqui. */
 :root[data-theme] body .cx.cd-pattern {
-  --cd-orange:#ff6200;
-  --cd-navy:linear-gradient(110deg,#052956,#07336b);
+  --cd-orange:var(--p-orange);
+  --cd-navy:var(--p-strong);
   --cd-amber:#f5a524;
 }
 
@@ -98,7 +98,7 @@
 :root[data-theme] body .cx.cd-pattern .cd-quote .cd-result { display:flex; flex-direction:column; gap:12px; padding:16px; }
 
 /* a. Resposta principal */
-:root[data-theme] body .cx.cd-pattern .cd-answer-main { display:flex; flex-direction:column; gap:2px; padding:12px 14px; border:1px solid #34507f; border-radius:10px; background:var(--cd-navy); color:#fff; }
+:root[data-theme] body .cx.cd-pattern .cd-answer-main { display:flex; flex-direction:column; gap:2px; padding:12px 14px; border:1px solid var(--p-line-strong); border-radius:10px; background:var(--cd-navy); color:#fff; }
 :root[data-theme] body .cx.cd-pattern .cd-answer-main small,
 :root[data-theme] body .cx.cd-pattern .cd-answer-main span { color:#c9d6ee; font-size:.75rem; }
 :root[data-theme] body .cx.cd-pattern .cd-answer-main b { color:#fff; font-size:1.9rem; line-height:1.1; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }

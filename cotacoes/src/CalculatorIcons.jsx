@@ -11,8 +11,8 @@ export function CreditIcon() {
   return <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 4h7v16H3zM14 4h7v16h-7zM5 8h3M16 8h3M5 12h3M16 12h3M5 16h3M16 16h3" /></svg>
 }
 
-// Ícone: duas barras lado a lado (operação e DI) com a linha da curva.
-export function OperacaoDiIcon() {
+// Ícone: duas barras lado a lado com a linha da curva (Investimentos).
+export function InvestimentosIcon() {
   return (
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 20h16" />
@@ -29,17 +29,6 @@ export function CbsIcon() {
 
 export function ContaGarantidaIcon() {
   return <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h18v15H3zM3 10h18M7 3v4M17 3v4M7 14h4M9 12v4M14 15h4" /></svg>
-}
-
-export function CdiDolarIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 20h18" />
-      <path d="M4 16l5-5 3 3 6-7" />
-      <path d="M15 7h3v3" />
-      <path d="M7 3.5v5M8.6 4.5H6.4a1 1 0 000 2h1.2a1 1 0 010 2H5.4" />
-    </svg>
-  )
 }
 
 export function DividendosEmprestimoIcon() {

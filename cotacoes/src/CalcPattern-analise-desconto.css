@@ -2,8 +2,8 @@
    Tudo escopado em .cx-desconto: nenhuma outra calculadora é afetada. Só apresentação: nenhuma regra de cálculo mora aqui.
    O prefixo :root[data-theme] body main.app.app-calculators vence as camadas anteriores sem !important. */
 .cx-desconto {
-  --dscp-orange:#ff6200;
-  --dscp-navy:linear-gradient(110deg,#052956,#07336b);
+  --dscp-orange:var(--p-orange);
+  --dscp-navy:var(--p-strong);
 }
 
 /* ── Roteiro (21/11/2026): 1 Demanda e 2 Encargos lado a lado no computador largo; 3 Resultado abaixo (a linha do tempo saiu em 21/11/2026),
@@ -49,7 +49,7 @@
 .cx-desconto .dsc-answer > div { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 14px; border-radius:10px; }
 .cx-desconto .dsc-answer small { font-size:.75rem; }
 .cx-desconto .dsc-answer > div > span { font-size:.75rem; line-height:1.35; }
-.cx-desconto .dsc-answer-main { background:var(--dscp-navy); color:#fff; border:1px solid #34507f; }
+.cx-desconto .dsc-answer-main { background:var(--dscp-navy); color:#fff; border:1px solid var(--p-line-strong); }
 .cx-desconto .dsc-answer .dsc-answer-main > :is(small, span) { color:#c9d6ee; }
 .cx-desconto .dsc-answer-main b { white-space:nowrap; font-size:1.75rem; line-height:1.1; font-weight:800; font-variant-numeric:tabular-nums; color:#fff; overflow-wrap:anywhere; }
 .cx-desconto .dsc-answer-side { border:1px solid var(--bw-line); background:var(--bw-soft); }

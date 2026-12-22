@@ -226,3 +226,16 @@ test('validade do funding: obrigatória, não pode estar no passado, e a tabela 
   assert.equal(validadePadrao(colada.tabela), '2026-12-02')
   assert.equal(validadePadrao(fundingDigitado({ aa: { 12: '14,52' } }, '2026-11-26').tabela), '')
 })
+
+test('CET iguala o valor liberado às parcelas em dias corridos/365 (recálculo independente)', () => {
+  const r = cdcConta({ valorBem: 500000, valorLiberado: 500000, tarifas: 2523, taxa: 1.55, prazo: 48, carenciaDias: 30, inicio: '2026-11-25' })
+  assert.ok(r.cet)
+  // Recalculado fora do motor: CET de 23,0963% a.a. e 1,7467% a.m. no caso de referência.
+  assert.ok(Math.abs(r.cet.anual - 23.0963) < 0.001, `CET anual ${r.cet.anual}`)
+  assert.ok(Math.abs(r.cet.mensal - 1.7467) < 0.001, `CET mensal ${r.cet.mensal}`)
+  const pv = r.rows.reduce((s, x) => s + x.payment / (1 + r.cet.anual / 100) ** (x.days / 365), 0)
+  assert.ok(Math.abs(pv - 500000) < 0.01)
+  assert.ok(r.cet.anual > ((1.0155 ** 12) - 1) * 100) // acima da taxa do contrato: tarifa e IOF financiados
+  const c = cdcEmlConteudo({ result: r, info: { carenciaDias: 30, dataSimulacao: '2026-11-25' } })
+  assert.match(c.texto, /CET: 1,75% a\.m\. \(23,10% a\.a\.\)/)
+})

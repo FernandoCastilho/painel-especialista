@@ -11,9 +11,14 @@ test('reproduz o bloco em yuan da planilha', () => {
   near(f.linhas[0].juros, 52851.60)
   near(f.linhas[0].parcela, 719851.60)
   near(f.totalBrl, 724026.74)
-  near(f.periodo, 23.16)
+  // Prazo médio de 362 dias (até 364): IOF-câmbio de 3,5% sobre o valor que entra, fora da planilha original.
+  assert.equal(f.prazoMedioDias, 362)
+  assert.equal(f.iofRate, 3.5)
+  near(f.iofBrl, 20576.28)
+  near(f.liquido, 567317.52)
+  near(f.periodo, 27.62)
   // Anualizado em dias corridos/365: um pouco acima do período, porque o prazo é menor que um ano.
-  near(f.tir, 23.37, 0.01)
+  near(f.tir, 27.88, 0.01)
 })
 
 test('dólar: juros lineares 360 e parcela em reais pelo câmbio futuro', () => {

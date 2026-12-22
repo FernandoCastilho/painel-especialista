@@ -163,12 +163,15 @@ export default function CambioFuturoJornada({ onBack, quotes }) {
       <p className="cf-notice">Resultado calculado automaticamente. O cruzamento usa os spots da mesa (USD/BRL ÷ {moeda}/BRL). Sem uma conversão contratada, o resultado em {moeda} é indicativo.</p>
       <dl className="cf-j-grid cf-j-totais">
         <div><dt>Entrada inicial estimada</dt><dd>{fmt(r.desembolso, brl)}</dd></div>
+        <div><dt>IOF-câmbio na entrada</dt><dd id="cf-j-iof">{r.iofBrl == null ? '—' : `${fmt(r.iofBrl, brl)} (${pct(r.iofRate)})`}</dd></div>
+        <div><dt>Entrada líquida do IOF</dt><dd id="cf-j-liquido-iof">{fmt(r.desembolsoLiquido, brl)}</dd></div>
         <div><dt>Total a pagar · USD direto</dt><dd id="cf-j-total-usd">{fmt(r.usd.totalComTravaBrl, brl)}</dd></div>
         <div><dt>Total indicativo · via {moeda}</dt><dd id="cf-j-total-alvo">{fmt(r.alvo.totalComTravaBrl, brl)}</dd></div>
         <div><dt>TIR anual · USD direto</dt><dd>{pct(r.usd.tirComTravaPct)}</dd></div>
         <div><dt>TIR anual indicativa · via {moeda}</dt><dd>{pct(r.alvo.tirComTravaPct)}</dd></div>
       </dl>
-      <p className="cf-notice">A TIR anual usa as datas dos pagamentos (dias corridos/365). Sem tarifas ou tributos além dos valores informados, não representa o CET contratual.</p>
+      {r.iofRate > 0 && <p className="cf-notice" role="status">Prazo médio de {fmt(r.prazoMedioDias)} dias corridos, até 364: IOF-câmbio de {pct(r.iofRate)} sobre a entrada estimada ({fmt(r.iofBrl, brl)}), já descontado na TIR (Decreto 6.306/2007, art. 15-B, XII). Com prazo médio acima de 364 dias, o IOF é zero. No CET, vale o valor líquido informado, já após custos e tributos.</p>}
+      <p className="cf-notice" role="status">A TIR anual usa as datas dos pagamentos (dias corridos/365) e a entrada já sem o IOF-câmbio, quando ele incide. Sem outras tarifas ou tributos além dos valores informados, não representa o CET contratual.</p>
       {(!r.usd.ok || !r.alvo.ok) && <p className="cf-notice" role="status">{r.usd.erro || r.alvo.erro}</p>}
       {(r.usd.totalComTravaBrl == null || r.alvo.totalComTravaBrl == null) && <p className="cf-notice">Cada total aparece quando a respectiva cotação estiver completa para todos os vencimentos.</p>}
       {matrizParcelas(r.linhas, nome, 'Resultado da cotação por parcela', 'cf-j-out-', [

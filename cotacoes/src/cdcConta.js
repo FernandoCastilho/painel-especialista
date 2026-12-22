@@ -15,6 +15,7 @@
 //   art. 72 da Lei 8.383/1991 (táxi e pessoa com deficiência), não para o CDC de empresa.
 //   Ressalva: no caso de referência a planilha mostra IOF diário de R$ 14.341,35 e esta regra dá R$ 97,75 a menos.
 import { resolveCreditIof } from './iofRules.js'
+import { creditCet } from './creditComparison.js'
 import { cgAddDays, cgDate } from './contaGarantida.js'
 
 const fail = error => ({ ok: false, error })
@@ -96,11 +97,16 @@ export function cdcConta({ valorBem, valorLiberado, tarifas = 0, taxa, prazo, ca
   const { pmt, rows } = flow
   if (rows[0].amortization < 0) return fail('A 1ª parcela não cobre os juros da carência: reduza a carência ou aumente o prazo.')
   const paid = cents(rows.reduce((s, r) => s + r.payment, 0))
+  // CET (Res. CMN 4.881/2020, art. 4º): taxa anual que iguala o valor liberado ao valor presente das parcelas, em
+  // dias corridos/365 desde a liberação. Tarifa e IOF são financiados, então já estão dentro das parcelas; o
+  // líquido é o valor liberado. Mensal: equivalente de 1/12 do ano, como nas demais telas do Painel.
+  const cetAnual = creditCet(valorLiberado, rows.map(r => ({ days: r.days, payment: r.payment })))
+  const cet = cetAnual == null ? null : { anual: cetAnual * 100, mensal: Math.expm1(Math.log1p(cetAnual) / 12) * 100 }
   return {
     ok: true, valorBem, valorLiberado, tarifas, base, principal, taxa,
     entrada: cents(valorBem - valorLiberado), pctEntrada: (valorBem - valorLiberado) / valorBem,
     parcela: pmt, coeficiente: pmt / base, primeira: dues[0], ultima: dues.at(-1),
     iofAdicional, iofDiario, iof: cents(iofAdicional + iofDiario), tax,
-    rows, paid, juros: cents(rows.reduce((s, r) => s + r.interest, 0)),
+    rows, paid, juros: cents(rows.reduce((s, r) => s + r.interest, 0)), cet,
   }
 }

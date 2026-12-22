@@ -3,7 +3,7 @@
 // seus próprios prazo, carência e custo; aqui fica provado que a grade compara, escolhe e valida sem mudar a conta.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { periodos30Datas, simular, taxaFinal, vencimentoDia15 } from '../src/finameMateriais.js'
+import { simular, taxaFinal } from '../src/finameMateriais.js'
 import { simularPos } from '../src/finamePosFixado.js'
 import { finameCet, finameFundingOptionsDo, finameSimulationParams, isFinamePos } from '../src/finameFunding.js'
 import { adicionarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, cenarioParaDemanda, escolherCenario,
@@ -31,8 +31,7 @@ const simularCom = ({ fgiPct = null, taxaBndes = 1.25, taxaAgente = 3, produto =
   const taxa = cenario.taxaManual != null ? Number(String(cenario.taxaManual).replace(',', '.')) : (custoFixoDoCenario(cenario) ?? TAXAS[cenario.custo])
   const taxaBndesC = taxaBndesDoCenario(cenario, produto, 'mpme', taxaBndes)
   const produtoC = produtoDoCenario(cenario, produto)
-  const periodos = periodos30Datas(LIBERACAO, vencimentoDia15(LIBERACAO, prazo, {}, ['BR'], LIBERACAO))
-  const fgi = fgiPct == null ? null : { percentual: fgiPct, incorporar: false, periodos }
+  const fgi = fgiPct == null ? null : { percentual: fgiPct, incorporar: false }
   const params = finameSimulationParams({ valor: 1000000, participacao: 100, prazo, carencia, custo: cenario.custo,
     custoFinanceiro: taxa, ipca: 0, taxaBndes: taxaBndesC, taxaAgente, periodicidade: 3, dataLiberacao: LIBERACAO,
     feriados: {}, calendarios: ['BR'], dataFormalizacao: LIBERACAO, produto: produtoC, tac: 2600, fgi })

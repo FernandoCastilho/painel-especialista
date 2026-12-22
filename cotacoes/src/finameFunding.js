@@ -37,7 +37,7 @@ export const FINAME_FUNDING_OPTIONS = Object.freeze([
   }),
   Object.freeze({
     id: 'lcd', label: 'Taxa LCD', mode: 'pos', calculatorId: 'bndes-selic-lcd',
-    hint: 'Selic capitalizada no saldo mais a sobretaxa LD1 (moeda LD1 do BNDES, referência trimestral, pode ser negativa), a taxa do BNDES e o spread do agente, cobrados nos vencimentos. Juros em dias úteis/252. A Selic futura é hipótese: média dos fins de ano do Focus (no ano da liberação, a Selic atual), editável. Carência de até 24 meses. Sem FGI Tradicional.',
+    hint: 'Selic capitalizada no saldo; a sobretaxa LD1 (moeda LD1 do BNDES, referência trimestral, pode ser negativa), a taxa do BNDES e o spread do agente somam numa taxa única, cobrada nos vencimentos sobre o saldo corrigido pela Selic. Juros em dias úteis/252. A Selic futura é hipótese: média dos fins de ano do Focus (no ano da liberação, a Selic atual), editável. Carência de até 24 meses. Sem FGI Tradicional.',
     notice: 'Taxa LCD: LD1 do painel e Selic projetada pelo Focus.',
   }),
   Object.freeze({

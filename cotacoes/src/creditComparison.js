@@ -77,8 +77,10 @@ function simulateCredit(p, { requested = p.value, financeIof = false, settleInCe
   let tax = resolveTax(value)
   if (!tax.ok) return fail(tax.error)
   const monthly = monthlyRate(rate, unit)
+  // Pós-CDI: a contagem de dias úteis segue os feriados nacionais (e os informados); o feriado da praça adia o
+  // vencimento para o próximo dia útil, mas não sai da contagem — escolher a praça nunca reduz os juros do CDI.
   const logFactor = (from, to) => rateType === 'fixed' ? Math.log1p(monthly) * days(from, to) / 30
-    : (Math.log1p(Math.expm1(Math.log1p(cdi / 100) / 252) * cdiPercent / 100) + Math.log1p(monthly) * 12 / 252) * creditBusinessDays(from, to, holidays, true, cals)
+    : (Math.log1p(Math.expm1(Math.log1p(cdi / 100) / 252) * cdiPercent / 100) + Math.log1p(monthly) * 12 / 252) * creditBusinessDays(from, to, holidays, true, ['BR'])
   // First due beyond 30 civil days is a capitalized grace period. Bullet uses its sole maturity instead.
   // Carência capitalizada só quando o 1º vencimento contratado passa de 30 dias. Dias a mais vindos do ajuste para dia útil
   // são cobrados na própria 1ª parcela (juros pelos dias reais do período), sem capitalizar no saldo.

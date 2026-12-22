@@ -20,6 +20,5 @@
 :root[data-theme] body .cx.de-pattern .de-formatos button b { font-size:1rem; font-variant-numeric:tabular-nums; }
 :root[data-theme] body .cx.de-pattern .de-formatos button em { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:999px; background:var(--chart-teal,#0f7b74); color:#fff; font-style:normal; font-size:.75rem; font-weight:700; }
 :root[data-theme] body .cx.de-pattern .de-formatos button[aria-pressed="true"] { border:2px solid var(--cd-orange); }
-:root[data-theme] body .cx.de-pattern .de-table td.de-best { font-weight:700; color:var(--chart-teal,#0f7b74); background:color-mix(in srgb, var(--chart-teal,#0f7b74) 10%, transparent); }
 :root[data-theme] body .cx.de-pattern .de-table td.de-neg-cell { color:var(--down,#b42318); }
 :root[data-theme] body .cx.de-pattern .cx-field input:disabled { opacity:.55; }

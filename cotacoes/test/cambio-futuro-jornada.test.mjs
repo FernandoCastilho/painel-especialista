@@ -68,3 +68,17 @@ test('alterar vencimento invalida somente a cotação daquele vencimento', () =>
   for (const k of ['spotUsd','futuroUsd','spotAlvo','futuroAlvo','produtoUsd','produtoAlvo']) assert.equal(alterada[k], '')
   assert.equal(alterarVencimento(anterior, anterior.vencimento), anterior)
 })
+
+test('IOF-câmbio no desembolso estimado pelo prazo médio; bullet de 365 dias não paga', () => {
+  const bullet = calcularCotacaoMesa(inicio, [linha()])
+  assert.equal(bullet.prazoMedioDias, 365)
+  assert.equal(bullet.iofRate, 0)
+  assert.equal(bullet.iofBrl, 0)
+  assert.equal(bullet.desembolsoLiquido, bullet.desembolso)
+  const linhas = Array.from({ length: 5 }, (_, i) => linha(i + 1, `2027-0${i + 1}-16`))
+  const r = calcularCotacaoMesa(inicio, linhas)
+  assert.equal(r.prazoMedioDias, 121) // média de 61, 92, 120, 151 e 181 dias, principal igual
+  assert.equal(r.iofRate, 3.5)
+  assert.equal(r.iofBrl, 103530) // 3,5% do desembolso estimado de 2.958.000
+  assert.equal(r.desembolsoLiquido, 2854470)
+})

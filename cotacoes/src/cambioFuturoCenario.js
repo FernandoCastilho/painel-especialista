@@ -1,5 +1,9 @@
 // Comparação em reais de uma obrigação na mesma moeda, com cobertura integral.
 // Somatório nominal por vencimento: não é VPL. A TIR usa as datas reais (365 dias).
+// IOF-câmbio na entrada (Decreto 6.306/2007, art. 15-B, XI e XII): prazo médio ponderado pelo valor
+// das parcelas de até 364 dias paga 3,5% sobre o valor que entra; acima, zero. Nesta tela o valor
+// líquido é informado já sem os custos iniciais, então o IOF só é avisado, nunca descontado de novo.
+import { iofEntrada } from './emprestimo4131.js'
 const BASE = 100n
 const CENTAVOS_MAX = 100_000_000_000_000n // R$ 1 trilhão, mantendo resolução de centavos no visor
 const DIA = 86_400_000
@@ -8,7 +12,7 @@ const positivo = value => Number.isFinite(value) && value > 0
 const naoNegativo = value => Number.isFinite(value) && value >= 0
 const falha = erro => ({ ok: false, erro, parcelas: [],
   totalComTravaBrl: null, totalSemTravaBrl: null, diferencaBrl: null,
-  tirComTravaPct: null, tirSemTravaPct: null, custoNoPeriodoPct: null,
+  tirComTravaPct: null, tirSemTravaPct: null, custoNoPeriodoPct: null, prazoMedioDias: null, iofRate: null,
 })
 function diaCivil(iso) {
   if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
@@ -119,6 +123,11 @@ function simularParcelas({ inicio, liquidoBrl, parcelas } = {}, cruzada = false)
     tirarTirCambialPct(Number(liquido), feitas.map(x => ({ pago: Number(x[key]), dias: x.dias })))
   const custoNoPeriodoPct = feitas.length === 1 && liquido !== null && com !== null
     ? Number(com - liquido) / Number(liquido) * 100 : null
+  const prazoMedioDias = feitas.every((x, i) => x.dias !== null && positivo(parcelas[i].valorMoeda))
+    ? feitas.reduce((soma, x, i) => soma + parcelas[i].valorMoeda * x.dias, 0) /
+      parcelas.reduce((soma, parcela) => soma + parcela.valorMoeda, 0)
+    : null
+  const iofRate = prazoMedioDias === null ? null : iofEntrada(prazoMedioDias)
   return {
     ok: true,
     parcelas: feitas.map(({ id, dias, comTravaBrl, semTravaBrl, diferencaBrl, equilibrio }) => ({ id, dias, comTravaBrl, semTravaBrl, diferencaBrl, equilibrio })),
@@ -128,5 +137,7 @@ function simularParcelas({ inicio, liquidoBrl, parcelas } = {}, cruzada = false)
     tirComTravaPct: tir(com, 'comCentavos'),
     tirSemTravaPct: tir(sem, 'semCentavos'),
     custoNoPeriodoPct,
+    prazoMedioDias,
+    iofRate,
   }
 }

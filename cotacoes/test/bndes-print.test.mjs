@@ -10,7 +10,7 @@ import { captureBndesPrint, BNDES_PRINT_NOTICE } from '../src/bndesPrint.js'
 import { simular, vencimentoDia15 } from '../src/finameMateriais.js'
 import { compareFinameFunding, finameSimulationParams } from '../src/finameFunding.js'
 
-const params = finameSimulationParams({ valor: 2000000, participacao: 80, prazo: 60, carencia: 12, custo: 'tfc', custoFinanceiro: 12, taxaBndes: 1.25, taxaAgente: 3, periodicidade: 3, tac: 2600, fgi: { percentual: 80, periodos: 60, incorporar: false } })
+const params = finameSimulationParams({ valor: 2000000, participacao: 80, prazo: 60, carencia: 12, custo: 'tfc', custoFinanceiro: 12, taxaBndes: 1.25, taxaAgente: 3, periodicidade: 3, tac: 2600, fgi: { percentual: 80, incorporar: false }, dataLiberacao: new Date(2026, 10, 10, 12), dataFormalizacao: new Date(2026, 10, 10, 12) })
 const quotes = { tfc: { data: '2026-11-06', valor: 12, codigo: 'C03' }, tfb: { data: '2026-11-06', valor: 13, codigo: 'TFB_60_90' } }
 const input = (compareRequested = true) => ({ result: simular(params), comparison: compareFinameFunding(params, quotes), conditions: { ...params, quote: quotes.tfc, rate: { value: 12, manual: false }, finameEligible: true, porte: 'MPME · demais regiões', periodicidade: 'Trimestral', retained: true, rulesDate: '2026-11-04' }, compareRequested, releaseDate: new Date(2026, 10, 10, 12), holidayCtx: {} })
 

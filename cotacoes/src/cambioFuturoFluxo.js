@@ -6,10 +6,14 @@
 //   Juros total = soma das três; parcela em USD = amortização + juros.
 // - IR juros remissível: vem preenchido como 1/3 da comissão externa, com 4 casas, e o usuário pode editar
 //   (aprovado por Fernando em 27/11/2026; nas duas planilhas o IR era exatamente esse valor).
-// - Fluxo em R$ (coluna FC): no início, −(valor em R$ − TAC); em cada vencimento, parcela em USD (em centavos) × câmbio futuro da parcela.
+// - Fluxo em R$ (coluna FC): no início, −(valor em R$ − TAC − IOF-câmbio); em cada vencimento, parcela em USD (em centavos) × câmbio futuro da parcela.
+// - IOF-câmbio na entrada (Decreto 6.306/2007, art. 15-B, XI e XII, o XII com a redação do Decreto 12.499/2025):
+//   empréstimo externo com prazo médio de até 364 dias paga 3,5% sobre o valor que entra; acima, zero. Prazo médio =
+//   soma(amortização × prazo em dias corridos) ÷ soma das amortizações. O IOF sai do valor recebido, como a TAC.
 // - TIR ao ano em base 252: taxa que zera o fluxo usando os dias úteis (feriados nacionais) entre o início e cada vencimento.
 //   A planilha mostrava o retorno do período, sem anualizar; aqui ele aparece separado, no bullet.
 import { addDays, busDaysIn } from './holidays.js'
+import { iofEntrada } from './emprestimo4131.js'
 
 export const MAX_PARCELAS_FLUXO = 12
 export const MAX_PRAZO_DIAS = 3650 // 10 anos
@@ -66,10 +70,16 @@ export function calcularFluxoCambio({ inicio, valorUsd, tacBrl = 0, spot, taxas,
   if (![externa, ir, local].every(t => naoNegativo(t) && t <= 100)) erros.push('Informe as três taxas, de 0% a 100% ao ano.')
   if (!Array.isArray(parcelas) || parcelas.length < 1 || parcelas.length > MAX_PARCELAS_FLUXO) erros.push(`Escolha de 1 a ${MAX_PARCELAS_FLUXO} parcelas.`)
   const valorBrl = positivo(valorUsd) && positivo(spot) ? centavos(valorUsd * spot) : null
-  const liquidoBrl = valorBrl != null && naoNegativo(tacBrl) ? centavos(valorBrl - tacBrl) : null
-  if (liquidoBrl != null && !(liquidoBrl > 0)) erros.push('A TAC consome todo o valor da operação.')
+  // Prazo médio das amortizações informadas; sem parcelas válidas, o IOF fica indefinido (o erro da parcela aparece).
+  const amortTotal = Array.isArray(parcelas) ? parcelas.reduce((s, p) => s + (naoNegativo(p?.amortizacao) ? p.amortizacao : NaN), 0) : NaN
+  const prazoMedioDias = amortTotal > 0 && parcelas.every(p => Number.isInteger(p.prazo) && p.prazo > 0)
+    ? parcelas.reduce((s, p) => s + p.amortizacao * p.prazo, 0) / amortTotal : null
+  const iofRate = prazoMedioDias == null ? null : iofEntrada(prazoMedioDias)
+  const iofBrl = valorBrl != null && iofRate != null ? centavos(valorBrl * iofRate / 100) : null
+  const liquidoBrl = valorBrl != null && naoNegativo(tacBrl) ? centavos(valorBrl - tacBrl - (iofBrl ?? 0)) : null
+  if (liquidoBrl != null && !(liquidoBrl > 0)) erros.push('A TAC e o IOF-câmbio consomem todo o valor da operação.')
   const somaTaxas = [externa, ir, local].every(Number.isFinite) ? externa + ir + local : null
-  if (erros.length) return { ok: false, erro: erros[0], valorBrl, liquidoBrl, linhas: [], somaTaxas }
+  if (erros.length) return { ok: false, erro: erros[0], valorBrl, liquidoBrl, prazoMedioDias, iofRate, iofBrl, linhas: [], somaTaxas }
 
   let saldo = valorUsd
   let prazoAnterior = 0
@@ -93,7 +103,7 @@ export function calcularFluxoCambio({ inicio, valorUsd, tacBrl = 0, spot, taxas,
     prazoAnterior = p.prazo
     return linha
   })
-  const out = { ok: true, valorBrl, liquidoBrl, linhas, somaTaxas }
+  const out = { ok: true, valorBrl, liquidoBrl, prazoMedioDias, iofRate, iofBrl, linhas, somaTaxas }
   if (linhas.some(l => !l.completa)) return { ...out, erro: 'Informe prazos crescentes e amortizações válidas em todas as parcelas.' }
   const amortizado = centavos(linhas.reduce((s, l) => s + l.amortizacao, 0))
   if (Math.abs(amortizado - centavos(valorUsd)) >= 0.005) return { ...out, erro: `A soma das amortizações (${amortizado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}) precisa ser igual ao valor em USD.` }
