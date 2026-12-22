@@ -295,7 +295,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
   const detalhesRef = useGaveta(!!errors.start)
   const maisRef = useGaveta(!!(errors.ndf || errors.swap || errors.irrf))
   const resumoDetalhes = [`cotação em ${start ? dm(start) : '—'}`, `pagamentos ${FREQ_PLURAL[freq]}`, `datas ${calendar === '30d' ? 'a cada 30 dias, em dia útil' : 'no dia fixo do mês'}`, `principal ${amort === 'parcelas' ? 'em parcelas iguais' : 'no vencimento'}`].join(' · ')
-  const resumoMais = [`IR ${grossUp === 'sim' ? `somado à taxa, alíquota de ${irrfText.trim() || '—'}%` : 'já incluído na taxa all-in'}`, `tarifa e fiança pagas a ${feesAbroad === 'sim' ? 'banco no exterior' : 'banco no Brasil'}`, `acréscimo no NDF ${ndfText.trim() || '0'}%`, `spread no swap ${swapText.trim() || '0'}% a.a.`].join(' · ')
+  const resumoMais = [`IR ${grossUp === 'sim' ? `somado à taxa, alíquota de ${irrf === null ? (irrfText.trim() || '—') : String(irrf).replace('.', ',')}%` : 'já incluído na taxa all-in'}`, `tarifa e fiança pagas a ${feesAbroad === 'sim' ? 'banco no exterior' : 'banco no Brasil'}`, `acréscimo no NDF ${ndfText.trim() || '0'}%`, `spread no swap ${swapText.trim() || '0'}% a.a.`].join(' · ')
   // A tabela de parcelas abre fechada; depois de aberta, continua aberta enquanto os dados são corrigidos.
   const [parcelasAbertas, setParcelasAbertas] = useState(false)
   const entrada = loan ? loan.flatUsd + loan.iofUsd + loan.flatIrUsd : 0
@@ -311,7 +311,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
   // fixar: grava só o texto (formato ao sair do campo), sem marcar o campo como digitado.
   const input = (key, value, onChange, { fixar, ...extra } = {}) => <input id={`e4-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!errors[key]} aria-describedby={`e4-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
     onBlur={fixar ? formatarAoSair(parseDecimal, fixar) : undefined} {...extra} />
-  const rateInput = (key, value, onChange, unit = '% a.a.', fixar = onChange) => <div className="cx-rate">{input(key, value, onChange, { fixar })}<span className="fm-unidade">{unit}</span></div>
+  const rateInput = (key, value, onChange, unit = '% a.a.', fixar = onChange, disabled = false) => <div className="cx-rate">{input(key, value, onChange, { fixar, disabled })}<span className="fm-unidade">{unit}</span></div>
   const select = (key, value, onChange, options, disabled = false) => <select id={`e4-${key}`} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
   const custoNaMoeda = loan ? loan.totals.usd - loan.netUsd : 0
   const custoVisivel = Math.abs(custoNaMoeda) >= 0.005 ? custoNaMoeda : 0
@@ -396,7 +396,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
                   <summary>Mais encargos<small> · {resumoMais}</small></summary>
                   <div className="fm-group-fields">
                     {field('gross', 'porte', 'IR na fonte sobre os juros', select('gross', grossUp, setGrossUp, IR_PAYERS), 'Já incluído: a taxa all-in da cotação já traz o imposto, e nada é somado. Somar à taxa: o tomador paga o imposto por cima dos juros (gross-up), com a base reajustada (RIR/2018, art. 786).')}
-                    {field('irrf', 'custo', 'Alíquota do IR', rateInput('irrf', irrfText, setIrrfText, '%'), 'Campo livre, usado só quando o IR é somado à taxa. Regra geral: 15% sobre os juros pagos ao exterior (RIR/2018, art. 760). Credor em país com tributação favorecida: 25%. Tratado, isenção ou regime especial podem mudar a alíquota: digite a do caso e confirme com o tributário.')}
+                    {field('irrf', 'custo', 'Alíquota do IR', rateInput('irrf', irrfText, setIrrfText, '%', setIrrfText, grossUp !== 'sim'), 'Campo livre, usado só quando o IR é somado à taxa. Regra geral: 15% sobre os juros pagos ao exterior (RIR/2018, art. 760). Credor em país com tributação favorecida: 25%. Tratado, isenção ou regime especial podem mudar a alíquota: digite a do caso e confirme com o tributário.')}
                     {field('fees', 'pagos', 'Tarifa e fiança pagas a', select('fees', feesAbroad, setFeesAbroad, FEE_PLACES), 'Comissão paga a banco no exterior sofre o mesmo IR na fonte dos juros (RIR/2018, art. 760), quando o IR é somado à taxa. Comissão paga a banco no Brasil não tem esse IR. Confirme com o tributário.')}
                     {field('ndf', 'ndf', 'Acréscimo do banco no NDF', rateInput('ndf', ndfText, setNdfText, '%'), 'Percentual que o banco soma à taxa futura de cada pagamento, seja a estimada, seja a colada. O efeito ao ano é maior em prazo curto e menor em prazo longo. Com as taxas fechadas da mesa coladas, deixe zero.')}
                     {field('swap', 'swap', 'Spread do banco no swap', rateInput('swap', swapText, setSwapText), 'Vale só para a comparação com swap. Taxa ao ano do banco no swap, composta com o custo: (1 + custo) × (1 + spread). Deixe zero para ver o custo teórico.')}
