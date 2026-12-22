@@ -1,6 +1,7 @@
 // Vigia da coleta de cotações: o agendamento do GitHub às vezes pula a partida do pregão (03/11/2026: coleta parada das 7h44
 // às 11h15). De 10 em 10 min, no pregão (9h05 às 18h de Brasília, dias de pregão da B3), se o quotes.json da branch `data` tiver mais de
 // 10 min e não houver coleta rodando ou na fila, dispara a coleta (quotes.yml), que fica ligada até o fim do pregão.
+// Antes da abertura (4h a 9h04, dia de pregão) também liga a coleta da manhã se ela não rodou (ver quotesWatchDecision).
 // O mesmo vigia avisa o dono (issue + Teams, em quotes-watch.yml) quando a cotação fica parada por 30 min dentro do pregão.
 import { appendFile, readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
@@ -16,11 +17,13 @@ function pregao(now) {
 // e a tela abria o dia com o dado da véspera. Se a última coleta tem mais de 75 min e nada roda, liga a coleta, que fica
 // esperando a abertura (quotes.yml) e coleta de hora em hora até lá.
 export const LIMITE_ANTES_MIN = 75
-export function quotesWatchDecision({ generatedAt, running = false, now = Date.now() }) {
+export function quotesWatchDecision({ generatedAt, running = false, recent = false, now = Date.now() }) {
   if (antesDaAbertura(now)) {
     const idade = Number.isFinite(generatedAt) ? Math.round((now - generatedAt) / 60000) : Infinity
     if (idade <= LIMITE_ANTES_MIN) return { run: false, reason: `antes da abertura, coleta em dia (${idade} min)` }
     if (running) return { run: false, reason: `antes da abertura, coleta com ${idade} min, mas já há execução rodando ou na fila` }
+    // Uma coleta que falha logo ao começar não pode virar laço de disparos de madrugada: espera 15 min entre tentativas.
+    if (recent) return { run: false, reason: `antes da abertura, coleta com ${idade} min, mas houve tentativa há menos de 15 min` }
     return { run: true, reason: `antes da abertura, coleta parada há ${idade === Infinity ? '?' : idade} min: disparando` }
   }
   if (!fxSessionOpen(now)) return { run: false, reason: b3ClosedDay(now) === true ? 'sem pregão (fim de semana ou feriado da B3)' : 'fora do pregão' }
@@ -66,7 +69,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try { file = JSON.parse(await readFile(process.env.QUOTES_FILE, 'utf8')) } catch { /* arquivo ilegível */ }
   const generatedAt = Number(file?.generatedAt ?? process.env.GENERATED_AT)
   const running = process.env.RUNNING === 'true'
-  const d = quotesWatchDecision({ generatedAt, running })
+  const recent = process.env.RECENT === 'true'
+  const d = quotesWatchDecision({ generatedAt, running, recent })
   const a = quotesAlertDecision({ generatedAt, quotes: file?.quotes })
   console.log('Cotações:', d.reason)
   console.log('Aviso ao dono:', a.alert === true ? `ABRIR. ${a.reason}` : a.alert === false ? `em dia (${a.reason})` : `nada a fazer (${a.reason})`)

@@ -271,7 +271,10 @@ export async function fetchQuotes(signal, { direct = false, base } = {}) {
       const onlyCentral = !batch
       batch = late.batch
       batchError = null
-      if (late.used.includes('USDBRL') && late.used.includes('USDCNH')) centralSnapshot = { ...lateCentral, cnh: lateCentral.cnh && { ...lateCentral.cnh, stale: true, error: lateCentral.cnh.error || LATE_CENTRAL_ERROR } }
+      // Só os avisos de recusa dos pares que vieram do arquivo: a resposta direta mais nova não herda aviso velho.
+      const rejected = Object.fromEntries(Object.entries(lateCentral.rejected ?? {}).filter(([pair]) => late.used.includes(pair)))
+      const bothLegs = late.used.includes('USDBRL') && late.used.includes('USDCNH')
+      centralSnapshot = { rejected, cnh: bothLegs && lateCentral.cnh ? { ...lateCentral.cnh, stale: true, error: lateCentral.cnh.error || LATE_CENTRAL_ERROR } : undefined }
       if (onlyCentral) {
         via = 'central'
         collectedAt = lateCentral.generatedAt

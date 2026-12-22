@@ -27,6 +27,10 @@ test('vigia das cotações: antes da abertura liga a coleta se a madrugada não 
   assert.equal(at('2026-12-22T10:13:00Z', 454).run, true)
   assert.equal(at('2026-12-22T10:13:00Z', 454, true).run, false) // já há coleta esperando a abertura
   assert.equal(at('2026-12-22T10:13:00Z', 60).run, false) // coletou há 1 h: em dia
+  assert.equal(quotesWatchDecision({ generatedAt: Date.parse('2026-12-22T02:39:00Z'), recent: true, now: Date.parse('2026-12-22T10:13:00Z') }).run, false) // tentativa há menos de 15 min
+  assert.equal(at('2026-12-22T10:13:00Z', 75).run, false) // limite de 75 min
+  assert.equal(at('2026-12-22T10:13:00Z', 76).run, true)
+  assert.equal(at('2026-12-22T07:00:00Z', 454).run, true) // 4h00 em ponto
   assert.equal(at('2026-12-22T06:50:00Z', 454).run, false) // 3h50: silêncio da madrugada
   assert.equal(at('2026-12-19T10:13:00Z', 2000).run, false) // sábado
   assert.equal(at('2026-12-25T10:13:00Z', 2000).run, false) // Natal, sem pregão
