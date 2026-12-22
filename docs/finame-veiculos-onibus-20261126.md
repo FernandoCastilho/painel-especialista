@@ -7,7 +7,7 @@ Pedido: sugestões do Painel de 23/11/2026, com início autorizado por Fernando 
 - Mesma conta da operação indireta do Finame Materiais: (1 + custo) × (1 + taxa do BNDES) × (1 + spread) − 1, mesmo cronograma, mesmas fórmulas.
 - Prazo de até 120 meses (Materiais segue em 84). Carência de até 24 meses, 12 com TFB, TFC ou TFC MPME.
 - Sem teto por operação, sem teto por cliente e sem reembolso de notas (a página do produto não traz esses limites).
-- Custos oferecidos: TFB, TFC, TFC MPME (pelo porte), TLP e Taxa LCD. Sem TFBD (não disponível no Itaú).
+- Custos oferecidos: TFB, TFC, TFC MPME (pelo porte), TLP e Taxa LCD. Sem TFBD (não operado nesta instituição).
 - Taxa do BNDES: 0,95% a.a. (MPME N/NE) e 1,25% a.a. (demais), a mesma do Materiais.
 - TFB de 85 a 120 meses usa a série de 120 meses; TFC de 61 a 120 meses usa C02 (geral) ou C04 (MPME).
 

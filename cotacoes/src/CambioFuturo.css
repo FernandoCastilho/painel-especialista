@@ -2,8 +2,8 @@
    azul-marinho e linha laranja; resultado como único quadro de borda laranja. Tudo preso a .cf-pattern.
    Só apresentação: nenhuma regra de cálculo mora aqui. */
 :root[data-theme] body .cx.cf-pattern {
-  --cf-orange:#ff6200;
-  --cf-navy:linear-gradient(110deg,#052956,#07336b);
+  --cf-orange:var(--p-orange);
+  --cf-navy:var(--p-strong);
   display:grid; gap:20px; min-width:0;
 }
 :root[data-theme] body .cx.cf-pattern > .desk-panel { margin:0; }

@@ -139,7 +139,7 @@ ${numericos && sintese ? `<p style="margin:0 0 16px;">${escapar(sintese)}</p>` :
 ${tituloHtml(comparar ? 'Cenários' : 'Simulação')}${grade}
 ${tituloHtml('Condições')}<ul style="${fonte}margin:0;padding-left:18px;font-size:13px;color:${TINTA};line-height:1.6;">${condicoes.map(c => `<li>${escapar(c)}</li>`).join('')}</ul>
 <p style="margin:22px 0 0;">Fico à disposição para ajustar qualquer cenário, prazo, carência ou taxa, e para tirar qualquer dúvida. É só responder este e-mail.</p>
-<p style="margin:16px 0 0;">Atenciosamente,<br>Fernando Toledo de Castilho<br>Gerente Comercial Regional, Itaú Empresas<br>[telefone - e-mail]</p>
+<p style="margin:16px 0 0;">Atenciosamente,<br>Fernando Toledo de Castilho<br>Gerente Comercial Regional<br>[telefone - e-mail]</p>
 <p style="${fonte}margin:22px 0 0;font-size:11px;color:${CINZA};line-height:1.5;">Esta simulação não é uma proposta de crédito.</p>
 ${cronogramas}
 </td></tr></table></td></tr></table></body></html>`

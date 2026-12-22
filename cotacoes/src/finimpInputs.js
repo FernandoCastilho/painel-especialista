@@ -25,10 +25,10 @@ export function validateFinimpInputs(draft) {
     if (tac !== null && !Number.isFinite(tac)) errors['fi-tac-fx'] = 'O câmbio informado excede o limite de conversão. Revise a cotação.'
     return { annualRate, flatRate, tac, tacBrl: tacBrl.ok ? tacBrl.value : null }
   }
-  const competitor = bank('a', draft.competitor), itau = bank('b', draft.itau)
+  const competitor = bank('a', draft.competitor), instituicao2 = bank('b', draft.instituicao2)
   const conditionsReady = Object.keys(errors).length === 0
   const days = FINIMP_TERMS
   const target = parseMoneyInput(draft.targetText)
   if (draft.goalMode === 'target' && !target.ok) errors['fi-target'] = target.error || 'Informe um custo alvo não negativo.'
-  return { principal: principal.ok ? principal.value : null, competitor, itau, tacFx, days, target: target.ok ? target.value : null, errors, conditionsReady }
+  return { principal: principal.ok ? principal.value : null, competitor, instituicao2, tacFx, days, target: target.ok ? target.value : null, errors, conditionsReady }
 }

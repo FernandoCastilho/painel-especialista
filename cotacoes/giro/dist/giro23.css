@@ -1,9 +1,10 @@
-/* Mesmos tokens na simulação, no fluxo, nas comparações e na apresentação. */
+/* D9 (21/12/2026): preto e âmbar também no Giro, nos dois temas. No claro, texto/links/foco
+   usam o âmbar escuro #865500 (6,34:1); o âmbar vivo #FFB000 é superfície com texto preto. */
 html:root {
- --cg-bg:#eff3f8;--cg-panel:#fff;--cg-text:#091b37;--cg-sub:#485e78;
- --cg-line:#c3d0df;--cg-field:#fff;--cg-fieldline:#879eb8;--cg-tint:#e7eef7;
- --cg-blue:#052956;--cg-accent:#ff7400;--cg-banner:#03254a;--cg-link:#124f9d;
- --cg-hero:#062c57;--cg-focus:#1469c7;--cg-nav-h:60px;
+ --cg-bg:#F4F4F4;--cg-panel:#fff;--cg-text:#1E1E1E;--cg-sub:#5C5B57;
+ --cg-line:#D4D3CE;--cg-field:#fff;--cg-fieldline:#5C5B57;--cg-tint:#F3E5C3;
+ --cg-blue:#865500;--cg-accent:#FFB000;--cg-banner:#1E1E1E;--cg-link:#865500;
+ --cg-hero:#1E1E1E;--cg-focus:#865500;--cg-nav-h:60px;
  --surface:var(--cg-panel);--panel:var(--cg-panel);--line:var(--cg-line);--ink:var(--cg-text);
  --calm:var(--cg-sub);--soft:var(--cg-sub);--separator:var(--cg-line);--accent:var(--cg-link);
  --focus:var(--cg-link);--target:var(--cg-link);--rule:var(--cg-fieldline);
@@ -11,10 +12,10 @@ html:root {
  background:var(--cg-bg);color:var(--cg-text);
 }
 html:root[data-theme=dark]{
- --cg-bg:#081426;--cg-panel:#102339;--cg-text:#f5f8fc;--cg-sub:#bdd0e4;
- --cg-field:#0a1b2d;--cg-fieldline:#6785a5;--cg-line:#3e5c79;--cg-tint:#1a3858;
- --cg-blue:#205685;--cg-accent:#ff7900;--cg-link:#a9d4ff;--cg-focus:#ff9c47;
- --cg-hero:#073462;--elevated:#1c3955;
+ --cg-bg:#050505;--cg-panel:#161310;--cg-text:#F7F3EC;--cg-sub:#C9BFA9;
+ --cg-field:#0D0B09;--cg-fieldline:#5C5142;--cg-line:#3D352A;--cg-tint:#2A2110;
+ --cg-blue:#3A2C14;--cg-accent:#FFB000;--cg-link:#FFC240;--cg-focus:#FFB000;
+ --cg-banner:#120E08;--cg-hero:#1C1509;--elevated:#211B12;
 }
 html:root body{background:var(--cg-bg);color:var(--cg-text);font-size:1rem;line-height:1.36;font-variant-numeric:tabular-nums}
 body,button,input,select,textarea{font-family:var(--fonte-texto)}

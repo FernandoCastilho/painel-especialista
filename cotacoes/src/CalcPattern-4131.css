@@ -3,8 +3,8 @@
    largura toda (roteiro de 21/11/2026, no fim deste arquivo). Só apresentação: nenhuma regra de cálculo mora aqui.
    Tudo restrito a .bw.e4; seletores com :root[data-theme] body para vencer as camadas anteriores sem !important. */
 :root {
-  --e4-orange:#ff6200;
-  --e4-navy:linear-gradient(110deg,#052956,#07336b);
+  --e4-orange:var(--p-orange);
+  --e4-navy:var(--p-strong);
 }
 
 /* "‹ Calculadoras" fora do quadro, acima dele (o botão continua dentro da seção, para a ordem do teclado). */
@@ -56,7 +56,7 @@
 /* a. Resposta principal: custo efetivo em destaque e total das parcelas ao lado. */
 :root[data-theme] body .bw.e4 #fm-result .e4-answer { display:grid; grid-auto-flow:row; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:10px; margin:12px 14px 10px; padding:0; background:none; color:var(--bw-ink); }
 :root[data-theme] body .bw.e4 #fm-result .e4-answer > div { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 14px; border-radius:10px; text-align:left; }
-:root[data-theme] body .bw.e4 #fm-result .e4-answer-main { background:var(--e4-navy); border:1px solid #34507f; color:#fff; }
+:root[data-theme] body .bw.e4 #fm-result .e4-answer-main { background:var(--e4-navy); border:1px solid var(--p-line-strong); color:#fff; }
 :root[data-theme] body .bw.e4 #fm-result .e4-answer-main span { display:flex; align-items:center; gap:4px; font-size:.75rem; color:#c9d6ee; }
 :root[data-theme] body .bw.e4 #fm-result .e4-answer-main .fi-help > button { color:#fff; border-color:#ffffff88; }
 :root[data-theme] body .bw.e4 #fm-result .e4-answer-main b { font-size:1.9rem; line-height:1.1; font-weight:800; font-variant-numeric:tabular-nums; color:#fff; white-space:nowrap; }

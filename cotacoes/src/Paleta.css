@@ -1,64 +1,50 @@
-/* O Mercado mantém suas cores originais. As demais telas usam as cores do Giro.
+/* D9 (decisão de Fernando, 21/12/2026): preto e âmbar no Painel inteiro,
+   calculadoras incluídas — uma paleta só, sem exceção por aba.
+   No claro, o âmbar de texto é o tom escuro #865500 (6,34:1 sobre branco,
+   PR #867); o âmbar vivo #FFB000 fica como superfície com texto preto.
    Paleta.css vem depois de Theme.css. Os componentes carregados sob demanda
-   recebem aqui os mesmos papéis de cor, inclusive nas janelas fora de main. */
+   recebem aqui os mesmos papéis de cor, inclusive nas janelas fora de main.
+   Cores de série de gráfico e de alta/baixa seguem com o sentido próprio. */
 
 html:root[data-theme="dark"] {
   color-scheme: dark;
-  --p-bg:#050505; --p-card:#121215; --p-surface-2:#1b1b20; --p-surface-3:#24242a;
+  --p-bg:#050505; --p-card:#121215; --p-field:#0D0B09; --p-surface-2:#1b1b20; --p-surface-3:#24242a;
   --p-line:#2e2a22; --p-line-strong:#857a62;
   --p-fg:#ece9e2; --p-mut:#9a9486;
   --p-accent:#ffb000; --p-on-accent:#000000; --p-accent-soft:#2a2110;
-  --p-strong:#1b1b20; --p-on-strong:#ece9e2;
+  --p-strong:#1b1b20; --p-on-strong:#ece9e2; --p-result-head:#1b1b20;
+  --p-banner:#050505; --p-brand:#ffb000;
   --p-orange:#ffb000; --p-orange-soft:#ffc240; --p-on-orange:#000000;
   --p-up:#12d977; --p-down:#ff4d4f; --p-warn:#ffb000;
   --p-up-soft:#10261c; --p-down-soft:#2c1618; --p-warn-soft:#2a2110; --p-warn-ink:#ffe1a6;
   /* Texto de aviso: no escuro o âmbar já tem contraste alto; no claro usa o tom escuro do Mercado claro. */
   --p-warn-text:var(--p-warn);
   --p-flash-up:#1b4721; --p-flash-down:#5a1d1a;
-  --p-focus:#7fa8f0;
+  --p-focus:#ffc240;
 }
 html:root[data-theme="light"] {
   color-scheme: light;
-  --p-bg:#F4F4F4; --p-card:#FFFFFF; --p-surface-2:#E8ECF3; --p-surface-3:#DCE3EF;
-  --p-line:#C9D2E0; --p-line-strong:#505A70;
-  --p-fg:#1E1E1E; --p-mut:#505A70;
-  --p-accent:#0D47C9; --p-on-accent:#FFFFFF; --p-accent-soft:#DCE8FA;
-  --p-strong:#002B8F; --p-on-strong:#FFFFFF;
-  --p-orange:#FF5A00; --p-orange-soft:#FF7A1A; --p-on-orange:#1E1E1E;
+  --p-bg:#F4F4F4; --p-card:#FFFFFF; --p-field:#FFFFFF; --p-surface-2:#EBEBE8; --p-surface-3:#DFDEDA;
+  --p-line:#D4D3CE; --p-line-strong:#5C5B57;
+  --p-fg:#1E1E1E; --p-mut:#5C5B57;
+  /* Âmbar de texto legível no claro; sobre ele, texto branco (6,34:1). */
+  --p-accent:#865500; --p-on-accent:#FFFFFF; --p-accent-soft:#F3E5C3;
+  --p-strong:#1E1E1E; --p-on-strong:#FFFFFF; --p-result-head:#1E1E1E;
+  --p-banner:#1E1E1E; --p-brand:#FFB000;
+  /* Ação principal: superfície âmbar viva com texto preto (11,46:1). */
+  --p-orange:#FFB000; --p-orange-soft:#FFC240; --p-on-orange:#000000;
   --p-up:#146C2E; --p-down:#B42318; --p-warn:#FFB000;
   --p-up-soft:#E4F2E7; --p-down-soft:#FBE9E7; --p-warn-soft:#FFF1CC; --p-warn-ink:#1E1E1E;
-  /* O âmbar #FFB000 sobre branco dá 1,83:1; este tom dá 6,34:1 (o --warn que Theme.css já previa).
+  /* O âmbar #FFB000 sobre branco dá 1,83:1; este tom dá 6,34:1 (PR #867, não regredir).
      --warn aponta para cá no Painel inteiro; faixas e bordas decorativas usam --p-warn. */
   --p-warn-text:#865500;
   --p-flash-up:#D8EDDC; --p-flash-down:#F8DEDA;
-}
-
-/* O documento muda de paleta quando o React troca de aba. A guarda na raiz
-   preserva também o menu, a faixa de cotações e os diálogos do Mercado. */
-html:root[data-theme="dark"]:not(:has(main.app[data-tab="resumo"])) {
-  --p-card:#171A21; --p-field:#0D0F14; --p-surface-2:#20242C; --p-surface-3:#252F40;
-  --p-line:#434955; --p-line-strong:#606979;
-  --p-fg:#F6F7FA; --p-mut:#BCC4D2;
-  --p-accent:#FF9452; --p-on-accent:#090B10; --p-accent-soft:#213858;
-  --p-strong:#10254A; --p-on-strong:#FFFFFF; --p-result-head:#17325F;
-  --p-orange:#FF6200; --p-orange-soft:#FF9452; --p-on-orange:#090B10;
-  --p-banner:#101318; --p-brand:var(--p-orange); --p-focus:var(--p-accent);
-  --p-down:#FF9489; --p-warn:#FFC240;
-}
-html:root[data-theme="light"]:not(:has(main.app[data-tab="resumo"])) {
-  --p-bg:#EFF3F8; --p-field:#FFFFFF; --p-surface-2:#E7EEF7; --p-surface-3:#DCE7F5;
-  /* Borda mais escura que a do protótipo para manter contraste de 3:1. */
-  --p-line:#C3D0DF; --p-line-strong:#7186A0;
-  --p-fg:#091B37; --p-mut:#485E78;
-  --p-accent:#124F9D; --p-accent-soft:#E7EEF7;
-  --p-strong:#062C57; --p-result-head:#052956;
-  --p-orange:#FF7400; --p-orange-soft:#FF9452; --p-on-orange:#091B37;
-  --p-focus:#1469C7;
+  --p-focus:#865500;
 }
 
 /* Cores locais herdadas de telas antigas. Os slides claros têm paleta própria
    para preservar a legibilidade na apresentação e na impressão. */
-html:root[data-theme]:not(:has(main.app[data-tab="resumo"])) {
+html:root[data-theme] {
   & .skip-link { color:var(--p-on-accent); }
   & .rpn-workspace {
     --rpn-ink:var(--p-fg); --rpn-muted:var(--p-mut);
@@ -73,7 +59,7 @@ html:root[data-theme]:not(:has(main.app[data-tab="resumo"])) {
     background:var(--p-field); color:var(--p-fg); border-color:var(--p-line-strong);
   }
 }
-html:root[data-theme="dark"]:not(:has(main.app[data-tab="resumo"])) {
+html:root[data-theme="dark"] {
   & .topbar, & .term-head { background:var(--p-banner); }
   & .topbar-mark { background:var(--p-orange); }
   & .online-pop { background:var(--p-card); }
@@ -85,7 +71,7 @@ html:root[data-theme="dark"]:not(:has(main.app[data-tab="resumo"])) {
 
 /* Links comuns do terminal. Os botões e os links dentro dos slides mantêm
    a cor de seu componente. */
-:where(html[data-theme="dark"]:not(:has(main.app[data-tab="resumo"]))) main :is(a, a:visited) { color:var(--p-accent); }
+html[data-theme="dark"] main :is(a, a:visited) { color:var(--p-accent); }
 
 /* Os mesmos nomes que o Painel já usa passam a apontar para a paleta única,
    no corpo da página e dentro das calculadoras, do mapa do site e do comparador. */
@@ -125,7 +111,7 @@ html:root[data-theme] body .site-map.sm-azul.sm-azul {
 html:root[data-theme="dark"] body .bw.bw { --bw-scheme:dark; }
 html:root[data-theme="light"] body .bw.bw { --bw-scheme:light; }
 
-/* Linha selecionada e links no tema claro: saem o bege e o marrom, entra o acento. */
+/* Linha selecionada e links no tema claro: superfície âmbar suave e acento âmbar escuro. */
 html:root[data-theme="light"] body .market-terminal .market-record.is-selected,
 html:root[data-theme="light"] body .market-terminal .market-record.is-selected .market-values th,
 html:root[data-theme="light"] body .oil-spot-value, html:root[data-theme="light"] body .config-table kbd,
@@ -174,16 +160,16 @@ html:root[data-theme] body :is(main.app.app-calculators, .cx, .cx-desconto, .cx-
   --fp-juros:var(--p-orange);
 }
 
-/* Número da etapa sobre a faixa forte: índigo claro, legível nos dois temas. */
-html:root[data-theme] body:not(#u) :is(.cx-panel > header, .giro-screen .lm-head, .giro-screen legend) .rt-step { color:#DCE8FA; }
+/* Número da etapa sobre a faixa forte (preta nos dois temas): âmbar vivo, legível nos dois temas. */
+html:root[data-theme] body:not(#u) :is(.cx-panel > header, .giro-screen .lm-head, .giro-screen legend) .rt-step { color:#FFC240; }
 
 /* Podcast: capa e ícones dos programas no tom forte da paleta, no lugar do azul próprio. */
-html:root[data-theme] body .podcast-page .podcast-art { background:var(--p-strong); color:#DCE8FA; }
-html:root[data-theme] body .podcast-page .podcast-program-art { background:var(--p-strong); color:#DCE8FA; }
+html:root[data-theme] body .podcast-page .podcast-art { background:var(--p-strong); color:#FFC240; }
+html:root[data-theme] body .podcast-page .podcast-program-art { background:var(--p-strong); color:#FFC240; }
 
 /* Foco visível padronizado para o tema e a tela. */
 html:root[data-theme] body :focus-visible {
-  outline: 2px solid var(--p-focus, #2563EB);
+  outline: 2px solid var(--p-focus, #865500);
   outline-offset: 2px;
 }
 
@@ -195,7 +181,7 @@ html:root[data-theme] body main.app.app-calculators :is(input[inputmode], .kpi-v
 
 /* Estado nunca só pela cor: escolha marcada ganha visto além do fundo. */
 html:root[data-theme] body main.app.app-calculators :is(.seg button, .cg-modes button, .cbs-month-buttons button)[aria-pressed="true"] {
-  box-shadow: inset 0 -3px 0 var(--cp-orange, #FF5A00);
+  box-shadow: inset 0 -3px 0 var(--cp-orange, #FFB000);
   font-weight: 700;
 }
 
@@ -211,7 +197,7 @@ html:has(.laser-canvas) main.app-calculators :is(button, select, summary, a, lab
 main.app-calculators :is(input, textarea) { cursor: text; }
 main.app-calculators :is(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
 
-/* Mercado no claro mantém as cores originais do quadro e do cabeçalho. */
+/* Quadro de Mercado no claro: mesmos tons neutros e âmbar da paleta única. */
 html:root[data-theme="light"] body main.app[data-tab="resumo"] {
   --bg:#f3f3f1; --card:#fff; --surface-2:#ebebe8; --surface-3:#dfdeda; --raised:#ebebe8;
   --line:#d4d3ce; --line-strong:#5c5b57; --fg:#1c1c1e; --mut:#5c5b57; --muted:#5c5b57;

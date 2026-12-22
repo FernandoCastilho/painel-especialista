@@ -55,7 +55,7 @@ const report = { fixture: 'RSS + 90-second silent WAV, actual HTMLAudioElement; 
       await page.locator('audio').waitFor({ state: 'attached' })
       await page.waitForFunction(expected => document.documentElement.dataset.theme === expected, theme)
       await page.getByRole('heading', {name:'Teste morning',exact:true}).waitFor()
-      await page.waitForFunction(() => [...document.querySelectorAll('.podcast-program strong')].map(e=>e.textContent).join('|') === 'the news|Itaú Views Morning Call|Daily Fin Podcast|Itaú Views')
+      await page.waitForFunction(() => [...document.querySelectorAll('.podcast-program strong')].map(e=>e.textContent).join('|') === 'the news|Views Morning Call|Daily Fin Podcast|Views')
       assert.equal(await page.locator('.podcast-program').count(), 4)
       assert.equal(await page.locator('audio').evaluate(a => a.paused), true, 'no autoplay')
       const geometry = await page.evaluate(() => {
@@ -68,11 +68,11 @@ const report = { fixture: 'RSS + 90-second silent WAV, actual HTMLAudioElement; 
       const link = page.locator('.podcast-external a').first()
       const linkColor = await link.evaluate(a => getComputedStyle(a).color)
       // Fora do Mercado, o link acompanha o Giro nos dois temas.
-      assert.equal(linkColor, theme === 'dark' ? 'rgb(255, 148, 82)' : 'rgb(18, 79, 157)', 'card link uses palette accent')
+      assert.equal(linkColor, theme === 'dark' ? 'rgb(255, 176, 0)' : 'rgb(134, 85, 0)', 'card link uses palette accent')
       await link.hover()
       assert.equal(await link.evaluate(a => getComputedStyle(a).color), linkColor, 'hover contrast preserved')
       const played = []
-      for (const [i, title] of ['Itaú Views Morning Call', 'Itaú Views', 'Daily Fin Podcast', 'the news'].entries()) {
+      for (const [i, title] of ['Views Morning Call', 'Views', 'Daily Fin Podcast', 'the news'].entries()) {
         await page.locator('.podcast-program').filter({has:page.getByText(title,{exact:true})}).click()
         assert.equal(await page.locator('audio').count(), 1)
         if (i < 2) {

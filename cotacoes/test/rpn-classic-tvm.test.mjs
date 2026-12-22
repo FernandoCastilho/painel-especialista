@@ -38,3 +38,22 @@ test('STO EEX toggles C; official dates establish fractional n through keypad',(
  assert.equal(c.snapshot().display,'-157,03')
  run(c,'sto','eex');assert.equal(c.snapshot().indicators.compound,false)
 })
+
+test('prazo menor que 1 período: FV/PV/i pelo período irregular e n exato ao resolver',()=>{
+ // Sem pagamentos inteiros: PV e FV se ligam pelo fator da fração (composto com C, simples sem C).
+ near(tvm('fv',{n:0.5,i:2,pv:-1000,pmt:0},{compound:true}),1009.9504938362078,1e-9)
+ near(tvm('fv',{n:0.5,i:2,pv:-1000,pmt:0}),1010,1e-12)
+ near(tvm('pv',{n:0.5,i:2,pmt:0,fv:1010}),-1000,1e-12)
+ near(tvm('i',{n:0.5,pv:1000,pmt:0,fv:-1010},{compound:true}),2.01,1e-9)
+ // Resolver n menor que 1 devolve o prazo exato, sem arredondar para 1.
+ near(tvm('n',{i:2,pv:1000,pmt:0,fv:-1010}),Math.log(1.01)/Math.log(1.02),1e-12)
+ assert.throws(()=>tvm('pmt',{n:0.5,i:2,pv:-1000,fv:1010}),/não tem parcela/)
+ assert.throws(()=>tvm('fv',{n:0,i:2,pv:-1000,pmt:0}),/maior que zero/)
+ const c=createClassicRpnController()
+ input(c,0.5,'n');input(c,2,'i');input(c,-1000,'pv');input(c,0,'pmt');run(c,'fv')
+ assert.equal(c.snapshot().display,'1.010,00')
+})
+
+test('prazo menor que 1 com PMT preenchido recusa em vez de ignorar a parcela', () => {
+  assert.throws(() => tvm('fv', { n: 0.5, i: 2, pv: -1000, pmt: -100, fv: 0 }), /zere o PMT/)
+})

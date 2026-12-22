@@ -422,7 +422,7 @@ if (require.main === module) (async () => {
       await p.screenshot({ path: `${out}/finame-${width}.png`, fullPage: width > 700 })
       assert.deepEqual(await custoCen.locator('option').evaluateAll(options => options.map(option => option.value)), ['tfc', 'tfb', 'tlp', 'lcd', 'tfbd', 'cf'])
       await custoCen.selectOption('tfbd')
-      // Desde 19/11/2026 a TFBD calcula no Finame (taxa TD do painel + dólar do Focus), com o aviso de que não está disponível no Itaú.
+      // Desde 19/11/2026 a TFBD calcula no Finame (taxa TD do painel + dólar do Focus), com o aviso de que não é operado nesta instituição.
       await fm.locator('.fm-projecao').waitFor()
       assert.equal(await fm.locator('.fm-result-tfc, .fm-result-tfb').count(), 0, 'TFBD não mantém resultado de outra moeda')
       await p.screenshot({ path: `${out}/finame-tfbd-${width}.png`, fullPage: true })

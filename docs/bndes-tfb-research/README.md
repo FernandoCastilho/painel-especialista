@@ -6,7 +6,7 @@
 
 ## Origem corrigida
 
-As imagens e os cenários foram montados pelo próprio Fernando para testar com base em cálculos oficiais. Não são propostas ou simulações emitidas pelo Itaú. Logotipos e rótulos presentes no material não comprovam autoria bancária. Esta revisão corrige a atribuição anterior e substitui a versão 0.2 para uso posterior.
+As imagens e os cenários foram montados pelo próprio Fernando para testar com base em cálculos oficiais. Não são propostas ou simulações emitidas pela instituição. Logotipos e rótulos presentes no material não comprovam autoria bancária. Esta revisão corrige a atribuição anterior e substitui a versão 0.2 para uso posterior.
 
 ## Resultado
 

@@ -56,7 +56,7 @@ function describeTerms(){
  const terms=[];
  if(out)terms.push('Prazo superior aos 5 anos da oferta pública.');
  if(p.graceMonths>0)terms.push(p.payGrace?'Juros pagos durante a carência.':'Os juros da carência entram no saldo.');
- if(firstDays>(p.painel?31:30))terms.push('1ª parcela em '+firstDays+' dias. O Itaú divulga 30 dias como referência.');
+ if(firstDays>(p.painel?31:30))terms.push('1ª parcela em '+firstDays+' dias. A instituição divulga 30 dias como referência.');
  const edits=Object.keys(simulation.dates||{}).length;
  if(edits&&p.base==='mensal')terms.push('Na base mensal, os juros usam um período por parcela.');
  if(out||firstDays>(p.painel?31:30))terms.push('Confira a proposta.');

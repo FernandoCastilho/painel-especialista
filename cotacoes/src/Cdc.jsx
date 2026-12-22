@@ -96,6 +96,7 @@ export default function Cdc({ onBack }) {
           <p>A 1ª parcela vence na data da simulação + carência (em dias); as seguintes no mesmo dia dos meses seguintes, como no contrato. O vencimento não muda para dia útil: juros e IOF contam até a data do contrato, e pagar no dia útil seguinte não muda os valores.</p>
           <p>Juros de cada parcela = saldo × ((1 + taxa ao mês) elevado a dias corridos do período ÷ 30, menos 1). Parcela fixa, que zera o saldo na última; a última acerta os centavos.</p>
           <p>% de entrada = (valor do bem − valor liberado) ÷ valor do bem.</p>
+          <p>CET (Resolução CMN 4.881/2020, art. 4º): taxa anual que iguala o valor liberado ao valor presente das parcelas, em dias corridos/365 desde a liberação; o mensal é o equivalente de 1/12 do ano. Tarifa de cadastro e IOF são financiados, então já estão dentro das parcelas e do CET. O CET do contrato prevalece.</p>
           <p>IOF (Decreto 6.306/2007, art. 7º), sempre pessoa jurídica geral e sempre financiado: adicional de 0,38% sobre o valor financiado, já com o próprio IOF; diário de 0,0082% sobre a amortização de cada parcela, pelos dias até o vencimento, com limite de 365 dias.</p>
           <p>Taxa ou spread: escolha qual informar. Spread composto: (1 + taxa ao ano) = (1 + funding ao ano) × (1 + spread ao ano), com a taxa ao ano = (1 + taxa ao mês)^12 − 1; informando o spread, a taxa é arredondada a duas casas antes da conta e a tela mostra o spread efetivo com essa taxa. O funding vem da tabela colada no "!", pelo prazo; entre dois prazos, em linha reta; fora da tabela, o da ponta. Ele fica salvo neste navegador até a data "válido até" e se apaga sozinho no dia seguinte; sem funding, só a simulação pelo spread fica bloqueada.</p>
           <p>O spread não vai para o cliente.</p>
@@ -138,6 +139,7 @@ export default function Cdc({ onBack }) {
           <Respostas items={[
             { question: 'Valor da parcela', value: r ? brl(r.parcela) : '—', note: r ? `${r.rows.length} parcelas mensais` : 'Parcela fixa', main: true },
             { question: 'Taxa', value: r ? `${pct(r.taxa)} a.m.` : '—', note: r ? `${pct(((1 + r.taxa / 100) ** 12 - 1) * 100)} a.a. · entrada de ${pct(r.pctEntrada * 100)}` : null },
+            { question: 'CET', value: r?.cet ? `${pct(r.cet.mensal)} a.m.` : '—', note: r?.cet ? `${pct(r.cet.anual)} a.a. · com tarifa e IOF financiados` : 'Com tarifa e IOF financiados' },
           ]} />
           <dl className="rt-parts">
             <div><dt>1ª e última parcela</dt><dd>{r ? `${dmy(r.primeira)} a ${dmy(r.ultima)}` : '—'}</dd></div>

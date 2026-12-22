@@ -145,7 +145,7 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 <p class="calLinks"><a href="https://feriadosbancarios.febraban.org.br/Municipais/Listar" rel="noopener noreferrer" target="_blank">Consultar FEBRABAN</a><a href="fontes.txt" rel="noopener noreferrer" target="_blank">Fontes e licenças</a></p>
 </details></details>
 <details class="moreTerms" id="rules">
- <summary><span>Regras e fontes</span><small>BCB e Itaú</small></summary>
+ <summary><span>Regras e fontes</span><small>BCB</small></summary>
  <div class="ruleCopy">
   <h3>Giro prefixado</h3><p>O padrão do Painel considera os dias corridos entre as datas efetivas. Os juros do período sobre o saldo usam o fator <span class="equation">(1 + i)<sup>dias/30</sup> − 1</span>, com <b>i</b> em decimais ao mês. A taxa anual equivalente considera 12 meses, cada um de 30 dias nessa base. A praça ajusta o vencimento para o próximo dia útil bancário. O calendário do Painel vale nas praças cadastradas. Nas demais cidades, confira as referências locais em Juros e calendário.</p>
 <p>Em Price, a prestação teórica é constante e o principal acumulado é arredondado em cada vencimento. Podem surgir diferenças de centavos. No SAC, a amortização é constante. No Bullet, o principal vence no fim.</p>
@@ -154,12 +154,10 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
   <p>Em <b>Descobrir taxa</b>, a calculadora busca a taxa que iguala o valor presente das parcelas ao bruto financiado. A exibição usa duas casas. Os cálculos preservam a precisão original.</p>
   <p><a href="https://www3.bcb.gov.br/CALCIDADAO/publico/exibirMetodologiaFinanciamentoPrestacoesFixas.do?method=exibirMetodologiaFinanciamentoPrestacoesFixas" target="_blank" rel="noopener noreferrer">Banco Central · Prestações fixas</a></p>
   <h3>Prazo e vencimentos</h3>
-  <p>O Itaú Empresas divulga até 5 anos para pagar e menciona 30 dias para o início dos pagamentos. A proposta define o prazo disponível, o primeiro vencimento, a periodicidade e os encargos. Confira a linha contratada.</p>
+  <p>O instituição financeira divulga até 5 anos para pagar e menciona 30 dias para o início dos pagamentos. A proposta define o prazo disponível, o primeiro vencimento, a periodicidade e os encargos. Confira a linha contratada.</p>
   <p id="dueSummary"></p>
   <p>Na base do Painel, o prazo inclui a carência. Por padrão, a primeira amortização ocorre um período depois da carência. Uma primeira data informada manualmente prevalece e pode mudar o prazo efetivo. Os juros podem ser pagos durante a carência ou somados ao saldo. Em pagamentos mensais com capitalização, os dias além de 30 até o primeiro vencimento previsto entram no saldo inicial. Com períodos maiores, conta-se até o fim da carência.</p><p>O vencimento de cada período repete o dia do primeiro vencimento previsto, limitado ao último dia do mês. O calendário não antecipa a data. O dia 31/12 fica fora dos pagamentos do Painel.</p>
   <p>Para mudar o vencimento, abra o quadro <b>Parcelas</b>. Edições de valor, carência ou limites são hipóteses de negociação. O prazo total vai da liberação ao último vencimento efetivo.</p>
-  <p><a href="https://www.itau.com.br/empresas/emprestimos-financiamentos/capital-giro" target="_blank" rel="noopener noreferrer">Itaú Empresas · Capital de Giro</a><br>
-  <a href="https://banklineplus.itau.com.br/V1/ITAUJ/PDF/24600-9.pdf" target="_blank" rel="noopener noreferrer">Itaú · Cédula de Crédito Bancário, modelo de março de 2021</a> · itens 5, 6, 7, 9 e 11.</p>
   <h3>Taxa, IOF e custo total</h3>
   <p>O bruto corresponde ao valor solicitado. O saldo financiado inclui os custos incorporados. No modo <b>Líquido</b>, a calculadora encontra o bruto necessário para cobrir os custos e entregar o valor pedido. No modo <b>Bruto</b>, ela deduz somente os custos à vista para mostrar quanto fica disponível. Informe cada despesa uma única vez.</p>
   <p>O CET anual iguala o líquido recebido ao valor presente de todos os pagamentos, nas datas efetivas e com ano de 365 dias. O mensal é a taxa equivalente. O CET inclui as despesas informadas, à vista ou financiadas, sem dupla contagem.</p>
@@ -195,8 +193,8 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 <p class="sub note">IOF PJ geral fixo: 0,38% + 0,0082% ao dia, teto de 365 dias.</p><p class="sub note" id="taxInfo"></p>
 <details><summary>Como o IOF foi calculado</summary><p class="sub note" id="taxBreak"></p><p class="sub note">Crédito novo com principal definido. Para cada amortização, contam-se os dias corridos da liberação até o vencimento, limitados a 365. A base acompanha o principal original amortizado. Marque como financiadas apenas as despesas que constituem crédito adicional no contrato. Ao financiar o IOF, a simulação recalcula o imposto até o saldo fechar em centavos. Na carência, distribui esse principal proporcionalmente às amortizações e exclui os juros incorporados da base do imposto. Confirme a base fiscal no contrato.</p><p class="sub note"><a target="_blank" rel="noopener noreferrer" href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/decreto/d6306compilado.htm">Regulamento do IOF · arts. 3º, 7º, 8º § 5º, 9º e 45</a> · Regras conferidas em 16/12/2026. Estimativa para novas operações, sem histórico de alíquotas.</p></details>
 <p class="sub note" id="feeHint">Custos à vista reduzem o valor liberado. Ao selecionar Financiado, o custo entra no saldo das parcelas. Os percentuais incidem sobre o bruto solicitado.</p>
-<details id="tariffRef"><summary>Referência de tarifa do Itaú</summary>
-<p id="tariffGuide" class="sub note"></p><p class="sub note">A tabela de tarifas máximas do Giropré indica 3,00% do valor contratado, com limites de R$ 50,00 e R$ 5.000,00 para essa referência. Só a tarifa informada entra no cálculo. <a href="https://www.itau.com.br/media/dam/m/4428b7a6c585420e/original/tabela_geral_de_tarifas_empresas_pdf.pdf#page=9" target="_blank" rel="noopener noreferrer">Itaú Empresas · tabela de 01/12/2026, pág. 9</a></p></details>
+<details id="tariffRef"><summary>Referência de tarifa da instituição</summary>
+<p id="tariffGuide" class="sub note"></p><p class="sub note">A tabela de tarifas máximas do Giropré indica 3,00% do valor contratado, com limites de R$ 50,00 e R$ 5.000,00 para essa referência. Só a tarifa informada entra no cálculo.</p></details>
 </details>
 </div></details>
 <details class="giroPanel tile" id="results27" open><summary class="panelHead"><span class="panelName"><span class="cardNumber">03</span>Resultado da simulação</span><span aria-hidden="true" class="fold"></span></summary><div class="tileBody">

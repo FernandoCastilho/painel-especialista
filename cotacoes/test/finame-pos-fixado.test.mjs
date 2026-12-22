@@ -25,12 +25,17 @@ test('TLP exigível: IPCA cobrado nos juros, sem corrigir o saldo, em dias útei
   assert.equal(r.baseJuros, 'dias úteis/252')
 })
 
-test('Taxa LCD: Selic capitaliza o saldo e a parte fixa (com LD1 negativa) incide sobre o saldo corrigido', () => {
+test('Taxa LCD: Selic capitaliza o saldo e os spreads somados (LD1 negativa) incidem sobre o saldo corrigido', () => {
+  // Anexo IV da Circular 13/2022, item 5: LD1 + BNDES + agente somam numa taxa única, que compõe com o fator
+  // Selic — igual à tela própria da projeção LCD. Compor os spreads entre si daria 4,1728% em vez de 4,14%.
   const r = simularPos({ ...base, custo: 'lcd', taxaFixa: -0.11, trajetoria: [{ ano: 2027, valor: 12.75 }] })
   assert.equal(r.ok, true, r.erros?.join())
+  perto(r.taxa, -0.11 + 1.25 + 3, 1e-12)
+  assert.equal(r.composicao, 'somada')
+  perto(r.spreadAgentePp, 3, 1e-12)
   const corrigido = 1_000_000 * 1.1275 ** (DU_MAR_ABR / 252)
   perto(r.correcao, corrigido - 1_000_000)
-  perto(r.juros, corrigido * ((1 + fixo(-0.11)) ** (DU_MAR_ABR / 252) - 1))
+  perto(r.juros, corrigido * (1.0414 ** (DU_MAR_ABR / 252) - 1))
   perto(r.parcelas[0].amortizacao, corrigido)
   perto(r.total, corrigido + r.juros)
 })
@@ -41,7 +46,7 @@ test('TFBD: saldo pelo dólar e juros proporcionais em dias corridos/360', () =>
   assert.equal(constante.correcao, 0)
   perto(constante.juros, 1_000_000 * fixo(6.04) * (31 / 360))
   assert.equal(constante.baseJuros, 'dias corridos/360')
-  assert.ok(constante.avisos.some(a => /Itaú/.test(a)))
+  assert.ok(constante.avisos.some(a => /não operado/.test(a)))
   // Dólar subindo de 5,50 para 6,05 ao fim de 2027 (+10%): a correção do primeiro mês segue a interpolação geométrica.
   const sobe = simularPos({ ...base, custo: 'tfbd', taxaFixa: 6.04, trajetoria: [{ ano: 2027, valor: 6.05 }], cambioInicial: 5.5 })
   const fator = cambioNaData(5.5, '2027-03-15', [{ ano: 2027, valor: 6.05 }], '2027-04-15') / 5.5

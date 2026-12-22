@@ -2,9 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { parse } from '@babel/parser'
-import { comSinal, formatarAoSair, formatarNumeroBr, lerNumeroSimples, lerTaxaTexto } from '../src/numeroBr.js'
+import { comSinal, formatarAoSair, formatarNumeroBr, lerDecimal, lerNumeroSimples, lerTaxaTexto } from '../src/numeroBr.js'
 import { parseDecimal as decimalEmprestimo } from '../src/emprestimo.js'
-import { parseDecimal as decimalCdiDolar } from '../src/cdiDolar.js'
 import { parseDecimal as decimalDividendos } from '../src/dividendosEmprestimo.js'
 import { parseAlongamentoDecimal } from '../src/alongamento.js'
 import { parseMoneyInput } from '../src/moneyInput.js'
@@ -21,7 +20,7 @@ test('formata em pt-BR ao sair: milhar com ponto, vírgula decimal e ao menos du
   assert.equal(formatarNumeroBr('1000000', ler), '1.000.000,00')
   assert.equal(formatarNumeroBr('1.500', ler), '1.500,00')
   assert.equal(formatarNumeroBr(' 12,5 ', ler), '12,50')
-  assert.equal(formatarNumeroBr('5,4321', decimalCdiDolar), '5,4321', 'não arredonda o que foi digitado')
+  assert.equal(formatarNumeroBr('5,4321', lerDecimal), '5,4321', 'não arredonda o que foi digitado')
   assert.equal(formatarNumeroBr('13.5', decimalEmprestimo), '13,50', 'ponto decimal digitado vira vírgula')
   assert.equal(formatarNumeroBr('-1,5', comSinal(decimalEmprestimo)), '-1,50')
   assert.equal(formatarNumeroBr('30', parseAlongamentoDecimal, { casas: 'livre' }), '30', 'prazo em dias não ganha casas')
@@ -36,7 +35,7 @@ test('texto vazio, inválido ou que o campo não lê fica como está', () => {
 
 test('o campo relê o texto formatado com exatamente o mesmo número', () => {
   const leitores = {
-    decimalEmprestimo, decimalCdiDolar, decimalDividendos, parseMoneyInput, numeroPt, valorAplicado, lerValor, custoFunding,
+    decimalEmprestimo, lerDecimal, decimalDividendos, parseMoneyInput, numeroPt, valorAplicado, lerValor, custoFunding,
     parseSignedDecimal, lerTaxaTexto, lerNumeroSimples, cents: t => { const c = toCents(t); return c === null ? null : c / 100 },
     alongamento: parseAlongamentoDecimal, alongamentoPct: t => parseAlongamentoDecimal(t, { percent: true }),
   }

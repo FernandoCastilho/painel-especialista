@@ -7,7 +7,7 @@ import { creditOperation, equivalentCredit, creditCet } from './creditComparison
 import { cgDate, cgAddDays, cgInitialForm, parseContaGarantidaForm, contaGarantidaCet } from './contaGarantida.js'
 import { finimpCost, FINIMP_TERMS } from './finimpComparison.js'
 import { discountOperation } from './analiseDesconto.js'
-import { simular, periodos30Datas, vencimentoDia15, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
+import { simular, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_PADRAO, pracaContrato } from './pracaContrato.js'
 import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS, IRRF_OPTIONS } from './emprestimo4131.js'
@@ -170,7 +170,7 @@ function bndes(col, p, ctx) {
     iof = { fixed: tax.additional, daily: tax.daily, maxDays: tax.maxDays }
   }
   const periods = Number(col.bPeriod)
-  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: porte.taxa, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc, periodos: periodos30Datas(new Date(`${p.start}T12:00:00`), vencimentoDia15(new Date(`${p.start}T12:00:00`), p.term, {}, p.calendars)) } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
+  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: porte.taxa, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
   const sim = simular(simParams)
   if (!sim.ok) return fail(sim.erros?.[0] ?? 'Confira as condições do BNDES.')
   const rows = []

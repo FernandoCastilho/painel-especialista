@@ -91,7 +91,7 @@ export function giroEmailText({ itens, escolhido, base, cliente, simuladoEm }) {
     'O CET inclui juros, IOF e encargos. Na carência, os juros são somados ao saldo. '
       + `Valores simulados em ${dmy(simuladoEm)}, sujeitos a análise de crédito e às condições do contrato.`,
     'Fico à disposição para ajustar qualquer cenário, prazo, taxa ou carência, e para tirar qualquer dúvida. É só responder este e-mail.',
-    ['Atenciosamente,', 'Fernando Toledo de Castilho', 'Gerente Comercial Regional, Itaú Empresas', '[telefone - e-mail]'].join('\r\n'),
+    ['Atenciosamente,', 'Fernando Toledo de Castilho', 'Gerente Comercial Regional', '[telefone - e-mail]'].join('\r\n'),
     'Esta simulação não é uma proposta de crédito. As condições finais constam do contrato.',
     parcelas.join('\r\n'),
   ].join('\r\n\r\n')
@@ -186,7 +186,7 @@ ${tituloHtml('Operação')}${operacao}
 ${tituloHtml('Cenários')}${grade}
 ${tituloHtml('Condições')}<ul style="${fonte}margin:0;padding-left:18px;font-size:13px;color:${TINTA};line-height:1.6;">${condicoes.map(c => `<li>${escapar(c)}</li>`).join('')}</ul>
 <p style="margin:22px 0 0;">Fico à disposição para ajustar qualquer cenário, prazo, taxa ou carência, e para tirar qualquer dúvida. É só responder este e-mail.</p>
-<p style="margin:16px 0 0;">Atenciosamente,<br>Fernando Toledo de Castilho<br>Gerente Comercial Regional, Itaú Empresas<br>[telefone - e-mail]</p>
+<p style="margin:16px 0 0;">Atenciosamente,<br>Fernando Toledo de Castilho<br>Gerente Comercial Regional<br>[telefone - e-mail]</p>
 <p style="${fonte}margin:22px 0 0;font-size:11px;color:${CINZA};line-height:1.5;">Esta simulação não é uma proposta de crédito. As condições finais constam do contrato.</p>
 ${tituloHtml(`Parcelas · Cenário ${itemCron.numero}`)}${tabela(cabCron, [...linhasCron, totalCron])}
 </td></tr></table></td></tr></table></body></html>`

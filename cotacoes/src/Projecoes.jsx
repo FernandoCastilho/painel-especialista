@@ -11,7 +11,7 @@ import Flag from './Flag.jsx'
 
 // Marca de cada linha: bandeira do Brasil no Focus (boletim do Banco Central) e o logotipo oficial de cada banco,
 // das cópias locais em public/bank-logos (origem no README da pasta). Decorativas: o nome vem logo ao lado.
-const LOGOS = { 'Itaú BBA': 'itau', Bradesco: 'bradesco', Santander: 'santander', BB: 'bb', BTG: 'btg' }
+const LOGOS = { 'Instituição A': 'itau', Bradesco: 'bradesco', Santander: 'santander', BB: 'bb', BTG: 'btg' }
 const Marca = ({ name }) => name === 'FOCUS'
   ? <Flag code="BRL" width={20} height={14} className="sc-logo sc-flag" />
   : LOGOS[name] ? <img className="sc-logo" src={`bank-logos/${LOGOS[name]}.png`} alt="" width={20} height={20} loading="lazy" decoding="async" /> : null
@@ -85,7 +85,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
         </div>
         {algumaAntiga && <p className="scenario-note"><span className="sc-warn" aria-hidden="true">⚠ </span>Projeção com mais de {PROJECAO_ANTIGA_DIAS} dias: pode estar desatualizada.</p>}
         <Aviso title="Cenário econômico · método">
-        <p className="status">USD: Focus = média de dezembro; Itaú BBA = dezembro; demais bancos = fim do período. Selic: Itaú = dezembro; demais fontes = fim do ano. As medidas não são idênticas. — = projeção não verificada ou indisponível, nunca zero.</p>
+        <p className="status">USD: Focus = média de dezembro; Instituição A = dezembro; demais bancos = fim do período. Selic: Instituição A = dezembro; demais fontes = fim do ano. As medidas não são idênticas. — = projeção não verificada ou indisponível, nunca zero.</p>
         <div className="scenario-sources">
           <p>Focus: {!focus ? 'indisponível' : publicado ? <><a href={focus.link} target="_blank" rel="noopener noreferrer">boletim publicado em {date(focus.release)}</a> · coleta até {date(focus.date)}</> : `coleta até ${date(focus.date)}`}{macro?.data?.stale?.focus ? ' · dado de reserva' : ''}.</p>
           {INSTITUTIONS.slice(1).map((name) => {

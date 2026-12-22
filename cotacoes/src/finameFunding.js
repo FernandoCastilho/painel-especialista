@@ -37,21 +37,21 @@ export const FINAME_FUNDING_OPTIONS = Object.freeze([
   }),
   Object.freeze({
     id: 'lcd', label: 'Taxa LCD', mode: 'pos', calculatorId: 'bndes-selic-lcd',
-    hint: 'Selic capitalizada no saldo mais a sobretaxa LD1 (moeda LD1 do BNDES, referência trimestral, pode ser negativa), a taxa do BNDES e o spread do agente, cobrados nos vencimentos. Juros em dias úteis/252. A Selic futura é hipótese: média dos fins de ano do Focus (no ano da liberação, a Selic atual), editável. Carência de até 24 meses. Sem FGI Tradicional.',
+    hint: 'Selic capitalizada no saldo; a sobretaxa LD1 (moeda LD1 do BNDES, referência trimestral, pode ser negativa), a taxa do BNDES e o spread do agente somam numa taxa única, cobrada nos vencimentos sobre o saldo corrigido pela Selic. Juros em dias úteis/252. A Selic futura é hipótese: média dos fins de ano do Focus (no ano da liberação, a Selic atual), editável. Carência de até 24 meses. Sem FGI Tradicional.',
     notice: 'Taxa LCD: LD1 do painel e Selic projetada pelo Focus.',
   }),
   Object.freeze({
     id: 'tfbd', label: 'TFBD · dólar', mode: 'pos',
-    hint: 'Taxa Fixa BNDES em dólar: o saldo em reais acompanha a moeda 604 (dólar) do BNDES e os juros usam a taxa fixa TFBD (TD1 até 24 meses, TD2 acima de 24 até 72, TD3 acima de 72), proporcionais aos dias corridos, base 360. O dólar futuro é hipótese: parte do dólar do dia e segue o Focus de fim de ano, editável. Carência de até 24 meses. Sem FGI Tradicional. Não disponível no Itaú.',
-    notice: 'TFBD: taxa fixa do painel e dólar projetado pelo Focus. Não disponível no Itaú.',
+    hint: 'Taxa Fixa BNDES em dólar: o saldo em reais acompanha a moeda 604 (dólar) do BNDES e os juros usam a taxa fixa TFBD (TD1 até 24 meses, TD2 acima de 24 até 72, TD3 acima de 72), proporcionais aos dias corridos, base 360. O dólar futuro é hipótese: parte do dólar do dia e segue o Focus de fim de ano, editável. Carência de até 24 meses. Sem FGI Tradicional. Não operado nesta instituição.',
+    notice: 'TFBD: taxa fixa do painel e dólar projetado pelo Focus. Não operado nesta instituição.',
     referenceCodes: Object.freeze(['TD1', 'TD2', 'TD3', '604']),
   }),
 ])
 
 // Custos que cada perfil da calculadora oferece. Finame Veículos · Ônibus e caminhões: os que a sugestão de 23/11/2026 vinculou à linha
-// (TFB, TFC, TFC MPME pelo porte, TLP e Taxa LCD); a TFBD fica fora (não disponível no Itaú).
+// (TFB, TFC, TFC MPME pelo porte, TLP e Taxa LCD); a TFBD fica fora (não operado nesta instituição).
 // Finame BK · Máquinas e equipamentos: TFB, Pré 5, Pré 3 (só MPME), TLP e Taxa LCD, os custos da página do produto sem a TFBD (fora do
-// Itaú); a TFC que a sugestão de 23/11/2026 pedia não é aceita pelo BNDES para máquinas. Brasil Soberano: só o custo fixo do programa.
+// Instituição); a TFC que a sugestão de 23/11/2026 pedia não é aceita pelo BNDES para máquinas. Brasil Soberano: só o custo fixo do programa.
 const EXTRAS = Object.freeze(CUSTOS_EXTRAS.map(option => Object.freeze({ ...option, mode: 'inline' })))
 const FINAME_FUNDING_CATALOG = Object.freeze([...FINAME_FUNDING_OPTIONS, ...EXTRAS])
 const opcoes = ids => Object.freeze(ids.map(id => FINAME_FUNDING_CATALOG.find(option => option.id === id)))

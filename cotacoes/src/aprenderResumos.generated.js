@@ -104,7 +104,7 @@ export const APRENDER_RESUMOS = [
     "lacunas": [
       "Não é uma taxa anual de juros. O spread é um componente da taxa de juros; o fee remunera serviços de estruturação. Não some automaticamente um percentual flat à taxa anual.",
       "Confira a base de cálculo, os serviços incluídos, quem recebe, vencimento, tributos e regras de desistência ou insucesso no contrato. Outras comissões, como colocação, podem ser cobradas separadamente.",
-      "Uma condição documentada em determinada emissão não constitui tabela universal nem tabela atual do Itaú. A existência e a forma da cobrança precisam ser verificadas em cada proposta."
+      "Uma condição documentada em determinada emissão não constitui tabela universal nem tabela atual da instituição. A existência e a forma da cobrança precisam ser verificadas em cada proposta."
     ]
   },
   {

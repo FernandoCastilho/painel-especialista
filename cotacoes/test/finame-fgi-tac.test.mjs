@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FGI, ecgFgi, fatorKFgi, periodos30, periodos30Datas, simular } from '../src/finameMateriais.js'
 
-const base = { valor: 500000, participacao: 100, prazo: 60, carencia: 12, custo: 'tfc', custoFinanceiro: 12, taxaBndes: 1.25, taxaAgente: 3, sistema: 'sac', periodicidade: 3, composicao: 'capitalizada' }
+const base = { valor: 500000, participacao: 100, prazo: 60, carencia: 12, custo: 'tfc', custoFinanceiro: 12, taxaBndes: 1.25, taxaAgente: 3, sistema: 'sac', periodicidade: 3, composicao: 'capitalizada', dataLiberacao: new Date(2026, 10, 9, 12), dataFormalizacao: new Date(2026, 10, 9, 12) }
+// Liberação 09/11/2026, 60 meses: último vencimento 17/11/2031 (15/11 é sábado), 1.834 dias → P = 61 períodos de 30 dias.
 const perto = (a, b, d = 0.005) => assert.ok(Math.abs(a - b) < d, `${a} ≠ ${b}`)
 
 test('fator K do FGI segue a tabela do Anexo V (Circular SUP/ADIG 65/2026) nas bordas de cada faixa', () => {
@@ -39,19 +40,20 @@ test('TAC entra no pagamento final à vista, sem mexer em juros nem no cronogram
 
 test('FGI pago à vista soma o ECG ao pagamento final e não altera juros', () => {
   const sem = simular(base)
-  const com = simular({ ...base, fgi: { percentual: 80, incorporar: false, periodos: 60 } })
+  const com = simular({ ...base, fgi: { percentual: 80, incorporar: false } })
   assert.equal(com.fgi.incorporado, false)
-  perto(com.fgi.ecg, 24000)
-  perto(com.total - sem.total, 24000)
+  assert.equal(com.fgi.periodos, 61)
+  perto(com.fgi.ecg, 0.8 * 0.001 * 500000 * 61) // 24.400,00 pelas datas, não 24.000,00 pelo prazo em meses
+  perto(com.total - sem.total, com.fgi.ecg)
   assert.equal(com.juros, sem.juros)
   assert.equal(com.financiado, sem.financiado)
 })
 
 test('FGI incorporado entra no saldo devedor, rende juros e fecha com o total', () => {
   const sem = simular(base)
-  const com = simular({ ...base, fgi: { percentual: 80, incorporar: true, periodos: 60 } })
+  const com = simular({ ...base, fgi: { percentual: 80, incorporar: true } })
   assert.equal(com.fgi.incorporado, true)
-  perto(com.fgi.ecg, 25210.08)
+  perto(com.fgi.ecg, (0.8 * 0.001 * 500000 * 61) / (1 - 0.8 * 0.001 * 61))
   perto(com.financiado, 500000 + com.fgi.ecg) // principal do cronograma
   assert.equal(com.liberado, 500000)
   assert.ok(com.juros > sem.juros)
@@ -72,13 +74,22 @@ test('entradas inválidas de TAC e FGI são recusadas com mensagem', () => {
   assert.equal(FGI.percentualMax, 80)
 })
 
-test('P do ECG com data fixa: liberação em 09/11/2026, 60 meses, último vencimento dia 15', () => {
-  // 09/11/2026 até 15/11/2031 = 1832 dias; 61 períodos completos de 30 dias. O motor aceita o P calculado pela tela.
-  const dias = Math.round((Date.UTC(2031, 10, 15) - Date.UTC(2026, 10, 9)) / 86400000)
+test('P do ECG sempre pelas datas do cronograma, sem período informado nem aproximação por meses', () => {
+  // 09/11/2026 até o último vencimento 17/11/2031 = 1.834 dias; 61 períodos completos de 30 dias.
+  const dias = Math.round((Date.UTC(2031, 10, 17) - Date.UTC(2026, 10, 9)) / 86400000)
   assert.equal(Math.floor(dias / 30), 61)
-  const r = simular({ ...base, fgi: { percentual: 80, incorporar: false, periodos: 61 } })
+  const r = simular({ ...base, fgi: { percentual: 80, incorporar: false } })
+  assert.equal(r.parcelas.at(-1).vencimento, '2031-11-17')
   assert.equal(r.fgi.periodos, 61)
   perto(r.fgi.ecg, 0.8 * 0.001 * 500000 * 61)
+  // Período informado à mão não manda: o cronograma decide.
+  assert.equal(simular({ ...base, fgi: { percentual: 80, incorporar: false, periodos: 60 } }).fgi.periodos, 61)
+  // Sem data de liberação não há cronograma: recusa em vez de aproximar pelo prazo em meses.
+  const semData = { ...base, fgi: { percentual: 80, incorporar: false } }
+  delete semData.dataLiberacao; delete semData.dataFormalizacao
+  const recusado = simular(semData)
+  assert.equal(recusado.ok, false)
+  assert.match(recusado.erros.join(' '), /encargo do FGI \(ECG\) é sempre contado pelas datas/)
   // P zero (prazo menor que 30 dias) dá ECG zero, sem erro.
   assert.equal(ecgFgi({ valor: 500000, percentual: 80, prazo: 1, periodos: 0, incorporar: true }).ecg, 0)
 })
@@ -99,13 +110,13 @@ test('FGI só aceita percentual garantido em múltiplos de 10 (art. 15 do Regula
 
 test('FGI limita o crédito garantido a R$ 20 milhões por cliente em cada agente', () => {
   assert.equal(FGI.limiteCredito, 20_000_000)
-  const noLimite = simular({ ...base, valor: 20_000_000, fgi: { percentual: 80, incorporar: false, periodos: 60 } })
+  const noLimite = simular({ ...base, valor: 20_000_000, fgi: { percentual: 80, incorporar: false } })
   assert.equal(noLimite.ok, true)
-  const acima = simular({ ...base, valor: 20_000_000.01, fgi: { percentual: 80, incorporar: false, periodos: 60 } })
+  const acima = simular({ ...base, valor: 20_000_000.01, fgi: { percentual: 80, incorporar: false } })
   assert.equal(acima.ok, false)
   assert.match(acima.erros.join(' '), /limitado a R\$\s*20\.000\.000,00 por cliente/)
   // ECG incorporado entra no crédito contratado: R$ 20 milhões liberados passam do limite quando o ECG é financiado.
-  assert.equal(simular({ ...base, valor: 20_000_000, fgi: { percentual: 80, incorporar: true, periodos: 60 } }).ok, false)
+  assert.equal(simular({ ...base, valor: 20_000_000, fgi: { percentual: 80, incorporar: true } }).ok, false)
   // Sem FGI não há esse limite.
   assert.equal(simular({ ...base, valor: 25_000_000 }).ok, true)
 })

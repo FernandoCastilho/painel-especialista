@@ -18,7 +18,7 @@
 }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-group > h3 {
   display: flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 10px 14px;
-  border-bottom: 3px solid rgb(255 255 255 / .14); border-radius: 9px 9px 0 0; background: #002B8F; color: #fff;
+  border-bottom: 3px solid rgb(255 255 255 / .14); border-radius: 9px 9px 0 0; background: var(--p-strong); color: var(--p-on-strong);
   font-size: 1rem; font-weight: 700; line-height: 1.3; letter-spacing: 0; text-transform: none;
 }
 /* Número do passo: o mesmo azul-claro do giro nos dois temas (no claro o azul Royal sumia na faixa, 1,6:1). */
@@ -97,7 +97,7 @@
 /* Interruptor do FGI: trilho de 40×24 dentro de um rótulo de 44 px de altura. */
 :root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi { appearance: none; flex: none; position: relative; width: 40px; height: 24px; min-height: 24px; max-height: 24px; margin: 0; padding: 0; border: 1px solid var(--bw-field-line); border-radius: 99px; background: var(--bw-soft); cursor: pointer; }
 :root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--bw-ink); transition: left .15s; }
-:root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi:checked { border-color: #0D47C9; background: #0D47C9; }
+:root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi:checked { border-color: var(--p-orange); background: var(--p-orange); }
 :root[data-theme] body:not(#u) .bw .cx-finame #fm-fgi:checked::after { left: 18px; background: #fff; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-pills { margin: 0; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-iof-nota { margin: 0; color: var(--bw-mut); font-size: .8125rem; line-height: 1.45; }

@@ -22,9 +22,9 @@ Pedido de Fernando em 18/11/2026, com foto da tabela de premissas de custo da ca
 | Programa | BNDES - Finame FUST Automático | | | X | | | | | | | | | |
 | Programa | BNDES - EXIM Pré-Embarque | | | | | | | | | | X | | X |
 
-A linha Finame - Veículos · Ônibus e caminhões não está na foto de 18/11. Os custos são os que a sugestão do Painel de 23/11/2026 vinculou, conferidos na página do BNDES Finame BK Aquisição e Comercialização (lida em 26/11/2026). A página também aceita TFBD, que não está disponível no Itaú.
+A linha Finame - Veículos · Ônibus e caminhões não está na foto de 18/11. Os custos são os que a sugestão do Painel de 23/11/2026 vinculou, conferidos na página do BNDES Finame BK Aquisição e Comercialização (lida em 26/11/2026). A página também aceita TFBD, que não é operado nesta instituição.
 
-O Brasil Soberano · Bens de capital (indireto) também não está na foto de 18/11. Ele usa só Custo Fixo do programa: 8,00% a.a., ou 3,00% a.a. para minerais críticos (Perguntas e Respostas do BNDES, lidas em 26/11/2026). Na calculadora, o perfil Finame BK usa a linha Finame - Demais BKs, sem TFBD (não disponível no Itaú).
+O Brasil Soberano · Bens de capital (indireto) também não está na foto de 18/11. Ele usa só Custo Fixo do programa: 8,00% a.a., ou 3,00% a.a. para minerais críticos (Perguntas e Respostas do BNDES, lidas em 26/11/2026). Na calculadora, o perfil Finame BK usa a linha Finame - Demais BKs, sem TFBD (não operado nesta instituição).
 
 Prefixados: Custo Fixo a TFC TR. Pós-fixados: TFBD, TLP, SELIC_LCD, SOFR.
 
@@ -38,7 +38,7 @@ Prefixados: Custo Fixo a TFC TR. Pós-fixados: TFBD, TLP, SELIC_LCD, SOFR.
 - **TFC:** Taxa Fixa Composta (blended: prefixada FAT + TFB), pelo prazo. Base 365/366.
 - **TFC MPME:** igual à TFC, só MPME. Base 365/366.
 - **TFC TR:** composta, FAT TR (60%) + TFB Selic (40%). Base 365/366.
-- **TFBD:** TFB atualizada pela variação cambial. Base 360. Não disponível no Itaú.
+- **TFBD:** TFB atualizada pela variação cambial. Base 360. Não operado nesta instituição.
 - **TLP:** TLP exigível, juros prefixados + IPCA acumulado. Base 252.
 - **SELIC_LCD:** Selic média diária capitalizada no saldo + sobretaxa fixa LD1. Base 252.
 - **SOFR:** taxa americana (Fed de Nova York, via Bloomberg), pelo prazo; conversão do dólar no vencimento de cada parcela. Base 360.

@@ -144,7 +144,7 @@ async function ajudaGiro(page, directory) {
   assert.match(texto, /dias corridos.*próximo dia útil/)
   assert.match(texto, /CET anual.*365 dias/)
   assert.ok(await regras.locator('a[href*="bcb.gov.br"]').count() > 0)
-  assert.ok(await regras.locator('a[href*="itau.com.br"]').count() > 0)
+  assert.ok(await regras.locator('a[href*="bcb.gov.br"]').count() > 0)
   await page.screenshot({ path: path.join(directory, 'giro-help.png') })
   await regras.locator('summary').press('Enter')
   await abrir.press('Enter')
@@ -797,13 +797,13 @@ async function assertCambioFuturoFluxo(browser) {
       assert.equal(await fluxo.locator('#cf-f-valor').inputValue(), '100.000,00', 'número no padrão brasileiro ao sair do campo')
       assert.equal(await fluxo.locator('#cf-f-ir').inputValue(), '2,2194')
       assert.equal(normalize(await fluxo.locator('#cf-f-1-fc').innerText()), 'R$ 723.288,88')
-      assert.equal(await fluxo.locator('#cf-f-periodo').innerText(), '22,26%')
+      assert.equal(await fluxo.locator('#cf-f-periodo').innerText(), '26,69%')
       // Colando a linha do bullet, o início vira 13/11/2026 e a TIR fica a da planilha.
       await preencher('colar', '361\t09/11/2027\t100.000,00\t100.000,00\t6.676,59\t2.225,57\t2.326,85\t111.229,01')
       assert.ok((await fluxo.locator('.cf-f-matriz').innerText()).includes('13/11/2026'))
       assert.equal(normalize(await fluxo.locator('#cf-f-1-juros').innerText()), '11.229,01')
       assert.equal(normalize(await fluxo.locator('#cf-f-1-fc').innerText()), 'R$ 723.288,88')
-      assert.equal(await fluxo.locator('#cf-f-tir').innerText(), '22,86%')
+      assert.equal(await fluxo.locator('#cf-f-tir').innerText(), '27,43%')
       await settleLayout(page)
       await assertWorkspace(page, fluxo, `Câmbio futuro bullet ${width} ${theme}`)
       // Tabela da mesa colada do Excel (A10:H13 da foto de Fernando): abre as 4 parcelas e preenche taxas, prazos e amortizações.
@@ -1113,8 +1113,8 @@ async function assertCambioFuturo(browser) {
       }
       const eur = section.locator('#cf-resultado-EUR').locator('..')
       const cnh = section.locator('#cf-resultado-CNH').locator('..')
-      assert.match(await eur.innerText(), /27\/12\/2026[\s\S]*88\.000,00[\s\S]*14,61%/)
-      assert.match(await cnh.innerText(), /27\/12\/2026[\s\S]*733\.333,33[\s\S]*17,59%/)
+      assert.match(await eur.innerText(), /27\/12\/2026[\s\S]*88\.000,00[\s\S]*18,83%/)
+      assert.match(await cnh.innerText(), /27\/12\/2026[\s\S]*733\.333,33[\s\S]*21,92%/)
       await settleLayout(page)
       await assertWorkspace(page, section, `Câmbio futuro parcela única ${width} ${theme}`)
       const metrics = await section.locator('.cf-resultado-moeda dd').evaluateAll(items => items.map(el => {

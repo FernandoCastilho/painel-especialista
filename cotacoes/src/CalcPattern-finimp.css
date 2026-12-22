@@ -3,8 +3,8 @@
    Quadros de entrada: faixa azul-marinho com linha laranja. Resultado: único quadro com borda laranja, na largura toda.
    Só apresentação: nenhuma regra de cálculo mora aqui. Tudo restrito a .cx.fi; sem !important. */
 :root {
-  --fi-orange:#ff6200;
-  --fi-navy:linear-gradient(110deg,#052956,#07336b);
+  --fi-orange:var(--p-orange);
+  --fi-navy:var(--p-strong);
 }
 
 /* "‹ Calculadoras" e "Nova simulação" fora do quadro, acima dele (continuam na seção, para a ordem do teclado). */

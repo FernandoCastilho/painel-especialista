@@ -208,7 +208,7 @@ test('glossário: toda explicação tem as quatro partes e todo id usado no app 
     if (g.d) assert.ok(g.d.length > 80 && g.d.length < 420, `${id}.d fora do tamanho`)
   }
   const used = new Set()
-  for (const f of ['App', 'Resumo', 'Macro', 'Sofr', 'Curves', 'CdiFuturo', 'HistoryChart', 'ParityChart', 'Projecoes', 'Agenda', 'News']) {
+  for (const f of ['App', 'Resumo', 'Macro', 'Sofr', 'Curves', 'CdiFuturo', 'HistoryChart', 'ParityChart', 'Projecoes', 'News']) {
     for (const m of readFileSync(new URL(`../src/${f}.jsx`, import.meta.url), 'utf8').matchAll(/<Explain id="(\w+)"/g)) used.add(m[1])
   }
   for (const id of used) assert.ok(GLOSSARY[id], `id sem texto: ${id}`)

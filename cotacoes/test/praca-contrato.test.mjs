@@ -92,21 +92,34 @@ test('Capital de Giro: com praça SP, o vencimento de 25/01 vai para 26/01 e jur
   }
 })
 
-test('pós-fixado no CDI: o feriado da praça sai da contagem de dias úteis', () => {
-  // Contagem independente: dias de 28/12/2026 (inclusive) a 01/02/2027 (exclusive), seg-sex, menos 01/01 (nacional) e 25/01 (SP).
+test('pós-CDI: feriado nacional e municipal adiam a parcela, mas escolher a praça não reduz os juros', () => {
+  // Contagem independente: dias de 28/12/2026 (inclusive) a 01/02/2027 (exclusive), seg-sex, menos 01/01 (nacional).
+  // 25/01 (SP) continua contando como dia útil do CDI: a contagem é a nacional nas duas praças.
   let weekdays = 0
   for (let d = civil('2026-12-28'); d < civil('2027-02-01'); d++) { const w = new Date(d * 86400000).getUTCDay(); if (w !== 0 && w !== 6) weekdays++ }
-  const br = weekdays - 1, sp = weekdays - 2
+  const br = weekdays - 1
   assert.equal(creditBusinessDays('2026-12-28', '2027-02-01'), br)
-  assert.equal(creditBusinessDays('2026-12-28', '2027-02-01', [], true, ['BR', 'SP']), sp)
-  // 25/01 + feriado extra informado (27/01): os dois saem.
-  assert.equal(creditBusinessDays('2026-12-28', '2027-02-01', ['2027-01-27'], true, ['BR', 'SP']), sp - 1)
-  // Bullet a 100% do CDI, spread zero, vencendo 01/02/2027 (segunda, dia útil nas duas praças): fator (1 + CDI)^(DU/252).
+  // Bullet a 100% do CDI, spread zero, vencendo 01/02/2027 (segunda, dia útil nas duas praças): mesmo pagamento.
   const op = { value: 100000, n: 1, rate: 0, unit: 'am', system: 'bullet', start: '2026-12-28', firstDue: '2027-02-01', rateType: 'cdi', cdi: 15, cdiPercent: 100 }
-  for (const [calendars, du] of [[['BR'], br], [['BR', 'SP'], sp]]) {
+  for (const calendars of [['BR'], ['BR', 'SP']]) {
     const r = creditOperation({ ...op, calendars })
     assert.ok(r.ok, r.error)
-    close(r.rows[0].payment, 100000 * 1.15 ** (du / 252), 1e-6)
+    assert.equal(r.rows[0].date, '2027-02-01')
+    close(r.rows[0].payment, 100000 * 1.15 ** (br / 252), 1e-6)
+  }
+  // Parcela caindo no feriado municipal (25/01/2027, segunda): vai para o próximo dia útil (26/01) e os juros
+  // contam os dias úteis nacionais até lá — um a mais que vencendo em 25/01 na praça nacional, nunca um a menos.
+  const nacional = creditOperation({ ...op, firstDue: '2027-01-25', calendars: ['BR'] })
+  const praca = creditOperation({ ...op, firstDue: '2027-01-25', calendars: ['BR', 'SP'] })
+  assert.equal(nacional.rows[0].date, '2027-01-25')
+  assert.equal(praca.rows[0].date, '2027-01-26')
+  const duAte = ate => creditBusinessDays('2026-12-28', ate)
+  close(nacional.rows[0].payment, 100000 * 1.15 ** (duAte('2027-01-25') / 252), 1e-6)
+  close(praca.rows[0].payment, 100000 * 1.15 ** (duAte('2027-01-26') / 252), 1e-6)
+  assert.ok(praca.rows[0].payment > nacional.rows[0].payment)
+  // Feriado nacional também adia: 20/11/2026 (sexta) vai para 23/11 nas duas praças.
+  for (const calendars of [['BR'], ['BR', 'SP']]) {
+    assert.equal(creditOperation({ ...op, start: '2026-10-20', firstDue: '2026-11-20', calendars }).rows[0].date, '2026-11-23')
   }
   // Feriado extra informado continua valendo para adiar o vencimento junto com a praça.
   const extra = creditOperation({ ...op, rateType: 'fixed', rate: 1, firstDue: '2027-01-25', holidays: ['2027-01-26'], calendars: ['BR', 'SP'] })

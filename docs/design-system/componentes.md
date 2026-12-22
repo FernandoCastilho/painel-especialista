@@ -14,9 +14,9 @@ Para criar uma tela, comece pela peça que já resolve a mesma tarefa. Para alte
 | Dados, encargos e resultados dentro do Giro | [index.html](../../cotacoes/giro/dist/index.html) e [cartoes27.css](../../cotacoes/giro/dist/cartoes27.css) | Ordem, conteúdo e disposição dos cartões |
 | Giro dentro do Painel | [CapitalDeGiro.jsx](../../cotacoes/src/CapitalDeGiro.jsx) e [GiroIntegrado.css](../../cotacoes/src/GiroIntegrado.css) | Altura livre entre os menus, tema, busca e apresentação |
 
-### Mercado e demais telas
+### Uma paleta para o Painel inteiro
 
-O [App.jsx](../../cotacoes/src/App.jsx) identifica Mercado por `main.app[data-tab="resumo"]`. O tema geral fica em `html[data-theme]`. O Painel preserva as cores de Mercado em toda a página enquanto essa aba está ativa. Nas outras abas, aplica as cores do Giro também aos menus e diálogos.
+D9 (21/12/2026): preto e âmbar em todas as telas, calculadoras incluídas, sem exceção por aba. O tema geral fica em `html[data-theme]` e as cores por função em [Paleta.css](../../cotacoes/src/Paleta.css). No claro, texto, links e foco usam o âmbar escuro `#865500`; o âmbar vivo `#FFB000` é superfície com texto preto.
 
 Use `setThemePreference` para a escolha entre claro, escuro e automático. Use `setThemeOverride` em uma exibição temporária, como a apresentação, e libere a substituição ao sair. A preferência do usuário permanece guardada.
 
@@ -24,7 +24,7 @@ Use `setThemePreference` para a escolha entre claro, escuro e automático. Use `
 
 O simulador abre em um documento local isolado (`iframe`). As variáveis `--p-*` do Painel ficam no documento externo. Dentro do Giro, use as variáveis `--cg-*` de [giro23.css](../../cotacoes/giro/dist/giro23.css) e confira as redefinições posteriores em [cartoes27.css](../../cotacoes/giro/dist/cartoes27.css) e [interacao28.css](../../cotacoes/giro/dist/interacao28.css).
 
-Ao mudar uma cor compartilhada, confira o mesmo papel nos dois documentos. O fundo do cartão usa `--p-card` no Painel e `--cg-panel` no Giro. Na calculadora de Giro, o resultado (`#results27`) tem fundo azul (`--cg-hero`) no escuro. No claro, o fundo é branco e a parcela aparece em azul (`--cg-link`).
+Ao mudar uma cor compartilhada, confira o mesmo papel nos dois documentos. O fundo do cartão usa `--p-card` no Painel e `--cg-panel` no Giro. Na calculadora de Giro, o resultado (`#results27`) é preto e âmbar no escuro (`--cg-hero`); no claro, o fundo é branco e a parcela aparece em âmbar escuro (`--cg-link` `#865500`).
 
 ## Formulários e resultados em React
 
@@ -69,7 +69,7 @@ A rotina devolve `{ ok: true, value }` para um valor válido. Use o número na c
 
 ## Leitura e interação
 
-- **Ações.** Reserve o destaque laranja para a ação principal. Para uma ação secundária, use `.cx-action` em um botão com texto. O [estilo compartilhado](../../cotacoes/src/CalcUnificado.css) define o contorno, a altura de toque e o comportamento ao passar o mouse. Use `disabled` quando a ação estiver indisponível.
+- **Ações.** Reserve o âmbar vivo, com texto preto, para a ação principal. Para uma ação secundária, use `.cx-action` em um botão com texto. O [estilo compartilhado](../../cotacoes/src/CalcUnificado.css) define o contorno, a altura de toque e o comportamento ao passar o mouse. Use `disabled` quando a ação estiver indisponível.
 - **Números.** Nas calculadoras, use duas casas decimais e indique o período da taxa. [format.js](../../cotacoes/src/format.js) fornece `nf` para números, `cetPct` para CET já expresso em percentual e `dmy` para datas. Acrescente a unidade no rótulo ou no valor. Use algarismos de largura fixa nas colunas.
 - **Tabelas.** Identifique cabeçalhos com `scope="col"` ou `scope="row"`. Em telas estreitas, mantenha os rótulos visíveis e a rolagem dentro do quadro. Veja [CalculatorStandard.css](../../cotacoes/src/CalculatorStandard.css) e a [grade do Finame](../../cotacoes/src/FinameCenarios.css).
 - **Foco e seleção.** O contorno indica onde está o teclado. O destaque temporário acompanha o mouse ou o foco. A escolha confirmada permanece visível quando o ponteiro sai. Use `aria-pressed` em botões de alternância e o estado marcado de um botão de opção para prazos.
@@ -85,9 +85,9 @@ A rotina devolve `{ ok: true, value }` para um valor válido. Use o número na c
 
 ## Tipografia e tamanhos
 
-Use as variáveis de [tipografia.css](../../cotacoes/giro/dist/tipografia.css) no Painel e no documento do Giro. Aplique `--fonte-texto` (Itaú Text Pro) a textos, campos e controles. Reserve `--fonte-titulo` (Itaú Display Pro) para títulos grandes e valores em destaque. Nas cotações de Mercado, mantenha `--mono` com JetBrains Mono Variable, incluída no aplicativo por [Fonts.css](../../cotacoes/src/Fonts.css).
+Use as variáveis de [tipografia.css](../../cotacoes/giro/dist/tipografia.css) no Painel e no documento do Giro. Aplique `--fonte-texto` (Inter) a textos, campos e controles. Reserve `--fonte-titulo` (Inter) para títulos grandes e valores em destaque. Nas cotações de Mercado, mantenha `--mono` com JetBrains Mono Variable, incluída no aplicativo por [Fonts.css](../../cotacoes/src/Fonts.css).
 
-O navegador só usa as fontes Itaú Pro quando tem acesso à instalação local. Sem elas, procura Arial e depois uma fonte do sistema. Para verificar qual fonte apareceu de fato no Chrome, inspecione o elemento e consulte **Computed → Rendered Fonts**. Repita a verificação dentro do Giro, inclusive nos campos e no valor da parcela.
+O navegador só usa as fontes Inter quando tem acesso à instalação local. Sem elas, procura Arial e depois uma fonte do sistema. Para verificar qual fonte apareceu de fato no Chrome, inspecione o elemento e consulte **Computed → Rendered Fonts**. Repita a verificação dentro do Giro, inclusive nos campos e no valor da parcela.
 
 | Área | Comportamento da tela |
 | --- | --- |

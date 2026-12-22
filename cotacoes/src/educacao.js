@@ -351,7 +351,7 @@ export const CONCEITOS = [
     lacunas: [
       'Não é uma taxa anual de juros. O spread é um componente da taxa de juros; o fee remunera serviços de estruturação. Não some automaticamente um percentual flat à taxa anual.',
       'Confira a base de cálculo, os serviços incluídos, quem recebe, vencimento, tributos e regras de desistência ou insucesso no contrato. Outras comissões, como colocação, podem ser cobradas separadamente.',
-      'Uma condição documentada em determinada emissão não constitui tabela universal nem tabela atual do Itaú. A existência e a forma da cobrança precisam ser verificadas em cada proposta.',
+      'Uma condição documentada em determinada emissão não constitui tabela universal nem tabela atual da instituição. A existência e a forma da cobrança precisam ser verificadas em cada proposta.',
     ],
     preciso: { texto: 'Quando pactuado como percentual único (flat), a comissão é a base contratual multiplicada pelo percentual. Comparar o custo financeiro exige considerar todos os fluxos, datas e demais encargos, além dos juros.', formula: 'fee = base contratual × percentual flat; líquido = valor liberado − fee − outros custos descontados' },
     exemplo: (() => { const base=10_000_000, taxa=0.01, fee=feeEstruturacao(base,taxa); return {
@@ -363,7 +363,7 @@ export const CONCEITOS = [
     teste: {pergunta:'Um fee de 1% flat pode ser somado diretamente a juros de 12% ao ano?',resposta:'Não. O fee é uma cobrança única neste exemplo, enquanto os juros dependem do saldo e do tempo. A comparação exige os valores e as datas dos fluxos do contrato.'},
     fontes: [
       {nome:'BNDES — serviços de coordenação em ofertas públicas',url:'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/bndes-servicos-coordenacao-em-ofertas-publicas/'},
-      {nome:'Autoban — prospecto definitivo de 27/07/2017, páginas 66–68 (exemplo contratual histórico)',url:'https://www.itau.com.br/content/dam/ibba/ofertas-publicas/pdfs/concessionaria-do-sistema-anhanguera-bandeirantes-sa/2017/junho/autoban-prospecto-definitivo.pdf'},
+      {nome:'Autoban — prospecto definitivo de 27/07/2017, páginas 66–68 (exemplo contratual histórico)',url:'https://dados.cvm.gov.br/'},
     ],
   },
   {

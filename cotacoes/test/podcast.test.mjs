@@ -97,7 +97,7 @@ test('player único seleciona todo cadastro, sem autoplay; mantém fontes e atua
   const programs = () => all('button').filter(n => n.props['aria-pressed'] !== undefined)
   programs()[1].props.onClick(); await render.settle()
   assert.equal(all('audio').length, 1)
-  assert.match(all('audio')[0].props.src, /itau-views$/)
+  assert.match(all('audio')[0].props.src, /views$/)
   assert.equal(programs()[1].props['aria-pressed'], true)
   assert.equal(all('a')[0].props.href, podcastUrl(PODCASTS[1]))
   programs()[2].props.onClick(); await render.settle()
@@ -164,17 +164,17 @@ test('novo programa cadastrado aparece e alimenta o mesmo player sem nova interf
 })
 
 test('programas sobem pela publicação sem trocar o episódio selecionado', async t => {
-  const dates = { 'morning-call':'2026-11-17T10:00:00Z', 'itau-views':'2026-11-17T08:00:00Z', 'daily-fin':'2026-11-17T09:00:00Z', 'the-news':'2026-11-17T11:00:00Z' }
+  const dates = { 'morning-call':'2026-11-17T10:00:00Z', 'views':'2026-11-17T08:00:00Z', 'daily-fin':'2026-11-17T09:00:00Z', 'the-news':'2026-11-17T11:00:00Z' }
   const { all, render } = await renderPodcast(t, async p => ({
     episode: { ...episode, publishedAt: dates[p.id], audioUrl: episode.audioUrl + '?' + p.id }, checkedAt: now,
   }))
   const buttons = () => all('button').filter(n => n.props['aria-pressed'] !== undefined)
-  assert.deepEqual(buttons().map(n => n.key), ['the-news', 'morning-call', 'daily-fin', 'itau-views'])
+  assert.deepEqual(buttons().map(n => n.key), ['the-news', 'morning-call', 'daily-fin', 'views'])
   assert.equal(buttons()[1].props['aria-pressed'], true)
   assert.match(all('audio')[0].props.src, /morning-call$/)
   buttons()[0].props.onClick(); await render.settle()
   assert.match(all('audio')[0].props.src, /the-news$/)
   const d = Object.fromEntries(Object.entries(dates).map(([id, publishedAt]) => [id, { episode: { publishedAt } }]))
   d['morning-call'] = { error: true }
-  assert.deepEqual(catalog.podcastsByLatestEpisode(PODCASTS, d).map(p => p.id), ['the-news','daily-fin','itau-views','morning-call'])
+  assert.deepEqual(catalog.podcastsByLatestEpisode(PODCASTS, d).map(p => p.id), ['the-news','daily-fin','views','morning-call'])
 })

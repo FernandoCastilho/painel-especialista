@@ -5,8 +5,9 @@
 // Regras de cada custo (tabela de premissas da calculadora BNDES e Anexo IV da Circular 13/2022):
 // - TLP (exigível): juros = saldo × [(1 + IPCA)^(du/252) × (1 + J ⊕ BNDES ⊕ agente)^(du/252) − 1]. O IPCA é cobrado
 //   com os juros e não corrige o saldo. Base 252 dias úteis.
-// - Taxa LCD: a Selic capitaliza no saldo, (1 + Selic)^(du/252); juros = saldo corrigido × [(1 + LD1 ⊕ BNDES ⊕ agente)^(du/252) − 1].
-//   Base 252 dias úteis.
+// - Taxa LCD: a Selic capitaliza no saldo, (1 + Selic)^(du/252); juros = saldo corrigido × [(1 + LD1 + BNDES + agente)^(du/252) − 1].
+//   Os spreads somam numa taxa única, que compõe com o fator Selic (Anexo IV da Circular 13/2022, item 5: soma da
+//   remuneração básica, da intermediação e da remuneração do agente, acrescida da Sobretaxa LCD). Base 252 dias úteis.
 // - TFBD: o saldo em reais acompanha o dólar (moeda 604); juros proporcionais = saldo corrigido × (TFBD ⊕ BNDES ⊕ agente) × dias/360.
 //   Base 360 dias corridos.
 // "⊕" é a composição capitalizada do BNDES: (1 + a)(1 + b)(1 + c) − 1.
@@ -124,9 +125,12 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
   const liberado = valor * participacao / 100
   if (fgi && liberado > FGI.limiteCredito) return { ok: false, erros: [`Com garantia do FGI, o crédito é limitado a ${FGI.limiteCredito.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} por cliente em cada agente financeiro. Reduza o valor ou retire a garantia.`], avisos: [] }
   // ECG do FGI (só TLP exigível): pago à vista na liberação, sem financiar o encargo, como na TFC e na TFB desta tela.
-  const ecgCalc = fgi ? ecgFgi({ valor: liberado, percentual: fgi.percentual, prazo, periodos: fgi.periodos ?? (dataFormalizacao ? Math.floor(calendario.dias.at(-1) / 30) : undefined), incorporar: false }) : null
+  // ECG sempre pelas datas do cronograma: P = períodos completos de 30 dias da liberação ao último vencimento.
+  const ecgCalc = fgi ? ecgFgi({ valor: liberado, percentual: fgi.percentual, prazo, periodos: Math.floor(calendario.dias.at(-1) / 30), incorporar: false }) : null
   const ecg = ecgCalc?.ecg ?? 0
-  const taxa = taxaFinal(taxaFixa, taxaBndes, taxaAgente, composicao)
+  // Selic + LCD: spreads somados (Anexo IV, item 5), igual à tela própria da projeção LCD; TLP e TFBD compõem.
+  const composicaoEfetiva = custo === 'lcd' ? 'somada' : composicao
+  const taxa = taxaFinal(taxaFixa, taxaBndes, taxaAgente, composicaoEfetiva)
   const inicio = calendario.inicio
   const anoInicial = Number(inicio.slice(0, 4))
   // Períodos do calendário real: de/ate, dias corridos e o fator do índice em cada um.
@@ -192,7 +196,7 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
   const jurosCarencia = somar(parcelas.filter(p => p.carencia).map(p => p.juros))
   // Atribuição em camadas, no mesmo cronograma e com o mesmo índice: custo financeiro (índice + taxa fixa), + BNDES, + agente.
   const jurosDe = anual => somar(fluxoPara(anual).map(p => p.juros))
-  const jSoCusto = jurosDe(taxaFinal(taxaFixa, 0, 0, composicao)), jSemAgente = jurosDe(taxaFinal(taxaFixa, taxaBndes, 0, composicao))
+  const jSoCusto = jurosDe(taxaFinal(taxaFixa, 0, 0, composicaoEfetiva)), jSemAgente = jurosDe(taxaFinal(taxaFixa, taxaBndes, 0, composicaoEfetiva))
   const atribuicao = { custoFinanceiro: jSoCusto, bndes: jSemAgente - jSoCusto, agente: juros - jSemAgente }
   // IOF (BNDES Giro: PJ geral; Finame: zero): adicional sobre o liberado + diário sobre o principal de cada
   // amortização (sem a correção do índice), dias corridos desde a liberação, teto de 365. Cobrado na
@@ -221,13 +225,13 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
     : (({ fator, du }) => (du > 0 ? (fator ** (252 / du) - 1) * 100 : valorDoAno(trajetoria, anoInicial)))(fatorTaxaAnual(trajetoria, inicio, umAno, cals, feriados))
   const taxaNominal = custo === 'tfbd' ? ((1 + taxa / 100) * (1 + indicePrimeiroAno / 100) - 1) * 100 : Math.expm1(Math.log1p(taxa / 100) + Math.log1p(indicePrimeiroAno / 100)) * 100
   const avisos = []
-  if (custo === 'tfbd') avisos.push('TFBD não disponível no Itaú (tabela de premissas da calculadora BNDES).')
+  if (custo === 'tfbd') avisos.push('TFBD não operado nesta instituição (tabela de premissas da calculadora BNDES).')
   return {
     ok: true, perfil: custo, financiado: liberado, liberado, tac, cet, cetFixo, fgi: ecgCalc ? { percentual: fgi.percentual, incorporado: false, ecg, k: ecgCalc.k, periodos: ecgCalc.p } : null, taxa, taxaFixa,
-    taxaMensal: monthlyRate(taxa, 'aa') * 100, taxaNominal, composicao, parcelas: fluxo,
+    taxaMensal: monthlyRate(taxa, 'aa') * 100, taxaNominal, composicao: composicaoEfetiva, parcelas: fluxo,
     calendario: 'datas-reais-act-act', baseJuros: custo === 'tfbd' ? 'dias corridos/360' : 'dias úteis/252', liberacao: inicio,
     indice: { ...INDICE_POS[custo], trajetoria, cambioInicial: custo === 'tfbd' ? cambioInicial : null, primeiroAno: indicePrimeiroAno },
-    jurosCarencia, juros, correcao, atribuicao, spreadAgentePp: taxa - taxaFinal(taxaFixa, taxaBndes, 0, composicao),
+    jurosCarencia, juros, correcao, atribuicao, spreadAgentePp: taxa - taxaFinal(taxaFixa, taxaBndes, 0, composicaoEfetiva),
     iof: iofCalc.total, iofFixo: iofCalc.fixo, iofDiario: iofCalc.diario,
     primeiraParcela: amort[0]?.parcela ?? 0, ultimaParcela: amort.at(-1)?.parcela ?? 0, parcelasAmortizacao: amort.length,
     total, recursosProprios: valor - liberado, avisos,

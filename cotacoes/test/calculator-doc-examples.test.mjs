@@ -55,13 +55,13 @@ test('F5: exemplo atual do desconto usa juros e IOF automáticos', () => {
 })
 
 test('F5: exemplo FINIMP usa cinco moedas, TAC em reais convertida e meta coerente', () => {
-  const draft = { ...newFinimpDraft(), principalText: '100.000,00', currency: 'USD', useTac: true, tacFxText: '5', competitor: { annualRate: '6', flatRate: '1', tac: '1.000,00' }, itau: { annualRate: '8', flatRate: '0,5', tac: '1.500,00' } }
+  const draft = { ...newFinimpDraft(), principalText: '100.000,00', currency: 'USD', useTac: true, tacFxText: '5', competitor: { annualRate: '6', flatRate: '1', tac: '1.000,00' }, instituicao2: { annualRate: '8', flatRate: '0,5', tac: '1.500,00' } }
   const p = validateFinimpInputs(draft)
   assert.equal(p.conditionsReady, true)
-  assert.equal(p.competitor.tac, 200); assert.equal(p.itau.tac, 300)
-  const r = compareFinimp({ principal: p.principal, days: 180, competitor: p.competitor, itau: p.itau })
-  assert.equal(r.ok, true); near(r.competitor.cost, 4200); near(r.itau.cost, 4800)
-  const solved = solveFinimpRate({ principal: p.principal, days: 180, flatRate: p.itau.flatRate, tac: p.itau.tac, targetCost: r.competitor.cost })
+  assert.equal(p.competitor.tac, 200); assert.equal(p.instituicao2.tac, 300)
+  const r = compareFinimp({ principal: p.principal, days: 180, competitor: p.competitor, instituicao2: p.instituicao2 })
+  assert.equal(r.ok, true); near(r.competitor.cost, 4200); near(r.instituicao2.cost, 4800)
+  const solved = solveFinimpRate({ principal: p.principal, days: 180, flatRate: p.instituicao2.flatRate, tac: p.instituicao2.tac, targetCost: r.competitor.cost })
   assert.equal(solved.ok, true); near(solved.annualRate, 6.8)
   for (const currency of FINIMP_CURRENCIES) assert.ok(doc('finimp-comparacao').includes(currency))
   assert.match(doc('finimp-comparacao'), /TAC opcional informada em reais/)

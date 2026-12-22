@@ -18,9 +18,10 @@ function classicTerm({i,pv,pmt,fv}, begin) {
     n=-Math.log1p(-(pv+fv)/(fv-adjusted))/Math.log1p(r)
   }
   if(!(n>0&&n<=limit))return fail('Prazo inexistente ou fora do intervalo.')
+  // Prazo menor que 1 período: devolve o valor exato, sem arredondar para 1 (decisão de Fernando, 21/12/2026).
+  if(n<1)return finite(n)
   const low=Math.floor(n)
   const rounded=n-low<.005?low:low+1
-  if(rounded===0)return fail('Prazo calculado inferior ao mínimo suportado.')
   return rounded
 }
 
@@ -51,9 +52,18 @@ export function solveClassicTvm(field, values, {begin=false, compound=false}={})
   if(!fields.includes(field)||fields.some(key=>key!==field&&!Number.isFinite(values[key])))return fail('Registradores financeiros inválidos.')
   if(field==='n')return classicTerm(values,begin)
   const {n,i,pv}=values
-  if(!(n>=1&&n<=limit))return fail('Informe de 1 a 10.000 períodos.')
+  if(!(n>0&&n<=limit))return fail('Informe um prazo maior que zero, até 10.000 períodos.')
   const whole=Math.floor(n), fraction=n-whole, timing=begin?'begin':'end'
   if(!fraction)return solveTvm(field,values,timing)
+  // Prazo menor que 1: nenhum pagamento inteiro, só o período irregular até o FV (PV e FV se ligam pelo fator da
+  // fração; PMT não tem parcela para resolver).
+  if(whole===0){
+    if(field==='pmt')return fail('Prazo menor que 1 período não tem parcela (PMT) para calcular.')
+    if(values.pmt)return fail('Prazo menor que 1 período não tem parcela: zere o PMT para calcular PV, FV ou a taxa.')
+    if(field==='i')return oddRate(values,0,fraction,begin,compound)
+    const factor=accrual(fraction,rate(i),compound)
+    return finite(field==='pv'?-values.fv/factor:-pv*factor)
+  }
   if(field==='i')return oddRate(values,whole,fraction,begin,compound)
   const factor=accrual(fraction,rate(i),compound)
   const adjusted={...values,n:whole,pv:field==='pv'?0:finite(pv*factor)}

@@ -11,7 +11,7 @@ export const CALCULATOR_CATALOG = [
   { id: 'cdc', title: 'CDC', sub: 'Financiamento de veículo: parcela, IOF e cronograma', icon: 'CdcIcon', component: 'Cdc', group: 'credito-giro', order: 3 },
   { id: 'cpr', title: 'CPR', sub: 'Prévia da cotação de CPR Financeira em reais', icon: 'CreditIcon', component: 'CprCotacao', group: 'credito-giro', order: 4 },
   { id: 'analise-desconto', title: 'Análise de desconto', sub: 'Compare títulos com giro Price', icon: 'DescontoIcon', component: 'AnaliseDesconto', group: 'credito-giro', order: 6 },
-  { id: 'investimentos', title: 'Investimentos', sub: 'Compare rentabilidade e risco de ativos', icon: 'OperacaoDiIcon', component: 'Investimentos', group: 'investimentos', order: 0 },
+  { id: 'investimentos', title: 'Investimentos', sub: 'Compare rentabilidade e risco de ativos', icon: 'InvestimentosIcon', component: 'Investimentos', group: 'investimentos', order: 0 },
   { id: 'faturamento', title: 'Faturamento', sub: 'Cole o faturamento e o endividamento e compare com o ano anterior', icon: 'FaturamentoIcon', component: 'Faturamento', group: 'planejamento', order: 0 },
 ]
 

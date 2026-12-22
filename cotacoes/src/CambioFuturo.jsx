@@ -107,9 +107,11 @@ export default function CambioFuturo({ onBack, quotes }) {
       <header className="cx-heading"><h3 id="cf-resultado">Resultado</h3>
         <CalculatorHelp title="Como a TIR é calculada">
           <p>A parcela em USD já inclui juros. A taxa all-in serve para recuperar o valor recebido hoje, sem somar juros novamente. A cotação de partida converte a parcela para cada moeda; o câmbio futuro define o pagamento em reais. A TIR é a taxa que iguala os dois fluxos em dias corridos/365.</p>
+          <p>IOF-câmbio na entrada (Decreto 6.306/2007, art. 15-B, XI e XII): com prazo de até 364 dias, 3,5% sobre o valor que entra, descontado do recebido antes da TIR; acima, zero. Se a taxa all-in já trouxer esse imposto embutido, confira a cotação para não contar duas vezes.</p>
         </CalculatorHelp>
       </header>
-      <p className="cf-notice">A TIR usa o pagamento em reais pelo câmbio futuro. Não soma impostos ou tarifas fora da taxa informada.</p>
+      <p className="cf-notice">A TIR usa o pagamento em reais pelo câmbio futuro e o valor recebido já sem o IOF-câmbio, quando ele incide. Não soma outras tarifas fora da taxa informada.</p>
+      {(() => { const r = resultados.find(x => x.resultado?.ok && x.resultado.iofRate > 0)?.resultado; return r ? <p className="cf-notice" role="status">Prazo de {r.dias} dias corridos, até 364: IOF-câmbio de {decimalBr(r.iofRate)}% sobre o valor que entra ({decimalBr(r.iofBrl)} em reais), já descontado do recebido e incluído na TIR (Decreto 6.306/2007, art. 15-B, XII). Com prazo acima de 364 dias, o IOF é zero.</p> : null })()}
       <div className="cf-resultado-grid">
         {resultados.map(({ id, nome, resultado }) => <section key={id} className="cf-resultado-moeda" aria-labelledby={`cf-resultado-${id}`}>
           <h4 id={`cf-resultado-${id}`}>{comBandeira(id, nome)}</h4>
