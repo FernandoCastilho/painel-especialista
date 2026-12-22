@@ -28,6 +28,7 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   runInNewContext(code,{module,exports:module.exports,require:n=>{
     if(n==='./calculatorGroups.js') return {CALCULATOR_CATALOG,CALCULATOR_GROUPS}
     if(n==='./CalculatorIcons.jsx') return icons
+    if(n==='./modoCliente.js') return {AVISO_SIMULACAO:'Simulação',useModoCliente:()=>[false,()=>{}]}
     if(n.startsWith('.')) return new Proxy({__esModule:true,default:stub},{get:(o,k)=>o[k]??stub})
     return require(n)
   }})
@@ -81,6 +82,7 @@ test('catálogo e endereços diretos carregam somente o formulário escolhido', 
     if (name === 'react') return { ...React, lazy: load => Object.assign(() => null, { load }) }
     if (name === './calculatorGroups.js') return { CALCULATOR_CATALOG, CALCULATOR_GROUPS }
     if (name === './CalculatorIcons.jsx') return icons
+    if (name === './modoCliente.js') return { AVISO_SIMULACAO: 'Simulação', useModoCliente: () => [false, () => {}] }
     if (name.endsWith('.css')) return {}
     if (name.startsWith('./')) { imported.push(name); return {} }
     return require(name)

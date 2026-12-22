@@ -13,6 +13,15 @@
   cursor: pointer;
 }
 .focus-mode-toggle:hover { background: var(--surface-2); color: var(--accent); }
+/* Modo cliente: botão discreto na barra superior; ligado, fica marcado em âmbar. */
+.modo-cliente-toggle {
+  flex: none; min-block-size: 44px; padding: 0 10px; border: 1px solid var(--line);
+  border-radius: 8px; background: transparent; color: var(--fg); font: inherit;
+  font-size: .82rem; cursor: pointer;
+}
+.modo-cliente-toggle:hover { background: var(--surface-2); color: var(--accent); }
+.modo-cliente-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.modo-cliente-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .focus-mode-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 @media (max-width: 999px) {
   .term-head:has(.focus-mode-toggle) {

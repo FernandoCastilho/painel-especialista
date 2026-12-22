@@ -26,7 +26,7 @@ test('Podcast está no menu e no comando de navegação', () => {
   assert.equal(APP_SECTIONS.find(p => p.id === 'podcast').label, 'Podcast')
   assert.ok(!APP_SECTIONS.find(p => p.id === 'podcast').oculto)
   assert.deepEqual(parseCommand('PODCAST'), { kind: 'tab', id: 'podcast', sub: '' })
-  assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /tab === 'podcast' && <Podcast/)
+  assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /tab === 'podcast' && !modoCliente && <Podcast/)
 })
 test('seleção usa data, não posição; ignora trailer, futuro, data inválida e áudio inseguro', () => {
   const older = { ...episode, title: 'Anterior', publishedAt: '2026-11-17T10:00:00Z' }

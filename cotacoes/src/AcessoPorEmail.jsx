@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './AcessoPorEmail.css'
-import { codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, validarAcesso } from './acessoEmail.js'
+import { codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
 
 const ESPERA_REENVIO = 60
 const DURACAO_ONDA = 1250
@@ -14,7 +14,11 @@ function centroDaTela() {
 }
 
 // Porta de entrada: pede o e-mail, envia um código de 6 dígitos para ele e só libera o painel com o código certo.
-// Sessão lembrada só abre após conferência atual. A visita continua registrada no máximo uma vez por dia.
+// Sessão lembrada dentro da validade de 7 dias abre na hora, mesmo sem internet ou com o script
+// do Google fora do ar, e a conferência roda em segundo plano (pedido de Fernando em 21/12/2026):
+// se o servidor disser que a sessão venceu, foi revogada ou adulterada, ela cai na hora e volta
+// para a tela de entrada. Sessão vencida ou malformada nunca abre sem a conferência passar.
+// A visita continua registrada no máximo uma vez por dia, só depois da conferência.
 // Com o código aceito, a entrada é comemorada com o deslize que estoura em onda pela tela (pedido de
 // Fernando em 18/12/2026, protótipo aprovado). Na sessão lembrada, sem deslize, a mesma onda acontece
 // ao final da conferência com acesso liberado (pedido de Fernando em 19/12/2026), uma vez só por
@@ -24,7 +28,9 @@ function centroDaTela() {
 export default function AcessoPorEmail({ children }) {
   const [exigir] = useState(() => exigirAcesso())
   const [acesso, setAcesso] = useState(() => (exigir ? lerAcesso() : null))
-  const [validado, setValidado] = useState(null)
+  // Abertura sem rede: sessão lembrada ainda válida já libera o painel; a conferência vem atrás.
+  const [validado, setValidado] = useState(() => (acesso && sessaoValidaOffline(acesso) ? acesso : null))
+  const [conferido, setConferido] = useState(null) // token já confirmado pelo servidor nesta abertura
   const [validacaoErro, setValidacaoErro] = useState('')
   const [tentativa, setTentativa] = useState(0)
   const [etapa, setEtapa] = useState('email') // 'email' | 'codigo'
@@ -34,40 +40,61 @@ export default function AcessoPorEmail({ children }) {
   const [ocupado, setOcupado] = useState(false)
   const envioEmCurso = useRef(false)
   const [espera, setEspera] = useState(0)
-  const [pendente, setPendente] = useState(null) // acesso já aceito, aguardando o deslize
-  const [onda, setOnda] = useState(null) // { x, y } do estouro, em px da tela
+  const [pendente, setPendente] = useState(() => (validado && !movimentoReduzido() ? validado : null)) // acesso já aceito, aguardando o deslize ou a onda
+  const [onda, setOnda] = useState(() => (pendente ? centroDaTela() : null)) // { x, y } do estouro, em px da tela
   const [tremor, setTremor] = useState(0)
   const codigoRef = useRef(null)
   const ondaSessaoRef = useRef(false) // a onda da sessão lembrada dispara uma vez só por abertura
 
+  // Conferência em segundo plano: roda sempre que há sessão lembrada ainda não confirmada nesta
+  // abertura, tenha o painel já aberto sem rede ou esteja esperando na tela de conferência.
   useEffect(() => {
-    if (!exigir || !acesso || validado === acesso) return
+    if (!exigir || !acesso || conferido === acesso.token) return undefined
     let ativo = true
+    let novaTentativa
     setValidacaoErro('')
     validarAcesso(acesso).then(r => {
       if (!ativo) return
       if (r.ok) {
+        setConferido(acesso.token)
+        if (validado === acesso) return // já estava aberto sem rede; a conferência só confirmou
         // Sessão lembrada liberada: mesma onda do deslize, sem deslize, a partir do centro da tela.
         if (movimentoReduzido() || ondaSessaoRef.current) setValidado(acesso)
         else { ondaSessaoRef.current = true; setPendente(acesso); setOnda(centroDaTela()) }
       }
-      else if (sessaoEncerrada(r)) { limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setErro(r.erro || 'Sessão vencida. Entre de novo.') }
-      else setValidacaoErro(r.erro || 'Não foi possível conferir seu acesso.')
+      else if (sessaoEncerrada(r)) {
+        // Venceu, foi revogada ou adulterada: cai na hora, mesmo com o painel já aberto sem rede.
+        limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setValidado(null); setPendente(null); setOnda(null); setErro(r.erro || 'Sessão vencida. Entre de novo.')
+      }
+      else if (validado === acesso) {
+        // Sem rede ou script fora do ar, com o painel já aberto: continua aberto e confere de
+        // novo quando a conexão voltar ou em 1 minuto, o que vier primeiro.
+        novaTentativa = setTimeout(() => setTentativa(t => t + 1), 60000)
+      }
+      else setValidacaoErro(sessaoValidaOffline(acesso) ? (r.erro || 'Não foi possível conferir seu acesso.') : 'Sua sessão venceu e não foi possível conferir agora. Confira a conexão e tente de novo.')
     })
-    return () => { ativo = false }
-  }, [exigir, acesso, validado, tentativa])
+    return () => { ativo = false; clearTimeout(novaTentativa) }
+  }, [exigir, acesso, validado, conferido, tentativa])
+
+  // A conexão voltou: confere a sessão lembrada na hora, sem esperar o minuto da nova tentativa.
+  useEffect(() => {
+    if (!exigir || !acesso || conferido === acesso.token) return undefined
+    const aoVoltar = () => setTentativa(t => t + 1)
+    window.addEventListener('online', aoVoltar)
+    return () => window.removeEventListener('online', aoVoltar)
+  }, [exigir, acesso, conferido])
 
   useEffect(() => {
-    if (!exigir || !acesso || validado !== acesso) return
+    if (!exigir || !acesso || conferido !== acesso.token) return
     const hoje = new Date().toISOString().slice(0, 10)
     let ultima = null
     try { ultima = localStorage.getItem('painel-acesso-visita') } catch { /* sem armazenamento */ }
     if (ultima === hoje) return
     registrarVisita(acesso).then((r) => {
       if (r.ok) { try { localStorage.setItem('painel-acesso-visita', hoje) } catch { /* ok */ } }
-      else if (r.revogado) { limparAcesso(); setAcesso(null) } // o servidor não reconhece mais este acesso
+      else if (sessaoEncerrada(r)) { limparAcesso(); setAcesso(null); setValidado(null) } // o servidor não reconhece mais este acesso
     })
-  }, [exigir, acesso, validado])
+  }, [exigir, acesso, conferido])
 
   useEffect(() => {
     if (espera <= 0) return undefined
@@ -95,7 +122,7 @@ export default function AcessoPorEmail({ children }) {
     setPendente(novo)
   }
 
-  if (!exigir || (acesso && validado === acesso)) return children
+  if (!exigir) return children
 
   if (onda && pendente) {
     const estilo = { '--onda-x': `${onda.x}px`, '--onda-y': `${onda.y}px` }
@@ -112,6 +139,8 @@ export default function AcessoPorEmail({ children }) {
       </>
     )
   }
+
+  if (acesso && validado === acesso) return children
 
   if (pendente) {
     return (

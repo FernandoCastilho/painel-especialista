@@ -53,6 +53,7 @@ const SiteMap = lazy(() => import('./SiteMap.jsx'))
 import { useDataFile } from './useDataFile.js'
 import { PREGAO_FIXADO_ARQUIVO, diaCurto, fixadoAtivo } from './pregaoFixado.js'
 import Nav, { TABS } from './Nav.jsx'
+import { useModoCliente } from './modoCliente.js'
 import Resumo from './Resumo.jsx'
 import TopBar from './TopBar.jsx'
 import { Tape } from './TerminalDesk.jsx'
@@ -178,6 +179,7 @@ function CenNav({ view, onPick }) {
 }
 
 export default function App() {
+  const [modoCliente] = useModoCliente()
   useEffect(() => connectSystemTheme(), [])
   const { quotes, error, updatedAt, checkedAt, lastSuccessAt, via, refresh, refreshing, limits } = useQuotes(POLL_MS)
   const health = quoteHealth(quotes, { error, checkedAt, lastSuccessAt, collectedAt: updatedAt })
@@ -245,6 +247,8 @@ export default function App() {
     }
   }, [])
   const [open, setOpen] = useState(null) // código da moeda (ou 'PAR') com o detalhe aberto
+  const sairDoPodcast = modoCliente && tab === 'podcast'
+  useEffect(() => { if (sairDoPodcast) goto('resumo') }, [sairDoPodcast]) // eslint-disable-line react-hooks/exhaustive-deps -- goto muda a cada render; o gatilho é sairDoPodcast // modo cliente esconde o Podcast, inclusive pelo endereço
   // Aviso de entrada: sozinho, na primeira entrada de cada dia em Brasília; navegador automatizado (smokes) não o recebe.
   const [avisoModo, setAvisoModo] = useState(() => !navigator.webdriver && avisoPendente() ? 'automatico' : null)
   const fecharAviso = useCallback(() => setAvisoModo(null), [])
@@ -330,7 +334,7 @@ export default function App() {
     <div className="panel-header">
       <header className="term-head">
         <TopBar tab={tab} onTab={(id) => goto(id)} feed={feed} feedAt={feedAt} feedLabel={health.label} feedTitle={health.observedAt ? health.label + ' · Referência mais antiga: ' + dataTimestamp(health.observedAt) : health.detail} />
-        <Tape quotes={quotes} rates={rates} oil={oil.data} showFxFlags={tab === 'resumo'} />
+        {!modoCliente && <Tape quotes={quotes} rates={rates} oil={oil.data} showFxFlags={tab === 'resumo'} />}
       </header>
       <div className="nav-top"><Nav tab={tab} onTab={(id) => goto(id)} /></div>
     </div>
@@ -404,7 +408,7 @@ export default function App() {
         </>
       )}
 
-      {tab === 'podcast' && <Podcast />}
+      {tab === 'podcast' && !modoCliente && <Podcast />}
       {tab === 'novidades' && <Novidades />}
       {tab === 'historias' && <Historias view={sub} onView={v => goto('historias', v)} />}
       {tab === 'aprender' && <Aprender view={sub} goto={goto} />}
@@ -431,7 +435,7 @@ export default function App() {
       )}
       </Suspense>
       <RpnDock active={tab === 'rpn'} />
-      <TvDock />
+      {!modoCliente && <TvDock />}
     </main>
     </AvisosProvider>
   )

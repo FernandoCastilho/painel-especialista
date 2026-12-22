@@ -10,6 +10,7 @@ import {
 import './CalculatorStandard.css'
 import './ArvoreCredito.css'
 import CalcBack from './CalcBack.jsx'
+import { AVISO_SIMULACAO, useModoCliente } from './modoCliente.js'
 
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 const um = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
@@ -98,6 +99,7 @@ function OpcoesComplementares({ opcoes, onView, cliente }) {
 }
 
 export default function ArvoreCredito({ onBack, onView = () => {} }) {
+  const [modoCliente] = useModoCliente()
   const [cnpj, setCnpj] = useState('')
   const [consulta, setConsulta] = useState({ estado: 'parado' })
   const [empresa, setEmpresa] = useState({ razaoSocial: '', municipio: '', uf: '', cnae: '', cnaeDescricao: '', tipo: '', regime: '' })
@@ -198,7 +200,9 @@ export default function ArvoreCredito({ onBack, onView = () => {} }) {
           <p>Nada é salvo e nada sai desta tela.</p>
         </Help>
       </div>
-      <p className="cx-construcao" role="note"><strong>Em construção!</strong> Sugestões para estudo, não oferta nem parecer de crédito. Regras conferidas em {CONSULTA}.</p>
+      {modoCliente
+        ? <p className="cx-simulacao" role="note">{AVISO_SIMULACAO}</p>
+        : <p className="cx-construcao" role="note"><strong>Em construção!</strong> Sugestões para estudo, não oferta nem parecer de crédito. Regras conferidas em {CONSULTA}.</p>}
 
       <article className="desk-panel cx-panel">
         <header><h3 className="cx-heading"><span>1. Quem é o cliente</span></h3></header>

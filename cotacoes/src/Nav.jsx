@@ -23,13 +23,15 @@ export { APP_SECTIONS as TABS } from './appSections.js'
 import { APP_SECTIONS as TABS } from './appSections.js'
 
 import { MOBILE_PRIMARY, DESKTOP_PRIMARY, MORE_GROUPS, shortcutTitle } from './navigationPriority.js'
+import { useModoCliente } from './modoCliente.js'
 const DOTS = ['M5 12h.01M12 12h.01M19 12h.01']
 // Abre a TvDock; o nome do evento é TV_EVENTO em tvCanais.js.
 const TV = ['M4 7h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z', 'M8 3l4 4 4-4']
 
 // Desktop mostra oito destinos; celular/tablet seis. Mais preserva os demais em grupos.
 export default function Nav({ tab, onTab, desktop = false }) {
-  const PRIMARY = desktop ? DESKTOP_PRIMARY : MOBILE_PRIMARY
+  const [modoCliente, setModoCliente] = useModoCliente()
+  const PRIMARY = (desktop ? DESKTOP_PRIMARY : MOBILE_PRIMARY).filter(id => !modoCliente || id !== 'podcast')
   const [more, setMore] = useState(false)
   const ref = useRef(null), trigger = useRef(null), menu = useRef(null), firstItem = useRef(0)
   const menuId = useId()
@@ -53,8 +55,8 @@ export default function Nav({ tab, onTab, desktop = false }) {
   }, [tab, desktop])
 
   // Configurações fica fora do menu (oculto); abre pelo endereço #config.
-  const visiveis = TABS.filter((t) => !t.oculto)
-  const groups = MORE_GROUPS.map(g => ({ ...g, items: g.ids.filter(id => !PRIMARY.includes(id)).map(id => visiveis.find(t => t.id === id)) })).filter(g => g.items.length)
+  const visiveis = TABS.filter((t) => !t.oculto && (!modoCliente || t.id !== 'podcast'))
+  const groups = MORE_GROUPS.map(g => ({ ...g, items: g.ids.filter(id => !PRIMARY.includes(id)).map(id => visiveis.find(t => t.id === id)).filter(Boolean) })).filter(g => g.items.length)
   const secondary = groups.flatMap(g => g.items)
   useEffect(() => {
     if (!more) return
@@ -109,8 +111,15 @@ export default function Nav({ tab, onTab, desktop = false }) {
                 <span>{t.label}</span>
               </button>
             ))}</div>)}
+            {/* Modo cliente: esconde avisos internos, faixa corrida, TV e Podcast para mostrar ao cliente. */}
+            <div role="group" aria-label="Apresentação"><div className="more-group-title" aria-hidden="true">Apresentação</div>
+              <button type="button" role="menuitemcheckbox" aria-checked={modoCliente} tabIndex={-1} onClick={() => { setModoCliente(!modoCliente); setMore(false); trigger.current?.focus() }}>
+                <Icon d={['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6']} />
+                <span>Modo cliente{modoCliente ? ' (ligado)' : ''}</span>
+              </button>
+            </div>
             {/* No celular o menu de baixo não tem espaço para mais um botão de 44 px: a TV fica no fim do Mais. */}
-            {!desktop && <div role="group" aria-label="Ao vivo"><div className="more-group-title" aria-hidden="true">Ao vivo</div>
+            {!desktop && !modoCliente && <div role="group" aria-label="Ao vivo"><div className="more-group-title" aria-hidden="true">Ao vivo</div>
               <button type="button" role="menuitem" tabIndex={-1} aria-haspopup="dialog" onClick={() => { trigger.current?.focus(); abrirTv() }}>
                 <Icon d={TV} />
                 <span>TV ao vivo</span>
@@ -119,7 +128,7 @@ export default function Nav({ tab, onTab, desktop = false }) {
           </div>
         )}
       </div>
-      {desktop && <button type="button" className="nav-tv" data-tv-trigger aria-haspopup="dialog" aria-label="TV ao vivo" title="TV ao vivo" onClick={abrirTv}>
+      {desktop && !modoCliente && <button type="button" className="nav-tv" data-tv-trigger aria-haspopup="dialog" aria-label="TV ao vivo" title="TV ao vivo" onClick={abrirTv}>
         <Icon d={TV} />
         <span>TV</span>
       </button>}
