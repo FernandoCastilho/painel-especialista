@@ -64,7 +64,7 @@ export function cnhCross(brl, cnh, now = Date.now()) {
   return cnhQuoteError(quote, now) ? null : quote
 }
 
-export const PAIR_DEFASADO_MS = 3600000
+export const PAIR_DEFASADO_MS = 15 * 60 * 1000
 // Par defasado: velho em relação ao relógio E (pregão aberto OU outro par fresco
 // provando que a fonte anda). Fora do pregão com todos velhos juntos é pausa, não parada.
 export function pairDefasado(timestampSec, now, { sessionOpen = false, newestOtherSec = 0 } = {}) {

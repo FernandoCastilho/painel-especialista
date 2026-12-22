@@ -25,7 +25,7 @@
       "name": "Bradesco",
       "date": "2026-11-06",
       "url": "https://www.economiaemdia.com.br/home/projecoes/curto-prazo",
-      "note": "Pesquisa Econômica Bradesco · Selic e câmbio no fim do período",
+      "note": "Pesquisa Econômica · Selic e câmbio no fim do período",
       "years": {
         "2026": {
           "pib": 1.5,
@@ -46,7 +46,7 @@
       "name": "Santander",
       "date": null,
       "url": "https://www.santander.com.br/investimentos/analise-economica/",
-      "note": "Análise Econômica Santander · Selic e câmbio no fim do período",
+      "note": "Análise Econômica · Selic e câmbio no fim do período",
       "years": {
         "2026": {
           "pib": 1.6,

@@ -1,4 +1,4 @@
-// EUR/BRL direto: AwesomeAPI parada -> Yahoo EURBRL=X no mesmo formato dos demais;
+// reserva: EURBRL: AwesomeAPI parada -> Yahoo EURBRL=X no mesmo formato dos demais;
 // sem direto fresco, última direta sinalizada. Cruzamento nunca é cotação. Sem rede.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -54,7 +54,7 @@ test('coleta: AwesomeAPI parada -> EUR direto Yahoo, sem eur cruzado, intraday d
   assert.equal(f.quotes.EURBRL.bid, '6.1143')
   assert.equal(f.quotes.EURBRL.stale, undefined)
   assert.equal(f.rejected.EURBRL, undefined)
-  assert.match(f.source, /Yahoo Finance \(EUR\/BRL direto\)/)
+  assert.match(f.source, /Yahoo Finance \(reserva: EURBRL\)/)
   const intra = JSON.parse(await readFile(join(dir, 'intraday.json'), 'utf8'))
   assert.deepEqual(intra.series.EUR.points.at(-1), [now - 60000, 6.1143])
 })
@@ -101,4 +101,22 @@ test('validação: segunda de manhã com dado de sexta não alarma na primeira h
   assert.equal(validateQuotes(file, seg0919).filter((i) => /defasado/.test(i.message)).length, 0)
   const seg1030 = Date.parse('2026-12-21T13:30:00Z') // 10h30 BRT: tolerância vencida, alarma
   assert.ok(validateQuotes(file, seg1030).some((i) => /USDBRL defasado/.test(i.message)))
+})
+
+test('troca de fonte em 15 min: par defasado usa reserva Yahoo', async () => {
+  assert.equal(pairDefasado(ts(now - 14 * 60000), now, { sessionOpen: true, newestOtherSec: Number(ts(now - 60000)) }), false)
+  assert.equal(pairDefasado(ts(now - 16 * 60000), now, { sessionOpen: true, newestOtherSec: Number(ts(now - 60000)) }), true)
+  const dir = await mkdtemp(join(tmpdir(), 'quotes-'))
+  const fetchFn = async (url) => {
+    if (String(url).includes('query1.finance.yahoo.com')) return { ok: true, status: 200, json: async () => yahoo(now - 60000) }
+    if (String(url).includes('/EUR-USD')) return { ok: true, status: 200, json: async () => ({ EURUSD: q(1.07, now - 60000) }) }
+    return { ok: true, status: 200, json: async () => ({
+      USDBRL: q(5.7377, now - 16 * 60000), EURBRL: q(6.1547, now - 60000),
+      JPYBRL: q(0.0355, now - 60000), USDCNH: q(6.7138, now - 60000), EURUSD: q(1.07, now - 60000),
+    }) }
+  }
+  await collect({ dir, fetchFn, now })
+  const payload = JSON.parse(await readFile(join(dir, 'quotes.json'), 'utf8'))
+  assert.equal(payload.quotes.USDBRL.directSource, 'Yahoo Finance')
+  assert.match(payload.source, /reserva: USDBRL/)
 })

@@ -489,7 +489,11 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       const rowOf = (name) => sc.locator('tbody tr', { hasText: name }).first()
       const cell = (name, indicador, ano = '2026') => rowOf(name).locator(`td[data-y="${ano}"]`).nth(['PIB', 'IPCA', 'Selic', 'USD'].indexOf(indicador))
       await cell('Instituição A', 'PIB').locator('.fm').waitFor()
-      assert.deepEqual((await sc.locator('tbody tr th[scope="row"]').allInnerTexts()).map((t) => t.split('\n')[0].trim()), ['Focus', 'Instituição A', 'Bradesco', 'Santander', 'BB', 'BTG'])
+      // banco é só a logo, sem nome visível (nome só para leitor de tela): 5 logos na ordem e nenhum nome no texto visível das linhas
+      assert.deepEqual(await sc.locator('tbody tr th[scope="row"] img.sc-logo').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src'))), ['bank-logos/itau.png', 'bank-logos/bradesco.png', 'bank-logos/santander.png', 'bank-logos/bb.png', 'bank-logos/btg.png'])
+      const cabecalhosVisiveis = (await sc.locator('tbody tr th[scope="row"]').evaluateAll((ths) => ths.map((th) => { const c = th.cloneNode(true); c.querySelectorAll('.sc-sr').forEach((n) => n.remove()); return c.innerText }))).join('\n')
+      assert.doesNotMatch(cabecalhosVisiveis, /Instituição A|Bradesco|Santander|BTG/, 'nome de banco não aparece escrito na tabela do Focus')
+      assert.match(cabecalhosVisiveis, /Focus/)
       assert.equal(await cell('Instituição A', 'PIB').getByRole('img', { name: 'acima do Focus' }).count(), 1, 'Instituição acima no PIB')
       assert.equal(await cell('Bradesco', 'PIB').getByRole('img', { name: 'igual ao Focus' }).count(), 1, 'Bradesco igual no PIB')
       assert.equal(await cell('Instituição A', 'IPCA').getByRole('img', { name: 'abaixo do Focus' }).count(), 1, 'Instituição abaixo no IPCA')

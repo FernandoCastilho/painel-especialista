@@ -78,7 +78,7 @@ function Tile({ calc: { id, title, sub, Icon, emConstrucao }, onView }) {
   const mostrarStatus = emConstrucao && !modoCliente
   return <button type="button" className="cx-tile" onClick={() => onView(id)} aria-label={`${title}: abrir calculadora`} aria-describedby={mostrarStatus ? `cx-status-${id}` : undefined}>
     <span className="cx-icon" aria-hidden="true"><Icon /></span>
-    <span className="cx-tile-text"><b>{title}</b>{mostrarStatus && <span id={`cx-status-${id}`} className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}<small>{sub}</small></span>
+    <span className="cx-tile-text"><b>{title}</b>{mostrarStatus && <span id={`cx-status-${id}`} className="cx-tile-status">{STATUS_EM_CONSTRUCAO}</span>}</span>
     <span className="cx-go" aria-hidden="true">›</span>
   </button>
 }

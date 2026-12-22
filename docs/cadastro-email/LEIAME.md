@@ -1,12 +1,12 @@
 # Tela de entrada por e-mail
 
-**O que faz:** registra quem acessa, sem você precisar aprovar ninguém. Quem abre o painel digita o e-mail, recebe um código de 6 números e entra com o código certo. Só e-mails dos domínios institucionais autorizados (propriedade `DOMINIOS_AUTORIZADOS` do script, lista separada por vírgula, comparação exata; fora do repositório) e um único endereço pessoal exato recebem código ou mantêm sessão. Ao confirmar, o e-mail entra sozinho na aba `Liberados` (com a data). Cada entrada vira uma linha na aba `Acessos` (data e hora, e-mail, tipo). Quem já confirmou entra direto nas próximas vezes; a visita do dia também é anotada.
+**O que faz:** registra quem acessa, sem você precisar aprovar ninguém. Quem abre o painel digita o e-mail, recebe um código de 6 números e entra com o código certo. Só e-mails dos domínios institucionais autorizados (propriedade `DOMINIOS_AUTORIZADOS` do script, lista separada por vírgula, comparação exata; fora do repositório) e um único endereço pessoal exato recebem código ou mantêm sessão. Ao confirmar, o e-mail entra sozinho na aba `Liberados` (com a data). Cada acesso vira uma linha na aba `Acessos` (data e hora, e-mail, tipo de entrada), sempre, inclusive o administrador com a chave do aparelho e cada abertura com sessão lembrada no mesmo dia (pedido de 22/12/2026). Tipos: `entrada com código` (equipe confirmou o código), `entrada direta` (endereço pessoal do administrador com a chave secreta do aparelho; só o e-mail cai no código), `sessão lembrada` (abertura dentro do dia de validade) e `solicitacao` (pedido de código, tentativa — não é acesso). Abertura sem rede registra quando a conferência passar. Linhas antigas `cadastro`/`visita` são o mesmo que `entrada com código`/`sessão lembrada` no histórico.
 
 **Custo:** zero. Usa o Google (planilha + envio de e-mail pela sua conta Gmail).
 
 ## As abas da planilha
 - `Liberados`: preenchida sozinha. Cada e-mail que confirmou o código aparece uma vez, com a data do primeiro cadastro.
-- `Acessos`: o histórico completo (cadastros e visitas).
+- `Acessos`: o histórico completo, uma linha por acesso (data e hora, e-mail, tipo de entrada).
 - `Bloqueados`: para barrar alguém, escreva o e-mail na coluna A (a linha 1 é o título). A pessoa deixa de receber código e é barrada na próxima vez que abrir o painel. Para desbloquear, apague a linha. Apagar alguém de `Liberados` não barra: a pessoa volta a aparecer quando confirmar de novo.
 - Não há entrada sem código (19/12/2026): a antiga aba `Entrada direta` não é mais lida pelo script e pode ser apagada da planilha. Quem estava nela passa a receber o código como todo mundo.
 - As abas que faltarem são criadas na primeira vez.
@@ -37,7 +37,7 @@ Não comprova identidade nem entrada concluída. Inválidos e bloqueados não co
 Cota, limite horário e falha de envio podem resultar em tentativa sem sucesso.
 O envio do código e as regras anteriores de autenticação são preservados.
 
-No relatório, contar somente `solicitacao`; não somar cadastro/visita. Linhas antigas `entrada direta` ficam no histórico, sem novas.
+No relatório de solicitações, contar somente `solicitacao`; acessos são `entrada com código` + `entrada direta` + `sessão lembrada` (histórico antigo: `cadastro` + `visita`).
 Não é possível reconstruir essa métrica retroativamente. Abrir/recarregar/navegar
 com sessão lembrada não produz solicitação. Não forçamos novo login.
 
