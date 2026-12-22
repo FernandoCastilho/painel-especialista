@@ -40,10 +40,10 @@ async function run() {
     assert.equal(await page.locator('#cbs-regime').inputValue(), 'presumido')
     assert.equal(await page.locator('#cbs-year').inputValue(), '2027')
     assert.match(await page.locator('.cbs-rates').innerText(), /Alíquotas de 2027\s*hipótese/)
-    // Escada da Receita (decisão de Fernando, 19/11/2026): carga inicial do banco oficial, retirada em 28/08/2026.
+    // CBS 2027 (decisão de Fernando, 21/12/2026): referência 10,5% da Resolução do Senado nº 61/2026 menos 0,1 p.p. do art. 347.
     assert.doesNotMatch(await page.locator('body').innerText(), /TCU/)
-    assert.match(await page.locator('.cbs-rates').innerText(), /carga inicial do banco da Receita[\s\S]*art\. 347[\s\S]*art\. 349/)
-    assert.equal(await page.locator('#cbs-cbsRate').inputValue(), '8,4')
+    assert.match(await page.locator('.cbs-rates').innerText(), /10,5%[\s\S]*Resolução do Senado Federal nº 61\/2026[\s\S]*art\. 347[\s\S]*10,4%/)
+    assert.equal(await page.locator('#cbs-cbsRate').inputValue(), '10,4')
     await page.locator('#cbs-year').selectOption('2026')
     assert.equal(await page.locator('.cbs-month-editor').count(), 1, 'um só editor de meses')
     assert.equal(await page.locator('.cbs-overview .cbs-month-editor input').count(), 12)
@@ -149,7 +149,7 @@ async function run() {
     assert.match(await page.locator('.cbs-annual .cbs-month-pointer').innerText(), /“Editar meses e ver valores” no quadro “Faturamento, giro e impacto tributário”/)
     const { simulateCbsCash } = await import('../src/cbsCash.js')
     const snapshot = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/ibgeCbsSnapshot.json'), 'utf8'))
-    const taxes = { regime: 'regular', aliquotas: { cbs: 8.4, ibsUf: 0.05, ibsMun: 0.05 }, reducao: {}, isRate: 0 }
+    const taxes = { regime: 'regular', aliquotas: { cbs: 10.4, ibsUf: 0.05, ibsMun: 0.05 }, reducao: {}, isRate: 0 } // CBS 2027: Resolução do Senado nº 61/2026
     const expected = change => simulateCbsCash({ revenue: 1000000, spendingRatio: snapshot.datasets.find(d => d.kind === 'comercio').groups.find(g => g.id === 'comercio-83319').spendingRatio, eligibleShare: 70, taxes, currentNetRate: 3.65, splitShare: 50, receiveDays: 30, payDays: 30, stockDays: 30, currentDueDays: 40, futureDueDays: 40, creditDelayDays: 30, ...change })
     const format = value => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, '')
     async function checkReserves(result) {

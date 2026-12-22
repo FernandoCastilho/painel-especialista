@@ -24,7 +24,7 @@ Crédito estimado = gastos sugeridos × parcela de CBS × proporção elegível 
 
 Carga atual líquida = faturamento × percentual de hipótese. Presumido inicia em 3,65%; Real em 9,25% **sem créditos atuais**, com alerta para ajustar. Não é apuração de PIS/Cofins e não afirma que esses percentuais sejam os efetivos da empresa. Simples com IBS/CBS no DAS não usa o modelo regular.
 
-CBS inicial de 8,4% (2027–2028) e 8,5% (2029–2033) é hipótese: escada da carga inicial do banco da Receita, retirada em 28/08/2026 (decisão de Fernando, 19/11/2026). A diferença de 0,1 p.p. em 2027–2028 segue a LC 214, art. 347; a alíquota de referência ainda depende de resolução do Senado (art. 349). Revisão documental em novembro/2026; não fixar como alíquota definitiva nem classificar tratamento fiscal apenas por setor. Split de 50% e vencimentos médios de 40 dias são hipóteses, não cronograma ou prazo legal.
+CBS inicial de 2027 é 10,4%: referência de 10,5% da Resolução do Senado Federal nº 61/2026 (DOU de 11/12/2026), menos 0,1 p.p. do art. 347 da LC 214/2025, salvo lei da União que fixe outra (art. 14) — decisão de Fernando em 21/12/2026, Auditor Independente aprovou com ressalvas de rotulagem e recalculou o exemplo padrão (diferença mensal R$ 24.105,72 → R$ 55.542,36; créditos R$ 121.394,28 → R$ 149.957,64). CBS de 2028 (8,4%) e 2029–2033 (8,5%) segue hipótese: escada da carga inicial do banco da Receita, retirada em 28/08/2026 (decisão de 19/11/2026); a referência de 2028 ainda será fixada (art. 349). não fixar como alíquota definitiva nem classificar tratamento fiscal apenas por setor. Split de 50% e vencimentos médios de 40 dias são hipóteses, não cronograma ou prazo legal.
 
 Financiamento tributário atual `F0 = imposto atual × (vencimento atual − PMR) / 30`. No futuro, prazo ponderado de recolhimento `D = split × min(PMR, vencimento futuro) + (1−split) × vencimento futuro`. Financiamento futuro `F1 = CBS líquida × (D − PMR) / 30`. Efeito de prazo `F0−F1` admite sinal negativo. O split não posterga vencimento nem cobra novamente o débito já quitado.
 
@@ -93,7 +93,7 @@ Pedido de Fernando: reformular a calculadora com as regras da calculadora oficia
 - Base "por fora", como na oficial: o usuário informa as vendas sem ICMS, ISS, PIS, Cofins e IPI. Imposto = base × alíquota efetiva. O IS entra na base de CBS e IBS. Antes a CBS era tirada de dentro do faturamento bruto (`valor × t ÷ (100 + t)`).
 - Seletor de ano de 2026 a 2033.
   - 2026: alíquotas oficiais do banco da Receita (CBS 0,9%, IBS estadual 0,1%, IBS municipal 0%), sem edição. Aviso de que 2026 é ano de teste.
-  - 2027 a 2033: valores iniciais editáveis, rotulados "hipótese", com a origem na tela. CBS: escada da carga inicial do banco da Receita, 8,4% em 2027–2028 e 8,5% de 2029 a 2033 (decisão de Fernando, 19/11/2026; nota do art. 347 em 2027–2028). IBS 2027–2028: 0,05% estadual + 0,05% municipal, previstos na LC 214/2025, art. 344 (texto atualizado da Câmara, conferido em 19/11/2026, com link na tela). IBS 2029–2033: escada da carga inicial do banco da Receita (até 16% + 2,5% em 2033), que a própria Receita apagou em 28/08/2026 por não estar em lei. Na tela, essa origem aparece escrita; os números não são apresentados como oficiais. Ao trocar o ano, as alíquotas voltam ao valor inicial daquele ano.
+  - 2027 a 2033: valores iniciais editáveis, rotulados "hipótese", com a origem na tela. CBS: 10,4% em 2027 (Resolução do Senado nº 61/2026: referência 10,5% menos 0,1 p.p. do art. 347; decisão de Fernando, 21/12/2026); escada da carga inicial do banco da Receita, 8,4% em 2028 e 8,5% de 2029 a 2033 (decisão de 19/11/2026). IBS 2027–2028: 0,05% estadual + 0,05% municipal, previstos na LC 214/2025, art. 344 (texto atualizado da Câmara, conferido em 19/11/2026, com link na tela). IBS 2029–2033: escada da carga inicial do banco da Receita (até 16% + 2,5% em 2033), que a própria Receita apagou em 28/08/2026 por não estar em lei. Na tela, essa origem aparece escrita; os números não são apresentados como oficiais. Ao trocar o ano, as alíquotas voltam ao valor inicial daquele ano.
 - Reduções de 30% a 100% da tabela oficial de classificação (cClassTrib, CST 200 e 011): alíquota × (1 − redução), por tributo. CST 515 (redução com diferimento) ficou de fora do seletor.
 - Simples Nacional (a partir de 2027): o usuário informa a parte de CBS e a parte de IBS do DAS (alíquotas efetivas do PGDAS-D). A calculadora reparte como a oficial: receita × fator do tipo de venda × alíquota. Venda interna 1; mista 0,5; exportação direta 0; exportação indireta suspensa (aparece como suspenso, fora do imposto a pagar). Sem crédito nas compras. Em 2026 o Simples fica bloqueado com aviso.
 - Motor de caixa preservado (prazos, split, crédito com espera, reserva). Recebe CBS + IBS como imposto com split e crédito; o IS vence no prazo informado, sem split e sem crédito.
@@ -119,7 +119,7 @@ Pedido de Fernando: reformular a calculadora com as regras da calculadora oficia
 ## Limites
 
 - Não é cálculo por item de nota, apuração fiscal nem alíquota do DAS.
-- Os números de 2027–2033 são hipóteses; a lei ainda não os fixou.
+- Os números de 2028–2033 são hipóteses; a lei ainda não os fixou. A CBS de 2027 segue a Resolução do Senado nº 61/2026, salvo lei da União que fixe outra.
 - Imposto Seletivo só com alíquota ad valorem; ad rem (por unidade) só nas fórmulas e testes.
 - Autenticidade da cópia oficial não conferida contra a Portaria Cotec 342/2026 (site bloqueado na sessão).
 
@@ -156,7 +156,7 @@ Decisão de Fernando (muda regra de cálculo só neste ponto): valores iniciais 
 
 | Ano | CBS | IBS estadual | IBS municipal | Total |
 |---|---|---|---|---|
-| 2027 | 8,4% | 0,05% | 0,05% | 8,5% |
+| 2027 | 10,4% (Resolução do Senado nº 61/2026, atualizada em 21/12/2026) | 0,05% | 0,05% | 10,5% |
 | 2028 | 8,4% | 0,05% | 0,05% | 8,5% |
 | 2029 | 8,5% | 1,6% | 0,25% | 10,35% |
 | 2030 | 8,5% | 3,2% | 0,5% | 12,2% |

@@ -31,9 +31,10 @@ test('dados oficiais: 2026 com CBS 0,9%, IBS estadual 0,1% e municipal 0%; 2027+
   assert.ok(oficial.reducoes.some(r => r.reducao.cbs === 30) && oficial.reducoes.some(r => r.reducao.cbs === 100))
   assert.match(oficial.fonte.versaoBaseDados, /^V\d{4}$/)
 })
-test('valores iniciais de 2027 a 2033: escada da carga inicial da Receita (decisão de Fernando, 19/11/2026)', () => {
-  // B0001 linhas 36269–36440, apagadas pela V0053 em 28/08/2026. Hipótese editável, não alíquota oficial.
-  const escada = { 2027: [8.4, 0.05, 0.05], 2028: [8.4, 0.05, 0.05], 2029: [8.5, 1.6, 0.25], 2030: [8.5, 3.2, 0.5],
+test('valores iniciais de 2027 a 2033: CBS 2027 da Resolução do Senado 61/2026; demais anos, escada da Receita', () => {
+  // 2027: referência 10,5% (Resolução do Senado nº 61/2026, DOU 11/12/2026) menos 0,1 p.p. do art. 347 = 10,4% (decisão de Fernando, 21/12/2026).
+  // 2028–2033: B0001 linhas 36269–36440, apagadas pela V0053 em 28/08/2026. Hipótese editável, não alíquota oficial.
+  const escada = { 2027: [10.4, 0.05, 0.05], 2028: [8.4, 0.05, 0.05], 2029: [8.5, 1.6, 0.25], 2030: [8.5, 3.2, 0.5],
     2031: [8.5, 4.8, 0.75], 2032: [8.5, 6.4, 1], 2033: [8.5, 16, 2.5] }
   for (const [ano, [cbs, ibsUf, ibsMun]] of Object.entries(escada)) {
     const a = aliquotasDoAno(Number(ano), oficial)
@@ -42,7 +43,8 @@ test('valores iniciais de 2027 a 2033: escada da carga inicial da Receita (decis
   }
   const a2033 = aliquotasDoAno(2033, oficial)
   assert.equal(moeda(a2033.cbs + a2033.ibsUf + a2033.ibsMun), 27)
-  for (const ano of [2027, 2028]) assert.match(aliquotasDoAno(ano, oficial).origem.join(' '), /art\. 347[\s\S]*art\. 349[\s\S]*art\. 344/)
+  assert.match(aliquotasDoAno(2027, oficial).origem.join(' '), /10,5%[\s\S]*Resolução do Senado Federal nº 61\/2026[\s\S]*art\. 347[\s\S]*10,4%[\s\S]*art\. 344/)
+  assert.match(aliquotasDoAno(2028, oficial).origem.join(' '), /art\. 347[\s\S]*art\. 349[\s\S]*art\. 344/)
 })
 test('RR Teste_000001_1 (2026, tributação integral)', () => {
   confere(calcularRegular({ baseCalculo: 200, aliquotas: a2026 }), { vBC: 200, cbs: 1.8, ibsUf: 0.2, ibsMun: 0 })
