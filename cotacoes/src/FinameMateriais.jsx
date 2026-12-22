@@ -275,7 +275,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   }
   // Erro na definição trava todas as colunas; o erro de cada cenário aparece na grade, por coluna.
   const definicaoOk = !Object.values(erros).some(Boolean)
-  const garantiaFgi = cenario => fgiOn && !erros.fgi ? { percentual: fgiPct, incorporar: false, periodos: periodosFgi(/^\d+$/.test(cenario.prazo.trim()) ? Number(cenario.prazo) : null) } : null
+  const garantiaFgi = cenario => fgiOn && !erros.fgi ? { percentual: fgiPct, incorporar: false } : null // o motor conta o P pelas datas do cronograma
   const custosExtras = cenario => ({ tac: tac.ok ? tac.value : 0, fgi: garantiaFgi(cenario) })
   // Pós-fixados: mesmo cronograma (dia 15, praça do contrato, SAC, periodicidade da carência) com o motor de finamePosFixado.js.
   const simularPara = (cenario, taxa) => {

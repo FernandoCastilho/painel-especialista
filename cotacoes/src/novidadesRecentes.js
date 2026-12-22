@@ -3,6 +3,15 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '22/12/2026',
+    destaques: ['Selic + LCD, pós-CDI e FGI: três contas alinhadas à regra'],
+    items: [
+      'Selic + LCD no Finame e no BNDES Giro: a sobretaxa LD1, a taxa do BNDES e o spread do agente agora somam numa taxa única, que compõe com o fator Selic, como manda o Anexo IV da Circular 13/2022 do BNDES e como já fazia a tela própria da projeção LCD. Antes, a grade compunha os spreads entre si e a taxa saía um pouco maior.',
+      'Pós-CDI no Comparador: o feriado nacional e o da praça contam para adiar a parcela ao próximo dia útil, mas o feriado da praça não sai mais da contagem de dias úteis do CDI, que segue os feriados nacionais. Escolher a praça não reduz mais os juros.',
+      'FGI no Finame: o encargo (ECG) é sempre contado pelas datas do cronograma, da liberação ao último vencimento, em períodos completos de 30 dias. Sem data de liberação, a simulação com garantia pede a data em vez de aproximar pelo prazo em meses.',
+    ],
+  },
+  {
     date: '21/12/2026',
     destaques: ['Reforma tributária: CBS de 2027 em 10,4%', 'Capital de Giro: menor custo com check verde e efeito no caixa em tópicos'],
     items: [

@@ -20,7 +20,7 @@ function oracle(result) {
 }
 
 test('CET estimado reconcilia o valor líquido com as parcelas, em dias corridos/365', () => {
-  for (const over of [{}, { tac: 2600 }, { tac: 2600, fgi: { percentual: 80, incorporar: false, periodos: 60 } }, { custo: 'tfb', custoFinanceiro: 12.5, carencia: 0, periodicidade: 1 }, { prazo: 84, carencia: 12, periodicidade: 6, tac: 15000 }]) {
+  for (const over of [{}, { tac: 2600 }, { tac: 2600, fgi: { percentual: 80, incorporar: false }, dataLiberacao: release, dataFormalizacao: release }, { custo: 'tfb', custoFinanceiro: 12.5, carencia: 0, periodicidade: 1 }, { prazo: 84, carencia: 12, periodicidade: 6, tac: 15000 }]) {
     const result = run(over)
     assert.ok(result.ok, JSON.stringify(over))
     const cet = finameCet(result, release)
@@ -34,7 +34,7 @@ test('CET estimado reconcilia o valor líquido com as parcelas, em dias corridos
 })
 
 test('CET sobe com TAC e ECG à vista e fica perto da taxa final sem encargos', () => {
-  const plain = run(), withTac = run({ tac: 2600 }), withFgi = run({ tac: 2600, fgi: { percentual: 80, incorporar: false, periodos: 60 } })
+  const plain = run(), withTac = run({ tac: 2600 }), withFgi = run({ tac: 2600, fgi: { percentual: 80, incorporar: false }, dataLiberacao: release, dataFormalizacao: release })
   const [a, b, c] = [plain, withTac, withFgi].map(r => finameCet(r, release).anual)
   assert.ok(b > a && c > b, `${a} < ${b} < ${c}`)
   // Sem TAC, ECG ou IOF, só as datas reais (dia 15) separam o CET da taxa final: diferença pequena.
