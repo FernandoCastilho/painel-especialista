@@ -2,8 +2,8 @@
    Tudo escopado em .cx-cg: nenhuma outra calculadora é afetada. Só apresentação: nenhuma regra de cálculo mora aqui.
    O prefixo :root[data-theme] body main.app.app-calculators vence as camadas anteriores sem !important. */
 .cx-cg {
-  --cgp-orange:#ff6200;
-  --cgp-navy:linear-gradient(110deg,#052956,#07336b);
+  --cgp-orange:var(--p-orange);
+  --cgp-navy:var(--p-strong);
 }
 
 /* ── Modos de simulação: uma barra segmentada; só o escolhido em amarelo ── */

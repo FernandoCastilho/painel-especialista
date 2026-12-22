@@ -1,14 +1,14 @@
 /* Faturamento: padrão visual das calculadoras (aprovado em 18/11/2026).
    Tudo preso à raiz .ft. Só apresentação: nenhuma regra de cálculo mora aqui.
    O resultado é largo (gráfico mês a mês e comparação), por isso fica abaixo dos dados em largura total. */
-.ft { --ft-orange:#ff6200; --ft-navy:linear-gradient(110deg,#052956,#07336b); }
+.ft { --ft-orange:var(--p-orange); --ft-navy:var(--p-strong); }
 
 /* Resposta principal, equivalência e valores agrupados (base, vale também no slide da aba Apresentar). */
 .ft .ft-kpis { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px 16px; align-items:start; margin-bottom:12px; }
 .ft .ft-kpis > div, .ft .ft-kpis > p, .ft .ft-kpis > dl { padding:0; border:0; border-radius:0; }
 .ft .ft-answer { grid-column:1; display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:10px; }
 .ft .ft-answer > div { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 14px; border-radius:10px; }
-.ft .ft-answer-main { background:var(--ft-navy); color:#fff; border:1px solid #34507f; }
+.ft .ft-answer-main { background:var(--ft-navy); color:#fff; border:1px solid var(--p-line-strong); }
 .ft .ft-answer-main small, .ft .ft-answer-main span { color:#c9d6ee; }
 .ft .ft-answer-main b { font-size:1.9rem; line-height:1.1; font-weight:800; font-variant-numeric:tabular-nums; color:#fff; }
 .ft .ft-answer-side { border:1px solid var(--bw-line, var(--line)); background:var(--bw-soft, transparent); }

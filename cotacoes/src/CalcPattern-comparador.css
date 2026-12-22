@@ -2,8 +2,8 @@
    Só apresentação: nenhuma regra de cálculo mora aqui. Tudo preso a .credit-workspace, a raiz desta tela,
    para não vazar para outras calculadoras que usam .bw, .cx ou .seg. O prefixo :root[data-theme] body vence as camadas anteriores. */
 .credit-workspace {
-  --cp-orange:#ff6200;
-  --cp-navy:linear-gradient(110deg,#052956,#07336b);
+  --cp-orange:var(--p-orange);
+  --cp-navy:var(--p-strong);
   --cp-alert-bg:#fff6e5; --cp-alert-line:#b86e00; --cp-alert-ink:#4a3300;
 }
 :root[data-theme="dark"] .credit-workspace { --cp-alert-bg:#2b1f0b; --cp-alert-line:#ffb000; --cp-alert-ink:#ffd9a6; }
@@ -74,7 +74,7 @@
 /* a. Resposta principal */
 :root[data-theme] body .credit-workspace .credit-answer { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px; }
 :root[data-theme] body .credit-workspace .credit-answer > div > div { display:flex; flex-direction:column; gap:4px; min-width:0; height:100%; box-sizing:border-box; padding:12px 14px; border-radius:10px; }
-:root[data-theme] body .credit-workspace .credit-answer-main > div { background:var(--cp-navy); color:#fff; border:1px solid #34507f; }
+:root[data-theme] body .credit-workspace .credit-answer-main > div { background:var(--cp-navy); color:#fff; border:1px solid var(--p-line-strong); }
 :root[data-theme] body .credit-workspace .credit-answer-main small,
 :root[data-theme] body .credit-workspace .credit-answer-main span { color:#dbe5f5; }
 :root[data-theme] body .credit-workspace .credit-answer-main b { color:#fff; font-size:1.6rem; line-height:1.15; font-weight:800; }

@@ -39,11 +39,11 @@ test('TLP exigível usa o motor pós-fixado e nunca reutiliza o cronograma capit
 
 import { compareFinameFunding, resolveFinameRate, finameSimulationParams } from '../src/finameFunding.js'
 import { simular } from '../src/finameMateriais.js'
-const params = { valor: 500000, participacao: 100, prazo: 60, carencia: 12, custo: 'tfc', custoFinanceiro: 12, liberacao: 90, taxaBndes: 1.25, taxaAgente: 3, periodicidade: 3, tac: 2600 }
+const params = { valor: 500000, participacao: 100, prazo: 60, carencia: 12, custo: 'tfc', custoFinanceiro: 12, liberacao: 90, taxaBndes: 1.25, taxaAgente: 3, periodicidade: 3, tac: 2600, dataLiberacao: new Date(2026, 10, 9, 12), dataFormalizacao: new Date(2026, 10, 9, 12) }
 const quotes = { tfc: { valor: 12, data: '2026-11-06', codigo: 'C03' }, tfb: { valor: 13, data: '2026-11-06', codigo: 'TFB_60_90' } }
 
 test('premissas da tela fixam SAC, taxa capitalizada, 90 dias e ECG à vista sem afetar o motor compartilhado', () => {
-  const fixed = finameSimulationParams({ ...params, sistema: 'price', composicao: 'somada', liberacao: 30, iof: { fixed: 1, daily: 1 }, fgi: { percentual: 80, incorporar: true, periodos: 60 } })
+  const fixed = finameSimulationParams({ ...params, sistema: 'price', composicao: 'somada', liberacao: 30, iof: { fixed: 1, daily: 1 }, fgi: { percentual: 80, incorporar: true } })
   assert.equal(fixed.sistema, 'sac')
   assert.equal(fixed.composicao, 'capitalizada')
   assert.equal(fixed.liberacao, 90)

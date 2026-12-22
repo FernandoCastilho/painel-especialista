@@ -1,13 +1,12 @@
 /* Shared workspace for every calculator. Product formulas and tables stay local. */
-/* Paleta única das calculadoras (padrão da calculadora de reforma tributária).
-   --amber, usado por foco, links e destaques, passa a ser o laranja da marca. */
+/* D9: preto e âmbar nas calculadoras, como no Painel inteiro (Paleta.css manda). */
 .cx {
-  --bg:#071122; --card:#101b2e; --fg:#f3f6ff; --mut:#bbc5d6; --line:#33435b;
-  --accent:#8eb5ff; --down:#ff9b9b; --surface-2:#18263c; --amber:#ff6200;
+  --bg:#050505; --card:#121215; --fg:#ECE9E2; --mut:#9A9486; --line:#2E2A22;
+  --accent:#FFB000; --down:#FF9489; --surface-2:#1B1B20; --amber:#FFB000;
 }
 :root[data-theme=light] .cx {
-  --bg:#f5f7fb; --card:#fff; --fg:#000d3c; --mut:#42526b; --line:#b9c5d6;
-  --accent:#0131ff; --down:#b82030; --surface-2:#edf2fa; --amber:#b94700;
+  --bg:#F4F4F4; --card:#fff; --fg:#1E1E1E; --mut:#5C5B57; --line:#D4D3CE;
+  --accent:#865500; --down:#B42318; --surface-2:#EBEBE8; --amber:#865500;
 }
 main.app.app-calculators {
   font-family:var(--sans);

@@ -12,10 +12,10 @@ test('cabeçalho em Detalhes legível no claro nas duas calculadoras', async () 
   const finame = await read('FinameCenarios.css')
   for (const css of [giro, finame]) {
     assert.doesNotMatch(css, /\.is-escolhido/, 'classe morta não volta')
-    assert.match(css, /\[data-theme="light"\][^{]*thead th\.is-detalhes \{[^}]*background: #DCE7FB; color: #1E1E1E;/)
+    assert.match(css, /\[data-theme="light"\][^{]*thead th\.is-detalhes \{[^}]*background: var\(--p-accent-soft\); color: #1E1E1E;/)
   }
-  assert.match(giro, /thead th\.is-detalhes \.giro-grade-titulo \{ color: #002B8F; \}/)
-  assert.match(finame, /thead th\.is-detalhes \.fm-cen-titulo \{ color: #002B8F; \}/)
+  assert.match(giro, /thead th\.is-detalhes \.giro-grade-titulo \{ color: var\(--p-accent\); \}/)
+  assert.match(finame, /thead th\.is-detalhes \.fm-cen-titulo \{ color: var\(--p-accent\); \}/)
 })
 
 test('Finame mostra Recalcula ao alterar como status, sem cara de botão', async () => {
@@ -31,11 +31,13 @@ test('aviso do laser ligado fica embaixo, sem cobrir o menu', async () => {
   assert.doesNotMatch(css, /\.laser-hint \{[^}]*top:/)
 })
 
-// Regra trocada por Fernando em 15/12/2026 (aprovação da prévia "escuro único"): as cores do Mercado
-// deixam de ser exceção da aba e passam a ser o escuro do Painel inteiro, calculadoras incluídas. O claro não muda.
-test('escuro único: preto e âmbar do Mercado no Painel inteiro; claro inalterado', async () => {
+// D9 (decisão de Fernando, 21/12/2026): preto e âmbar no Painel inteiro, calculadoras
+// incluídas, nos dois temas — sem paleta por aba. No claro, texto de aviso, links e foco
+// usam o âmbar escuro #865500 (PR #867, não regredir); o âmbar vivo é superfície.
+test('D9: preto e âmbar no Painel inteiro, sem exceção por aba', async () => {
   const css = await read('Paleta.css')
-  assert.match(css, /html:root\[data-theme="dark"\] \{[^}]*--p-bg:#050505;[^}]*--p-accent:#ffb000;[^}]*--p-orange:#ffb000;[^}]*--p-focus:#7fa8f0;/)
-  assert.doesNotMatch(css, /\[data-theme="dark"\] body main\.app\[data-tab="resumo"\]/)
-  assert.match(css, /html:root\[data-theme="light"\] \{[^}]*--p-accent:#0D47C9;[^}]*--p-orange:#FF5A00;/)
+  assert.match(css, /html:root\[data-theme="dark"\] \{[^}]*--p-bg:#050505;[^}]*--p-accent:#ffb000;[^}]*--p-orange:#ffb000;[^}]*--p-focus:#ffc240;/)
+  assert.match(css, /html:root\[data-theme="light"\] \{[^}]*--p-bg:#F4F4F4;[^}]*--p-accent:#865500;[^}]*--p-orange:#FFB000;[^}]*--p-warn-text:#865500;[^}]*--p-focus:#865500;/)
+  assert.doesNotMatch(css, /:not\(:has\(main\.app\[data-tab="resumo"\]\)\) \{[^}]*--p-/, 'sem paleta separada fora do Mercado')
+  assert.doesNotMatch(css, /#10254A|#FF6200|#0D47C9|#124F9D|#EFF3F8/i, 'azul e laranja antigos não voltam à paleta')
 })

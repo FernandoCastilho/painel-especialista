@@ -23,7 +23,7 @@
 :root[data-theme] body .cx .rt-answers dt { color: var(--bw-mut); font-size: .8125rem; font-weight: 600; }
 :root[data-theme] body .cx .rt-answers dd { font-size: 1.2rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 :root[data-theme] body .cx .rt-answers dd.rt-answer-note { color: var(--bw-mut); font-size: .75rem; font-weight: 400; line-height: 1.35; }
-:root[data-theme] body .cx .rt-answers > .rt-answer-main { background: var(--cp-navy); border-color: #34507f; color: #fff; }
+:root[data-theme] body .cx .rt-answers > .rt-answer-main { background: var(--cp-navy); border-color: var(--p-line-strong); color: #fff; }
 :root[data-theme] body .cx .rt-answers > .rt-answer-main :is(dt, dd.rt-answer-note) { color: #c9d6ee; }
 :root[data-theme] body .cx .rt-answers > .rt-answer-main dd:not(.rt-answer-note) { font-size: 1.6rem; line-height: 1.1; white-space: nowrap; }
 :root[data-theme] body .cx .rt-group { margin: 6px 0 0; color: var(--bw-mut); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

@@ -4,19 +4,17 @@
    Grade de cenários (11/12/2026): definição da operação acima, grade abaixo, resultado por último. */
 .giro-screen *, .giro-screen *::before, .giro-screen *::after { box-sizing: border-box; }
 :root[data-theme] body .giro-screen { font-variant-numeric: tabular-nums; }
-/* Paleta do Fernando (13/12/2026, pin do Pinterest), só nesta tela: Navy #002B8F, Royal #0D47C9,
-   Electric #2563EB, Bright Orange #FF5A00, Soft Orange #FF7A1A, Off White #F4F4F4, Dark Gray #1E1E1E.
-   Os laranjas não passam AA para texto pequeno sobre branco (3,13 e 2,61): vão de fundo e destaque,
-   com texto Dark Gray (5,33 e 6,39). Resultado Navy com Off White (10,96). Link Royal no claro (7,6);
-   no escuro o Electric puro dá 3,65, então entra clareado com Off White. */
+/* D9 (21/12/2026): preto e âmbar como o resto do Painel, sem paleta própria desta tela.
+   Âmbar vivo não passa AA para texto pequeno sobre branco (1,83:1): vai de fundo e destaque,
+   com texto preto (11,46:1). Texto, links e foco no claro usam o âmbar escuro #865500 (6,34:1). */
 :root[data-theme] body .giro-screen {
-  --cx-primary-bg: #FF5A00; --cx-primary-fg: #1E1E1E;
-  --cx-result-bg: #002B8F; --cx-result-fg: #F4F4F4; --cx-result-line: #FF7A1A;
-  --cx-select-bg: #FF7A1A; --cx-select-fg: #1E1E1E;
-  --cp-navy: linear-gradient(110deg, #002B8F, #0D47C9); --cp-orange: #FF5A00;
-  --bw-link: #0D47C9;
+  --cx-primary-bg: var(--p-orange); --cx-primary-fg: var(--p-on-orange);
+  --cx-result-bg: var(--p-strong); --cx-result-fg: var(--p-on-strong); --cx-result-line: var(--p-orange-soft);
+  --cx-select-bg: var(--p-orange); --cx-select-fg: var(--p-on-orange);
+  --cp-navy: var(--p-strong); --cp-orange: var(--p-orange);
+  --bw-link: var(--p-accent);
 }
-:root[data-theme="dark"] body .giro-screen { --bw-link: color-mix(in srgb, #2563EB 45%, #F4F4F4); }
+
 :root[data-theme] body .giro-screen > :is(.giro-flow, .giro-installments, .rm) { margin-left: 16px; margin-right: 16px; }
 :root[data-theme] body .giro-screen > .rm { margin-bottom: 16px; }
 :root[data-theme] body .giro-screen > .giro-flow { margin-top: 16px; }
@@ -27,7 +25,7 @@
 .giro-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .giro-definicao { display: grid; gap: 16px; min-width: 0; align-items: start; }
 
-/* Quadros de entrada: faixa azul-marinho, título branco e linha laranja (igual ao BNDES e à linha mestra). */
+/* Quadros de entrada: faixa preta, título claro e linha âmbar (igual ao BNDES e à linha mestra). */
 :root[data-theme] body .giro-screen .giro-card {
   display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0 0 14px; overflow: hidden;
   border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-card); color: var(--bw-ink);
@@ -134,7 +132,7 @@
 /* Sinal de que a célula edita (Diretor de Arte, 13/12/2026): sem hover/foco a célula parecia texto morto e
    o duplo clique ficava escondido. Ao passar o mouse ou focar pelo teclado, fundo laranja suave da paleta
    e sublinhado tracejado mostram que ali se edita; o gesto continua o duplo clique pedido pelo Fernando. */
-:root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):hover { background: color-mix(in srgb, #FF7A1A 20%, transparent); text-decoration: underline dotted; text-underline-offset: 3px; }
+:root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):hover { background: color-mix(in srgb, var(--p-orange) 20%, transparent); text-decoration: underline dotted; text-underline-offset: 3px; }
 :root[data-theme] body .giro-screen :is(.giro-grade-prazo, .giro-grade-valor):focus-visible { outline: 2px solid var(--bw-link); outline-offset: -2px; }
 /* Dica curta acima da grade (13/12/2026): o gesto de edição dito na tela, sem depender da ajuda. */
 :root[data-theme] body .giro-screen .giro-grade-dica { margin: 0 14px 8px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.35; }
@@ -332,19 +330,13 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
   }
 }
 
-/* Design do protótipo do Stitch (13/12/2026, pedido do Fernando: design e responsividade na íntegra,
-   cálculos intactos). Tokens traduzidos para o CSS existente (sem Tailwind): fundo #1E1E1E,
-   superfícies #0B142C/#122042/#1A2E5C, inputs #161822, texto #F4F4F4, muted #C5C5D4,
-   primário #0D47C9, destaque #FF5A00 com texto #1E1E1E, bordas #2E303B, raios 6/8/10/12,
-   espaçamentos 4/8/12/16/24. Tema escuro com os tokens exatos; tema claro derivado da mesma
-   paleta (cartões brancos, azul-marinho e laranja), para não quebrar o padrão do painel.
-   Tipografia: o painel carrega Inter local (sem fonte externa nova); títulos em Inter 700 com
-   tracking fechado fazem o papel da Libre Franklin, números tabulares o da Source Sans 3.
-   Ícones: SVG inline mínimo, sem Material Symbols externo. */
+/* Estrutura do protótipo aprovado (13/12/2026), cores D9 preto e âmbar (21/12/2026):
+   superfícies e campos vêm da paleta única; raios 6/8/10/12 e espaçamentos 4/8/12/16/24
+   seguem como aprovados. Ícones: SVG inline mínimo, sem Material Symbols externo. */
 :root[data-theme="dark"] body .giro-screen {
-  --bw-card: #0B142C; --bw-soft: #122042; --bw-tint: #1A2E5C;
-  --bw-ink: #F4F4F4; --bw-mut: #C5C5D4; --bw-line: #2E303B; --bw-field-line: #5C5E6A;
-  --cx-field-bg: #161822; background: #1E1E1E; border-radius: 12px;
+  --bw-card: var(--p-card); --bw-soft: var(--p-surface-2); --bw-tint: var(--p-accent-soft);
+  --bw-ink: var(--p-fg); --bw-mut: var(--p-mut); --bw-line: var(--p-line); --bw-field-line: var(--p-line-strong);
+  --cx-field-bg: var(--p-field); background: var(--p-bg); border-radius: 12px;
 }
 :root[data-theme] body .giro-screen :is(h2, legend, .lm-head h3, .rt-result h3) { letter-spacing: -.01em; }
 .giro-titulo-bloco { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -355,11 +347,11 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
   border: 0; background: transparent; cursor: default;
   color: var(--bw-mut); font-size: .75rem; font-weight: 500; white-space: nowrap;
 }
-.giro-chip svg { color: #FF7A1A; flex: none; }
+.giro-chip svg { color: var(--p-accent); flex: none; }
 :root[data-theme] body .giro-screen .giro-card-nota { margin: 0 14px 10px; color: var(--bw-mut); font-size: .8125rem; line-height: 1.4; }
 :root[data-theme] body .giro-screen .giro-iof-nota { display: block; margin: 2px 0 0; color: var(--bw-mut); font-size: .75rem; }
 
-/* Ações da grade (protótipo): Ordenar por custo total + botão laranja de novo cenário. */
+/* Ações da grade (protótipo): Ordenar por custo total + botão âmbar de novo cenário. */
 .giro-grade-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 14px 8px; }
 :root[data-theme] body .giro-screen .giro-acao {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px;
@@ -367,19 +359,19 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
   color: var(--bw-ink); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
-:root[data-theme] body .giro-screen .giro-acao:hover { background: #0D47C9; color: #F4F4F4; }
-:root[data-theme] body .giro-screen .giro-acao-primaria { background: #FF5A00; border-color: #FF5A00; color: #1E1E1E; }
-:root[data-theme] body .giro-screen .giro-acao-primaria:hover { background: #FF7A1A; color: #1E1E1E; }
+:root[data-theme] body .giro-screen .giro-acao:hover { background: var(--p-accent-soft); color: var(--p-fg); }
+:root[data-theme] body .giro-screen .giro-acao-primaria { background: var(--p-orange); border-color: var(--p-orange); color: var(--p-on-orange); }
+:root[data-theme] body .giro-screen .giro-acao-primaria:hover { background: var(--p-orange-soft); color: var(--p-on-orange); }
 :root[data-theme] body .giro-screen :is(.giro-acao, .giro-grade-titulo, .giro-grade-remover):focus-visible {
-  outline: 2px solid #2563EB; outline-offset: 2px;
+  outline: 2px solid var(--p-focus); outline-offset: 2px;
 }
 
-/* Grade: cabeçalho azul-marinho, campos diretos (sem duplo clique), coluna em Detalhes em superfície alta. */
-:root[data-theme] body .giro-screen .giro-grade thead th { background: #002B8F; color: #F4F4F4; }
-:root[data-theme] body .giro-screen .giro-grade thead th:first-child { background: #002B8F; }
+/* Grade: cabeçalho preto, campos diretos (sem duplo clique), coluna em Detalhes em superfície alta. */
+:root[data-theme] body .giro-screen .giro-grade thead th { background: var(--p-strong); color: var(--p-on-strong); }
+:root[data-theme] body .giro-screen .giro-grade thead th:first-child { background: var(--p-strong); }
 :root[data-theme] body .giro-screen .giro-grade-atributo { font-size: .75rem; font-weight: 600; line-height: 1.3; }
-:root[data-theme] body .giro-screen .giro-grade .giro-grade-titulo { color: #F4F4F4; }
-:root[data-theme="dark"] body .giro-screen .giro-grade :is(td, th).is-detalhes { background: #1A2E5C; }
+:root[data-theme] body .giro-screen .giro-grade .giro-grade-titulo { color: var(--p-on-strong); }
+:root[data-theme="dark"] body .giro-screen .giro-grade :is(td, th).is-detalhes { background: var(--p-accent-soft); }
 .giro-grade-prazo-campo { display: inline-flex; align-items: center; gap: 6px; }
 :root[data-theme] body .giro-screen .giro-grade-prazo-input {
   width: 64px; min-height: 44px; padding: 6px 8px; text-align: right; font-size: 1.125rem; font-weight: 700;
@@ -388,34 +380,34 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
 .giro-grade-prazo-campo > span { font-size: .75rem; font-weight: 600; }
 :root[data-theme] body .giro-screen .giro-grade :is(input, select) { border-radius: 6px; }
 :root[data-theme] body .giro-screen .giro-grade :is(input, select):focus {
-  outline: none; border-color: #2563EB; box-shadow: 0 0 0 2px #2563EB;
+  outline: none; border-color: var(--p-focus); box-shadow: 0 0 0 2px var(--p-focus);
 }
-:root[data-theme] body .giro-screen .giro-grade-escolhido { color: #FF7A1A; }
-:root[data-theme="light"] body .giro-screen .giro-grade-escolhido { color: #002B8F; }
+:root[data-theme] body .giro-screen .giro-grade-escolhido { color: var(--p-accent); }
+:root
 
-/* Faixa-resumo azul-marinho do cenário escolhido (protótipo), dentro do quadro de cenários. */
+/* Faixa-resumo preta do cenário escolhido, dentro do quadro de cenários. */
 :root[data-theme] body .giro-screen .giro-resumo {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px;
-  margin: 12px 0 0; padding: 16px; background: #002B8F; border-top: 1px solid #2563EB; color: #F4F4F4;
+  margin: 12px 0 0; padding: 16px; background: var(--p-strong); border-top: 3px solid var(--p-orange); color: var(--p-on-strong);
 }
 @media (min-width: 900px) { :root[data-theme] body .giro-screen .giro-resumo { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .giro-resumo > div { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
-.giro-resumo span { color: #C5C5D4; font-size: .75rem; font-weight: 600; line-height: 1.3; }
-.giro-resumo .giro-resumo-destaque { color: #FF7A1A; }
+.giro-resumo span { color: #D8C9A8; font-size: .75rem; font-weight: 600; line-height: 1.3; }
+.giro-resumo .giro-resumo-destaque { color: var(--p-orange-soft); }
 .giro-resumo strong { font-size: 1.125rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
 
-/* Parcelas: resumo do cenário escolhido, linha de totais e cabeçalho azul-marinho (protótipo). */
+/* Parcelas: resumo do cenário escolhido, linha de totais e cabeçalho preto. */
 :root[data-theme] body .giro-screen .giro-parcelas-resumo {
   margin-left: 12px; padding: 4px 10px; border: 1px solid var(--bw-line); border-radius: 6px;
   background: var(--bw-soft); color: var(--bw-ink); font-size: .75rem; font-weight: 600; white-space: nowrap;
 }
 :root[data-theme] body .giro-screen .giro-parcelas-linha { margin: 0; padding: 8px 14px; color: var(--bw-mut); font-size: .8125rem; }
-:root[data-theme] body .giro-screen .giro-installments thead th { background: #002B8F; color: #F4F4F4; }
+:root[data-theme] body .giro-screen .giro-installments thead th { background: var(--p-strong); color: var(--p-on-strong); }
 :root[data-theme] body .giro-screen .giro-installments tfoot :is(th, td) { background: var(--bw-soft); font-weight: 700; }
 
 /* Microinterações do protótipo: reveal de painel, flash de valor, chevron animado. */
 @keyframes giroReveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@keyframes giroFlash { from { color: #FF7A1A; } to { color: inherit; } }
+@keyframes giroFlash { from { color: var(--p-accent); } to { color: inherit; } }
 :root[data-theme] body .giro-screen .giro-resumo { animation: giroReveal 180ms cubic-bezier(.2, 0, 0, 1); }
 :root[data-theme] body .giro-screen .giro-flash { animation: giroFlash 220ms ease-out; }
 .giro-installments > summary::after { transition: transform 180ms cubic-bezier(.2, 0, 0, 1); }
@@ -551,27 +543,24 @@ main.app.app-calculators:not(#u) .giro-screen .giro-form > .giro-simulate { grid
   background: var(--cx-field-bg); color: var(--bw-mut); font: inherit; font-weight: 600; cursor: pointer;
 }
 :root[data-theme] body .giro-screen .giro-iof-toggle button.is-on {
-  background: #002B8F; border-color: #002B8F; color: #F4F4F4;
-  box-shadow: inset 0 -3px 0 #FF7A1A;
-}
-:root[data-theme="dark"] body .giro-screen .giro-iof-toggle button.is-on {
-  background: #0D47C9; border-color: #2563EB; color: #fff;
+  background: var(--p-strong); border-color: var(--p-strong); color: var(--p-on-strong);
+  box-shadow: inset 0 -3px 0 var(--p-orange);
 }
 /* Coluna escolhida: fundo claro com texto escuro no claro; meses e × visíveis. */
 :root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes {
-  background: #DCE7FB; color: #1E1E1E; box-shadow: inset 0 -3px 0 #FF5A00;
+  background: var(--p-accent-soft); color: #1E1E1E; box-shadow: inset 0 -3px 0 var(--p-orange);
 }
-:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes .giro-grade-titulo { color: #002B8F; }
+:root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes .giro-grade-titulo { color: var(--p-accent); }
 :root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes .giro-grade-remover {
-  color: #505A70; opacity: .85;
+  color: var(--p-mut); opacity: .85;
 }
 :root[data-theme="light"] body .giro-screen .giro-grade thead th.is-detalhes .giro-grade-prazo-campo > span { color: #1E1E1E; }
 :root[data-theme] body .giro-screen .giro-grade thead th:not(.is-detalhes) .giro-grade-remover { opacity: .85; }
 :root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-detalhes {
-  background: #1A2E5C; color: #F4F4F4; box-shadow: inset 0 -3px 0 #FF7A1A;
+  background: var(--p-accent-soft); color: #F4F4F4; box-shadow: inset 0 -3px 0 var(--p-orange);
 }
 :root[data-theme="dark"] body .giro-screen .giro-grade thead th.is-detalhes :is(.giro-grade-titulo, .giro-grade-remover) { color: #F4F4F4; }
-/* Resumo: valor sempre legível sobre o azul-marinho. */
+/* Resumo: valor sempre legível sobre o preto. */
 :root[data-theme] body .giro-screen .giro-resumo strong { color: #FFFFFF; }
 /* Unidade do encargo (%, R$ do Fee) com respiro da borda: sem isso o % do Seguro
    encostava na borda direita e parecia cortado na captura de notebook (14/12/2026). */
@@ -644,8 +633,8 @@ main.app.app-calculators:not(#u) .giro-screen .giro-definicao .lm .lm-field > :i
 /* Frente B UX (15/12/2026): coluna ativa por hover/foco sem teto de colunas; alvos do
    cabeçalho sem sobreposição; celular com rótulo estreito, sinal de rolagem e À vista inteiro. */
 :root[data-theme] body .giro-screen .giro-grade-scroll :is(th, td).is-coluna-ativa { background-color: var(--bw-soft); }
-:root[data-theme] body .giro-screen .giro-grade-scroll thead th.is-coluna-ativa { background-color: #0D47C9; }
-:root[data-theme="light"] body .giro-screen .giro-grade-scroll thead th.is-detalhes.is-coluna-ativa { background-color: #DCE7FB; }
+:root[data-theme] body .giro-screen .giro-grade-scroll thead th.is-coluna-ativa { background-color: var(--p-strong); }
+:root[data-theme="light"] body .giro-screen .giro-grade-scroll thead th.is-detalhes.is-coluna-ativa { background-color: var(--p-accent-soft); }
 :root[data-theme] body .giro-screen .giro-grade-cabecalho-linha { gap: 4px 16px; }
 :root[data-theme] body .giro-screen .giro-grade-titulo { min-height: 44px; display: inline-flex; align-items: center; }
 :root[data-theme] body .giro-screen .giro-grade-titulo::after { content: none; }

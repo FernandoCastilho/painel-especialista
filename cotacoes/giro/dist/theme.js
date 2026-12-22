@@ -19,7 +19,7 @@
     const dark = mode==='system'?system.matches:mode==='dark';
     root.dataset.themeMode = mode;
     root.dataset.theme = dark?'dark':'light';
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#050505':'#03254a');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#050505':'#F4F4F4');
     selector.value = mode;
     toggle.title = dark?'Usar modo claro':'Usar modo escuro';
     toggle.setAttribute('aria-label',toggle.title);

@@ -18,7 +18,7 @@ export const PRACAS_CONTRATO = Object.freeze([
   { id: 'CVL', label: 'Cascavel (PR)', calendars: ['BR', 'CVL'] },
 ].map(Object.freeze))
 
-export const PRACA_AJUDA = 'A praça define os feriados locais que adiam vencimentos: o que cai em fim de semana, feriado nacional, feriado da praça ou 31/12 (sem expediente bancário) passa para o próximo dia útil. Nas taxas pós-fixadas, esses feriados também saem da contagem de dias úteis. Padrão: só feriados nacionais.'
+export const PRACA_AJUDA = 'A praça define os feriados locais que adiam vencimentos: o que cai em fim de semana, feriado nacional, feriado da praça ou 31/12 (sem expediente bancário) passa para o próximo dia útil. No pós-CDI, o feriado da praça adia a parcela, mas não sai da contagem de dias úteis do CDI, que segue os feriados nacionais; nas demais taxas pós-fixadas, esses feriados também saem da contagem. Padrão: só feriados nacionais.'
 export const PRACA_RESSALVA = 'Feriados locais conforme o calendário do painel (aba Feriados). No Paraná, os feriados estaduais não estão completos na base; confira o calendário do contrato.'
 
 export const pracaContrato = id => PRACAS_CONTRATO.find(p => p.id === id) ?? null

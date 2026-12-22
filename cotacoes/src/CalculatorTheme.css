@@ -1,26 +1,25 @@
 /* Calculadoras: um único contrato de cores e estilo. Carregado por último para valer em todas.
-   Papéis das cores (paleta do Fernando, revisão de 14/12/2026):
-   - azul-marinho Navy = opção marcada e destaque do resultado, texto branco
-   - laranja Bright Orange = só a ação principal e destaques, nunca texto pequeno no claro
-   - amarelo = só fundo de aviso, com texto Dark Gray
-   - azul Royal/Electric = navegação, links e foco
+   D9 (21/12/2026): preto e âmbar no Painel inteiro, calculadoras incluídas.
+   - preto (faixa forte) = opção marcada e destaque do resultado, texto claro
+   - âmbar vivo = só a ação principal e superfícies de destaque, com texto preto
+   - âmbar escuro #865500 = texto de aviso, links e foco no tema claro
    - bordas de campos e chips com contraste de 3:1 ou mais */
 main.app.app-calculators {
   --cx-field-bg: var(--bg);
-  --cx-line-strong: #7E93B8;
-  --cx-select-bg: #002B8F;
+  --cx-line-strong: var(--p-line-strong);
+  --cx-select-bg: var(--p-strong);
   --cx-select-fg: #FFFFFF;
-  --cx-primary-bg: #FF5A00;
-  --cx-primary-fg: #1E1E1E;
-  --cx-result-bg: #002B8F;
+  --cx-primary-bg: var(--p-orange);
+  --cx-primary-fg: var(--p-on-orange);
+  --cx-result-bg: var(--p-strong);
   --cx-result-fg: #fff;
-  --cx-result-line: #2563EB;
+  --cx-result-line: var(--p-orange);
   --cx-notice-bar: var(--amber, #ffb000);
 }
 :root[data-theme="light"] main.app.app-calculators {
   --cx-field-bg: var(--card);
-  --cx-line-strong: #505A70;
-  --cx-result-line: #002B8F;
+  --cx-line-strong: var(--p-line-strong);
+  --cx-result-line: var(--p-orange);
 }
 
 /* Campos: mesmo fundo, borda forte e cantos em todas as calculadoras. */
@@ -35,7 +34,7 @@ main.app.app-calculators .cx :is(input:not([type=checkbox]):not([type=radio]):no
 }
 main.app.app-calculators .cx :is(input[type=checkbox], input[type=radio]) { accent-color: var(--cx-select-bg); }
 
-/* Chips e modos: borda forte; marcado = Navy com texto branco e visto (estado nunca só pela cor). */
+/* Chips e modos: borda forte; marcado = faixa preta com texto claro e visto (estado nunca só pela cor). */
 main.app.app-calculators .cx .seg { border-color: var(--cx-line-strong); }
 main.app.app-calculators .cx .seg button { border-color: var(--cx-line-strong); }
 main.app.app-calculators .cx .seg button + button { border-left-color: var(--cx-line-strong); }

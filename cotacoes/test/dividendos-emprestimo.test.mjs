@@ -169,5 +169,6 @@ test('tela: menu, atalho, busca, avisos e nenhuma menção à planilha', () => {
   assert.match(src('scripts/build-search-index.mjs'), /'DividendosEmprestimo.jsx':\['calculadora\/dividendos-emprestimo'/)
   const tela = src('src/DividendosEmprestimo.jsx')
   assert.doesNotMatch(tela, /planilha/i)
-  for (const aviso of [/enquadramento na transição/i, /Dedutibilidade/, /acima de R\$ 50 mil/i, /Mais eficiente/, /Operação com IOF/, /Como ler o resultado/, /IRRF calculado no evento/, /Diferença a regularizar/]) assert.match(tela, aviso)
+  for (const aviso of [/enquadramento na transição/i, /Dedutibilidade/, /acima de R\$ 50 mil/i, /Operação com IOF/, /Como ler o resultado/, /IRRF calculado no evento/, /Diferença a regularizar/]) assert.match(tela, aviso)
+  assert.doesNotMatch(tela, /Mais eficiente|mais eficiente|de-best/) // sem selo nem destaque de formato
 })

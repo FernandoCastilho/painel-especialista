@@ -103,7 +103,7 @@
    caixa Adicionar sem inflar o cabeçalho, número de seção legível no claro. */
 .bw .cx-finame :is(input, select) { min-height: 44px; }
 .bw .cx-finame :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--bw-link, #2563eb); outline-offset: 2px;
+  outline: 3px solid var(--bw-link, #865500); outline-offset: 2px;
 }
 .bw .cx-finame .fm-cen-adicionar { scroll-margin-top: 88px; }
 @media (max-width: 640px) {
@@ -117,14 +117,14 @@
 
 /* Cabeçalho da coluna em Detalhes legível no claro e no escuro (olhar final 15/12/2026):
    fundo claro pede texto escuro, como no giro; sem cor de vencedor. */
-:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: #DCE7FB; color: #1E1E1E; box-shadow: inset 0 -3px 0 #FF5A00; }
-:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-titulo { color: #002B8F; }
+:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: var(--p-accent-soft); color: #1E1E1E; box-shadow: inset 0 -3px 0 var(--p-orange); }
+:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-titulo { color: var(--p-accent); }
 :root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-remover { color: #505A70; }
-:root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: #1A2E5C; color: #F4F4F4; box-shadow: inset 0 -3px 0 #FF7A1A; }
+:root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: var(--p-accent-soft); color: #F4F4F4; box-shadow: inset 0 -3px 0 var(--p-orange-soft); }
 :root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes :is(.fm-cen-titulo, .fm-cen-remover) { color: #F4F4F4; }
 /* Aviso de recálculo igual ao do giro: status discreto, sem caixa de botão. */
 .bw .cx-finame .fm-recalc { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px 4px; border: 0; background: transparent; cursor: default; color: #DCE8FA; font-size: .75rem; font-weight: 500; white-space: nowrap; }
-.bw .cx-finame .fm-recalc svg { color: #FF7A1A; flex: none; }
+.bw .cx-finame .fm-recalc svg { color: var(--p-accent); flex: none; }
 
 /* Frente B UX (15/12/2026): coluna ativa por hover/foco sem teto; exportação depois dos
    campos do cliente; alvo do × sem margem negativa sobre o vizinho. */

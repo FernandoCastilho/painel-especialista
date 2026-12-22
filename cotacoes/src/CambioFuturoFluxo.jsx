@@ -152,7 +152,8 @@ export default function CambioFuturoFluxo({ onBack }) {
         <p className="cf-notice">O spot vale para a operação toda. O câmbio futuro de cada vencimento vai na tabela abaixo.</p>
         <dl className="cf-j-grid cf-j-totais cf-f-mesa">
           <div><dt>Valor em R$</dt><dd id="cf-f-valor-brl">{fmt(r.valorBrl, brl)}</dd></div>
-          <div><dt>Valor recebido (menos a TAC)</dt><dd id="cf-f-liquido">{fmt(r.liquidoBrl, brl)}</dd></div>
+          <div><dt>IOF-câmbio na entrada</dt><dd id="cf-f-iof">{r.iofBrl == null ? '—' : `${fmt(r.iofBrl, brl)} (${pct(r.iofRate)})`}</dd></div>
+          <div><dt>Valor recebido (menos TAC e IOF)</dt><dd id="cf-f-liquido">{fmt(r.liquidoBrl, brl)}</dd></div>
         </dl>
       </section>
     </article>
@@ -163,7 +164,8 @@ export default function CambioFuturoFluxo({ onBack }) {
           <p>A data de início é a de hoje ou, com a tabela colada, o 1º vencimento menos o 1º prazo; ela aparece na linha Início. Vencimento = início + prazo em dias corridos. O principal vem em partes iguais e pode ser mudado; a soma precisa fechar o valor em USD.</p>
           <p>Juros total = soma das três comissões (externa, IR juros remissível e local), cada uma = saldo devedor × taxa ao ano × dias do período ÷ 360. O IR vem como 1/3 da comissão externa e pode ser editado.</p>
           <p>Tabela colada: cada taxa sai das linhas (soma da coluna × 360 ÷ soma de saldo × dias do período), com 4 casas. A calculadora refaz a tabela com elas e avisa o que não bater com o colado.</p>
-          <p>Fluxo em R$: no início entra o valor em R$ menos a TAC; em cada vencimento sai (principal + juros total) em USD, em centavos, × câmbio futuro da parcela.</p>
+          <p>Fluxo em R$: no início entra o valor em R$ menos a TAC e o IOF-câmbio; em cada vencimento sai (principal + juros total) em USD, em centavos, × câmbio futuro da parcela.</p>
+          <p>IOF-câmbio na entrada (Decreto 6.306/2007, art. 15-B, XI e XII, o XII com a redação do Decreto 12.499/2025): empréstimo externo com prazo médio de até 364 dias paga 3,5% sobre o valor que entra; acima desse prazo, zero. Prazo médio = soma(principal de cada parcela × prazo em dias corridos) ÷ valor total. O IOF sai do valor recebido e entra na TIR. Se a cotação da mesa já trouxer esse imposto embutido nas taxas, confira antes de somar de novo.</p>
           <p>TIR ao ano em base 252: dias úteis (feriados nacionais) entre o início e cada vencimento, divididos por 252. Vencimento em dia não útil conta até o último dia útil antes dele. Não substitui o CET contratual.</p>
         </CalculatorHelp>
       </header>
@@ -192,6 +194,7 @@ export default function CambioFuturoFluxo({ onBack }) {
           </tbody>
         </table>
       </div>
+      {r.iofRate > 0 && <p className="cf-notice" role="status">Prazo médio de {dec.format(r.prazoMedioDias)} dias corridos, até 364: IOF-câmbio de {pct(r.iofRate)} sobre o valor que entra ({fmt(r.iofBrl, brl)}), já descontado do valor recebido e incluído na TIR (Decreto 6.306/2007, art. 15-B, XII). Com prazo médio acima de 364 dias, o IOF é zero.</p>}
       {(r.erro || r.falta) && <p className="cf-notice" role="status">{r.erro || r.falta}</p>}
 
       <dl className="cf-j-grid cf-j-totais">

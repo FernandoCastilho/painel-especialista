@@ -3,6 +3,18 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '22/12/2026',
+    destaques: ['Selic + LCD, pós-CDI e FGI: três contas alinhadas à regra', 'Painel inteiro preto e âmbar, calculadoras incluídas', 'IOF-câmbio, CET no CDC e IR livre no 4131'],
+    items: [
+      'Selic + LCD no Finame e no BNDES Giro: a sobretaxa LD1, a taxa do BNDES e o spread do agente agora somam numa taxa única, que compõe com o fator Selic, como manda o Anexo IV da Circular 13/2022 do BNDES e como já fazia a tela própria da projeção LCD. Antes, a grade compunha os spreads entre si e a taxa saía um pouco maior.',
+      'Pós-CDI no Comparador: o feriado nacional e o da praça contam para adiar a parcela ao próximo dia útil, mas o feriado da praça não sai mais da contagem de dias úteis do CDI, que segue os feriados nacionais. Escolher a praça não reduz mais os juros.',
+      'FGI no Finame: o encargo (ECG) é sempre contado pelas datas do cronograma, da liberação ao último vencimento, em períodos completos de 30 dias. Sem data de liberação, a simulação com garantia pede a data em vez de aproximar pelo prazo em meses.',
+      'O Painel inteiro ficou preto e âmbar, como a tela de Mercado: calculadoras, menus e diálogos usam a mesma paleta, sem troca de cor ao mudar de aba. No tema claro, o fundo segue claro e legível, com texto, links e foco em âmbar escuro e a ação principal em âmbar vivo com texto preto. Nenhum cálculo mudou.',
+      'Câmbio futuro e 4131: IOF-câmbio de 3,5% avisado e calculado quando o prazo médio é de até 364 dias. CDC mostra o CET. No 4131, a alíquota do IR virou campo livre. A calculadora financeira aceita prazo menor que 1 e o selo Mais eficiente saiu de Dividendos.',
+      'Limpeza: saíram de vez as calculadoras CDI x Dólar e Operação x DI, que já estavam fora do catálogo, e código sem uso.',
+    ],
+  },
+  {
     date: '21/12/2026',
     destaques: ['Reforma tributária: CBS de 2027 em 10,4%', 'Capital de Giro: menor custo com check verde e efeito no caixa em tópicos'],
     items: [

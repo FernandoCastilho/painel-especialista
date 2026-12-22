@@ -1,7 +1,7 @@
 /* Reforma tributária · caixa (CBS): padrão visual das calculadoras (aprovado em 18/11/2026).
    Tudo preso à raiz .cbs. Só apresentação: nenhuma regra de cálculo ou tributária mora aqui.
    O resultado tem cenário mês a mês e duas hipóteses, por isso fica abaixo dos dados em largura total. */
-.cbs { --cbs-orange:#ff6200; --cbs-navy:linear-gradient(110deg,#052956,#07336b); }
+.cbs { --cbs-orange:var(--p-orange); --cbs-navy:var(--p-strong); }
 
 /* Quadros de entrada: faixa azul-marinho, título branco, linha laranja; sem barra laranja à esquerda. */
 :root[data-theme] body main.app.app-calculators .cbs .cbs-workspace > .cx-panel > header { background:var(--cbs-navy); color:#fff; border-bottom:4px solid var(--cbs-orange); }
@@ -52,7 +52,7 @@
 .cbs .cbs-result .calc-panel-context { margin:0 0 -8px; padding:4px 24px 0; justify-content:flex-end; }
 
 /* Resposta principal */
-:root[data-theme] body .cbs .cbs-reserve { margin:8px 24px 0; padding:14px 18px; border:1px solid #34507f; border-left:1px solid #34507f; border-radius:10px; background:var(--cbs-navy); color:#fff; display:grid; gap:2px; }
+:root[data-theme] body .cbs .cbs-reserve { margin:8px 24px 0; padding:14px 18px; border:1px solid var(--p-line-strong); border-left:1px solid #34507f; border-radius:10px; background:var(--cbs-navy); color:#fff; display:grid; gap:2px; }
 :root[data-theme] body .cbs .cbs-reserve p { color:#c9d6ee; font-size:.85rem; }
 :root[data-theme] body .cbs .cbs-reserve .cbs-answer-label { color:#fff; font-weight:700; font-size:.95rem; }
 :root[data-theme] body .cbs .cbs-reserve .cbs-primary-reading { color:#fff; margin:0; }

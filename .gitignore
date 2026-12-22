@@ -14,3 +14,8 @@ cotacoes/ma-*.log
 docs/ma-qa/*.png
 !docs/ma-qa/ma-desktop.png
 !docs/ma-qa/visao-geral-390-light.png
+
+# variáveis locais (nunca vão para o git)
+.env
+.env.*
+!.env.example

@@ -130,3 +130,15 @@ test('entradas inválidas são recusadas com mensagem', () => {
   assert.equal(hedge4131({ ok: false }, { di: 14, cupom: 5 }).ok, false)
   assert.equal(unhedged4131(loan, -100).ok, false)
 })
+
+test('alíquota de IR livre: gross-up com 10% e 17,5% fora das opções antigas', () => {
+  const juros = 1e6 * 0.06 * 365 / 360
+  for (const aliquota of [10, 17.5, 0]) {
+    const r = loan4131({ ...BULLET, irrf: aliquota })
+    assert.equal(r.ok, true)
+    close(r.flows[0].irrf, juros * (aliquota / 100) / (1 - aliquota / 100), 1e-6)
+    close(r.grossedRate, 6 / (1 - aliquota / 100), 1e-12)
+  }
+  assert.equal(loan4131({ ...BULLET, irrf: 100 }).ok, false)
+  assert.equal(loan4131({ ...BULLET, irrf: -1 }).ok, false)
+})

@@ -68,7 +68,7 @@ const report = { fixture: 'RSS + 90-second silent WAV, actual HTMLAudioElement; 
       const link = page.locator('.podcast-external a').first()
       const linkColor = await link.evaluate(a => getComputedStyle(a).color)
       // Fora do Mercado, o link acompanha o Giro nos dois temas.
-      assert.equal(linkColor, theme === 'dark' ? 'rgb(255, 148, 82)' : 'rgb(18, 79, 157)', 'card link uses palette accent')
+      assert.equal(linkColor, theme === 'dark' ? 'rgb(255, 176, 0)' : 'rgb(134, 85, 0)', 'card link uses palette accent')
       await link.hover()
       assert.equal(await link.evaluate(a => getComputedStyle(a).color), linkColor, 'hover contrast preserved')
       const played = []

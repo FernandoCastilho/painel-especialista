@@ -6,9 +6,9 @@
 
 /* ── Cores ── */
 main.app.app-calculators {
-  --u-orange:#ff6200;      /* laranja das linhas das faixas: selecionado e botão principal */
+  --u-orange:var(--p-orange);      /* âmbar das linhas das faixas: selecionado e botão principal */
   --u-orange-hover:#ff7a26;
-  --u-on-orange:#10284c;   /* texto sobre o laranja (contraste acima de 4,5:1) */
+  --u-on-orange:#000000;   /* texto preto sobre o âmbar (11,46:1) */
   --u-mut:#bbc5d6;         /* cinza das calculadoras (o mesmo do BNDES), também fora da moldura .bw */
 }
 :root[data-theme=light] main.app.app-calculators { --u-mut:#42526b; }

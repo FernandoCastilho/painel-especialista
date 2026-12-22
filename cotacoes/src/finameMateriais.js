@@ -420,6 +420,7 @@ export function simular({ valor, participacao = 100, prazo, carencia = 0, custo,
   if (!(Number.isFinite(tac) && tac >= 0 && tac <= 1_000_000_000)) check.erros.push('Informe a TAC em R$, de zero em diante.')
   if (fgi && erroPercentualFgi(fgi.percentual)) check.erros.push(erroPercentualFgi(fgi.percentual))
   if (fgi && custo === 'tlp') check.erros.push(`Retire a garantia do FGI: esta linha usa TLP capitalizada. ${FGI.vedacoes}`)
+  if (fgi && dataLiberacao === null) check.erros.push('Informe a data da liberação: o encargo do FGI (ECG) é sempre contado pelas datas do cronograma.')
   if (!taxasOk) check.erros.push('Informe o custo financeiro, a taxa do BNDES e o spread da instituição em % a.a.')
   if (!ipcaOk) check.erros.push('Informe o IPCA esperado de -50 a 100% a.a., limite deste modelo.')
   if (!iofOk) check.erros.push('Informe as alíquotas do IOF em % (0 e 0 se o agente confirmar alíquota zero).')
@@ -436,7 +437,8 @@ export function simular({ valor, participacao = 100, prazo, carencia = 0, custo,
   if (check.erros.length) return { ok: false, ...check }
   const anos = calendario?.anos ?? null
   const liberado = check.financiado
-  const ecgCalc = fgi ? ecgFgi({ valor: liberado, percentual: fgi.percentual, prazo, periodos: fgi.periodos ?? (calendario && dataFormalizacao ? Math.floor(calendario.dias.at(-1) / 30) : undefined), incorporar: !!fgi.incorporar }) : null
+  // ECG sempre pelas datas do cronograma: P = períodos completos de 30 dias da liberação ao último vencimento.
+  const ecgCalc = fgi ? ecgFgi({ valor: liberado, percentual: fgi.percentual, prazo, periodos: Math.floor(calendario.dias.at(-1) / 30), incorporar: !!fgi.incorporar }) : null
   const ecg = ecgCalc?.ecg ?? 0
   const ecgIncorporado = !!(fgi && fgi.incorporar)
   const financiado = liberado + (ecgIncorporado ? ecg : 0) // principal do cronograma: valor liberado mais o ECG financiado

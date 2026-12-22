@@ -1,12 +1,14 @@
 // Câmbio futuro: compara o mesmo empréstimo cotado pela mesa em dólar, euro e yuan (planilha de Fernando, 19/11/2026).
 // Regras (iguais às da planilha):
-// - Valor em R$ = valor na moeda × cotação de partida. A TAC (R$) sai do valor recebido.
+// - Valor em R$ = valor na moeda × cotação de partida. A TAC (R$) e o IOF-câmbio saem do valor recebido.
+// - IOF-câmbio na entrada (Decreto 6.306/2007, art. 15-B, XI e XII): prazo médio de até 364 dias, 3,5% sobre o
+//   valor que entra; acima, zero. Prazo médio = soma(amortização × dias corridos) ÷ valor.
 // - Amortização constante; juros = saldo × taxa × dias corridos / 360 (linear), pagos em cada vencimento.
 // - Cada parcela vira reais pelo câmbio futuro informado para o seu vencimento.
 // - TIR ao ano: taxa que zera o fluxo em reais, dias corridos/365 (mesma convenção do custo all-in do 4131 no Painel).
 //   A planilha mostrava o retorno do período (sem anualizar); aqui ele aparece separado, como "no período".
 // - Atingir meta: câmbio futuro único (o mesmo em todos os vencimentos) que faz a TIR ao ano igual à meta.
-import { irr } from './emprestimo4131.js'
+import { iofEntrada, irr } from './emprestimo4131.js'
 import { tirarTirCambialPct } from './cambioFuturoCenario.js'
 
 const DAY = 864e5
@@ -38,8 +40,6 @@ export function fluxoMoeda({ valor, cotacao, taxa, tac = 0, start, dates, futuro
   if (!(taxa >= 0) || taxa > 100) return { ok: false, error: 'Taxa all-in: de 0 a 100% ao ano.' }
   if (!(tac >= 0)) return { ok: false, error: 'TAC não pode ser negativa.' }
   const brl = valor * cotacao
-  const liquido = brl - tac
-  if (!(liquido > 0)) return { ok: false, error: 'A TAC consome todo o valor.' }
   const n = dates.length
   let saldo = valor
   let prev = start
@@ -54,7 +54,12 @@ export function fluxoMoeda({ valor, cotacao, taxa, tac = 0, start, dates, futuro
     return linha
   })
   const juros = linhas.reduce((s, l) => s + l.juros, 0)
-  const out = { ok: true, valor, cotacao, taxa, tac, brl, liquido, linhas, juros, totalMoeda: valor + juros }
+  const prazoMedioDias = linhas.reduce((s, l) => s + l.amort * l.prazo, 0) / valor
+  const iofRate = iofEntrada(prazoMedioDias)
+  const iofBrl = brl * iofRate / 100
+  const liquido = brl - tac - iofBrl
+  if (!(liquido > 0)) return { ok: false, error: 'A TAC e o IOF-câmbio consomem todo o valor.' }
+  const out = { ok: true, valor, cotacao, taxa, tac, brl, liquido, prazoMedioDias, iofRate, iofBrl, linhas, juros, totalMoeda: valor + juros }
   if (linhas.some((l) => !l.futuro)) return { ...out, completo: false }
   const totalBrl = linhas.reduce((s, l) => s + l.parcelaBrl, 0)
   const taxaAnual = irr([{ v: liquido, t: 0 }, ...linhas.map(l => ({ v: -l.parcelaBrl, t: l.prazo / 365 }))])
