@@ -23,6 +23,7 @@ const CbsCaixa = lazy(() => import('./CbsCaixa.jsx'))
 const Emprestimo4131 = lazy(() => import('./Emprestimo4131.jsx'))
 const Faturamento = lazy(() => import('./Faturamento.jsx'))
 const ArvoreCredito = lazy(() => import('./ArvoreCredito.jsx'))
+const JornadaCredito = lazy(() => import('./JornadaCredito.jsx'))
 const CambioFuturoFluxo = lazy(() => import('./CambioFuturoFluxo.jsx'))
 const CambioFuturoJornada = lazy(() => import('./CambioFuturoJornada.jsx'))
 const CambioFuturo = lazy(() => import('./CambioFuturo.jsx'))
@@ -58,6 +59,8 @@ function formulario({ view, onView, quotes, apresentacao = false }) {
   if (TelaCambio) return <TelaCambio onBack={() => onView('cambio-futuro')} quotes={quotes} />
   // Árvore de Crédito: fora do menu e da busca (decisão de Fernando, 18/11/2026); abre só pelo endereço #calculadora/arvore-credito ou pelo atalho ARVORE.
   if (view === 'arvore-credito') return <ArvoreCredito onBack={onBack} onView={onView} />
+  // Da necessidade à proposta: rascunho fora do menu e da busca; abre só pelo endereço #calculadora/jornada-credito.
+  if (view === 'jornada-credito') return <JornadaCredito onBack={onBack} quotes={quotes} />
   const Tela = byId(view)?.Tela
   return Tela ? <Tela onBack={onBack} quotes={quotes} apresentacao={apresentacao} /> : null
 }

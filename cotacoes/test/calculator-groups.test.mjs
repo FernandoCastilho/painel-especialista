@@ -16,6 +16,7 @@ test('catálogo agrupa os 14 destinos uma vez, com BNDES primeiro e sem expor á
   assert.deepEqual([...grouped].sort(),original.sort())
   assert.equal(grouped[0],'finame-materiais')
   assert.ok(!grouped.includes('arvore-credito'))
+  assert.ok(!grouped.includes('jornada-credito'))
   assert.ok(grouped.includes('cpr'), 'preserva CPR no catálogo')
   assert.deepEqual(CALCULATOR_GROUPS.map(g=>g.title),['Crédito e capital de giro','Crédito internacional','Planejamento e análise','Investimentos'])
 })
@@ -99,7 +100,7 @@ test('catálogo e endereços diretos carregam somente o formulário escolhido', 
     ['finimp', 'FinimpComparacao'], ['emprestimo-4131', 'Emprestimo4131'], ['bndes-tlp-exigivel', 'BndesWorkspace'],
     ['bndes-credito-tfb', 'BndesWorkspace'], ['bndes-selic-lcd', 'BndesWorkspace'], ['cambio-futuro', 'CambioFuturoFluxo'],
     ['cambio-futuro/euro-yuan', 'CambioFuturoJornada'], ['cambio-futuro/cenarios', 'CambioFuturoCenario'],
-    ['cambio-futuro/tir-usd', 'CambioFuturo'], ['arvore-credito', 'ArvoreCredito'],
+    ['cambio-futuro/tir-usd', 'CambioFuturo'], ['arvore-credito', 'ArvoreCredito'], ['jornada-credito', 'JornadaCredito'],
   ]) {
     const form = render(view)
     assert.equal(form.type, React.Suspense)

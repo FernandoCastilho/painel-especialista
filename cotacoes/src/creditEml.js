@@ -60,6 +60,7 @@ export function creditEmlConteudo({ results, contexto = {}, emitidoEm = new Date
     ...(results.some(r => r.modality === 'giro-cdi' || (r.modality === 'outra' && r.floating)) && Number.isFinite(ctx.cdi) ? [`Cenário do CDI ${ctx.scenario || ''}: ${pct(ctx.cdi)} a.a., constante; o indexador pode variar.`] : []),
     'CET estimado do fluxo informado, não CET certificado do contrato.',
     ctx.complete ? 'Estimativas sujeitas à confirmação das condições contratuais.' : 'Simulação preliminar. Encargos e condições contratuais sujeitos à confirmação.',
+    ...(ctx.observacoes ?? []),
   ]
   const emitido = emitidoEm.toLocaleDateString('pt-BR')
   const corpoHtml = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#ffffff;">
