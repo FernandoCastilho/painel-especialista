@@ -163,7 +163,9 @@ function Fluxo({ r, hoje }) {
   const rows = useMemo(() => linhasDoFluxo(r), [r])
   return <FluxoPagamentos rows={rows} inicio={hoje} />
 }
-const Notas = ({ resultados }) => <ul className="jc-avisos">{resultados.filter(x => x.estado === 'ok').map(x => <li key={x.op.id}><b>{x.r.label}:</b> {[cetNote(x.r), ...ressalvas(x)].filter(Boolean).join(' ')}</li>)}</ul>
+// Junto da tabela, só o que muda a leitura do CET e da carência; as demais ressalvas ficam em lista, por linha.
+const Notas = ({ resultados }) => { const n = resultados.filter(x => x.estado === 'ok').map(x => [x, [cetNote(x.r), x.r.graceNote].filter(Boolean).join(' · ')]).filter(([, t]) => t); return n.length > 0 && <ul className="jc-avisos">{n.map(([x, t]) => <li key={x.op.id}><b>{x.r.label}:</b> {t}</li>)}</ul> }
+const Ressalvas = ({ item }) => { const l = ressalvas(item).filter(t => t !== item.r.graceNote); return l.length > 0 && <ul>{l.map(t => <li key={t}>{t}</li>)}</ul> }
 
 function Taxas({ j, setJ, item, refs, hoje }) {
   const em = j.taxasEm[item.op.id]
@@ -197,6 +199,7 @@ function Comparacao({ j, setJ, resultados, refs, hoje, conferi, onConferi }) {
     {resultados.map(item => <Taxas key={item.op.id} j={j} setJ={setJ} item={item} refs={refs} hoje={hoje} />)}
     {ok.length > 0 && <section className="jc-resultado" aria-label="Resultado da comparação"><h4>Mesmo valor, lado a lado</h4>
       <Tabela resultados={resultados} /><Notas resultados={resultados} />
+      <details><summary>Ressalvas de cada linha</summary><ul className="jc-avisos">{ok.map(x => <li key={x.op.id}><b>{x.r.label}</b><Ressalvas item={x} /></li>)}</ul></details>
       {ok.length > 1 && <Campo id="jc-fluxo" label="Fluxo exibido"><select id="jc-fluxo" value={atual.op.id} onChange={e => setAberto(e.target.value)}>{ok.map(x => <option key={x.op.id} value={x.op.id}>{x.r.label}</option>)}</select></Campo>}
       <Fluxo r={atual.r} hoje={hoje} />
       {atual.r.modality === '4131' && <p className="cx-hint">Neste gráfico, o ajuste do câmbio travado no NDF aparece dentro da amortização.</p>}
@@ -216,10 +219,9 @@ function Folha({ j, folha, resultados, refs, hoje, capa, conferi }) {
     {tem('comparacao') && ok.length > 0 && <section><h3>Comparação das linhas</h3><Tabela resultados={resultados} /><Notas resultados={resultados} /></section>}
     {tem('fluxo') && ok.map(({ op, r }) => <section key={op.id} className="jc-doc-fluxo"><h3>{r.label}</h3><Fluxo r={r} hoje={hoje} />{r.modality === '4131' && <p className="jc-simulacao">Neste gráfico, o ajuste do câmbio travado no NDF aparece dentro da amortização.</p>}</section>)}
     {tem('cambio') && Object.keys(refs.cambio).length > 0 && <section><h3>Câmbio do dia</h3><ul className="jc-avisos">{Object.entries(refs.cambio).map(([m, c]) => <li key={m}>{m === 'USD' ? 'Dólar' : 'Euro'}: R$ {c.valor} (compra, {c.fonte})</li>)}</ul></section>}
-    {tem('premissas') && <section><h3>Premissas, fontes e data</h3><ul className="jc-avisos">
+    {(tem('premissas') || (ok.length > 0 && (tem('comparacao') || tem('fluxo')))) && <section><h3>Premissas, fontes e data</h3><ul className="jc-avisos">
       <li>Linhas comparadas pelo mesmo valor contratado, com liberação em {day(hoje)}.</li>
-      {ok.map(({ op, r }) => <li key={op.id}><b>{r.label}:</b> {r.rateLabel}{r.iof >= 0 && ` · IOF de ${brl(r.iof)}`}</li>)}
-      {!tem('comparacao') && resultados.filter(x => x.estado === 'ok').map(x => <li key={`n-${x.op.id}`}><b>{x.r.label}:</b> {ressalvas(x).join(' ')}</li>)}
+      {ok.map(x => <li key={x.op.id}><b>{x.r.label}:</b> {x.r.rateLabel}{x.r.iof >= 0 && ` · IOF de ${brl(x.r.iof)}`}{x.r.graceNote && ` · ${x.r.graceNote}`}<Ressalvas item={x} /></li>)}
       <li>CET estimado do fluxo informado, não CET certificado do contrato. IOF pela regra geral de pessoa jurídica, onde se aplica.{j.regime === 'simples' && entradaDaFolha(j).valor <= 30000 && ' Empresa do Simples pode ter IOF menor até R$ 30 mil; aqui vale a regra geral.'}</li>
       <li>Regras das linhas consultadas em {CONSULTA}: {[...new Map(resultados.flatMap(x => x.op.fontes).map(f => [f.nome, f])).values()].map(f => f.nome + marca(f)).join(' · ')}.</li>
       <li>Prazos, taxas e enquadramento dependem de análise.</li></ul></section>}
@@ -252,6 +254,7 @@ function Proposta({ j, set, resultados, conferi, capa, setCapa, onApresentar }) 
   }
   return <>
     <Opcoes varias legenda="O que entra na proposta" nome="jc-blocos" opcoes={BLOCOS} valor={j.blocos} onChange={v => set('blocos', v)} />
+    {ok.length > 0 && !j.blocos.includes('premissas') && (j.blocos.includes('comparacao') || j.blocos.includes('fluxo')) && <p className="cx-hint">Com números na folha, as premissas e ressalvas entram junto.</p>}
     <Campo id="jc-capa" label="Nome na capa (opcional)" dica="Não é guardado. Some ao fechar a página."><input id="jc-capa" autoComplete="off" maxLength={80} value={capa} onChange={e => setCapa(e.target.value)} /></Campo>
     {pendentes.length > 0 && <p className="jc-falta">Sem números, por falta de dados: {pendentes.map(x => nomeCurto(x.op.id)).join(', ')}.</p>}
     {travado && <p className="jc-falta">Volte à comparação e marque que conferiu os encargos para liberar a proposta.</p>}
