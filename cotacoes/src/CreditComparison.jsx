@@ -70,7 +70,7 @@ const FOOT = 'O que você digita fica guardado só neste navegador, até você l
 
 // 1 Demanda do cliente (roteiro de 21/11/2026): valor, prazo, carência e amortização à vista.
 // Data, praça, regime tributário e adicional do IR quase nunca mudam: ficam na gaveta "Detalhes do contrato".
-function SharedFields({ shared, set, onClear, apresentacao }) {
+function SharedFields({ shared, set, onClear, apresentacao, taxa, setTaxa }) {
   const update = (key, value) => set({ ...shared, [key]: value })
   // Linha mestra comum (19/11/2026): valor, prazo, carência, amortização, data e praça passam para as outras calculadoras de empréstimo.
   // Regime tributário e adicional do IR são só do Comparador.
@@ -78,7 +78,11 @@ function SharedFields({ shared, set, onClear, apresentacao }) {
   const summary = [`liberação em ${shared.start ? day(shared.start) : '—'}`, PRACAS_CONTRATO.find(p => p.id === shared.praca)?.label, regimeLabel(shared.regime),
     shared.regime !== 'simples' && (shared.adicional ? 'com adicional de IRPJ' : 'sem adicional de IRPJ')].filter(Boolean).join(' · ')
   return <div className="credit-shared-wrap"><LinhaMestra prefix="credit-shared" title={step(1, 'Demanda do cliente')} values={shared} onChange={update} onClear={onClear}
-    foot={null} help={{ title: 'Demanda do cliente', children: <><p>Cada linha pode ter condições próprias, em Ajustes finos.</p><p>{FOOT}</p></> }} fields={['value', 'term', 'grace', 'system']} errors={{ start: startError }}
+    foot={null} help={{ title: 'Demanda do cliente', children: <><p>Cada linha pode ter condições próprias, em Ajustes finos.</p><p>{FOOT}</p></> }} fields={['value', 'term', 'system']} errors={{ start: startError }} labels={{ grace: 'Carência sugerida' }}
+    bloco={{ title: 'Taxa e carência', fields: ['grace'], children: <div className="lm-field">
+      <span className="lm-label"><label htmlFor="credit-taxa-estimada">Taxa estimada</label><CalculatorHelp title="Taxa estimada"><p>Estima a parcela da necessidade pelo ciclo, no quadro de cima, pela tabela Price. Não entra na conta das linhas: cada uma usa a taxa da proposta do banco.</p></CalculatorHelp></span>
+      <div className="lm-unit"><input id="credit-taxa-estimada" inputMode="decimal" autoComplete="off" value={taxa} onChange={e => setTaxa(e.target.value)} onBlur={formatarAoSair(parseDecimal, setTaxa)} /><span aria-hidden="true">% a.m.</span></div>
+    </div> }}
     details={{ fields: ['start', 'praca'], open: !!apresentacao, alert: startError, summary, children: <>
       <div className="lm-field"><span className="lm-label"><label htmlFor="credit-shared-regime">Regime tributário</label><CalculatorHelp title="Regime tributário da empresa"><p>Regime tributário da empresa que toma o crédito. Define o imposto da aplicação financeira e se juros, IOF e tarifas reduzem o IRPJ/CSLL.</p></CalculatorHelp></span><select id="credit-shared-regime" value={shared.regime} onChange={e => update('regime', e.target.value)}>{REGIMES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></div>
       {shared.regime !== 'simples' && <label className="credit-check lm-wide"><input type="checkbox" checked={shared.adicional} onChange={e => update('adicional', e.target.checked)} /> Paga o adicional de 10% do IRPJ (lucro acima de R$ 20 mil por mês): IRPJ + CSLL = {shared.adicional ? '34%' : '24%'}</label>}
@@ -274,6 +278,8 @@ const premissasDaProposta = ({ shared, equivalent, usesCdi, cdi, scenario, sourc
   ...results.filter(r => r.x4131).slice(0, 1).map(() => 'No 4131, os pagamentos em reais são estimados pelo DI e pelo juro da moeda informados, até o NDF ser fechado.'),
 ]
 
+const TAXA_EXEMPLO = '1,50'
+
 export default function CreditComparison({ onBack, apresentacao, quotes }) {
   const hoje = cgToday()
   // Começa com três linhas: Capital de Giro, BNDES e o 4131 (pedido de Fernando, 01/12/2026), com as taxas em branco. O que foi
@@ -291,6 +297,8 @@ export default function CreditComparison({ onBack, apresentacao, quotes }) {
   const [invest, setInvest] = useState(salvo.invest), [area, setArea] = useState('compare')
   const estado = { columns, count, scenario, manual, cdiText, cdiFromCurve, shock, equivalent, target, invest, shared }
   const chave = JSON.stringify(estado)
+  // Só estima a parcela do ciclo; como os outros exemplos daquele quadro, não é gravada.
+  const [taxaEstimada, setTaxaEstimada] = useState(TAXA_EXEMPLO)
   const [gravou, setGravou] = useState(true), [desfazer, setDesfazer] = useState(null)
   useEffect(() => { if (!apresentacao) setGravou(gravarNecessidade(JSON.parse(chave))) }, [chave, apresentacao])
   const aplicar = e => {
@@ -298,7 +306,7 @@ export default function CreditComparison({ onBack, apresentacao, quotes }) {
     setShock(e.shock); setEquivalent(e.equivalent); setTarget(e.target); setInvest(e.invest); setShared(e.shared)
   }
   // Limpar zera a tela inteira, com volta: o que havia fica em memória até Desfazer ou até sair da página.
-  const limpar = () => { setDesfazer({ estado, dados }); aplicar({ ...estadoInicial(), shared: { ...initialShared(hoje), ...lmDefaults(hoje) } }); lmClear(); limparDados() }
+  const limpar = () => { setDesfazer({ estado, dados }); aplicar({ ...estadoInicial(), shared: { ...initialShared(hoje), ...lmDefaults(hoje) } }); lmClear(); limparDados(); setTaxaEstimada(TAXA_EXEMPLO) }
   const voltar = () => { aplicar(desfazer.estado); for (const [campo, valor] of Object.entries(desfazer.dados)) mudarDados(campo, valor); setDesfazer(null) }
   const curves = useCurves(), bndes = useDataFile('bndes.json'), hol = useHolidays()
   const curveToday = curves.data?.br?.compare?.find(c => c.id === 'hoje')
@@ -380,8 +388,8 @@ export default function CreditComparison({ onBack, apresentacao, quotes }) {
       <button type="button" aria-pressed={area === 'rules'} onClick={() => setArea('rules')}>Premissas e fontes</button>
     </nav></div>
     <div className="credit-bw-body" hidden={area !== 'compare'}>
-    <NecessidadeCiclo onUsarNaDemanda={({ valor, prazoMeses, carenciaMeses }) => { invalidate(setShared)({ ...shared, value: valor.toFixed(2).replace('.', ','), term: String(prazoMeses), grace: String(carenciaMeses) }) }} />
-    <SharedFields shared={shared} set={invalidate(setShared)} onClear={limpar} apresentacao={apresentacao} />
+    <NecessidadeCiclo taxa={taxaEstimada} carencia={shared.system === 'bullet' ? '0' : shared.grace.trim() || '0'} onUsarNaDemanda={({ valor, prazoMeses }) => { invalidate(setShared)({ ...shared, value: valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), term: String(prazoMeses) }) }} />
+    <SharedFields shared={shared} set={invalidate(setShared)} onClear={limpar} apresentacao={apresentacao} taxa={taxaEstimada} setTaxa={setTaxaEstimada} />
     {desfazer && <p className="credit-notice credit-desfazer" role="status">Tudo limpo. <button type="button" className="credit-link" onClick={voltar}>Desfazer</button></p>}
     {!gravou && <p className="credit-notice credit-alert" role="status">Este navegador não está guardando o que você digita. Ao recarregar, a simulação se perde.</p>}
     <section className="credit-charges" aria-labelledby="credit-charges-title">

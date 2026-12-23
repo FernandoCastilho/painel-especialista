@@ -52,6 +52,10 @@
 :root[data-theme] body .lm .lm-wide { grid-column:1/-1; }
 :root[data-theme] body .lm .credit-check { display:flex; align-items:center; gap:8px; color:var(--bw-ink, var(--fg)); font-size:.8125rem; }
 :root[data-theme] body .credit-shared-wrap { margin:12px 0; }
+/* Bloco com título próprio embaixo dos campos principais (23/12/2026). */
+:root[data-theme] body .lm .lm-bloco { margin:6px 14px 0; border-top:1px solid var(--bw-line, var(--line)); }
+:root[data-theme] body .lm .lm-bloco h4 { margin:10px 0 0; color:var(--bw-ink, var(--fg)); font-size:.875rem; font-weight:700; }
+:root[data-theme] body .lm .lm-bloco .lm-grid { padding:8px 0 6px; }
 /* Gaveta "Detalhes do contrato" (21/11/2026): o que quase nunca muda fica guardado, com o resumo no título. */
 :root[data-theme] body .lm .lm-details { margin: 6px 14px 4px; border-top: 1px solid var(--bw-line, var(--line)); }
 :root[data-theme] body .lm .lm-details > summary { padding: 10px 0; min-height: 44px; color: var(--bw-link, var(--accent)); font-size: .86rem; cursor: pointer; }

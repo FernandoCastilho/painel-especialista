@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'
 import { necessidadeCiclo } from '../src/necessidadeCliente.js'
 
 const exemplo = {
-  faturamentoAnual: 60_000_000, cmvPct: 70, prazoPct: 100,
-  estoqueDias: 45, recebimentoDias: 60, fornecedoresDias: 30,
+  faturamentoAnual: 60_000_000, cmvAnual: 42_000_000, contasReceber: 10_000_000,
+  estoqueDias: 45, fornecedoresDias: 30,
   gap: 1_000_000, dividaAtual: 12_000_000, parcelaAtual: 450_000,
   taxaMensalPct: 1.5, carenciaMeses: 0, substitui: false,
 }
@@ -13,6 +13,8 @@ const exemplo = {
 test('exemplo do Auditor: bases separadas somam R$ 12.750.000', () => {
   const r = necessidadeCiclo(exemplo)
   assert.equal(r.ok, true)
+  assert.equal(r.cmvPct, 70)
+  assert.equal(r.recebimentoDias, 60)
   assert.equal(r.descasamentoDias, 75)
   assert.equal(r.estoqueValor, 5_250_000)
   assert.equal(r.recebimentoValor, 10_000_000)
@@ -29,9 +31,9 @@ test('exemplo do Auditor: bases separadas somam R$ 12.750.000', () => {
 })
 
 test('descasamento negativo vira folga e abate o gap sem esconder parcela', () => {
-  const r = necessidadeCiclo({ ...exemplo, estoqueDias: 10, recebimentoDias: 20, fornecedoresDias: 90, gap: 500_000 })
+  const r = necessidadeCiclo({ ...exemplo, estoqueDias: 10, contasReceber: 60_000_000 / 360 * 20, fornecedoresDias: 90, gap: 500_000 })
   assert.equal(r.ok, true)
-  assert.equal(r.descasamentoDias, -60)
+  assert.ok(Math.abs(r.descasamentoDias + 60) < 1e-9)
   assert.ok(r.necessidadeCicloValor < 0)
   assert.equal(r.necessidadeTotal, Math.max(0, r.necessidadeCicloValor + 500_000))
 })
@@ -46,7 +48,7 @@ test('substituição de dívida e caixa livre', () => {
 })
 
 test('validações visíveis em vez de corte silencioso', () => {
-  const r = necessidadeCiclo({ ...exemplo, faturamentoAnual: 0, prazoPct: 140, gap: -1 })
+  const r = necessidadeCiclo({ ...exemplo, faturamentoAnual: 0, contasReceber: -5, gap: -1 })
   assert.equal(r.ok, false)
   assert.ok(r.erros.length >= 3)
 })
@@ -62,16 +64,34 @@ test('tela: ciclo antes da demanda, ? em bullets, sem aviso de selo no fechament
 })
 
 test('campo vazio ou inválido é erro visível, nunca zero silencioso', () => {
-  for (const campo of ['cmvPct', 'prazoPct', 'estoqueDias', 'gap', 'dividaAtual', 'parcelaAtual', 'taxaMensalPct', 'carenciaMeses']) {
+  for (const campo of ['cmvAnual', 'contasReceber', 'estoqueDias', 'gap', 'dividaAtual', 'parcelaAtual']) {
     const r = necessidadeCiclo({ ...exemplo, [campo]: null })
     assert.equal(r.ok, false, campo)
     assert.ok(r.erros.length >= 1, campo)
   }
 })
 
-test('carência maior ou igual ao prazo sugerido é erro, sem corte silencioso', () => {
-  assert.equal(necessidadeCiclo({ ...exemplo, carenciaMeses: 2 }).ok, true)
-  const r = necessidadeCiclo({ ...exemplo, carenciaMeses: 6 })
-  assert.equal(r.ok, false)
-  assert.match(r.erros[0], /carência de 6 meses/)
+test('taxa ou carência com problema tira só a parcela, com o motivo; a necessidade continua', () => {
+  assert.ok(necessidadeCiclo({ ...exemplo, carenciaMeses: 2 }).parcelaEstimada > 0)
+  for (const [campo, valor, motivo] of [['carenciaMeses', 6, /carência de 6 meses/], ['carenciaMeses', null, /carência sugerida/], ['taxaMensalPct', null, /taxa estimada/], ['taxaMensalPct', 21, /taxa estimada/]]) {
+    const r = necessidadeCiclo({ ...exemplo, caixaLivreMensal: 1, [campo]: valor })
+    assert.equal(r.ok, true)
+    assert.equal(r.necessidadeTotal, 12_750_000)
+    assert.match(r.avisoParcela, motivo)
+    assert.deepEqual([r.parcelaEstimada, r.parcelaSobreFaturamentoMensal, r.caixaCobreParcela, r.parcelaDepois], [null, null, null, null])
+  }
+})
+
+test('contas a receber entra pelo saldo, sem contar o prazo duas vezes', () => {
+  // Metade das vendas a prazo, recebidas em 60 dias: 60 mi × 50% ÷ 360 × 60 = 5 mi de saldo, 30 dias sobre a venda total.
+  const r = necessidadeCiclo({ ...exemplo, contasReceber: 5_000_000 })
+  assert.equal(r.recebimentoValor, 5_000_000)
+  assert.equal(r.recebimentoDias, 30)
+  assert.equal(r.necessidadeCicloValor, 5_250_000 + 5_000_000 - 3_500_000)
+  assert.equal(r.descasamentoDias, 45)
+})
+
+test('valores de períodos trocados viram aviso', () => {
+  assert.match(necessidadeCiclo({ ...exemplo, cmvAnual: 130_000_000 }).erros[0], /CMV/)
+  assert.match(necessidadeCiclo({ ...exemplo, contasReceber: 61_000_000 }).erros[0], /contas a receber/)
 })
