@@ -24,6 +24,14 @@ export function scenarioValue(institution, indicator, year, focus, banks) {
 // Idade da projeção de um banco: dias corridos entre a data da projeção (AAAA-MM-DD) e hoje em Brasília.
 // `antiga` passa de 14 dias. Data ausente ou inválida devolve null (a tela mostra "fonte pendente").
 export const PROJECAO_ANTIGA_DIAS = 14
+// Rotina de conferência das projeções dos bancos nas fontes oficiais: a cada 45 dias a partir de reviewedAt
+// (cenarios.json). A automação em .github/workflows/cenarios-revisao-45-dias.yml abre a tarefa quando vence.
+export const REVISAO_CENARIOS_DIAS = 45
+export function proximaRevisaoCenarios(reviewedAt) {
+  const base = Date.parse(reviewedAt ?? '')
+  if (!Number.isFinite(base)) return null
+  return new Date(base + REVISAO_CENARIOS_DIAS * 864e5).toISOString().slice(0, 10)
+}
 export function idadeProjecao(iso, agora = Date.now()) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '')
   if (!m) return null

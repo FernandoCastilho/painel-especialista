@@ -1,0 +1,70 @@
+name: Cenários — revisão das projeções dos bancos (45 dias)
+
+# Rotina automática: confere todo dia se já passaram 45 dias da última revisão
+# (reviewedAt em cotacoes/public/cenarios.json). Ao vencer, abre uma issue com o
+# roteiro de conferência nas fontes oficiais de cada banco — sem duplicar se já
+# houver uma aberta. A atualização dos números continua sendo conferida na fonte:
+# se um banco não tiver projeção atual datada na fonte oficial pública, declarar
+# a ausência (valores null + note) em vez de inventar ou reaproveitar dado sem data.
+on:
+  schedule:
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: cenarios-revisao-45-dias
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs')
+            const data = JSON.parse(fs.readFileSync('cotacoes/public/cenarios.json', 'utf8'))
+            const intervalDays = Number(data.reviewIntervalDays) || 45
+            const reviewedAt = Date.parse(data.reviewedAt ?? '')
+            if (!Number.isFinite(reviewedAt)) {
+              core.setFailed('cenarios.json sem reviewedAt válido; impossível agendar a revisão de 45 dias.')
+              return
+            }
+            const dueAt = reviewedAt + intervalDays * 864e5
+            const due = new Date(dueAt).toISOString().slice(0, 10)
+            core.info('Última revisão: ' + data.reviewedAt + '; próxima revisão até ' + due + '.')
+            if (Date.now() < dueAt) return
+            const title = 'Revisar projeções dos bancos (aba Cenários) — vencimento ' + due
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100,
+            })
+            if (open.some((issue) => issue.title === title)) {
+              core.info('Já existe issue aberta para este vencimento; nada a fazer.')
+              return
+            }
+            const sources = (data.institutions ?? [])
+              .map((inst) => '- [ ] Conferir na fonte oficial atual: ' + inst.url)
+              .join('\n')
+            const body = [
+              'Passaram-se ' + intervalDays + ' dias da última revisão (' + data.reviewedAt + ').',
+              '',
+              'Atualizar as projeções dos bancos da aba Cenários do Painel, conferindo cada número',
+              'na fonte oficial do próprio banco (PIB, IPCA, Selic e câmbio de fim de período):',
+              '',
+              sources,
+              '',
+              '- [ ] Manter só os logos, sem nomes visíveis na tabela',
+              '- [ ] Se a fonte oficial não tiver projeção atual datada, declarar a ausência (valores null + note), sem inventar',
+              '- [ ] Atualizar reviewedAt, checkedAt, date e nextReviewAt em cotacoes/public/cenarios.json',
+              '- [ ] Um envio, testes verdes, conferência visual, publicar e conferir o marcador de versão',
+            ].join('\n')
+            const created = await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo, title, body,
+            })
+            core.info('Issue criada: ' + created.data.html_url)

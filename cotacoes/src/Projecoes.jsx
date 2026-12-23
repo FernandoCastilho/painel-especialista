@@ -92,7 +92,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
             const bank = bancoPorNome[name]
             return <p key={name}><span className="sc-inst"><Marca name={name} /><span className="sc-sr">{name}</span></span>: {bank?.date ? date(bank.date) : bank?.checkedAt ? 'data-base não informada' : 'fonte pendente'}{bank?.checkedAt && ` · conferido em ${date(bank.checkedAt)}`}{bank?.note ? ` · ${bank.note}` : ''}{bank?.url?.startsWith('https://') && <> · <a href={bank.url} target="_blank" rel="noopener noreferrer">Fonte dos números</a></>}{bank?.portalUrl?.startsWith('https://') && <> · <a href={bank.portalUrl} target="_blank" rel="noopener noreferrer">Portal</a></>}.</p>
           })}
-          <p>Projeções dos bancos são revisadas manualmente; datas e metodologias podem diferir.{banks?.reviewedAt ? ` Conferidas em ${date(banks.reviewedAt)}.` : ''} Sujeitas a revisão, não constituem recomendação.</p>
+          <p>Projeções dos bancos são conferidas nas fontes oficiais de cada banco a cada 45 dias; datas e metodologias podem diferir.{banks?.reviewedAt ? ` Conferidas em ${date(banks.reviewedAt)}` : ''}{banks?.nextReviewAt ? `; próxima revisão até ${date(banks.nextReviewAt)}.` : '.'} Sujeitas a revisão, não constituem recomendação.</p>
         </div>
         </Aviso>
           {failed && <p role="status">Não foi possível carregar as projeções dos bancos.</p>}
