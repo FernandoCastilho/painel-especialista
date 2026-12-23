@@ -3,9 +3,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '23/12/2026',
-    destaques: ['Necessidade do Cliente começa pelo ciclo financeiro'],
+    destaques: ['Necessidade do Cliente começa pelo ciclo financeiro', 'Cenários dos bancos: logos maiores e datas discretas'],
     items: [
-      'A Necessidade do Cliente agora abre pelo ciclo: faturamento anual, estoque, recebimento e fornecedores mostram o descasamento em dias e em reais, com bases separadas (estoque e fornecedores sobre o CMV/compras, recebimento sobre as vendas a prazo). O gap de caixa já existente entra em parcela separada, a sugestão mostra prazo, parcela e quanto ela representa do faturamento mensal, e o gráfico do ciclo destaca o descasamento em âmbar. Dívida atual e parcela mostram o endividamento frente ao faturamento, como está e como ficará, deixando claro que a alavancagem oficial é dívida líquida ÷ EBITDA. Um botão leva necessidade, prazo e carência para a demanda do comparador abaixo, onde cada modalidade segue com seu IOF, fluxo e CET. Cada item tem interrogação com a explicação da conta em tópicos.',
+      'A Necessidade do Cliente agora abre pelo ciclo: faturamento anual, estoque, recebimento e fornecedores mostram o descasamento em dias e em reais, com bases separadas (estoque e fornecedores sobre o CMV/compras, recebimento sobre as vendas a prazo). O gap de caixa já existente entra em parcela separada, a sugestão mostra prazo, parcela e quanto ela representa do faturamento mensal, e o gráfico do ciclo destaca o descasamento em âmbar. Dívida atual e parcela mostram o endividamento frente ao faturamento, como está e como ficará, deixando claro que a alavancagem oficial é dívida líquida ÷ EBITDA. Um botão leva necessidade, prazo e carência para a demanda do comparador abaixo, onde cada modalidade segue com seu IOF, fluxo e CET. Cada item tem interrogação com a explicação da conta em tópicos.', 'Nas projeções ao lado do Boletim Focus, os logos dos bancos ficaram maiores e mais nítidos, as datas menores e sem contagem de dias ou aviso de desatualizado. O Santander, sem projeção oficial datada localizada, aparece apenas como indisponível, sem número inventado.',
     ],
   },
   {
