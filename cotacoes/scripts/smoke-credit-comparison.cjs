@@ -11,7 +11,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
   const errors = []
   let page
   try {
-    page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' })
     page.on('pageerror', e => errors.push(e.message))
     const curveDate = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10)
     await page.route('**/*', route => {
@@ -42,9 +42,16 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
       assert.equal(await help.evaluate(el => el === document.activeElement), true)
     }
     await page.getByRole('button', { name: 'Comparar operações', exact: true }).click()
-    const compare = () => page.getByRole('button', { name: /Comparar modalidades/ }).click()
+    // As taxas nascem em branco (23/12/2026): preenche só as que estão à vista e vazias.
+    const TAXAS = { rate: '1,45', bCost: '10,00', bAgent: '3,00', xRate: '5,80', xFx: '5,40', xDi: '12,75', xCupom: '5,00', fRate: '6,00', fFx: '5,50', cRate: '2,00', dRate: '1,83' }
+    const compare = async () => {
+      for (const [campo, valor] of Object.entries(TAXAS)) for (const input of await page.locator(`.credit-cards [id$="-${campo}"]`).all()) if (!await input.inputValue()) await input.fill(valor)
+      const quadro = page.locator('details.credit-more').first()
+      if (await quadro.count() && !await quadro.evaluate(el => el.open)) await quadro.locator('> summary').click()
+    }
+    const conferir = () => page.getByLabel('Conferi todos os encargos e as convenções para esta simulação.', { exact: true }).check()
     const row = label => page.locator('.credit-results').first().locator('tr').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
-    // Matriz por modalidade (01/12/2026): três colunas no início (Capital de Giro, BNDES e 4131); + Modalidade e × vão de 1 a 5.
+    // Um cartão por linha (23/12/2026): três no início (Capital de Giro, BNDES e 4131); + Modalidade e × vão de 1 a 5.
     const heads = page.locator('.credit-mx-head')
     const setCount = async n => {
       while (await heads.count() < n) await page.getByRole('button', { name: '+ Modalidade', exact: true }).click()
@@ -53,7 +60,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     }
     assert.equal(await heads.count(), 3)
     assert.deepEqual(await page.locator('.credit-mx-head select').evaluateAll(list => list.map(el => el.value)), ['giro-pre', 'bndes', '4131'])
-    assert.equal(await page.locator('.credit-results').count(), 0, 'resultado só depois de comparar')
+    assert.equal(await page.locator('.credit-results').count(), 0, 'taxas em branco: sem resultado')
     assert.equal(await page.locator('#credit-title').innerText(), 'Necessidade do Cliente')
     // Roteiro de 21/11/2026: 1 Demanda (com a gaveta de detalhes fechada), 2 Encargos, cenários, e só depois de comparar
     // o resultado (3). A linha do tempo saiu em 21/11/2026. A referência de mercado é o último bloco.
@@ -76,20 +83,21 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
       const html = eml.split(/--painel-[a-z0-9]+/).find(part => part.includes('text/html')).split('\r\n\r\n')[1]
       return { nome: download.suggestedFilename(), eml, html: Buffer.from(html.replace(/\r\n/g, ''), 'base64').toString('utf8') }
     }
-    assert.equal(await page.locator('.credit-email').count(), 0, 'sem resultado, sem envelope')
+    assert.equal(await page.locator('.credit-email').isDisabled(), true, 'sem conferência, sem e-mail')
+    assert.equal(await page.locator('.credit-card-error').count(), 0, 'campo vazio não é erro')
+    await page.locator('#credit-c2-bAgent').fill('3,10'); await page.locator('#credit-c1-rate').focus(); await page.reload(); await page.locator('#credit-title').waitFor()
+    assert.equal(await page.locator('#credit-c2-bAgent').inputValue(), '3,10', 'recarregar guarda o que foi digitado')
     await setCount(1)
     assert.equal(await scenarios.evaluate(el => el.open), false, 'sem pós-CDI e sem opção marcada, cenários e comparações fecham')
-    assert.equal(await page.getByRole('button', { name: 'Comparar modalidades', exact: true }).count(), 0)
-    await page.getByRole('button', { name: 'Gerar cotação', exact: true }).click()
-    await page.getByRole('heading', { name: '3 Resultado · custo final para o cliente', exact: true }).waitFor()
+    await compare()
+    await page.getByRole('heading', { name: '3 Resultado e proposta ao cliente', exact: true }).waitFor()
     assert.equal(await page.getByRole('heading', { name: 'Comparação financeira das operações', exact: true }).count(), 0)
     assert.equal(await page.locator('.rt-timeline').count(), 0, 'sem linha do tempo (21/11/2026)')
-    // Uma operação: as quatro respostas em quadros, com o custo em destaque; os números são os da matriz logo abaixo.
-    const answer = question => page.locator('.credit-results .rt-answers > div').filter({ has: page.locator('dt', { hasText: question }) }).locator('dd').first().innerText()
-    assert.equal(await answer('Quanto entra no caixa'), await row('Valor líquido recebido').locator('td').innerText())
-    assert.equal(await answer('Quanto paga por mês'), await row('Parcela estimada (1ª)').locator('td').innerText())
-    assert.equal(await answer('Quanto paga no total'), await row('Total desembolsado').locator('td').innerText())
-    assert.equal(await page.locator('.credit-results .rt-answer-main dt').innerText(), 'Quanto custa')
+    // O cartão mostra os mesmos números do quadro completo.
+    const answer = (question, n = 0) => page.locator('.credit-card-res').nth(n).locator('dl > div').filter({ has: page.getByText(question, { exact: true }) }).locator('dd').evaluate(el => el.firstChild.textContent)
+    assert.equal(await answer('Entra no caixa'), await row('Valor líquido recebido').locator('td').textContent())
+    assert.equal(await answer('Parcela'), await row('Parcela estimada (1ª)').locator('td').textContent())
+    assert.equal(await answer('Paga no total'), await row('Total desembolsado').locator('td').textContent())
     assert.equal(await row('Valor contratado').locator('td').count(), 1)
     const shares = await Promise.all(['Juros totais', 'IOF', 'Tarifas e encargos totais (sem IOF)'].map(label => row(label).locator('td small').innerText()))
     for (const share of shares) assert.match(share, /^\d+(,\d+)?% do custo$/)
@@ -102,8 +110,8 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.getByRole('dialog', { name: 'Memória do cálculo', exact: true }).getByText(method, { exact: false }).waitFor()
     await page.keyboard.press('Escape')
     await memory.click()
-    assert.equal(await row('Diferença de custo para a comparação 1').count(), 0)
-    assert.equal(await page.getByRole('button', { name: 'Apresentar cotação', exact: true }).count(), 1)
+    assert.equal(await row('Diferença de custo para a linha 1').count(), 0)
+    await conferir()
     const unico = await emailBaixado(singleEnvelope())
     assert.match(unico.nome, /^Cotacao de credito - .*\.eml$/)
     assert.match(unico.eml, /^MIME-Version: 1\.0\r\nX-Unsent: 1\r\n/)
@@ -117,7 +125,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.getByRole('button', { name: 'Ajuda: Comparar com aplicação financeira', exact: true }).click()
     await page.getByRole('dialog', { name: 'Comparar com aplicação financeira', exact: true }).getByText(curveMethod).waitFor()
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Gerar cotação', exact: true }).click()
+    await compare()
     const application = page.locator('.credit-invest-block')
     await application.getByRole('rowheader', { name: 'Rendimento líquido', exact: true }).waitFor()
     const fgc = 'CDB tem garantia do FGC'
@@ -126,8 +134,8 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.getByRole('dialog', { name: 'Tributação e garantia da aplicação', exact: true }).getByText(fgc, { exact: false }).waitFor()
     await page.keyboard.press('Escape')
     await invest.uncheck()
-    await page.getByRole('button', { name: 'Gerar cotação', exact: true }).click()
-    const singleQuote = await page.locator('.credit-results').first().innerText()
+    await compare()
+    const singleQuote = await page.locator('.credit-card-res').first().innerText()
     for (const width of [390, 820, 1440]) {
       await page.setViewportSize({ width, height: 1000 })
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `single quote overflow/${width}`)
@@ -141,17 +149,11 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await setCount(5)
     await compare()
     assert.equal(await row('Valor contratado').locator('td').count(), 5)
-    // Várias operações: um cartão por operação, todos iguais e na ordem das colunas, sem destaque; a matriz mostra os mesmos números.
-    assert.equal(await page.locator('.credit-final-card').count(), 5)
-    assert.equal(await page.locator('.credit-final-win, .credit-final-other, .credit-mx-pill').count(), 0, 'sem cartão vencedor nem selo')
-    assert.doesNotMatch(await page.locator('.credit-results').first().innerText(), /menor custo|menor CET|vencedor/i)
-    const mxRow = label => page.locator('table.credit-mx tr').filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
-    for (const [question, label] of [['Quanto entra no caixa', 'Valor líquido recebido'], ['Quanto paga no total', 'Total desembolsado']]) {
-      assert.deepEqual(await mxRow(question).locator('td b').allInnerTexts(), await row(label).locator('td').allInnerTexts(), question)
-    }
+    assert.doesNotMatch(await page.locator('.credit-bw-body').first().innerText(), /menor custo|menor CET|vencedor/i)
+    for (const [question, label] of [['Entra no caixa', 'Valor líquido recebido'], ['Paga no total', 'Total desembolsado']]) for (let n = 0; n < 5; n++) assert.equal(await answer(question, n), await row(label).locator('td').nth(n).textContent(), `${question} ${n + 1}`)
     await setCount(1)
-    await page.getByRole('button', { name: 'Gerar cotação', exact: true }).click()
-    assert.equal(await page.locator('.credit-results').first().innerText(), singleQuote, 'cotação preservada após 1 → 5 → 1')
+    await compare()
+    assert.equal(await page.locator('.credit-card-res').first().innerText(), singleQuote, 'cotação preservada após 1 → 5 → 1')
     await setCount(4)
     // Modalidade de cada coluna: troca para BNDES e confere os campos próprios.
     await page.locator('#credit-c2-modality').selectOption('bndes')
@@ -163,15 +165,16 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await compare()
     assert.equal(await row('Valor contratado').locator('td').count(), 4)
     assert.match(await page.locator('.credit-results thead').first().innerText(), /BNDES[\s\S]*FINIMP[\s\S]*Conta Garantida/)
-    // Condição inválida esconde o resultado antigo.
+    // Taxa apagada: a linha sai do resultado e volta quando preenchida.
     await page.locator('#credit-c1-rate').fill('')
-    assert.equal(await page.locator('.credit-results').count(), 0, 'edição esconde resultado antigo')
-    assert.ok(await page.locator('.credit-card-error').count() >= 1)
+    assert.equal(await row('Valor contratado').locator('td').count(), 3, 'linha incompleta sai do resultado')
+    await page.getByText('Falta preencher: taxa de juros.', { exact: true }).waitFor()
     await page.locator('#credit-c1-rate').fill('1,46')
-    assert.equal(await page.locator('.credit-email').count(), 0, 'edição esconde o resultado e o envelope antigo')
     await setCount(3)
     await compare()
     const link = summaryEnvelope(3)
+    assert.equal(await link.isDisabled(), true, 'e-mail só depois de conferir')
+    await conferir()
     assert.equal(await page.locator('.credit-email').count(), 1, 'um envelope só, no resultado')
     const comparacao = await emailBaixado(link)
     assert.match(comparacao.nome, /^Comparacao de credito - .*\.eml$/)
@@ -188,7 +191,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
       await page.emulateMedia({ colorScheme: theme })
       await page.locator(`html[data-theme="${theme}"]`).waitFor({ state: 'attached' })
       assert.equal(Math.round((await link.boundingBox()).width), 32)
-      const grid = page.locator('.credit-mx-scroll')
+      const grid = page.locator('.credit-cards')
       await grid.evaluate(element => element.scrollIntoView({ block: 'center' }))
       await grid.screenshot({ path: path.join(out, `three-quotes-${theme}.png`) })
       await page.locator('.credit-result-head').screenshot({ path: path.join(out, `combined-envelope-${theme}.png`) })
@@ -220,7 +223,7 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     const rate = text => Number(text.match(/[\d.,]+(?=%)/)[0].replace(/\./g, '').replace(',', '.'))
     assert.ok(rate(cetFixed[0]) < rate(projected[0]), 'pós-CDI: CET da parte fixa abaixo do custo com CDI')
     assert.equal(rate(cetFixed[1]), rate(projected[1]), 'prefixado: os dois números coincidem')
-    const chartDrawer = page.locator('details.credit-more > summary')
+    const chartDrawer = page.locator('details.credit-more > summary').filter({ hasText: 'Parcelas por data' })
     await chartDrawer.click()
     const chartMethod = 'Linhas ligam vencimentos'
     assert.equal(await page.getByText(chartMethod, { exact: false }).count(), 0)
@@ -236,7 +239,8 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await page.getByRole('dialog', { name: /^Premissas ·/ }).getByText(noteMethod, { exact: false }).waitFor()
     await page.keyboard.press('Escape')
     await notesDrawer.click()
-    await page.getByLabel('Conferi todos os encargos e as convenções para esta simulação.', { exact: true }).check()
+    await page.locator('#credit-proposta-objetivo').fill('Ampliar a produção')
+    await conferir()
     for (const theme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme })
       for (const width of [390, 820, 1440]) {
@@ -246,10 +250,14 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
         await page.screenshot({ path: path.join(out, `${theme}-${width}.png`), fullPage: true })
       }
     }
-    const trigger = page.getByRole('button', { name: 'Apresentar comparação', exact: true })
+    const trigger = page.getByRole('button', { name: 'Apresentar proposta', exact: true })
     await trigger.click()
-    const dialog = page.getByRole('dialog', { name: 'Necessidade do Cliente' })
+    const dialog = page.getByRole('dialog', { name: 'Proposta em tela cheia' })
     await dialog.waitFor()
+    const folha = await dialog.innerText()
+    for (const t of ['Ampliar a produção', 'O que muda no caixa', 'Para que serve cada linha', 'Simulação para estudo']) assert.ok(folha.includes(t), t)
+    assert.doesNotMatch(folha, /melhor|recomend|escolhid|\(s\)|na calculadora/i)
+    assert.equal(await dialog.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)', 'proposta clara mesmo no tema escuro')
     await page.screenshot({ path: path.join(out, 'presentation.png') })
     for (const width of [390, 820, 1440]) {
       await page.setViewportSize({ width, height: 1000 })
@@ -265,13 +273,13 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     }
     await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' })
     assert.equal(await trigger.evaluate(el => el === document.activeElement), true)
-    await trigger.click(); await dialog.getByRole('button', { name: 'Fechar ×' }).click()
+    await trigger.click(); await dialog.getByRole('button', { name: 'Fechar' }).click()
     await trigger.click(); await page.evaluate(() => { location.hash = '#calculadora' })
     await dialog.waitFor({ state: 'hidden' })
     await page.goBack(); await page.locator('#credit-title').waitFor()
     await page.goForward(); await page.locator('#calc-title').waitFor()
     assert.deepEqual(errors, [])
-    fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ passed: true, checks: ['roteiro: demanda, encargos, linha do tempo e resultado', 'matriz: 3 no início, 1 a 5 com + Modalidade e ×', 'custo final: cartões iguais na ordem das colunas, sem destaque', 'cotação individual e retorno 1 → 5 → 1', 'cotação individual 390/820/1440', 'modalidade por coluna', 'invalid outputs hidden', 'rascunhos individuais e consolidado', 'net equivalence', 'CDI scenarios', '390/820/1440 light/dark', 'presentation Escape/close/focus/history'], errors }, null, 2))
+    fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ passed: true, checks: ['roteiro: demanda, encargos, linha do tempo e resultado', 'cartões: 3 no início, 1 a 5 com + Modalidade e ×', 'taxas em branco e trava do e-mail', 'recarregar guarda o que foi digitado', 'cotação individual e retorno 1 → 5 → 1', 'cotação individual 390/820/1440', 'modalidade por coluna', 'invalid outputs hidden', 'rascunhos individuais e consolidado', 'net equivalence', 'CDI scenarios', '390/820/1440 light/dark', 'presentation Escape/close/focus/history'], errors }, null, 2))
     console.log('Credit comparator browser checks passed')
   } catch (error) {
     if (page) { await page.screenshot({ path: path.join(out, 'failure.png'), fullPage: true }).catch(() => {}); fs.writeFileSync(path.join(out, 'failure.txt'), String(error)) }

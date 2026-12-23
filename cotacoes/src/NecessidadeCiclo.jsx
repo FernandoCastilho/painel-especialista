@@ -101,7 +101,7 @@ export default function NecessidadeCiclo({ onUsarNaDemanda }) {
           <b>{brl(r.necessidadeTotal)}</b><small>{vezes(r.vezesFaturamentoMensal)} o faturamento mensal</small></div>
         <div className="nc-cartao"><span>Prazo e parcela sugeridos
           <Ajuda titulo="Prazo e parcela sugeridos" itens={[`Prazo de dois giros do descasamento, mínimo de 6 meses: ${r.prazoSugeridoMeses} meses, carência de ${r.carenciaMeses}.`, `Parcela Price estimada de ${brl(r.parcelaEstimada)}, ${pct(r.parcelaSobreFaturamentoMensal)} do faturamento mensal.`, 'Estimativa sem IOF e tarifas; o comparador abaixo calcula cada modalidade.']} /></span>
-          <b>{r.prazoSugeridoMeses} meses · {brl(r.parcelaEstimada)}/mês</b>
+          <b>{r.prazoSugeridoMeses} meses · {brl(r.parcelaEstimada)}<wbr />/mês</b>
           <small>{pct(r.parcelaSobreFaturamentoMensal)} do faturamento mensal</small></div>
         <div className="nc-cartao"><span>Caixa livre cobre a parcela?
           <Ajuda titulo="Caixa livre e parcela" itens={['Condição da sugestão: caixa livre mensal maior ou igual à parcela estimada.', 'Sem caixa livre informado, não há promessa de atravessar o ciclo sem captação nova.']} /></span>

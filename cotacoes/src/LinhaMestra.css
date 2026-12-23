@@ -62,3 +62,5 @@
 /* No slide do modo Apresentar a gaveta fica aberta e sem o título clicável. */
 .sl-calc .lm details.lm-details[open] { display: block; }
 .sl-calc .lm .lm-details > summary { display: none; }
+/* No celular, o valor ocupa a linha inteira: em meia linha, R$ 3.000.000,00 aparecia cortado (23/12/2026). */
+@media (max-width:480px) { .lm .lm-field:has(> .money-wrap) { grid-column:1/-1; } }

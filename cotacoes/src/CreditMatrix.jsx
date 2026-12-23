@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { nbr5891 } from './format.js'
 import MoneyInput from './MoneyInput.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
+import { referenciaDoCampo, referencias } from './jornadaCredito.js'
 import { FINIMP_TERMS } from './finimpComparison.js'
-import { MODALITIES, modalityLabel, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, newColumn } from './creditModalities.js'
+import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
 
-// Matriz da Necessidade do Cliente (desenho aprovado por Fernando em 01/12/2026): rótulos à esquerda e uma coluna por modalidade.
-// Primeiro as linhas comuns, no padrão do Capital de Giro; depois as linhas próprias de cada modalidade, só quando ela está numa coluna,
-// na ordem das colunas; por fim o custo final para o cliente, na hora. Só apresentação: as contas são as de creditModalities.js.
+// Cartões da Necessidade do Cliente (pedido de Fernando, 23/12/2026; antes, uma tabela com 46 campos à vista): um cartão por linha,
+// com o que vem da cotação do banco, o resultado na hora e o resto em Ajustes finos. Só apresentação: as contas são as de creditModalities.js.
 
 export const brl = v => Number.isFinite(v) ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—'
 // Duas casas decimais em todas as calculadoras (decisão de Fernando, 23/11/2026).
@@ -37,7 +37,7 @@ export function parcela(r, cdi) {
 
 // Legenda do CET de cada coluna: o que o número é e o que ele deixa de fora.
 export function cetNote(r) {
-  if (r.modality === '4131') return 'Custo efetivo com NDF, na mesma base das outras colunas. Estimado pelo DI e cupom até o NDF ser fechado.'
+  if (r.modality === '4131') return 'Custo efetivo com NDF, na mesma base das outras linhas. Estimado pelo DI e cupom até o NDF ser fechado.'
   if (!r.floating) return ''
   if (r.modality === 'bndes') return `CET sem o IPCA (regra do BC). ${r.projectedLabel}: ${pct(r.projectedCost * 100)} a.a., que não é CET.`
   const projected = r.projectedCost === null ? 'não mensurável' : `${pct(r.projectedCost * 100)} a.a.`
@@ -62,20 +62,17 @@ function ModalityIcon({ id }) {
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[id] ?? paths.outra} /></svg>
 }
 
-// Cabeçalho de cada coluna: modalidade, ajuda e o botão de tirar a coluna. O erro da conta aparece logo abaixo.
-export function ColumnHead({ index, col, set, onRemove, canRemove, result, individual }) {
+// Cabeçalho de cada cartão: modalidade, ajuda e o botão de tirar a linha.
+export function ColumnHead({ index, col, set, onRemove, canRemove, individual }) {
   const m = col.modality
   const modality = MODALITIES.find(x => x.id === m)
-  const name = individual ? 'Operação' : `Coluna ${index + 1}`
+  const name = individual ? 'Operação' : `Linha ${index + 1}`
   return <div className={`credit-mx-head credit-card-${m}`}>
-    <div className="credit-mx-head-row">
-      <span className="credit-card-icon"><ModalityIcon id={m} /></span>
-      <label htmlFor={`credit-c${index + 1}-modality`}><span>{name}</span>
-        <select id={`credit-c${index + 1}-modality`} value={m} onChange={e => set({ ...newColumn(e.target.value), value: col.value, term: col.term, grace: col.grace, system: col.system, guarantee: col.guarantee, guaranteeValue: col.guaranteeValue })}>{MODALITIES.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
-      <CalculatorHelp title={modality?.label ?? 'Modalidade'}><p>{modality?.hint}</p><p><b>Valores iniciais são exemplos.</b> Troque pelos dados da proposta antes de {individual ? 'gerar a cotação' : 'comparar'}.</p><p>Campo vazio segue a demanda do cliente, no topo.</p></CalculatorHelp>
-      <button type="button" className="credit-mx-remove" onClick={onRemove} disabled={!canRemove} aria-label={`Tirar a ${name.toLowerCase()}`} title={canRemove ? 'Tirar esta coluna' : 'Fica pelo menos uma operação'}>×</button>
-    </div>
-    {result && !result.ok && <p className="credit-card-error credit-alert" role="status">{result.error ?? '—'}</p>}
+    <span className="credit-card-icon"><ModalityIcon id={m} /></span>
+    <label htmlFor={`credit-c${index + 1}-modality`}><span>{name}</span>
+      <select id={`credit-c${index + 1}-modality`} value={m} onChange={e => set(trocarModalidade(col, e.target.value))}>{MODALITIES.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
+    <CalculatorHelp title={modality?.label ?? 'Modalidade'}><p>{modality?.hint}</p><p>As taxas começam em branco: digite as da proposta do banco. As demais condições ficam em Ajustes finos.</p><p>Prazo, carência e valor vazios seguem a demanda do cliente, no topo.</p></CalculatorHelp>
+    <button type="button" className="credit-mx-remove" onClick={onRemove} disabled={!canRemove} aria-label={`Tirar a ${name.toLowerCase()}`} title={canRemove ? 'Tirar esta linha' : 'Fica pelo menos uma operação'}>×</button>
   </div>
 }
 
@@ -96,16 +93,19 @@ const cell = (node, cap) => ({ node, cap })
 const fixed = (text, cap) => ({ node: <span className="credit-mx-fixed">{text}</span>, cap })
 const calc = (text, cap) => ({ node: <span className="credit-mx-calc">{text}</span>, cap })
 
-// Linhas comuns, na ordem do Capital de Giro (ordem definida por Fernando: as oito).
+// Condições comuns, na ordem do Capital de Giro (ordem definida por Fernando: as oito).
 const COMMON = [
-  ['indexador', 'Indexador'], ['taxa', 'Taxa de juros'], ['prazo', 'Prazo', 'vazio segue o topo'], ['carencia', 'Carência', 'vazio segue o topo'],
+  ['indexador', 'Indexador'], ['taxa', 'Taxa de juros'], ['prazo', 'Prazo'], ['carencia', 'Carência'],
   ['tac', 'TAC e fee na liberação'], ['outros', 'Outros, em cada pagamento'], ['iof', 'IOF'], ['garantia', 'Garantia'],
 ]
-const EXTRA_TITLE = { 'giro-cdi': 'Só do Capital de Giro pós-CDI', bndes: 'Só do BNDES', '4131': 'Só do 4131', finimp: 'Só do FINIMP', 'conta-garantida': 'Só da Conta Garantida', desconto: 'Só do Desconto de duplicata', outra: 'Só de Outra modalidade' }
+// Condições próprias da linha, sempre em Ajustes finos.
+const MORE = [['valor', 'Valor próprio'], ['amortizacao', 'Amortização própria'], ['garantiaValor', 'Valor da garantia'], ['feriados', 'Feriados do calendário contratado']]
 
+// `principais`: comuns que ficam à vista. Em `extra`, o terceiro item é o campo da cotação que também fica à vista.
 function columnSpec(col, i, r, shared, k, cdi, scenario) {
   const m = col.modality
   const ok = r?.ok
+  const principais = ['finimp', 'conta-garantida', 'desconto'].includes(m) ? ['taxa', 'prazo'] : ['taxa']
   const cdiMode = isCdi(col)
   const iofPj = fixed('Cobra IOF')
   const garantia = cell(k.choose('guarantee', 'Garantia', GUARANTEES.map(g => [g, g || 'Não informada'])))
@@ -127,7 +127,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
       ...(cdiMode ? cdiRows : []),
       ['CET informado pelo banco', cell(k.input('declaredCet', 'CET informado pelo banco', { unit: '% a.a.' }), 'opcional')],
     ]
-    return { more, extra,
+    return { more, principais, extra,
       common: {
         indexador: m === 'outra' ? cell(k.choose('rateType', 'Indexador', [['fixed', 'Prefixado'], ['cdi', 'CDI + spread']])) : fixed(cdiMode ? 'CDI + spread' : 'Prefixado'),
         taxa: cell(m === 'outra' ? <>{k.input('rate', cdiMode ? 'Spread' : 'Taxa de juros')}{k.choose('unit', 'Unidade da taxa', [['am', '% a.m.'], ['aa', '% a.a.']])}</> : k.input('rate', cdiMode ? 'Spread ao mês' : 'Taxa de juros ao mês', { unit: '% a.m.' }), cdiMode ? 'spread sobre o CDI' : null),
@@ -137,7 +137,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
   }
   if (m === 'bndes') {
     const porte = PORTES.find(p => p.id === col.bPorte)
-    return { more,
+    return { more, principais,
       common: {
         indexador: cell(k.choose('bLine', 'Indexador', [['tfb', 'TFB (prefixada)'], ['tfc', 'TFC (prefixada)'], ['tlp', 'TLPCAP (IPCA capitalizado)']]), 'linha do BNDES'),
         taxa: calc(ok ? `${pct(r.finalRate)} a.a.` : '—', 'taxa final, das linhas do BNDES'),
@@ -146,9 +146,9 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
         garantia,
       },
       extra: [
-        ['Custo financeiro', cell(k.input('bCost', 'Custo financeiro', { unit: '% a.a.' }))],
+        ['Custo financeiro', cell(k.input('bCost', 'Custo financeiro', { unit: '% a.a.' })), 'bCost'],
         ['Porte da empresa', cell(k.choose('bPorte', 'Porte da empresa', PORTES.map(p => [p.id, p.label])), porte && `taxa do BNDES ${pct(porte.taxa)} a.a.`)],
-        ['Spread do agente', cell(k.input('bAgent', 'Spread do agente', { unit: '% a.a.' }))],
+        ['Spread do agente', cell(k.input('bAgent', 'Spread do agente', { unit: '% a.a.' })), 'bAgent'],
         ['Participação do BNDES', cell(k.input('bPart', 'Participação do BNDES', { unit: '%' }))],
         ['Composição da taxa', cell(k.choose('bComp', 'Composição da taxa', COMPOSICOES.map(c => [c.id, c.label])))],
         ['Periodicidade', cell(k.choose('bPeriod', 'Periodicidade', PERIODICIDADES.map(p => [String(p.id), p.label])))],
@@ -160,7 +160,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
   }
   if (m === '4131') {
     const moeda = MOEDAS.find(x => x.id === col.xCurrency) ?? MOEDAS[0]
-    return { more,
+    return { more, principais,
       common: {
         indexador: fixed('Moeda + taxa all-in', 'travado em reais pelo NDF'),
         taxa: cell(k.input('xRate', 'Taxa all-in', { unit: '% a.a.' }), `em ${moeda.nome}, all-in`),
@@ -168,33 +168,33 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
         iof: ok ? fixed(r.x4131.iofRate > 0 ? 'Cobra IOF' : 'Não cobra IOF', 'IOF-câmbio') : fixed('IOF-câmbio automático', 'depende do prazo médio'), garantia,
       },
       extra: [
-        ['Moeda', cell(k.choose('xCurrency', 'Moeda', MOEDAS.map(x => [x.id, x.Nome])))],
-        ['Câmbio de entrada', cell(k.input('xFx', 'Câmbio de entrada', { unit: `R$ por ${moeda.sym}` }))],
+        ['Moeda', cell(k.choose('xCurrency', 'Moeda', MOEDAS.map(x => [x.id, x.Nome]))), 'xCurrency'],
+        ['Câmbio de entrada', cell(k.input('xFx', 'Câmbio de entrada', { unit: `R$ por ${moeda.sym}` })), 'xFx'],
         [`Valor em ${moeda.nome}`, calc(ok ? `${moeda.sym} ${r.x4131.principal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—', 'valor do topo dividido pelo câmbio')],
         ['Pagamentos', cell(k.choose('xFreq', 'Pagamentos', FREQS.map(f => [f.id, f.label])))],
         ['Amortização do principal', cell(k.choose('xAmort', 'Amortização do principal', AMORTS.map(a => [a.id, a.label])), col.xAmort === 'parcelas' ? 'parcelas iguais de principal; o Price do topo não vale para o 4131' : 'principal no vencimento')],
         ['IR na fonte sobre os juros', cell(k.choose('xGross', 'IR na fonte sobre os juros', [['nao', 'Já incluído na taxa'], ['sim', 'Somar à taxa (gross-up)']]))],
         ['Alíquota do IR', cell(k.choose('xIrrf', 'Alíquota do IR', IRRF_OPTIONS.map(o => [o.id, o.label]), { disabled: col.xGross !== 'sim' }), col.xGross === 'sim' ? null : 'vale só quando o IR é somado à taxa')],
         ['Fiança ou SBLC', cell(k.input('xGuar', 'Fiança ou SBLC', { unit: '% a.a.' }))],
-        ['DI pré do prazo', cell(k.input('xDi', 'DI pré do prazo', { unit: '% a.a.' }))],
-        [moeda.juro, cell(k.input('xCupom', moeda.juro, { unit: '% a.a.' }))],
+        ['DI pré do prazo', cell(k.input('xDi', 'DI pré do prazo', { unit: '% a.a.' })), 'xDi'],
+        [moeda.juro, cell(k.input('xCupom', moeda.juro, { unit: '% a.a.' })), 'xCupom'],
         ['Acréscimo do banco no NDF', cell(k.input('xNdf', 'Acréscimo do banco no NDF', { unit: '%' }))],
       ],
     }
   }
-  if (m === 'finimp') return { more,
+  if (m === 'finimp') return { more, principais,
     common: {
       indexador: fixed(`${col.fCurrency} · taxa anual simples`, 'base 360'), taxa: cell(k.input('fRate', 'Taxa anual simples', { unit: '% a.a.' })),
       prazo: cell(k.choose('fDays', 'Prazo', [['auto', 'Igual ao topo (meses × 30)'], ...FINIMP_TERMS.map(d => [String(d), `${d} dias`])]), 'pagamento único'),
       carencia: null, tac: cell(k.amount('fTac', 'TAC')), outros: null, iof: fixed('Não cobra IOF'), garantia,
     },
     extra: [
-      ['Moeda', cell(k.choose('fCurrency', 'Moeda', FINIMP_CURRENCY_LIST.map(c => [c, c])))],
-      ...(col.fCurrency !== 'BRL' ? [['Câmbio', cell(k.input('fFx', 'Câmbio', { unit: 'R$ por unidade' }))]] : []),
+      ['Moeda', cell(k.choose('fCurrency', 'Moeda', FINIMP_CURRENCY_LIST.map(c => [c, c]))), 'fCurrency'],
+      ...(col.fCurrency !== 'BRL' ? [['Câmbio', cell(k.input('fFx', 'Câmbio', { unit: `R$ por ${col.fCurrency}` })), 'fFx']] : []),
       ['Flat', cell(k.input('fFlat', 'Flat', { unit: '% do principal' }))],
     ],
   }
-  if (m === 'conta-garantida') return { more,
+  if (m === 'conta-garantida') return { more, principais,
     common: {
       indexador: fixed('Taxa do banco', 'sem indexador'), taxa: cell(k.input('cRate', 'Taxa', { unit: '% a.m.' })),
       prazo: cell(k.input('cDays', 'Dias de utilização', { unit: 'dias de uso', placeholder: String((Number.parseInt(shared.term, 10) || 0) * 30) })),
@@ -207,7 +207,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
     ],
   }
   // Desconto de duplicata.
-  return { more,
+  return { more, principais,
     common: {
       indexador: cell(k.choose('dConv', 'Indexador', [['commercial30', 'Por fora (comercial)'], ['rational30', 'Por dentro (racional)']])), taxa: cell(k.input('dRate', 'Taxa de desconto', { unit: '% a.m.' })),
       prazo: cell(k.input('dDays', 'Prazo médio dos títulos', { unit: 'dias, prazo médio' })), carencia: null, tac: cell(k.amount('dTac', 'TAC')), outros: null, iof: iofPj, garantia,
@@ -220,72 +220,75 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
   }
 }
 
-const Td = ({ c }) => c ? <td>{c.node}{c.cap && <span className="credit-mx-cap">{c.cap}</span>}</td> : <td className="credit-mx-na">não se aplica</td>
+const idDe = node => node?.props?.id ?? [node?.props?.children].flat().map(n => (n && typeof n === 'object' ? idDe(n) : null)).find(Boolean)
+const Campo = ({ label, c, children }) => <div className="credit-campo">
+  {idDe(c.node) ? <label htmlFor={idDe(c.node)}>{label}</label> : <span>{label}</span>}{c.node}{c.cap && <small className="credit-mx-cap">{c.cap}</small>}{children}</div>
 
-// A matriz. `children` são os cabeçalhos de coluna (ColumnHead), na ordem das colunas.
-export function ModalityMatrix({ columns, results, shared, setColumn, fixarColuna, onAdd, canAdd, cdi, scenario, children }) {
-  const heads = [children].flat()
-  const specs = columns.map((col, i) => {
-    const update = (key, value) => setColumn(i)({ ...col, [key]: value })
-    // Formato ao sair do campo: grava só o texto, sem desfazer a confirmação do resultado.
-    const fixar = (key, value) => fixarColuna(i)({ ...col, [key]: value })
-    return columnSpec(col, i, results[i], shared, fieldKit(col, i, update, fixar, columns.length === 1 ? 'operação' : `coluna ${i + 1}`), cdi, scenario)
-  })
-  // "Mais condições" fica fechado; abre sozinho quando o erro de uma coluna é na garantia, para o campo não ficar escondido.
-  const [moreOpen, setMoreOpen] = useState(false)
-  const guaranteeError = results.some(r => r && !r.ok && /garantia/i.test(r.error ?? ''))
-  useEffect(() => { if (guaranteeError) setMoreOpen(true) }, [guaranteeError])
-  const span = columns.length + (canAdd ? 1 : 0)
-  const add = canAdd ? <td className="credit-mx-addcol" aria-hidden="true" /> : null
-  const section = (title, note, className = '') => <tr className={`credit-mx-sec ${className}`}><th scope="colgroup">{title}</th><td colSpan={span}>{note}</td></tr>
-  // Blocos próprios: na ordem em que a modalidade aparece nas colunas; uma linha por rótulo, mesmo com a modalidade repetida.
-  const blocks = []
-  columns.forEach((col, i) => {
-    let block = blocks.find(b => b.modality === col.modality)
-    if (!block) blocks.push(block = { modality: col.modality, labels: [] })
-    for (const [label] of specs[i].extra) if (!block.labels.includes(label)) block.labels.push(label)
-  })
-  const multi = columns.length > 1
-  const res = (label, small, get, className = '') => <tr className={`credit-mx-res ${className}`}><th scope="row">{label}{small && <small>{small}</small>}</th>
-    {results.map((r, i) => <td key={i}>{r?.ok ? get(r, i) : <span className="credit-mx-cap">—</span>}</td>)}{add}</tr>
-  const moreRows = [['valor', 'Valor próprio', 'vazio segue o topo'], ['amortizacao', 'Amortização própria'], ['garantiaValor', 'Valor da garantia', 'cobertura nominal'], ['feriados', 'Feriados do calendário contratado', 'AAAA-MM-DD']]
-    .filter(([key]) => specs.some(s => s.more[key]))
-  return <div className="credit-scroll credit-mx-scroll" tabIndex="0" role="region" aria-label="Comparação das modalidades">
-    <table className="credit-mx">
-      <caption>Condições em linhas · modalidades em colunas</caption>
-      <thead><tr><th scope="col">Condição</th>{heads.map((h, i) => <th scope="col" key={i}>{h}</th>)}
-        {canAdd && <th scope="col" className="credit-mx-addcol"><button type="button" className="credit-mx-add" onClick={onAdd}>+ Modalidade</button></th>}</tr></thead>
-      <tbody>
-        {section(multi ? 'Linhas comuns' : 'Condições', 'padrão do Capital de Giro')}
-        {COMMON.map(([key, label, small]) => <tr key={key}><th scope="row">{label}{small && <small>{small}</small>}</th>{specs.map((s, i) => <Td key={i} c={s.common[key]} />)}{add}</tr>)}
-        {blocks.filter(b => b.labels.length).map(b => [
-          section(EXTRA_TITLE[b.modality], `aparecem porque há ${modalityLabel(b.modality)} na ${multi ? 'comparação' : 'cotação'}`, 'credit-mx-extra'),
-          ...b.labels.map(label => <tr key={`${b.modality}-${label}`} className="credit-mx-extra-row"><th scope="row">{label}</th>
-            {columns.map((col, i) => {
-              if (col.modality !== b.modality) return <Td key={i} c={null} />
-              const row = specs[i].extra.find(([l]) => l === label)
-              return row ? <Td key={i} c={row[1]} /> : <td key={i} className="credit-mx-na">—</td>
-            })}{add}</tr>),
-        ])}
-        <tr className="credit-mx-sec credit-mx-more"><th scope="colgroup" colSpan={span + 1}><button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(o => !o)}>{moreOpen ? '−' : '+'} Mais condições (opcional)</button></th></tr>
-        {moreRows.map(([key, label, small]) => <tr key={key} hidden={!moreOpen}><th scope="row">{label}{small && <small>{small}</small>}</th>{specs.map((s, i) => <Td key={i} c={s.more[key]} />)}{add}</tr>)}
-        {section('Custo final para o cliente', 'estimado, com os dados acima')}
-        {res('Quanto entra no caixa', null, r => <><b>{brl(r.net)}</b><span className="credit-mx-cap">{r.value - r.net > 0.005 ? `${brl(r.value - r.net)} descontados na liberação` : 'sem desconto na liberação'}</span></>)}
-        {res('Parcela', 'média, quando ela varia', r => { const p = parcela(r, cdi); return <><b>{brl(p.value)}</b><span className="credit-mx-cap">{p.label === 'Parcela' ? p.note : `${p.label.toLowerCase()}, ${p.note}`}</span></> })}
-        {res('Quanto paga no total', null, r => <b>{brl(r.total)}</b>)}
-        {res('Quanto custa em reais', 'pago nos vencimentos menos o que entra no caixa', r => <b>{brl(r.cost)}</b>, 'credit-mx-cost')}
-        {res('CET', null, r => <><b>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}</b>{cetNote(r) && <span className="credit-mx-cap">{cetNote(r)}</span>}</>)}
-      </tbody>
-    </table>
-    {multi && <p className="credit-hint">CET de tipos diferentes de taxa não se compara direto: o pós-fixado mostra o CET da parte fixa e, à parte, o custo com o índice projetado. O custo em reais está na linha acima, para cada operação.</p>}
-  </div>
+// O custo em partes que somam: no 4131, o ajuste do câmbio travado é a parte que não é juro, IOF nem tarifa.
+const partesDoCusto = r => [['juros', r.interest], ['IOF', r.iof], ['tarifas', r.fees], ['ajuste do câmbio no NDF', r.ndfAdjust]].filter(([, v]) => Math.abs(v ?? 0) > 0.005)
+
+function ResultadoDoCartao({ r, cdi }) {
+  const p = parcela(r, cdi), partes = partesDoCusto(r)
+  return <><dl>
+    <div><dt>Entra no caixa</dt><dd>{brl(r.net)}</dd></div>
+    <div><dt>{p.label}</dt><dd>{brl(p.value)}<small>{p.note}</small></dd></div>
+    <div><dt>Paga no total</dt><dd>{brl(r.total)}</dd></div>
+    <div className="credit-custo"><dt>Custo em reais</dt><dd>{brl(r.cost)}{partes.length > 1 && <small>{partes.map(([nome, v]) => `${nome} ${brl(v)}`).join(' + ')}</small>}</dd></div>
+    <div><dt>{r.cetLabel}</dt><dd>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}</dd></div>
+  </dl>{cetNote(r) && <p className="credit-mx-cap">{cetNote(r)}</p>}</>
 }
 
-// Resultado da comparação: um cartão por operação, todos iguais e na ordem das colunas, sem destaque para nenhuma.
+function Cartao({ col, i, r, shared, set, fixarColuna, cdi, scenario, bndes, quotes, hoje, nome, head }) {
+  const update = (key, value) => set({ ...col, [key]: value })
+  // Formato ao sair do campo: grava só o texto, sem desfazer a confirmação do resultado.
+  const fixar = (key, value) => fixarColuna({ ...col, [key]: value })
+  const spec = columnSpec(col, i, r, shared, fieldKit(col, i, update, fixar, nome), cdi, scenario)
+  const falta = faltaNaColuna(col), erro = !falta.length && !r?.ok ? r?.error ?? '—' : null
+  const refs = referencias({ prazo: col.term.trim() || shared.term }, { bndes, quotes })
+  // A TFB só serve de referência para a linha TFB.
+  const referencia = key => (key === 'bCost' && col.bLine !== 'tfb' ? null : referenciaDoCampo(refs, key, col))
+  const comuns = COMMON.filter(([key]) => spec.common[key]).map(([key, label]) => [label, spec.common[key], key])
+  const adicionais = MORE.filter(([key]) => spec.more[key]).map(([key, label]) => [label, spec.more[key]])
+  // A gaveta abre sozinha quando a conta acusa erro, para o campo a corrigir não ficar escondido.
+  const gaveta = useRef(null)
+  useEffect(() => { if (erro && gaveta.current) gaveta.current.open = true }, [erro])
+  return <article className="credit-card" aria-label={nome}>
+    {head}
+    <div className="credit-campos">
+      {spec.extra.filter(x => x[2]).map(([label, c, key]) => { const ref = referencia(key); return <Campo key={label} label={label} c={c}>
+        {ref && col[key] !== ref.valor && <button type="button" className="credit-link" onClick={() => update(key, ref.valor)}>Usar {ref.valor} ({ref.fonte})</button>}</Campo> })}
+      {comuns.filter(x => spec.principais.includes(x[2])).map(([label, c]) => <Campo key={label} label={label} c={c} />)}
+      {!falta.length && taxasDe(col) < hoje && <p className="credit-falta">Taxas digitadas em {day(taxasDe(col))}: confira antes de usar.</p>}
+    </div>
+    <div className="credit-card-res">
+      {falta.length > 0 ? <p className="credit-falta">Falta preencher: {falta.join(', ')}.</p>
+        : erro ? <p className="credit-card-error credit-alert" role="status">{erro}</p> : <ResultadoDoCartao r={r} cdi={cdi} />}
+    </div>
+    <details className="credit-ajustes" ref={gaveta}><summary>Ajustes finos</summary>
+      <div className="credit-campos">
+        {comuns.filter(x => !spec.principais.includes(x[2])).map(([label, c]) => <Campo key={label} label={label} c={c} />)}
+        {spec.extra.filter(x => !x[2]).map(([label, c]) => <Campo key={label} label={label} c={c} />)}
+        {adicionais.map(([label, c]) => <Campo key={label} label={label} c={c} />)}
+      </div>
+    </details>
+  </article>
+}
+
+// Os cartões. `children` são os cabeçalhos (ColumnHead), na ordem das linhas.
+export function ModalityCards({ columns, results, setColumn, fixarColuna, onAdd, canAdd, children, ...resto }) {
+  const heads = [children].flat()
+  return <>
+    <div className="credit-cards">{columns.map((col, i) => <Cartao key={i} {...resto} col={col} i={i} r={results[i]} set={setColumn(i)} fixarColuna={fixarColuna(i)}
+      nome={columns.length === 1 ? 'operação' : `linha ${i + 1}`} head={heads[i]} />)}</div>
+    {canAdd && <button type="button" className="credit-mx-add" onClick={onAdd}>+ Modalidade</button>}
+  </>
+}
+
+// Resultado no slide do modo Apresentar: um cartão por operação, todos iguais e na ordem das colunas, sem destaque para nenhuma.
 // Custo em reais = pago nos vencimentos menos o que entra no caixa.
-export function CustoFinal({ results, cdi }) {
+export function CustoFinal({ results, numeros, cdi }) {
   if (!results.length) return null
-  const name = i => `${i + 1}. ${results[i].label}`
+  const name = i => `${numeros[i]}. ${results[i].label}`
   const est = r => r.x4131 ? `estimado com DI de ${pct(r.x4131.di)} e ${(MOEDAS.find(x => x.id === r.x4131.currency) ?? MOEDAS[0]).juro.toLowerCase()} de ${pct(r.x4131.cupom)}` : ''
   const parc = r => { const p = parcela(r, cdi); return <div><dt>{p.label}</dt><dd>{brl(p.value)}<small>{p.note}</small></dd></div> }
   return <section className="credit-final" aria-label="Custo final para o cliente">
@@ -299,6 +302,6 @@ export function CustoFinal({ results, cdi }) {
         <div><dt>{r.cetLabel}</dt><dd>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}{r.estimated ? <small>estimado</small> : null}</dd></div>
       </dl>
     </article>)}
-    <p className="credit-final-note">Custo em reais = o que o cliente paga nos vencimentos menos o que entra no caixa (o valor contratado, tirados IOF, tarifas e encargos descontados na liberação). As operações aparecem na ordem das colunas, sem classificação: prazo, indexador, garantia e risco também entram na decisão.</p>
+    <p className="credit-final-note">Custo em reais = o que o cliente paga nos vencimentos menos o que entra no caixa (o valor contratado, tirados IOF, tarifas e encargos descontados na liberação). As operações aparecem na ordem dos cartões, sem classificação: prazo, indexador, garantia e risco também entram na decisão.</p>
   </section>
 }

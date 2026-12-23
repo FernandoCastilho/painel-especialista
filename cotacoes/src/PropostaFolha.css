@@ -1,0 +1,69 @@
+/* Folha da proposta: sempre clara, na tela e no papel, seja qual for o tema do Painel. Também os campos de texto dela. */
+.jc-previa button { min-height:44px; min-width:44px; padding:8px 16px; border:1px solid var(--p-line-strong); border-radius:8px; background:var(--p-card); color:var(--p-fg); font:inherit; cursor:pointer; }
+.jc-previa button.jc-principal { background:var(--p-orange); color:var(--p-on-orange); border-color:var(--p-orange); font-weight:700; }
+.jc-previa button:focus-visible { outline:2px solid var(--p-focus); outline-offset:2px; }
+.jc-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:14px 16px; align-items:start; }
+.jc-campo { display:grid; gap:6px; min-width:0; }
+.jc-campo label { font-size:.9rem; }
+.jc-largo { grid-column:1/-1; }
+.jc-textos :is(input,textarea) { width:100%; min-height:44px; box-sizing:border-box; padding:8px 10px; border:1px solid var(--p-line-strong); border-radius:8px; background:var(--p-field); color:var(--p-fg); font:inherit; font-size:1rem; resize:vertical; }
+.jc-objetivo { margin:0 0 8px; font-size:1.25rem; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere; }
+.jc-valor { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:14px; }
+.jc-valor-linha { border-top:2px solid var(--p-line-strong); padding-top:10px; min-width:0; }
+.jc-valor-linha :is(h4,p) { margin:0 0 8px; line-height:1.5; }
+html:root[data-theme] body .jc-doc :is(.jc-caixa,.jc-passos) { margin:0; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+html:root[data-theme] body .jc-doc .jc-caixa > div { display:flex; flex-direction:row; justify-content:space-between; align-items:baseline; gap:12px; }
+.jc-caixa dt, .jc-passos dt { font-size:.85rem; color:var(--p-mut); }
+html:root[data-theme] body .jc-doc :is(.jc-caixa,.jc-passos) dd { margin:0; overflow-wrap:anywhere; }
+html:root[data-theme] body .jc-doc .jc-caixa dd { text-align:right; font-size:1.05rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.jc-caixa dd small { display:block; font-size:.8rem; font-weight:400; color:var(--p-mut); }
+.jc-avisos, .jc-doc ul { margin:0; padding-left:20px; font-size:.9rem; line-height:1.5; }
+.jc-avisos li + li { margin-top:6px; }
+.jc-rolagem { overflow-x:auto; max-width:100%; margin-bottom:12px; }
+.jc-tabela { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.9rem; }
+.jc-tabela :is(th,td) { padding:9px 10px; border-bottom:1px solid var(--p-line); text-align:right; white-space:nowrap; }
+.jc-tabela :is(th:first-child) { text-align:left; font-weight:400; position:sticky; left:0; background:var(--p-card); color:var(--p-mut); }
+.jc-tabela thead th { font-weight:700; color:var(--p-fg); }
+.jc-tabela .jc-total td { font-size:1.15rem; font-weight:700; }
+html:root[data-theme] body .cx.bw.jc-previa { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:var(--p-bg); color:var(--p-fg); overflow:auto; color-scheme:light;
+  --bw-ink:#1e1e1e; --bw-mut:#4b4a46; --bw-card:#fff; --bw-soft:#f6f5f2; --bw-line:#d4d3ce; --p-bg:#fff; --p-card:#fff; --p-fg:#1e1e1e; --p-mut:#4b4a46; --p-line:#d4d3ce; --p-line-strong:#8a8983; --p-accent:#865500; --fg:#1e1e1e; --mut:#4b4a46; --card:#fff; --bg:#fff; --line:#d4d3ce; }
+html:root[data-theme] body .cx.bw.jc-previa:not([open]) { display:none; }
+.jc-controles { position:sticky; top:0; z-index:2; display:flex; gap:10px; justify-content:space-between; padding:10px 16px; background:var(--p-card); border-bottom:1px solid var(--p-line); }
+.jc-doc { max-width:960px; margin:0 auto; padding:20px 16px 48px; display:grid; gap:24px; box-sizing:border-box; }
+.jc-doc > * { min-width:0; }
+.jc-doc header { border-bottom:3px solid var(--p-brand); padding-bottom:12px; }
+.jc-doc header :is(h2,p) { margin:0; }
+.jc-doc header h2 { font-size:1.7rem; }
+.jc-doc .jc-capa { font-size:1.2rem; margin-top:6px; }
+.jc-doc h3 { margin:0 0 10px; }
+.jc-pedido { font-size:1.1rem; font-weight:700; }
+.jc-simulacao { margin:0; font-size:.9rem; color:var(--p-mut); }
+@media print {
+  /* Página própria da proposta: o aviso de simulação e o número saem no rodapé de todas as folhas, sem mexer nas outras impressões. */
+  @page proposta { size:A4; margin:12mm 12mm 16mm;
+    @bottom-left { content:"Simulação para estudo. Não é oferta nem aprovação de crédito."; font:8pt sans-serif; color:#4b4a46; }
+    @bottom-right { content:counter(page) " de " counter(pages); font:8pt sans-serif; color:#4b4a46; } }
+  html:root[data-theme]:has(body.jc-imprimindo), html:root[data-theme] body.jc-imprimindo { page:proposta; background:#fff !important; color-scheme:light !important; overflow:visible !important; }
+  body.jc-imprimindo > :not(.jc-previa) { display:none !important; }
+  html:root[data-theme] body.jc-imprimindo > .cx.bw.jc-previa {
+    display:block !important; position:static !important; width:auto !important; height:auto !important; overflow:visible !important; background:#fff !important; color:#1e1e1e !important; }
+  .jc-controles, .jc-doc .calc-help, .jc-doc :is(button) { display:none !important; }
+  .jc-doc { padding:0; max-width:none; display:block; font-size:10pt; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .jc-doc section { margin-top:16px; }
+  .jc-doc :is(.jc-doc-fluxo,tr) { break-inside:avoid; }
+  .jc-rolagem { overflow:visible; }
+  .jc-doc .jc-valor { grid-template-columns:repeat(auto-fit,minmax(52mm,1fr)); gap:10px 14px; }
+  html:root[data-theme] body .jc-doc .jc-caixa dd { font-size:10pt; } .jc-valor-linha :is(h4,p) { margin-bottom:4px; line-height:1.35; }
+  .jc-valor-linha { break-inside:avoid; } .jc-doc h3 { break-after:avoid; } .jc-numeros { break-before:page; }
+  .jc-tabela { font-size:8.5pt; } .jc-tabela :is(th,td) { white-space:normal; padding:5px 6px; }
+}
+.jc-doc .jc-tabela th:first-child { background:var(--p-bg); }
+/* No celular, cada condição vira um bloco com todas as linhas à vista, sem arrastar a tabela. */
+@media screen and (max-width:600px) {
+  .jc-tabela, .jc-tabela tbody { display:block; }
+  .jc-tabela thead { display:none; }
+  .jc-tabela tr { display:block; padding:10px 0; border-bottom:1px solid var(--p-line); }
+  .jc-tabela th[scope=row] { display:block; position:static; padding:0 0 4px; border:0; }
+  .jc-tabela td { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:3px 0; border:0; white-space:normal; }
+  .jc-tabela td::before { content:attr(data-linha); font-size:.9rem; font-weight:400; text-align:left; }
+}
