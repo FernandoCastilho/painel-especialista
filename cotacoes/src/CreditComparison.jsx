@@ -306,8 +306,8 @@ export default function CreditComparison({ onBack, apresentacao, quotes }) {
     setShock(e.shock); setEquivalent(e.equivalent); setTarget(e.target); setInvest(e.invest); setShared(e.shared)
   }
   // Limpar zera a tela inteira, com volta: o que havia fica em memória até Desfazer ou até sair da página.
-  const limpar = () => { setDesfazer({ estado, dados }); aplicar({ ...estadoInicial(), shared: { ...initialShared(hoje), ...lmDefaults(hoje) } }); lmClear(); limparDados(); setTaxaEstimada(TAXA_EXEMPLO) }
-  const voltar = () => { aplicar(desfazer.estado); for (const [campo, valor] of Object.entries(desfazer.dados)) mudarDados(campo, valor); setDesfazer(null) }
+  const limpar = () => { setDesfazer({ estado, dados, taxaEstimada }); aplicar({ ...estadoInicial(), shared: { ...initialShared(hoje), ...lmDefaults(hoje) } }); lmClear(); limparDados(); setTaxaEstimada(TAXA_EXEMPLO) }
+  const voltar = () => { aplicar(desfazer.estado); for (const [campo, valor] of Object.entries(desfazer.dados)) mudarDados(campo, valor); setTaxaEstimada(desfazer.taxaEstimada); setDesfazer(null) }
   const curves = useCurves(), bndes = useDataFile('bndes.json'), hol = useHolidays()
   const curveToday = curves.data?.br?.compare?.find(c => c.id === 'hoje')
   const curvePts = curveToday ? curves.data.br.curves?.[curveToday.date] : null

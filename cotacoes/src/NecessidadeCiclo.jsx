@@ -14,7 +14,8 @@ const INICIAL = {
   gap: '1.000.000,00', divida: '12.000.000,00', parcelaAtual: '450.000,00', caixaLivre: '',
   substitui: false,
 }
-const dinheiro = texto => { const p = parseMoneyInput(texto, { optional: true }); return p.ok ? p.value : null }
+// Campo vazio é null: a conta avisa, em vez de tratar como zero.
+const dinheiro = texto => { if (!texto.trim()) return null; const p = parseMoneyInput(texto, { optional: true }); return p.ok ? p.value : null }
 const numero = texto => { const n = parseDecimal(texto); return Number.isFinite(n) ? n : null }
 
 function Ajuda({ titulo, itens }) {
@@ -85,7 +86,7 @@ export default function NecessidadeCiclo({ taxa, carencia, onUsarNaDemanda }) {
     {r.ok && <>
       <div className="nc-resultados">
         <div className="nc-cartao"><span>Descasamento
-          <Ajuda titulo="Descasamento" itens={[`Estoque + recebimento − fornecedores = ${numero(f.estoque)} + ${dias(r.recebimentoDias)} − ${numero(f.fornecedores)} = ${dias(r.descasamentoDias)} dias.`, 'Negativo quer dizer folga: o fornecedor financia o ciclo inteiro.']} /></span>
+          <Ajuda titulo="Descasamento" itens={[`Estoque + recebimento − fornecedores = ${dias(numero(f.estoque))} + ${dias(r.recebimentoDias)} − ${dias(numero(f.fornecedores))} = ${dias(r.descasamentoDias)} dias.`, 'Negativo quer dizer folga em dias: o fornecedor espera mais que o ciclo.', 'Dias e reais têm bases diferentes: recebimento sobre a venda, estoque e fornecedores sobre o CMV. Com margem alta, pode haver folga em dias e necessidade em reais; vale o valor em reais.']} /></span>
           <b>{dias(r.descasamentoDias)} dias</b><small>ciclo operacional de {dias(r.cicloOperacionalDias)} dias</small></div>
         <div className="nc-cartao"><span>Necessidade do ciclo
           <Ajuda titulo="Necessidade do ciclo" itens={[`Estoque ${brl(r.estoqueValor)} + contas a receber ${brl(r.recebimentoValor)} − fornecedores ${brl(r.fornecedoresValor)}.`, 'Estoque e fornecedores: CMV/compras ÷ 360 × dias. Contas a receber: o saldo informado.']} /></span>
@@ -99,22 +100,22 @@ export default function NecessidadeCiclo({ taxa, carencia, onUsarNaDemanda }) {
         <div className="nc-cartao"><span>Prazo e parcela sugeridos
           <Ajuda titulo="Prazo e parcela sugeridos" itens={[`Prazo de dois giros do descasamento, mínimo de 6 meses: ${r.prazoSugeridoMeses} meses.`, ...(r.parcelaEstimada === null ? [] : [`Parcela Price estimada de ${brl(r.parcelaEstimada)}, ${pct(r.parcelaSobreFaturamentoMensal)} do faturamento mensal, com carência de ${r.carenciaMeses}.`]), 'Usa a taxa estimada e a carência do bloco Taxa e carência, na demanda do cliente.', 'Estimativa sem IOF e tarifas; o comparador abaixo calcula cada modalidade.']} /></span>
           <b>{r.prazoSugeridoMeses} meses{r.parcelaEstimada !== null && <> · {brl(r.parcelaEstimada)}<wbr />/mês</>}</b>
-          <small>{r.avisoParcela ?? `${pct(r.parcelaSobreFaturamentoMensal)} do faturamento mensal`}</small></div>
+          <small>{r.avisoParcela ?? `parcela Price, ${pct(r.parcelaSobreFaturamentoMensal)} do faturamento mensal`}</small></div>
         <div className="nc-cartao"><span>Caixa livre cobre a parcela?
           <Ajuda titulo="Caixa livre e parcela" itens={['Condição da sugestão: caixa livre mensal maior ou igual à parcela estimada.', 'Sem caixa livre informado, não há promessa de atravessar o ciclo sem captação nova.']} /></span>
           <b>{r.caixaCobreParcela === null ? (r.avisoParcela ? 'Sem parcela' : 'Não informado') : r.caixaCobreParcela ? 'Cobre' : 'Não cobre'}</b>
-          <small>{r.caixaCobreParcela === null ? (r.avisoParcela ? 'complete a taxa e a carência na demanda' : 'informe o caixa livre para conferir') : `disponível de ${brl(r.caixaDisponivel)} contra parcela de ${brl(r.parcelaEstimada)}`}</small></div>
+          <small>{r.caixaCobreParcela === null ? (r.avisoParcela ? 'confira a taxa e a carência na demanda' : 'informe o caixa livre para conferir') : `disponível de ${brl(r.caixaDisponivel)} contra parcela de ${brl(r.parcelaEstimada)}`}</small></div>
       </div>
 
       <figure className="nc-grafico">
         <figcaption>Ciclo financeiro em dias
           <Ajuda titulo="Gráfico do ciclo" itens={['Barras proporcionais aos dias. Os de recebimento são calculados pelo contas a receber.', 'A faixa âmbar é o descasamento: tempo que a empresa financia depois de pagar o fornecedor.', 'Descasamento negativo vira folga, sem barra âmbar.']} /></figcaption>
         <div className="nc-linha"><span className="nc-nome">Operacional<small>{dias(r.cicloOperacionalDias)}d</small></span>
-          <div className="nc-barra"><div className="nc-seg nc-estoque" style={{ width: largura(numero(f.estoque) || 0) }}>Estoque {numero(f.estoque)}d</div>
+          <div className="nc-barra"><div className="nc-seg nc-estoque" style={{ width: largura(numero(f.estoque) || 0) }}>Estoque {dias(numero(f.estoque))}d</div>
             <div className="nc-seg nc-recebimento" style={{ width: largura(r.recebimentoDias) }}>Recebimento {dias(r.recebimentoDias)}d</div></div></div>
-        <div className="nc-linha"><span className="nc-nome">Pagamento<small>{numero(f.fornecedores)}d</small></span>
+        <div className="nc-linha"><span className="nc-nome">Pagamento<small>{dias(numero(f.fornecedores))}d</small></span>
           <div className="nc-barra">{r.descasamentoDias > 0
-            ? <><div className="nc-seg nc-fornecedores" style={{ width: largura(numero(f.fornecedores) || 0) }}>Fornecedores {numero(f.fornecedores)}d</div>
+            ? <><div className="nc-seg nc-fornecedores" style={{ width: largura(numero(f.fornecedores) || 0) }}>Fornecedores {dias(numero(f.fornecedores))}d</div>
               <div className="nc-seg nc-descasamento" style={{ width: largura(r.descasamentoDias) }}>Descasamento {dias(r.descasamentoDias)}d · {brl(r.necessidadeCicloValor)}</div></>
             : <><div className="nc-seg nc-fornecedores" style={{ width: largura(r.cicloOperacionalDias) }}>Fornecedores até o recebimento {dias(r.cicloOperacionalDias)}d</div>
               {r.descasamentoDias < 0 && <div className="nc-seg nc-folga" style={{ width: largura(Math.abs(r.descasamentoDias)) }}>Folga {dias(Math.abs(r.descasamentoDias))}d</div>}</>}</div></div>

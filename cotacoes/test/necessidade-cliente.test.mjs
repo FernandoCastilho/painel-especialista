@@ -95,3 +95,13 @@ test('valores de períodos trocados viram aviso', () => {
   assert.match(necessidadeCiclo({ ...exemplo, cmvAnual: 130_000_000 }).erros[0], /CMV/)
   assert.match(necessidadeCiclo({ ...exemplo, contasReceber: 61_000_000 }).erros[0], /contas a receber/)
 })
+
+test('centavo no saldo não acrescenta um mês ao prazo sugerido', () => {
+  const r = necessidadeCiclo({ ...exemplo, faturamentoAnual: 47_000_000, cmvAnual: 30_000_000, contasReceber: 3_916_666.67, estoqueDias: 90, fornecedoresDias: 0 })
+  assert.equal(r.prazoSugeridoMeses, 8)
+})
+
+test('tela: campo de dinheiro vazio chega vazio à conta, não como zero', () => {
+  const tela = readFileSync(new URL('../src/NecessidadeCiclo.jsx', import.meta.url), 'utf8')
+  assert.match(tela, /if \(!texto\.trim\(\)\) return null/)
+})

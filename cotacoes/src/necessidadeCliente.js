@@ -47,7 +47,7 @@ export function necessidadeCiclo(input = {}) {
   const necessidadeTotal = Math.max(0, necessidadeCicloValor + gap)
   const vezesFaturamentoMensal = necessidadeTotal / faturamentoMensal
 
-  const prazoSugeridoMeses = necessidadeTotal > 0 ? Math.max(6, Math.ceil(2 * Math.max(descasamentoDias, 0) / 30)) : 0
+  const prazoSugeridoMeses = necessidadeTotal > 0 ? Math.max(6, Math.ceil(2 * Math.max(descasamentoDias, 0) / 30 - 1e-6)) : 0
   // Taxa e carência vêm da demanda, mais abaixo na tela: com problema nelas, só a parcela fica sem número, com o motivo.
   const avisoParcela = necessidadeTotal === 0 ? null
     : !faixa(taxaMensalPct, 0, 20) ? 'Informe a taxa estimada, entre 0% e 20% ao mês, na demanda do cliente.'
