@@ -1,0 +1,25 @@
+/* Ciclo financeiro (22/12/2026): barras proporcionais aos dias, no padrão
+   preto e âmbar do Painel; claro legível. Edição com dois cliques no item. */
+#cicloFinanceiro .cicloBody{padding:20px 24px 24px}
+#cicloFinanceiro h3{margin:0 0 4px;font-size:17px}
+#cicloFinanceiro .cicloLinha{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin-top:14px}
+#cicloFinanceiro .cicloNome{font-weight:600;font-size:15px}
+#cicloFinanceiro .cicloNome small{display:block;font-weight:500;color:var(--muted,#8a7f6a);font-size:12px}
+#cicloFinanceiro .cicloBarra{display:flex;height:44px;min-width:0}
+#cicloFinanceiro .cicloItem{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap;font-weight:650;font-size:15px;padding:0 8px}
+#cicloFinanceiro [data-ciclo="estoque"]{background:#3d3a33;color:#f5efe2}
+#cicloFinanceiro [data-ciclo="recebimento"]{background:#ffb000;color:#141005}
+#cicloFinanceiro [data-ciclo="fornecedores"]{background:#ff7200;color:#fff}
+#cicloFinanceiro [data-ciclo="descasamento"]{background:transparent;color:inherit;border:2px dashed #ffb000}
+#cicloFinanceiro [data-ciclo="descasamento"].folga{border-color:#7fb069}
+#cicloFinanceiro .cicloItem[tabindex]{cursor:text}
+#cicloFinanceiro .cicloItem input{width:90px;max-width:100%;text-align:center;font:inherit;font-weight:700;background:var(--surface,#fff);color:var(--ink,#141005);border:2px solid #ffb000;border-radius:7px;padding:6px 4px}
+#cicloFinanceiro .cicloDica{margin-top:12px;font-size:13px;color:var(--muted,#8a7f6a)}
+:root[data-theme="light"] #cicloFinanceiro [data-ciclo="estoque"]{background:#4a463c;color:#fff}
+:root[data-theme="light"] #cicloFinanceiro [data-ciclo="descasamento"]{color:#5c4300;border-color:#b97e00}
+@media(max-width:640px){
+  #cicloFinanceiro .cicloBody{padding:16px}
+  #cicloFinanceiro .cicloLinha{grid-template-columns:1fr;gap:6px}
+  #cicloFinanceiro .cicloBarra{height:48px}
+  #cicloFinanceiro .cicloItem{font-size:13px;padding:0 4px}
+}

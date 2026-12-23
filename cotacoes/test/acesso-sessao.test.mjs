@@ -32,7 +32,7 @@ test('rede indisponível mantém conteúdo fechado e permite tentar novamente se
  nodes(h.render.value).find(n=>n.type==='button').props.onClick();await h.render.settle()
  assert.equal(h.requests.length,2);h.requests[1].resolve({ok:true});await h.render.settle()
  assert.equal(temOnda(h),true,'sessão liberada dispara a onda');await h.concluirOnda()
- assert.equal(h.render.value,h.child);assert.equal(h.visits.length,0,'visita diária preservada')
+ assert.equal(h.render.value,h.child);assert.equal(h.visits.length,1,'visita registrada na entrada (sessão de 1 dia)')
 })
 test('validação permitida registra visita diária somente quando ainda não registrada',async t=>{
  const h=await setup(t,{today:false});h.requests[0].resolve({ok:true});await h.render.settle()

@@ -9,8 +9,8 @@ import { AVISO_SIMULACAO, CHAVE_MODO_CLIENTE, definirModoCliente, lerModoCliente
 const agora = 1_800_000_000
 const token = (expiraEm, assinatura = 'a'.repeat(43)) => `${expiraEm}.${assinatura}`
 
-test('offline: só abre com vencimento no futuro e dentro do teto de 7 dias', () => {
-  assert.equal(VALIDADE_SESSAO_S, 7 * 24 * 3600)
+test('offline: só abre com vencimento no futuro e dentro do teto de 1 dia', () => {
+  assert.equal(VALIDADE_SESSAO_S, 1 * 24 * 3600)
   assert.equal(sessaoValidaOffline({ token: token(agora + 3600) }, agora), true, 'válida abre')
   assert.equal(sessaoValidaOffline({ token: token(agora + VALIDADE_SESSAO_S) }, agora), true, 'no teto abre')
   assert.equal(sessaoValidaOffline({ token: token(agora - 1) }, agora), false, 'vencida não abre')

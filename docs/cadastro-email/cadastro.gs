@@ -1,9 +1,16 @@
 // Script do Google (Apps Script) que recebe os pedidos da tela de entrada do painel.
 // Cola-se dentro da planilha: Extensões > Apps Script. Passo a passo em LEIAME.md.
-// Faz quatro coisas: envia o código de 6 números para e-mails autorizados, confere o código,
-// anota quem confirmou na aba "Liberados" (sem precisar de aprovação) e registra cada entrada na aba "Acessos".
-// Para barrar alguém, ponha o e-mail na aba "Bloqueados". Não há entrada sem código: todo acesso confirmado
-// passa pelo código enviado ao e-mail (a antiga aba "Entrada direta" não é mais lida; pode ser apagada).
+// Envia o código de 6 números para e-mails institucionais autorizados, confere o código,
+// anota quem entrou na aba "Liberados" e registra CADA acesso na aba "Acessos":
+// uma linha por acesso, com data e hora, e-mail e tipo de entrada
+// ('entrada com código', 'entrada direta' do pessoal ou 'sessão lembrada').
+// Pedido de código grava 'solicitacao' (tentativa, não é acesso).
+// Para barrar alguém, ponha o e-mail na aba "Bloqueados" (vale também para o pessoal).
+// Exceção expressa do administrador (22/12/2026): o único endereço pessoal exato guardado
+// fora do repositório (EMAIL_PESSOAL_AUTORIZADO) entra sem código SOMENTE com a chave secreta
+// instalada nos aparelhos dele (hash SHA-256 em CHAVE_APARELHOS_HASHES, fora do código público).
+// Só o e-mail não entra: sem chave válida, cai no código por e-mail como a equipe.
+// A antiga aba "Entrada direta" não é lida; pode ser apagada.
 
 // Deixe vazio se o script foi colado dentro da planilha (Extensões > Apps Script).
 // Preencha com o código da planilha (o trecho entre /d/ e /edit no endereço dela) se o script for um projeto separado.
@@ -12,21 +19,34 @@ var ID_PLANILHA = ''
 var LIMITE_PEDIDOS_POR_HORA = 5   // por e-mail
 var LIMITE_TENTATIVAS = 5         // por código
 var VALIDADE_CODIGO_S = 600       // 10 minutos
-var VALIDADE_SESSAO_S = 7 * 24 * 3600  // sessão lembrada: 7 dias (escolha conservadora de 19/12/2026); depois, código de novo
+var VALIDADE_SESSAO_S = 1 * 24 * 3600  // sessão lembrada: 1 dia para todos (decisão de 22/12/2026); depois, entrar de novo
 var MSG_BLOQUEADO = 'Este e-mail está bloqueado. Fale com o administrador.'
 var MSG_DOMINIO = 'Use um e-mail institucional autorizado.'
 var PROPRIEDADE_EMAIL_PESSOAL = 'EMAIL_PESSOAL_AUTORIZADO'
 var PROPRIEDADE_DOMINIOS = 'DOMINIOS_AUTORIZADOS'
+var PROPRIEDADE_CHAVE_HASHES = 'CHAVE_APARELHOS_HASHES' // hashes SHA-256 (hex, separados por vírgula) das chaves dos aparelhos do administrador
 
 // Os domínios são comparados por igualdade, não por sufixo. A exceção é um único endereço exato,
 // guardado fora do repositório nas propriedades do script (EMAIL_PESSOAL_AUTORIZADO).
+function emailPessoal_(email) {
+  var pessoal = normalizar_(PropertiesService.getScriptProperties().getProperty(PROPRIEDADE_EMAIL_PESSOAL))
+  return !!pessoal && email === pessoal
+}
+function chaveAparelhoValida_(chaveBruta) {
+  var chave = String(chaveBruta || '')
+  if (chave.length < 32 || chave.length > 200) return false
+  var hashes = String(PropertiesService.getScriptProperties().getProperty(PROPRIEDADE_CHAVE_HASHES) || '').split(',').map(function (h) { return h.trim().toLowerCase() }).filter(Boolean)
+  if (!hashes.length) return false
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, chave, Utilities.Charset.UTF_8)
+  var hex = digest.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2) }).join('')
+  return hashes.indexOf(hex) >= 0
+}
 function emailAutorizado_(email) {
   if (!emailValido_(email)) return false
   var dominio = email.slice(email.lastIndexOf('@') + 1)
   var dominios = String(PropertiesService.getScriptProperties().getProperty(PROPRIEDADE_DOMINIOS) || '').split(',').map(normalizar_).filter(Boolean)
   if (dominios.indexOf(dominio) >= 0) return true
-  var pessoal = normalizar_(PropertiesService.getScriptProperties().getProperty(PROPRIEDADE_EMAIL_PESSOAL))
-  return email === pessoal
+  return emailPessoal_(email)
 }
 
 function doGet(e) {
@@ -48,7 +68,7 @@ function doPost(e) {
 function atender_(p) {
   try {
     if (p.acao === 'capacidade') return resposta_({ ok: true, transporte: 'post' })
-    if (p.acao === 'pedir') return resposta_(pedir_(p.email, p.pedido))
+    if (p.acao === 'pedir') return resposta_(pedir_(p.email, p.pedido, p.chaveAparelho))
     if (p.acao === 'confirmar') return resposta_(confirmar_(p.email, p.codigo))
     if (p.acao === 'validar') return resposta_(validar_(p.email, p.token))
     if (p.acao === 'visita') return resposta_(visita_(p.email, p.token))
@@ -69,7 +89,7 @@ function emailValido_(e) {
 
 // Solicitação é uma tentativa declarada, não prova de identidade ou acesso autenticado.
 // O identificador evita repetir a mesma submissão; novas submissões têm novos IDs.
-function pedir_(emailBruto, pedidoBruto) {
+function pedir_(emailBruto, pedidoBruto, chaveAparelho) {
   var email = normalizar_(emailBruto)
   if (!emailValido_(email)) return { ok: false, erro: 'E-mail inválido.' }
   if (!emailAutorizado_(email)) return { ok: false, erro: MSG_DOMINIO }
@@ -83,15 +103,35 @@ function pedir_(emailBruto, pedidoBruto) {
     var chave = pedido ? 'pedido:' + assinatura_(email) + ':' + pedido : ''
     var anterior = chave && cache.get(chave)
     if (anterior) return JSON.parse(anterior)
-    registrar_('solicitacao', email)
     // Salva a deduplicação antes do envio: falha inesperada não duplica o registro.
     if (chave) cache.put(chave, JSON.stringify({ ok: false, erro: 'Pedido já recebido. Aguarde ou faça uma nova solicitação.' }), 600)
-    var resposta = enviarPedido_(email)
+    var resposta
+    if (emailPessoal_(email) && chaveAparelhoValida_(chaveAparelho)) {
+      resposta = entradaDireta_(email)
+    } else {
+      registrar_('solicitacao', email)
+      resposta = enviarPedido_(email)
+    }
     if (chave) cache.put(chave, JSON.stringify(resposta), 600)
     return resposta
   } finally {
     lock.releaseLock()
   }
+}
+
+// Entrada sem código só do endereço pessoal exato COM a chave secreta do aparelho
+// (propriedades fora do código público; só o e-mail nunca basta).
+// Mesmo limite por hora dos pedidos de código, para não virar fábrica de sessões nem de linhas.
+function entradaDireta_(email) {
+  var cache = CacheService.getScriptCache()
+  var chaveQtd = 'qtd:' + email
+  var qtd = Number(cache.get(chaveQtd) || 0)
+  if (qtd >= LIMITE_PEDIDOS_POR_HORA) return { ok: false, erro: 'Muitos pedidos para este e-mail. Tente de novo em 1 hora.' }
+  cache.put(chaveQtd, String(qtd + 1), 3600)
+  liberar_(email)
+  registrar_('entrada direta', email)
+  var sessao = emitirToken_(email)
+  return { ok: true, direto: true, token: sessao.token, expiraEm: sessao.expiraEm }
 }
 
 function enviarPedido_(email) {
@@ -137,7 +177,7 @@ function confirmar_(emailBruto, codigoBruto) {
     }
     cache.remove('cod:' + email)
     liberar_(email)
-    registrar_('cadastro', email)
+    registrar_('entrada com código', email)
     var sessao = emitirToken_(email)
     return { ok: true, token: sessao.token, expiraEm: sessao.expiraEm }
   } finally {
@@ -149,18 +189,26 @@ function validar_(emailBruto, token) {
   var email = normalizar_(emailBruto)
   if (!emailAutorizado_(email)) return { ok: false, revogado: true, erro: MSG_DOMINIO }
   var estado = estadoToken_(email, token)
-  if (estado === 'vencido') return { ok: false, revogado: true, erro: 'Sua sessão venceu. Entre de novo com o código.' }
+  if (estado === 'vencido') return { ok: false, revogado: true, erro: 'Sua sessão venceu. Entre de novo.' }
   if (!emailValido_(email) || estado !== 'valido') return { ok: false, revogado: true, erro: 'Acesso não reconhecido.' }
   if (bloqueado_(email)) return { ok: false, revogado: true, erro: MSG_BLOQUEADO }
   return { ok: true }
 }
 
+// Cada abertura com sessão lembrada vira uma linha própria (sem teto de uma por dia).
+// A trava evita linha duplicada se duas aberturas chegarem ao mesmo tempo.
 function visita_(emailBruto, token) {
   var email = normalizar_(emailBruto)
   var validacao = validar_(email, token)
   if (!validacao.ok) return validacao
-  registrar_('visita', email)
-  return { ok: true }
+  var lock = LockService.getScriptLock()
+  lock.waitLock(10000)
+  try {
+    registrar_('sessão lembrada', email)
+    return { ok: true }
+  } finally {
+    lock.releaseLock()
+  }
 }
 
 // Aba "Liberados": quem já confirmou o código entra aqui sozinho (e-mail na coluna A, data na coluna B).

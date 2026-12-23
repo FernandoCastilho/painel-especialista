@@ -42,7 +42,9 @@ async function refreshCnhLegs(incoming, { key, fetchFn, now, previous }) {
 // EUR/BRL direto de reserva (Yahoo EURBRL=X), usado só quando a AwesomeAPI para ou
 // invalida o par. É cotação direta do par, nunca cruzamento: preço, máxima/mínima
 // do dia e variação da última cotação contra o fechamento anterior vêm da fonte.
-export function parseYahooEur(json, now = Date.now()) {
+export const YAHOO_PAIR_SYMBOL = { USDBRL: 'BRL=X', EURBRL: 'EURBRL=X', JPYBRL: 'JPYBRL=X', USDCNH: 'CNH=X' }
+
+export function parseYahooEur(json, now = Date.now(), pair = 'EURBRL') {
   const r = json?.chart?.result?.[0]
   const meta = r?.meta ?? {}
   const points = parseYahoo(json)
@@ -64,16 +66,19 @@ export function parseYahooEur(json, now = Date.now()) {
   const quote = {
     bid: String(bid), ask: String(bid), high: String(high), low: String(low),
     varBid: String(bid - previous), pctChange: String((bid / previous - 1) * 100),
-    timestamp: String(Math.floor(timestamp)), directSource: 'Yahoo Finance', symbol: 'EURBRL=X',
+    timestamp: String(Math.floor(timestamp)), directSource: 'Yahoo Finance', symbol: YAHOO_PAIR_SYMBOL[pair],
   }
-  return rawQuoteError(quote, 'EURBRL', now) ? null : { quote, points }
+  return rawQuoteError(quote, pair, now) ? null : { quote, points }
 }
-async function fetchYahooEur(fetchFn, now) {
+async function fetchYahooPair(fetchFn, now, pair) {
+  const symbol = YAHOO_PAIR_SYMBOL[pair]
+  if (!symbol) return null
   try {
-    const res = await fetchFn(yahooUrl('EURBRL=X'), { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(10000) })
-    return res.ok ? parseYahooEur(await res.json(), now) : null
+    const res = await fetchFn(yahooUrl(symbol), { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }, signal: AbortSignal.timeout(10000) })
+    return res.ok ? parseYahooEur(await res.json(), now, pair) : null
   } catch { return null }
 }
+
 export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tries = 3 }) {
   const url = `https://economia.awesomeapi.com.br/json/last/${ALL}${key ? `?token=${encodeURIComponent(key)}` : ''}`
   let quotes = null
@@ -183,18 +188,21 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
   // dos demais pares. Sem direto fresco, fica a última direta sinalizada (a PTAX
   // diária segue na tabela oficial); cruzamento não é exibido como cotação.
   let eurPoints = null
-  if (!accepted.EURBRL) {
-    const yahoo = await fetchYahooEur(fetchFn, now)
-    const currentTs = Number(quotes.EURBRL?.timestamp) || 0
+  const yahooPairs = []
+  for (const pair of RAW_PAIRS) {
+    if (accepted[pair]) continue
+    const yahoo = await fetchYahooPair(fetchFn, now, pair)
+    const currentTs = Number(quotes[pair]?.timestamp) || 0
     if (yahoo && Number(yahoo.quote.timestamp) > currentTs &&
-        !pairDefasado(yahoo.quote.timestamp, now, { sessionOpen, newestOtherSec: newestOther('EURBRL') })) {
-      quotes.EURBRL = yahoo.quote
-      accepted.EURBRL = yahoo.quote
-      eurPoints = yahoo.points
-      delete rejected.EURBRL
+        !pairDefasado(yahoo.quote.timestamp, now, { sessionOpen, newestOtherSec: newestOther(pair) })) {
+      quotes[pair] = yahoo.quote
+      accepted[pair] = yahoo.quote
+      if (pair === 'EURBRL') eurPoints = yahoo.points
+      yahooPairs.push(pair)
+      delete rejected[pair]
     }
   }
-  await writeFile(join(dir, 'quotes.json'), JSON.stringify({ generatedAt: now, source: accepted.EURBRL?.directSource ? 'AwesomeAPI + Yahoo Finance (EUR/BRL direto)' : 'AwesomeAPI', quotes, cnh, rejected }))
+  await writeFile(join(dir, 'quotes.json'), JSON.stringify({ generatedAt: now, source: yahooPairs.length ? 'AwesomeAPI + Yahoo Finance (reserva: ' + yahooPairs.join(', ') + ')' : 'AwesomeAPI', quotes, cnh, rejected }))
 
   // Só observações novas e aceitas entram no intraday. Retenção não vira um novo ponto.
   const prev = await readJson(join(dir, 'intraday.json'))

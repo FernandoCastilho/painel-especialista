@@ -8,7 +8,7 @@ const jsx = readFileSync(new URL('../src/AcessoPorEmail.jsx', import.meta.url), 
 const css = readFileSync(new URL('../src/AcessoPorEmail.css', import.meta.url), 'utf8')
 
 test('código aceito guarda o acesso e só então mostra o deslize', () => {
-  assert.match(jsx, /function entrar\(novo\) \{\s*guardarAcesso\(novo\)/)
+  assert.match(jsx, /function entrar\(novo\) \{[^}]*guardarAcesso\(novo\)/)
   assert.match(jsx, /setPendente\(novo\)/)
   assert.match(jsx, /Código aceito\. Deslize para entrar\./)
   assert.match(jsx, /confirmarCodigo\(email, codigo\)/, 'a conferência do código continua a mesma')

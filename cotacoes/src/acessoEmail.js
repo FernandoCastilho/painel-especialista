@@ -29,17 +29,17 @@ export function limparAcesso(storage = typeof localStorage !== 'undefined' ? loc
   try { storage?.removeItem(CHAVE) } catch { /* nada a limpar */ }
 }
 
-// Sessão assinada vale 7 dias (mesma validade do script em docs/cadastro-email/cadastro.gs).
+// Sessão assinada vale 1 dia para todos (mesma validade do script em docs/cadastro-email/cadastro.gs).
 // O vencimento vai dentro do token ("<vencimento>.<assinatura>"), então dá para saber sem rede
 // se ela já venceu. A assinatura em si só o servidor confere: por isso a abertura sem rede é
 // provisória e a conferência em segundo plano derruba a sessão revogada ou adulterada.
-export const VALIDADE_SESSAO_S = 7 * 24 * 3600
+export const VALIDADE_SESSAO_S = 1 * 24 * 3600
 export function vencimentoToken(token) {
   const partes = String(token ?? '').split('.')
   if (partes.length !== 2 || !/^\d+$/.test(partes[0]) || !/^[A-Za-z0-9_-]{43}$/.test(partes[1])) return null
   return Number(partes[0])
 }
-// Abre sem rede só com vencimento no futuro e dentro do teto de 7 dias (mais 5 min de relógio,
+// Abre sem rede só com vencimento no futuro e dentro do teto de 1 dia (mais 5 min de relógio,
 // igual ao servidor). Vencida, malformada ou com vencimento longe demais nunca abre sem conferir.
 export function sessaoValidaOffline(acesso, agoraS = Math.floor(Date.now() / 1000)) {
   const expiraEm = vencimentoToken(acesso?.token)
@@ -66,7 +66,21 @@ export async function chamar(acao, params, { url = ACESSO_URL, fetchFn = globalT
     return { ok: false, erro: 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true }
   } finally { clearTimeout(timer) }
 }
-export const pedirCodigo = (email, opts) => chamar('pedir', { email: normalizarEmail(email), pedido: globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}` }, opts)
+// Chave secreta dos aparelhos do administrador: instalada uma vez por link privado
+// (#chave=...), guardada só no aparelho e removida do endereço na hora. Nunca vai ao
+// repositório; o servidor guarda só o hash. Sem ela, o e-mail pessoal pede código normal.
+export const CHAVE_APARELHO = 'painel-chave-aparelho'
+export function capturarChaveAparelho({ hash = typeof location !== 'undefined' ? location.hash : '', storage = typeof localStorage !== 'undefined' ? localStorage : null, limparHash = () => { try { history.replaceState(null, '', location.pathname + location.search) } catch { /* ok */ } } } = {}) {
+  const m = String(hash || '').match(/[#&]chave=([^&]+)/)
+  if (!m) return false
+  try { storage?.setItem(CHAVE_APARELHO, decodeURIComponent(m[1])) } catch { return false }
+  limparHash()
+  return true
+}
+export function lerChaveAparelho(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  try { return storage?.getItem(CHAVE_APARELHO) || '' } catch { return '' }
+}
+export const pedirCodigo = (email, opts) => chamar('pedir', { email: normalizarEmail(email), pedido: globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`, chaveAparelho: lerChaveAparelho() }, opts)
 export const confirmarCodigo = (email, codigo, opts) => chamar('confirmar', { email: normalizarEmail(email), codigo: String(codigo).trim() }, opts)
 export const registrarVisita = (acesso, opts) => chamar('visita', acesso, opts)
 

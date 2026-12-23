@@ -10,7 +10,7 @@ import FocusExecutivo from './FocusExecutivo.jsx'
 import Flag from './Flag.jsx'
 
 // Marca de cada linha: bandeira do Brasil no Focus (boletim do Banco Central) e o logotipo oficial de cada banco,
-// das cópias locais em public/bank-logos (origem no README da pasta). Decorativas: o nome vem logo ao lado.
+// das cópias locais em public/bank-logos (origem no README da pasta). Banco é só a logo, sem nome escrito (pedido de 22/12/2026); o nome fica só para leitor de tela.
 const LOGOS = { 'Instituição A': 'itau', Bradesco: 'bradesco', Santander: 'santander', BB: 'bb', BTG: 'btg' }
 const Marca = ({ name }) => name === 'FOCUS'
   ? <Flag code="BRL" width={20} height={14} className="sc-logo sc-flag" />
@@ -68,7 +68,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
               const ref = name === 'FOCUS'
               const idade = idades[name]
               return <tr key={name} className={ref ? 'sc-ref' : undefined}>
-                <th scope="row"><span className="sc-inst"><Marca name={name} />{ref ? 'Focus' : name}</span>
+                <th scope="row"><span className="sc-inst"><Marca name={name} />{ref ? 'Focus' : <span className="sc-sr">{name}</span>}</span>
                   {ref
                     ? <small>mediana<span className="sc-wide"> do mercado</span>{refFocus && <><span className="sc-sep"> · </span><span className="sc-age">{publicado ? '' : 'até '}{refFocus}</span></>}</small>
                     : banks && <small>{idade?.antiga && <span className="sc-warn" aria-hidden="true">⚠ </span>}{idade ? <>{idade.data}<span className="sc-sep"> · </span><span className="sc-age">{textoHaDias(idade)}</span></> : bancoPorNome[name]?.checkedAt ? `conferido em ${date(bancoPorNome[name].checkedAt).slice(0, 5)}` : 'fonte pendente'}{idade?.antiga && <span className="sc-sr"> · pode estar desatualizada</span>}</small>}
@@ -85,12 +85,12 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
         </div>
         {algumaAntiga && <p className="scenario-note"><span className="sc-warn" aria-hidden="true">⚠ </span>Projeção com mais de {PROJECAO_ANTIGA_DIAS} dias: pode estar desatualizada.</p>}
         <Aviso title="Cenário econômico · método">
-        <p className="status">USD: Focus = média de dezembro; Instituição A = dezembro; demais bancos = fim do período. Selic: Instituição A = dezembro; demais fontes = fim do ano. As medidas não são idênticas. — = projeção não verificada ou indisponível, nunca zero.</p>
+        <p className="status">USD: Focus = média de dezembro; <span className="sc-inst"><Marca name="Instituição A" /><span className="sc-sr">Instituição A</span></span> = dezembro; demais bancos = fim do período. Selic: <span className="sc-inst"><Marca name="Instituição A" /><span className="sc-sr">Instituição A</span></span> = dezembro; demais fontes = fim do ano. As medidas não são idênticas. — = projeção não verificada ou indisponível, nunca zero.</p>
         <div className="scenario-sources">
           <p>Focus: {!focus ? 'indisponível' : publicado ? <><a href={focus.link} target="_blank" rel="noopener noreferrer">boletim publicado em {date(focus.release)}</a> · coleta até {date(focus.date)}</> : `coleta até ${date(focus.date)}`}{macro?.data?.stale?.focus ? ' · dado de reserva' : ''}.</p>
           {INSTITUTIONS.slice(1).map((name) => {
             const bank = bancoPorNome[name]
-            return <p key={name}>{name}: {bank?.date ? date(bank.date) : bank?.checkedAt ? 'data-base não informada' : 'fonte pendente'}{bank?.checkedAt && ` · conferido em ${date(bank.checkedAt)}`}{bank?.note ? ` · ${bank.note}` : ''}{bank?.url?.startsWith('https://') && <> · <a href={bank.url} target="_blank" rel="noopener noreferrer">Fonte dos números de {name}</a></>}{bank?.portalUrl?.startsWith('https://') && <> · <a href={bank.portalUrl} target="_blank" rel="noopener noreferrer">Portal {name}</a></>}.</p>
+            return <p key={name}><span className="sc-inst"><Marca name={name} /><span className="sc-sr">{name}</span></span>: {bank?.date ? date(bank.date) : bank?.checkedAt ? 'data-base não informada' : 'fonte pendente'}{bank?.checkedAt && ` · conferido em ${date(bank.checkedAt)}`}{bank?.note ? ` · ${bank.note}` : ''}{bank?.url?.startsWith('https://') && <> · <a href={bank.url} target="_blank" rel="noopener noreferrer">Fonte dos números</a></>}{bank?.portalUrl?.startsWith('https://') && <> · <a href={bank.portalUrl} target="_blank" rel="noopener noreferrer">Portal</a></>}.</p>
           })}
           <p>Projeções dos bancos são revisadas manualmente; datas e metodologias podem diferir.{banks?.reviewedAt ? ` Conferidas em ${date(banks.reviewedAt)}.` : ''} Sujeitas a revisão, não constituem recomendação.</p>
         </div>

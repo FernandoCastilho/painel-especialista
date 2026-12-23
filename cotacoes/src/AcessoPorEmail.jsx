@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './AcessoPorEmail.css'
-import { codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
+import { capturarChaveAparelho, codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
 
 const ESPERA_REENVIO = 60
 const DURACAO_ONDA = 1250
@@ -14,11 +14,17 @@ function centroDaTela() {
 }
 
 // Porta de entrada: pede o e-mail, envia um código de 6 dígitos para ele e só libera o painel com o código certo.
-// Sessão lembrada dentro da validade de 7 dias abre na hora, mesmo sem internet ou com o script
+// Exceção do administrador: endereço pessoal (fora do código público) + chave secreta
+// instalada nos aparelhos dele devolvem a sessão na hora, sem código; só o e-mail não
+// entra (cai no código) e a equipe continua sempre com código.
+// Sessão lembrada dentro da validade de 1 dia abre na hora, mesmo sem internet ou com o script
 // do Google fora do ar, e a conferência roda em segundo plano (pedido de Fernando em 21/12/2026):
 // se o servidor disser que a sessão venceu, foi revogada ou adulterada, ela cai na hora e volta
 // para a tela de entrada. Sessão vencida ou malformada nunca abre sem a conferência passar.
-// A visita continua registrada no máximo uma vez por dia, só depois da conferência.
+// Cada acesso vira uma linha na planilha (data e hora, e-mail, tipo de entrada):
+// entrada com código e entrada direta já registram no servidor ao entrar; abertura
+// com sessão lembrada registra aqui, uma vez por abertura, depois da conferência.
+// Sem rede na abertura, a linha entra quando a conferência passar (conexão de volta).
 // Com o código aceito, a entrada é comemorada com o deslize que estoura em onda pela tela (pedido de
 // Fernando em 18/12/2026, protótipo aprovado). Na sessão lembrada, sem deslize, a mesma onda acontece
 // ao final da conferência com acesso liberado (pedido de Fernando em 19/12/2026), uma vez só por
@@ -26,6 +32,7 @@ function centroDaTela() {
 // verificação não muda, o deslize não é barreira (teclado completa e há "Entrar direto"), movimento
 // reduzido entra direto e qualquer falha do efeito entra mesmo assim.
 export default function AcessoPorEmail({ children }) {
+  capturarChaveAparelho() // link privado de instalação da chave: guarda no aparelho e limpa o endereço
   const [exigir] = useState(() => exigirAcesso())
   const [acesso, setAcesso] = useState(() => (exigir ? lerAcesso() : null))
   // Abertura sem rede: sessão lembrada ainda válida já libera o painel; a conferência vem atrás.
@@ -45,6 +52,7 @@ export default function AcessoPorEmail({ children }) {
   const [tremor, setTremor] = useState(0)
   const codigoRef = useRef(null)
   const ondaSessaoRef = useRef(false) // a onda da sessão lembrada dispara uma vez só por abertura
+  const acessoRegistradoRef = useRef(null) // token cuja abertura já virou linha na planilha
 
   // Conferência em segundo plano: roda sempre que há sessão lembrada ainda não confirmada nesta
   // abertura, tenha o painel já aberto sem rede ou esteja esperando na tela de conferência.
@@ -86,15 +94,18 @@ export default function AcessoPorEmail({ children }) {
 
   useEffect(() => {
     if (!exigir || !acesso || conferido !== acesso.token) return
-    const hoje = new Date().toISOString().slice(0, 10)
-    let ultima = null
-    try { ultima = localStorage.getItem('painel-acesso-visita') } catch { /* sem armazenamento */ }
-    if (ultima === hoje) return
+    if (acessoRegistradoRef.current === acesso.token) return
+    acessoRegistradoRef.current = acesso.token
+    let novaTentativa
     registrarVisita(acesso).then((r) => {
-      if (r.ok) { try { localStorage.setItem('painel-acesso-visita', hoje) } catch { /* ok */ } }
-      else if (sessaoEncerrada(r)) { limparAcesso(); setAcesso(null); setValidado(null) } // o servidor não reconhece mais este acesso
+      if (r.ok) return
+      if (sessaoEncerrada(r)) { limparAcesso(); setAcesso(null); setValidado(null); return } // o servidor não reconhece mais este acesso
+      // Falha de rede/script: libera para registrar de novo em 1 minuto, sem perder a linha.
+      acessoRegistradoRef.current = null
+      novaTentativa = setTimeout(() => setTentativa(t => t + 1), 60000)
     })
-  }, [exigir, acesso, conferido])
+    return () => clearTimeout(novaTentativa)
+  }, [exigir, acesso, conferido, tentativa])
 
   useEffect(() => {
     if (espera <= 0) return undefined
@@ -117,6 +128,8 @@ export default function AcessoPorEmail({ children }) {
   }
 
   function entrar(novo) {
+    // Entrada com código/direta já virou linha no servidor; não registrar de novo como sessão lembrada.
+    acessoRegistradoRef.current = novo.token
     guardarAcesso(novo)
     if (movimentoReduzido()) { concluirEntrada(novo); return }
     setPendente(novo)
@@ -174,7 +187,9 @@ export default function AcessoPorEmail({ children }) {
     envioEmCurso.current = false
     setOcupado(false)
     if (!r.ok) { setErro(r.erro || 'Não foi possível enviar o código.'); return }
-    // Código sempre: pedir nunca libera; só confirmar o código enviado ao e-mail entra (19/12/2026).
+    // Só o endereço pessoal do administrador com a chave do aparelho volta com sessão pronta;
+    // para a equipe, pedir nunca libera: só confirmar o código enviado ao e-mail entra.
+    if (r.token) { entrar({ email: normalizarEmail(email), token: r.token }); return }
     setEmail(normalizarEmail(email)); setCodigo(''); setEtapa('codigo'); setEspera(ESPERA_REENVIO)
   }
 
