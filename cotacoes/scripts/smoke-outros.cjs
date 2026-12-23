@@ -503,9 +503,9 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.match(await cell('Focus', 'IPCA').innerText(), /4,50/)
       assert.match(await cell('Bradesco', 'Selic').innerText(), /—/, 'projeção ausente é travessão, nunca zero')
       assert.match(await sc.locator('caption').innerText(), /▲[\s\S]*acima[\s\S]*▼[\s\S]*abaixo[\s\S]*=[\s\S]*igual/)
-      // a idade da projeção fica na linha do banco (20/10 já passou de 14 dias) e há uma só nota de aviso
-      assert.match(await rowOf('Instituição A').locator('th').innerText(), /20\/10[\s\S]*há \d+ dias/)
-      assert.equal(await p.locator('.scenarios .scenario-note').count(), 1)
+      // só a data da projeção fica na linha do banco, sem contagem de dias nem aviso de desatualizado
+      assert.match(await rowOf('Instituição A').locator('th').innerText(), /20\/10/)     assert.doesNotMatch(await sc.innerText(), /há \d+ dias|desatualizad/, 'sem contagem de dias nem aviso de desatualizado')     assert.match(await rowOf('Santander').locator('th').innerText(), /indisponível/, 'Santander sem projeção datada aparece indisponível')     assert.ok(await sc.locator('tbody tr th[scope="row"] img.sc-logo').first().evaluate((img) => img.getBoundingClientRect().width >= 28), 'logo do banco ampliado')
+      assert.equal(await p.locator('.scenarios .scenario-note').count(), 0)
       // computador: 2026 e 2027 lado a lado, sem botão de ano; celular: um ano por vez, tabela inteira na tela
       const anos = p.getByRole('group', { name: 'Ano das projeções' })
       if (width >= 1100) {
