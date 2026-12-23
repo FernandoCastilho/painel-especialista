@@ -131,7 +131,7 @@ export function validarCenario(cenario, { produto, porte, periodicidade, opcoes 
   const carenciaMax = CUSTOS_FIXOS.has(cenario.custo) ? regras.carenciaMaxTfbMeses : regras.carenciaMaxMeses
   if (carencia === null || carencia < 0 || carencia > carenciaMax) return `Carência de 0 a ${carenciaMax} meses${CUSTOS_FIXOS.has(cenario.custo) ? ' com custo fixo' : ''}, menor que o prazo.`
   if (carencia >= prazo) return 'A carência precisa ser menor que o prazo total.'
-  if (cenario.custo === 'pre3' && porte === 'grande') return 'A Pré 3 vale só para micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões). Escolha outro custo ou o porte MPME.'
+  if (cenario.custo === 'pre3' && porte?.startsWith('grande')) return 'A Pré 3 vale só para micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões). Escolha outro custo ou o porte MPME.'
   // A série de ônibus só vale na TFC dos Veículos; fora dela, o valor guardado não bloqueia outra linha.
   if (produto === 'veiculos-onibus' && cenario.custo === 'tfc' && cenario.serieTfc !== 'geral' && prazo <= 60) return 'As séries C25 e C26 da TFC só valem com prazo acima de 60 meses.'
   if (isCenarioSoberano(cenario)) {

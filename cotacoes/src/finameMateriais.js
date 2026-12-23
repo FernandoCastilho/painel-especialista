@@ -81,8 +81,8 @@ export const REGRAS_BK = Object.freeze({
   tetoOperacao: null, // a página do produto não traz teto por operação
   tetoCliente12m: null,
   reembolsoMeses: null,
-  // A página não separa por porte: grande empresa com investimento no Norte ou Nordeste também paga 0,75% (campo editável).
-  taxaBndes: Object.freeze({ 'mpme-nne': 0.75, mpme: 0.95, grande: 0.95 }),
+  // A página não separa por porte: a taxa segue a região do investimento (relida em 23/12/2026).
+  taxaBndes: Object.freeze({ 'mpme-nne': 0.75, mpme: 0.95, 'grande-nne': 0.75, grande: 0.95 }),
   custosMotor: Object.freeze(['tfb', 'pre5', 'pre3', 'tlp']),
   itens: 'máquinas e equipamentos, sistemas industriais, componentes e bens de informática e automação, de fabricação nacional e credenciados no CFI do BNDES; capital de giro associado para MPME (até 30% do valor financiado)',
   foraDoProduto: null,
@@ -169,6 +169,13 @@ export const PORTES = [
   { id: 'mpme', label: 'MPME nas demais regiões', taxa: REGRAS.taxaBndes.mpme, mpme: true },
   { id: 'grande', label: 'Grande empresa', taxa: REGRAS.taxaBndes.grande, mpme: false },
 ]
+// Finame BK: a taxa do BNDES muda com a região também na grande empresa, então ela tem duas opções.
+const PORTES_BK = [
+  ...PORTES.filter(p => p.mpme),
+  { id: 'grande-nne', label: 'Grande empresa no Norte ou Nordeste', mpme: false },
+  { id: 'grande', label: 'Grande empresa nas demais regiões', mpme: false },
+]
+export const portesDoProduto = produto => (produto === 'bk-maquinas' ? PORTES_BK : PORTES)
 export const CUSTOS = [
   { id: 'tfc', label: 'TFC (prefixada)', hint: 'Taxa Fixa Composta: prefixada, combinação de duas taxas fixas do BNDES, com série própria para MPME. A faixa de prazo (até 60 ou 61 a 120 meses) e a liberação em 90 dias seguem a denominação das séries nas Moedas Contratuais (TFC_60.90, TFC_120.90); confirme com o agente. Carência de até 12 meses.' },
   { id: 'tfb', label: 'TFB (prefixada)', hint: 'Taxa Fixa do BNDES: prefixada, por faixa de prazo do financiamento e prazo até a liberação dos recursos (30 ou 90 dias). Carência de até 12 meses.' },

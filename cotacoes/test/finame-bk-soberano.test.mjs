@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { REGRAS, REGRAS_BK, REGRAS_SOBERANO, CUSTOS_EXTRAS, regrasFiname, conferir, simular } from '../src/finameMateriais.js'
+import { REGRAS, REGRAS_BK, REGRAS_SOBERANO, CUSTOS_EXTRAS, regrasFiname, portesDoProduto, PORTES, conferir, simular } from '../src/finameMateriais.js'
 import { simularPos } from '../src/finamePosFixado.js'
 import { finameFundingOptionsDo, finameFundingOption, siglaCusto, compareFinamePair } from '../src/finameFunding.js'
 import { PERFIS_PAINEL, avaliarCusto, produtoBndes } from '../src/bndesCustosPorProduto.js'
@@ -17,7 +17,10 @@ const SOB = { produto: 'brasil-soberano-bk' }
 test('regras do Finame BK: 120 meses, carência de 24 (12 com TFB), BNDES 0,75 N/NE e 0,95 nas demais regiões', () => {
   assert.equal(regrasFiname('bk-maquinas'), REGRAS_BK)
   assert.equal(REGRAS_BK.prazoMaxMeses, 120); assert.equal(REGRAS_BK.carenciaMaxMeses, 24); assert.equal(REGRAS_BK.carenciaMaxTfbMeses, 12)
-  assert.deepEqual(REGRAS_BK.taxaBndes, { 'mpme-nne': 0.75, mpme: 0.95, grande: 0.95 })
+  assert.deepEqual(REGRAS_BK.taxaBndes, { 'mpme-nne': 0.75, mpme: 0.95, 'grande-nne': 0.75, grande: 0.95 })
+  // A taxa segue a região também na grande empresa; as outras linhas seguem com três opções.
+  assert.deepEqual(portesDoProduto('bk-maquinas').map(p => [p.id, REGRAS_BK.taxaBndes[p.id], p.mpme]), [['mpme-nne', 0.75, true], ['mpme', 0.95, true], ['grande-nne', 0.75, false], ['grande', 0.95, false]])
+  for (const produto of ['materiais', 'veiculos-onibus', 'brasil-soberano-bk', 'bndes-giro']) assert.equal(portesDoProduto(produto), PORTES)
   assert.equal(REGRAS_BK.tetoOperacao, null); assert.equal(REGRAS_BK.tetoCliente12m, null)
   const base = { valor: 1e6, participacao: 100, carencia: 0, ...BK }
   assert.deepEqual(conferir({ ...base, prazo: 120, carencia: 24, custo: 'pre5' }).erros, [])
