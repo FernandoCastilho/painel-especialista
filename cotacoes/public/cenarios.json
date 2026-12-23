@@ -1,37 +1,40 @@
 {
-  "reviewedAt": "2026-11-23",
+  "reviewedAt": "2026-12-23",
+  "reviewIntervalDays": 45,
+  "nextReviewAt": "2027-02-06",
   "institutions": [
     {
       "name": "Instituição A",
-      "date": "2026-11-03",
-      "url": "https://www.bcb.gov.br/controleinflacao/relatoriofocus",
-      "note": "juros e câmbio de dezembro",
+      "date": "2026-12-04",
+      "url": "https://www.itau.com.br/investimentos/analises/cenario-economico-2027-caracteristicas-estagnacao-inflacao/",
+      "note": "Revisão de Cenário Brasil; Selic e câmbio de dezembro",
       "years": {
         "2026": {
           "pib": 1.6,
           "ipca": 5.2,
           "selic": 13.75,
-          "usd": 5.4
+          "usd": 5.5
         },
         "2027": {
           "pib": 0.5,
-          "ipca": 6.1,
+          "ipca": 6,
           "selic": 13.75,
           "usd": 5.6
         }
-      }
+      },
+      "checkedAt": "2026-12-23"
     },
     {
       "name": "Bradesco",
-      "date": "2026-11-06",
-      "url": "https://www.economiaemdia.com.br/home/projecoes/curto-prazo",
-      "note": "Pesquisa Econômica · Selic e câmbio no fim do período",
+      "date": "2026-12-18",
+      "url": "https://www.economiaemdia.com.br/home/projecoes/longo-prazo",
+      "note": "Pesquisa Econômica; Selic e câmbio no fim do período",
       "years": {
         "2026": {
           "pib": 1.5,
-          "ipca": 5.5,
+          "ipca": 5.3,
           "selic": 13.75,
-          "usd": 5.5
+          "usd": 5.6
         },
         "2027": {
           "pib": 0.4,
@@ -40,70 +43,70 @@
           "usd": 5.5
         }
       },
-      "checkedAt": "2026-11-24"
+      "checkedAt": "2026-12-23"
     },
     {
       "name": "Santander",
       "date": null,
       "url": "https://www.santander.com.br/investimentos/analise-economica/",
-      "note": "Análise Econômica · Selic e câmbio no fim do período",
+      "note": "sem projeção atual datada na fonte oficial pública; valores não exibidos para não usar dado sem data-base",
       "years": {
         "2026": {
-          "pib": 1.6,
-          "ipca": 5.3,
-          "selic": 13.75,
-          "usd": 5.3
+          "pib": null,
+          "ipca": null,
+          "selic": null,
+          "usd": null
         },
         "2027": {
-          "pib": 0.8,
-          "ipca": 5,
-          "selic": 12.5,
-          "usd": 5.4
+          "pib": null,
+          "ipca": null,
+          "selic": null,
+          "usd": null
         }
       },
-      "checkedAt": "2026-11-24"
+      "checkedAt": "2026-12-23"
     },
     {
       "name": "BB",
-      "date": "2026-11-19",
-      "url": "https://www.bb.com.br/docs/portal/utg/CenarioEconomico.pdf",
-      "note": "PDF, p. 1 · câmbio no fim do período, publicado com uma casa decimal",
+      "date": "2026-12-18",
+      "url": "https://investalk.bb.com.br/noticias/economia/painel-macro",
+      "note": "Painel Macro; câmbio do relatório completo vinculado",
       "years": {
         "2026": {
           "pib": 1.6,
           "ipca": 5.2,
           "selic": 13.75,
-          "usd": 5.6
+          "usd": 5.55
         },
         "2027": {
-          "pib": 1,
-          "ipca": 5,
+          "pib": 0.5,
+          "ipca": 5.5,
           "selic": 12.75,
           "usd": 5.4
         }
-      }
+      },
+      "checkedAt": "2026-12-23"
     },
     {
       "name": "BTG",
-      "date": "2026-11-16",
-      "url": "https://content.btgpactual.com/research/files/file/pt-BR/2026-11-16T111042.549_Spoiler_Macro_16nov26_BTGPactual.pdf",
-      "note": "Spoiler Macro, PDF, p. 6 · Selic e câmbio no fim do período",
+      "date": "2026-11-30",
+      "url": "https://content.btgpactual.com/research/files/file/pt-BR/2026-11-30T153532.442_BTGP__Cen_rio_Macro___Dezembro_de_2026_4.pdf",
+      "note": "Cenário Macro — Dezembro de 2026",
       "years": {
         "2026": {
-          "pib": 1.7,
-          "ipca": 5.4,
+          "pib": 1.6,
+          "ipca": 5.3,
           "selic": 13.75,
           "usd": 5.4
         },
         "2027": {
-          "pib": 0.6,
-          "ipca": 5.9,
+          "pib": 0.5,
+          "ipca": 6.3,
           "selic": 13.75,
           "usd": 5.5
         }
       },
-      "portalUrl": "https://content.btgpactual.com/research/home/macro-e-estrategia",
-      "checkedAt": "2026-11-24"
+      "checkedAt": "2026-12-23"
     }
   ]
 }
