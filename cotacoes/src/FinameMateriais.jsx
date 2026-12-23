@@ -9,7 +9,7 @@ import { formatarAoSair } from './numeroBr.js'
 import { useDataFile } from './useDataFile.js'
 import { useMacro } from './useMacro.js'
 import { keyOf, pointsOf } from './bndes.js'
-import { CUSTOS_FIXOS, FGI, FONTES, PERIODICIDADES, PORTES, ecgFgi, erroDatasFiname, erroPercentualFgi, fatorKFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, REGRAS_SOBERANO, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
+import { CUSTOS_FIXOS, FGI, FONTES, PERIODICIDADES, portesDoProduto, ecgFgi, erroDatasFiname, erroPercentualFgi, fatorKFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, REGRAS_SOBERANO, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
 import { finameFundingOptionsDo, siglaCusto, finameFundingOption, FINAME_PREMISES, resolveFinameRate, resolvePosRate, isFinamePos, parseSignedDecimal, finameSimulationParams, validFinameQuote, validPosQuote, finameCet } from './finameFunding.js'
 import { adicionarCenario, atualizarCenario, atualizarCliente, calcularCenarios, carregarCenarios, cenarioDaDemanda, chaveCenariosDoProduto, custoFixoDoCenario, escolherCenario, estadoInicialBndesGiro, estadoInicialCenarios, isCenarioSoberano, primeiraParcela, produtoDoCenario, removerCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
 import { finameGradeTexto } from './bndesEml.js'
@@ -63,7 +63,7 @@ const TEXTO_LINHA = {
     limites: 'até 100% dos itens. A página do produto (lida em 26/11/2026) não traz teto por operação nem por cliente; confirme com o agente.',
     prazo: 'até 120 meses, com até 24 de carência (12 com TFB). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.',
     taxa: 'custo financeiro + taxa do BNDES (0,75% a.a. para investimento no Norte ou Nordeste; 0,95% a.a. nas demais regiões, para qualquer porte) + spread da instituição financeira, negociado. Para máquinas e equipamentos o BNDES aceita TFB, TFBD, TLP, Taxa LCD, Taxa Pré FAT ou Taxa Pré FAT MPME; esta linha oferece TFB, Pré 5, Pré 3 (só MPME), TLP e Taxa LCD, sem a TFBD, que não é operado nesta instituição. A TFC, pedida na sugestão de 23/11/2026, não é aceita pelo BNDES para máquinas. TFB com a taxa do painel; Pré 5 e Pré 3 com a taxa da proposta do agente (o painel ainda não coleta a Pré FAT); TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Página do produto BNDES Finame BK Aquisição e Comercialização, lida em 26/11/2026.',
-    porte: '0,75% a.a. para investimento no Norte ou Nordeste e 0,95% a.a. nas demais regiões, para qualquer porte (página do produto em 26/11/2026). Grande empresa com investimento no Norte ou Nordeste: ajuste a taxa do BNDES para 0,75%. O porte também define se a Pré 3 vale. Editável.',
+    porte: '0,75% a.a. para investimento no Norte ou Nordeste e 0,95% a.a. nas demais regiões, para qualquer porte (página do produto em 26/11/2026). O porte também define se a Pré 3 vale. Editável.',
   },
   'brasil-soberano-bk': {
     valor: 'Valor dos bens de capital',
@@ -141,7 +141,14 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const parcelasRef = useRef(null)
   const [cotacaoAmpliada, setCotacaoAmpliada] = useState(false)
   const { sistema, composicao, liberacao } = FINAME_PREMISES
-  const [porte, setPorte] = useState(() => PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme')
+  const PORTES = portesDoProduto(produto)
+  const [porteEscolhido, setPorte] = useState(() => {
+    // Formulário salvo antes de 23/12/2026: grande empresa com 0,75% digitado à mão já era a do Norte ou Nordeste.
+    if (produto === 'bk-maquinas' && formSalvo.porte === 'grande' && formSalvo.bndesText === '0,75') return 'grande-nne'
+    return PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme'
+  })
+  // "Grande no Norte ou Nordeste" só existe no Finame BK; nas outras linhas vale "Grande empresa", sem perder a escolha.
+  const porte = PORTES.some(p => p.id === porteEscolhido) ? porteEscolhido : 'grande'
   const [bndesText, setBndesText] = useState(() => salvoTexto('bndesText', String(REGRAS.taxaBndes[PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme']).replace('.', ',')))
   const [agenteText, setAgenteText] = useState(() => salvoTexto('agenteText', '3,00'))
   const [periodicidade, setPeriodicidade] = useState(() => [1, 3, 6].includes(formSalvo.periodicidade) ? formSalvo.periodicidade : 3)

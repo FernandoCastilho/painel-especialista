@@ -301,6 +301,23 @@ async function proveLastColumn(region, file) {
         await page.locator('.be-grid').first().waitFor()
         await page.screenshot({ path: path.join(out, `${width}-${theme}-bk-pre5.png`), fullPage: true })
         // Brasil Soberano · Bens de capital (26/11/2026): custo fixo do programa, 8% ou 3% (minerais críticos).
+        // Finame BK (23/12/2026): a grande empresa escolhe a região. Trocar de linha com o resultado na tela não pode derrubá-la.
+        await page.locator('#fm-fgi').uncheck() // o FGI não atende grande empresa
+        for (const [rotulo, taxa] of [['Grande nas demais regiões', '0,95'], ['Grande no Norte ou Nordeste', '0,75']]) {
+          await businessSize.selectOption({ label: rotulo })
+          assert.equal(await page.locator('#fm-bndes').inputValue(), taxa, rotulo)
+        }
+        await grade.locator('select[aria-label="Custo financeiro do cenário 1"]').selectOption('tfb')
+        await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').fill('11,87')
+        await page.locator('.be-grid').first().waitFor()
+        await page.locator('#bw-profile').selectOption('finame-veiculos')
+        assert.equal(await businessSize.evaluate(el => el.selectedOptions[0].text), 'Grande empresa')
+        assert.equal(await page.locator('#fm-bndes').inputValue(), '1,25')
+        await page.locator('#bw-profile').selectOption('finame-bk')
+        assert.equal(await businessSize.evaluate(el => el.selectedOptions[0].text), 'Grande no Norte ou Nordeste', 'a região escolhida volta com a linha')
+        assert.equal(await page.locator('#fm-bndes').inputValue(), '0,75')
+        await businessSize.selectOption(originalBusinessSize)
+        await page.locator('#fm-fgi').check()
         await page.locator('#bw-profile').selectOption('brasil-soberano-bk')
         await page.locator('#calc-h', { hasText: 'Brasil Soberano' }).waitFor()
         await grade.locator('input[aria-label="Prazo do cenário 1 em meses"]').fill('60')

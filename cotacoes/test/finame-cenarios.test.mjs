@@ -105,7 +105,7 @@ test('limites por linha e por custo: prazo, carência e Pré 3 validados antes d
   assert.match(erros(calcular([cenario({ carencia: '13' })]))[0], /Carência de 0 a 12 meses/)
   assert.ok(calcular([cenario({ carencia: '13', custo: 'tlp' })])[0].ok, 'pós-fixado vai até 24 de carência')
   assert.match(erros(calcular([cenario({ prazo: '48', carencia: '48' })]))[0], /menor que o prazo/)
-  assert.match(erros(calcular([cenario({ custo: 'pre3' })], { produto: 'bk-maquinas', porte: 'grande', opcoes: finameFundingOptionsDo('bk-maquinas').map(o => o.id) }))[0], /Pré 3 vale só para micro, pequenas e médias empresas/)
+  assert.match(erros(calcular([cenario({ custo: 'pre3' })], { produto: 'bk-maquinas', porte: 'grande-nne', opcoes: finameFundingOptionsDo('bk-maquinas').map(o => o.id) }))[0], /Pré 3 vale só para micro, pequenas e médias empresas/)
   const veiculos = { produto: 'veiculos-onibus', opcoes: finameFundingOptionsDo('veiculos-onibus').map(o => o.id) }
   assert.match(erros(calcular([cenario({ prazo: '60', serieTfc: 'C25' })], veiculos))[0], /C25 e C26/)
   assert.ok(calcular([cenario({ prazo: '120', serieTfc: 'C25' })], veiculos)[0].ok, 'C25 vale com prazo acima de 60 meses')
