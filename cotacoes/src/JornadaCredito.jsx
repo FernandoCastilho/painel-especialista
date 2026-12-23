@@ -1,13 +1,12 @@
 // Da necessidade à proposta (rascunho de 23/12/2026): seis telas, uma pergunta de cada vez.
 // Só apresentação: regras em arvoreCredito.js, contas em creditModalities.js, ligação e gravação em jornadaCredito.js.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import CalcBack from './CalcBack.jsx'
 import Help from './CalculatorHelp.jsx'
 import MoneyInput from './MoneyInput.jsx'
-import FluxoPagamentos from './FluxoPagamentos.jsx'
-import { brl, cetNote, day, pct } from './CreditMatrix.jsx'
-import { NECESSIDADES, OPERACOES, CRITERIOS_4131, CONSULTA, MARCAS, PORTE_ROTULO, porteBndes } from './arvoreCredito.js'
+import { CamposDaProposta, Fluxo, Folha, Notas, Previa, Ressalvas, Tabela, marca, passosPreenchidos, useDadosDaProposta } from './PropostaFolha.jsx'
+import { brl, day } from './CreditMatrix.jsx'
+import { NECESSIDADES, OPERACOES, CRITERIOS_4131, CONSULTA, PORTE_ROTULO, porteBndes } from './arvoreCredito.js'
 import { MAX_COLUMNS } from './creditModalities.js'
 import { cgToday } from './contaGarantida.js'
 import { creditEml } from './creditEml.js'
@@ -23,7 +22,6 @@ import './CalculatorStandard.css'
 import './JornadaCredito.css'
 
 const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ')
-const marca = f => (f.marca === 'of' ? '' : ` (${MARCAS[f.marca].toLowerCase()})`)
 const rotulo = (lista, id) => lista.find(([v]) => v === id)?.[1]
 
 function Campo({ id, label, erro, dica, children }) {
@@ -148,25 +146,6 @@ function Linhas({ j, setJ, folha, erro, cliente }) {
   </>
 }
 
-function Tabela({ resultados }) {
-  const ok = resultados.filter(x => x.estado === 'ok')
-  if (!ok.length) return null
-  const linhas = [['Total a pagar', r => brl(r.total), 'jc-total'], ['1ª parcela', r => brl(r.firstPayment)], ['Valor líquido', r => brl(r.net)], ['Custo total', r => brl(r.cost)],
-    ['CET estimado', r => (r.cet == null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`)], ['Pagamentos', r => r.systemLabel], ['Último vencimento', r => day(r.lastDate)]]
-  return <div className="jc-rolagem" tabIndex={0} role="region" aria-label="Tabela de comparação"><table className="jc-tabela">
-    <thead><tr><th scope="col">Condição</th>{ok.map(({ op, r }) => <th key={op.id} scope="col">{r.label}</th>)}</tr></thead>
-    <tbody>{linhas.map(([nome, ler, classe]) => <tr key={nome} className={classe}><th scope="row">{nome}</th>{ok.map(({ op, r }) => <td key={op.id} data-linha={r.label}>{ler(r)}</td>)}</tr>)}</tbody>
-  </table></div>
-}
-const linhasDoFluxo = r => r.rows.filter(p => p.payment > 0).map((p, k) => ({ number: p.number ?? k + 1, date: p.date, payment: p.payment, interest: p.interest ?? 0, amortization: p.payment - (p.interest ?? 0), juros: !(p.amortization > 0), fixed: false }))
-function Fluxo({ r, hoje }) {
-  const rows = useMemo(() => linhasDoFluxo(r), [r])
-  return <FluxoPagamentos rows={rows} inicio={hoje} />
-}
-// Junto da tabela, só o que muda a leitura do CET e da carência; as demais ressalvas ficam em lista, por linha.
-const Notas = ({ resultados }) => { const n = resultados.filter(x => x.estado === 'ok').map(x => [x, [cetNote(x.r), x.r.graceNote].filter(Boolean).join(' · ')]).filter(([, t]) => t); return n.length > 0 && <ul className="jc-avisos">{n.map(([x, t]) => <li key={x.op.id}><b>{x.r.label}:</b> {t}</li>)}</ul> }
-const Ressalvas = ({ item }) => { const l = ressalvas(item).filter(t => t !== item.r.graceNote); return l.length > 0 && <ul>{l.map(t => <li key={t}>{t}</li>)}</ul> }
-
 function Taxas({ j, setJ, item, refs, hoje }) {
   const em = j.taxasEm[item.op.id]
   const { op, estado } = item
@@ -201,68 +180,35 @@ function Comparacao({ j, setJ, resultados, refs, hoje, conferi, onConferi }) {
       <Tabela resultados={resultados} /><Notas resultados={resultados} />
       <details><summary>Ressalvas de cada linha</summary><ul className="jc-avisos">{ok.map(x => <li key={x.op.id}><b>{x.r.label}</b><Ressalvas item={x} /></li>)}</ul></details>
       {ok.length > 1 && <Campo id="jc-fluxo" label="Fluxo exibido"><select id="jc-fluxo" value={atual.op.id} onChange={e => setAberto(e.target.value)}>{ok.map(x => <option key={x.op.id} value={x.op.id}>{x.r.label}</option>)}</select></Campo>}
-      <Fluxo r={atual.r} hoje={hoje} />
-      {atual.r.modality === '4131' && <p className="cx-hint">Neste gráfico, o ajuste do câmbio travado no NDF aparece dentro da amortização.</p>}
+      <Fluxo r={atual.r} inicio={hoje} />
       <Marcar checked={conferi} onChange={onConferi}>Conferi todos os encargos e as convenções desta simulação</Marcar>
     </section>}
   </>
 }
 
-// A mesma folha serve para a tela cheia e para o PDF. O nome da capa só existe aqui e some ao fechar a página.
-function Folha({ j, folha, resultados, refs, hoje, capa, conferi }) {
-  const tem = id => j.blocos.includes(id), ok = resultados.filter(x => x.estado === 'ok')
-  return <article className="jc-doc">
-    <header><h2>Possibilidades de crédito</h2>{capa.trim() && <p className="jc-capa">{capa.trim()}</p>}<p>{day(hoje)}</p></header>
-    <p className="jc-simulacao">{AVISO_SIMULACAO} Não é oferta nem aprovação de crédito.{ok.length > 0 && !conferi && ' Encargos ainda não conferidos: números preliminares.'}</p>
-    {tem('condicoes') && <section><h3>Necessidade e condições</h3><p className="jc-pedido">{nomeNecessidade(folha.necessidade)} · {brl(entradaDaFolha(j).valor)} · {j.prazo} meses{Number(j.carencia) > 0 && ` · carência de ${j.carencia} ${Number(j.carencia) === 1 ? 'mês' : 'meses'}`}</p>
-      <ul className="jc-avisos">{resultados.map(({ op, estado }) => <li key={op.id}><b>{op.nome}.</b> {op.resumo}{estado !== 'ok' && ` Condições sob consulta. ${op.avisosPerfil.join(' ')}`}</li>)}</ul></section>}
-    {tem('comparacao') && ok.length > 0 && <section><h3>Comparação das linhas</h3><Tabela resultados={resultados} /><Notas resultados={resultados} /></section>}
-    {tem('fluxo') && ok.map(({ op, r }) => <section key={op.id} className="jc-doc-fluxo"><h3>{r.label}</h3><Fluxo r={r} hoje={hoje} />{r.modality === '4131' && <p className="jc-simulacao">Neste gráfico, o ajuste do câmbio travado no NDF aparece dentro da amortização.</p>}</section>)}
-    {tem('cambio') && Object.keys(refs.cambio).length > 0 && <section><h3>Câmbio do dia</h3><ul className="jc-avisos">{Object.entries(refs.cambio).map(([m, c]) => <li key={m}>{m === 'USD' ? 'Dólar' : 'Euro'}: R$ {c.valor} (compra, {c.fonte})</li>)}</ul></section>}
-    {(tem('premissas') || (ok.length > 0 && (tem('comparacao') || tem('fluxo')))) && <section><h3>Premissas, fontes e data</h3><ul className="jc-avisos">
-      <li>Linhas comparadas pelo mesmo valor contratado, com liberação em {day(hoje)}.</li>
-      {ok.map(x => <li key={x.op.id}><b>{x.r.label}:</b> {x.r.rateLabel}{x.r.iof >= 0 && ` · IOF de ${brl(x.r.iof)}`}{x.r.graceNote && ` · ${x.r.graceNote}`}<Ressalvas item={x} /></li>)}
-      <li>CET estimado do fluxo informado, não CET certificado do contrato. IOF pela regra geral de pessoa jurídica, onde se aplica.{j.regime === 'simples' && entradaDaFolha(j).valor <= 30000 && ' Empresa do Simples pode ter IOF menor até R$ 30 mil; aqui vale a regra geral.'}</li>
-      <li>Regras das linhas consultadas em {CONSULTA}: {[...new Map(resultados.flatMap(x => x.op.fontes).map(f => [f.nome, f])).values()].map(f => f.nome + marca(f)).join(' · ')}.</li>
-      <li>Prazos, taxas e enquadramento dependem de análise.</li></ul></section>}
-  </article>
-}
+const pedidoDaFolha = (j, folha) => `${nomeNecessidade(folha.necessidade)} · ${brl(entradaDaFolha(j).valor)} · ${j.prazo} meses${Number(j.carencia) > 0 ? ` · carência de ${j.carencia} ${Number(j.carencia) === 1 ? 'mês' : 'meses'}` : ''}`
+const premissasDaFolha = (j, resultados, hoje) => (resultados.some(x => x.estado === 'ok') ? [`Linhas comparadas pelo mesmo valor contratado, com liberação em ${day(hoje)}.`,
+  `CET estimado do fluxo informado, não CET certificado do contrato. IOF pela regra geral de pessoa jurídica, onde se aplica.${j.regime === 'simples' && entradaDaFolha(j).valor <= 30000 ? ' Empresa do Simples pode ter IOF menor até R$ 30 mil; aqui vale a regra geral.' : ''}`] : [])
 
-function Previa({ onClose, children }) {
-  const dialogo = useRef(null)
-  const [erro, setErro] = useState('')
-  useEffect(() => {
-    const el = dialogo.current, antes = document.body.style.overflow, foco = document.activeElement
-    el.showModal(); document.body.style.overflow = 'hidden'; document.body.classList.add('jc-imprimindo')
-    window.addEventListener('hashchange', onClose)
-    return () => { window.removeEventListener('hashchange', onClose); document.body.classList.remove('jc-imprimindo'); document.body.style.overflow = antes; el.close(); if (foco?.isConnected) foco.focus() }
-  }, [onClose])
-  const imprimir = () => { setErro(''); try { window.print() } catch { setErro('Não foi possível abrir a impressão. Use Imprimir no navegador e Salvar como PDF.') } }
-  return createPortal(<dialog ref={dialogo} className="cx bw jc-previa" aria-label="Proposta em tela cheia" onCancel={e => { e.preventDefault(); onClose() }}>
-    <div className="jc-controles"><button type="button" onClick={onClose}>Fechar</button><button type="button" className="jc-principal" onClick={imprimir}>Salvar em PDF</button>{erro && <p role="alert">{erro}</p>}</div>
-    {children}
-  </dialog>, document.body)
-}
-
-function Proposta({ j, set, resultados, conferi, capa, setCapa, onApresentar }) {
+function Proposta({ j, set, resultados, conferi, dados, mudarDados, onApresentar }) {
   const ok = resultados.filter(x => x.estado === 'ok').map(x => x.r)
   const pendentes = resultados.filter(x => ['falta', 'erro'].includes(x.estado))
   const [estado, setEstado] = useState('')
   const travado = ok.length > 0 && !conferi
   const email = () => {
-    try { const { nome, conteudo } = creditEml({ results: ok, contexto: { complete: conferi, observacoes: resultados.filter(x => x.estado === 'ok').map(x => `${x.r.label}: ${ressalvas(x).join(' ')}`) } }); baixarEml(nome, conteudo); setEstado('Arquivo do e-mail gerado. Abra no Outlook, confira e envie você mesmo.') } catch { setEstado('Não foi possível gerar o arquivo do e-mail. Tente de novo.') }
+    try { const { nome, conteudo } = creditEml({ results: ok, contexto: { complete: conferi, objetivo: dados.objetivo.trim(), passos: passosPreenchidos(dados), contato: dados.contato.trim(), observacoes: resultados.filter(x => x.estado === 'ok').map(x => `${x.r.label}: ${ressalvas(x).join(' ')}`) } }); baixarEml(nome, conteudo); setEstado('Arquivo do e-mail gerado. Abra no Outlook, confira e envie você mesmo.') } catch { setEstado('Não foi possível gerar o arquivo do e-mail. Tente de novo.') }
   }
   return <>
     <Opcoes varias legenda="O que entra na proposta" nome="jc-blocos" opcoes={BLOCOS} valor={j.blocos} onChange={v => set('blocos', v)} />
     {ok.length > 0 && !j.blocos.includes('premissas') && (j.blocos.includes('comparacao') || j.blocos.includes('fluxo')) && <p className="cx-hint">Com números na folha, as premissas e ressalvas entram junto.</p>}
-    <Campo id="jc-capa" label="Nome na capa (opcional)" dica="Não é guardado. Some ao fechar a página."><input id="jc-capa" autoComplete="off" maxLength={80} value={capa} onChange={e => setCapa(e.target.value)} /></Campo>
+    <CamposDaProposta prefixo="jc" dados={dados} onChange={mudarDados} />
     {pendentes.length > 0 && <p className="jc-falta">Sem números, por falta de dados: {pendentes.map(x => nomeCurto(x.op.id)).join(', ')}.</p>}
     {travado && <p className="jc-falta">Volte à comparação e marque que conferiu os encargos para liberar a proposta.</p>}
     <div className="jc-saidas">
       <button type="button" className="jc-principal" disabled={travado || !j.blocos.length} onClick={onApresentar}>Apresentar ou salvar em PDF</button>
       <button type="button" disabled={travado || !ok.length} onClick={email}>Baixar e-mail do Outlook</button>
     </div>
-    <p className="cx-hint">O e-mail leva sempre a comparação e o cronograma de cada linha, sem o nome da capa. O painel não envia nada.</p>
+    <p className="cx-hint">O e-mail leva o objetivo, a comparação, o cronograma de cada linha, os próximos passos e o seu contato, sem o nome da capa. O painel não envia nada.</p>
     <p role="status">{estado}</p>
   </>
 }
@@ -277,7 +223,7 @@ export default function JornadaCredito({ onBack, quotes }) {
   const [aviso, setAviso] = useState('')
   const [desfazer, setDesfazer] = useState(null)
   const [semGravar, setSemGravar] = useState(false)
-  const [capa, setCapa] = useState('')
+  const [dados, mudarDados, limparDados] = useDadosDaProposta()
   const [assinatura, setAssinatura] = useState(null)
   const [previa, setPrevia] = useState(false)
   const titulo = useRef(null), moveu = useRef(false)
@@ -299,7 +245,7 @@ export default function JornadaCredito({ onBack, quotes }) {
   const avancar = () => { const e = erroDaEtapa(j, etapa); if (e) { setErro(e); document.getElementById(`jc-${e.campo}`)?.focus() } else ir(etapa + 1) }
   // Salto pela barra: só até a primeira tela com pendência.
   const alcance = [0, 1, 2, 3, 4].find(n => erroDaEtapa(j, n)) ?? 5
-  const trocar = (jornada, texto) => { setDesfazer({ texto, j, guardadas, etapa }); setAssinatura(null); setCapa(''); setJ(jornada); ir(0) }
+  const trocar = (jornada, texto) => { setDesfazer({ texto, j, guardadas, etapa }); setAssinatura(null); limparDados(); setJ(jornada); ir(0) }
   const guardarAtual = () => {
     const lista = guardar(guardadas, j, hoje)
     if (!lista) return setAviso(`Há ${MAX_GUARDADAS} simulações guardadas. Apague uma para guardar outra.`)
@@ -313,7 +259,7 @@ export default function JornadaCredito({ onBack, quotes }) {
     () => <Empresa j={j} set={set} setJ={mudarTudo} erro={erro} />,
     () => <Linhas j={j} setJ={mudarTudo} folha={folha} erro={erro} cliente={modoCliente} />,
     () => <Comparacao j={j} setJ={mudarTudo} resultados={resultados} refs={refs} hoje={hoje} conferi={conferi} onConferi={v => setAssinatura(v ? atual : null)} />,
-    () => <Proposta j={j} set={set} resultados={resultados} conferi={conferi} capa={capa} setCapa={setCapa} onApresentar={() => setPrevia(true)} />,
+    () => <Proposta j={j} set={set} resultados={resultados} conferi={conferi} dados={dados} mudarDados={mudarDados} onApresentar={() => setPrevia(true)} />,
   ]
   const contexto = [folha && nomeNecessidade(folha.necessidade), j.valor && `R$ ${j.valor}`, j.prazo && `${j.prazo} meses`, rotulo(REGIMES, j.regime)].filter(Boolean)
 
@@ -335,6 +281,7 @@ export default function JornadaCredito({ onBack, quotes }) {
         {(etapa === 5 || (etapa === 0 && j.necessidade)) && <button type="button" onClick={() => trocar(novaJornada(), 'Simulação limpa.')}>Começar outra</button>}
       </div>
     </article>
-    {previa && <Previa onClose={() => setPrevia(false)}><Folha j={j} folha={folha} resultados={resultados} refs={refs} hoje={hoje} capa={capa} conferi={conferi} /></Previa>}
+    {previa && <Previa onClose={() => setPrevia(false)}><Folha titulo="Possibilidades de crédito" pedido={pedidoDaFolha(j, folha)} resultados={resultados} dados={dados} inicio={hoje} hoje={hoje} conferi={conferi}
+      cambio={refs.cambio} premissas={premissasDaFolha(j, resultados, hoje)} tem={id => j.blocos.includes(id)} /></Previa>}
   </section>
 }

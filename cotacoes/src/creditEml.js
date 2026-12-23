@@ -13,9 +13,10 @@ const fonte = 'font-family:Segoe UI,Arial,Helvetica,sans-serif;'
 const celula = (conteudo, { th = false, dir = false, forte = false, fundo = '' } = {}) =>
   `<${th ? 'th' : 'td'} style="${fonte}padding:7px 10px;border-bottom:1px solid ${LINHA};text-align:${dir ? 'right' : 'left'};vertical-align:top;font-size:13px;color:${th ? CINZA : TINTA};${forte ? 'font-weight:700;' : 'font-weight:400;'}${fundo ? `background:${fundo};` : ''}">${conteudo}</${th ? 'th' : 'td'}>`
 const titulo = texto => `<h3 style="${fonte}margin:24px 0 8px;font-size:15px;color:${AZUL};border-left:4px solid ${LARANJA};padding-left:8px;">${html(texto)}</h3>`
+const paragrafo = texto => `<p style="margin:0 0 8px;">${html(texto).replace(/\n/g, '<br>')}</p>`
 const tabela = (cabecalho, linhas) => `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">${cabecalho ? `<tr>${cabecalho}</tr>` : ''}${linhas.join('')}</table>`
 
-// results: as operações calculadas da tela (só as válidas); contexto: { equivalent, scenario, cdi, complete, prazo, liberacao }.
+// results: as operações calculadas da tela (só as válidas); contexto: { equivalent, scenario, cdi, complete, observacoes, objetivo, passos, contato }.
 export function creditEmlConteudo({ results, contexto = {}, emitidoEm = new Date() }) {
   const varias = results.length > 1
   const ctx = contexto
@@ -38,6 +39,8 @@ export function creditEmlConteudo({ results, contexto = {}, emitidoEm = new Date
     linha('Maior pagamento', r => brl(r.maxPayment)),
     linha('Juros totais', r => brl(r.interest)),
     linha('IOF', r => brl(r.iof)),
+    ...(results.some(r => Number.isFinite(r.ndfAdjust)) ? [linha('Ajuste do câmbio travado no NDF', r => brl(r.ndfAdjust))] : []),
+    linha('Tarifas e encargos', r => brl(r.fees)),
     linha('Custo sobre o valor líquido', r => brl(r.cost), { forte: true }),
     linha('Total desembolsado', r => brl(r.total), { forte: true }),
     linha('Sistema e pagamentos', r => r.systemLabel || '—'),
@@ -71,16 +74,21 @@ export function creditEmlConteudo({ results, contexto = {}, emitidoEm = new Date
 <tr><td style="${fonte}padding:18px 4px 0;color:${TINTA};font-size:14px;line-height:1.5;">
 <p style="margin:0 0 14px;">Olá,</p>
 <p style="margin:0 0 16px;">Segue ${varias ? 'a comparação das operações de crédito' : 'a cotação de crédito'}, com as condições, os custos e o cronograma estimado de pagamentos.</p>
+${ctx.objetivo ? titulo('O objetivo') + paragrafo(ctx.objetivo) : ''}
 ${titulo(varias ? 'Comparação das operações' : 'Condições e custos')}${comparacao}
+${ctx.passos?.length ? titulo('Próximos passos') + ctx.passos.map(([rotulo, valor]) => paragrafo(`${rotulo}: ${valor}`)).join('') : ''}
 ${cronogramas}
 <p style="${fonte}margin:22px 0 0;font-size:11px;color:${CINZA};line-height:1.5;">${notas.map(html).join(' ')}</p>
 <p style="margin:16px 0 0;">Fico à disposição para conversar sobre as condições.</p>
+${ctx.contato ? paragrafo(ctx.contato) : ''}
 </td></tr></table></td></tr></table></body></html>`
 
   const texto = [
     'Olá,', '', `Segue ${varias ? 'a comparação das operações de crédito' : 'a cotação de crédito'}.`, '',
+    ...(ctx.objetivo ? [`O objetivo: ${ctx.objetivo}`, ''] : []),
     ...results.map((r, i) => `${nome(r, i, varias)}: contratado ${brl(r.value)}, líquido ${brl(r.net)}, CET ${cetDe(r)}, custo ${brl(r.cost)}, total ${brl(r.total)}.`),
-    '', ...notas,
+    ...(ctx.passos?.length ? ['', ...ctx.passos.map(([rotulo, valor]) => `${rotulo}: ${valor}`)] : []),
+    '', ...notas, ...(ctx.contato ? ['', ctx.contato] : []),
   ].join('\r\n')
   return { assunto, html: corpoHtml, texto, nome: nomeDeArquivo(`${varias ? 'Comparacao de credito' : 'Cotacao de credito'} - ${brl(results[0].value)} - ${emitido.replace(/\//g, '-')}`) }
 }

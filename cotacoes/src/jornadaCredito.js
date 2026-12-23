@@ -20,7 +20,7 @@ export const RITMOS = [['pontual', 'Pontual'], ['sazonal', 'Sazonal'], ['permane
 export const REGIMES = [['real', 'Lucro Real'], ['presumido', 'Lucro Presumido'], ['simples', 'Simples']]
 export const TIPOS = [['sa', 'S.A.'], ['ltda', 'Ltda.'], ['cooperativa', 'Cooperativa'], ['outra', 'Outra']]
 export const GARANTIAS = [['bem', 'O próprio bem'], ['duplicatas', 'Recebíveis'], ['imovel', 'Imóvel'], ['aplicacao', 'Aplicação'], ['aval', 'Aval dos sócios']]
-export const BLOCOS = [['condicoes', 'Necessidade e condições'], ['comparacao', 'Comparação das linhas'], ['fluxo', 'Fluxo de pagamentos'], ['premissas', 'Premissas, fontes e data'], ['cambio', 'Câmbio do dia']]
+export const BLOCOS = [['valor', 'Proposta de valor'], ['comparacao', 'Comparação das linhas'], ['fluxo', 'Fluxo de pagamentos'], ['premissas', 'Premissas, fontes e data'], ['cambio', 'Câmbio do dia']]
 
 // Coluna do Comparador para cada linha da Árvore. Linha fora desta lista ainda não tem conta aqui e vai sem número.
 // BNDES em SAC, como na calculadora do Finame, cada produto com as próprias regras. Sem número: BNDES Automático (o IOF depende
@@ -65,7 +65,7 @@ export const novaJornada = () => ({
   apelido: '', necessidade: '', valor: '', prazo: '', carencia: '0', origem: '', ritmo: '',
   receita: '', uf: '', regime: '', tipo: '', cnae: '', exporta: false, importa: false, garantias: [],
   notasFiname: false, notasCpr: false, maquinaCredenciada: true, respostas: {}, triagem: {}, ciclo: { pmr: '', pme: '', pmp: '' },
-  selecionadas: null, taxas: {}, taxasEm: {}, blocos: ['condicoes', 'comparacao', 'fluxo', 'premissas'],
+  selecionadas: null, taxas: {}, taxasEm: {}, blocos: ['valor', 'comparacao', 'fluxo', 'premissas'],
 })
 
 // Mudança de campo com os efeitos que a Árvore já tem: trocar a necessidade zera respostas e triagem; mudar valor ou prazo
