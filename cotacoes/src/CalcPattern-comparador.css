@@ -58,34 +58,17 @@
 :root[data-theme] body .credit-workspace .credit-email { flex:none; color:#fff; border:0; background:transparent; cursor:pointer; display:inline-grid; place-items:center; } /* botão que baixa o e-mail do Outlook (23/11/2026) */
 :root[data-theme] body .credit-workspace .credit-email:focus-visible { outline:2px solid var(--cp-orange); outline-offset:2px; }
 :root[data-theme] body .credit-workspace .credit-email:disabled { opacity:.55; cursor:default; }
-:root[data-theme] body .credit-workspace .credit-result-head .credit-email { color:var(--bw-link); } /* cabeçalho do resultado é claro: branco sumia (contraste 1,00) */
+:root[data-theme] body .credit-workspace .credit-result-head .credit-email { color:inherit; } /* a mesma cor do título, nos dois temas */
 :root[data-theme] body .credit-workspace .credit-email-wrap small { display:block; color:var(--bw-warn-ink); }
 :root[data-theme] body .credit-workspace .credit-result-body { display:flex; flex-direction:column; gap:12px; padding:14px; min-width:0; }
 :root[data-theme] body .credit-workspace .credit-result-status { margin:0; color:var(--bw-mut); font-size:.8rem; line-height:1.45; }
 :root[data-theme] body .credit-workspace .credit-result-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding-top:12px; border-top:1px solid var(--bw-line); }
 :root[data-theme] body .credit-workspace .credit-result-actions .credit-confirm { display:flex; align-items:center; gap:8px; min-height:44px; margin:0; }
 :root[data-theme] body .credit-workspace .credit-results { min-width:0; }
-:root[data-theme] body .credit-workspace .credit-results > .credit-result-panel,
 :root[data-theme] body .credit-workspace .credit-results > .credit-analysis,
 :root[data-theme] body .credit-workspace .credit-results > .credit-invest-block { margin:12px 0 0; }
 /* Dentro do quadro do resultado, os painéis internos ficam sem segunda moldura forte. */
 :root[data-theme] body .credit-workspace .credit-result-box .credit-result-panel { border-color:var(--bw-line); }
-
-/* a. Resposta principal */
-:root[data-theme] body .credit-workspace .credit-answer { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px; }
-:root[data-theme] body .credit-workspace .credit-answer > div > div { display:flex; flex-direction:column; gap:4px; min-width:0; height:100%; box-sizing:border-box; padding:12px 14px; border-radius:10px; }
-:root[data-theme] body .credit-workspace .credit-answer-main > div { background:var(--cp-navy); color:#fff; border:1px solid var(--p-line-strong); }
-:root[data-theme] body .credit-workspace .credit-answer-main small,
-:root[data-theme] body .credit-workspace .credit-answer-main span { color:#dbe5f5; }
-:root[data-theme] body .credit-workspace .credit-answer-main b { color:#fff; font-size:1.6rem; line-height:1.15; font-weight:800; }
-:root[data-theme] body .credit-workspace .credit-answer-main strong { color:#fff; }
-:root[data-theme] body .credit-workspace .credit-answer-side > div { border:1px solid var(--bw-line); background:var(--bw-soft); color:var(--bw-ink); }
-:root[data-theme] body .credit-workspace .credit-answer-side b { font-size:1.15rem; line-height:1.2; }
-:root[data-theme] body .credit-workspace .credit-answer-side span { color:var(--bw-mut); }
-:root[data-theme] body .credit-workspace .credit-answer-side strong { color:var(--bw-ink); }
-:root[data-theme] body .credit-workspace .credit-answer small { font-size:.75rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
-:root[data-theme] body .credit-workspace .credit-answer span { font-size:.875rem; line-height:1.45; font-variant-numeric:tabular-nums; }
-@media (max-width:640px) { :root[data-theme] body .credit-workspace .credit-answer { grid-template-columns:1fr; } :root[data-theme] body .credit-workspace .credit-answer-main b { font-size:1.35rem; } }
 
 /* b. Equivalência e premissa do CDI, logo abaixo da resposta */
 :root[data-theme] body .credit-workspace .credit-results > .credit-notice { margin:10px 0 0; padding:8px 12px; border:1px solid var(--bw-line); border-radius:8px; background:transparent; color:var(--bw-mut); font-size:.85rem; line-height:1.45; }
@@ -106,12 +89,6 @@
 :root[data-theme] body .credit-workspace .credit-results > details[open] { padding-bottom:12px; }
 :root[data-theme] body .credit-workspace .credit-results > details.credit-notes { margin:12px 0 0; }
 
-/* Dados básicos compactos, como lembrete do que foi comparado (duas colunas no celular). */
-:root[data-theme] body .credit-workspace .credit-operation-summary { grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); gap:8px 12px; }
-
-/* Na apresentação ampliada, o mesmo resultado com a mesma organização. */
-:root[data-theme] body .credit-workspace .credit-presentation .credit-answer { margin-bottom:4px; }
-
 /* Roteiro das calculadoras (21/11/2026): 1 Demanda, 2 Encargos, 3 Resultado (a linha do tempo saiu em 21/11/2026). Só apresentação. */
 /* 2 Encargos: a faixa do título, o seletor de quantidade e uma coluna por operação. Sem moldura em volta, para as colunas
    usarem a mesma largura de antes (com moldura, quatro operações deixavam de caber lado a lado em 1280 px). */
@@ -131,19 +108,13 @@
 :root[data-theme] body .credit-workspace .credit-outcome { margin:16px 0 0; }
 :root[data-theme] body .credit-workspace .credit-outcome > .credit-result-box { margin:0; }
 
-/* Quadro de respostas da cotação individual, como no Capital de Giro. */
-:root[data-theme] body .credit-workspace .credit-results :is(.rt-answers, .rt-answers dt, .rt-answers dd) { margin:0; }
-/* O custo em reais é o que compara operações de tipos diferentes de taxa: fica em destaque dentro de "Quanto custa". */
-:root[data-theme] body .credit-workspace .credit-results .rt-answer-main strong { color:#fff; font-size:.875rem; font-weight:700; }
-:root[data-theme] body .credit-workspace .credit-results > .rt-answers + .credit-answer { margin-top:12px; }
 @media (max-width:760px) { :root[data-theme] body .credit-workspace:not(.sl-calc *) .credit-scenarios { padding:0 8px; } }
 
-/* Modo Apresentar: as gavetas ficam abertas e sem o título clicável. O slide de resultado mostra a linha do tempo, as respostas
-   e a resposta principal: saem a conferência, os botões, a leitura em texto e os quadros que o slide já esvaziava ou repetia
-   (a matriz longa, que o modo Apresentar retira, e os dados básicos, que a linha do tempo já conta). Na tela nada disso muda. */
+/* Modo Apresentar: as gavetas ficam abertas e sem o título clicável. O slide de resultado mostra um cartão por operação: saem os
+   textos da proposta, a conferência, os botões, a leitura em texto e os quadros longos. Na tela nada disso muda. */
 .sl-calc .credit-workspace details.credit-scenarios[open] { display:block; }
 :root[data-theme] body .sl-calc .credit-workspace .credit-scenarios > summary,
-:root[data-theme] body .sl-calc .credit-workspace .credit-result-box :is(.credit-result-status, .credit-result-actions, .credit-email, .credit-reading, .credit-results > .credit-result-panel) { display:none; }
+:root[data-theme] body .sl-calc .credit-workspace .credit-result-box :is(.credit-falta, .credit-proposta, .credit-more, .credit-notes, .credit-result-actions, .credit-email, .credit-reading) { display:none; }
 /* Tela limpa (21/11/2026): "?" claro na faixa azul-marinho dos Cenários do CDI. */
 :root[data-theme] body main.app.app-calculators .cx.credit-bw .credit-controls > h3 .fi-help > button { background:transparent; color:#fff; border-color:#ffffff88; }
 :root[data-theme] body .credit-workspace .credit-bw .credit-controls > h3 .fi-help { margin-left:8px; }

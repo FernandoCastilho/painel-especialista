@@ -7,7 +7,7 @@ import { creditOperation, equivalentCredit, creditCet } from './creditComparison
 import { cgDate, cgAddDays, cgInitialForm, parseContaGarantidaForm, contaGarantidaCet } from './contaGarantida.js'
 import { finimpCost, FINIMP_TERMS } from './finimpComparison.js'
 import { discountOperation } from './analiseDesconto.js'
-import { simular, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
+import { simular, regrasFiname, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_PADRAO, pracaContrato } from './pracaContrato.js'
 import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS, IRRF_OPTIONS } from './emprestimo4131.js'
@@ -31,6 +31,8 @@ export const DEFAULT_MODALITIES = Object.freeze(['giro-pre', 'bndes', '4131', 'g
 export const SYSTEM_OPTIONS = Object.freeze([['price', 'Price'], ['sac', 'SAC'], ['bullet', 'Bullet capitalizado']])
 export const FINIMP_CURRENCY_LIST = Object.freeze(['USD', 'EUR', 'JPY', 'CNH', 'BRL'])
 
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
+const pagamentos = n => plural(n, 'pagamento', 'pagamentos')
 const fail = error => ({ ok: false, error })
 const sumOf = values => values.reduce((a, b) => a + b, 0)
 const toMoneyText = n => n.toFixed(2).replace('.', ',')
@@ -75,9 +77,30 @@ function baseColumn() {
     // 4131 com NDF: valores de exemplo, como na calculadora 4131 (o cupom aqui é 5,00).
     xCurrency: 'USD', xFx: '5,40', xRate: '5,80', xFreq: '1', xAmort: 'parcelas', xGross: 'nao', xIrrf: '15', xFlat: '0,00', xGuar: '0,00',
     xDi: '12,75', xCupom: '5,00', xNdf: '0,00',
+    // Dia em que cada taxa da cotação foi digitada.
+    em: {},
   }
 }
-export const initialColumns = () => DEFAULT_MODALITIES.map(newColumn)
+// O que vem da cotação do banco e nasce em branco na tela (pedido de Fernando, 23/12/2026): taxa de exemplo não pode passar por taxa
+// da operação. newColumn segue com os exemplos, que são a referência dos testes de conta.
+export const COTACAO = Object.freeze({
+  'giro-pre': [['rate', 'taxa de juros']], 'giro-cdi': [['rate', 'spread']], outra: [['rate', 'taxa de juros']],
+  bndes: [['bCost', 'custo financeiro'], ['bAgent', 'spread do agente']],
+  4131: [['xRate', 'taxa de juros'], ['xFx', 'câmbio de entrada'], ['xDi', 'DI pré'], ['xCupom', 'cupom ou juro da moeda']],
+  finimp: [['fRate', 'taxa de juros'], ['fFx', 'câmbio']], 'conta-garantida': [['cRate', 'taxa de juros']], desconto: [['dRate', 'taxa de juros']],
+})
+export const CAMPOS_DA_COTACAO = [...new Set(Object.values(COTACAO).flat().map(([key]) => key))]
+export function blankColumn(modality) {
+  return { ...newColumn(modality), fFlat: '0,00', ...Object.fromEntries(CAMPOS_DA_COTACAO.map(key => [key, ''])) }
+}
+// Dia da taxa mais antiga em uso na linha.
+export const taxasDe = col => COTACAO[col.modality].map(([key]) => col.em[key]).filter(Boolean).sort()[0]
+// Trocar a modalidade guarda o que já foi digitado. Só a taxa sai, porque muda de sentido entre as linhas (taxa cheia ou spread).
+export const trocarModalidade = (col, modality) => ({ ...col, modality, rate: '', rateType: newColumn(modality).rateType, unit: newColumn(modality).unit })
+// Nomes do que falta digitar na coluna; lista vazia = pronta para a conta.
+export const faltaNaColuna = col => COTACAO[col.modality].filter(([key]) => !col[key].trim() && !(key === 'fFx' && col.fCurrency === 'BRL')).map(([, nome]) => nome)
+
+export const initialColumns = () => DEFAULT_MODALITIES.map(blankColumn)
 export const initialShared = (today, defaultValue = '500.000,00') => ({ value: defaultValue, term: '24', grace: '0', system: 'price', start: today, regime: 'presumido', adicional: true, praca: PRACA_PADRAO })
 
 function resolve(col, shared, valueOverride) {
@@ -143,13 +166,14 @@ function giroLike(col, p, ctx, kind) {
     modality: kind, label: kind === 'outra' && col.name.trim() ? col.name.trim() : modalityLabel(kind), start: p.start, value: r.value, net: r.net, rows: flow, interest: r.interest, iof: r.iof,
     fees: r.fees + r.monthlyFees * r.rows.length, guaranteeInfo: { ...info, guaranteeValue: r.guaranteeValue },
     rateLabel: cdiMode ? `${col.cdiPercent}% do CDI + ${col.rate}% ${col.unit === 'am' ? 'a.m.' : 'a.a.'}` : `Prefixada · ${col.rate}% ${col.unit === 'am' ? 'a.m.' : 'a.a.'}`,
-    systemLabel: `${p.system.toUpperCase()} · ${r.rows.length} pagamento(s)`, declaredCet: declared,
-    graceNote: r.graceDays > 0 ? `Carência capitalizada: ${r.graceDays} dias · R$ ${r.capitalizedGrace.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '',
+    systemLabel: `${SYSTEM_OPTIONS.find(([id]) => id === p.system)?.[1] ?? p.system} · ${pagamentos(r.rows.length)}`, declaredCet: declared,
+    graceNote: r.graceDays > 0 ? `Carência capitalizada: ${plural(r.graceDays, 'dia', 'dias')} · R$ ${r.capitalizedGrace.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '',
     ...(cdiMode ? { cetRegulatory: r.cetRegulatory } : {}),
     notes: cdiMode ? ['CDI constante no cenário informado; projeção, não taxa futura garantida.', 'CET · parte fixa (regra do BC): mesmo contrato com CDI zero, só o spread, na mesma base de dias úteis/252, feriados e datas (Res. CMN 4.881/2020, art. 5º). O custo com CDI projetado aparece à parte e não é CET.'] : [],
   })
 }
 
+// ctx.produto (opcional): regras de outro produto da grade do Finame (prazo, carência e taxa do BNDES). Sem ele, Finame Materiais, como sempre.
 function bndes(col, p, ctx) {
   if (p.value === null || !(p.value > 0)) return fail('Informe um valor maior que zero.')
   if (p.term === null || p.grace === null) return fail('Informe prazo e carência em meses.')
@@ -170,7 +194,7 @@ function bndes(col, p, ctx) {
     iof = { fixed: tax.additional, daily: tax.daily, maxDays: tax.maxDays }
   }
   const periods = Number(col.bPeriod)
-  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: porte.taxa, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
+  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: ctx.produto ? regrasFiname(ctx.produto).taxaBndes[ctx.porteTaxa ?? porte.id] : porte.taxa, produto: ctx.produto, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
   const sim = simular(simParams)
   if (!sim.ok) return fail(sim.erros?.[0] ?? 'Confira as condições do BNDES.')
   const rows = []
@@ -196,8 +220,8 @@ function bndes(col, p, ctx) {
     ...indexed, modality: 'bndes', label: 'BNDES', start: p.start, value: sim.liberado, net, rows, interest: sim.juros + sim.correcao, iof: sim.iof,
     fees: sim.tac + (sim.fgi ? sim.fgi.ecg : 0), guaranteeInfo: info,
     rateLabel: `${CUSTOS.find(x => x.id === col.bLine)?.label ?? col.bLine} · taxa final ${sim.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.a.`,
-    systemLabel: `${p.system.toUpperCase()} · ${rows.length} pagamento(s)`,
-    graceNote: p.grace > 0 ? `Carência de ${p.grace} mes(es) com juros pagos (convenção BNDES)` : '',
+    systemLabel: `${SYSTEM_OPTIONS.find(([id]) => id === p.system)?.[1] ?? p.system} · ${pagamentos(rows.length)}`,
+    graceNote: p.grace > 0 ? `Carência de ${plural(p.grace, 'mês', 'meses')} com juros pagos ${{ 1: 'todo mês', 3: 'a cada 3 meses', 6: 'a cada 6 meses' }[periods] ?? 'no período'} (convenção BNDES)` : '',
     notes: [...sim.avisos, 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
   })
   return { ...result, finalRate: sim.taxa }
@@ -276,7 +300,7 @@ function desconto(col, p) {
     modality: 'desconto', label: 'Desconto de duplicata', start: p.start, value: r.value, net: r.net,
     rows: [{ date: r.rows[0].paymentDate, days: r.rows[0].days, payment: r.value, amortization: r.value, interest: 0, balance: 0 }], total: r.value, // vencimento ajustado ao dia útil, como na Análise de desconto
     interest: r.interest, iof: r.iof, fees: r.titleFee + r.tac, guaranteeInfo: info,
-    rateLabel: `${col.dRate}% a.m. · ${col.dConv === 'commercial30' ? 'por fora (comercial)' : 'por dentro (racional)'}`, systemLabel: `Vencimento único · ${days} dias · ${titles} título(s)`,
+    rateLabel: `${col.dRate}% a.m. · ${col.dConv === 'commercial30' ? 'por fora (comercial)' : 'por dentro (racional)'}`, systemLabel: `Vencimento único · ${days} dias · ${plural(titles, 'título', 'títulos')}`,
     notes: ['O valor é o nominal dos títulos; os juros são descontados na liberação. No fluxo do CET, o líquido entra na data da operação e o nominal sai no vencimento.', 'Carência e amortização comuns do topo não se aplicam a esta modalidade: pagamento único.'],
   })
 }
@@ -323,16 +347,18 @@ function x4131(col, p) {
     modality: '4131', label: modalityLabel('4131'), start: p.start, value: p.value, net: loan.netBrl, rows,
     interest: sumOf(rows.map(r => r.interest)), iof: loan.iofUsd * spot, fees: (loan.flatUsd + loan.flatIrUsd) * spot, guaranteeInfo: info,
     rateLabel: `${col.xCurrency} · ${col.xRate}% a.a. all-in · NDF em cada pagamento`,
-    systemLabel: `${amort === 'parcelas' ? 'Principal em parcelas iguais' : 'Principal no vencimento'} · ${rows.length} pagamento(s)`,
-    graceNote: amort === 'parcelas' && grace > 0 ? `Carência de ${grace} pagamento(s) só de juros` : '',
+    systemLabel: `${amort === 'parcelas' ? 'Principal em parcelas iguais' : 'Principal no vencimento'} · ${pagamentos(rows.length)}`,
+    graceNote: amort === 'parcelas' && grace > 0 ? `Carência de ${pagamentos(grace)} só de juros` : '',
     notes: [
       `Principal de ${loan.principal.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${col.xCurrency} ao câmbio de R$ ${spot.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}; cada pagamento travado pela taxa a termo do NDF, estimada com DI de ${col.xDi}% e cupom de ${col.xCupom}%.`,
-      'Custo efetivo com NDF na mesma base das outras colunas (dias corridos/365); na calculadora 4131 ele aparece na base 360. Estimado até o NDF ser fechado.',
+      'Custo efetivo com NDF na mesma base das outras linhas (dias corridos/365); na calculadora 4131 ele aparece na base 360. Estimado até o NDF ser fechado.',
       'Datas a cada 30 dias, no próximo dia útil nacional, como na calculadora 4131. A amortização Price do topo não vale para o 4131.',
       'Tarifa e fiança consideradas pagas a banco no Brasil, sem IR na fonte sobre elas.',
     ],
   })
-  return { ...result, cetLabel: 'Custo efetivo com NDF', estimated: true, x4131: { currency: col.xCurrency, principal: loan.principal, iofRate: loan.iofRate, di, cupom } }
+  // Diferença entre o principal pago pela taxa a termo e o principal que entrou: sem ela, juros, IOF e tarifas não somam o custo.
+  const ndfAdjust = sumOf(rows.map(r => r.amortization)) - p.value
+  return { ...result, ndfAdjust, cetLabel: 'Custo efetivo com NDF', estimated: true, x4131: { currency: col.xCurrency, principal: loan.principal, iofRate: loan.iofRate, di, cupom } }
 }
 
 // Solução do valor contratado que dá um líquido comum. Giro e Outra reutilizam a equivalência já existente; as demais
