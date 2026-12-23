@@ -10,7 +10,8 @@ import './CalcUnificado.css'
 import './CalcCatalogo.css'
 import { AVISO_SIMULACAO, useModoCliente } from './modoCliente.js'
 
-const CapitalDeGiro = lazy(() => import('./CapitalDeGiro.jsx'))const CicloFinanceiro = lazy(() => import('./CicloFinanceiro.jsx'))
+const CapitalDeGiro = lazy(() => import('./CapitalDeGiro.jsx'))
+  const CicloFinanceiro = lazy(() => import('./CicloFinanceiro.jsx'))
 const Cdc = lazy(() => import('./Cdc.jsx'))
 const CprCotacao = lazy(() => import('./CprCotacao.jsx'))
 const FinimpComparacao = lazy(() => import('./FinimpComparacao.jsx'))
