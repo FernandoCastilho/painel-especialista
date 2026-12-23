@@ -2,6 +2,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '23/12/2026',
+    destaques: ['Necessidade do Cliente começa pelo ciclo financeiro'],
+    items: [
+      'A Necessidade do Cliente agora abre pelo ciclo: faturamento anual, estoque, recebimento e fornecedores mostram o descasamento em dias e em reais, com bases separadas (estoque e fornecedores sobre o CMV/compras, recebimento sobre as vendas a prazo). O gap de caixa já existente entra em parcela separada, a sugestão mostra prazo, parcela e quanto ela representa do faturamento mensal, e o gráfico do ciclo destaca o descasamento em âmbar. Dívida atual e parcela mostram o endividamento frente ao faturamento, como está e como ficará, deixando claro que a alavancagem oficial é dívida líquida ÷ EBITDA. Um botão leva necessidade, prazo e carência para a demanda do comparador abaixo, onde cada modalidade segue com seu IOF, fluxo e CET. Cada item tem interrogação com a explicação da conta em tópicos.',
+    ],
+  },
+  {
     date: '22/12/2026',
     destaques: ['Capital de Giro: gráfico do ciclo financeiro editável', 'Selic + LCD, pós-CDI e FGI: três contas alinhadas à regra', 'Painel inteiro preto e âmbar, calculadoras incluídas', 'IOF-câmbio, CET no CDC e IR livre no 4131'],
     items: [
