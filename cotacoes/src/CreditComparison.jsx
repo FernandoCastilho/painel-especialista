@@ -26,6 +26,7 @@ import './CreditComparison.css'
 import './CalcPattern-comparador.css'
 import CalcBack from './CalcBack.jsx'
 import FluxoPagamentos from './FluxoPagamentos.jsx'
+import NecessidadeCiclo from './NecessidadeCiclo.jsx'
 import { creditEml } from './creditEml.js'
 import { baixarEml } from './emlOutlook.js'
 
@@ -374,6 +375,7 @@ export default function CreditComparison({ onBack, apresentacao }) {
       <button type="button" aria-pressed={area === 'rules'} onClick={() => setArea('rules')}>Premissas e fontes</button>
     </nav></div>
     <div className="credit-bw-body" hidden={area !== 'compare'}>
+    <NecessidadeCiclo onUsarNaDemanda={({ valor, prazoMeses, carenciaMeses }) => { setConfirmed(null); setShared({ ...shared, value: valor.toFixed(2).replace('.', ','), term: String(prazoMeses), grace: String(carenciaMeses) }) }} />
     <SharedFields shared={shared} set={invalidate(setShared)} onClear={clearShared} apresentacao={apresentacao} />
     <section className="credit-charges" aria-labelledby="credit-charges-title">
     <h3 id="credit-charges-title">{step(2, 'Encargos')}</h3>
