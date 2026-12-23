@@ -3,7 +3,7 @@ import RefreshButton from './RefreshButton.jsx'
 import { onRefresh } from './refreshBus.js'
 import { Aviso } from './Avisos.jsx'
 import { useEffect, useState } from 'react'
-import { FOCUS_MARK, INDICATORS, INSTITUTIONS, PROJECAO_ANTIGA_DIAS, compareToFocus, idadeProjecao, scenarioValue, textoHaDias } from './scenarios.js'
+import { FOCUS_MARK, INDICATORS, INSTITUTIONS, compareToFocus, idadeProjecao, scenarioValue } from './scenarios.js'
 import FocusHistorico from './FocusHistorico.jsx'
 import ChartFullscreen from './ChartFullscreen.jsx'
 import FocusExecutivo from './FocusExecutivo.jsx'
@@ -13,8 +13,8 @@ import Flag from './Flag.jsx'
 // das cópias locais em public/bank-logos (origem no README da pasta). Banco é só a logo, sem nome escrito (pedido de 22/12/2026); o nome fica só para leitor de tela.
 const LOGOS = { 'Instituição A': 'itau', Bradesco: 'bradesco', Santander: 'santander', BB: 'bb', BTG: 'btg' }
 const Marca = ({ name }) => name === 'FOCUS'
-  ? <Flag code="BRL" width={20} height={14} className="sc-logo sc-flag" />
-  : LOGOS[name] ? <img className="sc-logo" src={`bank-logos/${LOGOS[name]}.png`} alt="" width={20} height={20} loading="lazy" decoding="async" /> : null
+  ? <Flag code="BRL" width={34} height={24} className="sc-logo sc-flag" />
+  : LOGOS[name] ? <img className="sc-logo" src={`bank-logos/${LOGOS[name]}.png`} alt="" width={34} height={34} loading="lazy" decoding="async" /> : null
 
 const date = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value.split('-').reverse().join('/') : 'data não informada'
 const YEARS = ['2026', '2027']
@@ -44,7 +44,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
   // Referência do Focus: data de publicação do boletim (lida na página do Banco Central). Sem ela, vale a data da coleta ("até").
   const publicado = Boolean(focus?.link && idadeProjecao(focus?.release))
   const refFocus = idadeProjecao(publicado ? focus.release : focus?.date)?.data // dd/mm; sem data válida, a linha do Focus não mostra data
-  const algumaAntiga = Object.values(idades).some((idade) => idade?.antiga)
+
   return (
     <section className="scenarios" aria-labelledby="scenarios-heading">
       <div className="history-head">
@@ -71,7 +71,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
                 <th scope="row"><span className="sc-inst"><Marca name={name} />{ref ? 'Focus' : <span className="sc-sr">{name}</span>}</span>
                   {ref
                     ? <small>mediana<span className="sc-wide"> do mercado</span>{refFocus && <><span className="sc-sep"> · </span><span className="sc-age">{publicado ? '' : 'até '}{refFocus}</span></>}</small>
-                    : banks && <small>{idade?.antiga && <span className="sc-warn" aria-hidden="true">⚠ </span>}{idade ? <>{idade.data}<span className="sc-sep"> · </span><span className="sc-age">{textoHaDias(idade)}</span></> : bancoPorNome[name]?.checkedAt ? `conferido em ${date(bancoPorNome[name].checkedAt).slice(0, 5)}` : 'fonte pendente'}{idade?.antiga && <span className="sc-sr"> · pode estar desatualizada</span>}</small>}
+                    : banks && <small>{idade ? <>{idade.data}</> : 'indisponível'}{idade?.antiga && <span className="sc-sr"> · pode estar desatualizada</span>}</small>}
                 </th>
                 {YEARS.map((y) => INDICATORS.map((indicator, i) => {
                   const value = scenarioValue(name, indicator, y, focus, banks)
@@ -83,7 +83,6 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
             })}</tbody>
           </table>
         </div>
-        {algumaAntiga && <p className="scenario-note"><span className="sc-warn" aria-hidden="true">⚠ </span>Projeção com mais de {PROJECAO_ANTIGA_DIAS} dias: pode estar desatualizada.</p>}
         <Aviso title="Cenário econômico · método">
         <p className="status">USD: Focus = média de dezembro; <span className="sc-inst"><Marca name="Instituição A" /><span className="sc-sr">Instituição A</span></span> = dezembro; demais bancos = fim do período. Selic: <span className="sc-inst"><Marca name="Instituição A" /><span className="sc-sr">Instituição A</span></span> = dezembro; demais fontes = fim do ano. As medidas não são idênticas. — = projeção não verificada ou indisponível, nunca zero.</p>
         <div className="scenario-sources">
