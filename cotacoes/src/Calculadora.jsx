@@ -10,7 +10,7 @@ import './CalcUnificado.css'
 import './CalcCatalogo.css'
 import { AVISO_SIMULACAO, useModoCliente } from './modoCliente.js'
 
-const CapitalDeGiro = lazy(() => import('./CapitalDeGiro.jsx'))
+const CapitalDeGiro = lazy(() => import('./CapitalDeGiro.jsx'))const CicloFinanceiro = lazy(() => import('./CicloFinanceiro.jsx'))
 const Cdc = lazy(() => import('./Cdc.jsx'))
 const CprCotacao = lazy(() => import('./CprCotacao.jsx'))
 const FinimpComparacao = lazy(() => import('./FinimpComparacao.jsx'))
@@ -30,7 +30,7 @@ const CambioFuturoCenario = lazy(() => import('./CambioFuturoCenario.jsx'))
 const DividendosEmprestimo = lazy(() => import('./DividendosEmprestimo.jsx'))
 
 const telas = {
-  CapitalDeGiro, Cdc, CprCotacao, FinimpComparacao, BndesWorkspace, Investimentos, ContaGarantida,
+  CapitalDeGiro, CicloFinanceiro, Cdc, CprCotacao, FinimpComparacao, BndesWorkspace, Investimentos, ContaGarantida,
   AnaliseDesconto, CreditComparison, CbsCaixa, Emprestimo4131, Faturamento, CambioFuturoFluxo, DividendosEmprestimo,
 }
 const EM_CONSTRUCAO = new Set(['cbs-caixa', 'emprestimo-4131', 'finimp'])
