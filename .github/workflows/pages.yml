@@ -346,6 +346,10 @@ jobs:
         if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-divida.mjs
         timeout-minutes: 4
+      - name: Coletar fluxo cambial (Banco Central)
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/fetch-fluxo-cambial.mjs
+        timeout-minutes: 4
       - name: Coletar IPCA por grupos (IBGE)
         if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-ipca-groups.mjs
