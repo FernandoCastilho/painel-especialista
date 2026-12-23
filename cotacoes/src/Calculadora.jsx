@@ -33,7 +33,7 @@ const DividendosEmprestimo = lazy(() => import('./DividendosEmprestimo.jsx'))
 
 const telas = {
   CapitalDeGiro, CicloFinanceiro, Cdc, CprCotacao, FinimpComparacao, BndesWorkspace, Investimentos, ContaGarantida,
-  AnaliseDesconto, CreditComparison, CbsCaixa, Emprestimo4131, Faturamento, CambioFuturoFluxo, DividendosEmprestimo,
+  AnaliseDesconto, CreditComparison, CbsCaixa, Emprestimo4131, Faturamento, CambioFuturoFluxo, DividendosEmprestimo, JornadaCredito,
 }
 const EM_CONSTRUCAO = new Set(['cbs-caixa', 'emprestimo-4131', 'finimp'])
 export const CALCS = CALCULATOR_CATALOG.map(calc => ({
@@ -60,8 +60,6 @@ function formulario({ view, onView, quotes, apresentacao = false }) {
   if (TelaCambio) return <TelaCambio onBack={() => onView('cambio-futuro')} quotes={quotes} />
   // Árvore de Crédito: fora do menu e da busca (decisão de Fernando, 18/11/2026); abre só pelo endereço #calculadora/arvore-credito ou pelo atalho ARVORE.
   if (view === 'arvore-credito') return <ArvoreCredito onBack={onBack} onView={onView} />
-  // Da necessidade à proposta: rascunho fora do menu e da busca; abre só pelo endereço #calculadora/jornada-credito.
-  if (view === 'jornada-credito') return <JornadaCredito onBack={onBack} quotes={quotes} />
   const Tela = byId(view)?.Tela
   return Tela ? <Tela onBack={onBack} quotes={quotes} apresentacao={apresentacao} /> : null
 }

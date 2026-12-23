@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { necessidadeCiclo } from '../src/necessidadeCliente.js'
+
+const exemplo = {
+  faturamentoAnual: 60_000_000, cmvPct: 70, prazoPct: 100,
+  estoqueDias: 45, recebimentoDias: 60, fornecedoresDias: 30,
+  gap: 1_000_000, dividaAtual: 12_000_000, parcelaAtual: 450_000,
+  taxaMensalPct: 1.5, carenciaMeses: 0, substitui: false,
+}
+
+test('exemplo do Auditor: bases separadas somam R$ 12.750.000', () => {
+  const r = necessidadeCiclo(exemplo)
+  assert.equal(r.ok, true)
+  assert.equal(r.descasamentoDias, 75)
+  assert.equal(r.estoqueValor, 5_250_000)
+  assert.equal(r.recebimentoValor, 10_000_000)
+  assert.equal(r.fornecedoresValor, 3_500_000)
+  assert.equal(r.necessidadeCicloValor, 11_750_000)
+  assert.equal(r.necessidadeTotal, 12_750_000)
+  assert.equal(r.vezesFaturamentoMensal, 2.55)
+  assert.equal(r.prazoSugeridoMeses, 6)
+  assert.ok(r.parcelaEstimada > 0)
+  assert.ok(Math.abs(r.parcelaSobreFaturamentoMensal - r.parcelaEstimada / 5_000_000 * 100) < 1e-9)
+  assert.equal(r.caixaCobreParcela, null)
+  assert.equal(r.alavancagemAntes, 0.2)
+  assert.equal(r.dividaDepois, 24_750_000)
+})
+
+test('descasamento negativo vira folga e abate o gap sem esconder parcela', () => {
+  const r = necessidadeCiclo({ ...exemplo, estoqueDias: 10, recebimentoDias: 20, fornecedoresDias: 90, gap: 500_000 })
+  assert.equal(r.ok, true)
+  assert.equal(r.descasamentoDias, -60)
+  assert.ok(r.necessidadeCicloValor < 0)
+  assert.equal(r.necessidadeTotal, Math.max(0, r.necessidadeCicloValor + 500_000))
+})
+
+test('substituição de dívida e caixa livre', () => {
+  const r = necessidadeCiclo({ ...exemplo, substitui: true, caixaLivreMensal: 10_000_000 })
+  assert.equal(r.dividaDepois, 12_750_000)
+  assert.equal(r.parcelaDepois, r.parcelaEstimada)
+  assert.equal(r.caixaCobreParcela, true)
+  const semCaixa = necessidadeCiclo({ ...exemplo, caixaLivreMensal: 1 })
+  assert.equal(semCaixa.caixaCobreParcela, false)
+})
+
+test('validações visíveis em vez de corte silencioso', () => {
+  const r = necessidadeCiclo({ ...exemplo, faturamentoAnual: 0, prazoPct: 140, gap: -1 })
+  assert.equal(r.ok, false)
+  assert.ok(r.erros.length >= 3)
+})
+
+test('tela: ciclo antes da demanda, ? em bullets, sem aviso de selo no fechamento', () => {
+  const tela = readFileSync(new URL('../src/NecessidadeCiclo.jsx', import.meta.url), 'utf8')
+  const comparador = readFileSync(new URL('../src/CreditComparison.jsx', import.meta.url), 'utf8')
+  assert.ok(comparador.indexOf('<NecessidadeCiclo') < comparador.indexOf('<SharedFields'))
+  assert.match(tela, /<ul>\{itens\.map/)
+  assert.match(tela, /dívida líquida ÷ EBITDA/)
+  assert.doesNotMatch(tela, /sem selo de melhor/i)
+  assert.doesNotMatch(tela, /type="range"/)
+})
+
+test('campo vazio ou inválido é erro visível, nunca zero silencioso', () => {
+  for (const campo of ['cmvPct', 'prazoPct', 'estoqueDias', 'gap', 'dividaAtual', 'parcelaAtual', 'taxaMensalPct', 'carenciaMeses']) {
+    const r = necessidadeCiclo({ ...exemplo, [campo]: null })
+    assert.equal(r.ok, false, campo)
+    assert.ok(r.erros.length >= 1, campo)
+  }
+})
+
+test('carência maior ou igual ao prazo sugerido é erro, sem corte silencioso', () => {
+  assert.equal(necessidadeCiclo({ ...exemplo, carenciaMeses: 2 }).ok, true)
+  const r = necessidadeCiclo({ ...exemplo, carenciaMeses: 6 })
+  assert.equal(r.ok, false)
+  assert.match(r.erros[0], /carência de 6 meses/)
+})

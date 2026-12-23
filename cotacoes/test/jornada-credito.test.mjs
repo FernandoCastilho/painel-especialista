@@ -118,6 +118,18 @@ test('Finame de máquina usa prazo e taxa do próprio produto, iguais aos da cal
   assert.equal(calcularLinha({ ...j, prazo: '121' }, 'finame', HOJE).estado, 'erro')
 })
 
+test('Finame de máquina: a taxa do BNDES segue a região, também na grande empresa, e o aviso acompanha', () => {
+  const linha = extra => calcularLinha(com(caso({ necessidade: 'maquina-nacional', prazo: '60', carencia: '6', ...extra }), 'finame', { bCost: '11,87', bAgent: '3,00' }), 'finame', HOJE)
+  const final = taxa => ((1.1187 * (1 + taxa / 100) * 1.03) - 1) * 100
+  for (const [receita, uf, taxa] of [['400.000.000,00', 'BA', 0.75], ['400.000.000,00', 'SP', 0.95], ['30.000.000,00', 'BA', 0.75], ['30.000.000,00', '', 0.95]]) {
+    const { r } = linha({ receita, uf })
+    assert.ok(Math.abs(r.finalRate - final(taxa)) < 1e-9, `${receita} ${uf}`)
+    assert.match(r.notes[0], new RegExp(`^Taxa do BNDES de ${String(taxa).replace('.', ',')}%.*Caminhão e ônibus`))
+    assert.equal(r.notes[0].includes('estado não informado'), uf === '')
+    assert.match(r.graceNote, /juros pagos todo mês/)
+  }
+})
+
 test('sem número onde o valor ou a regra não serve: reembolso no alongamento e Giro BNDES', () => {
   const j = caso({ necessidade: 'alongar-divida', notasFiname: true })
   assert.equal(calcularLinha(j, 'finame-materiais', HOJE).estado, 'sem-conta')

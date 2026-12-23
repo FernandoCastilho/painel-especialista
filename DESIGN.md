@@ -2,8 +2,6 @@
 
 [Catálogo visual](docs/design-system/index.html) · [Componentes e exemplos](docs/design-system/componentes.md) · [Paleta em JSON](docs/design-system/cores.json)
 
-O Painel atende a dois momentos. Em **Mercado**, a equipe acompanha muitas cotações ao mesmo tempo. Nas **calculadoras**, o especialista precisa explicar uma decisão ao cliente. Dê destaque à parcela e mantenha visíveis o custo, o total pago e o valor líquido.
-
 ![Exemplos de aplicação do design system do Painel](docs/design-system/previa.png)
 
 O GitHub mostra o código do catálogo. Para interagir, abra `docs/design-system/index.html` no navegador a partir de uma cópia do repositório. Mantenha a pasta `cotacoes` no lugar para que o catálogo leia a paleta real.

@@ -55,7 +55,7 @@ export function Fluxo({ r, inicio }) {
 }
 // Junto da tabela, só o que muda a leitura do CET e da carência; as demais ressalvas ficam em lista, por linha.
 export const Notas = ({ resultados }) => { const n = resultados.filter(x => x.estado === 'ok').map(x => [x, [cetNote(x.r), x.r.graceNote].filter(Boolean).join(' · ')]).filter(([, t]) => t); return n.length > 0 && <ul className="jc-avisos">{n.map(([x, t]) => <li key={x.op.id}><b>{x.r.label}:</b> {t}</li>)}</ul> }
-// As notas da conta falam com quem usa o Painel; na folha do cliente saem as menções às telas, e o aviso continua inteiro.
+// Na folha do cliente saem as menções às telas, e o aviso continua inteiro.
 const paraCliente = t => t.replace(/[;,] (?:como )?na calculadora [^.;]+/g, '').replace(/Confira o prazo médio na calculadora \d+: até/, 'Com prazo médio até')
   .replace(' do topo', '').replace(' Compare com uma linha em reais.', '').replace('Regra conferida nos textos de lei; falta validação de tributarista.', 'A confirmar com tributarista.')
 export const Ressalvas = ({ item }) => { const l = ressalvas(item).filter(t => t !== item.r.graceNote).map(paraCliente); return l.length > 0 && <ul>{l.map(t => <li key={t}>{t}</li>)}</ul> }

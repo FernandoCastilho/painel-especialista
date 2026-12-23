@@ -8,15 +8,15 @@ import React from 'react'
 import { CALCULATOR_CATALOG, CALCULATOR_GROUPS } from '../src/calculatorGroups.js'
 const icons = Object.fromEntries(CALCULATOR_CATALOG.map(calc => [calc.icon, () => null]))
 
-test('catálogo agrupa os 15 destinos uma vez, com BNDES primeiro e sem expor árvore', () => {
+test('catálogo agrupa os 16 destinos uma vez, com BNDES primeiro e sem expor árvore', () => {
   const original = CALCULATOR_CATALOG.map(calc => calc.id)
   const grouped = CALCULATOR_GROUPS.flatMap(g=>g.calculators)
-  assert.equal(grouped.length,15)
-  assert.equal(new Set(grouped).size,15)
+  assert.equal(grouped.length,16)
+  assert.equal(new Set(grouped).size,16)
   assert.deepEqual([...grouped].sort(),original.sort())
   assert.equal(grouped[0],'finame-materiais')
   assert.ok(!grouped.includes('arvore-credito'))
-  assert.ok(!grouped.includes('jornada-credito'))
+  assert.ok(grouped.includes('jornada-credito'))
   assert.ok(grouped.includes('cpr'), 'preserva CPR no catálogo')
   assert.deepEqual(CALCULATOR_GROUPS.map(g=>g.title),['Crédito e capital de giro','Crédito internacional','Planejamento e análise','Investimentos'])
 })
@@ -47,7 +47,7 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   }
   const buttons=all.filter(n=>n.type==='button')
   for(const button of buttons){assert.match(button.props['aria-label'],/: abrir calculadora$/);button.props.onClick()}
-  assert.equal(clicks.length,15)
+  assert.equal(clicks.length,16)
   const marcados = ['cbs-caixa', 'emprestimo-4131', 'finimp']
   for (const [index, button] of buttons.entries()) {
     const id = clicks[index]
@@ -61,7 +61,7 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   }
   assert.deepEqual([...clicks].sort(),CALCULATOR_GROUPS.flatMap(g=>g.calculators).sort())
   assert.deepEqual(clicks.slice(0,4),[...MAIS_USADAS])
-  assert.deepEqual(clicks, ['finame-materiais', 'comparador-credito', 'giro', 'ciclo-financeiro', 'cdc', 'cpr', 'conta-garantida', 'analise-desconto', 'finimp', 'emprestimo-4131', 'cambio-futuro', 'faturamento', 'dividendos-emprestimo', 'cbs-caixa', 'investimentos'])
+  assert.deepEqual(clicks, ['finame-materiais', 'comparador-credito', 'giro', 'ciclo-financeiro','jornada-credito','cdc', 'cpr', 'conta-garantida', 'analise-desconto', 'finimp', 'emprestimo-4131', 'cambio-futuro', 'faturamento', 'dividendos-emprestimo', 'cbs-caixa', 'investimentos'])
   const busca = query => expand(CatalogoLista({query,onView(){}})).filter(n=>n.type==='button').map(n=>n.props['aria-label'])
   assert.deepEqual([...busca('4131')],['Empréstimo externo (4131): abrir calculadora'])
   assert.ok(busca('cambio').includes('Câmbio futuro: abrir calculadora'),'busca sem acento')

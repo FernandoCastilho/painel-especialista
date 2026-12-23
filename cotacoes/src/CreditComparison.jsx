@@ -28,6 +28,7 @@ import './CreditComparison.css'
 import './CalcPattern-comparador.css'
 import CalcBack from './CalcBack.jsx'
 import FluxoPagamentos from './FluxoPagamentos.jsx'
+import NecessidadeCiclo from './NecessidadeCiclo.jsx'
 import { creditEml } from './creditEml.js'
 import { baixarEml } from './emlOutlook.js'
 
@@ -379,6 +380,7 @@ export default function CreditComparison({ onBack, apresentacao, quotes }) {
       <button type="button" aria-pressed={area === 'rules'} onClick={() => setArea('rules')}>Premissas e fontes</button>
     </nav></div>
     <div className="credit-bw-body" hidden={area !== 'compare'}>
+    <NecessidadeCiclo onUsarNaDemanda={({ valor, prazoMeses, carenciaMeses }) => { invalidate(setShared)({ ...shared, value: valor.toFixed(2).replace('.', ','), term: String(prazoMeses), grace: String(carenciaMeses) }) }} />
     <SharedFields shared={shared} set={invalidate(setShared)} onClear={limpar} apresentacao={apresentacao} />
     {desfazer && <p className="credit-notice credit-desfazer" role="status">Tudo limpo. <button type="button" className="credit-link" onClick={voltar}>Desfazer</button></p>}
     {!gravou && <p className="credit-notice credit-alert" role="status">Este navegador não está guardando o que você digita. Ao recarregar, a simulação se perde.</p>}

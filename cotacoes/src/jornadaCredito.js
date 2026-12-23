@@ -1,4 +1,4 @@
-// Da necessidade à proposta (rascunho de 23/12/2026, pedido de Fernando): um caminho de seis telas que liga peças que já existem.
+// Da necessidade à proposta (23/12/2026): um caminho de seis telas que liga peças que já existem.
 // As linhas vêm das regras da Árvore de Crédito (arvoreCredito.js) e os números, do Comparador (creditModalities.js).
 // Aqui não há regra de crédito nem conta financeira nova: só o que foi digitado, a ligação entre as peças e a gravação.
 import { NECESSIDADES, OPERACOES, CRITERIOS_4131, PERGUNTAS_CG, montarFolha, cicloDeCaixa, necessidadePorId, porteBndes, UF_NORTE_NORDESTE } from './arvoreCredito.js'
@@ -12,7 +12,7 @@ import { keyOf, pointsOf } from './bndes.js'
 export const ETAPAS = ['Para que é o dinheiro?', 'Quanto, quando e como paga?', 'Como é a empresa?', 'Linhas que cabem', 'Comparação', 'Proposta']
 // Botões da primeira tela; as demais necessidades ficam em "Ver todas".
 export const MAIS_COMUNS = ['gap-caixa', 'maquina-nacional', 'maquina-importada', 'materia-prima-importada', 'exportacao', 'alongar-divida', 'dividendos', 'estoque-nacional']
-// Nome sem o código interno (N02, N18…), que só serve às notas do especialista.
+// Nome sem o código interno (N02, N18…).
 export const nomeNecessidade = n => (n?.nome ?? '').replace(/\s*\(N[\d/N]+\)\s*$/, '')
 
 export const ORIGENS = [['vendas', 'Vendas do mês'], ['safra', 'Safra'], ['contrato', 'Contrato'], ['exportacao', 'Exportação'], ['outra', 'Outra']]
@@ -161,8 +161,12 @@ export function calcularLinha(j, id, hoje) {
   if (modalidade === 'bndes' && !porte) faltam.push('Faturamento anual (tela 3)')
   if (faltam.length) return { id, estado: 'falta', faltam }
   const coluna = { ...newColumn(modalidade), ...valores, ...fixos, ...(porte && { bPorte: porte }) }
-  const r = evaluateColumn(coluna, comumDaJornada(j, hoje), { produto })
-  return r.ok ? { id, estado: 'ok', r: { ...r, label: nomeCurto(id) } } : { id, estado: 'erro', erro: r.error }
+  // Máquina: a taxa do BNDES depende da região do investimento, não do porte. A grande no Norte e Nordeste paga a menor.
+  const maquina = produto === 'bk-maquinas', menor = maquina && UF_NORTE_NORDESTE.includes(j.uf)
+  const r = evaluateColumn(coluna, comumDaJornada(j, hoje), { produto, ...(menor && { porteTaxa: 'mpme-nne' }) })
+  if (!r.ok) return { id, estado: 'erro', erro: r.error }
+  const notas = maquina ? [`Taxa do BNDES de ${menor ? '0,75' : '0,95'}% a.a.${j.uf ? '' : ' (estado não informado; no Norte e Nordeste é 0,75% a.a.)'}, para máquina e equipamento. Caminhão e ônibus têm outra taxa e não entram nesta conta.`] : []
+  return { id, estado: 'ok', r: { ...r, label: nomeCurto(id), notes: [...notas, ...r.notes] } }
 }
 // Ressalvas que mudam a leitura do número (carência, câmbio constante, imposto): vão junto dele na tela, na proposta e no e-mail.
 export function ressalvas({ op, estado, r }) {

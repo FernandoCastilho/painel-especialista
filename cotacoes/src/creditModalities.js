@@ -194,7 +194,7 @@ function bndes(col, p, ctx) {
     iof = { fixed: tax.additional, daily: tax.daily, maxDays: tax.maxDays }
   }
   const periods = Number(col.bPeriod)
-  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: ctx.produto ? regrasFiname(ctx.produto).taxaBndes[porte.id] : porte.taxa, produto: ctx.produto, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
+  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: ctx.produto ? regrasFiname(ctx.produto).taxaBndes[ctx.porteTaxa ?? porte.id] : porte.taxa, produto: ctx.produto, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
   const sim = simular(simParams)
   if (!sim.ok) return fail(sim.erros?.[0] ?? 'Confira as condições do BNDES.')
   const rows = []
@@ -221,7 +221,7 @@ function bndes(col, p, ctx) {
     fees: sim.tac + (sim.fgi ? sim.fgi.ecg : 0), guaranteeInfo: info,
     rateLabel: `${CUSTOS.find(x => x.id === col.bLine)?.label ?? col.bLine} · taxa final ${sim.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.a.`,
     systemLabel: `${SYSTEM_OPTIONS.find(([id]) => id === p.system)?.[1] ?? p.system} · ${pagamentos(rows.length)}`,
-    graceNote: p.grace > 0 ? `Carência de ${plural(p.grace, 'mês', 'meses')} com juros pagos (convenção BNDES)` : '',
+    graceNote: p.grace > 0 ? `Carência de ${plural(p.grace, 'mês', 'meses')} com juros pagos ${{ 1: 'todo mês', 3: 'a cada 3 meses', 6: 'a cada 6 meses' }[periods] ?? 'no período'} (convenção BNDES)` : '',
     notes: [...sim.avisos, 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
   })
   return { ...result, finalRate: sim.taxa }

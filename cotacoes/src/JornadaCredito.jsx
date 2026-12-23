@@ -1,4 +1,4 @@
-// Da necessidade à proposta (rascunho de 23/12/2026): seis telas, uma pergunta de cada vez.
+// Da necessidade à proposta (23/12/2026): seis telas, uma pergunta de cada vez.
 // Só apresentação: regras em arvoreCredito.js, contas em creditModalities.js, ligação e gravação em jornadaCredito.js.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CalcBack from './CalcBack.jsx'

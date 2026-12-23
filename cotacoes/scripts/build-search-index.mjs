@@ -15,6 +15,7 @@ export const SEARCH_PAGES = {
   'CambioFuturoJornada.jsx':['calculadora/cambio-futuro/euro-yuan','Câmbio futuro: cotação via euro ou yuan'],
   'CambioFuturoCenario.jsx':['calculadora/cambio-futuro/cenarios','Câmbio futuro: parcelas, trava e cenário cambial'],
   'CambioFuturo.jsx':['calculadora/cambio-futuro/tir-usd','Câmbio futuro: TIR da parcela em dólar'],
+  'JornadaCredito.jsx':['calculadora/jornada-credito','Da necessidade à proposta: linhas que cabem, comparação e proposta'],
   'CreditComparison.jsx':['calculadora/comparador-credito','Necessidade do Cliente: comparação de propostas, CET e garantias'],
   'AnaliseDesconto.jsx':['calculadora/analise-desconto','Análise de desconto: títulos e capital de giro Price'],
   'DividendosEmprestimo.jsx':['calculadora/dividendos-emprestimo','Dividendos via empréstimo: lucro real, juros dedutíveis e aplicação do sócio'],

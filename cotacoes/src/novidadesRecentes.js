@@ -2,6 +2,16 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '23/12/2026',
+    destaques: ['Necessidade do Cliente começa pelo ciclo financeiro', 'Necessidade do Cliente: menos campos e proposta para o cliente', 'Nova: Da necessidade à proposta, em seis telas'],
+    items: [
+      'Necessidade do Cliente: cada linha de crédito virou um cartão, com o resultado na hora e as demais condições em Ajustes finos. As taxas nascem em branco, com botão para usar a referência do dia. O e-mail e a proposta só saem com todas as linhas completas e conferidas. O que foi digitado volta ao recarregar, com Limpar e Desfazer; nome, objetivo e próximos passos do cliente não são gravados. No 4131, o ajuste do NDF aparece em linha própria. Nenhum custo ou CET mudou.',
+      'Apresentar proposta abre uma folha clara, pronta para PDF: objetivo, o que muda no caixa, cuidados de cada linha, comparação, fluxo, premissas e próximos passos.',
+      'Da necessidade à proposta, em Calculadoras: seis telas que partem do uso do dinheiro, mostram as linhas que cabem, comparam os custos e montam a proposta. No Finame de máquina, a taxa do BNDES segue a região: 0,75% a.a. no Norte e Nordeste e 0,95% nas demais. Caminhão e ônibus não entram nessa conta.',
+      'A Necessidade do Cliente agora abre pelo ciclo: faturamento anual, estoque, recebimento e fornecedores mostram o descasamento em dias e em reais, com bases separadas (estoque e fornecedores sobre o CMV/compras, recebimento sobre as vendas a prazo). O gap de caixa já existente entra em parcela separada, a sugestão mostra prazo, parcela e quanto ela representa do faturamento mensal, e o gráfico do ciclo destaca o descasamento em âmbar. Dívida atual e parcela mostram o endividamento frente ao faturamento, como está e como ficará, deixando claro que a alavancagem oficial é dívida líquida ÷ EBITDA. Um botão leva necessidade, prazo e carência para a demanda do comparador abaixo, onde cada modalidade segue com seu IOF, fluxo e CET. Cada item tem interrogação com a explicação da conta em tópicos.',
+    ],
+  },
+  {
     date: '22/12/2026',
     destaques: ['Capital de Giro: gráfico do ciclo financeiro editável', 'Selic + LCD, pós-CDI e FGI: três contas alinhadas à regra', 'Painel inteiro preto e âmbar, calculadoras incluídas', 'IOF-câmbio, CET no CDC e IR livre no 4131'],
     items: [
@@ -31,7 +41,7 @@ export const NOVIDADES_RECENTES = [
     date: '19/12/2026',
     destaques: ['Entrada sempre com código e sessão de 7 dias', 'Comparador sem selo nem destaque de operação', 'Diagrama dos Setores e traço da média legíveis nos dois temas', 'Capital de Giro: IOF PJ geral fixo, sem enquadramento', 'Capital de Giro: e-mail em HTML e cenários na ordem de criação'],
     items: [
-      'O Painel e o Capital de Giro usam as fontes Itaú Pro quando disponíveis no aparelho. As cotações mantêm a JetBrains Mono.',
+      'O Painel e o Capital de Giro usam as fontes Inter quando disponíveis no aparelho. As cotações mantêm a JetBrains Mono.',
       'A entrada no painel passa a exigir o código enviado ao e-mail para todo mundo, sem exceção: acabou a entrada direta sem código. Quem confirma o código fica com a sessão lembrada por 7 dias; depois disso, o painel pede o código de novo na abertura. Na troca, todo mundo entra uma vez com o código e recebe a sessão nova.',
       'Quem volta com a sessão lembrada também ganha a onda de luz ao entrar: terminada a conferência do acesso, ela atravessa a tela e revela o painel, sem precisar deslizar. Acesso negado ou expirado não tem efeito, e quem prefere menos movimento no aparelho continua entrando direto. A verificação de acesso não mudou.',
       'Necessidade do Cliente: saíram os selos de menor custo e menor CET, o cartão em destaque e a leitura que apontava uma operação. Os cartões do resultado ficaram todos iguais, na ordem das colunas, e o e-mail da comparação segue o mesmo desenho. Nenhum número mudou.',
@@ -176,11 +186,11 @@ export const NOVIDADES_RECENTES = [
   },
   {
     date: '01/12/2026',
-    destaques: ['BNDES: simulação em PDF direto no WhatsApp', 'Projeções: números do Itaú BBA de 03/11/2026'],
+    destaques: ['BNDES: simulação em PDF direto no WhatsApp', 'Projeções: números atualizados em 03/11/2026'],
     items: [
       'Em Calculadoras, os botões de Empréstimo externo (4131), FINIMP e Reforma tributária · caixa mostram “Em construção”. As telas continuam acessíveis e os cálculos não mudaram.',
       'Em Aprender > Operações de crédito, o conceito de FIDC explica o caminho da duplicata, a ordem em que as cotas absorvem perdas e como comparar o custo total com o desconto bancário. As taxas do exemplo são ilustrativas.',
-      'Em Cenários > Projeções, a linha do Itaú BBA passou a usar a planilha Brasil | Projeções de Curto Prazo de 03/11/2026. Em 2026: PIB 1,6%, IPCA 5,2%, Selic 13,75% e dólar R$ 5,40 em dezembro. Em 2027: PIB 0,5%, IPCA 6,1%, Selic 13,75% e dólar R$ 5,60. O link da fonte agora abre a página de projeções do Itaú BBA.',
+      'Em Cenários > Projeções, a linha da Instituição A passou a usar as projeções de curto prazo de 03/11/2026. Em 2026: PIB 1,6%, IPCA 5,2%, Selic 13,75% e dólar R$ 5,40 em dezembro. Em 2027: PIB 0,5%, IPCA 6,1%, Selic 13,75% e dólar R$ 5,60.',
       'Em Calculadoras > BNDES, o ícone do WhatsApp com PDF envia a simulação em PDF, o mesmo do envelope PDF do Outlook. No celular, abre o compartilhar para escolher o WhatsApp; no computador, baixa o PDF para anexar na conversa. Funciona também na comparação de custos.',
     ],
   },
@@ -238,7 +248,7 @@ export const NOVIDADES_RECENTES = [
     destaques: ['BNDES: Finame Veículos para ônibus e caminhões, até 10 anos', 'BNDES: Finame BK (máquinas) e Brasil Soberano (bens de capital)', 'Investimentos: ativos em comparação em mosaico', 'Investimentos: fundos GARB destacados na busca', 'Investimentos: lâmina da CVM na página do fundo'],
     items: [
       'Em Calculadoras > CDC, o funding cadastrado no "!" ganha o campo Válido até e fica salvo no navegador até o fim desse dia. Na tabela colada, em branco vale até o fim da última vigência. No dia seguinte ele se apaga sozinho e a tela avisa. Sem funding, a simulação pelo spread não calcula e pede o cadastro; pela taxa, segue normal. Cada computador ou celular guarda o seu.',
-      'Notícias > Manchetes inclui a análise do Itaú de 25/11 sobre a inflação do consumo nos EUA e a perspectiva para os juros americanos em dezembro.',
+      'Notícias > Manchetes inclui a análise de 25/11 sobre a inflação do consumo nos EUA e a perspectiva para os juros americanos em dezembro.',
       'Em Calculadoras > BNDES, a linha Finame Veículos · Ônibus e caminhões tem regras próprias: prazo de até 120 meses (10 anos), sem os tetos e o reembolso de notas do Finame Materiais, e os custos TFB, TFC, TFC MPME, TLP e Taxa LCD, sem TFBD. A TFC usa a série geral (C01 a C04) por padrão; em Série da TFC dá para trocar para as séries de ônibus C25 ou C26, com prazo acima de 60 meses. O e-mail da cotação leva o nome da linha. Em Custos por produto, a linha aparece com a fonte. Com FGI e prazo acima de 102 meses, o ECG usa o fator K de 0,05% do Anexo V do FGI.',
       'Em Calculadoras > BNDES, entram duas linhas novas. Finame BK · Máquinas e equipamentos: prazo de até 120 meses, carência de até 24 (12 com TFB), taxa BNDES de 0,95% a.a. ou 0,75% a.a. no Norte e Nordeste (em grande empresa dessa região, ajuste o campo) e custos TFB, Pré 5, Pré 3 (só MPME), TLP e Taxa LCD, sem TFC. A Pré 5 e a Pré 3 (Taxa Prefixada FAT) ainda não são coletadas pelo painel: digite a taxa da proposta do agente. Brasil Soberano · Bens de capital: custo fixo de 8,00% a.a. (3,00% para minerais críticos), taxa BNDES de 1,50% a.a., taxa do agente de até 5,00% a.a., prazo de até 60 meses com 12 de carência, juros da carência trimestrais ou semestrais e aviso de teto de R$ 50 milhões por cliente final. A tela avisa que o protocolo de pedidos pode estar encerrado: confirme com o agente.',
       'Investimentos: os cartões dos ativos em comparação ficam lado a lado, em mosaico, com tamanho limitado. Nomes longos ocupam até três linhas e o nome inteiro aparece ao passar o mouse.',

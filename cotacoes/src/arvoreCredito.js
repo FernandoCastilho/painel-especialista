@@ -146,7 +146,7 @@ export const OPERACOES = {
       return null
     },
     avisos(ctx) {
-      const a = ['Até 7 anos, com até 2 de carência. Parcela fixa.']
+      const a = ['Até 7 anos, com até 2 de carência (1 com TFB).']
       if (ctx.cnae && /^0[1-3]/.test(soDigitos(ctx.cnae))) a.push('Atividade principal agro: o recurso só pode ser usado em agro.')
       if (UF_NORTE_NORDESTE.includes(ctx.uf)) a.push('Norte e Nordeste: taxa do BNDES menor nesta linha.')
       return a
@@ -164,7 +164,7 @@ export const OPERACOES = {
     fontes: [F.finameBk, F.iof],
     requisito: (ctx) => (ctx.maquinaCredenciada ? null : 'Máquina não credenciada no Finame.'),
     avisos(ctx) {
-      const a = ['Até 10 anos, com até 2 de carência. Parcela fixa.', 'Máquina 4.0 ou eficiente em energia: veja Finame Máquinas 4.0, Finame Baixo Carbono ou Fundo Clima, com taxa do BNDES menor.']
+      const a = ['Até 10 anos, com até 2 de carência (1 com TFB).', 'Máquina 4.0 ou eficiente em energia: veja Finame Máquinas 4.0, Finame Baixo Carbono ou Fundo Clima, com taxa do BNDES menor.']
       if (UF_NORTE_NORDESTE.includes(ctx.uf)) a.push('Norte e Nordeste: taxa do BNDES menor nesta linha.')
       return a
     },
