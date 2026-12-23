@@ -7,7 +7,7 @@ export const CALCULATOR_CATALOG = [
   { id: 'emprestimo-4131', title: 'Empréstimo externo (4131)', sub: 'No formato da cotação: dólar ou euro, parcelas e NDF', icon: 'Emprestimo4131Icon', component: 'Emprestimo4131', group: 'internacional', order: 1 },
   { id: 'cambio-futuro', title: 'Câmbio futuro', sub: 'Bullet ou parcelado, com comissões e TIR base 252', icon: 'CambioFuturoIcon', component: 'CambioFuturoFluxo', group: 'internacional', order: 2 },
   { id: 'finimp', title: 'FINIMP', sub: 'Compare propostas e atinja sua meta', icon: 'FinimpIcon', component: 'FinimpComparacao', group: 'internacional', order: 0 },
-  { id: 'giro', title: 'Capital de Giro', sub: 'Parcelas, juros e total a pagar', icon: 'GiroIcon', component: 'CapitalDeGiro', group: 'credito-giro', order: 2, featured: true },
+  { id: 'giro', title: 'Capital de Giro', sub: 'Parcelas, juros e total a pagar', icon: 'GiroIcon', component: 'CapitalDeGiro', group: 'credito-giro', order: 2, featured: true },   { id: 'ciclo-financeiro', title: 'Ciclo financeiro', sub: 'Estoque, recebimento, fornecedores e descasamento em dias', icon: 'GiroIcon', component: 'CicloFinanceiro', group: 'credito-giro', order: 3, featured: true },
   { id: 'cdc', title: 'CDC', sub: 'Financiamento de veículo: parcela, IOF e cronograma', icon: 'CdcIcon', component: 'Cdc', group: 'credito-giro', order: 3 },
   { id: 'cpr', title: 'CPR', sub: 'Prévia da cotação de CPR Financeira em reais', icon: 'CreditIcon', component: 'CprCotacao', group: 'credito-giro', order: 4 },
   { id: 'analise-desconto', title: 'Análise de desconto', sub: 'Compare títulos com giro Price', icon: 'DescontoIcon', component: 'AnaliseDesconto', group: 'credito-giro', order: 6 },
