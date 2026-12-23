@@ -6,7 +6,7 @@ Fernando mantém nove bancos (Itaú, BB, Bradesco, Santander, Caixa, Safra, BTG,
 Fluxo: Bancos → escolher base (última divulgação/BC), segmento e referência da evolução → comparar → Detalhes e fontes (painel próprio com fechar/Escape no computador, mantendo a tabela compacta). Bancos nas colunas e indicadores nas linhas, no celular e no computador, com rolagem própria e indicadores fixos à esquerda. Busca limita a lista. Carregamento, erro de rede, falha parcial, dado ausente e busca sem resultados têm mensagens distintas. Nenhum cadastro ou dado pessoal.
 
 ## Implementação, dados e design
-React/Vite existentes, sem dependências novas. `Bancos.jsx` reaproveita `useDataFile` e atualização do painel; `bancos.js` contém catálogo e comparações. Sem novo banco de dados, login ou serviço pago. Tokens do tema atual preservados; não se trata de template oficial Itaú.
+React/Vite existentes, sem dependências novas. `Bancos.jsx` reaproveita `useDataFile` e atualização do painel; `bancos.js` contém catálogo e comparações. Sem novo banco de dados, login ou serviço pago. Tokens do tema atual preservados.
 
 `public/bancos.json` é o snapshot servido ao navegador, versionado como base recuperável. Contém por banco observações BC, transcrições RI, período, origem, métricas com valor/basis/source/note/page e abertura de porte. Valores monetários em reais; apresentação em R$ bi. Índices em percentual, não fração. `bancos-ri.json` guarda somente transcrições verificadas dos documentos identificados, com data de revisão. Relatório Bradesco: documento do emissor em repositório público, explicitamente identificado; não chamar o hospedeiro de site oficial do banco.
 
