@@ -172,8 +172,8 @@ export const PORTES = [
 // Finame BK: a taxa do BNDES muda com a região também na grande empresa, então ela tem duas opções.
 const PORTES_BK = [
   ...PORTES.filter(p => p.mpme),
-  { id: 'grande-nne', label: 'Grande empresa no Norte ou Nordeste', mpme: false },
-  { id: 'grande', label: 'Grande empresa nas demais regiões', mpme: false },
+  { id: 'grande-nne', label: 'Grande no Norte ou Nordeste', mpme: false },
+  { id: 'grande', label: 'Grande nas demais regiões', mpme: false },
 ]
 export const portesDoProduto = produto => (produto === 'bk-maquinas' ? PORTES_BK : PORTES)
 export const CUSTOS = [

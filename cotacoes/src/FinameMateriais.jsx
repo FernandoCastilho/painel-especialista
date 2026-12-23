@@ -142,7 +142,13 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const [cotacaoAmpliada, setCotacaoAmpliada] = useState(false)
   const { sistema, composicao, liberacao } = FINAME_PREMISES
   const PORTES = portesDoProduto(produto)
-  const [porte, setPorte] = useState(() => PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme')
+  const [porteEscolhido, setPorte] = useState(() => {
+    // Formulário salvo antes de 23/12/2026: grande empresa com 0,75% digitado à mão já era a do Norte ou Nordeste.
+    if (produto === 'bk-maquinas' && formSalvo.porte === 'grande' && formSalvo.bndesText === '0,75') return 'grande-nne'
+    return PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme'
+  })
+  // "Grande no Norte ou Nordeste" só existe no Finame BK; nas outras linhas vale "Grande empresa", sem perder a escolha.
+  const porte = PORTES.some(p => p.id === porteEscolhido) ? porteEscolhido : 'grande'
   const [bndesText, setBndesText] = useState(() => salvoTexto('bndesText', String(REGRAS.taxaBndes[PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme']).replace('.', ',')))
   const [agenteText, setAgenteText] = useState(() => salvoTexto('agenteText', '3,00'))
   const [periodicidade, setPeriodicidade] = useState(() => [1, 3, 6].includes(formSalvo.periodicidade) ? formSalvo.periodicidade : 3)
@@ -159,10 +165,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     } else {
       guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) })
     }
-    // "Grande empresa no Norte ou Nordeste" só existe no Finame BK; nas outras linhas volta a "Grande empresa".
-    const porteDaLinha = PORTES.some(p => p.id === porte) ? porte : 'grande'
-    setPorte(porteDaLinha)
-    setBndesText(String(REGRAS.taxaBndes[porteDaLinha]).replace('.', ','))
+    setBndesText(String(REGRAS.taxaBndes[porte]).replace('.', ','))
     if (REGRAS.periodicidadesCarencia && !REGRAS.periodicidadesCarencia.includes(periodicidade)) setPeriodicidade(REGRAS.periodicidadesCarencia[0])
   }
   const [tacText, setTacText] = useState(() => salvoTexto('tacText', '2.600,00')) // TAC: tarifa de contratação, paga à vista; pré-preenchida e editável
