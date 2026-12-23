@@ -25,22 +25,23 @@ const CUIDADO = {
   desconto: 'Só vale para venda já faturada.',
   outra: 'Confirme finalidade, garantias e encargos no contrato.',
 }
-export const cuidadoDaLinha = op => CUIDADO[op.cuidado ?? op.id] ?? op.avisosPerfil[0] ?? 'Condições a confirmar.'
+const cuidadoDaLinha = op => CUIDADO[op.cuidado ?? op.id] ?? op.avisosPerfil[0] ?? 'Condições a confirmar.'
 
 // Operação da Necessidade do Cliente no formato de linha da folha. O texto vem da Árvore; no BNDES a coluna não diz a linha exata.
-const DA_ARVORE = { 'giro-pre': 'giro', 'giro-cdi': 'giro', 4131: '4131', finimp: 'finimp', 'conta-garantida': 'conta-garantida', desconto: 'desconto' }
-export function itemDaOperacao(r, i, varias, { regime, prazoMeses }) {
-  const id = DA_ARVORE[r.modality], op = OPERACOES[id]
+export function itemDaOperacao(r, i, varias, regime) {
+  // Prazo da própria linha, pelo último vencimento: o do topo pode ser outro.
+  const prazoMeses = Math.round((new Date(r.lastDate) - new Date(r.start)) / 86400000 / 30.4)
+  const id = r.modality.startsWith('giro') ? 'giro' : r.modality, op = OPERACOES[id]
   const base = op ? { ...op, avisosPerfil: op.avisos?.({ regime, prazoMeses, garantias: [], usoConta: [], respostas: {} }) ?? [] }
     : { resumo: r.modality === 'bndes' ? 'Financiamento com recurso do BNDES, por meio do banco.' : 'Condições conforme a proposta informada.', fontes: [], avisosPerfil: [] }
   const label = varias ? `${i + 1}. ${r.label}` : r.label
-  return { estado: 'ok', r: { ...r, label }, op: { ...base, id: `op-${i}`, cuidado: r.modality === 'giro-cdi' || !id ? r.modality : id, nome: label } }
+  return { estado: 'ok', r: { ...r, label }, op: { ...base, id: `op-${i}`, cuidado: r.modality === 'giro-cdi' ? r.modality : id, nome: label } }
 }
 
 export function Tabela({ resultados }) {
   const ok = resultados.filter(x => x.estado === 'ok')
   if (!ok.length) return null
-  const linhas = [['Total a pagar', r => brl(r.total), 'jc-total'], ['1ª parcela', r => brl(r.firstPayment)], ['Valor líquido', r => brl(r.net)], ['Custo total', r => brl(r.cost)],
+  const linhas = [['Valor contratado', r => brl(r.value)], ['Total a pagar', r => brl(r.total), 'jc-total'], ['1ª parcela', r => brl(r.firstPayment)], ['Valor líquido', r => brl(r.net)], ['Custo total', r => brl(r.cost)],
     ['CET estimado', r => (r.cet == null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`)], ['Pagamentos', r => r.systemLabel], ['Último vencimento', r => day(r.lastDate)]]
   return <div className="jc-rolagem" tabIndex={0} role="region" aria-label="Tabela de comparação"><table className="jc-tabela">
     <thead><tr><th scope="col">Condição</th>{ok.map(({ op, r }) => <th key={op.id} scope="col">{r.label}</th>)}</tr></thead>
@@ -55,8 +56,8 @@ export function Fluxo({ r, inicio }) {
 // Junto da tabela, só o que muda a leitura do CET e da carência; as demais ressalvas ficam em lista, por linha.
 export const Notas = ({ resultados }) => { const n = resultados.filter(x => x.estado === 'ok').map(x => [x, [cetNote(x.r), x.r.graceNote].filter(Boolean).join(' · ')]).filter(([, t]) => t); return n.length > 0 && <ul className="jc-avisos">{n.map(([x, t]) => <li key={x.op.id}><b>{x.r.label}:</b> {t}</li>)}</ul> }
 // As notas da conta falam com quem usa o Painel; na folha do cliente saem as menções às telas, e o aviso continua inteiro.
-export const paraCliente = t => t.replace(/[;,] (?:como )?na calculadora [^.;]+/g, '').replace(/Confira o prazo médio na calculadora \d+: até/, 'Com prazo médio até')
-  .replace(' do topo', '').replace('Regra conferida nos textos de lei; falta validação de tributarista.', 'A confirmar com tributarista.')
+const paraCliente = t => t.replace(/[;,] (?:como )?na calculadora [^.;]+/g, '').replace(/Confira o prazo médio na calculadora \d+: até/, 'Com prazo médio até')
+  .replace(' do topo', '').replace(' Compare com uma linha em reais.', '').replace('Regra conferida nos textos de lei; falta validação de tributarista.', 'A confirmar com tributarista.')
 export const Ressalvas = ({ item }) => { const l = ressalvas(item).filter(t => t !== item.r.graceNote).map(paraCliente); return l.length > 0 && <ul>{l.map(t => <li key={t}>{t}</li>)}</ul> }
 
 // O que muda no caixa: só leitura do fluxo pronto, com data em cada número.

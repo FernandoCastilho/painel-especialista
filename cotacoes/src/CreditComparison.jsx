@@ -17,7 +17,7 @@ import { formatarAoSair } from './numeroBr.js'
 import { cgToday } from './contaGarantida.js'
 import { useDataFile } from './useDataFile.js'
 import { creditMarketReference } from './creditComparison.js'
-import { COTACAO, MAX_COLUMNS, MODALITIES, evaluateAll, faltaNaColuna, initialShared } from './creditModalities.js'
+import { CAMPOS_DA_COTACAO, MAX_COLUMNS, MODALITIES, evaluateAll, faltaNaColuna, initialShared } from './creditModalities.js'
 import { ModalityCards, ColumnHead, CustoFinal, brl, pct, day, isCdi } from './CreditMatrix.jsx'
 import { useCurves } from './useCurves.js'
 import { useHolidays } from './useHolidays.js'
@@ -83,7 +83,6 @@ function SharedFields({ shared, set, onClear, apresentacao }) {
       {shared.regime !== 'simples' && <label className="credit-check lm-wide"><input type="checkbox" checked={shared.adicional} onChange={e => update('adicional', e.target.checked)} /> Paga o adicional de 10% do IRPJ (lucro acima de R$ 20 mil por mês): IRPJ + CSLL = {shared.adicional ? '34%' : '24%'}</label>}
     </> }} /></div>
 }
-
 
 function ResultPanel({ title, children, className = '' }) {
   const [expanded, setExpanded] = useState(false)
@@ -265,11 +264,12 @@ function Presentation({ children, onClose, title }) {
   return <dialog className="credit-presentation" ref={dialog} onCancel={onClose} aria-label={title}><header><h2>{title}</h2><button type="button" onClick={onClose}>Fechar ×</button></header>{children}</dialog>
 }
 // O pedido do cliente em uma linha e as premissas da folha: só repetem o que está na tela.
-const pedidoDaProposta = shared => `${brl(parseMoneyInput(shared.value).value)} · ${shared.term} ${shared.term === '1' ? 'mês' : 'meses'}${Number(shared.grace) > 0 && shared.system !== 'bullet' ? ` · carência de ${shared.grace} ${Number(shared.grace) === 1 ? 'mês' : 'meses'}` : ''}`
-const premissasDaProposta = ({ shared, equivalent, usesCdi, cdi, scenario, source, results }) => [
+const pedidoDaProposta = (shared, liquido) => `${liquido ? `${brl(liquido)} líquidos` : brl(parseMoneyInput(shared.value).value)} · ${shared.term} ${shared.term === '1' ? 'mês' : 'meses'}${Number(shared.grace) > 0 && shared.system !== 'bullet' ? ` · carência de ${shared.grace} ${Number(shared.grace) === 1 ? 'mês' : 'meses'}` : ''}`
+const premissasDaProposta = ({ shared, equivalent, usesCdi, cdi, scenario, source, results, columns }) => [
   equivalent ? 'Linhas comparadas pelo mesmo valor líquido; o valor contratado muda em cada uma.' : `Liberação em ${day(shared.start)}.`,
   'CET estimado do fluxo informado, não CET certificado do contrato.',
   ...(usesCdi ? [`CDI constante de ${pct(cdi)} a.a. (${source}; cenário ${scenario.toLowerCase()}). Projeção, não taxa futura garantida.`] : []),
+  ...columns.filter(c => c.modality === 'bndes' && c.bLine === 'tlp').map(c => `No BNDES com TLP, IPCA projetado de ${c.bIpca}% a.a., que pode mudar.`),
   ...results.filter(r => r.x4131).slice(0, 1).map(() => 'No 4131, os pagamentos em reais são estimados pelo DI e pelo juro da moeda informados, até o NDF ser fechado.'),
 ]
 
@@ -353,11 +353,15 @@ export default function CreditComparison({ onBack, apresentacao, quotes }) {
   const invalidate = fn => value => { setConfirmed(null); setDesfazer(null); fn(value) }
   const fixarColuna = i => col => setColumns(list => list.map((c, k) => k === i ? col : c))
   // Mexeu numa taxa da cotação: guarda o dia, para avisar quando ela ficar velha.
-  const setColumn = i => invalidate(col => fixarColuna(i)(COTACAO[col.modality].some(([key]) => col[key] !== columns[i][key]) ? { ...col, em: hoje } : col))
+  const setColumn = i => invalidate(col => {
+    const em = { ...col.em }
+    for (const key of CAMPOS_DA_COTACAO) if (col[key] !== columns[i][key]) { if (col[key].trim()) em[key] = hoje; else delete em[key] }
+    fixarColuna(i)({ ...col, em })
+  })
   // Tirar uma coluna a esconde logo depois das visíveis: o que foi digitado nela fica guardado e volta com + Modalidade.
   const addColumn = () => invalidate(setCount)(Math.min(MAX_COLUMNS, count + 1))
   const removeColumn = i => {
-    setConfirmed(null)
+    setConfirmed(null); setDesfazer(null)
     setColumns(list => { const rest = list.filter((_, k) => k !== i); rest.splice(count - 1, 0, list[i]); return rest })
     setCount(Math.max(1, count - 1))
   }
@@ -365,9 +369,9 @@ export default function CreditComparison({ onBack, apresentacao, quotes }) {
   // E-mail e proposta saem para o cliente: só com todas as linhas completas e a conferência marcada.
   const allOk = validas.length === results.length, liberado = allOk && complete
   const emailDados = liberado ? { results, contexto: { equivalent, scenario, cdi, complete, objetivo: dados.objetivo.trim(), passos: passosPreenchidos(dados), contato: dados.contato.trim() } } : null
-  const apresentar = () => setPresent(<Folha titulo={count === 1 ? 'Proposta de crédito' : 'Possibilidades de crédito'} pedido={pedidoDaProposta(shared)} dados={dados} inicio={shared.start} hoje={hoje} conferi cdi={cdi}
-    resultados={results.map((r, i) => itemDaOperacao(r, i, count > 1, { regime: shared.regime, prazoMeses: Number(shared.term) }))}
-    premissas={premissasDaProposta({ shared, equivalent, usesCdi, cdi, scenario, source, results })} />)
+  const apresentar = () => setPresent(<Folha titulo={count === 1 ? 'Proposta de crédito' : 'Possibilidades de crédito'} pedido={pedidoDaProposta(shared, targetValue)} dados={dados} inicio={shared.start} hoje={hoje} conferi cdi={cdi}
+    resultados={results.map((r, i) => itemDaOperacao(r, i, count > 1, shared.regime))}
+    premissas={premissasDaProposta({ shared, equivalent, usesCdi, cdi, scenario, source, results, columns: visible })} />)
   return <div className="credit-workspace"><section className="cx bw credit-comparison credit-bw" aria-labelledby="credit-title">
     <div className="bw-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="credit-title"><span>Necessidade do Cliente</span></h2><CalculatorHelp title={count === 1 ? 'Como gerar a cotação' : 'Como usar o comparador'}><p>{count === 1 ? 'Preencha a operação e veja a cotação na hora.' : 'Preencha a operação e compare as modalidades.'}</p><p>{count === 1 ? 'Preencha a demanda do cliente, informe a modalidade e os encargos e confira custo, CET e fluxo.' : 'Preencha a demanda do cliente uma vez, informe as modalidades e os encargos de cada uma e compare custo, CET e fluxo.'} Opcional: contra deixar o dinheiro aplicado, com a tributação da empresa.</p></CalculatorHelp></div>
     <nav className="bw-nav" aria-label="Área da necessidade do cliente">

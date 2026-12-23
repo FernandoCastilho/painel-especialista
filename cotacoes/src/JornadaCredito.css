@@ -1,7 +1,7 @@
 /* Da necessidade à proposta: uma coluna no celular, alvos de 44 px, cores da paleta única do Painel. */
 .jc { --jc-linha:var(--p-line-strong); }
 .jc button { min-height:44px; min-width:44px; padding:8px 16px; border:1px solid var(--p-line-strong); border-radius:8px; background:var(--p-card); color:var(--p-fg); font:inherit; cursor:pointer; }
-.jc button:disabled  { opacity:.45; cursor:not-allowed; }
+.jc button:disabled { opacity:.45; cursor:not-allowed; }
 .jc button.jc-principal { background:var(--p-orange); color:var(--p-on-orange); border-color:var(--p-orange); font-weight:700; }
 .jc :is(button,input,select,summary,a,h3):focus-visible { outline:2px solid var(--p-focus); outline-offset:2px; }
 .jc h3:focus { outline:none; }

@@ -33,12 +33,12 @@ main.app.app-calculators:not(#u) :is(.seg, .cg-modes, .de-prazos, .bw-nav) > but
   border-color:var(--u-orange);
 }
 
-/* ── Botão principal (Simular, Comparar modalidades, Calcular taxa): laranja, letra 14 px ── */
-main.app.app-calculators:not(#u) :is(.giro-simulate, .credit-compare, .e4-meta-btn) {
+/* ── Botão principal (Simular, Calcular taxa): laranja, letra 14 px ── */
+main.app.app-calculators:not(#u) :is(.giro-simulate, .e4-meta-btn) {
   min-height:44px; padding:8px 20px; border:1px solid var(--u-orange); border-radius:8px;
   background:var(--u-orange); color:var(--u-on-orange); font:inherit; font-size:.875rem; font-weight:700; line-height:1.2; cursor:pointer; box-shadow:none;
 }
-main.app.app-calculators:not(#u) :is(.giro-simulate, .credit-compare, .e4-meta-btn):hover:not(:disabled) { background:var(--u-orange-hover); border-color:var(--u-orange-hover); }
+main.app.app-calculators:not(#u) :is(.giro-simulate, .e4-meta-btn):hover:not(:disabled) { background:var(--u-orange-hover); border-color:var(--u-orange-hover); }
 
 /* ── Botões secundários: contorno, letra 13 px; 44 px de altura (alvo de toque combinado do painel) ── */
 main.app.app-calculators:not(#u) :is(.cx-action, .bnp-launch, .bnprint-launch, .e4-copiar, .cg-button, .desconto-titles > button, fieldset.cx-form > button, .ft-actions > button, .ac-linha > button, .cx-field > button) {

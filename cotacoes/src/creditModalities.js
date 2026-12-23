@@ -77,8 +77,8 @@ function baseColumn() {
     // 4131 com NDF: valores de exemplo, como na calculadora 4131 (o cupom aqui é 5,00).
     xCurrency: 'USD', xFx: '5,40', xRate: '5,80', xFreq: '1', xAmort: 'parcelas', xGross: 'nao', xIrrf: '15', xFlat: '0,00', xGuar: '0,00',
     xDi: '12,75', xCupom: '5,00', xNdf: '0,00',
-    // Dia em que as taxas da cotação foram digitadas (vazio = ainda não).
-    em: '',
+    // Dia em que cada taxa da cotação foi digitada.
+    em: {},
   }
 }
 // O que vem da cotação do banco e nasce em branco na tela (pedido de Fernando, 23/12/2026): taxa de exemplo não pode passar por taxa
@@ -89,9 +89,12 @@ export const COTACAO = Object.freeze({
   4131: [['xRate', 'taxa de juros'], ['xFx', 'câmbio de entrada'], ['xDi', 'DI pré'], ['xCupom', 'cupom ou juro da moeda']],
   finimp: [['fRate', 'taxa de juros'], ['fFx', 'câmbio']], 'conta-garantida': [['cRate', 'taxa de juros']], desconto: [['dRate', 'taxa de juros']],
 })
+export const CAMPOS_DA_COTACAO = [...new Set(Object.values(COTACAO).flat().map(([key]) => key))]
 export function blankColumn(modality) {
-  return { ...newColumn(modality), fFlat: '0,00', ...Object.fromEntries(Object.values(COTACAO).flat().map(([key]) => [key, ''])) }
+  return { ...newColumn(modality), fFlat: '0,00', ...Object.fromEntries(CAMPOS_DA_COTACAO.map(key => [key, ''])) }
 }
+// Dia da taxa mais antiga em uso na linha.
+export const taxasDe = col => COTACAO[col.modality].map(([key]) => col.em[key]).filter(Boolean).sort()[0]
 // Trocar a modalidade guarda o que já foi digitado. Só a taxa sai, porque muda de sentido entre as linhas (taxa cheia ou spread).
 export const trocarModalidade = (col, modality) => ({ ...col, modality, rate: '', rateType: newColumn(modality).rateType, unit: newColumn(modality).unit })
 // Nomes do que falta digitar na coluna; lista vazia = pronta para a conta.

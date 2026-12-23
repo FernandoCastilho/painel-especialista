@@ -115,7 +115,7 @@ test('taxas nascem em branco: sem resultado, sem e-mail e sem proposta até pree
   assert.doesNotMatch(ui.matrix(), /credit-card-error/, 'campo ainda vazio não é erro')
   assert.equal(ui.find('EmailEnvelope').props.dados, null)
   await ui.change(1, { rate: '1,45' })
-  assert.equal(ui.card(1).props.col.em, '2026-11-10', 'guarda o dia em que a taxa foi digitada')
+  assert.equal(ui.card(1).props.col.em.rate, '2026-11-10', 'guarda o dia em que a taxa foi digitada')
   assert.equal(ui.find('Results').props.results.length, 1)
   assert.match(text(ui.render.value), /Ainda sem resultado: 2\. BNDES, 3\. 4131/)
   await ui.confirm()
@@ -151,10 +151,12 @@ test('Limpar zera tudo e Desfazer traz de volta; nada digitado some em silêncio
   assert.equal(ui.button('Desfazer'), undefined)
 })
 test('avisa quando o navegador não guarda e quando a taxa é de outro dia', async t => {
-  const estado = { ...loja.estadoInicial(), columns: modalities.DEFAULT_MODALITIES.map(m => ({ ...modalities.newColumn(m), em: '2026-11-03' })) }
+  const estado = { ...loja.estadoInicial(), columns: modalities.DEFAULT_MODALITIES.map(m => ({ ...modalities.newColumn(m), em: Object.fromEntries(modalities.CAMPOS_DA_COTACAO.map(k => [k, '2026-11-03'])) })) }
   const ui = await setup(t, { estado, grava: false })
   assert.match(text(ui.render.value), /não está guardando/)
   assert.match(ui.matrix(), /Taxas digitadas em 03\/11\/2026: confira antes de usar/)
+  await ui.change(3, { xRate: '6,00' })
+  assert.equal(modalities.taxasDe(ui.card(3).props.col), '2026-11-03', 'mexer numa taxa não renova as outras')
 })
 test('referência do painel só entra quando a pessoa toca, com a fonte', async t => {
   const ui = await setup(t, { estado: loja.estadoInicial(), props: { quotes: { USD: { bid: 5.1234, timestamp: Date.UTC(2026, 10, 10, 15) } } } })
@@ -242,13 +244,20 @@ test('proposta exige conferência, abre com o valor antes dos números e guarda 
   ui.find('Previa').props.onClose(); await ui.render.settle()
   assert.equal(ui.find('Previa'), undefined)
 })
+test('proposta pelo mesmo líquido mostra o líquido pedido, e o aviso segue o prazo da própria linha', async t => {
+  const ui = await setup(t, { estado: { ...loja.estadoInicial(), count: 1, equivalent: true, columns: ['finimp', 'bndes', '4131', 'giro-pre', 'giro-pre'].map(modalities.newColumn) } })
+  await ui.confirm(); ui.button('Apresentar proposta').props.onClick(); await ui.render.settle()
+  const html = renderToStaticMarkup(ui.find('Previa').props.children)
+  assert.match(html, /500\.000,00 líquidos · 24 meses/)
+  assert.doesNotMatch(html, /3\.000\.000,00|Prazo acima de 180 dias/)
+})
 test('proposta sai para toda modalidade, com para que serve e cuidado', async t => {
   const ui = await setup(t)
   for (const { id } of modalities.MODALITIES) {
     await ui.count(1); await ui.change(1, modalities.newColumn(id)); await ui.confirm()
     ui.button('Apresentar proposta').props.onClick(); await ui.render.settle()
     const html = renderToStaticMarkup(ui.find('Previa').props.children)
-    assert.match(html, /<b>Cuidado:<\/b> \S/, id); assert.doesNotMatch(html, /undefined|\bNaN\b|na calculadora|do topo/, id)
+    assert.match(html, /<b>Cuidado:<\/b> \S/, id); assert.doesNotMatch(html, /undefined|\bNaN\b|na calculadora|do topo|Compare com/, id)
     ui.find('Previa').props.onClose(); await ui.render.settle()
   }
 })

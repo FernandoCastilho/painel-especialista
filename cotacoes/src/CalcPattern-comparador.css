@@ -65,7 +65,6 @@
 :root[data-theme] body .credit-workspace .credit-result-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding-top:12px; border-top:1px solid var(--bw-line); }
 :root[data-theme] body .credit-workspace .credit-result-actions .credit-confirm { display:flex; align-items:center; gap:8px; min-height:44px; margin:0; }
 :root[data-theme] body .credit-workspace .credit-results { min-width:0; }
-:root[data-theme] body .credit-workspace .credit-results > .credit-result-panel,
 :root[data-theme] body .credit-workspace .credit-results > .credit-analysis,
 :root[data-theme] body .credit-workspace .credit-results > .credit-invest-block { margin:12px 0 0; }
 /* Dentro do quadro do resultado, os painéis internos ficam sem segunda moldura forte. */
@@ -115,7 +114,7 @@
    textos da proposta, a conferência, os botões, a leitura em texto e os quadros longos. Na tela nada disso muda. */
 .sl-calc .credit-workspace details.credit-scenarios[open] { display:block; }
 :root[data-theme] body .sl-calc .credit-workspace .credit-scenarios > summary,
-:root[data-theme] body .sl-calc .credit-workspace .credit-result-box :is(.credit-falta, .credit-proposta, .credit-more, .credit-notes, .credit-result-actions, .credit-email, .credit-reading, .credit-results > .credit-result-panel) { display:none; }
+:root[data-theme] body .sl-calc .credit-workspace .credit-result-box :is(.credit-falta, .credit-proposta, .credit-more, .credit-notes, .credit-result-actions, .credit-email, .credit-reading) { display:none; }
 /* Tela limpa (21/11/2026): "?" claro na faixa azul-marinho dos Cenários do CDI. */
 :root[data-theme] body main.app.app-calculators .cx.credit-bw .credit-controls > h3 .fi-help > button { background:transparent; color:#fff; border-color:#ffffff88; }
 :root[data-theme] body .credit-workspace .credit-bw .credit-controls > h3 .fi-help { margin-left:8px; }

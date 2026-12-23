@@ -6,7 +6,7 @@ import { parseDecimal } from './emprestimo.js'
 import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
 import { referenciaDoCampo, referencias } from './jornadaCredito.js'
 import { FINIMP_TERMS } from './finimpComparison.js'
-import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, faltaNaColuna, trocarModalidade } from './creditModalities.js'
+import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
 
 // Cartões da Necessidade do Cliente (pedido de Fernando, 23/12/2026; antes, uma tabela com 46 campos à vista): um cartão por linha,
 // com o que vem da cotação do banco, o resultado na hora e o resto em Ajustes finos. Só apresentação: as contas são as de creditModalities.js.
@@ -98,6 +98,8 @@ const COMMON = [
   ['indexador', 'Indexador'], ['taxa', 'Taxa de juros'], ['prazo', 'Prazo'], ['carencia', 'Carência'],
   ['tac', 'TAC e fee na liberação'], ['outros', 'Outros, em cada pagamento'], ['iof', 'IOF'], ['garantia', 'Garantia'],
 ]
+// Condições próprias da linha, sempre em Ajustes finos.
+const MORE = [['valor', 'Valor próprio'], ['amortizacao', 'Amortização própria'], ['garantiaValor', 'Valor da garantia'], ['feriados', 'Feriados do calendário contratado']]
 
 // `principais`: comuns que ficam à vista. Em `extra`, o terceiro item é o campo da cotação que também fica à vista.
 function columnSpec(col, i, r, shared, k, cdi, scenario) {
@@ -223,7 +225,7 @@ const Campo = ({ label, c, children }) => <div className="credit-campo">
   {idDe(c.node) ? <label htmlFor={idDe(c.node)}>{label}</label> : <span>{label}</span>}{c.node}{c.cap && <small className="credit-mx-cap">{c.cap}</small>}{children}</div>
 
 // O custo em partes que somam: no 4131, o ajuste do câmbio travado é a parte que não é juro, IOF nem tarifa.
-export const partesDoCusto = r => [['juros', r.interest], ['IOF', r.iof], ['tarifas', r.fees], ['ajuste do câmbio no NDF', r.ndfAdjust]].filter(([, v]) => Math.abs(v ?? 0) > 0.005)
+const partesDoCusto = r => [['juros', r.interest], ['IOF', r.iof], ['tarifas', r.fees], ['ajuste do câmbio no NDF', r.ndfAdjust]].filter(([, v]) => Math.abs(v ?? 0) > 0.005)
 
 function ResultadoDoCartao({ r, cdi }) {
   const p = parcela(r, cdi), partes = partesDoCusto(r)
@@ -256,7 +258,7 @@ function Cartao({ col, i, r, shared, set, fixarColuna, cdi, scenario, bndes, quo
       {spec.extra.filter(x => x[2]).map(([label, c, key]) => { const ref = referencia(key); return <Campo key={label} label={label} c={c}>
         {ref && col[key] !== ref.valor && <button type="button" className="credit-link" onClick={() => update(key, ref.valor)}>Usar {ref.valor} ({ref.fonte})</button>}</Campo> })}
       {comuns.filter(x => spec.principais.includes(x[2])).map(([label, c]) => <Campo key={label} label={label} c={c} />)}
-      {!falta.length && col.em && col.em !== hoje && <p className="credit-falta">Taxas digitadas em {day(col.em)}: confira antes de usar.</p>}
+      {!falta.length && taxasDe(col) < hoje && <p className="credit-falta">Taxas digitadas em {day(taxasDe(col))}: confira antes de usar.</p>}
     </div>
     <div className="credit-card-res">
       {falta.length > 0 ? <p className="credit-falta">Falta preencher: {falta.join(', ')}.</p>
@@ -271,7 +273,6 @@ function Cartao({ col, i, r, shared, set, fixarColuna, cdi, scenario, bndes, quo
     </details>
   </article>
 }
-const MORE = [['valor', 'Valor próprio'], ['amortizacao', 'Amortização própria'], ['garantiaValor', 'Valor da garantia'], ['feriados', 'Feriados do calendário contratado']]
 
 // Os cartões. `children` são os cabeçalhos (ColumnHead), na ordem das linhas.
 export function ModalityCards({ columns, results, setColumn, fixarColuna, onAdd, canAdd, children, ...resto }) {
