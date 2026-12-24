@@ -14,3 +14,13 @@ test('projeções: todo banco tem logotipo local e o Focus usa a bandeira do Bra
   assert.match(src, /name === 'FOCUS'\s*\?\s*<Flag code="BRL"/)
   assert.match(src, /alt=""/, 'logotipo decorativo: o nome já está ao lado')
 })
+
+test('projeções: data embaixo da logo e Focus só com a data, sem mediana do mercado', async () => {
+  const src = await readFile(new URL('../src/Projecoes.jsx', import.meta.url), 'utf8')
+  const css = await readFile(new URL('../src/Projecoes.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(src, /mediana<span/, 'linha do Focus não mostra mediana do mercado')
+  assert.match(src, /refFocus && <small className="sc-data-logo">/, 'Focus mostra só a data do boletim')
+  assert.match(src, /banks && <small className="sc-data-logo">\{idade/, 'banco mostra a data da projeção')
+  assert.match(css, /small\.sc-data-logo \{ width:34px; text-align:center; \}/, 'data centralizada embaixo da logo')
+  assert.doesNotMatch(css, /tbody th small \{ padding-left:/, 'data não fica mais deslocada para o lado da logo')
+})
