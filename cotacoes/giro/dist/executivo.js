@@ -200,9 +200,8 @@ function renderExecutive(container,...items){
   const primeira=list.every(x=>x.v.prazo&&!x.report.bullet)&&!variable&&!combined;
   const parcela=x=>primeira?cents(x.first.payment):x.peak;
   const label=primeira?'1ª parcela':variable||list.some(x=>x.facts.rounding)?'Maior parcela':'Valor por parcela';
-  // Com ritmos diferentes, comparar o que sai do caixa no mês, não a parcela.
   const mista=!same(x=>x.report.period);
-  const varyingLabel=mista?'o maior desembolso mensal':combined?'o pico mensal':variable?'a maior parcela':'a parcela';
+  const varyingLabel=mista?(combined?'o maior desembolso mensal':'a maior parcela'):combined?'o pico mensal':variable?'a maior parcela':'a parcela';
   const comparable=!unequal&&!differentDate;
   // Um vencimento reprogramado pode manter 36 amortizações, mas deslocar
   // a quitação em vários meses. Comparar a duração real nas duas colunas.

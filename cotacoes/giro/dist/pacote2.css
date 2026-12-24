@@ -244,7 +244,7 @@ html:root[data-theme] #termsBox #compare #options tbody tr.termChosen[data-term]
 html:root[data-theme] #gradePrazos .termField input{flex:1;min-width:0;width:100%;height:100%;min-height:0;margin:0;padding:0 0 0 8px;border:0;outline:0;background:transparent;color:inherit;font:inherit;text-align:right;box-shadow:none}
 html:root[data-theme] #gradePrazos select{appearance:none;padding:0 26px 0 9px;text-align:right;text-align-last:right;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;background-size:14px}
 #gradePrazos select option{background:var(--cg-panel);color:var(--cg-text)}
-#gradePrazos .termOwn :is(.termField,select){border-color:var(--cg-accent)!important}
+#gradePrazos .termOwn :is(.termField,select){border-color:var(--numero)!important}
 #gradePrazos :is(.termField:focus-within,select:focus-visible){outline:2px solid var(--cg-focus);outline-offset:1px}
 #gradePrazos .termField:has([aria-invalid=true]){border-color:#FF6961!important;outline-color:#FF6961}
 @media(max-width:760px){
@@ -258,3 +258,12 @@ html:root[data-theme] #gradePrazos select{appearance:none;padding:0 26px 0 9px;t
   html:root[data-theme] #gradePrazos .termField input{font-size:1rem}
 }
 @container (max-width:999px){#gradePrazos thead small{display:none}}
+#compare:has(#expand[aria-pressed=true]) #gradePrazos{padding-bottom:14px}
+@media(min-width:1080px){#presentGiro .prCards:is(.prCards3,.prCards4){padding-inline:calc(var(--pr-gutter) - 1.35rem)}}
+@media(max-width:760px){
+  #gradePrazos{padding-bottom:10px}
+  html:root[data-theme] body #termsBox #compare #termPreview .termActions{gap:8px 6px}
+  html:root[data-theme] body #termsBox #compare #termPreview.soMarcas{row-gap:12px;padding-block:12px}
+  html:root[data-theme] body #termsBox #compare #termPreview.soMarcas .termActions{margin-left:0;width:100%}
+  html:root[data-theme] body #termsBox #compare #termPreview .termActions button:not(#termCompare){padding-inline:2px 8px}
+}

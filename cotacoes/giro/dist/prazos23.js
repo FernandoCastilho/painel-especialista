@@ -40,7 +40,7 @@
     plan.prazos = {...plan.prazos, proprios:lista};
   }
   const PERIODOS = {0:'Único', 1:'Mensal', 2:'Bimestral', 3:'Trimestral', 4:'Quadrimestral', 6:'Semestral'};
-  const GUARDADO = 'giro.prazos.v1';
+  const GUARDADO = 'giro.prazos.v2';
   const slide = () => !!document.body?.classList?.contains?.('giro-slide');
   function guardar() {
     if (slide()) return;
@@ -86,7 +86,7 @@
     bar.innerHTML = '<div class="termSummary" role="status" aria-atomic="true"><h3 id="termHeadline"></h3>' +
       '<p id="termImpact"></p><p id="termWarning"></p></div><div class="termActions"></div>';
     const ver = button('termCompare', 'Ver comparação'), apply = button('termApply', 'Aplicar ao cenário atual');
-    const limpar = button('termClear', 'Desmarcar'), igualar = button('termReset', 'Igualar ao prazo atual');
+    const limpar = button('termClear', 'Desmarcar'), igualar = button('termReset', 'Igualar taxas e periodicidades');
     box.after(bar);
     section.classList.add('termReady');
     box.onchange = event => {
@@ -146,7 +146,7 @@
     // no meio da digitação: volta a taxa de quando o campo foi tocado.
     if (ruim) {
       rascunho(term, false);
-      const limite = input.dataset.motivo ? 'Com essa taxa, as parcelas editadas não fecham.' : LIMITE_TAXA();
+      const limite = input.dataset.motivo ? 'Essa taxa não é compatível com as parcelas editadas.' : LIMITE_TAXA();
       if (aoEntrar?.term === term && aoEntrar.rate != null) ajustar(term, {rate:aoEntrar.rate});
       avisar(limite + ' O prazo de ' + period(term) + ' voltou para ' + naTela(proposal.condicoes.get(term).rate) + '%.');
     }
@@ -160,27 +160,27 @@
   const ritmoValido = (n, p) => n === 0 && p.system !== 'bullet' ? p.period || 1 : n;
   const condicoes = (term, p) => {
     if (term === p.term) return {rate:p.rate, period:p.period ?? 1};
-    const h = herdadas(p), a = proprios()[term];
+    const h = herdadas(p), b = plan.prazos?.base;
+    // A coluna que era a atual guarda a condição com que ficou.
+    const a = proprios()[term] || (b?.term === term ? {rate:b.novaTaxa, period:b.novoPeriodo} : null);
     return {rate:a?.rate ?? h.rate, period:p.painel ? ritmoValido(a?.period ?? h.period ?? 1, p) : p.period ?? 1};
   };
   // Uma base só vale enquanto o cenário tiver a condição que a criou. Trocar
-  // apenas o prazo não a derruba: a coluna que era a atual guarda a sua condição.
+  // apenas o prazo não a derruba nem grava nada, para a digitação poder passar
+  // por outros prazos no caminho.
   function conferirBase(p) {
     const b = plan.prazos?.base;
     if (!b) return;
     if (mudandoAtual) { plan.prazos = {...plan.prazos, base:{...b, novaTaxa:p.rate, novoPeriodo:p.period}}; return; }
-    if (b.novaTaxa !== p.rate || b.novoPeriodo !== p.period) { const {base:_, ...resto} = plan.prazos; plan.prazos = resto; return; }
-    if (b.term !== p.term) {
-      if (main.includes(b.term) || marca.outros.has(b.term)) gravar(b.term, {rate:p.rate, period:p.period});
-      plan.prazos = {...plan.prazos, base:{...b, term:p.term}};
-    }
+    if (b.novaTaxa !== p.rate || b.novoPeriodo !== p.period) { const {base:_, ...resto} = plan.prazos; plan.prazos = resto; }
   }
   function ajustar(term, mudanca) {
     if (!proposal) return;
     const p = proposal.p;
     if (term === p.term) { mudarAtual(mudanca, term); return; }
-    const h = herdadas(p), a = {...proprios()[term], ...mudanca};
-    for (const k of ['rate','period']) if (a[k] === h[k]) delete a[k];
+    const h = herdadas(p), eraAtual = plan.prazos?.base?.term === term;
+    const a = {...(eraAtual ? condicoes(term, p) : proprios()[term]), ...mudanca};
+    if (!eraAtual) for (const k of ['rate','period']) if (a[k] === h[k]) delete a[k];
     gravar(term, a); update();
   }
   // Muda o cenário pelos próprios campos dele e segura as demais colunas onde estavam.
@@ -189,6 +189,8 @@
     const antes = {taxa:campo.value, prazo:$id('months').value, plano:structuredClone(plan)};
     const antiga = proposal.condicoes.get(p.term), emUso = document.activeElement, texto = emUso?.name === 'termRate' ? emUso.value : null, entrada = aoEntrar;
     if (meses != null) $id('months').value = meses;
+    const guardada = plan.prazos?.base?.term;
+    if (guardada != null && guardada !== p.term) gravar(guardada, condicoes(guardada, p));
     if (term !== p.term && (antiga.rate !== h.rate || antiga.period !== h.period)) gravar(p.term, antiga);
     gravar(term, null);
     plan.prazos.base = {term, rate:h.rate, period:h.period ?? 1};
@@ -204,7 +206,7 @@
     // Parcelas editadas podem não fechar com a nova condição. A tabela não some.
     campo.value = antes.taxa; $id('months').value = antes.prazo; plan = antes.plano;
     update();
-    avisar('Com essa condição, as parcelas editadas não fecham. O prazo de ' + period(term) + ' ficou como estava.');
+    avisar('Essa mudança não é compatível com as parcelas editadas. O prazo de ' + period(term) + ' não foi alterado.');
     // Quem estava digitando continua no mesmo campo, com o que já escreveu.
     const novo = texto != null && controls.box.querySelector('input[name=termRate][data-prazo="'+term+'"]');
     if (!novo) return;
@@ -340,7 +342,7 @@
     if (!troca) {
       $id('termHeadline').textContent = [escolhidos.length > 1 ? escolhidos.length + ' prazos marcados' + (cheio ? ', o máximo' : '') :
         currentTerm !== term && 'Marque outro prazo para comparar com ' + period(term),
-        diferentes && diferentes + (diferentes === 1 ? ' com condição própria' : ' com condições próprias')].filter(Boolean).join(' · ');
+        diferentes && diferentes + (diferentes === 1 ? ' ajustado' : ' ajustados')].filter(Boolean).join(' · ');
       $id('termImpact').textContent = $id('termWarning').textContent = '';
       return;
     }
@@ -439,11 +441,11 @@
     const terms = withCurrent(allTerms ? Array.from({length:49}, (_,i)=>12+i) : main, p.term, ...marca.outros);
     const title = p.system === 'bullet' ? 'Quitação' : p.painel && p.grace ? '1ª com amortização' : '1ª parcela';
     const unidade = anual() ? 'a.a.' : 'a.m.', map = new Map(), feitas = new Map();
-    const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','CET a.a.','IOF','CET a.m.'];
+    const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.'];
     const colunas = terms.map(term => {
       const here = term === p.term, c = condicoes(term, p);
       feitas.set(term, c);
-      const h = herdadas(p), proprio = c.rate !== h.rate || c.period !== (h.period ?? 1);
+      const h = herdadas(p), proprio = c.rate !== h.rate || c.period !== ritmoValido(h.period ?? 1, p);
       const cabeca = '<label><input type="checkbox" name="termChoice" value="'+term+'" aria-label="Comparar '+period(term)+(here?', prazo atual':'')+'">'+
         '<span>'+term+'<span class="termUnit">'+(term===1?' mês':' meses')+'</span>§</span></label>'+(here?'<small>Atual</small>':'');
       // No modo que descobre a taxa, a do prazo atual é resultado, não entrada.
@@ -456,7 +458,7 @@
       try { item = option(term, p, s, view, calc, count, ver); }
       catch {
         const reason = term <= p.graceMonths ? 'Prazo menor ou igual à carência' :
-          p.system !== 'bullet' && (term-p.graceMonths)%c.period ? 'Não fecha com esta periodicidade' :
+          p.system !== 'bullet' && (term-p.graceMonths)%c.period ? 'Prazo incompatível com esta periodicidade' :
           plan.adapt ? 'Incompatível com os limites' : 'Confira datas, valores e encargos';
         return {term, here, proprio, invalida:true, celulas:[cabeca.replace('§','').replace('<input ','<input disabled data-fora ').replace('<small>Atual</small>',''), taxa, ritmo, '<small class="termReason">'+reason+'</small>', ...Array(7).fill('—')]};
       }
@@ -464,7 +466,7 @@
       const peak = cents(item.peak)-cents(item.payment) > (p.system==='price' && !item.edits ? 2 : 1);
       const max = peak ? '<small class="termPeak">Máx. mensal '+fmt(item.peak)+'</small>' : '';
       return {term, here, proprio, celulas:[cabeca.replace('§', item.edits?' *':''), taxa, ritmo, fmt(item.payment)+max, fmt(item.interest), fmt(item.net),
-        fmt(item.cost), fmt(item.total), giroPct(item.annual,true), fmt(item.iof), giroPct(item.monthly,true)]};
+        fmt(item.cost), fmt(item.total), fmt(item.iof), giroPct(item.monthly,true), giroPct(item.annual,true)]};
     });
     const adjusted = [...map.values()].some(item=>item.edits);
     $id('compare').classList.toggle('hasEdits', adjusted);
