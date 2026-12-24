@@ -50,7 +50,7 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
       const menu = await barra.isVisible().then(v => v ? barra.boundingBox() : null)
       if (menu) assert.ok(lousa.y + lousa.height <= menu.y + 1, nome + ': o menu de baixo não cobre a lousa')
       const dentro = await quadro.locator('body').evaluate(() => {
-        const caixas = [...document.querySelectorAll('.arquivo button, .App-toolbar, .App-menu_top .main-menu-trigger, .aviso, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
+        const caixas = [...document.querySelectorAll('.arquivo button, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
         const fora = caixas.filter(([, r]) => r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1).map(([n]) => String(n))
         const bate = []
         for (let i = 0; i < caixas.length; i++) for (let j = i + 1; j < caixas.length; j++) {
@@ -188,12 +188,52 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     fora.close()
     assert.deepEqual(pedidos, [], 'arquivo de terceiros não chama outro site')
 
-    // No celular, o aviso continua na tela com o desenho feito.
+    // Celular: desenho aberto, sem os avisos fixos que saíram a pedido.
     const cel = await abrir(390, 844, 'dark', { isMobile: true, hasTouch: true })
-    const [escolhaCel] = await Promise.all([cel.page.waitForEvent('filechooser'), cel.quadro.locator('.arquivo button').first().click()])
+    const [escolhaCel] = await Promise.all([cel.page.waitForEvent('filechooser'), cel.quadro.locator('.arquivo').getByRole('button', { name: 'Abrir' }).click()])
     await escolhaCel.setFiles(salvo); await cel.page.waitForTimeout(1500)
-    assert.ok(await cel.quadro.getByText('Não escreva nome nem dados de cliente.').filter({ visible: true }).count() >= 1, 'celular: aviso visível com desenho')
+    for (const t of [a, cel]) assert.equal(await t.quadro.getByText(/neste navegador|dados de cliente/).count(), 0, 'sem avisos fixos')
     await cel.page.screenshot({ path: path.join(out, 'lousa-celular-desenho.png') })
-    console.log('smoke-lousa: dez tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil e celular ok')
+
+    // No computador, o símbolo da Lousa fica ao lado da HP 12C, com o menu inteiro em uma linha.
+    for (const tema of ['dark', 'light']) for (const width of [1000, 1023, 1024, 1100, 1200, 1280, 1300, 1366, 1400, 1440, 1536, 1920]) {
+      const context = await browser.newContext({ viewport: { width, height: 700 }, locale: 'pt-BR' })
+      await context.addInitScript(t => { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', t) }, tema)
+      const page = await context.newPage(); await page.goto(`${base}/#resumo`)
+      const simbolo = page.locator('.topbar-tabs').getByRole('button', { name: 'Lousa Especialista', exact: true })
+      await simbolo.waitFor(); await page.waitForTimeout(500)
+      const topo = await page.evaluate(() => {
+        const bs = [...document.querySelectorAll('.topbar-tabs > button, .topbar-tabs > .more-tab > button')].map(b => [b.getAttribute('aria-label') || b.textContent, b.getBoundingClientRect()])
+        const i = bs.findIndex(([n]) => n === 'Calculadora RPN')
+        return { vizinho: bs[i + 1][0], linhas: new Set(bs.map(([, r]) => Math.round(r.top))).size, sobra: document.documentElement.scrollWidth - innerWidth, bate: bs.some(([, a], k) => bs.slice(k + 1).some(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)), toque: Math.min(bs[i + 1][1].width, bs[i + 1][1].height) >= 44 }
+      })
+      await page.locator('.term-head').first().screenshot({ path: path.join(out, `topo-${width}-${tema}.png`) })
+      assert.deepEqual(topo, { vizinho: 'Lousa Especialista', linhas: 1, sobra: 0, bate: false, toque: true }, `${width} ${tema}: símbolo ao lado da HP 12C`)
+      await simbolo.click(); await page.waitForURL('**/#lousa'); assert.equal(await simbolo.getAttribute('aria-current'), 'page')
+      await context.close()
+    }
+
+    // Tela cheia: botão e atalho, com o foco na Lousa ou no Painel; sem suporte do navegador, a moldura cobre a página.
+    for (const semSuporte of [false, true]) {
+      const t = await abrir(1366, 657, 'dark')
+      if (semSuporte) await t.page.evaluate(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem suporte')) })
+      const cobre = async (quer, como) => {
+        await t.page.waitForTimeout(600)
+        const [cheia, caixa] = await t.page.evaluate(() => { const f = document.querySelector('iframe.lousa'), r = f.getBoundingClientRect(); return [document.fullscreenElement === f || f.classList.contains('cheia'), r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight && document.elementFromPoint(20, 10) === f] })
+        assert.deepEqual([cheia, caixa], [quer, quer], `${como}: tela cheia ${quer}${semSuporte ? ' sem suporte' : ''}`)
+      }
+      const botao = nome => t.quadro.locator('.arquivo').getByRole('button', { name: nome, exact: true })
+      await botao('Tela cheia').click(); await cobre(true, 'botão')
+      if (!semSuporte) await t.page.screenshot({ path: path.join(out, 'lousa-tela-cheia.png') })
+      await botao('Sair da tela cheia').click(); await cobre(false, 'botão')
+      await t.quadro.locator('canvas.interactive').click({ position: { x: 600, y: 400 } })
+      await t.page.keyboard.press('Alt+Enter'); await cobre(true, 'atalho na Lousa')
+      await t.page.keyboard.press('Alt+Enter'); await cobre(false, 'atalho na Lousa')
+      await t.page.evaluate(() => { document.activeElement.blur(); window.focus() })
+      await t.page.keyboard.press('Alt+Enter'); await cobre(true, 'atalho no Painel')
+      await t.page.keyboard.press('Alt+Enter'); await cobre(false, 'atalho no Painel')
+      await t.context.close()
+    }
+    console.log('smoke-lousa: dez tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, celular e tela cheia ok')
   } finally { await browser.close() }
 })().catch(e => { console.error(e); process.exitCode = 1 })

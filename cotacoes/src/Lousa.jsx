@@ -24,5 +24,15 @@ export default function Lousa() {
     ajustar()
     return () => { tamanho.disconnect(); window.removeEventListener('resize', ajustar) }
   }, [])
+  useEffect(() => {
+    // Mesmo atalho de dentro da Lousa, para quando o foco está no Painel.
+    const tecla = e => {
+      if (e.key !== 'Enter' || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat) return
+      e.preventDefault()
+      frame.current.contentWindow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', altKey: true }))
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [])
   return <iframe ref={frame} className="lousa" title="Lousa Especialista" src="./lousa/index.html" allow="clipboard-read; clipboard-write; fullscreen" />
 }

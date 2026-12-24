@@ -16,10 +16,8 @@ const carregar = async () => {
   return d ? { ...d, elements: restoreElements(d.elements, null, { repairBindings: true }) } : null;
 };
 
-const AVISO = "Não escreva nome nem dados de cliente.";
 const ERRO = "Não foi possível guardar neste navegador. Salve o arquivo.";
 const ERRO_LER = "Não foi possível abrir o desenho guardado. Recarregue a página. Até lá, só o arquivo salva.";
-const TEXTO = { semLer: ERRO_LER, salvo: "Guardado neste navegador", salvando: "Guardando", erro: ERRO };
 
 // Mesma origem que o Painel: copia o tema dele e acompanha a troca.
 const temaDoPainel = () => {
@@ -33,9 +31,38 @@ const atalho = (key) => {
   document.dispatchEvent(new KeyboardEvent("keydown", { key, code: `Key${key.toUpperCase()}`, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true }));
 };
 
+// Tela cheia: aumenta a moldura da Lousa dentro do Painel. Onde o navegador não oferece
+// tela cheia (iPhone), a moldura cobre a página inteira.
+const ATALHO_TELA = `${/Mac|iPhone|iPad/.test(navigator.platform) ? "Option" : "Alt"}+Enter`;
+const moldura = window.frameElement ?? document.documentElement;
+const emTelaCheia = () => Boolean(moldura.ownerDocument.fullscreenElement) || moldura.classList.contains("cheia");
+const alternarTela = async () => {
+  const pagina = moldura.ownerDocument;
+  if (pagina.fullscreenElement) return pagina.exitFullscreen();
+  if (moldura.classList.contains("cheia")) moldura.classList.remove("cheia");
+  else await moldura.requestFullscreen().catch(() => moldura.classList.add("cheia"));
+  pagina.dispatchEvent(new Event("fullscreenchange"));
+};
+addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!e.repeat) alternarTela();
+}, true);
+
 const Icone = ({ d }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+const TelaCheia = () => {
+  const [cheia, setCheia] = useState(emTelaCheia);
+  useEffect(() => {
+    const pagina = moldura.ownerDocument, ver = () => setCheia(emTelaCheia());
+    pagina.addEventListener("fullscreenchange", ver);
+    return () => pagina.removeEventListener("fullscreenchange", ver);
+  }, []);
+  const nome = cheia ? "Sair da tela cheia" : "Tela cheia";
+  return <button type="button" onClick={alternarTela} title={`${nome} (${ATALHO_TELA})`} aria-label={nome}><Icone d={cheia ? "M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5" : "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"} /></button>;
+};
 const Arquivo = () => (
   <div className="arquivo">
+    <TelaCheia />
     <button type="button" onClick={() => atalho("o")} title="Abrir arquivo salvo"><Icone d="M3 6h6l2 2h10v11H3z" /><span>Abrir</span></button>
     <button type="button" className="principal" onClick={() => atalho("s")} title="Salvar arquivo para reabrir depois"><Icone d="M12 4v11m-4-4 4 4 4-4M4 20h16" /><span>Salvar arquivo</span></button>
   </div>
@@ -47,7 +74,7 @@ function App({ inicial, biblioteca, falhouLer }) {
   const relogio = useRef(0);
   const gravadoEm = useRef(inicial?.gravadoEm ?? 0);
   const assinatura = useRef("");
-  const [estado, setEstado] = useState(falhouLer ? "semLer" : "salvo");
+  const [erro, setErro] = useState(falhouLer ? ERRO_LER : "");
   const [tema, setTema] = useState(temaDoPainel);
 
   useEffect(() => {
@@ -77,11 +104,11 @@ function App({ inicial, biblioteca, falhouLer }) {
       gravadoEm.current = em;
       guardarEmergencia(null);
       avisarJanelas();
-      if (!ultimo.current) setEstado("salvo");
+      setErro("");
     } catch (e) {
       console.error(e);
       ultimo.current ??= d;
-      setEstado("erro");
+      setErro(ERRO);
     }
   }, []);
 
@@ -94,7 +121,6 @@ function App({ inicial, biblioteca, falhouLer }) {
     assinatura.current = nova;
     if (primeira) return;
     ultimo.current = { elements, appState, files };
-    setEstado("salvando");
     clearTimeout(relogio.current);
     relogio.current = setTimeout(salvar, 300);
   }, [salvar, falhouLer]);
@@ -120,7 +146,6 @@ function App({ inicial, biblioteca, falhouLer }) {
     return () => { document.removeEventListener("visibilitychange", visibilidade); removeEventListener("pagehide", sair); parar(); };
   }, [salvar, falhouLer]);
 
-  const situacao = /erro|semLer/.test(estado) ? "erro" : "";
   return (
     <div className="pagina">
     <Quadro
@@ -143,6 +168,7 @@ function App({ inicial, biblioteca, falhouLer }) {
         <MainMenu.DefaultItems.Export />
         <MainMenu.DefaultItems.SaveAsImage />
         <MainMenu.DefaultItems.SearchMenu />
+        <MainMenu.Item onSelect={alternarTela} icon={<Icone d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />} shortcut={ATALHO_TELA}>Tela cheia</MainMenu.Item>
         <MainMenu.DefaultItems.Help />
         <MainMenu.DefaultItems.ClearCanvas />
         <MainMenu.Separator />
@@ -152,7 +178,7 @@ function App({ inicial, biblioteca, falhouLer }) {
         <WelcomeScreen.Center>
           <WelcomeScreen.Center.Logo><span className="logo">Lousa Especialista</span></WelcomeScreen.Center.Logo>
           <WelcomeScreen.Center.Heading>
-            Fica guardada só neste navegador. Salve o arquivo para reabrir depois. {AVISO}
+            Salve o arquivo para reabrir depois.
           </WelcomeScreen.Center.Heading>
           <WelcomeScreen.Center.Menu>
             <WelcomeScreen.Center.MenuItemLoadScene />
@@ -160,13 +186,10 @@ function App({ inicial, biblioteca, falhouLer }) {
           </WelcomeScreen.Center.Menu>
         </WelcomeScreen.Center>
       </WelcomeScreen>
-      <Footer>
-        <span className={`estado ${situacao}`} role="status">{TEXTO[estado]}</span>
-        <span className="aviso">{AVISO}</span>
-      </Footer>
+      <Footer>{erro && <span className="erro" role="alert">{erro}</span>}</Footer>
     </Quadro>
-    {/* No celular o editor não mostra o rodapé: o aviso fica nesta faixa. */}
-    <p className="faixa">{situacao && <strong className="estado erro">{TEXTO[estado]}</strong>}<span>{AVISO}</span></p>
+    {/* No celular o editor não mostra o rodapé: a falha aparece nesta faixa. */}
+    {erro && <p className="faixa erro" role="alert">{erro}</p>}
     </div>
   );
 }
