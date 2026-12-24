@@ -208,7 +208,7 @@ html:root[data-theme] body #termPreview.soMarcas .termSummary{border:0;padding:0
 html:root[data-theme] body #termPreview.soMarcas h3{font-size:.9375rem;letter-spacing:0}
 html:root[data-theme] body #termPreview.soMarcas .termActions{width:auto;margin-left:auto}
 html:root[data-theme] body #termPreview.soMarcas p:empty{display:none}
-html:root[data-theme] body #scenarioDialog #showPair{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent;color:var(--cg-link)}
+html:root[data-theme] body #scenarioDialog #showPair:is(:enabled,:disabled){width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent;color:var(--cg-link)}
 html:root[data-theme] body #scenarioDialog #showPair:enabled:hover{background:var(--panel-head)}
 html:root[data-theme] body #scenarioDialog #showPair svg{display:block;width:24px;height:24px;margin:0}
 html:root[data-theme=light] #termsBox #compare #options tbody tr.termChosen[data-term]:not(.termCurrent)>td:nth-child(3){color:var(--cg-text)}
