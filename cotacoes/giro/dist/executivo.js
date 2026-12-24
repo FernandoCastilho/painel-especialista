@@ -431,14 +431,15 @@ function renderExecutive(container,...items){
   }
   main.push(['Juros totais',x=>num(x.s.interest)],
     ['Custo total',x=>{
-      const cell=el('span',num(x.cost/100));
+      const cell=el('span');
       if(x.cost===Math.min(...list.map(y=>y.cost))){
         const check=el('span','✓','execCheck');
         check.setAttribute('role','img');
         check.setAttribute('aria-label','menor custo total');
         check.title='menor custo total';
-        cell.prepend(check,' ');
+        cell.append(check,' ');
       }
+      cell.append(num(x.cost/100));
       return cell;
     },'execKey'],
     ['Total pago',x=>num(giroTotalPaid(x.s)),'execKey'],['CET anual',x=>pct(x.s.cet)]);
