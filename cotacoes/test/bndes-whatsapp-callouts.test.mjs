@@ -26,7 +26,7 @@ test('referência de mercado e premissas viram blocos recolhíveis', () => {
 test('WhatsApp fica ao lado do envelope, sempre no cenário escolhido', () => {
   // A comparação de 2 custos saiu: não há mais "só na cotação única" — a imagem é do cenário escolhido da grade.
   assert.doesNotMatch(finame, /!comparar/)
-  assert.match(finame, /<EmailEnvelope .*<EmailEnvelopePdf .*<WhatsAppPdf .*\/>.*\{res && <WhatsAppCotacao dados=\{imagemDados\} \/>\}/)
+  assert.match(finame, /\{res && <>\s*<EmailEnvelope .*\s*<EmailEnvelopePdf .*\s*<WhatsAppPdf .*\s*<WhatsAppCotacao dados=\{imagemDados\} \/>\s*<\/>\}/)
 })
 
 test('a imagem só desenha textos prontos, sem conta nova', () => {

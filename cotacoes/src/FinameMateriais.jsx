@@ -564,7 +564,20 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           </div></section>
         </div>
         <section className="fm-group fm-cenarios" aria-labelledby="fm-cenarios-h">
-          <h3 id="fm-cenarios-h">{step(3, 'Cenários')}<span className="fm-recalc" role="status" title="Status: qualquer alteração recalcula na hora, sem botão Simular" aria-label="Status: recálculo automático, qualquer alteração recalcula na hora, sem botão Simular"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>Recalcula ao alterar</span></h3>
+          <div className="fm-cen-topo">
+            <h3 id="fm-cenarios-h">{step(3, 'Cenários')}</h3>
+            <div className="fm-export-acoes" role="group" aria-label="Enviar a cotação e adicionar cenário">
+              {res && <>
+                <EmailEnvelope itens={emailAlternatives} escolhido={escolhidoIndice} cliente={grade.cliente} base={{ valorMateriais: money.value, participacao, praca: PRACAS_CONTRATO.find(p => p.id === praca)?.label, porte: PORTES.find(p => p.id === porte)?.label }} linha={produto !== 'materiais' ? REGRAS.nome : undefined} />
+                <EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} />
+                <WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} />
+                <WhatsAppCotacao dados={imagemDados} />
+              </>}
+              <button type="button" className="fm-cen-adicionar" aria-label="Adicionar cenário" title="Adicionar cenário" onClick={() => guardaGrade(adicionarCenario(grade))}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              </button>
+            </div>
+          </div>
           <p className="cx-hint fm-cen-intro">Grade ao vivo: prazo, carência e custo por coluna; taxa final, 1ª parcela, total e CET na hora. Detalhes mostra fluxo e e-mail.{giro ? ' Compare pelo total: prazo maior pode custar mais.' : ''}</p>
           <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0} onMouseOver={destacarColuna} onFocus={destacarColuna} onMouseLeave={limparColuna} onBlur={limparColuna}>
             <table className="fm-cen-grade">
@@ -580,10 +593,6 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                       aria-label={`Tirar cenário ${i + 1}`}>×</button>
                   </span>
                 </th>)}
-                <td rowSpan={fgiOn ? 10 : 9} className="fm-cen-adicionar-cel">
-                  <button type="button" className="fm-cen-adicionar"
-                    onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Adicionar cenário</button>
-                </td>
               </tr></thead>
               <tbody>
                 <tr>
@@ -631,8 +640,6 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
               </tbody>
             </table>
           </div>
-          <button type="button" className="fm-cen-adicionar-fixo"
-            onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Adicionar cenário</button>
           {calculados.map((item, i) => !item.ok && <p key={i} id={`fm-cen-erro-${i}`} className="cx-error fm-cen-erro" role="alert">{`Cenário ${item.numero}: ${item.error}`}</p>)}
           {/* Aviso de Desfazer não é erro: classe própria (fm-cen-aviso), senão o smoke lê aviso como erro da grade. */}
           {taxaManualRemovida && <p className="cx-hint fm-cen-aviso" role="status">Taxa manual removida: a coluna voltou à taxa de referência. <button type="button" className="fm-rate-reset" onClick={() => { const lista = taxaManualRemovida.lista ?? [taxaManualRemovida]; guardaGrade({ ...grade, cenarios: grade.cenarios.map((c, i) => { const achado = lista.find(item => item.indice === i); return achado ? { ...c, taxaManual: achado.taxaManual } : c }) }); setTaxaManualRemovida(null) }}>Desfazer</button> <button type="button" className="fm-rate-reset" onClick={() => setTaxaManualRemovida(null)}>Fechar aviso</button></p>}
@@ -656,7 +663,6 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           <label>Empresa<input value={grade.cliente.empresa} onChange={event => mudaCliente({ empresa: event.target.value })} placeholder="[empresa]" /></label>
           <label>E-mail do cliente<input type="email" value={grade.cliente.email} onChange={event => mudaCliente({ email: event.target.value })} placeholder="[e-mail do cliente]" /></label>
         </div>}
-        {res && <div className="fm-export-acoes" aria-label="Enviar a cotação">{res && <><EmailEnvelope itens={emailAlternatives} escolhido={escolhidoIndice} cliente={grade.cliente} base={{ valorMateriais: money.value, participacao, praca: PRACAS_CONTRATO.find(p => p.id === praca)?.label, porte: PORTES.find(p => p.id === porte)?.label }} linha={produto !== 'materiais' ? REGRAS.nome : undefined} /><EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} /><WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} /></>}{res && <WhatsAppCotacao dados={imagemDados} />}</div>}
         {!res && <p className="cx-hint cx-pad" role="status">Complete os campos indicados para calcular.</p>}
         {res && (
           <>

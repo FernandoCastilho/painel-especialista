@@ -2,6 +2,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '24/12/2026',
+    destaques: ['BNDES: envio ao cliente e novo cenário em ícones no título dos cenários'],
+    items: [
+      'Na calculadora do BNDES, os ícones de e-mail e WhatsApp subiram para o título dos cenários, no lugar do aviso Recalcula ao alterar, que saiu. O botão Adicionar cenário virou um ícone de mais, ao lado deles. O cálculo continua na hora e nenhum número mudou.',
+    ],
+  },
+  {
     date: '23/12/2026',
     destaques: ['Necessidade do Cliente começa pelo ciclo financeiro', 'Cenários dos bancos: logos maiores e datas discretas', 'Fluxo cambial abaixo das moedas'],
     items: [

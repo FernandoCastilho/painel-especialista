@@ -51,13 +51,12 @@ test('aria-live só anuncia total e líquido; Giro confirma a exclusão e Finame
   assert.equal((finame.match(/cx-hint fm-cen-aviso/g) ?? []).length, 2)
 })
 
-test('exportação na ordem e sem cópia silenciosa; ECG só com FGI; um primário no giro', async () => {
+test('exportação sem cópia silenciosa; ECG só com FGI; um primário no giro', async () => {
   const giro = await novoGiro('envio.js')
   const finame = await read('FinameMateriais.jsx')
   assert.doesNotMatch(giro, /fetch\(|XMLHttpRequest|sendBeacon/)
   assert.match(giro, /mailto:/)
   assert.equal(((await novoGiro('index.html')).match(/id="newScenario"/g) ?? []).length, 1)
-  assert.ok(finame.indexOf('fm-cen-cliente') < finame.indexOf('fm-export-acoes'), 'cliente antes das ações de envio')
   assert.match(finame, /\{fgiOn && <li>ECG/)
   assert.doesNotMatch(finame, /fm-iof-premise/)
 })
