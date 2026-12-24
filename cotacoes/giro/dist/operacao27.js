@@ -3,9 +3,8 @@
 // usa a equivalência em 12 meses do Painel, independente da base de dias.
 (()=>{
   'use strict';
-  const monthly=$('rate'),unit=$('rateUnit'),guarantee=$('guarantee');
+  const monthly=$('rate'),unit=$('rateUnit');
   const label=q('#rateBox label'),hint=$('ratePrecision');
-  const defaultGuarantee=guarantee.options[0].value;
   const annual=document.createElement('input');
   annual.id='annualRate';
   annual.type='text';
@@ -43,15 +42,10 @@
     else{delete plan.rateUnit;delete plan.annualDraft}
     update();
   };
-  guarantee.onchange=()=>{
-    if(guarantee.value===defaultGuarantee)delete plan.guarantee;
-    else plan.guarantee=guarantee.value;
-    update();
-  };
 
   function refresh(){
-    guarantee.value=plan.guarantee??defaultGuarantee;
-    if(guarantee.selectedIndex<0)guarantee.value=defaultGuarantee;
+    // Simulações guardadas antes de 24/12/2026 podiam trazer a garantia, que nunca entrou na conta.
+    delete plan.guarantee;
     const yearly=plan.rateUnit==='aa';
     unit.value=yearly?'aa':'am';
     monthly.hidden=yearly;

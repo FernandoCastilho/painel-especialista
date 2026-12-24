@@ -38,8 +38,7 @@ else(()=>{
     const data=current&&giroReport({...operation,s:current}).firstAmort.date;
     const bullet=operation?.system==='bullet';
     put('condicoesTexto',juntar([!$('termsPanel').hidden&&texto('system'),!$('termsPanel').hidden&&texto('period'),cidade,
-      data&&(bullet?'Quitação em ':'1ª amortização em ')+data,
-      plan.guarantee&&'Garantia: '+plan.guarantee]));
+      data&&(bullet?'Quitação em ':'1ª amortização em ')+data]));
   }
   function encargos(){
     if(!current){put('encargosTexto','Revise os dados para calcular.');put('encargosAcao',$('advCosts').open?'Fechar':'Editar');return}

@@ -308,22 +308,22 @@ html:root[data-theme] #gradePrazos .ajudaPick:is(:hover,:focus-visible){color:va
 #termsBox #compare #gradePrazos .ajudaPick:focus-visible{outline:0}
 #gradePrazos .ajudaPick:focus-visible::before{outline:2px solid var(--cg-focus);outline-offset:2px}
 @media(max-width:760px){#gradePrazos tbody tr.linhaMenor>th{padding-right:3px;font-size:.75rem}html:root[data-theme] #gradePrazos .ajudaPick{margin-left:1px}}
-#ajudaPrazo{width:min(38rem,94vw);max-height:92dvh;margin:auto;padding:0 clamp(1rem,3vw,1.4rem) clamp(1rem,3vw,1.4rem);overflow:auto;overscroll-behavior:contain;background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:14px;font-size:.9375rem;line-height:1.5}
-#ajudaPrazo::backdrop{background:#0009}
-html:root[data-theme] #ajudaPrazo header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px 0 8px;border:0;background:var(--cg-panel);color:inherit}
-#ajudaPrazo h2{margin:0;font-size:1.1875rem}
-#ajudaPrazo h3{margin:18px 0 4px;font-size:1rem;font-weight:700}
-#ajudaPrazo :is(p,ol,ul){margin:0 0 6px}
-#ajudaPrazo :is(ol,ul){padding-left:1.3em}
-#ajudaPrazo li{margin:2px 0}
-#ajudaPrazo table{width:100%;margin:6px 0 0;border:1px solid var(--cg-line);border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;font-variant-numeric:tabular-nums}
-#ajudaPrazo :is(th,td){position:static;padding:7px 12px;border:0;text-align:right;font-weight:480;white-space:nowrap;background:transparent;color:inherit}
-#ajudaPrazo tr>:first-child{text-align:left}
-#ajudaPrazo thead th{background:var(--panel-head);font-size:.875rem;font-weight:680}
-#ajudaPrazo tbody tr>*{border-top:1px solid var(--cg-line)}
-#ajudaPrazo tbody .ajudaMarcado>*{background:color-mix(in srgb,var(--cg-accent) 16%,var(--cg-panel));font-weight:680}
-@media(max-width:430px){#ajudaPrazo :is(th,td){padding-inline:5px;font-size:.8125rem}#ajudaPrazo table tr>:first-child{padding-left:8px}#ajudaPrazo table tr>:last-child{padding-right:8px}}
-@media(max-width:340px){#ajudaPrazo table tr>*{padding-inline:3px;font-size:.75rem}}
-#ajudaPrazo .ajudaNota{margin-top:8px;color:var(--cg-sub);font-size:.875rem}
-html:root[data-theme] #ajudaFechar{flex:none;min-height:44px;padding:6px 16px;border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:inherit;font-weight:620;font-size:.9375rem}
-#ajudaFechar:focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}
+:is(#ajudaPrazo,#ajudaCet){width:min(38rem,94vw);max-height:92dvh;margin:auto;padding:0 clamp(1rem,3vw,1.4rem) clamp(1rem,3vw,1.4rem);overflow:auto;overscroll-behavior:contain;background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:14px;font-size:.9375rem;line-height:1.5}
+:is(#ajudaPrazo,#ajudaCet)::backdrop{background:#0009}
+html:root[data-theme] :is(#ajudaPrazo,#ajudaCet) header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px 0 8px;border:0;background:var(--cg-panel);color:inherit}
+:is(#ajudaPrazo,#ajudaCet) h2{margin:0;font-size:1.1875rem}
+:is(#ajudaPrazo,#ajudaCet) h3{margin:18px 0 4px;font-size:1rem;font-weight:700}
+:is(#ajudaPrazo,#ajudaCet) :is(p,ol,ul){margin:0 0 6px}
+:is(#ajudaPrazo,#ajudaCet) :is(ol,ul){padding-left:1.3em}
+:is(#ajudaPrazo,#ajudaCet) li{margin:2px 0}
+:is(#ajudaPrazo,#ajudaCet) table{width:100%;margin:6px 0 0;border:1px solid var(--cg-line);border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;font-variant-numeric:tabular-nums}
+:is(#ajudaPrazo,#ajudaCet) :is(th,td){position:static;padding:7px 12px;border:0;text-align:right;font-weight:480;white-space:nowrap;background:transparent;color:inherit}
+:is(#ajudaPrazo,#ajudaCet) tr>:first-child{text-align:left}
+:is(#ajudaPrazo,#ajudaCet) thead th{background:var(--panel-head);font-size:.875rem;font-weight:680}
+:is(#ajudaPrazo,#ajudaCet) tbody tr>*{border-top:1px solid var(--cg-line)}
+:is(#ajudaPrazo,#ajudaCet) tbody .ajudaMarcado>*{background:color-mix(in srgb,var(--cg-accent) 16%,var(--cg-panel));font-weight:680}
+@media(max-width:430px){:is(#ajudaPrazo,#ajudaCet) :is(th,td){padding-inline:5px;font-size:.8125rem}:is(#ajudaPrazo,#ajudaCet) table tr>:first-child{padding-left:8px}:is(#ajudaPrazo,#ajudaCet) table tr>:last-child{padding-right:8px}}
+@media(max-width:340px){:is(#ajudaPrazo,#ajudaCet) table tr>*{padding-inline:3px;font-size:.75rem}}
+:is(#ajudaPrazo,#ajudaCet) .ajudaNota{margin-top:8px;color:var(--cg-sub);font-size:.875rem}
+html:root[data-theme] :is(#ajudaFechar,#ajudaCetFechar){flex:none;min-height:44px;padding:6px 16px;border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:inherit;font-weight:620;font-size:.9375rem}
+:is(#ajudaFechar,#ajudaCetFechar):focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}

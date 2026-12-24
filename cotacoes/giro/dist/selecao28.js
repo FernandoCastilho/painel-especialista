@@ -110,7 +110,11 @@
       }
     }
     if(!columns.has(selected))selected=undefined;
-    for(const th of view.querySelectorAll('.execScroll tbody th'))botaoDaLinha(th);
+    for(const th of view.querySelectorAll('.execScroll tbody th')){
+      botaoDaLinha(th);
+      if(!/^CET/.test(th.textContent)||th.querySelector('.ajudaPick')||!window.giroBotaoCet)continue;
+      th.append(window.giroBotaoCet());th.closest('tr').classList.add('comAjuda');
+    }
     paint();pintarLinha();
   }
   function pintarLinha(){
@@ -124,6 +128,7 @@
   new MutationObserver(prepare).observe(view,{childList:true});
   prepare();
   view.addEventListener('click',e=>{
+    if(e.target.closest('.ajudaPick'))return;
     const id=columnAt(e.target),chave=chaveDa(e.target.closest('tr'));
     if(!id&&!chave||(!e.target.closest('button')&&draggingText()))return;
     // O nome da linha destaca só a linha, o do cenário só a coluna, e um valor os dois.

@@ -1,0 +1,56 @@
+/* global $, current, giroAnnual, giroPct, operation */
+// Explicação do custo efetivo total. O exemplo vem do fluxo já calculado: cada
+// parcela trazida a valor de hoje pelo CET da tela, até fechar o valor líquido.
+const giroCetExemplo=(s,termo)=>{
+  const brl=n=>'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const cents=n=>Math.round(n*100),pagas=s.rows.filter(r=>r.payment>0);
+  const hoje=r=>r.payment/Math.pow(1+s.cet/100,r.years);
+  const vistas=pagas.length<=4?pagas:[...pagas.slice(0,2),pagas.at(-1)];
+  const linhas=vistas.map(r=>({nome:(pagas.indexOf(r)+1)+'ª · '+r.date,paga:cents(r.payment),hoje:cents(hoje(r))}));
+  if(vistas.length<pagas.length){
+    const falta=(lista,campo)=>lista.reduce((v,x)=>v-x[campo],0);
+    // O restante fecha no centavo com a soma das parcelas e com o valor líquido.
+    linhas.splice(2,0,{nome:'Outras '+(pagas.length-3),paga:cents(s.total)+falta(linhas,'paga'),hoje:cents(s.net)+falta(linhas,'hoje')});
+  }
+  const soma=linhas.reduce((v,x)=>v+x.hoje,0);
+  return {termo,linhas:linhas.map(x=>[x.nome,brl(x.paga/100),brl(x.hoje/100)]),total:['Soma',brl(s.total),brl(soma/100)],
+    liquido:brl(s.net),residuo:soma-cents(s.net)};
+};
+if(typeof document==='undefined')module.exports={giroCetExemplo};
+else(()=>{
+  'use strict';
+  const janela=$('ajudaCet'),ROTULO='O que é e como se calcula o CET';
+  const celula=(tag,texto,escopo)=>{const c=document.createElement(tag);if(escopo)c.scope=escopo;c.textContent=texto;return c};
+  const linha=([nome,...valores])=>{const r=document.createElement('tr');r.append(celula('th',nome,'row'),...valores.map(v=>celula('td',v)));return r};
+  window.giroBotaoCet=()=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='ajudaPick';b.dataset.ajuda='cet';b.title=ROTULO;
+    b.setAttribute('aria-label',ROTULO);b.setAttribute('aria-haspopup','dialog');
+    return b;
+  };
+  // Sem outro prazo informado, vale a simulação aberta.
+  window.giroExplicarCet=dados=>{
+    const s=dados?.s||current,rate=dados?.rate??operation?.rate,prazo=dados?.prazo??operation?.term;
+    const pronto=!!s&&Number.isFinite(rate);
+    $('cetSimulacao').hidden=!pronto;
+    if(pronto){
+      const x=giroCetExemplo(s,prazo);
+      $('cetQuadro').textContent='Nesta simulação, em '+prazo+(prazo===1?' mês':' meses');
+      $('cetTaxas').textContent='A taxa de juros é '+giroPct(rate)+' ao mês, ou '+giroPct(giroAnnual(rate))+' ao ano. O CET é '+giroPct(s.cet,true)+' ao ano, ou '+giroPct(s.monthly,true)+' ao mês.';
+      $('cetLinhas').replaceChildren(...x.linhas.map(linha));
+      $('cetSoma').replaceChildren(linha(x.total));
+      $('cetFecha').textContent='A soma do valor de hoje é igual ao valor líquido que o cliente recebe: '+x.liquido+'. É assim que se confere o CET.';
+    }
+    if(!janela.open)janela.showModal();
+    janela.scrollTop=0;
+  };
+  $('ajudaCetFechar').onclick=()=>janela.close();
+  document.addEventListener('click',e=>{
+    const b=e.target.closest?.('.ajudaPick[data-ajuda=cet]');
+    if(!b||b.closest('#gradePrazos,#termFlowPreview'))return;
+    window.giroExplicarCet();
+  });
+  const texto=$('cet').previousElementSibling;
+  texto?.append(window.giroBotaoCet());
+  $('flowCost').after(window.giroBotaoCet());
+})();
