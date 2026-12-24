@@ -148,20 +148,22 @@ html:root main #terms>#results27{display:none!important}
 /* Apresentar, PDF e WhatsApp ficam no topo, sobre a faixa escura dos dois temas. */
 html:root #mast .heading{flex-wrap:wrap;gap:6px 14px}
 #mast .acoesResultado{display:flex;gap:8px;margin:0 0 0 auto;position:relative}
-html:root[data-theme] #mast .acoesResultado button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;height:40px;padding:4px 14px;margin:0;width:auto;
+html:root[data-theme] #mast .acoesResultado button,html:root[data-theme] #mast .acoesResultado #showOperation{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;height:44px;padding:4px 14px;margin:0;width:auto;
   border:1px solid #ffffff70;border-radius:8px;background:transparent;color:#fff;font-size:.9375rem;font-weight:620;white-space:nowrap}
-html:root[data-theme] #mast .acoesResultado button.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
+html:root[data-theme] #mast .acoesResultado #showOperation.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
 #mast .acoesResultado button svg{display:block;width:18px;height:18px;margin:0}
 html:root[data-theme] #mast .acoesResultado button:enabled:hover{background:#ffffff1f}
-html:root[data-theme] #mast .acoesResultado button.primary:enabled:hover{background:color-mix(in srgb,var(--cg-accent) 78%,white)}
+html:root[data-theme] #mast .acoesResultado #showOperation.primary:enabled:hover{background:color-mix(in srgb,var(--cg-accent) 78%,white)}
 #mast .acoesResultado button:disabled{opacity:.5}
 #mast #resultadoAviso:not(:empty){position:absolute;right:0;top:calc(100% + 10px);width:max-content;max-width:min(340px,86vw);padding:10px 12px;border-radius:8px;background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);z-index:9}
 @media(max-width:760px){
   html:root #mast nav{height:auto;min-height:48px;padding-block:6px}
   #mast .acoesResultado{width:100%;margin:0}
-  html:root[data-theme] #mast .acoesResultado button{flex:1 1 auto;min-height:44px;height:44px;padding-inline:8px}
+  html:root[data-theme] #mast .acoesResultado :is(button,#showOperation){flex:1 1 auto;padding-inline:8px}
+  html:root #mast nav{padding-inline:11px}
 }
 @media(min-width:1000px){
   html:root #terms .expenseFields{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
   html:root #terms .expenseSum{max-width:calc(50% - 16px)}
 }
+@media screen and (min-width:761px){html:root{--cg-nav-h:56px}html:root body #mast nav{height:56px;padding-inline:clamp(14px,2.55vw,44px)}}
