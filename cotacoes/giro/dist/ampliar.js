@@ -6,7 +6,7 @@
   let ligado=false,parados=[];
   const rotular=()=>{
     for(const b of quadro.querySelectorAll('.flowAmpliar')){
-      b.title=ligado?'Voltar ao tamanho normal (Esc)':'Ampliar as parcelas na tela';
+      b.title=ligado?'Voltar ao tamanho normal (Esc)':'Ver parcelas em tela cheia';
       b.setAttribute('aria-label',b.title);
     }
   };
@@ -42,6 +42,8 @@
     if(ligado&&e.target.closest('summary.panelHead')){e.preventDefault();ampliar(false)}
   });
   quadro.addEventListener('toggle',()=>{if(!quadro.open)ampliar(false)});
+  // O papel não leva a moldura da tela cheia.
+  window.addEventListener('beforeprint',()=>ampliar(false));
   // Esc cancela primeiro a edição aberta. Só depois reduz.
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||!ligado||activeEdit||document.querySelector('dialog[open]'))return;

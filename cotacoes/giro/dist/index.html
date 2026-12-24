@@ -59,7 +59,7 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
   </div>
   </section>
 <div class="sr" role="status" id="totalsLive"></div>
-<button type="button" id="faixaResultado" title="Ir para o resultado"><span><small id="faixaParcelaNome">Primeira parcela</small><b id="faixaParcela"></b></span><span><small>Total pago</small><b id="faixaTotal"></b></span><span><small>CET anual</small><b id="faixaCet"></b></span></button>
+<button type="button" id="faixaResultado" title="Ir para o resultado"><span><small id="faixaParcelaNome">Primeira parcela</small><b id="faixaParcela"></b></span><span><small>Total pago</small><b id="faixaTotal"></b></span><span id="faixaCetArea" title="O que é e como se calcula o CET"><small>CET anual <i class="faixaAjuda" aria-hidden="true">?</i></small><b id="faixaCet"></b></span></button>
 <section id="terms" aria-label="Simulação de capital de giro">
 <details class="giroPanel tile" id="simulationBox" open><summary class="panelHead"><span class="panelName"><span class="cardNumber">01</span>Dados da operação</span><span aria-hidden="true" class="fold"></span></summary><div class="tileBody">
 <div id="inputPair">
@@ -269,15 +269,15 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 <dialog id="ajudaCet" aria-labelledby="cetTitulo"><header><h2 id="cetTitulo">Custo efetivo total (CET)</h2><button type="button" id="ajudaCetFechar">Fechar</button></header>
 <p>É <b>quanto o crédito custa de verdade</b>, em uma taxa só. Junta os juros, o IOF e os demais custos. Por isso costuma ficar acima da taxa de juros.</p>
 <h3>Exemplo simples</h3>
-<p>O crédito é de R$ 100.000, com juros de 10% ao ano. IOF e tarifas somam R$ 2.000 e saem na liberação. O cliente recebe R$ 98.000 e paga R$ 110.000 depois de 365 dias.</p>
+<p>O crédito é de R$&nbsp;100.000, com juros de 10% ao ano. IOF e tarifas somam R$&nbsp;2.000 e saem na liberação. O cliente recebe R$&nbsp;98.000 e paga R$&nbsp;110.000 depois de 365 dias.</p>
 <p>A conta é 110.000 ÷ 98.000 = 1,1224. O CET é <b>12,24% ao ano</b>.</p>
 <h3>Com várias parcelas</h3>
-<p>O CET é a taxa que traz todas as parcelas a valor de hoje e faz a soma bater com o valor líquido recebido. Quanto mais longe a parcela, menos ela vale hoje.</p>
+<p>Uma parcela que vence mais tarde vale menos hoje. O CET é a taxa que faz a soma das parcelas, em valor de hoje, ficar igual ao valor líquido recebido.</p>
 <section id="cetSimulacao"><h3 id="cetQuadro">Nesta simulação</h3>
 <p id="cetTaxas"></p>
-<table aria-labelledby="cetQuadro"><thead><tr><th scope="col">Parcela</th><th scope="col">Valor pago</th><th scope="col">Valor de hoje</th></tr></thead><tbody id="cetLinhas"></tbody><tfoot id="cetSoma"></tfoot></table>
+<table aria-labelledby="cetQuadro"><thead><tr><th scope="col">Vencimento</th><th scope="col">Parcela</th><th scope="col">Quanto vale hoje</th></tr></thead><tbody id="cetLinhas"></tbody><tfoot id="cetSoma"></tfoot></table>
 <p class="ajudaNota" id="cetFecha"></p></section>
-<p class="ajudaNota">Valor de hoje = parcela ÷ (1 + CET ao ano) elevado a (dias até o vencimento ÷ 365). O CET ao mês é a taxa que, repetida por 12 meses, dá o CET ao ano.</p></dialog>
+<details class="ajudaFormula"><summary>Ver a fórmula</summary><p class="ajudaNota">Valor de hoje = parcela ÷ (1 + CET ao ano) elevado a (dias até o vencimento ÷ 365). O CET ao mês é a taxa que, repetida por 12 meses, dá o CET ao ano.</p></details></dialog>
 <dialog id="zapGiro" aria-labelledby="zapTitulo"><header><h2 id="zapTitulo">Mensagem para o WhatsApp</h2><button type="button" id="zapFechar">Fechar</button></header><p id="zapNota">Copie e cole na conversa. Nada é enviado por aqui.</p><textarea id="zapTexto" readonly aria-labelledby="zapTitulo"></textarea><div><button type="button" id="zapCopiar" class="primary" autofocus>Copiar mensagem</button><span id="zapStatus" role="status"></span></div></dialog>
 <footer>Simulação ilustrativa. Confira as condições no contrato.</footer></main>
 <script src="cidades.js"></script><script src="estados.js"></script><script src="locais.js"></script><script src="referencias.js"></script><script src="calendar.js"></script><script src="fluxo.js"></script><script src="motor.js"></script><script src="painel.js"></script><script src="regras.js"></script><script src="orcamento.js"></script><script src="executivo.js"></script><script src="resumo.js"></script><script src="condicoes.js"></script><script src="praca.js"></script><script src="app.js"></script><script src="prazos23.js"></script><script src="editor.js"></script><script src="theme.js"></script><script src="scenarios.js"></script><script src="present.js"></script><script src="ux.js"></script><script src="datas23.js"></script><script src="giro23.js"></script><script src="operacao27.js"></script><script src="totais27.js"></script><script src="selecao28.js"></script><script src="envio.js"></script><script src="pacote2.js"></script><script src="cet.js"></script><script src="ampliar.js"></script><!-- ciclo.js roda na função própria Ciclo financeiro --></body></html>

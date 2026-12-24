@@ -16,6 +16,8 @@ function apply(v){
  const inputs=v.inputs?.length===12?v.inputs.filter((_,i)=>i!==7):v.inputs;
  fields.forEach((el,i)=>el.value=inputs[i]??'');
  plan={kind:'gross',adapt:false,...v.plan,exceptions:Array.isArray(v.plan?.exceptions)?v.plan.exceptions:[]};
+ // A garantia era só anotação e saiu da tela em 24/12/2026. Um cenário guardado abre sem ela.
+ delete plan.guarantee;
  days=v.days||{};restoreControls();changes=v.changes||{};dates=v.dates||{};prefixes=v.prefixes||{};update()
 }
 function suggest(){

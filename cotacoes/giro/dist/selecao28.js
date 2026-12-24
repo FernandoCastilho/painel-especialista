@@ -154,9 +154,11 @@
   // Pelo teclado, basta percorrer o primeiro cartão: ele acende os demais.
   slide?.addEventListener('giro:apresentar',()=>{
     for(const cell of slide.querySelectorAll('.prCard:first-child dt,.prGroup dt,.execScroll tbody th'))botaoDaLinha(cell);
+    for(const cell of slide.querySelectorAll('.prCard dt,.prGroup dt,.execScroll tbody th'))
+      if(/^CET/.test(cell.textContent)&&!cell.querySelector('.ajudaPick')&&window.giroBotaoCet)cell.append(window.giroBotaoCet());
   });
   slide?.addEventListener('click',e=>{
-    if(!e.target.closest('.linhaPick28')&&draggingText())return;
+    if(e.target.closest('.ajudaPick')||!e.target.closest('.linhaPick28')&&draggingText())return;
     const item=e.target.closest(':is(.prCard,.prGroup) dl>div'),row=e.target.closest('.execScroll tbody tr');
     if(!item&&!row)return;
     const on=!(item||row).classList.contains('linhaRealce28');

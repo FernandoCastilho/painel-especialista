@@ -78,7 +78,7 @@ else(()=>{
   if(document.body.classList.contains('giro-slide'))$('advCosts').open=true;
   // O quadro Resultado saiu da tela: os números vivem na Comparação e,
   // no celular, na faixa. Ele segue no documento porque o cálculo escreve nele.
-  $('faixaResultado').onclick=()=>window.giroOpenPanel('termsBox');
+  $('faixaResultado').onclick=e=>e?.target?.closest?.('#faixaCetArea')?window.giroExplicarCet():window.giroOpenPanel('termsBox');
 
   const aviso=document.createElement('p');
   aviso.id='resultadoAviso';aviso.setAttribute('role','status');

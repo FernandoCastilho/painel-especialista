@@ -6,11 +6,11 @@ for(const f of ['estados','locais','referencias','calendar','fluxo','motor','pai
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/'+f+'.js'),'utf8'),ctx,{filename:f+'.js'});
 const base={painel:true,base:'dc',amount:1e6,amountKind:'gross',graceMonths:0,system:'price',period:1,date:'2026-12-24',rate:1.5,term:36,
   cal:ctx.calendarFor('Votorantim - SP',[],[],true),fee:0,tariff:0,other:0,registry:0,insurancePct:0,financed:{},taxMode:'pj'};
-const M=vm.runInContext('GiroMath',ctx),n=t=>Math.round(Number(t.replace('R$ ','').replaceAll('.','').replace(',','.'))*100);
+const M=vm.runInContext('GiroMath',ctx),n=t=>Math.round(Number(t.replace('R$\u00a0','').replaceAll('.','').replace(',','.'))*100);
 const dias=(a,b)=>(Date.parse(b)-Date.parse(a))/864e5;
 let casos=0;
 for(const o of [{},{term:1},{term:3},{term:12},{term:48,system:'sac'},{system:'bullet',period:0},{graceMonths:6,payGrace:true},{graceMonths:6},{period:3},{rate:0},{rate:4},
-  {fee:2,feePct:true,tariff:500},{fee:5000,financed:{fee:true,iof:true}},{amountKind:'net',amount:250000}]){
+  {fee:2,feePct:true,tariff:500},{fee:5000,financed:{fee:true,iof:true}},{amountKind:'net',amount:250000},...[1,2,3,4].flatMap(term=>[.57,1.13,2.4].map(rate=>({term,rate})))]){
   const p=ctx.giroLayout({...base,...o},o.term??36),s=M.solve({...p,edits:{},dates:{},prefix:[]}),x=giroCetExemplo(s,p.term);
   assert.equal(x.residuo,0,JSON.stringify(o));
   assert.equal(x.total[2],x.liquido);assert.equal(n(x.total[1]),Math.round(s.total*100));assert.equal(n(x.liquido),Math.round(s.net*100));

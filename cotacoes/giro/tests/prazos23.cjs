@@ -145,14 +145,14 @@ function same(t,taxa,ritmo){
 const flowIs=(t,s)=>{
   const view=$('termFlowPreview');
   assert.equal(view.hidden,false);assert.equal(editor.hidden,true);
-  assert(view.textContent.includes('Prazo selecionado · '+t+' meses'));
+  assert.match(view.textContent,new RegExp('(Prazo|Cotação) selecionad[oa] · '+Math.floor(t)+' meses'));
   assert.doesNotMatch(view.innerHTML,/undefined|NaN|Infinity/);
   const got=view.querySelectorAll('tbody tr');assert.equal(got.length,s.rows.length);
   s.rows.forEach((r,i)=>{
     const c=got[i].cells.map(x=>x.children[0].own);
     assert.deepEqual(c.slice(1),[r.date,String(r.dc),fmt(r.payment),fmt(r.interest),fmt(r.principal),fmt(r.balance)]);
   });
-  assert(view.textContent.includes('Juros R$ '+fmt(s.interest)+' · IOF R$ '+fmt(s.tax.total)+' · Custo R$ '+fmt(s.cost)));
+  assert(view.textContent.replaceAll('\u00a0',' ').includes('Juros R$ '+fmt(s.interest)+' · IOF R$ '+fmt(s.tax.total)+' · Custo R$ '+fmt(s.cost)));
 };
 
 // Desenho: um prazo por coluna, uma informação por linha.
@@ -366,10 +366,39 @@ ctx.plan=depoisTroca;ctx.update();assert.deepEqual(cols(),[12,24,36,42]);assert.
 // Igualar as taxas mantém os prazos escolhidos. O quadro da explicação mostra os mesmos.
 rate(42,'2');$('termReset').onclick();assert.deepEqual(cols(),[12,24,36,42]);same(42,1.5,1);
 box.onclick({target:{closest:()=>true}});assert.deepEqual($('ajudaExemplo').children.map(r=>r.children[0].textContent),['12 meses','24 meses','36 meses','42 meses']);
+// Coluna trazida de Todos pela marca, trocada e desfeita: volta ao prazo que tinha.
+novo();$('expand').onclick();mark(30);$('termMain').onclick();const antesMarca=structuredClone(ctx.plan);trocar(30,'33');assert.deepEqual(chosen(),[33,36]);
+ctx.plan=antesMarca;ctx.update();assert.deepEqual(chosen(),[30,36]);assert.deepEqual(cols(),[12,24,30,36,48]);
+// Todos mostra também as colunas próprias, mesmo sem marca.
+novo();trocar(48,'36');trocar(24,'72');$('expand').onclick();assert(cols().includes(36.01)&&cols().includes(72));$('termMain').onclick();assert.deepEqual(cols(),[12,36,36.01,72]);
+// Na coluna do cenário, o aviso diz o motivo certo e nada muda.
+novo({graceMonths:6});trocar(36,'5');assert.match(text('termAviso'),/maior que a carência de 6 meses\. O prazo de 36 meses não foi alterado/);assert.equal($('months').value,'36');
+novo({graceMonths:0},{period:3});trocar(36,'40');assert.match(text('termAviso'),/não fecha com a periodicidade do cenário \(trimestral\)/);assert.deepEqual(cols(),[12,24,36,48]);
+// Ao descobrir a taxa, o campo do cenário é o número de parcelas: 24 meses por trimestre são 8.
+{
+  const comum=ctx.update;
+  ctx.update=()=>{const parcelas=$('months').value;$('months').value=String(Number(parcelas)*(ctx.plan.period||1)+(patch.graceMonths||0));try{return comum()}finally{$('months').value=parcelas}};
+  novo({graceMonths:0},{term:12,period:3,plan:{findRate:true}});assert(head(36).classes.has('termCurrent'));
+  trocar(36,'24');assert.equal($('months').value,'8');assert(head(24).classes.has('termCurrent'));
+  novo({graceMonths:6},{term:30,plan:{findRate:true}});assert(head(36).classes.has('termCurrent'));
+  trocar(36,'48');assert.equal($('months').value,'42');assert(head(48).classes.has('termCurrent'));
+  ctx.update=comum;
+}
+// O toque que tira o cursor do campo vale para a coluna certa, e um toque antigo não volta.
+{
+  const espera=[];ctx.setTimeout=f=>espera.push(f);El.prototype.click=function(){this.checked=!this.checked;box.onchange({target:this})};
+  const tocar=t=>box.events.pointerdown({target:{closest:()=>head(t).querySelector('label')}}),solta=()=>{while(espera.length)espera.shift()()};
+  novo();tocar(24);mark(24);trocar(48,'30');solta();assert.deepEqual(chosen(),[24,36]);
+  novo();campoMeses(48).focus();campoMeses(48).value='30';tocar(24);document.activeElement.blur();solta();assert.deepEqual(chosen(),[24,36]);
+  novo();campoMeses(48).focus();campoMeses(48).value='30';const taxa12=cell(12,'taxa').querySelector('input');
+  box.events.focusout({target:campoMeses(48),relatedTarget:taxa12});document.activeElement=null;solta();assert.equal(document.activeElement,cell(12,'taxa').querySelector('input'));document.activeElement.blur();
+}
 // Parcelas editadas que não aceitam o prazo novo: tudo volta.
-novo({graceMonths:0},{edits:{30:{key:'payment',value:900000}}});
-const antesEdicao=JSON.stringify([cols(),$('months').value]);
-trocar(36,'31');if($('months').value==='36'){assert.equal(JSON.stringify([cols(),$('months').value]),antesEdicao);assert.match(text('termAviso'),/36 meses não foi alterado/)}
+{
+  const conta=ctx.update;ctx.update=()=>{if($('months').value==='31'){current=null;ctx.window.giroClearTerms();return null}return conta()};
+  novo({graceMonths:0},{edits:{1:{key:'payment',value:11000}}});mark(48);const estado=()=>JSON.stringify([cols(),chosen(),$('months').value,$('rate').value,ctx.plan]),antes=estado();
+  trocar(36,'31');assert.equal(estado(),antes);assert.match(text('termAviso'),/parcelas editadas\. O prazo de 36 meses não foi alterado/);ctx.update=conta;
+}
 // Recarregar mantém as duas cotações e as marcas.
 novo();trocar(48,'36');rate(36.01,'1,7');mark(36.01);load();ids.delete('termMain');ctx.update();assert.deepEqual(cols(),[12,24,36,36.01]);assert.deepEqual(chosen(),[36,36.01]);duas(36.01,1.7);
 console.log('Comparação de prazos OK. Colunas, marcas, limite de 5, taxa e periodicidade próprias, cenário, desfazer, avisos e recarga.');

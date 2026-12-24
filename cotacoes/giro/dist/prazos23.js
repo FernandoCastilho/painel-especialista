@@ -54,7 +54,9 @@
   function trocarChaves(trocas) {
     const nova = chave => trocas.get(Number(chave)) ?? Number(chave), destinos = new Set(trocas.values());
     const p = plan.prazos || {}, antes = colunasDe().join();
-    plan.prazos = {...p, colunas:withCurrent(colunasDe().map(nova)),
+    // Uma coluna trazida só pela marca passa a fazer parte da lista ao ser trocada.
+    const soMarcadas = [...trocas].filter(([de]) => de !== proposal.term && !colunasDe().includes(de)).map(([, para]) => para);
+    plan.prazos = {...p, colunas:withCurrent(colunasDe().map(nova), ...soMarcadas),
       // Um ajuste antigo, de uma coluna que não está mais na tela, não volta na coluna nova.
       proprios:Object.fromEntries(Object.entries(proprios()).filter(([k]) => trocas.has(Number(k)) || !destinos.has(Number(k))).map(([k, v]) => [nova(k), v]))};
     if (p.base) plan.prazos.base = {...p.base, term:nova(p.base.term)};
@@ -91,6 +93,8 @@
   try {
     for (const [id, atual, outros] of JSON.parse(sessionStorage.getItem(GUARDADO) || '[]')) marcas.set(id, {atual:!!atual, outros:new Set(outros)});
   } catch { /* começa sem marcas */ }
+  // Na tela, duas cotações do mesmo prazo se distinguem pela taxa.
+  const rotulo = chave => proposal ? nomeCotacao(chave, [...proposal.condicoes.keys()]) : nomeDe(chave);
   function marcados() {
     if (!proposal) return [];
     const atual = marca.atual || marca.outros.has(proposal.term);
@@ -155,7 +159,7 @@
       if (event.target.name === 'termMonths') trocarMeses(event.target, event.relatedTarget);
     });
     // Trocar os meses refaz a tabela. O toque que tirou o cursor do campo continua valendo.
-    box.addEventListener?.('pointerdown', event => { toque = event.target.closest?.('label')?.querySelector('input[name=termChoice]'); }, true);
+    box.addEventListener?.('pointerdown', event => { toque = document.activeElement?.name === 'termMonths' ? event.target.closest?.('label')?.querySelector('input[name=termChoice]') : null; }, true);
     box.onkeydown = event => {
       const {name} = event.target;
       if (name !== 'termRate' && name !== 'termMonths') return;
@@ -188,7 +192,7 @@
     $id('ajudaExemplo').replaceChildren(...termos.map(term => {
       const tempo = proposal.map.get(term)?.tempo, linha = document.createElement('tr');
       if (escolhidos.includes(term)) linha.className = 'ajudaMarcado';
-      linha.append(...[nomeDe(term), giroMeses(tempo?.medio), giroMeses(tempo?.duration)].map((texto, i) => {
+      linha.append(...[rotulo(term), giroMeses(tempo?.medio), giroMeses(tempo?.duration)].map((texto, i) => {
         const celula = document.createElement(i ? 'td' : 'th');
         if (!i) celula.scope = 'row';
         celula.textContent = texto;
@@ -228,7 +232,7 @@
       rascunho(term, false);
       const limite = input.dataset.motivo ? 'Essa taxa não é compatível com as parcelas editadas.' : LIMITE_TAXA();
       if (aoEntrar?.term === term && aoEntrar.rate != null) ajustar(term, {rate:aoEntrar.rate});
-      avisar(limite + ' O prazo de ' + nomeDe(term) + ' voltou para ' + naTela(proposal.condicoes.get(term).rate) + '%.');
+      avisar(limite + ' O prazo de ' + rotulo(term) + ' voltou para ' + naTela(proposal.condicoes.get(term).rate) + '%.');
     }
     input.value = naTela(proposal.condicoes.get(term).rate);
     input.removeAttribute('aria-invalid');
@@ -292,7 +296,7 @@
     campo.value = antes.taxa; $id('months').value = antes.prazo; plan = antes.plano;
     update();
     voltar?.(); parcelas.open = abertas;
-    avisar('Essa mudança não é compatível com as parcelas editadas. O prazo de ' + nomeDe(p.term) + ' não foi alterado.');
+    avisar('Essa mudança não é compatível com as parcelas editadas. O prazo de ' + rotulo(p.term) + ' não foi alterado.');
     // Quem estava digitando continua no mesmo campo, com o que já escreveu.
     const novo = texto != null && controls.box.querySelector('input[name=termRate][data-prazo="'+term+'"]');
     if (!novo) return;
@@ -312,9 +316,19 @@
     if (n === meses(chave)) { input.value = n; return; }
     if (!(n >= minimo && n <= maximo)) {
       input.value = meses(chave);
-      avisar('Informe de ' + minimo + ' a ' + maximo + ' meses. O prazo de ' + nomeDe(chave) + ' não foi alterado.');
+      avisar('Informe de ' + minimo + ' a ' + maximo + ' meses. O prazo de ' + rotulo(chave) + ' não foi alterado.');
       return;
     }
+    // Ao descobrir a taxa, o campo do cenário guarda o número de parcelas, não os meses.
+    const passo = p.period || 1, resto = p.system === 'bullet' ? 0 : (n - p.graceMonths) % passo;
+    const recusa = chave !== p.term ? '' : p.painel && n <= p.graceMonths ? 'O prazo precisa ser maior que a carência de ' + period(p.graceMonths) + '.' :
+      p.painel && resto ? 'Esse prazo não fecha com a periodicidade do cenário (' + PERIODOS[passo].toLowerCase() + ').' : '';
+    if (recusa) {
+      input.value = meses(chave);
+      avisar(recusa + ' O prazo de ' + rotulo(chave) + ' não foi alterado.');
+      return;
+    }
+    const campoDoPrazo = plan.findRate && p.painel ? (n - p.graceMonths) / passo : n - proposal.offset;
     const usadas = withCurrent(colunasDe(), p.term, ...marca.outros), trocas = new Map();
     const guardado = {outros:marca.outros, target, vistas:marca.vistas};
     let nova;
@@ -324,9 +338,13 @@
       if (usadas.includes(n)) trocas.set(n, chaveLivre(n, usadas));
     } else nova = chaveLivre(n, usadas.filter(t => t !== chave));
     trocas.set(chave, nova);
-    const parada = destino?.dataset?.prazo && [destino.name, Number(destino.dataset.prazo)];
+    const parada = box => {
+      const antiga = Number(destino?.dataset?.prazo ?? destino?.value), t = trocas.get(antiga) ?? antiga;
+      return destino?.name && Number.isFinite(t) && box.querySelector(destino.name === 'termChoice' ? 'input[name=termChoice][value="'+t+'"]' :
+        (destino.name === 'termPeriod' ? 'select' : 'input[name='+destino.name+']') + '[data-prazo="'+t+'"]');
+    };
     if (chave === p.term) {
-      mudarAtual({}, n, String(n - proposal.offset), () => trocarChaves(trocas));
+      mudarAtual({}, n, String(campoDoPrazo), () => trocarChaves(trocas));
       // Não fechou com as parcelas editadas: tudo volta como estava.
       if (proposal?.term !== n) {
         const aviso = controls.aviso.textContent;
@@ -336,10 +354,8 @@
       }
     } else { trocarChaves(trocas); update(); }
     guardar(); window.giroPrazosMarcados?.();
-    const campo = (nome, t) => controls.box.querySelector('input[name='+nome+'][data-prazo="'+(trocas.get(t) ?? t)+'"]') ||
-      controls.box.querySelector('select[data-prazo="'+(trocas.get(t) ?? t)+'"]');
     if (clique) setTimeout(() => { const t = Number(clique.value); controls.box.querySelector('input[name=termChoice][value="'+(trocas.get(t) ?? t)+'"]')?.click(); });
-    else if (parada) setTimeout(() => campo(...parada)?.focus());
+    else if (parada(controls.box)) setTimeout(() => parada(controls.box)?.focus());
   }
 
   function marcar(term, on) {
@@ -418,8 +434,8 @@
         '<td>'+r.date+note+alert+'</td><td>'+(dc?r.dc:r.du)+'</td><td>'+fmt(r.payment)+'</td>'+
         '<td>'+fmt(r.interest)+paid+carry+'</td><td>'+fmt(r.principal)+'</td><td>'+fmt(r.balance)+'</td></tr>';
     }).join('');
-    const headline = 'Prazo selecionado · '+nomeDe(term);
-    const totals = 'Juros '+cash(item.interest)+' · IOF '+cash(item.iof)+' · Custo '+cash(item.cost)+' · CET '+giroPct(item.annual,true)+' a.a.';
+    const headline = (rotulo(term) === period(term) ? 'Prazo selecionado · ' : 'Cotação selecionada · ')+rotulo(term);
+    const totals = ('Juros '+cash(item.interest)+' · IOF '+cash(item.iof)+' · Custo '+cash(item.cost)+' · CET '+giroPct(item.annual,true)+' a.a.').replaceAll('R$ ','R$\u00a0');
     const extra = item.capitalized > 0 ? '<p class="sub">O saldo inicial inclui '+cash(item.capitalized)+' de juros capitalizados.</p>' : '';
     const html = '<div class="row"><div class="flowContext"><strong class="flowScenario">'+headline+'</strong>'+
       '<span class="flowTerms">'+item.count+' · '+item.taxa+(item.op.period>1?' · '+PERIODOS[item.op.period]:'')+' · Valores em R$</span></div>'+
@@ -477,7 +493,7 @@
     }
     if (!troca) {
       $id('termHeadline').textContent = [escolhidos.length > 1 ? escolhidos.length + ' prazos marcados' + (cheio ? ', o máximo' : '') :
-        currentTerm !== term && 'Marque outro prazo para comparar com ' + nomeDe(term),
+        currentTerm !== term && 'Marque outro prazo para comparar com ' + rotulo(term),
         diferentes && diferentes + (diferentes === 1 ? ' ajustado' : ' ajustados')].filter(Boolean).join(' · ');
       $id('termImpact').textContent = $id('termWarning').textContent = '';
       return;
@@ -579,7 +595,7 @@
     // O resumo inclui o prazo informado, mesmo quando está fora das referências.
     const allTerms=expanded && $id('termsBox')?.open!==false;
     // Um prazo marcado continua na lista, mesmo fora das referências.
-    const terms = withCurrent(allTerms ? Array.from({length:49}, (_,i)=>12+i) : colunasDe(), p.term, ...marca.outros);
+    const terms = withCurrent(allTerms ? [...Array.from({length:49}, (_,i)=>12+i), ...colunasDe()] : colunasDe(), p.term, ...marca.outros);
     const title = p.system === 'bullet' ? 'Quitação' : p.painel && p.grace ? '1ª com amortização' : '1ª parcela';
     const unidade = anual() ? 'a.a.' : 'a.m.', map = new Map(), feitas = new Map();
     const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio'];

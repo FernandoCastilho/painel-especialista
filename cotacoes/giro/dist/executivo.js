@@ -239,6 +239,7 @@ function renderExecutive(container,...items){
   const porPrazo=list.every(x=>x.v.prazo);
   // Com duas cotações do mesmo prazo, o nome traz a taxa e a frase fala em cotação.
   const repete=porPrazo&&list.some(x=>/ a [\d.,]+% a\.[am]\./.test(x.name));
+  const varios=repete?' cotações':' prazos',cada=repete?'cada cotação':'cada prazo';
   const [oPrazo,doPrazo,aoPrazo]=repete?['a cotação de ','da cotação de ','à cotação de ']:['o prazo de ','do prazo de ','ao prazo de '];
   const subject=x=>porPrazo?oPrazo+x.name:/^Cenário /i.test(x.name)?'o '+x.name:'“'+x.name+'”';
   const from=x=>porPrazo?doPrazo+x.name:/^Cenário /i.test(x.name)?'do '+x.name:'de “'+x.name+'”';
@@ -308,7 +309,7 @@ function renderExecutive(container,...items){
       };
       if(porPrazo&&list.length>2&&proximo&&abre>range)return [
         'O custo total'+faixa(custos)+'.',
-        varyingLabel[0].toUpperCase()+varyingLabel.slice(1)+faixa(saidas)+'. O valor líquido varia até '+brl(range)+' entre os prazos.'];
+        varyingLabel[0].toUpperCase()+varyingLabel.slice(1)+faixa(saidas)+'. O valor líquido varia até '+brl(range)+' entre '+(repete?'as cotações':'os prazos')+'.'];
       if(list.length>2&&proximo&&abre>range)return ['O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+'.',
         'O valor líquido muda até '+brl(range)+'. Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
       return [list.length===2?quem+' libera '+brl(range)+(b.net>a.net?' a mais':' a menos')+' que '+subject(a)+'.':
@@ -331,7 +332,7 @@ function renderExecutive(container,...items){
       }
       const nomes=fits.map(x=>x.name).join(', ');
       const detalhe=fits.map(x=>x.name+': custo de '+brl(x.cost)+', maior parcela de '+brl(x.peak)+'.').join(' ');
-      return [fits.length===1?'Só '+subject(fits[0])+' respeita os limites informados.':fits.length+(porPrazo?' prazos':' cenários')+' respeitam os limites informados: '+nomes+'.',detalhe];
+      return [fits.length===1?'Só '+subject(fits[0])+' respeita os limites informados.':fits.length+(porPrazo?varios:' cenários')+' respeitam os limites informados: '+nomes+'.',detalhe];
     }
     if(list.length===2){
       const cost=b.cost-a.cost,peak=b.cash-a.cash;
@@ -353,11 +354,11 @@ function renderExecutive(container,...items){
     }
     const custos=list.map(x=>x.cost),picos=list.map(x=>x.cash);
     if(Math.max(...custos)===Math.min(...custos)&&Math.max(...picos)===Math.min(...picos))
-      return ['Os custos e os maiores desembolsos mensais são iguais.',porPrazo?'Confira o CET anual de cada prazo.':'Confira o prazo e o CET anual de cada cenário.'];
-    return [list.length+(porPrazo?' prazos lado a lado.':' cenários lado a lado, na ordem de criação.'),
+      return ['Os custos e os maiores desembolsos mensais são iguais.',porPrazo?'Confira o CET anual de '+cada+'.':'Confira o prazo e o CET anual de cada cenário.'];
+    return [list.length+(porPrazo?varios+' lado a lado.':' cenários lado a lado, na ordem de criação.'),
       'O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+
       ' e o maior desembolso mensal, de '+brl(Math.min(...picos))+' a '+brl(Math.max(...picos))+
-      (porPrazo?'. Confira parcela, total e CET de cada prazo.':'. Confira prazo, parcela, total e CET de cada cenário.')];
+      (porPrazo?'. Confira parcela, total e CET de '+cada+'.':'. Confira prazo, parcela, total e CET de cada cenário.')];
   }
   const panel=el('div',null,'execPanel execN'+list.length);
   const focus=el('section',null,'execDelta'),summary=el('div',null,'execSummary');
@@ -477,7 +478,7 @@ function renderExecutive(container,...items){
       return cell;
     },'execKey'],
     ['Total pago',x=>num(giroTotalPaid(x.s)),'execKey'],['CET anual',x=>pct(x.s.cet)]);
-  if(list.length>2)panel.append(el('p','Deslize para ver os '+list.length+(porPrazo?' prazos.':' cenários, na ordem de criação.'),'execHint'));
+  if(list.length>2)panel.append(el('p','Deslize para ver '+(repete?'as ':'os ')+list.length+(porPrazo?varios+'.':' cenários, na ordem de criação.'),'execHint'));
   panel.append(table('Comparação de cenários',main));
   function aboveDates(x){
     if(!x.tested)return 'Sem análise';

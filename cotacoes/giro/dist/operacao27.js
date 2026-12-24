@@ -44,8 +44,6 @@
   };
 
   function refresh(){
-    // Simulações guardadas antes de 24/12/2026 podiam trazer a garantia, que nunca entrou na conta.
-    delete plan.guarantee;
     const yearly=plan.rateUnit==='aa';
     unit.value=yearly?'aa':'am';
     monthly.hidden=yearly;
