@@ -13,7 +13,7 @@ for(const o of [{},{term:1},{term:3},{term:12},{term:48,system:'sac'},{system:'b
   {fee:2,feePct:true,tariff:500},{fee:5000,financed:{fee:true,iof:true}},{amountKind:'net',amount:250000},...[1,2,3,4].flatMap(term=>[.57,1.13,2.4].map(rate=>({term,rate})))]){
   const p=ctx.giroLayout({...base,...o},o.term??36),s=M.solve({...p,edits:{},dates:{},prefix:[]}),x=giroCetExemplo(s,p.term);
   assert.equal(x.residuo,0,JSON.stringify(o));
-  assert.equal(x.total[2],x.liquido);assert.equal(n(x.total[1]),Math.round(s.total*100));assert.equal(n(x.liquido),Math.round(s.net*100));
+  assert.equal('R$\u00a0'+x.total[2],x.liquido);assert.equal(n(x.total[1]),Math.round(s.total*100));assert.equal(n(x.liquido),Math.round(s.net*100));
   assert.equal(x.linhas.reduce((v,l)=>v+n(l[1]),0),Math.round(s.total*100));assert.equal(x.linhas.reduce((v,l)=>v+n(l[2]),0),Math.round(s.net*100));
   const pagas=s.rows.filter(r=>r.payment>0);
   assert.equal(x.linhas.length,pagas.length<=4?pagas.length:4);

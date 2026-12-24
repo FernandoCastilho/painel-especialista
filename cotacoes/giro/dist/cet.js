@@ -2,7 +2,7 @@
 // Explicação do custo efetivo total. O exemplo vem do fluxo já calculado: cada
 // parcela trazida a valor de hoje pelo CET da tela, até fechar o valor líquido.
 const giroCetExemplo=(s,termo)=>{
-  const brl=n=>'R$\u00a0'+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const num=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),brl=n=>'R$\u00a0'+num(n);
   const cents=n=>Math.round(n*100),pagas=s.rows.filter(r=>r.payment>0);
   const hoje=r=>r.payment/Math.pow(1+s.cet/100,r.years);
   const vistas=pagas.length<=4?pagas:[...pagas.slice(0,2),pagas.at(-1)];
@@ -13,7 +13,7 @@ const giroCetExemplo=(s,termo)=>{
     linhas.splice(2,0,{nome:'Outras '+(pagas.length-3),paga:cents(s.total)+falta(linhas,'paga'),hoje:cents(s.net)+falta(linhas,'hoje')});
   }else linhas.at(-1).hoje=cents(s.net)+falta(linhas.slice(0,-1),'hoje'); // o último arredondamento fica na última parcela
   const soma=linhas.reduce((v,x)=>v+x.hoje,0);
-  return {termo,linhas:linhas.map(x=>[x.nome,brl(x.paga/100),brl(x.hoje/100)]),total:['Soma',brl(s.total),brl(soma/100)],
+  return {termo,linhas:linhas.map(x=>[x.nome,num(x.paga/100),num(x.hoje/100)]),total:['Soma',num(s.total),num(soma/100)],
     liquido:brl(s.net),residuo:soma-cents(s.net)};
 };
 if(typeof document==='undefined')module.exports={giroCetExemplo};
@@ -50,8 +50,9 @@ else(()=>{
     const b=e.target.closest?.('.ajudaPick[data-ajuda=cet]');
     if(!b||b.closest('#gradePrazos,#termFlowPreview'))return;
     // Na apresentação, cada cartão explica a própria proposta.
-    const cartao=b.closest('#presentGiro .prCard'),x=cartao&&window.presentedPair?.[[...cartao.parentElement.children].indexOf(cartao)];
-    window.giroExplicarCet(x?.s?{s:x.s,rate:x.rate,prazo:x.term}:undefined);
+    const cartao=b.closest('#presentGiro .prCard'),lista=cartao&&window.giroPickedScenarios?.();
+    const x=lista&&lista.length===cartao.parentElement.children.length&&lista[[...cartao.parentElement.children].indexOf(cartao)];
+    window.giroExplicarCet(x&&x.s?{s:x.s,rate:x.rate,prazo:x.term}:undefined);
   });
   const texto=$('cet').previousElementSibling;
   texto?.append(window.giroBotaoCet());
