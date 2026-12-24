@@ -20,7 +20,8 @@ const giroMensagemZap=v=>{
     'Valor líquido: '+cash(s.net)+', com liberação em '+dia(v.date));
   if(f.manual)linhas.push('Condições com ajustes, sujeitas a validação.');
   linhas.push('Simulação sujeita à análise de crédito. Prevalecem as condições do contrato.');
-  return linhas.join('\n');
+  // O R$ não se separa do número quando a linha quebra na conversa.
+  return linhas.join('\n').replaceAll('R$ ','R$\u00a0');
 };
 if(typeof document==='undefined')module.exports={giroMensagemZap};
 else(()=>{
@@ -54,6 +55,7 @@ else(()=>{
   function faixa(){
     put('faixaParcelaNome',$('payLabel').textContent);
     for(const [a,b] of [['faixaParcela','payment'],['faixaTotal','totalPaid27'],['faixaCet','annualCet27']])put(a,$(b).textContent||'—');
+    $('faixaResultado').classList.toggle('longa',$('faixaTotal').textContent.length>16);
   }
   function atualizar(){
     if($('payGrace').disabled)$('payBlock').hidden=true;

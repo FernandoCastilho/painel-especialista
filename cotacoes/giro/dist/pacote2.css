@@ -28,7 +28,7 @@
 #terms .tile #inputPair .linhaResumo{margin-top:2px}
 #terms .tile .linhaResumo>summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;list-style:none;cursor:pointer;color:var(--cg-text)}
 #terms .tile .linhaResumo>summary::-webkit-details-marker{display:none}
-html:root[data-theme] main #terms .tile details.linhaResumo>summary::after{content:none;display:none}
+html:root[data-theme] main #terms .tile :is(#condicoes,#simSettings,#composicao).linhaResumo>summary::after{content:none;display:none}
 #terms .linhaTexto{flex:1;min-width:0;font-size:var(--body);line-height:1.35;color:var(--cg-sub);font-weight:480}
 #terms .linhaTexto b{color:var(--cg-text);font-weight:630;margin-right:10px}
 #terms .linhaAcao{flex:none;color:var(--cg-link);font-size:var(--body);font-weight:630}
@@ -79,12 +79,15 @@ html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) 
 @media(max-width:760px){
   html:root main #faixaResultado{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;position:sticky;top:var(--cg-nav-h);z-index:6;
     width:calc(100% + 22px);margin:6px -11px 8px;padding:7px 13px 8px;min-height:52px;text-align:left;
-    background:var(--cg-hero);border:0;border-block:1px solid var(--cg-line);border-radius:0;color:var(--cg-text);
+    background:var(--panel-head);border:0;border-block:1px solid var(--cg-line);border-radius:0;color:var(--cg-text);
     box-shadow:0 6px 14px #0003}
   #faixaResultado span{display:flex;flex-direction:column;min-width:0}
   #faixaResultado small{font-size:.8125rem;line-height:1.25;color:var(--cg-sub);font-weight:500}
   #faixaResultado b{font-size:1rem;line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
   #faixaResultado span:first-child b{color:var(--cg-link)}
+  #faixaResultado.longa b{font-size:.875rem}
+  html:root[data-theme] main #terms .acoesResultado button{flex:1 1 40%}
+  html:root[data-theme] main #terms .acoesResultado button.primary{flex-basis:100%}
   html:root main #faixaResultado.naTela{visibility:hidden}
   html:root main #terms #results27 .rMetrics .rPrimary b{font-size:clamp(1.8rem,9vw,2.4rem)}
   html:root main #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.3rem,6.2vw,1.6rem)}
@@ -107,7 +110,7 @@ html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) 
 #zapGiro header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #zapGiro h2{font-size:1.1875rem;margin:0}
 #zapGiro p{margin:6px 0 12px;color:var(--cg-sub);font-size:.9375rem}
-#zapGiro textarea{display:block;width:100%;height:17rem;max-height:52dvh;resize:vertical;padding:12px;font:inherit;font-size:1rem;line-height:1.5;color:inherit;background:var(--cg-bg);border:1px solid var(--cg-line);border-radius:10px}
+#zapGiro textarea{display:block;width:100%;height:21rem;max-height:56dvh;resize:vertical;padding:12px;font:inherit;font-size:1rem;line-height:1.5;color:inherit;background:var(--cg-bg);border:1px solid var(--cg-line);border-radius:10px}
 #zapGiro>div{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
 #zapGiro button{min-height:44px;padding:6px 16px;border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:inherit;font-weight:620;font-size:.9375rem}
 #zapGiro button.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
