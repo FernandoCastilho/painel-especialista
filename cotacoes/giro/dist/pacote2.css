@@ -286,5 +286,4 @@ html:root[data-theme] :is(#gradePrazos,#executiveView,#presentGiro) .linhaPick28
 #presentGiro :is(.prCard,.prGroup) dl>div:not(.linhaRealce28):hover{background:var(--linha-passa)}
 }
 }
-#presentGiro [tabindex='-1']:focus{outline:0}
 @media screen and (min-width:1000px){#presentGiro .prCallout .execBullets,#presentGiro .prCallout .execBullets li{font-size:clamp(1rem,min(1.35vw,2.2vh),1.35rem);line-height:1.32;margin:0}#presentGiro .prCallout .execBullets{padding-left:1.2em}}
