@@ -11,7 +11,7 @@
 .pop .lampada-texto .ex { margin-top: 8px; }
 .pop .lampada-texto .lampada-apoio { color: var(--mut); font-size: .78rem; }
 .pop .lampada-texto .lampada-nota { padding-top: 8px; border-top: 1px solid var(--line); }
-@media (max-width: 560px) { .pop.wide:has(.lampada-texto) { width: auto; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; } .pop.wide:has(.lampada-texto) .pop-close { position: sticky; bottom: 0; } }
+@media (max-width: 560px) { .pop.wide:has(.lampada-texto) { width: auto; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; } .pop.wide:has(.lampada-texto) .pop-close { position: sticky; bottom: 0; box-shadow: 0 0 0 12px var(--pop-bg); } }
 
 .focus-exec-callout .lampada-icone { vertical-align: -4px; color: var(--amber); }
 .market-popup .mp-summary .lampada-icone { color: #ff6900; }
