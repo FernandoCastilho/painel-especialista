@@ -257,3 +257,4 @@ html:root[data-theme] #gradePrazos select{appearance:none;padding:0 26px 0 9px;t
   html:root[data-theme] #gradePrazos select{padding:0 21px 0 4px;background-position:right 4px center;letter-spacing:-.01em}
   html:root[data-theme] #gradePrazos .termField input{font-size:1rem}
 }
+@container (max-width:999px){#gradePrazos thead small{display:none}}
