@@ -252,14 +252,14 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 <dialog id="ajudaPrazo" aria-labelledby="ajudaTitulo"><header><h2 id="ajudaTitulo">Prazo médio e Duration</h2><button type="button" id="ajudaFechar">Fechar</button></header>
 <p>As duas medidas são médias de tempo, em meses. O que muda é o que cada uma conta em cada parcela.</p>
 <h3>Prazo médio</h3>
-<p>Mostra <b>quanto tempo o dinheiro fica com o cliente</b>, em média. Conta só o principal, que é o valor emprestado, devolvido em cada parcela.</p>
+<p>Mostra <b>quanto tempo o dinheiro fica com o cliente</b>, em média. Conta só o principal (o valor emprestado) devolvido em cada parcela.</p>
 <p>Exemplo: o cliente pega R$ 100 e devolve R$ 50 de principal no mês 1 e R$ 50 no mês 3. Ficou com o dinheiro por 2 meses, em média.</p>
 <p>É ele que explica os juros. Quando eles são pagos todo mês, valor do crédito × taxa ao mês × prazo médio chega perto dos juros totais.</p>
 <h3>Duration</h3>
 <p>Mostra <b>em quanto tempo o banco recebe de volta</b>, em média, juros e principal. É o duration de Macaulay, nome do economista que criou a conta.</p>
 <p>Ela usa o valor presente, que é quanto uma parcela futura vale hoje, descontada pela taxa da operação. São três passos:</p>
 <ol><li>Traga cada parcela, com juros e principal, a valor presente.</li><li>Multiplique cada valor presente pelo prazo daquela parcela, em meses.</li><li>Some os resultados e divida pela soma dos valores presentes.</li></ol>
-<p>Exemplo: os mesmos R$ 100, a 10% ao mês. A parcela do mês 1 vale hoje R$ 55 e a do mês 3 vale R$ 45. A conta é (55 × 1 + 45 × 3) ÷ 100 = 1,9 mês.</p>
+<p>Exemplo: os mesmos R$ 100, a 10% ao mês. A parcela do mês 1, de R$ 60, vale hoje R$ 55. A do mês 3, de R$ 60,50, vale R$ 45. A conta é (55 × 1 + 45 × 3) ÷ 100 = 1,9 mês.</p>
 <h3>Como comparar</h3>
 <p>Em geral, o duration fica menor que o prazo médio, porque os juros também voltam a cada parcela, desde a primeira. Com pagamento único ou taxa zero, os dois são iguais.</p>
 <p>Quanto maior o duration, mais o valor da operação sente uma mudança na taxa de juros.</p>
