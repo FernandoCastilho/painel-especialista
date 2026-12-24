@@ -14,6 +14,8 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
   const [dismissed, setDismissed] = useState(false)
   const show = !dismissed && (pinned || hover || focusIn)
   const popRef = useRef(null)
+  // Toque abre só no clique: abrir já no foco punha um balão alto por cima do botão antes de o dedo soltar, e ele fechava sozinho.
+  const toque = useRef(false)
   const mobile = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 560px)').matches
   const [shift, setShift] = useState(0)
   const [pos, setPos] = useState(null)
@@ -138,8 +140,10 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
         aria-label={label}
         aria-expanded={show}
         aria-describedby={show ? id : undefined}
-        onClick={() => { setDismissed(false); setPinned((p) => !p) }}
-        onFocus={() => { setDismissed(false); setHover(true) }}
+        onPointerDown={(e) => { toque.current = e.pointerType === 'touch' }}
+        onPointerCancel={() => { toque.current = false }}
+        onClick={() => { toque.current = false; setDismissed(false); setPinned((p) => !p) }}
+        onFocus={() => { if (toque.current) return; setDismissed(false); setHover(true) }}
         onBlur={() => setHover(false)}
       >
         {icone}

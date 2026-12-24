@@ -6,7 +6,7 @@
 .fluxo-selo { flex: none; padding: 3px 9px; border: 1px solid var(--amber); border-radius: 999px; color: var(--amber); font: 700 .75rem/1.3 var(--sans); white-space: nowrap; }
 .fluxo-selo.stale { border-style: dashed; }
 .fluxo-saldo { display: flex; align-items: baseline; gap: 10px; margin-top: 12px; }
-.fluxo-saldo strong { font: 700 clamp(1.7rem, 6vw, 2.3rem)/1.05 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.fluxo-saldo strong { white-space: nowrap; font: 700 clamp(1.7rem, 6vw, 2.3rem)/1.05 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .fluxo-saldo span { color: var(--mut); font: 600 .85rem/1.2 var(--sans); }
 .fluxo-card .up { color: var(--amber); }
 .fluxo-card .down { color: var(--down, #ff9489); }
@@ -27,6 +27,7 @@
 @media (min-width: 700px) { .fluxo-resumo { grid-template-columns: repeat(4, 1fr); } }
 .fluxo-resumo dt { color: var(--mut); font: 600 .75rem/1.3 var(--sans); }
 .fluxo-resumo dd { margin: 2px 0 0; font: 700 .98rem/1.15 var(--mono); font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) { .fluxo-resumo dd { font-size: .88rem; } }
 .fluxo-titulo { display: flex; align-items: center; }
 .fluxo-titulo h2 { white-space: nowrap; }
 .fluxo-titulo .help { margin: -12px 0; }
