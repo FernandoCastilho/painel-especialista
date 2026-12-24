@@ -1,3 +1,4 @@
+import { LampadaQuadro } from './Lampada.jsx'
 import SectorCreditReading from './SectorCreditReading.jsx'
 import ChartFullscreen from './ChartFullscreen.jsx'
 import { StudyTable, StudyMethod } from './StudyParts.jsx'
@@ -31,7 +32,7 @@ export default function SectorStudy({ goto }) {
   return <article className="sector-study" aria-labelledby="tic-study-title">
     <p className="central-kicker">ESTUDO SETORIAL · TIC</p><h3 id="tic-study-title">{study.title}</h3>
     <p className="central-note">Pesquisa pública revisada em <time dateTime="2026-11-06">06/11/2026</time>. Dados têm períodos próprios; atualização não é automática.</p>
-    <section className="study-summary" aria-labelledby="tic-summary"><p className="central-kicker">RESUMO EXECUTIVO</p><h4 id="tic-summary" className="sr-only">Resumo executivo</h4>{study.summary.map((text, index) => <p key={text} className={index === 0 ? 'study-summary-lead' : undefined}>{text}</p>)}</section>
+    <section className="study-summary" aria-labelledby="tic-summary"><LampadaQuadro titulo="Resumo executivo" id="tic-summary" nivel="h4">{study.summary.map((text, index) => <p key={text} className={index === 0 ? 'study-summary-lead' : undefined}>{text}</p>)}</LampadaQuadro></section>
     <details className="study-section study-canvas-details">
       <summary>Perguntas para conversar com a empresa ({TIC_CANVAS_QUESTIONS.length})</summary>
       <p className="study-canvas-intro">Roteiro inspirado no Business Model Canvas. Peça números e um contrato real para sustentar as respostas.</p>

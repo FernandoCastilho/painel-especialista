@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 
 // Ícone "?" com explicação: abre ao passar o mouse, ao focar pelo teclado ou ao tocar/clicar (fixa).
 // `fixed`: o balão sai do contêiner (portal no corpo da página) e se posiciona pela janela, para não ser cortado nem ficar atrás de células de uma tabela com rolagem.
-export default function Help({ label, align = 'left', wide = false, fixed = false, portalTarget, children }) {
+// `icone` e `className`: outro gatilho com o mesmo comportamento (ex.: a lâmpada do resumo executivo, em Lampada.jsx).
+export default function Help({ label, align = 'left', wide = false, fixed = false, portalTarget, icone = '?', className = '', children }) {
   const [pinned, setPinned] = useState(false)
   const [hover, setHover] = useState(false)
   const ref = useRef(null)
@@ -13,6 +14,8 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
   const [dismissed, setDismissed] = useState(false)
   const show = !dismissed && (pinned || hover || focusIn)
   const popRef = useRef(null)
+  // Toque abre só no clique: abrir já no foco punha um balão alto por cima do botão antes de o dedo soltar, e ele fechava sozinho.
+  const toque = useRef(false)
   const mobile = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 560px)').matches
   const [shift, setShift] = useState(0)
   const [pos, setPos] = useState(null)
@@ -127,7 +130,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
 
   return (
     <span
-      className="help"
+      className={className ? `help ${className}` : 'help'}
       ref={ref}
       onPointerEnter={(e) => !mobile && e.pointerType === 'mouse' && enter()}
       onPointerLeave={leave}
@@ -137,11 +140,13 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
         aria-label={label}
         aria-expanded={show}
         aria-describedby={show ? id : undefined}
-        onClick={() => { setDismissed(false); setPinned((p) => !p) }}
-        onFocus={() => { setDismissed(false); setHover(true) }}
-        onBlur={() => setHover(false)}
+        onPointerDown={(e) => { toque.current = e.pointerType === 'touch' }}
+        onPointerCancel={() => { toque.current = false }}
+        onClick={() => { toque.current = false; setDismissed(false); setPinned((p) => !p) }}
+        onFocus={() => { if (toque.current) return; setDismissed(false); setHover(true) }}
+        onBlur={() => { toque.current = false; setHover(false) }}
       >
-        ?
+        {icone}
       </button>
       {/* no celular o balão vira uma folha fixa na base da tela: vai para o corpo da página, senão a coluna fixa (sticky) das
           linhas de baixo de uma tabela fica por cima dele */}

@@ -1,4 +1,8 @@
 import { useDataFile } from './useDataFile.js'
+import Help from './Help.jsx'
+import Lampada from './Lampada.jsx'
+import FluxoHistorico from './FluxoHistorico.jsx'
+import { leituraFluxo } from './fluxoLeitura.js'
 import './FluxoCambial.css'
 
 // US$ milhões -> "+US$ 1,72 bi" (sinal sempre, menos tipográfico)
@@ -27,7 +31,7 @@ function Bloco({ titulo, dados, max }) {
 }
 
 // Card do Panorama, abaixo de dólar/euro: saldo parcial do mês, comercial e financeiro
-// com barras entrada/saída, acumulado no ano e mês anterior fechado. Dado preliminar do BCB,
+// com barras entrada/saída, acumulado no ano, mês anterior fechado e histórico mensal ao lado do dólar. Dado preliminar do BCB,
 // sempre com a data do último dado; se a coleta parar, a data antiga fica visível.
 export default function FluxoCambial() {
   const file = useDataFile('fluxo-cambial.json')
@@ -37,11 +41,16 @@ export default function FluxoCambial() {
   const leitura = s.total.saldo >= 0
     ? `Entrou mais do que saiu em ${nomeMes(s.mes)}, puxado pelo ${s.comercial.saldo >= s.financeiro.saldo ? 'comercial' : 'financeiro'}.`
     : `Saiu mais do que entrou em ${nomeMes(s.mes)}, puxado pelo ${s.comercial.saldo <= s.financeiro.saldo ? 'comercial' : 'financeiro'}.`
+  const analise = leituraFluxo(s.historico)
   return (
     <section className="fluxo-card" aria-label="Fluxo cambial">
       <header className="fluxo-topo">
         <div>
-          <h2>Fluxo cambial</h2>
+          <div className="fluxo-titulo">
+            <h2>Fluxo cambial</h2>
+            <Help label="O que é: fluxo cambial" wide>BCB, Movimento de câmbio contratado. Contratos fechados, sem interbancário nem operações do BCB.</Help>
+            {analise && <Lampada titulo="Fluxo cambial e dólar" {...analise} />}
+          </div>
           <p>Entrada e saída de moeda estrangeira · BCB</p>
         </div>
         <span className={`fluxo-selo${stale ? ' stale' : ''}`}>{stale ? 'preliminar · último dado' : 'preliminar'} · até {diaMes(s.ate)}</span>
@@ -61,7 +70,7 @@ export default function FluxoCambial() {
         <div><dt>Comercial no ano</dt><dd className={s.comercial.saldoAno < 0 ? 'down' : 'up'}>{bi(s.comercial.saldoAno)}</dd></div>
         <div><dt>Financeiro no ano</dt><dd className={s.financeiro.saldoAno < 0 ? 'down' : 'up'}>{bi(s.financeiro.saldoAno)}</dd></div>
       </dl>
-      <p className="fluxo-fonte">BCB, Movimento de câmbio contratado. Contratos fechados, sem interbancário nem operações do BCB.</p>
+      <FluxoHistorico historico={s.historico} />
     </section>
   )
 }

@@ -291,6 +291,20 @@ const out = process.env.SMOKE_OUT || '/tmp'
       const setores = await grupo('Setores')
       await setores.locator('.apz-opcao', { hasText: 'Leitura executiva do setor' }).locator('input').check()
       assert.match(await p.locator('.apz-item').last().innerText(), /O QUE ACOMPANHAR|O que acompanhar/)
+      // no slide não há toque: a leitura dos Bancos, fechada na tela, sai aberta
+      const bancos = await grupo('Bancos')
+      await bancos.locator('.apz-opcao', { hasText: 'Basileia' }).locator('input').check()
+      const leitura = p.locator('.apz-item').last().locator('.bank-history-analysis p').first()
+      await leitura.waitFor()
+      assert.match(await leitura.innerText(), /\dT20\d\d|Indicador não disponível/)
+      // recolher durante a apresentação não some com o quadro: ele fica no lugar e abre de novo
+      const recolhido = await leitura.evaluate((el) => { const d = el.closest('details'); d.open = false; const alto = d.getBoundingClientRect().height; d.open = true; return alto })
+      assert.ok(recolhido > 0, 'a leitura recolhida no slide continua à vista')
+      // a gaveta do IOF da Conta Garantida segue à vista no slide, mesmo fechada
+      await (await grupo('Calculadoras')).locator('.apz-opcao', { hasText: 'Conta Garantida' }).locator('input').check()
+      const gaveta = p.locator('.apz-item').last().locator('.cg-iof-drawer')
+      await gaveta.waitFor({ state: 'attached' })
+      assert.deepEqual(await gaveta.evaluate((d) => [d.open, getComputedStyle(d).display]), [false, 'block'], 'gaveta do IOF some do slide')
       // limpar tudo apaga cliente, setor e slides; fica só a capa
       await p.getByRole('button', { name: 'Limpar tudo' }).click()
       assert.equal(await p.locator('.apz-item').count(), 1)

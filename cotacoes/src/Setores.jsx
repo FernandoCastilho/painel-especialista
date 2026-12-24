@@ -11,6 +11,7 @@ import './CentralSetorial.css'
 import { GUIAS_SETORES } from './sectorStyleGuides.js'
 import ModaSetorial from './ModaSetorial.jsx'
 import MaSectorLink from './MaSectorLink.jsx'
+import { LampadaQuadro } from './Lampada.jsx'
 
 function EstudoRelacionado({ study, navigate }) {
   const [groupId, index] = study
@@ -41,14 +42,14 @@ function PautasSetoriais({ groups, navigate, showRelated }) {
 function SectorHighlight({ group }) {
   const highlight = SECTOR_HIGHLIGHTS[group.id]
   if (!highlight) return null
-  return <section className="central-highlight" aria-label={`Resumo executivo de ${group.label}`}>
-    <p className="central-kicker">LEITURA EXECUTIVA</p>
-    <h4>O essencial sobre {group.label}</h4>
+  return <section className="central-highlight" aria-label={`Leitura executiva de ${group.label}`}>
+    <LampadaQuadro titulo="Leitura executiva" nivel="h4">
     <p>{highlight.summary}</p>
     <h5>O que acompanhar</h5>
     <dl><div><dt>Como ganha dinheiro</dt><dd>{highlight.margin}</dd></div><div><dt>Onde o dinheiro fica preso</dt><dd>{highlight.cash}</dd></div><div><dt>O que pode dar errado</dt><dd>{highlight.attention}</dd></div></dl>
     <details><summary>Para conversar sobre crédito</summary><p>{highlight.credit}</p><p className="central-note">Roteiro educativo, não é aprovação de crédito. A conclusão depende dos dados da empresa, dos contratos e da análise de capacidade de pagamento.</p></details>
     <p className="central-note">Síntese analítica. Veja fontes, datas, indicadores e particularidades nos estudos abaixo.</p>
+    </LampadaQuadro>
   </section>
 }
 
