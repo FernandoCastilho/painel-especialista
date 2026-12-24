@@ -479,17 +479,14 @@ async function fillScenario(page, section, route) {
     assert.match(cet, /CET · parte fixa \(regra do BC\)[\s?]*8,61% a\.a\. LD1 \+ remunerações, sem Selic · líquido R\$\s*98\.992,70/i)
     assert.match(cet, /Custo com Selic projetada[\s?]*23,72% a\.a\./i)
   } else if (route === 'finame-materiais') {
-    await section.locator('.be-grid').waitFor()
+    await section.locator('.bndes-flow-callout').waitFor()
     assert.equal(await section.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
     // Premissa do IOF dita uma vez, nos Encargos (Frente B, 15/12/2026): .fm-iof-nota.
     const eligibilityWarning = section.locator('.fm-iof-nota')
     assert.equal(await eligibilityWarning.isVisible(), true, 'aviso tributário obrigatório permanece visível')
     assert.match(await eligibilityWarning.innerText(), /IOF: zero.*FINAME/)
-    assert.match(await section.locator('.be-cet > span').innerText(), /CET estimado/)
-    for (const label of ['Taxa final', 'Valor financiado', 'Primeira parcela após carência', 'Última parcela', 'Juros totais', 'TAC à vista', 'IOF']) assert.equal(await section.locator('.be-grid').getByText(label, {exact:true}).first().isVisible(), true, label)
+    for (const label of ['Taxa final a.a.', '1ª parcela', 'Líquido liberado', 'Total', 'CET estimado a.a.']) assert.equal(await section.locator('.fm-cen-grade th[scope=row]').filter({ hasText: label }).first().isVisible(), true, label)
     assert.equal(await section.locator('.fm-hero').count(), 0, 'sem comparação não há faixa vazia')
-    await section.locator('.fm-details > summary').click()
-    await section.locator('.fm-grade').waitFor()
     await section.locator('summary').filter({ hasText: /^Memória completa do fluxo$/ }).click()
     assert.equal(await section.locator('.fm-tabela tbody tr:not(.fm-liberacao)').count(), 48) // prazo padrão de 48 meses (18/11/2026)
     assert.match(await section.locator('.fm-tabela tbody tr').last().locator('td').last().innerText(), /^R\$\s*0,00$/)
@@ -707,21 +704,20 @@ async function assertComparatorFamily(browser) {
             const { paddingLeft, paddingRight } = getComputedStyle(form)
             const operation = form.querySelector('.fm-operation').getBoundingClientRect()
             const costs = form.querySelector('.fm-costs').getBoundingClientRect()
-            const results = form.closest('.fm-workspace').querySelector('.fm-results').getBoundingClientRect()
+            const results = form.querySelector('.fm-cenarios') ?? form.parentElement.querySelector('.fm-cenarios')
+            const { width: resultWidth, top: resultsTop, left: resultsLeft } = results.getBoundingClientRect()
             return {
               available:form.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
               used:costs.right - operation.left,
               topGap:Math.abs(costs.top - operation.top),
               formBottom:form.getBoundingClientRect().bottom,
               formLeft:form.getBoundingClientRect().left,
-              resultWidth:results.width,
-              resultsTop:results.top,
-              resultsLeft:results.left,
+              resultWidth, resultsTop, resultsLeft,
             }
           })
           const details = `${description} ${JSON.stringify(geometry)}`
           assert.ok(Math.abs(geometry.used - geometry.available) <= 2 && geometry.topGap > 2, details + ': Operação e Custos empilhados em largura total, perfil do giro (14/12/2026)')
-          assert.ok(geometry.resultsTop >= geometry.formBottom - 1 && Math.abs(geometry.resultsLeft - geometry.formLeft) <= 2 && Math.abs(geometry.resultWidth - geometry.available) <= 2, details + ': cotação abaixo e em largura total')
+          assert.ok(geometry.resultsTop >= geometry.formBottom - 1 && Math.abs(geometry.resultsLeft - geometry.formLeft) <= 2 && Math.abs(geometry.resultWidth - geometry.available) <= 2, details + ': cenários abaixo e em largura total')
         }
       }
       console.log(`PASS família visual do Comparador · ${width}px · ${theme}`)
@@ -1191,7 +1187,7 @@ async function assertCambioFuturo(browser) {
           await fixtures(page)
           await page.goto(`${base}/#calculadora/${route}`)
           const section = page.locator(route === 'giro' ? '.giro-screen' : 'main.app section.cx').first(); await section.waitFor()
-          if (route === 'finame-materiais') await section.locator('.be-grid').waitFor()
+          if (route === 'finame-materiais') await section.locator('.bndes-flow-callout').waitFor()
           await settleLayout(page)
           await assertWorkspace(page, section, `${route} ${width}`)
           await page.screenshot({ path: path.join(directory, `${route}-initial.png`), fullPage: true })
