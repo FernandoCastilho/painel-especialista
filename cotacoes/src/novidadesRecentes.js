@@ -3,8 +3,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '24/12/2026',
-    destaques: ['BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar', 'Capital de Giro: Parcela máxima corrigida'],
+    destaques: ['Lousa Especialista: quadro para desenhar fluxos e esquemas', 'BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar', 'Capital de Giro: Parcela máxima corrigida'],
     items: [
+      'O Painel ganhou a Lousa Especialista, no símbolo ao lado da HP 12C (no celular, em Mais): um quadro para desenhar fluxogramas, esquemas e notas. O desenho fica guardado só no navegador de quem desenhou. Salvar arquivo gera um arquivo que pode ser reaberto e editado depois, e a exportação faz imagem PNG ou SVG. O botão Tela cheia, ou Alt+Enter (Option+Enter no Mac), abre a Lousa na tela inteira.',
       'Capital de Giro, Parcela máxima: quando duas parcelas vencem no mesmo mês, a taxa e o valor sugeridos podiam sair bem menores do que o limite permitia, principalmente com IOF financiado ou valor líquido. Agora a sugestão chega ao limite ou fica muito perto dele, sem ultrapassar, e a tela mostra quais parcelas vencem juntas. A conta da parcela, do IOF e do CET não mudou.',
       'Capital de Giro: o resultado aparece primeiro e as sugestões da Parcela máxima vêm em seguida. Você pode colar valores com R$ e taxas com %. O total pago e os encargos em milhões aparecem inteiros, em uma linha, e os botões ficaram maiores, mais fáceis de tocar.',
       'Capital de Giro: o e-mail baixado não traz mais uma assinatura pronta. Inclua a sua antes de enviar.',

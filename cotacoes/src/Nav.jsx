@@ -19,6 +19,18 @@ function CalculatorIcon() {
   </svg>
 }
 
+function LousaIcon() {
+  return <svg className="nav-rpn-icon" viewBox="0 0 36 22" width="34" height="21" aria-hidden="true" focusable="false">
+    <rect x="1" y="1" width="34" height="18" rx="2.5" fill="#292b2b" stroke="#a18452" strokeWidth="1.4" />
+    <rect x="5" y="6.5" width="8" height="6" rx="1" fill="none" stroke="#eee9dc" strokeWidth="1.5" />
+    <path d="M14.5 9.5h6m-2-2 2 2-2 2" fill="none" stroke="#e7ad54" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="27" cy="9.5" r="3.4" fill="none" stroke="#86bded" strokeWidth="1.5" />
+    <path d="M12 20.8h12" stroke="#d7c39b" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+}
+// No computador, estas seções aparecem só pelo desenho, à esquerda do menu.
+const DESENHOS = { rpn: CalculatorIcon, lousa: LousaIcon }
+
 export { APP_SECTIONS as TABS } from './appSections.js'
 import { APP_SECTIONS as TABS } from './appSections.js'
 
@@ -89,13 +101,14 @@ export default function Nav({ tab, onTab, desktop = false }) {
   }
   return (
     <nav className={desktop ? "topbar-tabs priority-desktop" : "tabs"} aria-label={desktop ? "Navegação principal" : "Seções"} ref={ref}>
-      {PRIMARY.map(id => visiveis.find(t => t.id === id)).map((t) => (
-        <button key={t.id} type="button" className={`${t.id === tab ? 'on' : ''}${desktop && t.id === 'rpn' ? ' nav-rpn-shortcut' : ''}`} aria-current={t.id === tab ? 'page' : undefined} aria-label={t.id === 'rpn' || (!desktop && (t.mobileLabel || t.compactLabel)) ? (t.terminalLabel || t.label) : undefined} title={desktop && t.id === 'rpn' ? 'Calculadora RPN' : shortcutTitle(t.id)} onClick={() => { setMore(false); onTab(t.id) }}>
+      {PRIMARY.map(id => visiveis.find(t => t.id === id)).map((t) => {
+        const Desenho = desktop && DESENHOS[t.id]
+        return <button key={t.id} type="button" className={`${t.id === tab ? 'on' : ''}${Desenho ? ' nav-rpn-shortcut' : ''}`} aria-current={t.id === tab ? 'page' : undefined} aria-label={Desenho ? t.label : !desktop && (t.mobileLabel || t.compactLabel) ? (t.terminalLabel || t.label) : undefined} title={Desenho ? t.label : shortcutTitle(t.id)} onClick={() => { setMore(false); onTab(t.id) }}>
           {!desktop && <Icon d={t.icon} />}
-          {desktop && t.id === 'rpn' ? <CalculatorIcon /> : <span className={!desktop && t.compactLabel ? 'nav-label-full' : undefined}>{(!desktop && t.mobileLabel) || t.terminalLabel || t.label}</span>}
+          {Desenho ? <Desenho /> : <span className={!desktop && t.compactLabel ? 'nav-label-full' : undefined}>{(!desktop && t.mobileLabel) || t.terminalLabel || t.label}</span>}
           {!desktop && t.compactLabel && <span className="nav-label-compact" aria-hidden="true">{t.compactLabel}</span>}
         </button>
-      ))}
+      })}
       <div className="more-tab">
         <button type="button" className={secondary.some((t) => t.id === tab) ? 'on' : ''} aria-current={secondary.some((t) => t.id === tab) ? 'page' : undefined} ref={trigger} data-tv-trigger={desktop ? undefined : ''} id={`${menuId}-trigger`} aria-expanded={more} aria-haspopup="menu" aria-controls={more ? menuId : undefined}
           onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); firstItem.current = event.key === 'ArrowUp' ? -1 : 0; setMore(true) } }}

@@ -145,3 +145,5 @@
 @media (min-width:1800px) and (max-width:1919px) {
   :root[data-theme="light"] .term-head .topbar-tabs > button { padding-inline:6px; }
 }
+/* Janela mínima do menu largo: letra um pouco menor para HP 12C, Lousa e TV caberem em uma linha. */
+@media (max-width: 1023px) { :root:root .term-head .topbar .topbar-tabs.priority-desktop > button { font-size: 12px; } }

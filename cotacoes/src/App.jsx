@@ -50,6 +50,7 @@ const Setores = lazy(() => import('./Setores.jsx'))
 const Ma = lazy(() => import('./Ma.jsx'))
 const Apresentar = lazy(() => import('./Apresentar.jsx'))
 const SiteMap = lazy(() => import('./SiteMap.jsx'))
+const Lousa = lazy(() => import('./Lousa.jsx'))
 import { useDataFile } from './useDataFile.js'
 import { PREGAO_FIXADO_ARQUIVO, diaCurto, fixadoAtivo } from './pregaoFixado.js'
 import Nav, { TABS } from './Nav.jsx'
@@ -281,7 +282,7 @@ export default function App() {
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [cenAnchor])
   // Estas seções têm título próprio ou intencionalmente não exibem título na faixa de controles.
-  const compactHeader = ['rpn', 'noticias', 'feriados'].includes(tab)
+  const compactHeader = ['rpn', 'noticias', 'feriados', 'lousa'].includes(tab)
   // Troca de tela preservada da atualização publicada em paralelo.
   const viewKey = ['cenarios', 'setores', 'calculadora', 'aprender'].includes(tab) ? `${tab}/${tab !== 'cenarios' ? sub.split('/')[0] : cenView}` : tab
   const mainRef = useRef(null)
@@ -354,7 +355,7 @@ export default function App() {
     )}
     <FeedbackMascot onSearch={setMascotSearch} section={tab} />
     <main id="conteudo" tabIndex={-1} className={`app${tab === 'calculadora' ? ' app-calculators' : ''}`} data-tab={tab} ref={mainRef}>
-      {['resumo', 'calculadora', 'noticias'].includes(tab) && <h1 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h1>}
+      {['resumo', 'calculadora', 'noticias', 'lousa'].includes(tab) && <h1 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h1>}
 
       <Suspense fallback={<Esqueleto />}>
       {update && (
@@ -413,6 +414,7 @@ export default function App() {
       {tab === 'historias' && <Historias view={sub} onView={v => goto('historias', v)} />}
       {tab === 'aprender' && <Aprender view={sub} goto={goto} />}
       {tab === 'mapa' && <SiteMap goto={goto} />}
+      {tab === 'lousa' && <Lousa />}
 
       {tab === 'apresentar' && <Apresentar quotes={quotes} macro={macro} curves={curves} hol={hol} colors={COLORS} />}
 

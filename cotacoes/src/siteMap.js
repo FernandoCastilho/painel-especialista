@@ -14,7 +14,7 @@ export const SITE_MAP_BRANCHES = [
   { id: 'mercado', label: 'Mercado', sections: ['resumo', 'juros', 'cenarios', 'feriados'] },
   { id: 'calculadoras', label: 'Calculadoras', sections: ['calculadora', 'rpn'] },
   { id: 'empresas', label: 'Empresas e setores', sections: ['setores', 'bancos', 'ma', 'bndes'] },
-  { id: 'conteudo', label: 'Conteúdo', sections: ['noticias', 'podcast', 'aprender', 'historias', 'novidades'] },
+  { id: 'conteudo', label: 'Conteúdo', sections: ['noticias', 'podcast', 'aprender', 'historias', 'novidades', 'lousa'] },
 ]
 
 // Quadros de Mercado hoje que não têm endereço próprio: o mapa abre a aba e rola até eles.
@@ -66,6 +66,7 @@ export function buildSiteMap({ calcs = [], jurosAtalhos = [], bndesProfiles = []
     }),
     historias: node('historias', sectionLabel('historias'), 'historias', { children: HISTORIAS.map(h => node(`historias:${h.id}`, h.nome, `historias/${h.id}`)) }),
     novidades: node('novidades', sectionLabel('novidades'), 'novidades'),
+    lousa: node('lousa', sectionLabel('lousa'), 'lousa'),
   }
   // O ramo Calculadoras abre direto nos grupos: a seção "Todas as calculadoras" vira o próprio ramo.
   const branches = SITE_MAP_BRANCHES.map(b => b.id === 'calculadoras'

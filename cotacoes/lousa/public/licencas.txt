@@ -1,0 +1,309 @@
+LOUSA ESPECIALISTA: LICENÇAS DE TERCEIROS
+
+============================================================
+Editor de desenho: Excalidraw 0.18.0-6917251 e pacotes @excalidraw (MIT)
+https://github.com/excalidraw/excalidraw
+
+MIT License
+
+Copyright (c) 2020 Excalidraw
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+============================================================
+Fontes sob a SIL Open Font License 1.1
+
+Assistant: Copyright 2020 The Assistant Project Authors (https://github.com/hafontia/Assistant). Copyright 2010 The Source Sans Pro Authors (https://github.com/adobe-fonts/source-sans-pro), with Reserved Font Name 'Source'. Source is a trademark of Adobe Systems Incorporated in the United States and/or other countries.
+Cascadia: © 2020 Microsoft Corporation. All Rights Reserved.
+Excalifont: Copyright (c) 2024 by Excalidraw. All rights reserved.
+Lilita: Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One"
+Nunito: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+Virgil: Copyright (c) 2011 by Your Own Font Foundry. All rights reserved.
+
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+============================================================
+Fonte Comic Shanns
+
+MIT License
+
+Copyright (c) 2018 Shannon Miwa
+Copyright (c) 2023 Jesus Gonzalez
+Copyright (c) 2023 Rodrigo Batista de Moraes
+Copyright (c) 2024 Fini Jastrow
+Copyright (c) 2024 Kyle Beechly
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+============================================================
+Outros componentes usados pelo editor
+
+@braintree/sanitize-url 6.0.2 (MIT) Copyright (c) 2017 Braintree
+@codemirror/commands 6.11.2 (MIT) Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+@codemirror/language 6.13.1 (MIT) Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+@codemirror/state 6.7.6 (MIT) Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+@codemirror/streamparser 6.0.0 (MIT) Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+@codemirror/view 6.44.4 (MIT) Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+@excalidraw/common 0.18.0-6917251 (MIT) Copyright (c) 2020 Excalidraw
+@excalidraw/element 0.18.0-6917251 (MIT) Copyright (c) 2020 Excalidraw
+@excalidraw/excalidraw 0.18.0-6917251 (MIT) Copyright (c) 2020 Excalidraw
+@excalidraw/fractional-indexing 0.18.0-6917251 (CC0-1.0) Copyright (c) 2020 Excalidraw
+@excalidraw/history 0.18.0-6917251 (MIT) Copyright (c) 2020 Excalidraw
+@excalidraw/laser-pointer 1.3.1 (MIT) Copyright (c) 2023 Excalidraw
+@excalidraw/markdown-to-text 0.1.2 (MIT) Copyright (c) 2020 Daniel Esteves
+@excalidraw/math 0.18.0-6917251 (MIT) Copyright (c) 2020 Excalidraw
+@excalidraw/mermaid-to-excalidraw 3.6.0 (MIT) Copyright (c) 2023 Excalidraw
+@excalidraw/sloppy 0.18.0-6917251 (MIT) Copyright (c) 2026 Excalidraw
+@floating-ui/core 1.8.1 (MIT) Copyright (c) 2021-present Floating UI contributors
+@floating-ui/dom 1.8.1 (MIT) Copyright (c) 2021-present Floating UI contributors
+@floating-ui/react-dom 2.1.10 (MIT) Copyright (c) 2021-present Floating UI contributors
+@floating-ui/utils 0.2.13 (MIT) Copyright (c) 2021-present Floating UI contributors
+@lezer/common 1.5.7 (MIT) Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+@lezer/highlight 1.2.5 (MIT) Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+@lezer/lr 1.4.14 (MIT) Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+@marijn/find-cluster-break 1.0.4 (MIT) Copyright (C) 2024 by Marijn Haverbeke <marijn@haverbeke.berlin>
+@radix-ui/number 1.1.1 (MIT)
+@radix-ui/primitive 1.1.3 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-accessible-icon 1.1.7 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-accordion 1.2.12 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-alert-dialog 1.1.15 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-arrow 1.1.7 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-aspect-ratio 1.1.7 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-avatar 1.1.10 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-checkbox 1.3.3 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-collapsible 1.1.12 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-collection 1.1.7 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-compose-refs 1.1.2 (MIT)
+@radix-ui/react-context 1.1.2 (MIT)
+@radix-ui/react-context-menu 2.2.16 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-dialog 1.1.15 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-direction 1.1.1 (MIT)
+@radix-ui/react-dismissable-layer 1.1.11 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-dropdown-menu 2.1.16 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-focus-guards 1.1.3 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-focus-scope 1.1.7 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-form 0.1.8 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-hover-card 1.1.15 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-id 1.1.1 (MIT)
+@radix-ui/react-label 2.1.7 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-menu 2.1.16 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-menubar 1.1.16 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-navigation-menu 1.2.14 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-one-time-password-field 0.1.8 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-password-toggle-field 0.1.3 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-popover 1.1.15 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-popper 1.2.8 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-portal 1.1.9 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-presence 1.1.5 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-primitive 2.1.3 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-progress 1.1.7 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-radio-group 1.3.8 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-roving-focus 1.1.11 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-scroll-area 1.2.10 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-select 2.2.6 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-separator 1.1.7 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-slider 1.3.6 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-slot 1.2.3 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-switch 1.2.6 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-tabs 1.1.13 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-toast 1.2.15 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-toggle 1.1.10 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-toggle-group 1.1.11 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-toolbar 1.1.11 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-tooltip 1.2.8 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-use-callback-ref 1.1.1 (MIT)
+@radix-ui/react-use-controllable-state 1.2.2 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-use-effect-event 0.0.2 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-use-escape-keydown 1.1.1 (MIT)
+@radix-ui/react-use-is-hydrated 0.1.0 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/react-use-layout-effect 1.1.1 (MIT)
+@radix-ui/react-use-previous 1.1.1 (MIT)
+@radix-ui/react-use-rect 1.1.1 (MIT)
+@radix-ui/react-use-size 1.1.1 (MIT)
+@radix-ui/react-visually-hidden 1.2.3 (MIT) Copyright (c) 2022 WorkOS
+@radix-ui/rect 1.1.1 (MIT)
+anymatch 3.1.3 (ISC) Copyright (c) 2019 Elan Shanker, Paul Miller (https://paulmillr.com)
+aria-hidden 1.2.6 (MIT) Copyright (c) 2017 Anton Korzunov
+binary-extensions 2.3.0 (MIT)
+braces 3.0.3 (MIT) Copyright (c) 2014-present, Jon Schlinkert.
+browser-fs-access 0.38.0 (Apache-2.0)
+canvas-roundrect-polyfill 0.0.1 (MIT) Copyright (c) 2021 Tristan Fraipont
+chokidar 3.6.0 (MIT) Copyright (c) 2012-2019 Paul Miller (https://paulmillr.com), Elan Shanker
+clsx 1.1.1 (MIT)
+crc-32 0.3.0 (Apache-2.0) Copyright (C) 2014  SheetJS
+crelt 1.0.7 (MIT) Copyright (C) 2020 by Marijn Haverbeke <marijn@haverbeke.berlin>
+cross-env 7.0.3 (MIT) Copyright (c) 2017 Kent C. Dodds
+cross-spawn 7.1.2 (MIT) Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio>
+detect-node-es 1.1.0 (MIT) Copyright (c) 2017 Ilya Kantor
+es6-promise-pool 2.5.0 (MIT) Copyright (c) 2017 Tim De Pauw <https://tmdpw.eu/>
+fill-range 7.1.1 (MIT) Copyright (c) 2014-present, Jon Schlinkert.
+fuzzy 0.1.3 (ver pacote) Copyright (c) 2012 Matt York
+get-nonce 1.0.1 (MIT) Copyright (c) 2020 Anton Korzunov
+glob-parent 5.1.2 (ISC) Copyright (c) 2015, 2019 Elan Shanker
+glur 1.1.2 (MIT) Copyright (c) 2014 Andrei Tupitcyn
+image-blob-reduce 3.0.1 (MIT) Copyright (C) 2020 by authors
+immutable 4.3.9 (MIT) Copyright (c) 2014-present, Lee Byron and other contributors.
+inherits 2.0.4 (ISC)
+is-binary-path 2.1.0 (MIT) Copyright (c) 2019 Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com), Paul Miller (https://paulmillr.com)
+is-extglob 2.1.1 (MIT) Copyright (c) 2014-2016, Jon Schlinkert
+is-glob 4.0.3 (MIT) Copyright (c) 2014-2017, Jon Schlinkert.
+is-number 7.0.0 (MIT) Copyright (c) 2014-present, Jon Schlinkert.
+isexe 2.0.0 (ISC)
+jotai 2.11.0 (MIT) Copyright (c) 2020-2023 Poimandres
+jotai-scope 0.7.2 (MIT) Copyright (c) 2023 Daishi Kato
+lodash.debounce 4.0.8 (MIT)
+lodash.throttle 4.1.1 (MIT)
+multimath 2.0.0 (MIT) Copyright (C) 2017 by Vitaly Puzrin
+nanoid 3.3.8 (MIT) Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
+nanoid 4.0.2 (MIT) Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
+normalize-path 3.0.0 (MIT) Copyright (c) 2014-2018, Jon Schlinkert.
+object-assign 4.1.1 (MIT)
+pako 2.0.3 ((MIT AND Zlib)) Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn
+path-key 3.1.1 (MIT)
+pele 1.13.0 (MIT) Copyright (c) 2026 kepano
+perfect-freehand 1.2.0 (MIT) Copyright (c) 2021 Stephen Ruiz Ltd
+pica 7.1.1 (MIT) Copyright (C) 2014-2017 by Vitaly Puzrin
+picomatch 2.3.2 (MIT) Copyright (c) 2017-present, Jon Schlinkert.
+png-chunk-text 1.0.0 (MIT) Copyright (c) 2015 Hugh Kennedy
+png-chunks-extract 1.0.0 (MIT) Copyright (c) 2015 Hugh Kennedy
+pwacompat 2.0.17 (Apache-2.0)
+radix-ui 1.4.3 (MIT) Copyright (c) 2022 WorkOS
+react 19.0.0 (MIT)
+react-dom 19.0.0 (MIT)
+react-remove-scroll 2.7.2 (MIT) Copyright (c) 2017 Anton Korzunov
+react-remove-scroll-bar 2.3.9 (MIT) Copyright (c) 2025 Anton Korzunov <thekashey@gmail.com>
+react-style-singleton 2.2.3 (MIT) Copyright (c) 2017 Anton Korzunov
+readdirp 3.6.0 (MIT) Copyright (c) 2012-2019 Thorsten Lorenz, Paul Miller (https://paulmillr.com)
+sass 1.51.0 (MIT) Copyright (c) 2016, Google Inc.
+scheduler 0.25.0 (MIT)
+shebang-command 2.0.0 (MIT)
+shebang-regex 3.0.0 (MIT)
+source-map-js 1.3.0 (BSD-3-Clause) Copyright (c) 2009-2011, Mozilla Foundation and contributors
+style-mod 4.1.5 (MIT) Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+tinycolor2 1.6.0 (MIT)
+to-regex-range 5.0.1 (MIT) Copyright (c) 2015-present, Jon Schlinkert.
+tslib 2.9.1 (0BSD)
+tunnel-rat 0.1.2 (MIT) Copyright (c) 2022 Poimandres
+use-callback-ref 1.3.3 (MIT) Copyright (c) 2017 Anton Korzunov
+use-sidecar 1.1.3 (MIT) Copyright (c) 2017 Anton Korzunov
+use-sync-external-store 1.7.0 (MIT)
+w3c-keyname 2.2.8 (MIT) Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+webworkify 1.5.0 (MIT)
+which 2.0.2 (ISC)
+zustand 4.5.7 (MIT) Copyright (c) 2019 Paul Henschel

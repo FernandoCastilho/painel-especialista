@@ -77,4 +77,6 @@
 }
 
 .topbar-tabs > .nav-rpn-shortcut { min-inline-size: 44px; display: inline-grid; place-items: center; }
+/* Dois símbolos (HP 12C e Lousa) sem folga lateral: o menu continua em uma linha. */
+:root .term-head .topbar .topbar-tabs.priority-desktop > .nav-rpn-shortcut { padding-inline: 0; }
 .nav-rpn-icon { display: block; flex: none; }

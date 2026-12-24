@@ -366,7 +366,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       console.log(`${width} PASS notícias com relógio controlado: ${clockCase.name} (${clockCase.iso})`)
       await p.close()
     }
-    // laser pointer (estilo Excalidraw): botão discreto liga, arrastar risca, o traço se apaga sozinho, Esc e novo clique param; funciona dentro de diálogo modal
+    // laser pointer (traço que se apaga): botão discreto liga, arrastar risca, o traço se apaga sozinho, Esc e novo clique param; funciona dentro de diálogo modal
     for (const width of [390, 1280]) {
       const p = await openPage({ viewport: { width, height: 900 }, serviceWorkers: 'block' }), errors = []
       p.on('pageerror', (e) => errors.push(e.message))
@@ -523,7 +523,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       // menu na ordem pedida
       const names = await p.getByRole('navigation', { name: /Navegação principal|Seções/ }).getByRole('button').allInnerTexts()
       assert.deepEqual(names.map((t) => t.trim()), width >= 1000
-        ? ['', 'Mercado', 'Cenários', 'Juros', 'Calculadoras', 'Setores', 'M&A', 'Notícias', 'Podcast', 'Mais', 'TV']
+        ? ['', '', 'Mercado', 'Cenários', 'Juros', 'Calculadoras', 'Setores', 'M&A', 'Notícias', 'Podcast', 'Mais', 'TV']
         : ['Mercado', 'Juros', 'Calculadoras', 'Setores', 'Mais'], 'ordem completa dos destinos prioritários em cada tela')
       // card do topo do Mercado: IPCA 12m no lugar do Brent; clique leva a Cenários › Inflação
       await p.route('**/indices.json*', (r) => r.fulfill({ json: { schemaVersion: 1, generatedAt: Date.now(), stale: false, errors: [], series: { ibov: { symbol: '^BVSP', unit: 'pontos', points: Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 864e5, 130000 - (i === 9 ? 2600 : 0)]), stale: false } } } }))

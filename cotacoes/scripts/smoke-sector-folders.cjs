@@ -48,7 +48,7 @@ const report = { schemaVersion: 1, passed: false, results: [], errors: [] }
         }
         await more.focus(); await page.keyboard.press('ArrowDown')
         await focused('Cenários')
-        assert.deepEqual(await menu.getByRole('menuitem').allTextContents(), ['Cenários', 'Calculadora RPN', 'M&A', 'Notícias', 'Podcast', 'Bancos', 'Feriados', 'Novidades da semana', 'Mapa do site', 'Aprender', 'Histórias', 'TV ao vivo'])
+        assert.deepEqual(await menu.getByRole('menuitem').allTextContents(), ['Cenários', 'Calculadora RPN', 'Lousa Especialista', 'M&A', 'Notícias', 'Podcast', 'Bancos', 'Feriados', 'Novidades da semana', 'Mapa do site', 'Aprender', 'Histórias', 'TV ao vivo'])
         await page.keyboard.press('ArrowUp'); await focused('TV ao vivo')
         await page.keyboard.press('ArrowDown'); await focused('Cenários')
         await page.keyboard.press('Home'); await focused('Cenários')
@@ -62,6 +62,7 @@ const report = { schemaVersion: 1, passed: false, results: [], errors: [] }
         assert.equal(await page.evaluate(() => document.activeElement === document.body), false, 'Tab must not lose focus to body')
         await more.click(); await focused('Cenários')
         await page.keyboard.press('ArrowDown'); await focused('Calculadora RPN')
+        await page.keyboard.press('ArrowDown'); await focused('Lousa Especialista')
         await page.keyboard.press('ArrowDown'); await focused('M&A')
         await page.keyboard.press('ArrowDown'); await focused('Notícias')
         await page.keyboard.press('ArrowDown'); await focused('Podcast')
