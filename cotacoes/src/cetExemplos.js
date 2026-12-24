@@ -11,7 +11,7 @@ export const CET_EXEMPLOS = {
     parcelas: true,
   },
   cdi: {
-    cena: 'R$ 100.000,00 por 365 dias, a CDI + 4,00% ao ano, com tarifa de R$ 500,00. Na conta entram só os 4,00% (o spread), sem o CDI.',
+    cena: 'R$ 100.000,00 por 365 dias (252 dias úteis), a CDI + 4,00% ao ano, com tarifa de R$ 500,00. Na conta entram só os 4,00% (o spread), sem o CDI.',
     linhas: [['Valor contratado', 'R$ 100.000,00'], ['IOF', '− R$ 3.373,00'], ['Tarifa', '− R$ 500,00'], ['Entra no caixa', 'R$ 96.127,00', true], ['Sai em 365 dias, sem o CDI', 'R$ 104.000,00', true]],
     conta: '104.000,00 ÷ 96.127,00 = 1,0819, ou seja, 8,19% a mais em um ano.',
     cet: '8,19% ao ano',
