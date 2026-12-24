@@ -6,7 +6,6 @@
     position:sticky;top:calc(var(--cg-nav-h) + 8px)}
   html:root main #terms #advCosts{grid-column:1;grid-row:2;align-self:start}
   html:root main #terms #results27[open] .tileBody{display:flex;flex-direction:column}
-  html:root main #terms #results27 .costBreak{margin:0;padding-top:10px}
 }
 @media(min-width:761px) and (max-width:999px){
   html:root body main #terms{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
@@ -14,7 +13,8 @@
 #terms .tile #inputPair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}
 #terms .tile #inputPair>div:first-child,#terms .tile #inputPair>.linhaResumo,#terms .tile #inputPair>#payBlock{grid-column:1/-1}
 @media(min-width:1000px){
-  #terms .tile #inputPair{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 14px}
+  #terms .tile #inputPair{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 14px}
+  #terms #simulationBox .tileBody{padding-top:16px}
   #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 2}
   #terms .tile #inputPair>div:has(#months){grid-column:span 1}
   #terms .tile #inputPair.bullet>div:has(#months){grid-column:span 2}
@@ -28,12 +28,15 @@
 #terms .tile #inputPair .linhaResumo{margin-top:2px}
 #terms .tile .linhaResumo>summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;list-style:none;cursor:pointer;color:var(--cg-text)}
 #terms .tile .linhaResumo>summary::-webkit-details-marker{display:none}
-html:root #terms .tile .linhaResumo>summary::after{content:none}
+html:root[data-theme] main #terms .tile details.linhaResumo>summary::after{content:none;display:none}
 #terms .linhaTexto{flex:1;min-width:0;font-size:var(--body);line-height:1.35;color:var(--cg-sub);font-weight:480}
 #terms .linhaTexto b{color:var(--cg-text);font-weight:630;margin-right:10px}
 #terms .linhaAcao{flex:none;color:var(--cg-link);font-size:var(--body);font-weight:630}
 #terms .linhaResumo .linhaAcao::before{content:'Editar'}
-#terms #simSettings .linhaAcao::before{content:'Abrir'}
+#terms :is(#simSettings,#composicao) .linhaAcao::before{content:'Abrir'}
+#terms #composicao .linhaTexto strong{color:var(--cg-text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+html:root main #terms #composicao .costBreak{display:block;border:0;padding:0}
+html:root main #terms #results27[open] .tileBody{padding-bottom:4px}
 #terms .linhaResumo[open]>summary .linhaAcao::before{content:'Fechar'}
 #terms .tile .condicoesCampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,46%),1fr));gap:12px;padding:4px 0 14px}
 #terms .tile .condicoesCampos>div,#terms .tile .condicoesCampos #termsPanel>div{min-width:0}
@@ -58,12 +61,12 @@ html:root main #terms #results27.longMoney .rMetrics :is(.rCet,.rNet) b{font-siz
 html:root main #terms #results27 .part{min-height:32px}
 
 .acoesResultado{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-html:root main .acoesResultado button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;margin:0;
-  border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:var(--cg-text);font-size:.9375rem;font-weight:620;white-space:nowrap}
-html:root main .acoesResultado button.primary{flex:1 1 auto;background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
-html:root main .acoesResultado button:disabled{opacity:.5}
-html:root main .acoesResultado button:enabled:hover{border-color:var(--cg-link);color:var(--cg-link)}
-html:root main .acoesResultado button.primary:enabled:hover{color:#090B10;background:color-mix(in srgb,var(--cg-accent) 78%,white)}
+html:root[data-theme] main #terms .acoesResultado button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;margin:0;
+  border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:var(--cg-text);font-size:.9375rem;font-weight:620;white-space:nowrap;width:auto}
+html:root[data-theme] main #terms .acoesResultado button.primary{flex:1 1 auto;background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
+html:root[data-theme] main #terms .acoesResultado button:disabled{opacity:.5}
+html:root[data-theme] main #terms .acoesResultado button:enabled:hover{border-color:var(--cg-link);color:var(--cg-link)}
+html:root[data-theme] main #terms .acoesResultado button.primary:enabled:hover{color:#090B10;background:color-mix(in srgb,var(--cg-accent) 78%,white)}
 #resultadoAviso{flex-basis:100%;margin:0;font-size:.875rem;color:var(--cg-sub)}
 #resultadoAviso:empty{display:none}
 /* Uma ação cheia por tela: Apresentar */

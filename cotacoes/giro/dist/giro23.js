@@ -96,7 +96,7 @@
   window.resetGiroPanels=()=>{
     window.giroClearTerms?.();
     sim.open=results.open=pricing.open=true;
-    costs.open=$('condicoes').open=$('simSettings').open=ledger.open=scenes.open=$('operationSummary').open=false;
+    costs.open=$('condicoes').open=$('composicao').open=$('simSettings').open=ledger.open=scenes.open=$('operationSummary').open=false;
     window.scrollTo({top:0,behavior:'instant'});
   };
   // Modo de prévia usa o mesmo conjunto de simulações da aba.
