@@ -1,4 +1,4 @@
-/* global GiroMath, calendarFor, giroLayout, giroPct */
+/* global GiroMath, PainelGiro, calendarFor, giroLayout, giroPct */
 // Casos de caixa do Giro pré. As propostas são reaplicadas exatamente como na tela.
 process.chdir(require('node:path').join(__dirname,'../dist'));
 const vm=require("node:vm"),fs=require("node:fs"),assert=require("node:assert/strict");
@@ -77,6 +77,35 @@ for(const amountKind of ['gross','net'])for(const financed of [{},{iof:true,fee:
     if(!seasonal)assert(s.rows.length>s.capacity.periods.length);
     if(seasonal&&system==='price'&&amountKind==='net'&&financed.iof)suggestions(p);
   }
+}
+// Vencimento de fim de mês que passa para o mês seguinte: dois débitos no mesmo
+// mês. O IOF financiado (ou o líquido) muda com a antecipação, e a sugestão
+// parava em 0,15% quando cabia até 1,80%. A busca tem de achar o mesmo teto
+// que a varredura passo a passo, sem taxa intermediária recusada.
+const dobra=giroLayout({...baseP,cal:calendarFor('Votorantim - SP'),amount:500000,fee:0,tariff:0,rate:1.8,term:60,graceMonths:0,
+  cap:18000,date:'2026-12-29',financed:{iof:true}});
+function cabeEm(p){
+  try{return !GiroMath.solve({...p,adapt:true}).capacity.over.length}
+  catch(e){if(e instanceof RangeError)return false;throw e}
+}
+for(const [p,rate,amount,term] of [
+  [dobra,1.80,500319.24,51],
+  [{...dobra,date:'2026-12-30'},1.61,476923.07,66],
+  [{...dobra,date:'2026-12-30',financed:{},amountKind:'net'},1.61,476923.07,66],
+  [{...dobra,date:'2026-12-28',financed:{}},1.83,508518.79,43]]){
+  const r=suggestions(p);
+  assert.deepEqual([r.rate.rate,r.amount.amount,r.term.term],[rate,amount,term]);
+  for(let i=0;i<=rate*100+30;i+=5)assert.equal(cabeEm({...p,rate:i/100}),i/100<=rate,'taxa '+i/100);
+  assert.equal(cabeEm({...p,rate:rate+.01}),false);
+}
+// Os juros de março (dois vencimentos) passam do limite: nenhum prazo resolve,
+// e a resposta sai sem apurar centenas de prazos.
+{
+  const original=PainelGiro.solve;let calls=0;
+  globalThis.PainelGiro={...PainelGiro,solve:q=>{calls++;return original(q)}};
+  assert.throws(()=>GiroMath.reverse({...dobra,date:'2026-12-28'},'term'),/600/);
+  globalThis.PainelGiro={...PainelGiro,solve:original};
+  assert.ok(calls<20,'prazos apurados: '+calls);
 }
 const manual=giroLayout({...baseP,graceMonths:0,term:48,cap:10000,edits:{1:{key:'payment',value:8500}},exceptions:[{date:'2028-03',value:2500}],adapt:true});
 const test=GiroMath.solve(manual);

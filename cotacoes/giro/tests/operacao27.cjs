@@ -138,3 +138,13 @@ assert.equal(annual.hidden,true);
 assert.equal(read('operation.rate'),1.5);
 assert.ok(result());
 console.log('Operação 27 · unidades, precisão, garantias, cenários, taxa inversa, validação e restauração OK.');
+
+// Valor colado com o símbolo do campo. Unidade trocada continua recusada.
+const strip=read('stripUnit'),number=read('parse');
+assert.equal(number(strip(' R$ 500.000,00',false)),500000);
+assert.equal(number(strip('R$\u00a01.234,56',false)),1234.56);
+assert.equal(read('readRate')(strip('1,8%',true)),1.8);
+assert.ok(Number.isNaN(number(strip('R$ 50',true))));
+assert.ok(Number.isNaN(number(strip('1,8%',false))));
+type('amount','500 mil');
+assert.match(el('amountIssue').textContent,/Digite só o número/);

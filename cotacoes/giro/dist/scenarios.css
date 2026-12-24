@@ -65,10 +65,10 @@
 #visitConfirm h2{font-size:21px;letter-spacing:-.5px}
 #visitConfirm p{font-size:15px;line-height:1.5;color:var(--soft,#445b79);overflow-wrap:anywhere}
 #visitConfirm .visitActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-#visitConfirm button{min-height:42px;padding-inline:15px}
+#visitConfirm button{min-height:44px;padding-inline:15px}
 #visitConfirm #visitAccept{background:#2055d5;color:white}
 #visitConfirm #visitCancel{color:var(--accent,#1646b9)}
-#visitConfirm::backdrop{background:rgb(4 17 38 / .62)}
+#visitConfirm::backdrop{background:rgb(0 0 0 / .62)}
 @media(max-width:760px){
  .scenarioBar .scenarioFeedback{margin-top:5px;gap:4px 9px;justify-content:space-between}
  .scenarioBar .scenarioFeedback #scopeStorage{margin-left:0;font-size:13px}

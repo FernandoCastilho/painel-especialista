@@ -80,6 +80,50 @@ async function conferirGiro(giro, esperado) {
 // Mesmo exemplo nas provas de navegação e nas capturas de layout.
 module.exports = { exemploGiro, conferirGiro }
 
+// Pacote de 24/12/2026: total de milhão numa linha, botões de 44 px, valor colado com
+// símbolo e parcela máxima com duas parcelas no mesmo mês. Os números vêm dos testes do motor.
+async function conferirPacoteGiro(b, base, width, out) {
+  // Notebook baixo (1366 × 768) e celular, em página própria para não mexer na visita dos outros testes.
+  const p = await b.newPage({ viewport: width > 760 ? { width: 1366, height: 768 } : { width, height: 844 }, serviceWorkers: 'block' })
+  await p.goto(base + '/#calculadora/giro')
+  const giro = p.frameLocator('section.giro-screen iframe.giro-simulador[title="Capital de Giro"]')
+  const campo = id => giro.locator('#' + id)
+  const abrir = async id => { if (!await campo(id).evaluate(el => el.open)) await campo(id).locator(':scope > summary').click() }
+  const foto = nome => p.screenshot({ path: path.join(out, `giro-${nome}-${width}.png`), fullPage: true })
+  await campo('voltarPainel').waitFor()
+  await preencher(giro, 'city', 'Votorantim - SP')
+  await campo('date').fill('2026-12-24')
+  await preencher(giro, 'months', '36')
+  await campo('amount').fill('R$ 2.500.000,00')
+  await campo('amount').blur()
+  await campo('rate').fill('1,5%')
+  await campo('rate').blur()
+  assert.equal(await campo('amount').inputValue(), '2.500.000,00')
+  assert.equal(await campo('rate').inputValue(), '1,50')
+  const quebrados = () => giro.locator('#results27 .rMetrics b').evaluateAll(els => els.filter(el => {
+    const range = document.createRange(); range.selectNodeContents(el)
+    return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1 || el.scrollWidth > el.clientWidth + 1
+  }).map(el => el.id + ': ' + el.textContent))
+  assert.deepEqual(await quebrados(), [], 'resultado de milhão em uma linha')
+  await foto('milhao')
+  await preencher(giro, 'amount', '1.000.000.000,00')
+  assert.deepEqual(await quebrados(), [], 'resultado de bilhão em uma linha')
+  await abrir('simSettings')
+  await abrir('budget')
+  for (const [id, valor] of [['amount', '500.000,00'], ['months', '60'], ['rate', '1,80'], ['cap', 'R$ 18.000,00']]) await preencher(giro, id, valor)
+  await campo('date').fill('2026-12-29')
+  await giro.locator('select[data-pay="finIof"]').selectOption('1')
+  await giro.locator('#alternatives button').nth(2).waitFor()
+  assert.deepEqual((await giro.locator('#alternatives b').allInnerTexts()).map(normalize), ['51 meses', '1,80% a.m.', 'R$ 500.319,24'])
+  assert.match(await campo('capAlert').innerText(), /Nesse mês vencem 2 parcelas/)
+  const pequenos = await giro.locator('button, summary').evaluateAll(els => els.map(el => ({ el, box: el.getBoundingClientRect() }))
+    .filter(({ el, box }) => box.width && box.height < 43.5 && getComputedStyle(el).visibility !== 'hidden')
+    .map(({ el, box }) => `${el.id || el.className || el.textContent.trim()} ${Math.round(box.height)}`))
+  assert.deepEqual(pequenos, [], 'botões com menos de 44 px')
+  await foto('parcela-maxima')
+  await p.close()
+}
+
 async function testarGiro(p, width, out) {
   const giro = p.frameLocator('section.giro-screen iframe.giro-simulador[title="Capital de Giro"]')
   const campo = id => giro.locator('#' + id)
@@ -324,6 +368,7 @@ if (require.main === module) (async () => {
       await tile.click()
       await p.waitForURL('**/#calculadora/giro')
       await testarGiro(p, width, out)
+      await conferirPacoteGiro(b, base, width, out)
       const help = async (title, content, scope = p) => {
         await scope.getByRole('button', { name: `Ajuda: ${title}`, exact: true }).click()
         const dialog = p.getByRole('dialog', { name: title, exact: true }); await dialog.waitFor()

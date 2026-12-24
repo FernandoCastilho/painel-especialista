@@ -1,4 +1,4 @@
-/* global PainelGiro, fluxo, giroLayout, giroLedger, iofPJ */
+/* global PainelGiro, fluxo, giroIOF, giroLayout, giroLedger, iofPJ */
 // Simulação pelo bruto ou líquido, adequação ao caixa e busca inversa.
 // O calendário, o IOF, os saldos, o custo e o CET finais vêm de fluxo.js.
 (() => {
@@ -343,7 +343,9 @@
       }
       ceiling=lo;
     }
-    if(opening>ceiling)error(failure);
+    // O IOF do fluxo antecipado é menor que o do fluxo de origem. O saldo
+    // acima do teto só reprova a operação depois de reapurado com o plano.
+    opening=Math.min(opening,ceiling);
     let balance=opening,anticipated=false;
     const edits={...p.edits};
     for(const group of groups){
@@ -389,26 +391,27 @@
         available-=pay;
       }
     }
-    return {edits,anticipated};
+    return {edits,anticipated,opening};
   }
-  function panelSolve(p){
+  function panelSolve(p,seed){
     const raw={...p,adapt:false};
-    const seed=PainelGiro.solve(raw);
+    seed??=PainelGiro.solve(raw);
     if(!p.adapt||!seed.capacity.over.length)return seed;
     const locked=Math.max(p.grace,...Object.keys(p.edits).map(Number));
     if(locked>=seed.rows.length)error(manualConflict);
     const principal=s=>locked?cents(s.rows[locked-1].balance):cents(s.financedBalance)+cents(s.capitalizedGrace);
-    let opening=principal(seed),source=seed;
+    // O plano muda o IOF, e o IOF muda o saldo que o plano amortiza.
+    // Repita até os dois coincidirem.
+    let source=seed,previous;
     for(let i=0;i<10;i++){
-      const {edits,anticipated}=panelPlan(p,seed,opening);
+      const {edits,anticipated,opening}=panelPlan(p,seed,principal(source));
+      if(opening===previous)break;
       const priced=PainelGiro.solve({...raw,edits,seedGross:source.gross,seedBalance:source.financedBalance});
-      if(!priced.capacity.over.length){
+      if(!priced.capacity.over.length&&!priced.earlyEnd){
         priced.anticipated=anticipated;
         return priced;
       }
-      const revised=principal(priced);
-      if(opening===revised)break;
-      opening=revised;source=priced;
+      previous=opening;source=priced;
     }
     error(Object.keys(p.edits).length?manualConflict:impossible);
   }
@@ -445,9 +448,10 @@
     const log=Math.log1p(p.rate/100);
     const opening=Math.max(0,p.amount*Math.exp(log*horizon.graceDays/30)-.01);
     let pv=0,month=graceDates.at(-1)?.date.slice(0,7)||'',coincidence=false;
-    const growth=[];
+    const growth=[],{needed,stuck}=leastBalance(p,horizon,prior);
     return term=>{
       const index=(term-first)/step,due=dates[index],key=due.date.slice(0,7);
+      if(index>=stuck)return false;
       if(key!==month||!index)pv+=limitAt(p,key)/Math.pow(1+p.rate/100,(due.days-prior)/30);
       if(key===month)coincidence=true;
       month=key;
@@ -462,8 +466,39 @@
           if(min>p.cap+.02)return false;
         }
       }
-      return pv+.02*(index+1)>=p.amount;
+      return pv+.02*(index+1)>=needed;
     };
+  }
+  // Piso do saldo a pagar e primeiro vencimento que trava o fluxo. No IOF
+  // financiado e no valor líquido, o saldo também paga o imposto: quitar o
+  // máximo em cada mês dá o menor IOF possível. O fluxo trava quando os juros
+  // do mês, sozinhos, passam do limite. Sem esses dois cortes, centenas de
+  // prazos inviáveis iriam à apuração completa.
+  function leastBalance(p,{dates,graceDays},prior){
+    const log=Math.log1p(p.rate/100)/30;
+    const taxed=p.amountKind==='net'||!!p.financed?.iof;
+    let needed=p.amount,stuck=Infinity;
+    for(let round=0;round<(taxed?6:1);round++){
+      const opening=needed*Math.exp(log*graceDays);
+      let balance=opening,day=prior+graceDays,repaid=0,weighted=0,month='',start=0,interest=0;
+      stuck=Infinity;
+      for(const [index,due] of dates.entries()){
+        const growth=Math.expm1(log*(due.days-day)),key=due.date.slice(0,7),limit=limitAt(p,key);
+        day=due.days;
+        if(key!==month){start=balance;interest=0}
+        interest+=start*growth;
+        if(interest>limit+.05){stuck=index;break}
+        balance*=1+growth;
+        if(key!==month)balance=Math.max(0,balance-limit);
+        month=key;
+        const paid=Math.max(repaid,needed*(1-balance/opening));
+        weighted+=(paid-repaid)*Math.min(365,day);repaid=paid;
+        if(!balance)break;
+      }
+      weighted+=(needed-repaid)*365;
+      if(taxed)needed=p.amount+giroIOF(cents(needed),BigInt(Math.floor(weighted*100))).total-.02;
+    }
+    return {needed,stuck};
   }
   // Ofertas com teto são negociadas em passos de 0,01% a.m. A busca já
   // simula a taxa exibida para nunca arredondar a parcela acima do teto.
@@ -485,7 +520,7 @@
       const standard=panelSolve({...q,adapt:false});
       let s=standard;
       if(s.capacity.over.length&&(q.exceptions.length||s.capacity.periods.length<s.rows.length)){
-        s=panelSolve({...q,adapt:true});
+        s=panelSolve({...q,adapt:true},standard);
       }
       return s.capacity.over.length?null:{term:q.term,months:q.months,amount:q.amount,rate:q.rate,adapt:s!==standard,s};
     };

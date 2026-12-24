@@ -3,8 +3,11 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '24/12/2026',
-    destaques: ['BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar'],
+    destaques: ['BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar', 'Capital de Giro: Parcela máxima corrigida'],
     items: [
+      'Capital de Giro, Parcela máxima: quando dois vencimentos caem no mesmo mês, a taxa e o valor sugeridos podiam sair abaixo do que cabia no limite, principalmente com IOF financiado ou valor líquido. Agora a busca chega ao teto, e a tela avisa quais parcelas vencem juntas. A conta da parcela, do IOF e do CET não mudou.',
+      'Capital de Giro: as sugestões da Parcela máxima aparecem depois do resultado, sem travar a digitação. O campo aceita valor colado com R$ e taxa com %. O total de milhões fica em uma linha, os botões têm pelo menos 44 px e saíram sobras de azul e laranja da tela.',
+      'Capital de Giro: o e-mail baixado sai sem assinatura, para cada especialista incluir a sua antes de enviar.',
       'Na calculadora do BNDES, os ícones de e-mail e WhatsApp subiram para o título dos cenários, no lugar do aviso Recalcula ao alterar, que saiu. O botão Adicionar cenário virou um ícone de mais, ao lado deles. O cálculo continua na hora e nenhum número mudou.',
       'O quadro de cenários do BNDES ganhou nome em cada coluna, os blocos Condições e Resultado, números alinhados à direita e a diferença do total para o cenário 1. A taxa do painel aparece com duas casas e a conta segue com a taxa cheia.',
       'Saíram da calculadora do BNDES o quadro 4 (Resultado), Parcelas da operação, Premissas e limites, o botão Copiar tabela e o texto de apoio da grade. O e-mail sai com os espaços do nome e da empresa para preencher.',

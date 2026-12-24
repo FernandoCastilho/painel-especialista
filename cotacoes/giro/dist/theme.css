@@ -26,7 +26,7 @@ html[data-theme="dark"]{
 }
 [data-theme="dark"] body{background:#0a1323;color:var(--ink)}
 [data-theme="dark"] :is(header,.card,.stats,dialog,#options){background:var(--surface);border-color:var(--line);color:var(--ink)}
-[data-theme="dark"] dialog::backdrop{background:rgba(2,7,16,.74)}
+[data-theme="dark"] dialog::backdrop{background:rgb(0 0 0 / .74)}
 [data-theme="dark"] :is(.themePicker,small,.sub,footer,.stats .row,.modes button,.choice button){color:var(--soft)}
 [data-theme="dark"] :is(input,select,#taxMode,.stats b,.stats .total,#options > table){color:var(--ink)}
 [data-theme="dark"] select option{background:var(--surface);color:var(--ink)}

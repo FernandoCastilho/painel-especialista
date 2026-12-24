@@ -1,7 +1,7 @@
 /* Tela de apresentação. As áreas de detalhe reutilizam as tabelas do especialista. */
 html:has(#presentGiro[open]){overflow:hidden}
 #presentGiro{
- --pr-paper:var(--cg-panel,#fff);--pr-wash:#e3f1ff;--pr-gutter:clamp(1rem,3.2vw,3rem);
+ --pr-paper:var(--cg-panel,#fff);--pr-wash:#F3E5C3;--pr-gutter:clamp(1rem,3.2vw,3rem);
  inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;
  border-radius:0;overflow:auto;overscroll-behavior:contain;background:var(--cg-bg,#f3f6fb);
  color:var(--cg-text,#08182d);font-variant-numeric:tabular-nums;line-height:1.32;
@@ -56,7 +56,7 @@ html:not([data-theme=dark]) #presentGiro .prSun,[data-theme=dark] #presentGiro .
 }
 #presentGiro .prCard:nth-child(even){border-left:1px solid var(--cg-line)}
 #presentGiro .prName{
- background:#06439c;color:white;display:block;justify-self:start;align-self:start;
+ background:#1E1E1E;color:white;display:block;justify-self:start;align-self:start;
  padding:.23em .65em;border-radius:.25rem;max-width:100%;font-size:clamp(.95rem,min(4cqi,2.7vh),1.5rem);font-weight:700
 }
 #presentGiro .prCard h4{font-size:clamp(1.2rem,min(6.5cqi,4.7vh),2.6rem);line-height:1.14;letter-spacing:-.028em;margin:.32em 0 .4em}
@@ -90,7 +90,7 @@ html:not([data-theme=dark]) #presentGiro .prSun,[data-theme=dark] #presentGiro .
 #presentGiro .prMetrics{grid-template-columns:1.12fr 1fr 1fr;gap:1.2rem}
 #presentGiro .prMetric{display:grid;align-content:space-between;gap:.4rem}
 #presentGiro .prMetric+.prMetric{padding-left:1.2rem;border-left:1px solid #ffffff60}
-#presentGiro .prMetric span{font-size:clamp(.95rem,1.35vw,1.25rem);color:#e2edff}
+#presentGiro .prMetric span{font-size:clamp(.95rem,1.35vw,1.25rem);color:#EFE6D2}
 #presentGiro .prMetric strong{font-size:clamp(1.4rem,2.55vw,2.3rem);letter-spacing:-.035em}
 #presentGiro .prGrid,#presentGiro .prHighlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem}
 #presentGiro .prHighlights{margin-top:1.35rem}

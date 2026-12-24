@@ -14,8 +14,8 @@ html:root[data-theme=dark] #terms #results27 .costBreak .sumLine{
 }
 html:root[data-theme=dark] #terms .tile .sumLine b {color:var(--cg-text);font-weight:700}
 html:root[data-theme=dark] #terms .tile .cardNumber {
- background:#291D15;color:#FF842F;
- border:1px solid #674028;padding:3px 6px;font-variant-numeric:tabular-nums
+ background:#2A2110;color:var(--cg-link);
+ border:1px solid #57451F;padding:3px 6px;font-variant-numeric:tabular-nums
 }
 html:root[data-theme=dark] #terms #results27 .cardNumber{background:#120E08;border-color:#57451F}
 html:root[data-theme=dark] #terms .rMetrics .rPrimary b{color:var(--cg-link)}
@@ -24,7 +24,7 @@ html:root[data-theme=dark] #terms #results27 .rMetrics span{color:#EFE6D2}
 html:root[data-theme=dark] #terms .tile .box:has(#iof),
 html:root[data-theme=dark] #terms .tile .finLine select:not(.financed){background-color:var(--cg-field);border-color:var(--cg-fieldline)}
 html:root[data-theme=dark] #terms .tile .datePick{color:var(--cg-accent)}
-html:root[data-theme=dark] #terms .expense .finLine select.financed{color:#FFAC78;background-color:#30221B;border-color:#AA5A2B}
+html:root[data-theme=dark] #terms .expense .finLine select.financed{color:var(--cg-link);background-color:#2A2110;border-color:#8A6A1F}
 html:root[data-theme=dark] #terms .tile :is(#simSettings,#taxSettings)>summary,
 html:root[data-theme=dark] main>details.giroPanel>.panelHead .panelName,
 html:root[data-theme=dark] main .giroPanel>.panelHead .fold{color:var(--cg-text)}
@@ -47,7 +47,7 @@ html:root[data-theme=dark] #scenarioDialog .execPanel thead th{background:#2A211
 html:root[data-theme=dark] #scenarioDialog .execPanel .execDelta{background:var(--cg-hero)}
 /* Campos nativos, com a mesma seta em todas as plataformas. */
 html:root{
- --campo-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1.5 1.5 4.5 4.2 4.5-4.2' fill='none' stroke='%23314E70' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+ --campo-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1.5 1.5 4.5 4.2 4.5-4.2' fill='none' stroke='%235C5B57' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
 }
 html:root[data-theme=dark]{
  --campo-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1.5 1.5 4.5 4.2 4.5-4.2' fill='none' stroke='%23DDE5EF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
@@ -128,8 +128,8 @@ main .giroPanel>.panelHead:active{background:color-mix(in srgb,var(--cg-link) 14
    o botão de recolher. A tabela completa continua disponível em Todos. */
 @media screen and (min-width:1000px){
  html:root{
-  --cg-nav-h:clamp(40px,5.55dvh,60px);--form-line:clamp(31px,4.15dvh,43px);
-  --form-field:var(--form-line);--panel-h:clamp(34px,4.55dvh,52px);
+  --cg-nav-h:clamp(40px,5.55dvh,60px);--form-line:44px;
+  --form-field:var(--form-line);--panel-h:clamp(44px,4.55dvh,52px);
   --panel-gap:clamp(5px,calc(1.5dvh - 6px),14px)
  }
  main #terms{--row-gap:clamp(4px,calc(1.7dvh - 9px),14px);--ctrl:clamp(27px,calc(4.15dvh - 5px),42px)}
@@ -154,7 +154,7 @@ main .giroPanel>.panelHead:active{background:color-mix(in srgb,var(--cg-link) 14
  }
  #termsBox #compare>.row:before{content:"Selecione um prazo para ver as parcelas em R$.";font-size:.875rem;order:1}
  #termsBox #compare .termSwitch{min-height:0;border-radius:6px;pointer-events:auto}
- #termsBox #compare .termSwitch button{padding:2px 12px;min-height:calc(var(--panel-h) - 9px);font-size:.875rem}
+ #termsBox #compare .termSwitch button{padding:2px 12px;min-height:44px;font-size:.875rem}
  #termsBox #compare #options tbody :is(th,td),#termsBox #compare #options thead th{
    height:clamp(25px,calc(4.65dvh - 9px),48px);line-height:1.16
  }
@@ -219,12 +219,20 @@ html:root .recalcNote{
   color:var(--cg-sub);font-size:13px;font-weight:500;white-space:nowrap;
 }
 html:root #terms #results27 .rMetrics .rTotal b{
-  font-size:clamp(1.25rem,2vw,1.9rem);font-weight:800;color:var(--cg-link);
+  font-size:clamp(1.15rem,1.75vw,1.9rem);font-weight:800;color:var(--cg-link);
 }
 html:root #terms #results27 .rMetrics .rCet b{
   font-size:clamp(.95rem,1.3vw,1.2rem);font-weight:600;
 }
 @media(max-width:760px){
-  html:root #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.15rem,5.6vw,1.6rem)}
+  html:root #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.1rem,5.2vw,1.6rem)}
   html:root #terms #results27 .rMetrics .rCet b{font-size:clamp(.9rem,4.2vw,1.1rem)}
+}
+/* Valor e "R$" ficam na mesma linha. A coluna do Total cresce com o número;
+   de R$ 100 milhões em diante, os quatro valores diminuem juntos. */
+#terms #results27 .rMetrics{grid-template-columns:minmax(0,1fr) minmax(max-content,1fr)}
+#terms #results27 .rMetrics b{white-space:nowrap}
+html:root #terms #results27.longMoney .rMetrics>div b{font-size:clamp(.9rem,1.2vw,1.35rem)}
+@media(max-width:760px){
+  html:root #terms #results27.longMoney .rMetrics>div b{font-size:clamp(.85rem,4vw,1.1rem)}
 }

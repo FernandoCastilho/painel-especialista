@@ -200,8 +200,17 @@ inputRate('1');assert.equal(get('rate').value,'1,00');assert.equal(exe('operatio
 start({months:60,base:'mensal',cap:5000},'gross');
 let cloned;
 window.cloneGiro=state=>{cloned=state};
+// As sugestões saem depois do resultado, e uma nova alteração cancela as anteriores.
+const timers=new Map(),{setTimeout:laterOf,clearTimeout:cancelOf}=globalThis;let timerId=0;
+globalThis.setTimeout=fn=>{timers.set(++timerId,fn);return timerId};
+globalThis.clearTimeout=id=>timers.delete(id);
 get('budget').open=true;exe('refreshBudget()');
-const altRow=get('alternatives').children[1];
+assert.equal(get('alternatives').children[1].children[0].children[1].textContent,'Calculando…');
+change({cap:'5100'});change({cap:'5000'});
+assert.equal(timers.size,1,'só a última digitação fica na fila');
+while(timers.size){const [[id,run]]=timers;timers.delete(id);run()}
+Object.assign(globalThis,{setTimeout:laterOf,clearTimeout:cancelOf});
+const altRow=get('alternatives').children.slice(-3)[1];
 assert.equal(altRow.children[0].children[1].textContent,'0,61% a.m.');
 const target=exe("GiroMath.reverse(operation,'rate')");
 altRow.children[1].onclick();assert.equal(cloned.inputs[1],'0,61');

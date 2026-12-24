@@ -17,8 +17,8 @@ html[data-theme="dark"] header{background:#101c31;border-bottom-color:var(--line
 [data-theme=dark] :is(.presentButton,#newScenario){background:transparent;border-color:#637e9e}
 [data-theme=dark] #newScenario:hover,[data-theme=dark] .headTools .presentButton:hover{background:var(--elevated)}
 [data-theme=dark] #terms .moreTerms:not([open])>summary:hover{color:var(--accent)}
-[data-theme=dark] #compareScenarios:enabled,[data-theme=dark] .primary:not(#open):not(:disabled){background:#2563eb;color:#fff}
-[data-theme=dark] #compareScenarios:enabled:hover,[data-theme=dark] .primary:not(#open):not(:disabled):hover{background:#174cc1}
+[data-theme=dark] #compareScenarios:enabled,[data-theme=dark] .primary:not(#open):not(:disabled){background:var(--cg-accent);color:#090B10}
+[data-theme=dark] #compareScenarios:enabled:hover,[data-theme=dark] .primary:not(#open):not(:disabled):hover{background:var(--cg-link)}
 [data-theme=dark] #terms .choice,[data-theme=dark] .moneyMode>div{border:1px solid var(--rule);padding:0;gap:0;overflow:hidden;border-radius:9px}
 [data-theme=dark] #terms .choice button,[data-theme=dark] .moneyMode button{color:#dbe6f8;box-shadow:none;border-radius:0;font-weight:500}
 [data-theme=dark] #terms .choice button+button,[data-theme=dark] .moneyMode button+button{border-left:1px solid var(--line)}

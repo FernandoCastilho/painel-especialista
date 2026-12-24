@@ -4,11 +4,11 @@ details#flow {
   --flow-index: 48px;
   --flow-window:var(--flow-max-height,clamp(185px,calc(79dvh - 310px),62dvh));
   --flow-touch:44px;
-  --flow-head: #e8eef7;
-  --flow-selected: #e0ecff;
-  --flow-hover: #eef4fd;
-  --flow-rule: #becbdd;
-  --flow-focus: #a44000;
+  --flow-head: #F1EBDD;
+  --flow-selected: #F3E5C3;
+  --flow-hover: #F8F3E7;
+  --flow-rule: #D4D3CE;
+  --flow-focus: #865500;
   --flow-page: var(--cg-panel,#fff);
   width:100%;
   min-width:0;
