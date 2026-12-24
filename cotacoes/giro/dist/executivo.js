@@ -269,11 +269,11 @@ function renderExecutive(container,...items){
         const peak=b.cash-a.cash;
         return [quem+' '+vs(b,a)+
           (peak?' e '+varyingLabel+' '+signed(peak):'')+'.',
-          'O valor líquido '+from(b)+' é '+brl(range)+(b.net>a.net?' maior':' menor')+'. '+
-          'Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
+          'O valor líquido '+from(b)+' é '+brl(range)+(b.net>a.net?' maior':' menor')+'.'+
+          (porPrazo?'':' Para comparar custos em condições equivalentes, use o mesmo valor líquido.')];
       }
       const custos=list.map(x=>x.cost),abre=Math.max(...custos)-Math.min(...custos);
-      const saidas=list.map(x=>x.cash),faixa=(a,b)=>porPrazo?' vai de '+a+' em '+list[0].name+' a '+b+' em '+list.at(-1).name:'';
+      const saidas=list.map(x=>variable||combined?x.cash:cents(x.first.payment)),faixa=(a,b)=>porPrazo?' vai de '+a+' em '+list[0].name+' a '+b+' em '+list.at(-1).name:'';
       if(porPrazo&&list.length>2&&proximo&&abre>range)return [
         'O custo total'+faixa(brl(custos[0]),brl(custos.at(-1)))+'.',
         varyingLabel[0].toUpperCase()+varyingLabel.slice(1)+faixa(brl(saidas[0]),brl(saidas.at(-1)))+'. O valor líquido muda até '+brl(range)+'.'];

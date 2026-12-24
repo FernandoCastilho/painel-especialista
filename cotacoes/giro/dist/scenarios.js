@@ -370,7 +370,7 @@
    if(termos){
      subset.hidden=true;
      put('prazosTexto','Prazos marcados em '+items[book.active].name+'.');
-     put('prazosVoltar',ready.length>1?'Comparar os cenários':'Desmarcar prazos')
+     put('prazosVoltar','Comparar os cenários');$('prazosVoltar').hidden=ready.length<2
    }
    if(ready.length<2&&!termos)clearComparison();
    else{

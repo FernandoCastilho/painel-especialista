@@ -6,7 +6,6 @@
   const main = [12, 24, 36, 48, 60];
   const LIMITE = 5;
   const withCurrent = (terms, ...outros) => [...new Set([...terms, ...outros])].sort((a,b)=>a-b);
-  const lista = t => t.length < 2 ? t.join('') : t.slice(0,-1).join(', ') + ' e ' + t.at(-1);
   const period = n => n + (n === 1 ? ' mês' : ' meses');
   const cents = n => Math.round(n * 100);
   const change = (name, before, after, plural=false) => {
@@ -178,6 +177,7 @@
     // Com um só prazo além do atual, a frase explica a troca. Com mais, lista os marcados.
     const troca = escolhidos.length === 2 && escolhidos.includes(currentTerm) && term !== currentTerm;
     bar.hidden = escolhidos.length < 2 && currentTerm === term;
+    bar.classList.toggle('soMarcas', !troca);
     bar.querySelector('.termActions').replaceChildren(...[escolhidos.length > 1 && ver,
       troca && !proposal.mustCopy && apply, !troca && escolhidos.length > 1 && limpar].filter(Boolean));
     showFlow(term, next);
@@ -186,10 +186,9 @@
       return;
     }
     if (!troca) {
-      $id('termHeadline').textContent = escolhidos.length > 1 ? escolhidos.length + ' prazos marcados' : 'Prazo de ' + period(term);
-      $id('termImpact').textContent = escolhidos.length > 1 ? lista(escolhidos) + ' meses, lado a lado em Comparação de cenários.' :
-        'Marque outro prazo para comparar.';
-      $id('termWarning').textContent = cheio ? 'Este é o máximo por comparação.' : '';
+      $id('termHeadline').textContent = escolhidos.length > 1 ? escolhidos.length + ' prazos marcados' + (cheio ? ', o máximo' : '') :
+        'Marque outro prazo para comparar com ' + period(term);
+      $id('termImpact').textContent = $id('termWarning').textContent = '';
       return;
     }
     $id('termHeadline').textContent = 'De ' + currentTerm + ' para ' + period(term);

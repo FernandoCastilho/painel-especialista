@@ -135,7 +135,8 @@ html:root body.giro-slide #faixaResultado{display:none!important}
 html:root{--numero:var(--cg-link)}
 html:root[data-theme=dark]{--cg-link:#F5F5F7;--numero:#FFB000}
 html:root[data-theme=dark] #terms .linhaAcao{text-decoration:underline;text-decoration-color:#8E8E93;text-underline-offset:4px}
-html:root[data-theme=dark] #termsBox #compare #options tbody tr.termChosen[data-term]>td:nth-child(3){color:var(--numero)}
+html:root[data-theme=dark] #termsBox #compare #options tbody tr.termChosen[data-term]>td:nth-child(3){color:var(--cg-text)}
+html:root[data-theme=dark] #termsBox #compare #options tbody tr.termCurrent[data-term]>td:nth-child(3){color:var(--numero)}
 
 /* O quadro Resultado não aparece. Dados e Encargos ocupam a largura toda. */
 html:root main #terms>#results27{display:none!important}
@@ -202,3 +203,11 @@ html:root[data-theme] body #termPreview .termActions button:not(#termCompare){bo
   #presentGiro .prCards5 .prCard{padding-inline:.9rem}
   #presentGiro .prCards5 .prCard:nth-child(n+3){margin-top:0;border-left:1px solid var(--cg-line)}
 }
+html:root[data-theme] body #termPreview.soMarcas{flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 12px;padding-block:6px}
+html:root[data-theme] body #termPreview.soMarcas .termSummary{border:0;padding:0;width:auto}
+html:root[data-theme] body #termPreview.soMarcas h3{font-size:.9375rem;letter-spacing:0}
+html:root[data-theme] body #termPreview.soMarcas .termActions{width:auto;margin-left:auto}
+html:root[data-theme] body #termPreview.soMarcas p:empty{display:none}
+html:root[data-theme] body #scenarioDialog #showPair{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent;color:var(--cg-link)}
+html:root[data-theme] body #scenarioDialog #showPair:enabled:hover{background:var(--panel-head)}
+html:root[data-theme] body #scenarioDialog #showPair svg{display:block;width:24px;height:24px;margin:0}
