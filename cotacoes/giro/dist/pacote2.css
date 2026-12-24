@@ -167,3 +167,5 @@ html:root[data-theme] #mast .acoesResultado #showOperation.primary:enabled:hover
   html:root #terms .expenseSum{max-width:calc(50% - 16px)}
 }
 @media screen and (min-width:761px){html:root{--cg-nav-h:56px}html:root body #mast nav{height:56px;padding-inline:clamp(14px,2.55vw,44px)}}
+@media screen and (max-width:760px){#zapGiro textarea{height:27rem;max-height:60dvh;font-size:.9375rem;line-height:1.45}}
+@media screen and (min-width:761px){html:root[data-theme] body #newScenario{min-height:36px;height:36px;padding-block:0}}
