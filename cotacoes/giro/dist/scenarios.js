@@ -284,6 +284,7 @@
      state.inputs[1]=fmtRate(cond.rate);delete state.plan.annualDraft;
      state.plan.exactRate=cond.rate
    }
+   delete state.plan.prazos;
    if(cond&&operation.painel)state.plan.period=cond.period;
    if(cond?.semAjustes)state.changes={},state.dates={},state.prefixes={};
    try{giroOperationFields(state.plan,state.inputs)}

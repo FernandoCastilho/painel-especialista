@@ -347,6 +347,11 @@ function renderExecutive(container,...items){
   // Efeito no caixa em bullet points: título e cada frase viram um item.
   const bullets=el('ul',null,'execBullets');
   const frases=[title,...String(copy).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú0-9“])/).filter(Boolean)];
+  // Com taxa ou periodicidade próprias, o efeito não é só do prazo.
+  if(porPrazo){
+    const muda=[!same(x=>+x.v.rate)&&'a taxa',mista&&'a periodicidade'].filter(Boolean);
+    if(muda.length)frases.push('Além do prazo, '+(muda.length>1?'mudam ':'muda ')+muda.join(' e ')+'.');
+  }
   for(const frase of frases)bullets.append(el('li',frase));
   summary.append(bullets);
   const revised=list.filter(x=>x.facts.manual);

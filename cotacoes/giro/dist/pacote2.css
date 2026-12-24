@@ -219,7 +219,8 @@ html:root[data-theme] #termsBox #compare #options tbody tr.termChosen[data-term]
 /* Comparação: cada prazo é uma coluna, com taxa e periodicidade próprias. */
 #gradePrazos{--rot:clamp(130px,17cqi,210px);--col:128px;--lin:clamp(32px,4.7dvh,42px);overflow:auto;max-width:100%;overscroll-behavior-x:contain;scroll-padding-left:var(--rot);border-radius:0 0 11px 11px;scrollbar-color:var(--cg-fieldline) transparent}
 #termsBox #compare{container-type:inline-size}
-#gradePrazos:empty{display:none}
+#gradePrazos:empty,#termAviso:empty{display:none}
+#termAviso{margin:0;padding:10px var(--panel-x);border-top:1px solid var(--panel-line);color:var(--cg-text);font-size:.9375rem;line-height:1.35}
 #gradePrazos table{width:100%;min-width:calc(var(--rot) + var(--col) * var(--n));table-layout:fixed;border-collapse:separate;border-spacing:0;color:var(--cg-text);font-size:clamp(.9rem,1.05vw,1.03rem);line-height:1.2;font-variant-numeric:tabular-nums}
 #gradePrazos :is(th,td){height:var(--lin);padding:3px clamp(8px,1.4cqi,20px);text-align:right;font-weight:480;border-bottom:1px solid var(--panel-line);background:var(--cg-panel);white-space:nowrap}
 #gradePrazos tr>:first-child{position:sticky;left:0;z-index:1;width:var(--rot);padding-left:var(--panel-x);text-align:left;color:var(--cg-sub);font-weight:560;white-space:normal}
