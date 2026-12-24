@@ -47,7 +47,7 @@ export default function FocusHistorico({ so = '' }) {
           ))}
         </div>
       )}
-      <p className="muted">{ultima ? `Atualizado até ${dmy(ultima)}. ` : ''}Mediana das expectativas a cada semana (coleta até sexta, boletim de segunda), por ano de referência.</p>
+      <p className="muted">{ultima && <>Atualização: expectativas coletadas até {dmy(ultima)}, divulgadas no boletim seguinte. </>}Mediana de cada semana, por ano de referência.</p>
       <p className="muted">Cada linha é a previsão para um ano. Se faltar histórico, a comparação com o ano anterior não aparece.</p>
     </section>
   )

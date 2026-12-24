@@ -62,7 +62,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
           <table className="focus-table scenario-table" data-year={year}>
             <caption>Projeções por instituição, comparadas com o Focus da mesma coluna: <b className="fm up">▲</b> acima · <b className="fm down">▼</b> abaixo · <b className="fm same">=</b> igual (2 casas) · — sem projeção.</caption>
             <thead>
-              <tr><th scope="col" rowSpan={2}>Instituição</th>{YEARS.map((y) => <th scope="colgroup" colSpan={INDICATORS.length} key={y} data-y={y} className="sc-year">{y}</th>)}<th scope="col" rowSpan={2} className="sc-data" title="Data em que cada fonte divulgou a projeção"><span className="sc-wide">Atualização</span><span className="sc-estreito">Data</span></th></tr>
+              <tr><th scope="col" rowSpan={2}>Instituição</th>{YEARS.map((y) => <th scope="colgroup" colSpan={INDICATORS.length} key={y} data-y={y} className="sc-year">{y}</th>)}<th scope="col" rowSpan={2} className="sc-data" title="Data da projeção em cada fonte"><span className="sc-wide">Atualização</span><span className="sc-estreito">Data</span></th></tr>
               <tr>{YEARS.map((y) => INDICATORS.map((indicator, i) => <th scope="col" key={`${y}-${indicator.id}`} data-y={y} className={i === 0 ? 'sc-first' : undefined} title={indicator.unit}>{indicator.label}<small>{unidadeCurta(indicator.unit)}</small></th>))}</tr>
             </thead>
             <tbody>{INSTITUTIONS.map((name) => {
@@ -76,7 +76,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
                   const mark = cmp && FOCUS_MARK[cmp]
                   return <td key={`${y}-${indicator.id}`} data-y={y} className={[i === 0 && 'sc-first', value === null && 'sc-nil'].filter(Boolean).join(' ') || undefined}>{format(value)}{mark && <span className={`fm ${cmp}`} role="img" aria-label={mark.text} title={mark.text}>{mark.symbol}</span>}</td>
                 }))}
-                <td className="sc-data">{ref && dataFocus && !publicado && <span className="sc-wide">até </span>}{dia ? <Dia iso={dia} /> : '—'}</td>
+                <td className="sc-data">{ref && dataFocus && !publicado && 'até '}{dia ? <Dia iso={dia} /> : '—'}</td>
               </tr>
             })}</tbody>
           </table>

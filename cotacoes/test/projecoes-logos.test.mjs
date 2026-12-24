@@ -28,5 +28,5 @@ test('histórico do Focus: ampliar só no quadro geral e atualização no rodap�
   const projecoes = await readFile(new URL('../src/Projecoes.jsx', import.meta.url), 'utf8')
   assert.match(src, /<MultiLinhas ampliar=\{false\}/)
   assert.match(projecoes, /<ChartFullscreen><FocusHistorico \/><\/ChartFullscreen>/)
-  assert.ok(src.indexOf('Atualizado até') > src.indexOf('focus-hist-grade'), 'data depois dos gráficos')
+  assert.ok(src.indexOf('Atualização: expectativas') > src.indexOf('focus-hist-grade'), 'data depois dos gráficos')
 })

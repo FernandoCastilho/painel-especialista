@@ -139,9 +139,12 @@ const { mkdirSync } = require('node:fs'), { join } = require('node:path')
       const medidas = await tabela.evaluate(t => {
         const caixa = t.parentElement.getBoundingClientRect(), datas = [...t.querySelectorAll('tbody tr')].map(tr => tr.lastElementChild)
         const cabe = el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(), c = el.getBoundingClientRect(); return b.width > 0 && b.left >= c.left - 1 && b.right <= c.right + 1 && b.right <= caixa.right + 1 }
-        return { sobra: t.parentElement.scrollWidth - t.parentElement.clientWidth, datas: datas.map(d => d.innerText.trim()), cabem: datas.every(cabe) && cabe(t.querySelector('thead .sc-data')), santander: [...t.querySelectorAll('tbody tr:nth-child(4) td')].map(d => d.firstChild.textContent) }
+        const meio = r => r.top + r.height / 2, numero = tr => { const r = document.createRange(); r.selectNodeContents(tr.querySelector('td').firstChild); return meio(r.getBoundingClientRect()) }
+        const desvio = Math.max(...[...t.querySelectorAll('tbody tr')].map(tr => Math.abs(meio(tr.querySelector('.sc-logo').getBoundingClientRect()) - numero(tr))))
+        return { desvio, sobra: t.parentElement.scrollWidth - t.parentElement.clientWidth, datas: datas.map(d => d.innerText.trim()), cabem: datas.every(cabe) && cabe(t.querySelector('thead .sc-data')), santander: [...t.querySelectorAll('tbody tr:nth-child(4) td')].map(d => d.firstChild.textContent) }
       })
       assert.ok(medidas.sobra <= 1, `${rotulo}: tabela sem deslizar (${medidas.sobra}px)`)
+      assert.ok(medidas.desvio <= 3, `${rotulo}: logo e números na mesma linha (${medidas.desvio}px)`)
       assert.ok(medidas.cabem, `${rotulo}: data cortada`)
       assert.ok(medidas.datas.length === 6 && medidas.datas.every(d => width < 700 ? /^\d{2}\/\d{2}$/.test(d) : /^\d{2}\/\d{2}\/\d{4}$/.test(d)), `${rotulo}: ${medidas.datas}`)
       assert.deepEqual(medidas.santander.slice(0, 8), esperado, `${rotulo}: números do Santander iguais aos do arquivo`)
@@ -154,7 +157,7 @@ const { mkdirSync } = require('node:fs'), { join } = require('node:path')
       })
       assert.ok(h.titulo <= h.botao && h.fundoBotao <= h.topoGrade + 1, `${rotulo}: botão sobre o título ou os gráficos`)
       assert.ok(h.nota >= h.fimGrade && h.letra >= 12 && h.letra < 14, `${rotulo}: atualização no rodapé em letra pequena`)
-      assert.match(h.texto, /^Atualizado até 27\/11\/2026\./)
+      assert.match(h.texto, /^Atualização: expectativas coletadas até 27\/11\/2026,/)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${rotulo}: página sem rolagem horizontal`)
       if (out) {
         await tabela.locator('xpath=ancestor::article').screenshot({ path: join(out, `tabela-${width}-${theme}.png`) })
