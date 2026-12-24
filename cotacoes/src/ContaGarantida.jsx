@@ -116,6 +116,9 @@ export default function ContaGarantida({ onBack }) {
     {result && (cet && !cet.ok ? <p className="cg-notice" role="alert">CET não calculado: {cet.error}</p>
       : !cet?.ok && <p className="cg-notice">Sem CET: informe o limite contratado para ver o CET de 30 dias (art. 6º).</p>)}
   </div>
+  const ajudaCet = title => <CalculatorHelp title={title}>{cetExplica('garantida')}
+    <p><strong>Na sua simulação.</strong> Entram {brl(cet.net)} em {dateLabel(cet.start)}: o limite de {brl(cet.limit)} menos o IOF adicional de {brl(cet.additionalIof)}. Saem {brl(cet.payment)} em {dateLabel(cet.end)}: o limite, {brl(cet.interest)} de juros de {CG_CET_DAYS} dias e {brl(cet.dailyIof)} de IOF diário.</p>
+    <p><strong>Regra desta tela.</strong> O CET usa 30 dias e o limite contratado (Resolução CMN 4.881/2020, art. 6º, texto oficial conferido em 11/11/2026). É obrigatório para pessoa física, microempresa e empresa de pequeno porte. Para as demais, é estimativa. Esta simulação não tem tarifas. Valem a taxa e o IOF do contrato.</p></CalculatorHelp>
   const equiv = cet?.ok && <div className="cg-equiv">
     <div><span>CET (art. 6º · 30 dias sobre o limite)</span><b>{pct(cet.annual)} a.a.</b></div>
     <div><span>CET ao mês</span><b>{pct(cet.monthly)} a.m.</b></div>
@@ -126,7 +129,7 @@ export default function ContaGarantida({ onBack }) {
     <div className="calc-panel-context cg-note"><span>Como ler o resultado</span><CalculatorHelp title="Resultado estimado do período"><p>{dateLabel(params.start)} a {dateLabel(params.end)} · {result.rows.length} fechamentos apurados · {result.totals.interestDays} dias com saldo e contagem de juros · taxa do contrato: {form.rate}% a.m.</p><p>Para cobrir a conta, devolva o valor utilizado e pague juros e IOF do período. O custo total soma juros, IOF diário e IOF adicional, todos pagos à parte. Não inclui a devolução do principal nem outras tarifas. Saldo devedor final é exclusivamente o valor utilizado ainda não amortizado. O pagamento dos custos não gera novas utilizações.</p></CalculatorHelp></div>
     {cet?.ok && <details className="cg-more"><summary>Como calculamos o CET</summary>
       {equiv}
-      <div className="cx-heading"><span>Fluxo e regra do CET</span><CalculatorHelp title="Como calculamos o CET">{cetExplica('garantida')}<p><strong>Na sua simulação.</strong> Fluxo do CET: {brl(cet.net)} líquidos em {dateLabel(cet.start)}; {brl(cet.payment)} em {dateLabel(cet.end)}.</p><p>Limite de {brl(cet.limit)} liberado em {dateLabel(cet.start)}, menos o IOF adicional ({brl(cet.additionalIof)}), cobrado na utilização: líquido de {brl(cet.net)}. Em {dateLabel(cet.end)}, devolução do limite + juros de {CG_CET_DAYS} dias ({brl(cet.interest)}) + IOF diário ({brl(cet.dailyIof)}), pela taxa, contagem de dias e IOF desta tela.</p><p>O CET é a taxa anual que iguala o valor liberado ao valor presente do pagamento, em dias corridos/365 (Resolução CMN 4.881/2020, arts. 4º e 6º). Ao mês: equivalente composta. Não há tarifas neste simulador.</p><p>Regra do art. 6º da Resolução CMN 4.881/2020 (texto oficial conferido em 11/11/2026): prazo de 30 dias e limite pactuado. Obrigatória para pessoa física, ME e EPP (art. 1º); para as demais empresas, estimativa. Taxa e IOF do contrato prevalecem.</p></CalculatorHelp></div>
+      <div className="cx-heading"><span>Fluxo e regra do CET</span>{ajudaCet('Como calculamos o CET')}</div>
     </details>}
   </>
   // Utilização única: respostas. Só reparte o que a conta já devolve.
@@ -134,7 +137,7 @@ export default function ContaGarantida({ onBack }) {
   const totals = result?.totals
   // Para cobrir a conta: devolve o valor utilizado (amortização na data da quitação) e paga juros e IOF, cobrados à parte.
   const cover = totals && totals.payment + totals.cost
-  const rateAnswer = cet?.ok ? { question: 'Qual é a taxa efetiva', value: `${pct(cet.annual)} a.a.`, note: `CET: ${pct(cet.monthly)} a.m. · 30 dias` }
+  const rateAnswer = cet?.ok ? { question: 'Qual é a taxa efetiva', help: ajudaCet('CET da conta garantida'), value: `${pct(cet.annual)} a.a.`, note: `CET: ${pct(cet.monthly)} a.m. · 30 dias` }
     : { question: 'Qual é a taxa', value: result ? `${pct(params.rate / 100)} a.m.` : '—', note: `Taxa do contrato. ${cet ? 'CET não calculado' : 'CET: informe o limite'}` }
   const answers = <>
     <Respostas items={[

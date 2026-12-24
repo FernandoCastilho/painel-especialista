@@ -200,6 +200,10 @@ main.app.app-calculators {
   box-shadow:0 18px 64px #0008; font:14px/1.65 var(--fonte-texto); text-align:left;
 }
 .fi-help-dialog::backdrop { background:#0007; }
+/* Ajuda longa: o texto rola e "Fechar ajuda" fica sempre à vista; o fim esmaecido avisa que há mais. */
+.fi-help-ajuda[open] { display:flex; flex-direction:column; overflow:hidden; }
+.fi-help-ajuda > div { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding-bottom:24px; mask-image:linear-gradient(#000 calc(100% - 28px), transparent); }
+.fi-help-ajuda > .fi-help-close { flex:none; margin-top:0; }
 .fi-help-dialog h3 { margin:0 0 16px; color:var(--fg); font-size:1.125rem; line-height:1.4; }
 .fi-help-dialog p { margin:0 0 14px; }
 .fi-help-dialog p:last-child { margin-bottom:0; }

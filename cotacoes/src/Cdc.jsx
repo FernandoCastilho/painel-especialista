@@ -140,7 +140,7 @@ export default function Cdc({ onBack }) {
           <Respostas items={[
             { question: 'Valor da parcela', value: r ? brl(r.parcela) : '—', note: r ? `${r.rows.length} parcelas mensais` : 'Parcela fixa', main: true },
             { question: 'Taxa', value: r ? `${pct(r.taxa)} a.m.` : '—', note: r ? `${pct(((1 + r.taxa / 100) ** 12 - 1) * 100)} a.a. · entrada de ${pct(r.pctEntrada * 100)}` : null },
-            { question: 'CET', help: <Help title="CET do CDC">{cetExplica('cdc')}<p><strong>Regra desta tela.</strong> A tarifa e o IOF são financiados: não saem do dinheiro liberado para o bem, aumentam a dívida e as parcelas. Dias corridos/365.</p></Help>, value: r?.cet ? `${pct(r.cet.mensal)} a.m.` : '—', note: r?.cet ? `${pct(r.cet.anual)} a.a. · com tarifa e IOF financiados` : 'Com tarifa e IOF financiados' },
+            { question: 'CET', help: <Help title="CET do CDC">{cetExplica('cdc')}<p><strong>Regra desta tela.</strong> A tarifa e o IOF são financiados. Eles não diminuem o valor liberado para o bem, mas aumentam a dívida e as parcelas. A conta usa dias corridos, em ano de 365 dias.</p></Help>, value: r?.cet ? `${pct(r.cet.mensal)} a.m.` : '—', note: r?.cet ? `${pct(r.cet.anual)} a.a. · com tarifa e IOF financiados` : 'Com tarifa e IOF financiados' },
           ]} />
           <dl className="rt-parts">
             <div><dt>1ª e última parcela</dt><dd>{r ? `${dmy(r.primeira)} a ${dmy(r.ultima)}` : '—'}</dd></div>

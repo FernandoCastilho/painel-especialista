@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { CET_EXEMPLOS } from '../src/cetExemplos.js'
+import { CET_EXEMPLOS, exemploDaLinha } from '../src/cetExemplos.js'
 import { creditOperation, giroOperation } from '../src/creditComparison.js'
 import { discountOperation } from '../src/analiseDesconto.js'
 import { contaGarantidaCet } from '../src/contaGarantida.js'
@@ -15,6 +15,7 @@ import { createTfbReference } from '../src/bndesTfbReference.js'
 import { reconcileCreditoPequenasEmpresas } from '../src/bndesCreditoPequenasEmpresas.js'
 import { calculatePastedCet } from '../src/rpnPastedCet.mjs'
 import { simularCpr } from '../src/cprSimulation.js'
+import { evaluateColumn, initialShared, newColumn } from '../src/creditModalities.js'
 
 const numero = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const projecao = { mode: 'projection', principalCents: 10_000_000, releaseFeeCents: 50_000, releaseDate: '2026-10-15', iof: { profile: 'pj' },
@@ -72,6 +73,10 @@ const CASOS = {
     assert.equal(r.cashFlows.length - 1, 34)
     return { entra: r.netDisbursementCents / 100, sai, cet: r.cet.calculatedAnnualRateDecimal, valores: [] }
   },
+  finimp() {
+    const r = evaluateColumn({ ...newColumn('finimp'), fDays: '180', fRate: '6,00', fFlat: '0,50', fTac: '200,00' }, { ...initialShared('2027-01-04'), value: '100.000,00' })
+    return { entra: r.net, sai: r.rows[0].payment, dias: 180, cet: r.cet, valores: [100000, 500, 200] }
+  },
   hp() {
     const r = calculatePastedCet({ releaseDate: '2027-01-04', net: '100.000,00', costs: '1.000,00', payments: '04/01/2028\t115.000,00' })
     return { entra: r.netAfterCosts, sai: r.total, dias: 365, cet: r.annualRate, valores: [1000] }
@@ -96,11 +101,31 @@ for (const [id, caso] of Object.entries(CASOS)) test(`exemplo do CET · ${id}: n
   const impresso = Number(fator.replace(',', '.'))
   assert.ok(Math.abs(sai / entra - impresso) < 0.5 * 10 ** -(fator.split(',')[1].length) + 1e-12, `fator ${fator}`)
   assert.equal(numero((impresso ** (ano / dias) - 1) * 100), numero(cet * 100))
+  if (dias < 360) {
+    const passo = exemplo.conta.match(/([\d,]+) elevado a (\d+)\/(\d+) = ([\d,]+), ou seja, ([\d,]+%) a mais/)
+    assert.deepEqual(passo.slice(1, 4), [fator, String(ano), String(dias)])
+    assert.equal(passo[4], (1 + cet).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }))
+    assert.equal(passo[5], numero(cet * 100) + '%')
+  } else assert.ok(exemplo.conta.includes(numero(cet * 100) + '%'))
+})
+
+test('taxas que incidem uma sobre a outra: o produto escrito na cena está certo', () => {
+  for (const id of ['finame', 'tlp']) {
+    const [, a, b, c, total] = CET_EXEMPLOS[id].cena.match(/([\d,]+) × ([\d,]+) × ([\d,]+) = ([\d,]+\d)/).map((n) => Number(n.replace(',', '.')))
+    assert.equal((a * b * c).toFixed(4), total.toFixed(4), id)
+  }
+})
+
+test('Necessidade do Cliente: cada linha mostra o exemplo da sua própria conta', () => {
+  const linha = (modality, floating = false) => exemploDaLinha({ modality, floating })
+  assert.deepEqual(['giro-pre', 'giro-cdi', 'outra', 'conta-garantida', 'desconto', '4131', 'finimp', 'bndes'].map((id) => linha(id)),
+    ['parcelado', 'parcelado', 'parcelado', 'garantida', 'desconto', 'cambioFuturo', 'finimp', 'finame'])
+  assert.equal(linha('bndes', true), 'tlp')
 })
 
 // Onde a explicação mora. Teste de texto: garante a ligação, não a aparência.
 test('cada tela que calcula o CET leva o seu exemplo no "?"', () => {
-  const telas = { 'CreditMatrix.jsx': ['parcelado', 'garantida', 'desconto'], 'CreditComparison.jsx': ['parcelado'], 'AnaliseDesconto.jsx': ['desconto', 'parcelado'], 'ContaGarantida.jsx': ['garantida'], 'Cdc.jsx': ['cdc'], 'CambioFuturoJornada.jsx': ['cambioFuturo'],
+  const telas = { 'CreditComparison.jsx': ['parcelado'], 'AnaliseDesconto.jsx': ['desconto', 'parcelado'], 'ContaGarantida.jsx': ['garantida'], 'Cdc.jsx': ['cdc'], 'CambioFuturoJornada.jsx': ['cambioFuturo'],
     'Emprestimo4131.jsx': ['emprestimo4131'], 'FinameMateriais.jsx': ['finame'], 'BndesTlpExigivel.jsx': ['tlp'], 'BndesLcdCap.jsx': ['lcd'], 'BndesCreditoTfb.jsx': ['tfb'], 'RpnCetPanel.jsx': ['hp'], 'CprCotacao.jsx': ['cpr'] }
   for (const [tela, ids] of Object.entries(telas)) {
     const fonte = readFileSync(new URL('../src/' + tela, import.meta.url), 'utf8')

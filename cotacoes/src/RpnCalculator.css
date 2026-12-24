@@ -277,3 +277,6 @@
 :where(.fi-help-dialog) { position: fixed; inset: auto; width: 480px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 108px); padding: 20px; }
 :where(.cx-help-preview) { position: fixed; z-index: 90; display: grid; gap: 8px; width: min(340px, calc(100vw - 24px)); padding: 16px; }
 :where(.fi-help-close) { width: 100%; min-height: 44px; margin-top: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+:where(.fi-help-ajuda[open]) { display: flex; flex-direction: column; overflow: hidden; }
+:where(.fi-help-ajuda > div) { flex: 1 1 auto; min-height: 0; overflow: auto; }
+:where(.fi-help-ajuda > .fi-help-close) { flex: none; }
