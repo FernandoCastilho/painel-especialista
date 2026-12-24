@@ -100,7 +100,7 @@
 /* Moldura azul das calculadoras (avaliação do Diretor de Arte, 28/11/2026): faixa azul-marinho com fio laranja no
    título e superfícies azuladas, nos mesmos tons da moldura .bw. Ramos e coruja seguem iguais. */
 :root[data-theme] .site-map.sm-azul{--bg:#050505;--card:#121215;--line:#2E2A22;--fg:#ECE9E2;--mut:#9A9486;--sm-board:#1B1B20;border-color:#2E2A22;background:var(--card)}
-:root[data-theme="light"] .site-map.sm-azul{--bg:#F4F4F4;--card:#fff;--line:#D4D3CE;--fg:#1E1E1E;--mut:#5C5B57;--sm-board:#EBEBE8;border-color:#D4D3CE}
+:root[data-theme="light"] .site-map.sm-azul{--bg:#EEF1F4;--card:#fff;--line:#D8E0E7;--fg:#1B2F3F;--mut:#52687A;--sm-board:#E4EAF0;border-color:#D8E0E7}
 .sm-azul .sm-heading{padding-bottom:16px;background:linear-gradient(110deg,var(--p-strong),var(--p-strong));border-bottom:4px solid var(--accent)}
 .sm-azul .sm-heading h2{color:#fff}
 .sm-azul .sm-heading p{color:#D8C9A8}

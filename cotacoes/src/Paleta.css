@@ -24,17 +24,17 @@ html:root[data-theme="dark"] {
 }
 html:root[data-theme="light"] {
   color-scheme: light;
-  --p-bg:#F4F4F4; --p-card:#FFFFFF; --p-field:#FFFFFF; --p-surface-2:#EBEBE8; --p-surface-3:#DFDEDA;
-  --p-line:#D4D3CE; --p-line-strong:#5C5B57;
-  --p-fg:#1E1E1E; --p-mut:#5C5B57;
+  --p-bg:#EEF1F4; --p-card:#FFFFFF; --p-field:#FFFFFF; --p-surface-2:#E4EAF0; --p-surface-3:#D8E0E7;
+  --p-line:#D8E0E7; --p-line-strong:#52687A;
+  --p-fg:#1B2F3F; --p-mut:#52687A;
   /* Âmbar de texto legível no claro; sobre ele, texto branco (6,34:1). */
   --p-accent:#865500; --p-on-accent:#FFFFFF; --p-accent-soft:#F3E5C3;
-  --p-strong:#1E1E1E; --p-on-strong:#FFFFFF; --p-result-head:#1E1E1E;
-  --p-banner:#1E1E1E; --p-brand:#FFB000;
+  --p-strong:#21394A; --p-on-strong:#FFFFFF; --p-result-head:#21394A;
+  --p-banner:#21394A; --p-brand:#FFB000;
   /* Ação principal: superfície âmbar viva com texto preto (11,46:1). */
   --p-orange:#FFB000; --p-orange-soft:#FFC240; --p-on-orange:#000000;
-  --p-up:#146C2E; --p-down:#B42318; --p-warn:#FFB000;
-  --p-up-soft:#E4F2E7; --p-down-soft:#FBE9E7; --p-warn-soft:#FFF1CC; --p-warn-ink:#1E1E1E;
+  --p-up:#1E6B3A; --p-down:#B42318; --p-warn:#FFB000;
+  --p-up-soft:#E4F2E7; --p-down-soft:#FBE9E7; --p-warn-soft:#FFF1CC; --p-warn-ink:#1B2F3F;
   /* O âmbar #FFB000 sobre branco dá 1,83:1; este tom dá 6,34:1 (PR #867, não regredir).
      --warn aponta para cá no Painel inteiro; faixas e bordas decorativas usam --p-warn. */
   --p-warn-text:#865500;
@@ -197,14 +197,14 @@ html:has(.laser-canvas) main.app-calculators :is(button, select, summary, a, lab
 main.app-calculators :is(input, textarea) { cursor: text; }
 main.app-calculators :is(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
 
-/* Quadro de Mercado no claro: mesmos tons neutros e âmbar da paleta única. */
+/* Quadro de Mercado no claro: azul-marinho claro da referência de 24/12/2026, âmbar segue identidade. */
 html:root[data-theme="light"] body main.app[data-tab="resumo"] {
-  --bg:#f3f3f1; --card:#fff; --surface-2:#ebebe8; --surface-3:#dfdeda; --raised:#ebebe8;
-  --line:#d4d3ce; --line-strong:#5c5b57; --fg:#1c1c1e; --mut:#5c5b57; --muted:#5c5b57;
-  --up:#087a43; --down:#bb252b; --accent:#865500; --amber:#865500; --warn:#865500;
+  --bg:#EEF1F4; --card:#fff; --surface-2:#E4EAF0; --surface-3:#D8E0E7; --raised:#E4EAF0;
+  --line:#D8E0E7; --line-strong:#52687A; --fg:#1B2F3F; --mut:#52687A; --muted:#52687A;
+  --up:#1E6B3A; --down:#B42318; --accent:#865500; --amber:#865500; --warn:#865500;
   --brand-fill:#ffb000; --on-brand:#000; --pop-bg:#fff;
   --flash-up:#d9f0e2; --flash-down:#f9dddd; --p-accent-soft:#f3e5c3;
-  background:#f3f3f1; color:#1c1c1e;
+  background:#EEF1F4; color:#1B2F3F;
 }
 html:root[data-theme="light"] body:has(main.app[data-tab="resumo"]) :is(.term-head, .topbar, .tape) { background:#fff; }
 

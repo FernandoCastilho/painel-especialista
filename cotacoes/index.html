@@ -27,7 +27,7 @@
         } catch { /* Sem armazenamento: padrão escuro. */ }
         const theme = choice === 'light' ? 'light' : choice === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : 'dark'
         document.documentElement.dataset.theme = theme
-        document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3f3f1' : '#050505'
+        document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#EEF1F4' : '#050505'
       })()
     </script>
     <title>PME · Painel Especializado no Mercado</title>

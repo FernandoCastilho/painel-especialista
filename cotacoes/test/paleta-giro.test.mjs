@@ -19,13 +19,13 @@ function luminancia(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-test('D9: preto e âmbar no Painel inteiro, calculadoras incluídas', () => {
+test('D9: preto e âmbar no escuro; claro azul-marinho bem claro com âmbar de destaque (24/12/2026)', () => {
   const escuro = paleta('dark')
   assert.deepEqual([escuro.bg, escuro.card, escuro.field, escuro.strong, escuro.orange, escuro.accent, escuro.focus],
     ['050505', '121215', '0D0B09', '1B1B20', 'FFB000', 'FFB000', 'FFC240'])
   const claro = paleta('light')
   assert.deepEqual([claro.bg, claro.card, claro.strong, claro.orange, claro.accent, claro.focus],
-    ['F4F4F4', 'FFFFFF', '1E1E1E', 'FFB000', '865500', '865500'])
+    ['EEF1F4', 'FFFFFF', '21394A', 'FFB000', '865500', '865500'])
   // PR #867: texto de aviso no claro segue o âmbar escuro legível, sem regredir.
   assert.equal(claro['warn-text'], '865500')
   assert.equal(claro.warn, 'FFB000', 'faixa de aviso continua âmbar viva')
