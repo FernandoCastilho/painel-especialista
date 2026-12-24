@@ -291,6 +291,12 @@ const out = process.env.SMOKE_OUT || '/tmp'
       const setores = await grupo('Setores')
       await setores.locator('.apz-opcao', { hasText: 'Leitura executiva do setor' }).locator('input').check()
       assert.match(await p.locator('.apz-item').last().innerText(), /O QUE ACOMPANHAR|O que acompanhar/)
+      // no slide não há toque: a leitura dos Bancos, fechada na tela, sai aberta
+      const bancos = await grupo('Bancos')
+      await bancos.locator('.apz-opcao', { hasText: 'Basileia' }).locator('input').check()
+      const leitura = p.locator('.apz-item').last().locator('.bank-history-analysis p').first()
+      await leitura.waitFor()
+      assert.match(await leitura.innerText(), /\dT20\d\d|Indicador não disponível/)
       // limpar tudo apaga cliente, setor e slides; fica só a capa
       await p.getByRole('button', { name: 'Limpar tudo' }).click()
       assert.equal(await p.locator('.apz-item').count(), 1)
