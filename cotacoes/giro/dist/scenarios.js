@@ -363,18 +363,14 @@
      if(index!==-1)(nodes.includes(focused)?focused:nodes[Math.min(index,nodes.length-1)]).focus({preventScroll:true})
    }
  }
- const aviso=document.createElement('p'),voltar=document.createElement('button');
- aviso.id='prazosComparados';aviso.hidden=true;voltar.type='button';
- voltar.onclick=()=>window.giroUnmarkTerms();
- subset.before(aviso);
+ $('prazosVoltar').onclick=()=>window.giroUnmarkTerms();
  function draw(){
    const ready=available(),termos=prazos();
-   aviso.hidden=!termos;
+   $('prazosComparados').hidden=!termos;
    if(termos){
      subset.hidden=true;
-     const texto='Prazos marcados em '+items[book.active].name+'. ';
-     if(aviso.firstChild?.textContent!==texto)aviso.replaceChildren(document.createTextNode(texto),voltar);
-     voltar.textContent=ready.length>1?'Comparar os cenários':'Desmarcar prazos'
+     put('prazosTexto','Prazos marcados em '+items[book.active].name+'.');
+     put('prazosVoltar',ready.length>1?'Comparar os cenários':'Desmarcar prazos')
    }
    if(ready.length<2&&!termos)clearComparison();
    else{
