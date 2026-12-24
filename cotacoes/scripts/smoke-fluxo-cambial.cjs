@@ -9,13 +9,13 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
 ;(async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) })
   try {
-    for (const [width, height] of [[320, 640], [320, 844], [360, 640]]) for (const theme of ['dark', 'light']) {
+    for (const [width, height] of [[1366, 768], [390, 844], [320, 640]]) for (const theme of ['dark', 'light']) {
       const onde = `${width}px ${theme}`, celular = width < 600
       const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', hasTouch: celular, timezoneId: 'Asia/Tokyo' })
       await context.addInitScript((t) => { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', t) }, theme)
       await context.route('**/*', (route) => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort())
       await context.route('**/fluxo-cambial.json*', (route) => route.fulfill({ path: path.join(__dirname, '../test/fixtures/fluxo-cambial.json') }))
-      const page = await context.newPage(), erros = []; page.setDefaultTimeout(4000); globalThis.PG = page; await page.exposeFunction('REG', (t) => console.log('REG', t)); await page.addInitScript(() => { for (const k of ['pointerdown','click','help-open','focusout','resize']) addEventListener(k, (e) => REG(performance.now().toFixed() + ' ' + k + ' ' + (e.target?.outerHTML || '').slice(0, 90)), true); new MutationObserver((m) => m.forEach((x) => [...x.addedNodes].concat([...x.removedNodes].map((n) => ({ outerHTML: '-' + n.outerHTML }))).forEach((n) => /tooltip|dialog|fluxo-card|pop-back/.test(n.outerHTML || '') && REG(performance.now().toFixed() + ' DOM ' + n.outerHTML.slice(0, 120))))).observe(document, { childList: true, subtree: true }) })
+      const page = await context.newPage(), erros = []
       page.on('pageerror', (e) => erros.push(e.message))
       // 24/12/2026 às 23h30 em São Paulo; em Tóquio já é dia 25. Vale São Paulo.
       await page.clock.setFixedTime(new Date('2026-12-25T02:30:00Z'))
@@ -72,5 +72,5 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
       await context.close()
       console.log(`Fluxo cambial e feriado: ${onde} ok`)
     }
-  } catch (e) { console.log('ESTADO', await PG.evaluate(() => JSON.stringify({ d: [...document.querySelectorAll('dialog')].map((d) => [d.open, d.className, d.innerText.slice(0, 80)]), pop: document.querySelector('.pop')?.outerHTML.slice(0, 200) }))); console.log('FOTO falha larg=0 ' + (await PG.screenshot({ type: 'jpeg', quality: 50 })).toString('base64')); throw e } finally { await browser.close() }
-})().catch(async (error) => { console.error(error); process.exitCode = 1 })
+  } finally { await browser.close() }
+})().catch((error) => { console.error(error); process.exitCode = 1 })

@@ -2,7 +2,7 @@ const { chromium } = require('playwright'), path = require('path')
 const base = process.env.SMOKE_BASE_URL
 ;(async () => {
   const b = await chromium.launch({ headless: true, executablePath: '/usr/bin/google-chrome' })
-  await Promise.all([[1366, 768, 'light'], [390, 844, 'dark'], [390, 844, 'light'], [1366, 768, 'dark']].map(async ([w, h, t]) => {
+  await Promise.all([[320, 640, 'light'], [320, 640, 'dark']].map(async ([w, h, t]) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: w < 600 })
     await c.addInitScript((t) => { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', t) }, t)
     await c.route('**/*', (r) => new URL(r.request().url()).origin === new URL(base).origin ? r.continue() : r.abort())
