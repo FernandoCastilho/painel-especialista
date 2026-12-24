@@ -1,0 +1,22 @@
+name: Temporário · conferir coleta do fluxo cambial na fonte
+on:
+  push:
+    branches: ['claude/lote2412-mercado']
+permissions:
+  contents: read
+jobs:
+  coleta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-fluxo-cambial.mjs
+        working-directory: cotacoes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fluxo-real
+          path: cotacoes/public/fluxo-cambial.json
+          retention-days: 3
