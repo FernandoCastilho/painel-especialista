@@ -168,11 +168,11 @@ html:root[data-theme] #mast .acoesResultado #showOperation.primary:enabled:hover
 @media screen and (min-width:761px){html:root{--cg-nav-h:56px}html:root body #mast nav{height:56px;padding-inline:clamp(14px,2.55vw,44px)}}
 @media screen and (max-width:760px){#zapGiro textarea{height:27rem;max-height:60dvh;font-size:.9375rem;line-height:1.45}}
 /* Só ícones: o nome fica na dica do mouse e no leitor de tela. */
-#mast .acoesResultado{gap:4px}
+html:root #mast .acoesResultado{gap:4px;flex:none;flex-wrap:nowrap}
 html:root[data-theme] #mast .acoesResultado button,html:root[data-theme] #mast .acoesResultado #showOperation.primary{flex:none;width:44px;min-width:44px;padding:0;border-color:transparent;background:transparent;color:#fff}
 html:root[data-theme] #mast .acoesResultado #showOperation.primary{color:#FFB000}
 html:root[data-theme] #mast .acoesResultado :is(button,#showOperation.primary):enabled:hover{background:#ffffff1f}
-#mast .acoesResultado button svg{width:22px;height:22px}
+html:root[data-theme] #mast .acoesResultado :is(button,#showOperation) svg{display:block;width:22px;height:22px}
 html:root[data-theme] body main .scenarioBar .lineup #newScenario,
 html:root[data-theme] body main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{width:44px;min-width:44px;min-height:44px;height:44px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent}
 html:root[data-theme] body main .scenarioBar .lineup #renameWrap:not([hidden])~.scenarioActions #newScenario{visibility:hidden}
