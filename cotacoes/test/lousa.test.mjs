@@ -26,6 +26,6 @@ test('Lousa: marca própria no pacote inteiro; só o arquivo de licenças cita o
   assert.deepEqual(nomes.filter(n => /excali/i.test(n)), [])
   const citam = nomes.filter(n => /\.(js|css|html)$/.test(n) && /excali/i.test(ler(n.replaceAll('\\', '/'))))
   assert.deepEqual(citam, [])
-  const estranhos = nomes.filter(n => /\.js$/.test(n)).flatMap(n => ler(n.replaceAll('\\', '/')).match(/[\w./-]*(lousa\.(com|app|dev)|\.com\/lousa)[\w./-]*/g) ?? [])
+  const estranhos = nomes.filter(n => /\.js$/.test(n)).flatMap(n => ler(n.replaceAll('\\', '/')).match(/[\w./@-]*(lousa[\w-]*\.(?!invalid)(com|app|dev|net|org|io|appspot|firebase\w*|cloudfunctions)\b|\.(com|org|net|io)\/@?lousa)[\w./@-]*/g) ?? [])
   assert.deepEqual(estranhos, [], 'a troca do nome não pode criar endereço de site de terceiros')
 })

@@ -48,5 +48,5 @@ html[data-theme="dark"] .faixa { color: #ffb000; }
 :is(.lousa.theme--dark, html[data-theme="dark"] .faixa) .estado.erro { color: #ff8a80; }
 
 /* Itens que levam a sites de fora ou que ficam fora desta versão. */
-.lousa .context-menu [data-testid="copyElementLink"], .lousa .HelpDialog__header, .lousa .library-menu-browse-button, .lousa [data-testid^="lib-dropdown--publish"],
+.lousa .context-menu [data-testid="copyElementLink"], .lousa .library-menu-browse-button, .lousa [data-testid^="lib-dropdown--publish"],
 .lousa [data-testid="toolbar-embeddable"]:not(.dropdown-menu-container > div ~ *) { display: none !important; }

@@ -105,7 +105,9 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     await mouse.click(x + 650, y + 500)
     for (const [onde, tecla] of [['ajuda', '?'], ['exportação', 'Control+Shift+E']]) {
       await keyboard.press(tecla); await a.page.waitForTimeout(700); await semMarca(onde)
-      await keyboard.press('Escape'); await a.page.waitForTimeout(300)
+      assert.equal(await a.quadro.getByText('espaçO').count(), 0, onde + ': teclas escritas certas')
+      await keyboard.press('Escape'); await a.page.waitForTimeout(500)
+      assert.equal(await a.quadro.locator('[role="dialog"], .Modal').count(), 0, onde + ': Esc fecha a janela')
     }
     await a.quadro.locator('[data-testid="main-menu-trigger"]').click(); await a.page.waitForTimeout(300); await semMarca('menu')
     assert.equal(await a.quadro.getByText('Paleta de comandos').count(), 0, 'sem botão que não faz nada')

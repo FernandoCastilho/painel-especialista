@@ -11,6 +11,9 @@ const AJUSTES = [
   // A paleta de comandos não é usada: sai da Ajuda e do aviso do Ctrl+P.
   [/,\w+\(\w+,\{label:\w+\("commandPalette\.title"\),shortcuts:\w+\?\[[^\]]*\]:\[[^\]]*\]\}\)/g, ""],
   [/this\.setToast\(\{message:\w+\("commandPalette\.shortcutHint",\{shortcut:\w+\("commandPalette"\)\}\)\}\),/g, ""],
+  // Ajuda: sai o topo, que só tem links para sites de fora, e entra o botão Fechar. É ele que recebe o teclado e faz o Esc funcionar.
+  [/className:"HelpDialog",children:\[\w+\(\w+,\{\}\),/g, 'className:"HelpDialog",showCloseButton:!0,children:['],
+  [/\.replace\(\/\\b\[a-z\]\\b\/,/g, ".replace(/^[a-z]$/,"], // senão vira "Barra de espaçO"
   // Nome dos botões para leitor de tela.
   [/"data-testid":"main-menu-trigger"/g, '"data-testid":"main-menu-trigger","aria-label":"Menu da Lousa"'],
   [/(\.TabTrigger,\{tab:\w+),(children:\w+\}\),\w+\(\w+)(?=\.TabTrigger)/g, '$1,"aria-label":"Buscar no desenho",$2'],
@@ -55,8 +58,8 @@ export{__t as default,${nomes.map((n) => `__${n} as ${n}`).join(",")}};`;
 // Os endereços do site do motor viram "lousa.invalid", que por norma nunca abre: sem isso, a troca
 // apontaria para sites de desconhecidos.
 const marca = (t) => t
-  .replace(/https?:\/\/(?:[\w-]+\.)*excalidraw\.com[^"'`\s)]*|https?:\/\/(?:github|x|twitter)\.com\/excalidraw[^"'`\s)]*/g, "https://lousa.invalid/")
-  .replace(/(?:[\w-]+\.)*excalidraw\.com/g, "lousa.invalid")
+  .replace(/https?:\/\/(?:[\w-]+\.)*excalidraw\.com[^"'`\s)]*|https?:\/\/(?:github|x|twitter|youtube)\.com\/@?excalidraw[^"'`\s)]*/g, "https://lousa.invalid/")
+  .replace(/(?:[\w-]+\.)*excalidraw\.com|[\w-]*excalidraw-room-persistence[\w.-]*/g, "lousa.invalid")
   .replaceAll("Excalifont", "Manuscrita").replaceAll("excalifont", "manuscrita").replaceAll("excalidraw", "lousa").replaceAll("Excalidraw", "Lousa").replaceAll("EXCALIDRAW", "LOUSA");
 const marcaPropria = {
   name: "marca-propria",
