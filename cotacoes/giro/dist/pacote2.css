@@ -270,10 +270,10 @@ html:root[data-theme] #gradePrazos select{appearance:none;padding:0 26px 0 9px;t
 
 /* Linha destacada: ajuda a apontar um valor em todos os prazos ou cenários. */
 @media screen{
-:is(#gradePrazos,#executiveView,#presentGiro){--linha-realce:color-mix(in srgb,var(--cg-accent) 24%,var(--cg-panel));--linha-passa:color-mix(in srgb,var(--cg-text) 5%,var(--cg-panel))}
-html:root[data-theme=dark] :is(#gradePrazos,#executiveView,#presentGiro){--linha-realce:#3F3F43;--linha-passa:#242426}
-html:root[data-theme] :is(#gradePrazos,#executiveView) .linhaPick28{display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:3px;box-shadow:none;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;text-align:left;white-space:inherit;cursor:pointer}
-html:root[data-theme] :is(#gradePrazos,#executiveView) .linhaPick28:focus-visible{outline:2px solid var(--cg-focus);outline-offset:1px}
+:is(#gradePrazos,#executiveView,#presentGiro){--linha-realce:color-mix(in srgb,var(--cg-accent) 48%,var(--cg-panel));--linha-passa:color-mix(in srgb,var(--cg-text) 5%,var(--cg-panel))}
+html:root[data-theme=dark] :is(#gradePrazos,#executiveView,#presentGiro){--linha-realce:#48484C;--linha-passa:#242426}
+html:root[data-theme] :is(#gradePrazos,#executiveView,#presentGiro) .linhaPick28{display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:3px;box-shadow:none;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;text-align:left;white-space:inherit;cursor:pointer}
+html:root[data-theme] :is(#gradePrazos,#executiveView,#presentGiro) .linhaPick28:focus-visible{outline:2px solid var(--cg-focus);outline-offset:1px}
 #gradePrazos tbody td,#presentGiro :is(.prCard,.prGroup) dl>div,#presentGiro .execScroll tbody :is(td,th){cursor:pointer}
 #gradePrazos tbody tr.linhaRealce28>*,#scenarioDialog #executiveView .execScroll tbody tr.linhaRealce28>*,#presentGiro .execScroll tbody tr.linhaRealce28>*{background:var(--linha-realce)}
 :is(#gradePrazos,#executiveView,#presentGiro) tbody tr.linhaRealce28>:first-child{color:var(--cg-text);font-weight:720;box-shadow:inset 4px 0 var(--cg-accent)}
@@ -286,3 +286,5 @@ html:root[data-theme] :is(#gradePrazos,#executiveView) .linhaPick28:focus-visibl
 #presentGiro :is(.prCard,.prGroup) dl>div:not(.linhaRealce28):hover{background:var(--linha-passa)}
 }
 }
+#presentGiro [tabindex='-1']:focus{outline:0}
+@media screen and (min-width:1000px){#presentGiro .prCallout .execBullets,#presentGiro .prCallout .execBullets li{font-size:clamp(1rem,min(1.35vw,2.2vh),1.35rem);line-height:1.32;margin:0}#presentGiro .prCallout .execBullets{padding-left:1.2em}}

@@ -16,7 +16,7 @@ const giroMensagemZap=v=>{
   else if(amort!==primeira){
     linhas.push('Primeiro pagamento, só de juros: '+valor(primeira));
     linhas.push((r.bullet?'Pagamento final: ':'Primeira parcela com amortização: ')+valor(amort));
-  }else linhas.push('Primeira parcela: '+valor(primeira));
+  }else linhas.push((r.bullet?'Pagamento final: ':'Primeira parcela: ')+valor(primeira));
   const maior=Math.max(amort.payment,primeira.payment);
   if(!r.bullet&&f.highest.payment>maior+.02)linhas.push('Maior parcela: '+valor(f.highest));
   if(!r.bullet&&r.system==='SAC'&&r.paid.at(-1)!==f.highest)linhas.push('Última parcela: '+valor(r.paid.at(-1)));

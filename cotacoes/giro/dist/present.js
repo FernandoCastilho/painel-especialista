@@ -94,7 +94,7 @@
   dialog.id='presentGiro';
   dialog.setAttribute('aria-labelledby','presentGiroTitle');
   const wrap=el('div','prWrap'),head=el('div','prHead'),title=el('h2'),main=el('div','prContent');
-  title.id='presentGiroTitle';
+  title.id='presentGiroTitle';title.tabIndex=-1;
   const brand=el('div','prBrand','Capital de Giro');
   const exit=el('button','prExit','Sair'),full=el('button','prFull','Tela cheia'),pdf=el('button','prPDF','PDF resumido');
   const flowPDF=el('button','prFlowPDF','PDF com parcelas');
@@ -152,7 +152,8 @@
     reflectScreen();
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
-    exit.focus({preventScroll:true});
+    // O foco começa no título. O contorno do Sair aparece só para quem chega nele.
+    title.focus({preventScroll:true});
     return true;
   }
   function metric(label,value,note){

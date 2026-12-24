@@ -41,7 +41,7 @@ test('carência entra na linha do tempo com os juros somados ao saldo', () => {
 
 const fonte = name => readFile(new URL('../giro/dist/' + name, import.meta.url), 'utf8')
 
-test('Giro no Painel com os três cartões e as tabelas na ordem da visita', async () => {
+test('Giro no Painel com os dois cartões e as tabelas na ordem da visita (24/12/2026)', async () => {
   const html = await fonte('index.html')
   const ordem = ['simulationBox', 'advCosts', 'results27', 'termsBox', 'flow', 'scenarioDialog']
   const pos = ordem.map(id => html.indexOf('id="' + id + '"'))
@@ -49,10 +49,14 @@ test('Giro no Painel com os três cartões e as tabelas na ordem da visita', asy
   assert.match(html, /id="termsBox" open>/)
   assert.deepEqual([...html.matchAll(/class="expense"><label for="(\w+)"/g)].map(x => x[1]),
     ['iof','fee','tariff','registry','insurancePct','other'])
-  for (const campo of ['Valor líquido', 'Total pago', 'CET anual', 'Composição do custo']) assert.ok(html.includes(campo))
+  for (const campo of ['Valor líquido', 'Total pago', 'CET anual', 'Custo total']) assert.ok(html.includes(campo))
   const prazos = await fonte('prazos23.js')
   assert.match(prazos, /\[12, 24, 36, 48, 60\]/)
   assert.match(prazos, /classList.toggle\('termChosen', selected\)/)
+  // O quadro Resultado saiu da tela a pedido dele. Segue no documento porque o cálculo escreve nele.
+  assert.match(await fonte('pacote2.css'), /#results27[^{}]*\{display:none!important\}/)
+  for (const id of ['showOperation', 'resultadoPDF', 'resultadoZap', 'newScenario'])
+    assert.match(html, new RegExp('id="' + id + '"[^>]*aria-label="[^"]+"'), id + ' só com ícone tem nome')
 })
 
 test('os recursos da calculadora são locais e a tela não depende de outro site', async () => {

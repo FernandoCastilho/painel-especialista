@@ -55,6 +55,13 @@
     row.classList.toggle('linhaRealce28',on);
     row.querySelector?.('.linhaPick28')?.setAttribute('aria-pressed',String(on));
   };
+  const botaoDaLinha=cell=>{
+    if(cell.querySelector('.linhaPick28'))return;
+    const b=document.createElement('button');
+    b.type='button';b.className='linhaPick28';b.title='Destacar a linha';
+    b.textContent=cell.textContent;b.setAttribute('aria-pressed','false');
+    cell.replaceChildren(b);
+  };
   let linhaPrazos='';
   const pintarPrazos=()=>{for(const row of options.querySelectorAll?.('tbody tr')||[])acender(row,nomeDa(row)===linhaPrazos)};
   options.addEventListener('click',e=>{
@@ -65,6 +72,9 @@
     pintarPrazos();
   });
   new MutationObserver(pintarPrazos).observe(options,{childList:true});
+  // O próximo atendimento começa sem linha acesa.
+  const recomecar=window.resetGiroPanels;
+  window.resetGiroPanels=(...args)=>{linhaPrazos=linha='';selected=undefined;pintarPrazos();recomecar?.(...args)};
 
   // A posição de uma proposta pode mudar ao recalcular o custo. Usar seu ID,
   // inclusive quando duas propostas têm o mesmo nome ou custo.
@@ -100,13 +110,7 @@
       }
     }
     if(!columns.has(selected))selected=undefined;
-    for(const th of view.querySelectorAll('.execScroll tbody th')){
-      if(th.querySelector('.linhaPick28'))continue;
-      const b=document.createElement('button');
-      b.type='button';b.className='linhaPick28';b.title='Destacar a linha';
-      b.textContent=th.textContent;
-      th.replaceChildren(b);
-    }
+    for(const th of view.querySelectorAll('.execScroll tbody th'))botaoDaLinha(th);
     paint();pintarLinha();
   }
   function pintarLinha(){
@@ -142,13 +146,17 @@
 
   // Na apresentação, o mesmo item acende em todos os cartões. Na tabela, a linha.
   const slide=document.getElementById('presentGiro');
+  // Pelo teclado, basta percorrer o primeiro cartão: ele acende os demais.
+  slide?.addEventListener('giro:apresentar',()=>{
+    for(const cell of slide.querySelectorAll('.prCard:first-child dt,.prGroup dt,.execScroll tbody th'))botaoDaLinha(cell);
+  });
   slide?.addEventListener('click',e=>{
-    if(draggingText())return;
+    if(!e.target.closest('.linhaPick28')&&draggingText())return;
     const item=e.target.closest(':is(.prCard,.prGroup) dl>div'),row=e.target.closest('.execScroll tbody tr');
     if(!item&&!row)return;
     const on=!(item||row).classList.contains('linhaRealce28');
     const nome=x=>x.querySelector('dt')?.textContent;
-    for(const x of slide.querySelectorAll(':is(.prCard,.prGroup) dl>div'))x.classList.toggle('linhaRealce28',!!item&&on&&nome(x)===nome(item));
-    for(const x of slide.querySelectorAll('.execScroll tbody tr'))x.classList.toggle('linhaRealce28',x===row&&on);
+    for(const x of slide.querySelectorAll(':is(.prCard,.prGroup) dl>div'))acender(x,!!item&&on&&nome(x)===nome(item));
+    for(const x of slide.querySelectorAll('.execScroll tbody tr'))acender(x,x===row&&on);
   });
 })();

@@ -189,6 +189,7 @@
     const antes = {taxa:campo.value, prazo:$id('months').value, plano:structuredClone(plan)};
     const antiga = proposal.condicoes.get(p.term), emUso = document.activeElement, texto = emUso?.name === 'termRate' ? emUso.value : null, entrada = aoEntrar;
     if (meses != null) $id('months').value = meses;
+    const voltar = window.giroGuardarHistorico?.(), parcelas = $id('flow'), abertas = parcelas.open;
     const guardada = plan.prazos?.base?.term;
     if (guardada != null && guardada !== p.term) gravar(guardada, condicoes(guardada, p));
     if (term !== p.term && (antiga.rate !== h.rate || antiga.period !== h.period)) gravar(p.term, antiga);
@@ -206,6 +207,7 @@
     // Parcelas editadas podem não fechar com a nova condição. A tabela não some.
     campo.value = antes.taxa; $id('months').value = antes.prazo; plan = antes.plano;
     update();
+    voltar?.(); parcelas.open = abertas;
     avisar('Essa mudança não é compatível com as parcelas editadas. O prazo de ' + period(term) + ' não foi alterado.');
     // Quem estava digitando continua no mesmo campo, com o que já escreveu.
     const novo = texto != null && controls.box.querySelector('input[name=termRate][data-prazo="'+term+'"]');
@@ -491,6 +493,15 @@
       entregues = termos.map(term => ({term, ...proposal.map.get(term)}));
     }
     return entregues;
+  };
+  // Desfazer com o cursor em uma taxa: o campo em uso acompanha a conta.
+  window.giroTaxaEmUso = () => {
+    const input = document.activeElement;
+    if (input?.name !== 'termRate' || !proposal) return;
+    const term = Number(input.dataset.prazo), rate = proposal.condicoes.get(term)?.rate;
+    if (rate == null) return;
+    input.value = naTela(rate); input.removeAttribute('aria-invalid'); rascunho(term, false);
+    aoEntrar = {term, rate};
   };
   window.giroUnmarkTerms = desmarcar;
   window.giroForgetMarks = id => {

@@ -237,6 +237,21 @@ for(const bad of ['25','abc','','-1','1,2,3']){
 }
 type(48,'2','25');document.activeElement.blur();same(48,1.8,1);
 
+// Uma mudança que as parcelas editadas não aceitam volta inteira: campos, plano, histórico e quadro aberto.
+start({graceMonths:0},{edits:{1:{key:'payment',value:11000}}});
+let voltou=0;ctx.window.giroGuardarHistorico=()=>()=>voltou++;$('flow').open=true;
+const antesDaRecusa=JSON.stringify([ctx.plan.period,ctx.plan.prazos,$('rate').value,$('months').value]);
+rhythm(36,3);assert.equal(voltou,1);assert.equal($('flow').open,true);
+assert.equal(JSON.stringify([ctx.plan.period,ctx.plan.prazos,$('rate').value,$('months').value]),antesDaRecusa);
+assert.match(text('termAviso'),/não é compatível com as parcelas editadas\. O prazo de 36 meses não foi alterado/);
+assert.equal(value(36,'ritmo'),'1');assert.equal(value(36,'taxa'),'1,50');assert.equal(snapshot().find(t=>t.active).payment,11000);
+rate(36,'1,4');assert.equal(voltou,1);assert.equal($('rate').value,'1,40');
+// Desfazer com o cursor na taxa: o campo mostra a taxa da conta, sem perder o cursor.
+start();const planoAntes=structuredClone(ctx.plan);type(48,'1,8');
+ctx.plan=planoAntes;ctx.update();assert.equal(cell(48,'taxa').querySelector('input').value,'1,8');
+ctx.window.giroTaxaEmUso();assert.equal(cell(48,'taxa').querySelector('input').value,'1,50');
+assert.equal(document.activeElement,cell(48,'taxa').querySelector('input'));document.activeElement.blur();same(48,1.5,1);
+
 // Aplicar leva a condição da coluna ao cenário; criar cenário leva a cópia dela.
 let home=0,cloned,opened='';
 ctx.window.giroGoHome=()=>home++;ctx.window.giroOpenPanel=id=>opened=id;

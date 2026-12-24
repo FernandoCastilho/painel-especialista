@@ -126,11 +126,11 @@ test('alvos de toque de 44px, aviso sem cara de botão e Total com peso maior qu
   assert.doesNotMatch(html, /type="range"/, 'sem sliders')
 })
 
-test('preto e âmbar no escuro do giro, sem azul de destaque', async () => {
+test('grafite e âmbar no escuro do giro, sem azul de destaque (24/12/2026)', async () => {
   const cartoes = await dist('cartoes27.css')
-  assert.match(cartoes, /--cg-bg:#050505;--cg-panel:#161310/)
+  assert.match(cartoes, /--cg-bg:#050505;--cg-panel:#1C1C1E/)
   assert.match(cartoes, /--cg-accent:#FFB000/)
-  assert.match(cartoes, /--cg-hero:#1C1509/)
+  assert.match(cartoes, /--cg-hero:#1C1C1E/)
   assert.doesNotMatch(cartoes, /--cg-hero:#10254A|--cg-accent:#FF6200/)
   const interacao = await dist('interacao28.css')
   assert.doesNotMatch(interacao, /#17325F|#1C4070|#305786/)
@@ -138,7 +138,8 @@ test('preto e âmbar no escuro do giro, sem azul de destaque', async () => {
 
 test('sem ordenar por custo nem recomendar; check verde só destaca menor custo (21/12/2026)', async () => {
   for (const nome of ['scenarios.js', 'executivo.js', 'present.js', 'envio.js']) {
-    const texto = await dist(nome)
+    // O rótulo do check verde, só para leitor de tela e dica, é a única menção aceita.
+    const texto = (await dist(nome)).replace(/(?:setAttribute\('aria-label',|\.title=)'menor custo total'/g, '')
     assert.doesNotMatch(texto, /giroCompareCost|custo crescente|Menor custo|menor custo total|tem o menor custo/, nome)
   }
   const envio = await dist('envio.js')
