@@ -3,7 +3,7 @@
 html[data-theme="dark"]{
  --surface:#15243D;--inset:#101C31;--elevated:#203657;--line:#324968;
  --ink:#F1F5F9;--soft:#A8B8D0;--accent:#93C5FD;--selected:#183966;
- --calm:#bbcae0;--target:#b7d9ff;--warn:#FBBF24;--warn-bg:#352b1c;
+ --calm:#bbcae0;--target:#b7d9ff;--warn:#FBBF24;--warn-bg:#2C2C2E;
  --pale:#19385f;--focus:#aed4ff;--separator:#30435f;--rule:#536c91;--bright:#2563eb;
  --panel:#15243D;background:#0B1426;
 }

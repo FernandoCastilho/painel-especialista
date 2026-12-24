@@ -58,7 +58,8 @@ else(()=>{
     put('opcoesTexto',juntar(itens)||'Parcela máxima, taxa, líquido e calendário');
   }
   function faixa(){
-    put('faixaParcelaNome',$('payLabel').textContent);
+    put('faixaParcelaNome',$('payLabel').textContent);put('barraParcelaNome',$('payLabel').textContent);
+    for(const [a,b] of [['barraParcela','payment'],['barraTotal','totalPaid27'],['barraCet','annualCet27'],['barraLiquido','net']])put(a,$(b).textContent||'—');
     for(const [a,b] of [['faixaParcela','payment'],['faixaTotal','totalPaid27'],['faixaCet','annualCet27']])put(a,$(b).textContent||'—');
     $('faixaResultado').classList.toggle('longa',$('faixaTotal').textContent.length>16);
   }
@@ -77,9 +78,23 @@ else(()=>{
     if(ruim){grupo.open=true;ruim.focus()}
   });
   if(document.body.classList.contains('giro-slide'))$('advCosts').open=true;
-  $('faixaResultado').onclick=()=>window.giroOpenPanel('results27');
-  if('IntersectionObserver' in window)new IntersectionObserver(([e])=>$('faixaResultado').classList.toggle('naTela',e.isIntersecting),
-    {rootMargin:'-60px 0px 0px'}).observe(document.querySelector('#results27 .rPrimary'));
+  // Três jeitos de mostrar o resultado, para escolha na prévia: ao lado, em
+  // faixa ou sem números na abertura. As ações acompanham o lugar escolhido.
+  const raiz=document.documentElement,acoes=document.querySelector('.acoesResultado'),casa=acoes.nextElementSibling;
+  window.giroResultado=modo=>{
+    raiz.dataset.resultado=modo;
+    if(modo==='lado')casa.before(acoes);else $('barraResultado').append(acoes);
+  };
+  window.giroResultado('faixa');
+  $('faixaResultado').onclick=()=>raiz.dataset.resultado==='lado'?window.giroOpenPanel('results27'):
+    $('barraResultado').scrollIntoView({block:'center'});
+  if('IntersectionObserver' in window){
+    const vistos=new Set(),olho=new IntersectionObserver(es=>{
+      for(const e of es)vistos[e.isIntersecting?'add':'delete'](e.target);
+      $('faixaResultado').classList.toggle('naTela',vistos.size>0);
+    },{rootMargin:'-60px 0px 0px'});
+    for(const el of [document.querySelector('#results27 .rPrimary'),document.querySelector('.barraParcela')])olho.observe(el);
+  }
 
   const aviso=document.createElement('p');
   aviso.id='resultadoAviso';aviso.setAttribute('role','status');

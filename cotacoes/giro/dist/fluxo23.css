@@ -14,11 +14,11 @@ details#flow {
   min-width:0;
 }
 html[data-theme=dark] details#flow {
-  --flow-page:var(--cg-panel,#161310);
-  --flow-head:#211B12;
-  --flow-selected:#2A2110;
-  --flow-hover:#241D13;
-  --flow-rule:#38302A;
+  --flow-page:var(--cg-panel,#1C1C1E);
+  --flow-head:#2C2C2E;
+  --flow-selected:#2C2C2E;
+  --flow-hover:#29292B;
+  --flow-rule:#3A3A3C;
   --flow-focus:#FFB000;
 }
 /* A superfície e o título pertencem ao quadro. Apenas a tabela tem rolagem. */

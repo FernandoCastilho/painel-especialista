@@ -12,10 +12,10 @@ html:root {
  background:var(--cg-bg);color:var(--cg-text);
 }
 html:root[data-theme=dark]{
- --cg-bg:#050505;--cg-panel:#161310;--cg-text:#F7F3EC;--cg-sub:#C9BFA9;
- --cg-field:#0D0B09;--cg-fieldline:#5C5142;--cg-line:#3D352A;--cg-tint:#2A2110;
- --cg-blue:#3A2C14;--cg-accent:#FFB000;--cg-link:#FFC240;--cg-focus:#FFB000;
- --cg-banner:#120E08;--cg-hero:#1C1509;--elevated:#211B12;
+ --cg-bg:#050505;--cg-panel:#1C1C1E;--cg-text:#F5F5F7;--cg-sub:#AEAEB2;
+ --cg-field:#111113;--cg-fieldline:#6E6E73;--cg-line:#3A3A3C;--cg-tint:#2C2C2E;
+ --cg-blue:#333336;--cg-accent:#FFB000;--cg-link:#FFC240;--cg-focus:#FFB000;
+ --cg-banner:#121214;--cg-hero:#1C1C1E;--elevated:#2C2C2E;
 }
 html:root body{background:var(--cg-bg);color:var(--cg-text);font-size:1rem;line-height:1.36;font-variant-numeric:tabular-nums}
 body,button,input,select,textarea{font-family:var(--fonte-texto)}

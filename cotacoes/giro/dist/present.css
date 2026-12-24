@@ -7,7 +7,7 @@ html:has(#presentGiro[open]){overflow:hidden}
  color:var(--cg-text,#08182d);font-variant-numeric:tabular-nums;line-height:1.32;
 }
 #presentGiro::backdrop{background:var(--cg-bg,#fafbfd)}
-[data-theme=dark] #presentGiro{--pr-paper:var(--cg-bg,#050505);--pr-wash:#2A2110}
+[data-theme=dark] #presentGiro{--pr-paper:var(--cg-bg,#050505);--pr-wash:#2C2C2E}
 #presentGiro .prWrap{max-width:90rem;margin:auto;padding-bottom:1.5rem;background:var(--pr-paper)}
 #presentGiro .prHead{
  display:flex;justify-content:space-between;align-items:center;gap:.5rem;
@@ -40,7 +40,7 @@ html:not([data-theme=dark]) #presentGiro .prSun,[data-theme=dark] #presentGiro .
  padding-left:clamp(.8rem,1.9vw,2rem);border-left:clamp(.3rem,.5vw,.5rem) solid var(--cg-accent,#ff7900)
 }
 #presentGiro .prBand strong{display:block;font-size:clamp(1.8rem,min(4.7vw,7vh),4.2rem);letter-spacing:-.032em;line-height:1.15}
-#presentGiro .prBand span{font-size:clamp(1rem,min(2vw,3vh),1.65rem);color:#EFE6D2}
+#presentGiro .prBand span{font-size:clamp(1rem,min(2vw,3vh),1.65rem);color:#E5E5EA}
 #presentGiro .prNet{text-align:right}
 #presentGiro .prNet strong{font-size:clamp(1.5rem,min(4.55vw,7vh),4rem)}
 #presentGiro .prQuestion{
@@ -90,7 +90,7 @@ html:not([data-theme=dark]) #presentGiro .prSun,[data-theme=dark] #presentGiro .
 #presentGiro .prMetrics{grid-template-columns:1.12fr 1fr 1fr;gap:1.2rem}
 #presentGiro .prMetric{display:grid;align-content:space-between;gap:.4rem}
 #presentGiro .prMetric+.prMetric{padding-left:1.2rem;border-left:1px solid #ffffff60}
-#presentGiro .prMetric span{font-size:clamp(.95rem,1.35vw,1.25rem);color:#EFE6D2}
+#presentGiro .prMetric span{font-size:clamp(.95rem,1.35vw,1.25rem);color:#E5E5EA}
 #presentGiro .prMetric strong{font-size:clamp(1.4rem,2.55vw,2.3rem);letter-spacing:-.035em}
 #presentGiro .prGrid,#presentGiro .prHighlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem}
 #presentGiro .prHighlights{margin-top:1.35rem}
