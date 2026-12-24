@@ -177,7 +177,7 @@ async function conferirPacoteGiro(b, base, width, out) {
   }
   // Botões só com ícone: sem texto na tela, com nome para leitor de tela e dica do mouse.
   for (const [id, nome] of [['showOperation', 'Apresentar'], ['resultadoPDF', 'Gerar PDF'], ['resultadoZap', /WhatsApp/], ['newScenario', 'Novo cenário']]) {
-    const botao = await campo(id).evaluate(el => ({ texto: el.innerText.trim(), nome: el.getAttribute('aria-label'), dica: el.title }))
+    const botao = await campo(id).evaluate(el => ({ texto: [...el.childNodes].filter(n => n.nodeName !== 'svg').map(n => n.textContent).join('').trim(), nome: el.getAttribute('aria-label'), dica: el.title }))
     assert.equal(botao.texto, '', id); assert.ok(botao.dica, id)
     if (nome instanceof RegExp) assert.match(botao.nome, nome); else assert.equal(botao.nome, nome)
   }

@@ -172,7 +172,7 @@
     const b = plan.prazos?.base;
     if (!b) return;
     if (mudandoAtual) { plan.prazos = {...plan.prazos, base:{...b, novaTaxa:p.rate, novoPeriodo:p.period}}; return; }
-    if (b.novaTaxa !== p.rate || b.novoPeriodo !== p.period) { const {base:_, ...resto} = plan.prazos; plan.prazos = resto; }
+    if (b.novaTaxa !== p.rate || b.novoPeriodo !== p.period) { plan.prazos = {...plan.prazos}; delete plan.prazos.base; }
   }
   function ajustar(term, mudanca) {
     if (!proposal) return;

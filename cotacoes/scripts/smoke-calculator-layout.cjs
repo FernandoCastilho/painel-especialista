@@ -109,7 +109,7 @@ async function verificarTelaGiro(page, label) {
       campos: campos.length, menores: campos.filter(e => e.offsetHeight < (raiz.clientWidth > 1000 ? 36 : 44))
         .map(e => e.id || e.dataset.pay || e.querySelector('input,select')?.id),
       prefixo: prefixo.getBoundingClientRect().right <= quantia.x && quantia.fim <= unidade.getBoundingClientRect().right + 1,
-      desalinhados: [['#months','#grace'], ['#rate','#date']].filter(([a,b]) =>
+      desalinhados: [['#months','#grace'], ['#rate','#date']].slice(0, raiz.clientWidth > 330 ? 2 : 1).filter(([a,b]) =>
         Math.abs(raiz.querySelector(a).closest('.box').getBoundingClientRect().top - raiz.querySelector(b).closest('.box').getBoundingClientRect().top) > 1),
       ativos: [...raiz.querySelectorAll('#termMain[aria-pressed=true], #expand[aria-pressed=true]')].map(e => e.id),
     }

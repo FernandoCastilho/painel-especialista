@@ -74,7 +74,7 @@
   new MutationObserver(pintarPrazos).observe(options,{childList:true});
   // O próximo atendimento começa sem linha acesa.
   const recomecar=window.resetGiroPanels;
-  window.resetGiroPanels=(...args)=>{linhaPrazos=linha='';selected=undefined;pintarPrazos();recomecar?.(...args)};
+  window.resetGiroPanels=(...args)=>{linhaPrazos=linha='';selected=undefined;pointTo(null);pintarPrazos();recomecar?.(...args)};
 
   // A posição de uma proposta pode mudar ao recalcular o custo. Usar seu ID,
   // inclusive quando duas propostas têm o mesmo nome ou custo.
