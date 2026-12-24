@@ -1,9 +1,8 @@
 /* Meses editáveis no cabeçalho da Comparação. */
 #gradePrazos thead label:has(+.termMeses){min-width:32px;justify-content:flex-start}
 #gradePrazos thead :is(.termMeses,.termNota){vertical-align:middle}
-#gradePrazos .termMeses{width:58px;max-width:58px;height:34px;padding:0;background:transparent;border-color:transparent;border-bottom-color:var(--cg-fieldline);border-radius:7px 7px 0 0}
-#gradePrazos .termMeses:focus-within{background:var(--cg-field);border-color:var(--cg-fieldline);border-radius:7px}
-@media(hover:hover){#gradePrazos .termMeses:hover{background:var(--cg-field)}}
+#gradePrazos .termMeses{width:62px;max-width:62px;height:34px;padding:0}
+#gradePrazos thead th[data-term] small{margin:0 10px 0 0}
 html:root[data-theme] #gradePrazos .termMeses input{padding:0 9px 0 4px;font-weight:680}
 #gradePrazos thead tr>:first-child .termUnit{font-weight:500}
 @media(max-width:760px){#gradePrazos .termMeses{height:40px}#gradePrazos thead label:has(+.termMeses){min-width:40px}#gradePrazos thead tr>:first-child .termUnit{font-size:.75rem}}

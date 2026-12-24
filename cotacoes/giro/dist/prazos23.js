@@ -587,9 +587,9 @@
       const here = term === p.term, c = condicoes(term, p);
       feitas.set(term, c);
       const h = herdadas(p), proprio = c.rate !== h.rate || c.period !== ritmoValido(h.period ?? 1, p);
-      const cabeca = '<label><input type="checkbox" name="termChoice" value="'+term+'" aria-label="Comparar '+nomeDe(term)+(here?', prazo atual':'')+'">'+
+      const cabeca = (here?'<small>Atual</small>':'')+'<label><input type="checkbox" name="termChoice" value="'+term+'" aria-label="Comparar '+nomeDe(term)+(here?', prazo atual':'')+'">'+
         (allTerms ? '<span>'+meses(term)+'§</span></label>' : '</label><span class="termField termMeses"><input type="text" inputmode="numeric" autocomplete="off" maxlength="3" name="termMonths" data-prazo="'+term+
-        '" value="'+meses(term)+'" title="Editar os meses desta coluna" aria-label="Meses da coluna de '+nomeDe(term)+'"></span><span class="termNota">§</span>')+(here?'<small>Atual</small>':'');
+        '" value="'+meses(term)+'" title="Editar os meses desta coluna" aria-label="Meses da coluna de '+nomeDe(term)+'"></span><span class="termNota">§</span>');
       // No modo que descobre a taxa, a do prazo atual é resultado, não entrada.
       const taxa = here && plan.findRate ? giroPct(c.rate) : '<span class="termField"><input type="text" inputmode="decimal" autocomplete="off" name="termRate" data-prazo="'+term+
         '" value="'+fmtRate(anual()?giroAnnual(c.rate):c.rate)+'" aria-label="Taxa '+unidade+' em '+nomeDe(term)+'"><span aria-hidden="true">%</span></span>';
