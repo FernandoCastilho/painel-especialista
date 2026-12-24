@@ -181,7 +181,7 @@ const quadro=()=>$('ajudaExemplo').children.map(r=>[...r.children.map(c=>c.textC
 const linhasQuadro=(marcados,termos=[12,24,36,48,60])=>termos.map(t=>[t+' meses',value(t,'medio'),duracoes.get(t),marcados.includes(t)?'ajudaMarcado':'']);
 [12,24,36,48,60].forEach(t=>same(t,Number(value(t,'taxa').replace(',','.')),+value(t,'ritmo')));
 assert.deepEqual(chosen(),[36]);assert.deepEqual(quadro(),linhasQuadro([36]));
-mark(60);box.onclick({target:{closest:()=>true}});assert.deepEqual(quadro(),linhasQuadro([36,60]));
+mark(60);box.onclick({target:{closest:()=>true}});assert.deepEqual(quadro(),linhasQuadro([36,60]));assert.equal($('ajudaDestaque').hidden,false);
 
 // Marcar o segundo prazo explica a troca, mostra as parcelas e entrega a comparação.
 const before=start();

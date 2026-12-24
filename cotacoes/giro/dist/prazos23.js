@@ -129,11 +129,12 @@
   // taxa e a periodicidade de cada coluna. Os marcados ficam em destaque.
   function explicar() {
     if (!proposal) return;
-    const escolhidos = marcados(), termos = withCurrent(main, proposal.term, ...marca.outros).filter(term => proposal.map.has(term));
+    const escolhidos = marcados(), termos = withCurrent(main, proposal.term, ...marca.outros);
+    $id('ajudaDestaque').hidden = !escolhidos.length;
     $id('ajudaExemplo').replaceChildren(...termos.map(term => {
-      const {tempo} = proposal.map.get(term), linha = document.createElement('tr');
+      const tempo = proposal.map.get(term)?.tempo, linha = document.createElement('tr');
       if (escolhidos.includes(term)) linha.className = 'ajudaMarcado';
-      linha.append(...[period(term), giroMeses(tempo.medio), giroMeses(tempo.duration)].map((texto, i) => {
+      linha.append(...[period(term), giroMeses(tempo?.medio), giroMeses(tempo?.duration)].map((texto, i) => {
         const celula = document.createElement(i ? 'td' : 'th');
         if (!i) celula.scope = 'row';
         celula.textContent = texto;
