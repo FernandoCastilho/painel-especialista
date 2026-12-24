@@ -1,6 +1,6 @@
 // Explicação do CET: o quadro refaz a conta da tela por outro caminho e fecha no centavo.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const {giroCetExemplo}=require('../dist/cet.js');
+const {giroCetExemplo,giroCotacaoDoCet}=require('../dist/cet.js');
 const ctx=vm.createContext({window:{},Intl});
 for(const f of ['estados','locais','referencias','calendar','fluxo','motor','painel','regras'])
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/'+f+'.js'),'utf8'),ctx,{filename:f+'.js'});
@@ -22,6 +22,16 @@ for(const o of [{},{term:1},{term:3},{term:12},{term:48,system:'sac'},{system:'b
   assert(Math.abs(n(x.linhas[0][2])-Math.round(hoje(pagas[0])*100))<=1);
   assert(Math.abs(pagas.reduce((v,r)=>v+hoje(r),0)-s.net)<.02);
   casos++;
+}
+// O "?" das tabelas explica a simulação aberta só quando ela está na comparação.
+{
+  const de=(term,rate=1.5)=>{const p=ctx.giroLayout({...base,rate},term);return {term,rate,s:M.solve({...p,edits:{},dates:{},prefix:[]})}};
+  const aberta=de(36),op={term:36,rate:1.5},l48=de(48),l60=de(60);
+  assert.equal(giroCotacaoDoCet([l48,l60],aberta.s,op),l48,'36 aberto e desmarcado: vale a primeira coluna mostrada');
+  const igual=de(36);
+  assert.equal(giroCotacaoDoCet([l48,igual,l60],aberta.s,op),igual,'com o 36 na tabela, vale ele');
+  assert.equal(giroCotacaoDoCet([de(36,1.7),igual],aberta.s,op),igual,'duas de 36: vale a da taxa aberta');
+  assert.equal(giroCotacaoDoCet([],aberta.s,op),undefined);
 }
 // O exemplo escrito na explicação fecha com o próprio enunciado.
 assert.equal((110000/98000).toFixed(4),'1.1224');

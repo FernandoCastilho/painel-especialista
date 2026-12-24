@@ -14,7 +14,7 @@
   const meses = chave => Math.floor(chave), copiaDe = chave => Math.round((chave % 1) * 100);
   const chaveLivre = (n, usadas) => { let i = 0; while (usadas.includes((n * 100 + i) / 100)) i++; return (n * 100 + i) / 100; };
   const period = chave => meses(chave) + (meses(chave) === 1 ? ' mês' : ' meses');
-  const nomeDe = chave => period(chave) + (copiaDe(chave) ? ' (' + (copiaDe(chave) + 1) + ')' : '');
+  const nomeDe = (chave, termos) => period(chave) + (copiaDe(chave) && (!termos || termos.filter(t => meses(t) === meses(chave)).length > 1) ? ' (' + (copiaDe(chave) + 1) + ')' : '');
   const cents = n => Math.round(n * 100);
   const change = (name, before, after, plural=false) => {
     const diff = cents(after) - cents(before);
@@ -31,7 +31,7 @@
     el.type = 'button'; el.id = id; el.textContent = label;
     return el;
   };
-  let controls, proposal, contextKey, target, toque;
+  let controls, proposal, contextKey, target, toque, ficar = false;
   // Marcas por cenário: trocar de aba não mistura os prazos de um com os de outro.
   // A marca do prazo atual é separada das demais. Assim, digitar outro prazo não
   // apaga nenhuma, mesmo passando por um número que já estava marcado.
@@ -163,7 +163,12 @@
     box.onkeydown = event => {
       const {name} = event.target;
       if (name !== 'termRate' && name !== 'termMonths') return;
-      if (event.key === 'Enter') { event.preventDefault(); toque = null; event.target.blur(); }
+      if (event.key === 'Enter') {
+        event.preventDefault(); toque = null;
+        // No teclado, o cursor continua no campo dos meses, agora na coluna nova.
+        ficar = name === 'termMonths' && !!window.matchMedia?.('(pointer:fine)').matches;
+        event.target.blur();
+      }
       if (event.key === 'Escape' && name === 'termMonths') { event.preventDefault(); event.target.value = meses(event.target.dataset.prazo); event.target.blur(); }
     };
     const editor = $id('flow').querySelector('.flowBody');
@@ -296,7 +301,7 @@
     campo.value = antes.taxa; $id('months').value = antes.prazo; plan = antes.plano;
     update();
     voltar?.(); parcelas.open = abertas;
-    avisar('Essa mudança não é compatível com as parcelas editadas. O prazo de ' + rotulo(p.term) + ' não foi alterado.');
+    avisar('Essa mudança não é compatível com os limites ou com as parcelas editadas. O prazo de ' + rotulo(p.term) + ' não foi alterado.');
     // Quem estava digitando continua no mesmo campo, com o que já escreveu.
     const novo = texto != null && controls.box.querySelector('input[name=termRate][data-prazo="'+term+'"]');
     if (!novo) return;
@@ -309,6 +314,7 @@
 
   // Os meses são trocados ao sair do campo ou com Enter, nunca a cada dígito.
   function trocarMeses(input, destino) {
+    const fica = ficar; ficar = false;
     if (!proposal || !input.isConnected) return;
     const chave = Number(input.dataset.prazo), texto = input.value.trim(), n = /^\d{1,3}$/.test(texto) ? Number(texto) : NaN;
     const p = proposal.p, minimo = chave === p.term ? proposal.offset + 1 : 1, maximo = p.painel ? 600 : 120 + proposal.offset;
@@ -354,7 +360,8 @@
       }
     } else { trocarChaves(trocas); update(); }
     guardar(); window.giroPrazosMarcados?.();
-    if (clique) setTimeout(() => { const t = Number(clique.value); controls.box.querySelector('input[name=termChoice][value="'+(trocas.get(t) ?? t)+'"]')?.click(); });
+    if (fica) setTimeout(() => controls.box.querySelector('input[name=termMonths][data-prazo="'+nova+'"]')?.focus());
+    else if (clique) setTimeout(() => { const t = Number(clique.value); controls.box.querySelector('input[name=termChoice][value="'+(trocas.get(t) ?? t)+'"]')?.click(); });
     else if (parada(controls.box)) setTimeout(() => parada(controls.box)?.focus());
   }
 
@@ -603,14 +610,14 @@
       const here = term === p.term, c = condicoes(term, p);
       feitas.set(term, c);
       const h = herdadas(p), proprio = c.rate !== h.rate || c.period !== ritmoValido(h.period ?? 1, p);
-      const cabeca = (here?'<small>Atual</small>':'')+'<label><input type="checkbox" name="termChoice" value="'+term+'" aria-label="Comparar '+nomeDe(term)+(here?', prazo atual':'')+'">'+
+      const cabeca = (here?'<small>Atual</small>':'')+'<label><input type="checkbox" name="termChoice" value="'+term+'" aria-label="Comparar '+nomeDe(term, terms)+(here?', prazo atual':'')+'">'+
         (allTerms ? '<span>'+meses(term)+'§</span></label>' : '</label><span class="termField termMeses"><input type="text" inputmode="numeric" autocomplete="off" maxlength="3" name="termMonths" data-prazo="'+term+
-        '" value="'+meses(term)+'" title="Editar os meses desta coluna" aria-label="Meses da coluna de '+nomeDe(term)+'"></span><span class="termNota">§</span>');
+        '" value="'+meses(term)+'" title="Editar os meses desta coluna" aria-label="Meses da coluna de '+nomeDe(term, terms)+'"></span><span class="termNota">§</span>');
       // No modo que descobre a taxa, a do prazo atual é resultado, não entrada.
       const taxa = here && plan.findRate ? giroPct(c.rate) : '<span class="termField"><input type="text" inputmode="decimal" autocomplete="off" name="termRate" data-prazo="'+term+
-        '" value="'+fmtRate(anual()?giroAnnual(c.rate):c.rate)+'" aria-label="Taxa '+unidade+' em '+nomeDe(term)+'"><span aria-hidden="true">%</span></span>';
+        '" value="'+fmtRate(anual()?giroAnnual(c.rate):c.rate)+'" aria-label="Taxa '+unidade+' em '+nomeDe(term, terms)+'"><span aria-hidden="true">%</span></span>';
       const passos = p.system === 'bullet' ? [0,1,2,3,4,6] : [1,2,3,4,6];
-      const ritmo = !p.painel || here && plan.findRate ? PERIODOS[c.period] : '<select name="termPeriod" data-prazo="'+term+'" aria-label="Periodicidade em '+nomeDe(term)+'">'+
+      const ritmo = !p.painel || here && plan.findRate ? PERIODOS[c.period] : '<select name="termPeriod" data-prazo="'+term+'" aria-label="Periodicidade em '+nomeDe(term, terms)+'">'+
         passos.map(n => '<option value="'+n+'"'+(n===c.period?' selected':'')+(n && p.system!=='bullet' && (meses(term)-(p.graceMonths||0))%n?' disabled':'')+'>'+PERIODOS[n]+'</option>').join('')+'</select>';
       let item;
       try { item = option(term, p, s, view, calc, count, ver); }

@@ -260,7 +260,7 @@ let voltou=0;ctx.window.giroGuardarHistorico=()=>()=>voltou++;$('flow').open=tru
 const antesDaRecusa=JSON.stringify([ctx.plan.period,ctx.plan.prazos,$('rate').value,$('months').value]);
 rhythm(36,3);assert.equal(voltou,1);assert.equal($('flow').open,true);
 assert.equal(JSON.stringify([ctx.plan.period,ctx.plan.prazos,$('rate').value,$('months').value]),antesDaRecusa);
-assert.match(text('termAviso'),/não é compatível com as parcelas editadas\. O prazo de 36 meses não foi alterado/);
+assert.match(text('termAviso'),/não é compatível com os limites ou com as parcelas editadas\. O prazo de 36 meses não foi alterado/);
 assert.equal(value(36,'ritmo'),'1');assert.equal(value(36,'taxa'),'1,50');assert.equal(snapshot().find(t=>t.active).payment,11000);
 rate(36,'1,4');assert.equal(voltou,1);assert.equal($('rate').value,'1,40');
 // Desfazer com o cursor na taxa: o campo mostra a taxa da conta, sem perder o cursor.

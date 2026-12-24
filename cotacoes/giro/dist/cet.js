@@ -16,7 +16,9 @@ const giroCetExemplo=(s,termo)=>{
   return {termo,linhas:linhas.map(x=>[x.nome,num(x.paga/100),num(x.hoje/100)]),total:['Soma',num(s.total),num(soma/100)],
     liquido:brl(s.net),residuo:soma-cents(s.net)};
 };
-if(typeof document==='undefined')module.exports={giroCetExemplo};
+// A cotação aberta, se estiver na lista mostrada. Senão, a primeira da lista.
+const giroCotacaoDoCet=(lista,s,op)=>lista.find(x=>x.s&&s&&x.term===op?.term&&x.rate===op?.rate&&x.s.net===s.net&&x.s.total===s.total)||lista[0];
+if(typeof document==='undefined')module.exports={giroCetExemplo,giroCotacaoDoCet};
 else(()=>{
   'use strict';
   const janela=$('ajudaCet'),ROTULO='O que é e como se calcula o CET';
@@ -35,7 +37,7 @@ else(()=>{
     $('cetSimulacao').hidden=!pronto;
     if(pronto){
       const x=giroCetExemplo(s,prazo);
-      $('cetQuadro').textContent='Nesta simulação: '+prazo+(prazo===1?' mês':' meses')+' a '+giroPct(rate)+' ao mês';
+      $('cetQuadro').textContent=(dados?.nome||'Nesta simulação')+': '+prazo+(prazo===1?' mês':' meses')+' a '+giroPct(rate)+' ao mês';
       $('cetTaxas').textContent='Os juros são de '+giroPct(giroAnnual(rate))+' ao ano. O CET é de '+giroPct(s.cet,true)+' ao ano, ou '+giroPct(s.monthly,true)+' ao mês.';
       $('cetLinhas').replaceChildren(...x.linhas.map(linha));
       $('cetSoma').replaceChildren(linha(x.total));
@@ -46,13 +48,17 @@ else(()=>{
     janela.scrollTop=0;
   };
   $('ajudaCetFechar').onclick=()=>janela.close();
+  let mostrados=[];
+  $('presentGiro').addEventListener('giro:apresentar',e=>{mostrados=e.detail||[]});
   document.addEventListener('click',e=>{
     const b=e.target.closest?.('.ajudaPick[data-ajuda=cet]');
     if(!b||b.closest('#gradePrazos,#termFlowPreview'))return;
-    // Na apresentação, cada cartão explica a própria proposta.
-    const cartao=b.closest('#presentGiro .prCard'),lista=cartao&&window.giroPickedScenarios?.();
-    const x=lista&&lista.length===cartao.parentElement.children.length&&lista[[...cartao.parentElement.children].indexOf(cartao)];
-    window.giroExplicarCet(x&&x.s?{s:x.s,rate:x.rate,prazo:x.term}:undefined);
+    // Na apresentação, cada cartão explica a própria proposta. Nas tabelas, vale a
+    // simulação aberta quando está nelas; se não está, a primeira coluna.
+    const slide=b.closest('#presentGiro'),cartao=slide&&b.closest('.prCard');
+    const lista=slide?mostrados:b.closest('#executiveView')?window.giroPickedScenarios?.()||[]:[];
+    const x=cartao?lista[[...cartao.parentElement.children].indexOf(cartao)]:giroCotacaoDoCet(lista,current,operation);
+    window.giroExplicarCet(x?.s?{s:x.s,rate:x.rate,prazo:x.term,nome:lista.length>1&&!x.prazo?x.name:''}:undefined);
   });
   const texto=$('cet').previousElementSibling;
   texto?.append(window.giroBotaoCet());
