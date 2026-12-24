@@ -214,13 +214,13 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     }
 
     // Tela cheia: botão e atalho, com o foco na Lousa ou no Painel; sem suporte do navegador, a moldura cobre a página.
-    for (const semSuporte of [false, true]) {
+    for (const semSuporte of [false, 'recusa', 'não existe']) {
       const t = await abrir(1366, 657, 'dark')
-      if (semSuporte) await t.page.evaluate(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem suporte')) })
+      if (semSuporte) await t.page.evaluate(tipo => { if (tipo === 'recusa') Element.prototype.requestFullscreen = () => Promise.reject(new Error('sem suporte')); else delete Element.prototype.requestFullscreen }, semSuporte)
       const cobre = async (quer, como) => {
         await t.page.waitForTimeout(600)
         const [cheia, caixa] = await t.page.evaluate(() => { const f = document.querySelector('iframe.lousa'), r = f.getBoundingClientRect(); return [document.fullscreenElement === f || f.classList.contains('cheia'), r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight && document.elementFromPoint(20, 10) === f] })
-        assert.deepEqual([cheia, caixa], [quer, quer], `${como}: tela cheia ${quer}${semSuporte ? ' sem suporte' : ''}`)
+        assert.deepEqual([cheia, caixa], [quer, quer], `${como}: tela cheia ${quer}${semSuporte ? ' com o navegador que ' + semSuporte : ''}`)
       }
       const botao = nome => t.quadro.locator('.arquivo').getByRole('button', { name: nome, exact: true })
       await botao('Tela cheia').click(); await cobre(true, 'botão')
@@ -232,6 +232,13 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
       await t.page.evaluate(() => { document.activeElement.blur(); window.focus() })
       await t.page.keyboard.press('Alt+Enter'); await cobre(true, 'atalho no Painel')
       await t.page.keyboard.press('Alt+Enter'); await cobre(false, 'atalho no Painel')
+      if (!semSuporte) {
+        // Painel já em tela cheia: o botão amplia a Lousa e, ao sair, volta ao Painel em tela cheia.
+        await t.page.locator('.topbar-brand').click(); await t.page.evaluate(() => document.documentElement.requestFullscreen()); await t.page.waitForTimeout(500)
+        await botao('Tela cheia').click(); await cobre(true, 'Painel em tela cheia')
+        await botao('Sair da tela cheia').click(); await cobre(false, 'Painel em tela cheia')
+        assert.equal(await t.page.evaluate(() => document.fullscreenElement === document.documentElement), true, 'o Painel continua em tela cheia')
+      }
       await t.context.close()
     }
     console.log('smoke-lousa: dez tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, celular e tela cheia ok')

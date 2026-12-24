@@ -35,12 +35,12 @@ const atalho = (key) => {
 // tela cheia (iPhone), a moldura cobre a página inteira.
 const ATALHO_TELA = `${/Mac|iPhone|iPad/.test(navigator.platform) ? "Option" : "Alt"}+Enter`;
 const moldura = window.frameElement ?? document.documentElement;
-const emTelaCheia = () => Boolean(moldura.ownerDocument.fullscreenElement) || moldura.classList.contains("cheia");
+const emTelaCheia = () => moldura.ownerDocument.fullscreenElement === moldura || moldura.classList.contains("cheia");
 const alternarTela = async () => {
   const pagina = moldura.ownerDocument;
-  if (pagina.fullscreenElement) return pagina.exitFullscreen();
+  if (pagina.fullscreenElement === moldura) return pagina.exitFullscreen(); // o Painel pode estar em tela cheia sozinho
   if (moldura.classList.contains("cheia")) moldura.classList.remove("cheia");
-  else await moldura.requestFullscreen().catch(() => moldura.classList.add("cheia"));
+  else try { await moldura.requestFullscreen(); } catch { moldura.classList.add("cheia"); } // iPhone: a função nem existe
   pagina.dispatchEvent(new Event("fullscreenchange"));
 };
 addEventListener("keydown", (e) => {
