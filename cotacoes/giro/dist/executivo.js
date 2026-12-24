@@ -266,7 +266,7 @@ function renderExecutive(container,...items){
       const delta=b.cost-a.cost,proximo=range<=Math.max(...list.map(x=>x.net))*.02;
       const quem=porPrazo?'O prazo de '+b.name:/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”';
       if(list.length===2&&proximo&&Math.abs(delta)>range){
-        const peak=b.cash-a.cash;
+        const saida=x=>porPrazo&&!variable&&!combined?cents(x.first.payment):x.cash,peak=saida(b)-saida(a);
         return [quem+' '+vs(b,a)+
           (peak?' e '+varyingLabel+' '+signed(peak):'')+'.',
           'O valor líquido '+from(b)+' é '+brl(range)+(b.net>a.net?' maior':' menor')+'.'+
