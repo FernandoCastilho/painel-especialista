@@ -1,5 +1,5 @@
 // Dados fictícios. O e-mail é montado em memória e nenhum cliente é aberto.
-/* global calendarFor, giroLayout, GiroMath, giroPct */
+/* global calendarFor, giroLayout, GiroMath, giroPct, giroTotalPaid */
 const assert = require('node:assert/strict')
 const vm = require('node:vm')
 const fs = require('node:fs')
@@ -37,7 +37,7 @@ for (const itens of [[curto], [editado], [juros], [curto, longo], [curto, longo,
   }
   for (const item of itens) {
     const { s } = item
-    for (const valor of [num(s.net), num(s.interest), num(s.tax.total), num(s.costs), num(s.total), num(s.cost), giroPct(item.rate), giroPct(s.cet, true)]) {
+    for (const valor of [num(s.net), num(s.interest), num(s.tax.total), num(s.costs), num(giroTotalPaid(s)), num(s.cost), giroPct(item.rate), giroPct(s.cet, true)]) {
       assert.ok(mail.completo.includes(valor), valor)
       if (mail.href) assert.ok(mail.mensagem.includes(valor), valor)
     }
@@ -71,4 +71,16 @@ const livre = rascunho([{ ...curto, name: 'Apelido livre' }, longo], 'Apelido li
 assert.doesNotMatch(livre.completo, /Apelido livre/)
 assert.match(rascunho([editado]).completo, /22\/09\/2027/)
 assert.match(rascunho([juros]).completo, /juros foi transferida/)
+// Prazos marcados na Comparação: nome do prazo, condições próprias e até cinco colunas.
+const prazos = [[12, 1.5, 1], [24, 1.5, 1], [36, 1.5, 1], [48, 1.7, 3], [60, 1.8, 6]]
+  .map(([term, rate, period]) => exemplo('prazo-' + term, { term, rate, period, prazo: true, name: term + ' meses' }))
+const cinco = rascunho(prazos, 'O custo total muda.')
+assert.equal(cinco.assunto, 'Capital de Giro - Comparação')
+assert.match(cinco.completo, /Seguem os prazos simulados/)
+assert.match(cinco.completo, /O custo total muda\./)
+assert.doesNotMatch(cinco.completo + cinco.html, /Cenário|Opção|undefined|NaN/)
+for (const { name, s, rate } of prazos) for (const texto of [cinco.completo, cinco.html]) {
+  for (const valor of [name, num(giroTotalPaid(s)), num(s.cost), giroPct(rate) + ' a.m.', giroPct(s.cet, true)]) assert.ok(texto.includes(valor), name + ' ' + valor)
+}
+assert.match(cinco.completo, /Trimestral/); assert.match(cinco.completo, /Semestral/)
 console.log('Giro · e-mail e arquivo sem destinatário, cenários, ajustes, CET e limite de 2.000 caracteres conferidos.')

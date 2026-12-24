@@ -444,7 +444,7 @@
       row('Saldo financiado',d=>amount(d.rep.opening));
       row('Retido na liberação',d=>amount(d.rep.withheld));
     }
-    row('Regra do IOF',()=>'PJ geral · adicional de 0,38% e diária com teto de 365 dias');
+    row('Regra do IOF',()=>multi?'PJ geral':'PJ geral · adicional de 0,38% e diária com teto de 365 dias');
     row('Valor líquido',d=>amount(d.s.net),true);
     section('Fluxo de pagamentos');
     row('Liberação',d=>shortDate(d.item.date));
@@ -516,7 +516,7 @@
     row('CET mensal',d=>pct(d.s.monthly));
     row('CET anual',d=>pct(d.s.cet),true);
 
-    const left=multi?(ds.length===4?126:146):238,cell=(B-left)/ds.length;
+    const left=multi?(ds.length>=4?126:146):238,cell=(B-left)/ds.length;
     const names=ds.map(d=>multi?d.name:'Valor ou condição');
     let nameSize=10.5,heads;
     do{heads=names.map(name=>lines(name,cell-14,true,nameSize));if(Math.max(...heads.map(q=>q.length))<=3||nameSize<=8.5)break;nameSize-=.5}while(nameSize>=8);
@@ -564,7 +564,7 @@
       }
     }
     const withAnnex=annex.length||extraNotes.length;
-    const rowH=(752-y)/rows.length,fs=Math.min(ds.length===4?10:10.5,rowH*.61);
+    const rowH=(752-y)/rows.length,fs=Math.min(ds.length>=4?10:10.5,rowH*.61);
 
     for(const entry of rows){
       const {label,fn,strong}=entry;
@@ -583,7 +583,7 @@
       hasFunding?'(F) indica custo financiado. '+financing:upfront,
       'O custo inclui juros, IOF, fee, tarifa e outras despesas. CET estimado. Simulação ilustrativa sujeita à análise de crédito.',
       giroCalendarNote(items),
-      precision, contract,
+      precision, contract+(multi?' IOF PJ geral: 0,38% e diária até 365 dias.':''),
       [anyVariable?'¹ Primeira ocorrência do maior valor.':'',rounding?'As parcelas podem variar alguns centavos.':'',
         annual?'A regra anual exclui meses com limite específico.':''].filter(Boolean).join(' '),
       [detailed?'Parcelas e premissas no anexo.':withAnnex?'Consulte o anexo para conferir as condições.':'',reviewed?'Confirme os ajustes e o enquadramento do IOF.':''].filter(Boolean).join(' ')

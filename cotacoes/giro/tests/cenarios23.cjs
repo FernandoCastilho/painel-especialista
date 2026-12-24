@@ -112,7 +112,7 @@ const mainTable=view.children[0].children.find(x=>x.className==='execScroll');
 const lines=mainTable.children[0].children[1].children;
 assert.equal(lines.length,10);
 assert.equal(lines[0].children[0].textContent,'Juros na carência');
-for(const text of ['22.752,23','10.449,34','102.793,81','95.913,02','343.113,26','336.232,47','22,68%','22,91%'])assert.ok(read(mainTable).includes(text),text);
+for(const text of ['22.752,23','10.449,34','102.793,81','95.913,02','352.793,81','345.913,02','22,68%','22,91%'])assert.ok(read(mainTable).includes(text),text);
 assert.ok(read(view).includes('6.880,79'));
 console.log('Comparativo executivo v23 OK. Quitação efetiva e efeitos da carência.');
 
@@ -147,4 +147,29 @@ const restoredRank=rankCreate();
 restoredRank.click('compareScenarios');
 assert.equal(restoredRank.ctx.getComparisonPair().map(v=>v.id).join(','),'1,3'); // ordem de criação
 assert.equal(restoredRank.book.active,2);
+// Prazos marcados na Comparação viram colunas sem ocupar abas nem ser gravados.
+const m=isolated()();
+m.val('date','2026-12-15');
+const {operation:opm,GiroMath:Gm,giroLayout:layout}=m.ctx;
+const linhaDe=(term,rate,period)=>{const op=layout({...opm,rate,period},term);return {term,op,solved:Gm.solve({...op,edits:{},dates:{},prefix:[]}),fluxo:{edits:{},due:{}}}};
+let marcados=null,limpou=0;
+m.ctx.giroMarkedTerms=()=>marcados;m.ctx.giroUnmarkTerms=()=>{marcados=null;limpou++};
+assert.equal(m.ctx.canCompareGiro(),false);
+marcados=[linhaDe(36,opm.rate,1),linhaDe(48,1.7,3),linhaDe(60,1.8,1)];
+m.ctx.update();
+assert.equal(m.ctx.canCompareGiro(),true);
+const cols=m.ctx.giroPickedScenarios();
+assert.equal(cols.map(v=>v.name).join('/'),'36 meses/48 meses/60 meses');
+assert.ok(cols.every(v=>v.prazo));
+assert.equal(cols[1].rate,1.7);assert.equal(cols[1].period,3);assert.equal(cols[1].state.plan.period,3);
+assert.equal(cols[1].s.cost,marcados[1].solved.cost);
+assert.equal(m.book.items.length,1);assert.equal(m.book.items[0].rate??opm.rate,opm.rate);
+assert.equal(m.ctx.showGiroPresentation(),true);
+assert.equal(m.ctx.presentedPair.map(v=>v.name).join('/'),'36 meses/48 meses/60 meses');
+// Criar cenário a partir da coluna leva a taxa e a periodicidade dela.
+marcados=null;
+assert.equal(m.ctx.cloneGiroTerm(48,{rate:1.7,period:3}),true);
+assert.equal(m.ctx.operation.rate,1.7);assert.equal(m.ctx.operation.period,3);assert.equal(m.ctx.operation.term,48);
+assert.equal(m.book.items[0].s.cost,Gm.solve(layout({...opm},36)).cost);
+console.log('Prazos marcados como colunas OK.');
 console.log('Ordem de criação, empate, seleção, abas e reabertura OK.');

@@ -45,11 +45,11 @@ function comparison(ids){
   });
   executiveView.mutate?.();
 }
-executiveView.querySelectorAll=()=>tables.flatMap(t=>t.th.slice(1));
+executiveView.querySelectorAll=sel=>sel.startsWith('thead')?tables.flatMap(t=>t.th.slice(1)):[];
 comparison([9,2]);
 class Observer{
   constructor(fn){this.fn=fn}
-  observe(node){node.mutate=this.fn}
+  observe(node){const antes=node.mutate;node.mutate=()=>{antes?.();this.fn()}}
 }
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../dist/selecao28.js'),'utf8'),{
   window:{getScenarioMeta:()=>({id:scenario}),getSelection:()=>({isCollapsed:!drag})},
@@ -78,4 +78,22 @@ comparison([2,9,5]);checkColumn(2);
 executiveView.send('click',tables[2].th[2]);checkColumn(null);
 executiveView.send('click',tables[1].td[3]);checkColumn(3);
 comparison([2,9]);checkColumn(null);
-console.log('Destaques 28 OK. Fluxo, teclado, seleção de texto, prévia, cenários reordenados e detalhes.');
+// Linhas da Comparação: clicar destaca, clicar de novo apaga, e o destaque volta quando a tabela é refeita.
+const linhaDe=nome=>{
+  const row=element('TR'),pick=element('BUTTON');
+  row.cells=[{textContent:nome}];row.querySelector=()=>pick;row.pick=pick;
+  row.closest=sel=>sel==='tbody tr'?row:null;
+  return row;
+};
+let linhas=['Taxa a.m.','Custo total','CET a.a.'].map(linhaDe);
+options.querySelectorAll=()=>linhas;
+const acesas=()=>linhas.filter(r=>r.classes.has('linhaRealce28')).map(r=>r.cells[0].textContent);
+options.send('click',linhas[1]);assert.deepEqual(acesas(),['Custo total']);
+assert.deepEqual(linhas.map(r=>r.pick.attrs['aria-pressed']),['false','true','false']);
+linhas=['Taxa a.m.','Custo total','CET a.a.'].map(linhaDe);options.mutate();assert.deepEqual(acesas(),['Custo total']);
+options.send('click',linhas[2]);assert.deepEqual(acesas(),['CET a.a.']);
+drag=true;options.send('click',linhas[0]);assert.deepEqual(acesas(),['CET a.a.']);drag=false;
+// Digitar uma taxa ou marcar um prazo não acende a linha.
+options.send('click',{closest:sel=>sel==='tbody tr'?linhas[0]:sel.includes('input')?{}:null});assert.deepEqual(acesas(),['CET a.a.']);
+options.send('click',linhas[2]);assert.deepEqual(acesas(),[]);
+console.log('Destaques 28 OK. Linhas da Comparação. Fluxo, teclado, seleção de texto, prévia, cenários reordenados e detalhes.');
