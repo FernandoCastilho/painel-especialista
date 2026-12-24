@@ -11,6 +11,7 @@ const dmy = (d) => d.split('-').reverse().join('/')
 
 // Cenários › Projeções: abaixo da tabela, a mediana do Focus semana a semana (52 semanas) para cada indicador, com uma linha
 // por ano de referência. Os dados vêm de focus-history.json (coleta semanal, junto com o boletim).
+// Só o quadro geral tem o botão de ampliar; a data de atualização fica no rodapé (pedidos de 24/12/2026).
 // `so` (aba Apresentar): id de um indicador (selic, ipca, pib ou usd) para mostrar só o gráfico dele.
 export default function FocusHistorico({ so = '' }) {
   const file = useDataFile('focus-history.json')
@@ -32,8 +33,6 @@ export default function FocusHistorico({ so = '' }) {
   return (
     <section className="focus-hist" aria-labelledby="focus-hist-title" ref={ref}>
       <h3 id="focus-hist-title">Histórico do Focus · {file.data?.semanas ?? 52} semanas</h3>
-      <p className="muted">Mediana das expectativas a cada semana (coleta até sexta, boletim de segunda), por ano de referência{ultima ? ` · última semana: ${dmy(ultima)}` : ''}.</p>
-      <p className="muted">Cada linha é a previsão para um ano. Se faltar histórico, a comparação com o ano anterior não aparece.</p>
       {file.status === 'loading' && <Estado>Carregando o histórico do Focus…</Estado>}
       {file.status === 'error' && <Estado tipo="erro" erro={file.error}>Histórico do Focus indisponível no momento.</Estado>}
       {file.data?.stale && <Estado tipo="aviso">Última coleta do histórico falhou; mantida a versão anterior.</Estado>}
@@ -43,11 +42,13 @@ export default function FocusHistorico({ so = '' }) {
           {graficos.map(({ ind, series: s }) => (
             <article key={ind.id} className="focus-hist-item">
               <h4>{ind.label} <small className="muted">{ind.unit}</small></h4>
-              <MultiLinhas series={s} frequency="day" rate={ind.id !== 'usd'} width={Math.min(width, graficos.length > 1 && width >= 760 ? Math.floor((width - 24) / 2) : width)} fmt={ind.id === 'usd' ? fmtBrl : fmtPct} ariaLabel={`${ind.label}: mediana do Focus por semana, ${anos.join(' e ')}`} />
+              <MultiLinhas ampliar={false} series={s} frequency="day" rate={ind.id !== 'usd'} width={Math.min(width, graficos.length > 1 && width >= 760 ? Math.floor((width - 24) / 2) : width)} fmt={ind.id === 'usd' ? fmtBrl : fmtPct} ariaLabel={`${ind.label}: mediana do Focus por semana, ${anos.join(' e ')}`} />
             </article>
           ))}
         </div>
       )}
+      <p className="muted">{ultima ? `Atualizado até ${dmy(ultima)}. ` : ''}Mediana das expectativas a cada semana (coleta até sexta, boletim de segunda), por ano de referência.</p>
+      <p className="muted">Cada linha é a previsão para um ano. Se faltar histórico, a comparação com o ano anterior não aparece.</p>
     </section>
   )
 }

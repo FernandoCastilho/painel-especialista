@@ -47,24 +47,25 @@
     },
     {
       "name": "Santander",
-      "date": null,
-      "url": "https://www.santander.com.br/investimentos/analise-economica/",
-      "note": "sem projeção atual datada na fonte oficial pública; valores não exibidos para não usar dado sem data-base",
+      "date": "2026-12-18",
+      "url": "https://assets.santandermedia.com/adobe/assets/urn:aaid:aem:b9133781-f9df-424e-9df7-7798f7b02014/original/as/BR_PF_PDF_bzmacroscenario_20261222.pdf",
+      "portalUrl": "https://www.santander.com.br/analise-economica/",
+      "note": "Revisão de cenário (Brasil Macroeconomics), tabela-resumo; Selic e câmbio no fim do período",
       "years": {
         "2026": {
-          "pib": null,
-          "ipca": null,
-          "selic": null,
-          "usd": null
+          "pib": 1.6,
+          "ipca": 5.3,
+          "selic": 13.75,
+          "usd": 5.5
         },
         "2027": {
-          "pib": null,
-          "ipca": null,
-          "selic": null,
-          "usd": null
+          "pib": 0.3,
+          "ipca": 5,
+          "selic": 12.5,
+          "usd": 5.5
         }
       },
-      "checkedAt": "2026-12-23"
+      "checkedAt": "2026-12-24"
     },
     {
       "name": "BB",

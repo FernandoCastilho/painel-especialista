@@ -15,12 +15,18 @@ test('projeções: todo banco tem logotipo local e o Focus usa a bandeira do Bra
   assert.match(src, /alt=""/, 'logotipo decorativo: o nome já está ao lado')
 })
 
-test('projeções: data embaixo da logo e Focus só com a data, sem mediana do mercado', async () => {
+test('projeções: data de atualização só na coluna final, sem repetir embaixo da logo', async () => {
   const src = await readFile(new URL('../src/Projecoes.jsx', import.meta.url), 'utf8')
-  const css = await readFile(new URL('../src/Projecoes.css', import.meta.url), 'utf8')
   assert.doesNotMatch(src, /mediana<span/, 'linha do Focus não mostra mediana do mercado')
-  assert.match(src, /refFocus && <small className="sc-data-logo">/, 'Focus mostra só a data do boletim')
-  assert.match(src, /banks && <small className="sc-data-logo">\{idade/, 'banco mostra a data da projeção')
-  assert.match(css, /small\.sc-data-logo \{ width:34px; text-align:center; \}/, 'data centralizada embaixo da logo')
-  assert.doesNotMatch(css, /tbody th small \{ padding-left:/, 'data não fica mais deslocada para o lado da logo')
+  assert.doesNotMatch(src, /sc-data-logo/, 'a data saiu de baixo da logo')
+  assert.match(src, /<th scope="col" rowSpan=\{2\} className="sc-data"/, 'última coluna do cabeçalho')
+  assert.match(src, /<td className="sc-data">[^\n]+<\/td>\n\s*<\/tr>/, 'última célula de cada linha')
+})
+
+test('histórico do Focus: ampliar só no quadro geral e atualização no rodapé', async () => {
+  const src = await readFile(new URL('../src/FocusHistorico.jsx', import.meta.url), 'utf8')
+  const projecoes = await readFile(new URL('../src/Projecoes.jsx', import.meta.url), 'utf8')
+  assert.match(src, /<MultiLinhas ampliar=\{false\}/)
+  assert.match(projecoes, /<ChartFullscreen><FocusHistorico \/><\/ChartFullscreen>/)
+  assert.ok(src.indexOf('Atualizado até') > src.indexOf('focus-hist-grade'), 'data depois dos gráficos')
 })
