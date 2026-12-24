@@ -41,7 +41,7 @@ html:root[data-theme] main #terms .tile :is(#condicoes,#simSettings,#composicao)
 #terms .linhaTexto b{color:var(--cg-text);font-weight:630;margin-right:10px}
 #terms .linhaAcao{flex:none;color:var(--cg-link);font-size:var(--body);font-weight:630}
 #terms .linhaResumo .linhaAcao::before{content:'Editar'}
-#terms :is(#simSettings,#composicao) .linhaAcao::before{content:'Abrir'}
+#terms :is(#simSettings,#composicao):not([open])>summary .linhaAcao::before{content:'Abrir'}
 #terms #composicao .linhaTexto strong{color:var(--cg-text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 html:root main #terms #composicao .costBreak{display:block;border:0;padding:0}
 html:root main #terms #results27[open] .tileBody{padding-bottom:4px}
