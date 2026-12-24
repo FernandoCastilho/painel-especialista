@@ -78,6 +78,8 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 <div id="firstGroup"><label for="firstDue">1ª amortização</label>
 <div class="box"><input id="firstDue" type="date" max="2150-12-31" aria-describedby="firstHint"><button type="button" id="clearFirst" hidden aria-label="Limpar primeira amortização" title="Limpar data">×</button></div>
 <p id="firstError" hidden class="inputIssue" role="alert"></p></div>
+<p id="firstHint" class="sub note">Deixe em branco para usar a carência e a periodicidade. Uma data informada aqui define o dia das demais parcelas.</p>
+
 <div><label for="guarantee">Garantia (só anotação)</label><div class="box"><select id="guarantee"><option>A definir</option><option>Sem garantia</option><option>Aval</option><option>Recebíveis</option><option>Aplicação financeira</option><option>Imóvel</option><option>Outras</option></select></div></div>
 </div></details>
 </div>
@@ -104,7 +106,6 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
   </div>
 <span id="systemNote" hidden></span>
 <p class="sub note" id="systemHelp"></p>
-<p id="firstHint" class="sub note">Deixe em branco para usar a carência e a periodicidade. Uma data informada aqui define o dia das demais parcelas.</p>
 <details id="budget" class="moreTerms">
   <summary><span>Parcela máxima</span><small id="budgetNote">Opcional</small></summary>
   <div class="capForm">

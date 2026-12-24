@@ -182,7 +182,7 @@
         metric('Valor líquido',brl(s.net),'Liberação em '+shortDate(item.date)),
       d.facts.combined?metric('Maior desembolso mensal',brl(d.facts.monthly.total),giroMonth(d.facts.monthly.month)+' · '+d.facts.monthly.count+(d.facts.monthly.count===1?' parcela':' parcelas')):
         metric(variable?'Maior parcela':d.facts.rounding?'Primeira parcela':'Valor por parcela',brl((variable?peak:first).payment),(variable?'Vencimento em ':'Primeira em ')+(variable?peak:first).date),
-      metric('Total pago',brl(giroTotalPaid(s)),'Custo total de '+brl(s.cost)+' · CET de '+pct(s.cet)+' ao ano')
+      metric('Total pago',brl(giroTotalPaid(s)),'CET de '+pct(s.cet)+' ao ano')
     );
     const rows=[
       [giroGrossName(item),brl(s.gross??item.amount)],

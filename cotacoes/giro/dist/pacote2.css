@@ -9,6 +9,13 @@
 }
 @media(min-width:761px) and (max-width:999px){
   html:root body main #terms{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  html:root main #terms #results27[open] .tileBody{align-items:stretch}
+}
+@media(max-width:999px){
+  #terms #advCosts .linhaTexto{flex-basis:100%;order:3}
+  #terms #advCosts .linhaAcao{margin-left:auto}
+  html:root[data-theme] main #terms .acoesResultado button{flex:1 1 40%}
+  html:root[data-theme] main #terms .acoesResultado button.primary{flex-basis:100%}
 }
 #terms .tile #inputPair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}
 #terms .tile #inputPair>div:first-child,#terms .tile #inputPair>.linhaResumo,#terms .tile #inputPair>#payBlock{grid-column:1/-1}
@@ -39,6 +46,7 @@ html:root main #terms #composicao .costBreak{display:block;border:0;padding:0}
 html:root main #terms #results27[open] .tileBody{padding-bottom:4px}
 #terms .linhaResumo[open]>summary .linhaAcao::before{content:'Fechar'}
 #terms .tile .condicoesCampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,46%),1fr));gap:12px;padding:4px 0 14px}
+#terms .tile .condicoesCampos>#firstHint{grid-column:1/-1;margin:0}
 #terms .tile .condicoesCampos>div,#terms .tile .condicoesCampos #termsPanel>div{min-width:0}
 #terms .tile #advCosts>.panelHead,#terms #advCosts>.panelHead{flex-wrap:wrap;gap:4px 14px;padding-block:8px}
 #terms #advCosts .panelName{flex:0 1 auto!important}
@@ -86,8 +94,6 @@ html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) 
   #faixaResultado b{font-size:1rem;line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
   #faixaResultado span:first-child b{color:var(--cg-link)}
   #faixaResultado.longa b{font-size:.875rem}
-  html:root[data-theme] main #terms .acoesResultado button{flex:1 1 40%}
-  html:root[data-theme] main #terms .acoesResultado button.primary{flex-basis:100%}
   html:root main #faixaResultado.naTela{visibility:hidden}
   html:root main #terms #results27 .rMetrics .rPrimary b{font-size:clamp(1.8rem,9vw,2.4rem)}
   html:root main #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.3rem,6.2vw,1.6rem)}
@@ -95,8 +101,6 @@ html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) 
   html:root main #terms #results27.longMoney .rMetrics .rPrimary b{font-size:clamp(1.2rem,6.2vw,1.7rem)}
   html:root main #terms #results27.longMoney .rMetrics .rTotal b{font-size:clamp(1.05rem,5.4vw,1.4rem)}
   html:root main #terms #results27.longMoney .rMetrics :is(.rCet,.rNet) b{font-size:clamp(.85rem,3.9vw,1rem)}
-  #terms #advCosts .linhaTexto{flex-basis:100%;order:3}
-  #terms #advCosts .linhaAcao{margin-left:auto}
   #terms .linhaTexto b{display:block}
   #terms .tile #inputPair .box input:not(.dateSource),#terms .tile .box #city{font-size:1rem}
   html:root main #terms{scroll-margin-top:calc(var(--cg-nav-h) + 60px)}
@@ -116,3 +120,5 @@ html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) 
 #zapGiro button.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
 #zapGiro :focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}
 #zapStatus{color:var(--cg-sub);font-size:.9375rem}
+@media(max-width:760px){#terms .tile #inputPair .dateWrap input:not(.dateSource){font-size:.9rem!important}}
+@media(max-width:330px){#terms .tile #inputPair>:is(#rateBox,div:has(#date)){grid-column:1/-1}}

@@ -187,6 +187,7 @@ function renderExecutive(container,...items){
   }); // ordem de criação, sem ordenar por custo
   if(list.length<2){container.replaceChildren(el('p','Crie um novo cenário para comparar.'));return}
   const [a,b]=list;
+  const grossName=giroGrossName(...list.map(x=>x.v));
   const same=fn=>list.every(v=>fn(v)===fn(a));
   const combined=list.some(x=>x.facts.combined);
   const unequal=!same(x=>x.net),differentDate=!same(x=>x.v.date);
@@ -334,7 +335,7 @@ function renderExecutive(container,...items){
   const common=[];
   const panelOnly=list.every(x=>x.report.panel);
   if(panelOnly){
-    if(same(x=>x.gross))common.push(brl(a.gross)+' brutos');
+    if(same(x=>x.gross))common.push(brl(a.gross)+(grossName==='Valor bruto'?' brutos':' solicitados'));
     else if(!unequal)common.push(brl(a.net)+' líquidos');
     if(same(x=>x.v.rate)&&same(x=>basis(x.v)))common.push(rateFmt(a.v.rate)+' a.m.');
     if(same(x=>x.term))common.push(a.term);
@@ -378,7 +379,6 @@ function renderExecutive(container,...items){
     return (k.length===2?'Máx. em '+month:month[0].toUpperCase()+month.slice(1));
   }
   const exceptionLine=k=>[labelMonth(k),x=>{const n=amountAt(x,k);return n===null?'—':num(n/100)}];
-  const grossName=giroGrossName(...list.map(x=>x.v));
   const main=[['Valor líquido',x=>num(x.net/100)]];
   if(!same(x=>x.gross))main.unshift([grossName,x=>num(x.gross/100)]);
   if(!panelOnly||!same(x=>x.term)||shifted)main.push([shifted?'Prazo efetivo':'Prazo total',x=>x.term]);
