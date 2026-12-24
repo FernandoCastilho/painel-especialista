@@ -47,8 +47,29 @@ const normalize = text => text.replace(/\s+/g, ' ').trim()
 
 const semMoeda = v => brl(v).replace(/^R\$ /, '')
 
+// Condições, encargos e opções ficam recolhidos em uma linha desde 24/12/2026.
+async function mostrar(giro, seletor) {
+  const el = giro.locator(seletor)
+  for (const id of await el.evaluate(alvo => {
+    const lista = []
+    for (let d = alvo.closest('details'); d; d = d.parentElement.closest('details')) if (!d.open) lista.unshift(d.id)
+    return lista
+  })) await giro.locator('#' + id + ' > summary').click()
+  return el
+}
+
+// Uma coluna da Comparação, na ordem das linhas da tela.
+const colunaGiro = (giro, prazo) => giro.locator('#gradePrazos table').evaluate((tabela, t) => {
+  const i = [...tabela.rows[0].cells].findIndex(c => c.dataset.term === String(t))
+  return [...tabela.rows].slice(1).map(l => {
+    const c = l.cells[i], campo = c.querySelector('input'), lista = c.querySelector('select')
+    return (campo ? campo.value + '%' : lista ? lista.selectedOptions[0].textContent : c.textContent).replace(/\s+/g, ' ').trim()
+  })
+}, prazo)
+const prazosGiro = (giro, filtro = '') => giro.locator('#gradePrazos thead th[data-term]' + filtro).evaluateAll(ths => ths.map(th => Number(th.dataset.term)))
+
 async function preencher(giro, campo, valor) {
-  const el = giro.locator('#' + campo)
+  const el = await mostrar(giro, '#' + campo)
   await el.fill(valor)
   await el.blur()
 }
@@ -71,14 +92,15 @@ async function conferirGiro(giro, esperado) {
   }
   assert.equal(await giro.locator('#iof').inputValue(), semMoeda(iof))
   assert.match(await giro.locator('#paymentNote27').innerText(), /07\/12\/2026/)
-  const linha = giro.locator('#options tr.termChosen')
-  const cols = (await linha.locator('td').allTextContents()).map(normalize)
-  assert.deepEqual(cols.slice(0, 8), ['2,00%', semMoeda(first), semMoeda(interest), semMoeda(net),
-    semMoeda(interest + iof), semMoeda(total - iof), annual, semMoeda(iof)])
+  const [atual] = await prazosGiro(giro, '.termCurrent')
+  const linhas = await colunaGiro(giro, atual)
+  // O CET mensal aparece entre o IOF e o anual. Os valores saem do recálculo independente.
+  assert.deepEqual([...linhas.slice(0, 8), linhas[9]], ['2,00%', 'Mensal', semMoeda(first), semMoeda(interest), semMoeda(net),
+    semMoeda(interest + iof), semMoeda(total), semMoeda(iof), annual])
 }
 
 // Mesmo exemplo nas provas de navegação e nas capturas de layout.
-module.exports = { exemploGiro, conferirGiro }
+module.exports = { exemploGiro, conferirGiro, mostrar, prazosGiro }
 
 // Pacote de 24/12/2026: total de milhão numa linha, botões de 44 px, valor colado com
 // símbolo e parcela máxima com duas parcelas no mesmo mês. Os números vêm dos testes do motor.
@@ -100,11 +122,13 @@ async function conferirPacoteGiro(b, base, width, out) {
   await campo('rate').blur()
   assert.equal(await campo('amount').inputValue(), '2.500.000,00')
   assert.equal(await campo('rate').inputValue(), '1,50')
-  const quebrados = () => giro.locator('#results27 .rMetrics b').evaluateAll(els => els.filter(el => {
+  assert.equal(await campo('results27').isVisible(), false, 'o quadro Resultado saiu da tela em 24/12/2026')
+  const quebrados = () => giro.locator('#gradePrazos tbody td, #faixaResultado b').evaluateAll(els => els.filter(el => el.getClientRects().length && !el.querySelector('input, select')).filter(el => {
     const range = document.createRange(); range.selectNodeContents(el)
-    return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1 || el.scrollWidth > el.clientWidth + 1
-  }).map(el => el.id + ': ' + el.textContent))
-  assert.deepEqual(await quebrados(), [], 'resultado de milhão em uma linha')
+    const r = range.getBoundingClientRect(), caixa = el.getBoundingClientRect()
+    return new Set([...range.getClientRects()].map(x => Math.round(x.top))).size > 1 || r.left < caixa.left - 1 || r.right > caixa.right + 1
+  }).map(el => (el.id || el.parentElement.cells[0].textContent) + ': ' + el.textContent))
+  assert.deepEqual(await quebrados(), [], 'valores de milhão em uma linha')
   await foto('milhao')
   for (const valor of ['50.000.000,00', '1.000.000.000,00']) {
     await preencher(giro, 'amount', valor)
@@ -124,6 +148,7 @@ async function conferirPacoteGiro(b, base, width, out) {
     return { id: campo.id, valor: campo.value, falta: campo.scrollWidth - campo.clientWidth, partida: palavra,
       sobrepoe: n.direita > c.esquerda && n.base > c.topo + 1 && n.topo < c.base - 1, caixa: Math.round(c.direita - c.esquerda) }
   }))
+  await mostrar(giro, '#fee')
   await preencher(giro, 'fee', '10.000.000,00')
   const larguras = width > 760 ? [[1366, 768], [1100, 768], [1440, 900], [1920, 1080], [820, 1100]] : [[width, 844], [360, 800], [320, 700], [500, 844]]
   for (const [w, h] of larguras) {
@@ -145,27 +170,28 @@ async function conferirPacoteGiro(b, base, width, out) {
   if (width > 760) for (const [w, h] of [[1920, 1080], [1440, 900], [1366, 768]]) {
     await p.setViewportSize({ width: w, height: h })
     await p.waitForTimeout(250)
-    const vaos = await giro.locator('#results27').evaluate(card => {
-      const topo = el => el.getBoundingClientRect().top, base = el => el.getBoundingClientRect().bottom
-      const m = [...card.querySelectorAll('.rMetrics>div')], custo = card.querySelector('.costBreak')
-      return { entreNumeros: Math.round(topo(m[2]) - base(m[0])), antesDoCusto: Math.round(topo(custo) - base(m[3])),
-        linhas: [...custo.querySelectorAll('.part')].map(el => Math.round(el.getBoundingClientRect().height)), fim: Math.round(base(card) - base(card.querySelector('.tileBody').lastElementChild)) }
-    })
-    console.log('resultado', w, JSON.stringify(vaos))
-    assert.ok(vaos.antesDoCusto >= 12 && vaos.antesDoCusto <= 24 && vaos.entreNumeros <= 45 && Math.max(...vaos.linhas) <= 56, 'sem vão no Resultado em ' + w + ': ' + JSON.stringify(vaos))
+    const grade = await campo('gradePrazos').evaluate(el => ({ largura: el.clientWidth, conteudo: el.scrollWidth, colunas: el.querySelectorAll('thead th[data-term]').length }))
+    console.log('comparação', w, JSON.stringify(grade))
+    assert.ok(grade.colunas === 5 && grade.conteudo <= grade.largura + 1, 'os cinco prazos cabem sem rolar em ' + w + ': ' + JSON.stringify(grade))
     if (w === 1366) await foto('abertura')
   }
-  assert.equal(await campo('newScenario').evaluate(el => getComputedStyle(el).color), 'rgb(9, 11, 16)', 'Novo cenário sem azul')
+  // Botões só com ícone: sem texto na tela, com nome para leitor de tela e dica do mouse.
+  for (const [id, nome] of [['showOperation', 'Apresentar'], ['resultadoPDF', 'Gerar PDF'], ['resultadoZap', /WhatsApp/], ['newScenario', 'Novo cenário']]) {
+    const botao = await campo(id).evaluate(el => ({ texto: [...el.childNodes].filter(n => n.nodeName !== 'svg').map(n => n.textContent).join('').trim(), nome: el.getAttribute('aria-label'), dica: el.title }))
+    assert.equal(botao.texto, '', id); assert.ok(botao.dica, id)
+    if (nome instanceof RegExp) assert.match(botao.nome, nome); else assert.equal(botao.nome, nome)
+  }
   await abrir('simSettings')
   await abrir('budget')
   for (const [id, valor] of [['amount', '500.000,00'], ['months', '60'], ['rate', '1,80'], ['cap', 'R$ 18.000,00']]) await preencher(giro, id, valor)
   await campo('date').fill('2026-12-29')
-  await giro.locator('select[data-pay="finIof"]').selectOption('1')
+  await (await mostrar(giro, 'select[data-pay="finIof"]')).selectOption('1')
   await giro.locator('#alternatives button').nth(2).waitFor()
   assert.deepEqual((await giro.locator('#alternatives b').allInnerTexts()).map(normalize), ['51 meses', '1,80% a.m.', 'R$ 500.319,24'])
   assert.match(await campo('capAlert').innerText(), /vencem 2 parcelas/)
   assert.doesNotMatch(await campo('capAlert').textContent(), /R\$ /, 'R$ não se separa do número')
-  const pequenos = await giro.locator('button, summary').evaluateAll(els => els.map(el => ({ el, box: el.getBoundingClientRect() }))
+  // O nome da linha na Comparação não entra: a linha inteira responde ao toque.
+  const pequenos = await giro.locator('button, summary').evaluateAll(els => els.filter(el => !el.matches('.linhaPick28')).map(el => ({ el, box: el.getBoundingClientRect() }))
     .filter(({ el, box }) => box.width && box.height < 43.5 && getComputedStyle(el).visibility !== 'hidden')
     .map(({ el, box }) => `${el.id || el.className || el.textContent.trim()} ${Math.round(box.height)}`))
   assert.deepEqual(pequenos, [], 'botões com menos de 44 px')
@@ -173,12 +199,55 @@ async function conferirPacoteGiro(b, base, width, out) {
   await p.close()
 }
 
+// Vários prazos marcados, cada um com a própria taxa e periodicidade (24/12/2026).
+async function prazosProprios(p, giro, campo, caixa, nomes) {
+  const taxa = prazo => giro.locator('#gradePrazos input[name=termRate][data-prazo="' + prazo + '"]')
+  const ritmo = prazo => giro.locator('#gradePrazos select[name=termPeriod][data-prazo="' + prazo + '"]')
+  const antes = await colunaGiro(giro, 36)
+  await caixa(24).check()
+  await caixa(48).check()
+  await taxa(48).fill('1,7'); await taxa(48).press('Enter')
+  await ritmo(48).selectOption('3')
+  const ajustado = await colunaGiro(giro, 48)
+  assert.deepEqual(ajustado.slice(0, 2), ['1,70%', 'Trimestral'])
+  assert.deepEqual(await colunaGiro(giro, 36), antes, 'só a coluna ajustada muda')
+  assert.equal(await campo('months').inputValue(), '12', 'marcar e ajustar não troca o cenário')
+  assert.equal(await campo('termHeadline').innerText(), '3 prazos marcados · 1 ajustado')
+  assert.deepEqual(await nomes(), ['12 meses', '24 meses', '48 meses'])
+  const custo = giro.locator('#scenarioDialog table').first().locator('tbody tr').filter({ hasText: 'Custo total' }).locator('td').last()
+  assert.ok((await custo.innerText()).includes(ajustado[5]), 'a comparação usa a mesma conta da coluna')
+  // Clicar em um valor destaca a linha. Clicar de novo apaga.
+  const linha = giro.locator('#gradePrazos tbody tr').filter({ hasText: 'Custo total' })
+  await linha.locator('td').nth(2).click()
+  assert.match(await linha.getAttribute('class'), /linhaRealce28/)
+  await linha.locator('.linhaPick28').click()
+  assert.doesNotMatch(await linha.getAttribute('class') || '', /linhaRealce28/)
+  await p.reload()
+  await campo('voltarPainel').waitFor()
+  assert.deepEqual(await prazosGiro(giro, '.termChosen'), [12, 24, 48], 'as marcas voltam ao recarregar')
+  assert.deepEqual(await colunaGiro(giro, 48), ajustado, 'o ajuste volta ao recarregar')
+  await campo('showOperation').click()
+  const slide = campo('presentGiro')
+  await slide.waitFor()
+  const cartoes = slide.locator('.prCard')
+  assert.equal(await cartoes.count(), 3)
+  assert.match(normalize(await cartoes.last().innerText()), /48 meses.*Taxa mensal 1,70%.*Periodicidade Trimestral/)
+  await cartoes.nth(1).locator('dl > div').filter({ hasText: 'Custo total' }).click()
+  assert.equal(await slide.locator('.prCard .linhaRealce28').count(), 3, 'o item acende em todos os cartões')
+  await p.keyboard.press('Escape')
+  await slide.waitFor({ state: 'hidden' })
+  await campo('termReset').click()
+  assert.equal((await colunaGiro(giro, 48))[0], '2,00%')
+  await campo('termClear').click()
+  assert.deepEqual(await prazosGiro(giro, '.termChosen'), [12])
+}
+
 async function testarGiro(p, width, out) {
   const giro = p.frameLocator('section.giro-screen iframe.giro-simulador[title="Capital de Giro"]')
   const campo = id => giro.locator('#' + id)
   const digitar = (id, v) => preencher(giro, id, v)
   const dinheiro = async (id, v) => assert.equal(normalize(await campo(id).innerText()), brl(v), id)
-  const forma = (nome, pago) => giro.locator('select[data-pay="fin' + nome + '"]').selectOption(pago ? '1' : '0')
+  const forma = async (nome, pago) => (await mostrar(giro, 'select[data-pay="fin' + nome + '"]')).selectOption(pago ? '1' : '0')
   const abrir = async (id, sim = true) => {
     const alvo = campo(id)
     if (await alvo.evaluate(el => el.open) !== sim) await alvo.locator(':scope > summary').click()
@@ -198,7 +267,8 @@ async function testarGiro(p, width, out) {
   await campo('voltarPainel').waitFor()
   assert.equal(await campo('termsBox').evaluate(e => e.open), true, 'prazos abertos ao entrar')
   assert.equal(await campo('iof').evaluate(e => e.readOnly), true)
-  assert.equal(await campo('payGrace').isVisible(), true)
+  assert.equal(await campo('payGrace').isVisible(), false, 'juros na carência só aparecem com carência')
+  for (const id of ['condicoes', 'advCosts', 'simSettings']) assert.equal(await campo(id).evaluate(e => e.open), false, id + ' recolhido ao entrar')
   assert.equal(await campo('scenarioDialog').evaluate(e => e.open), false)
   assert.equal(await campo('flow').evaluate(e => e.open), false)
   assert.deepEqual(await giro.locator('#advCosts .expense > label').evaluateAll(labels => labels.map(l => l.htmlFor)),
@@ -343,21 +413,28 @@ async function testarGiro(p, width, out) {
   await digitar('months', '36')
   await digitar('rate', '2,00')
   await abrir('termsBox')
-  await giro.locator('#options tr[data-term="12"] th').click()
+  const caixa = prazo => giro.locator('#gradePrazos input[name=termChoice][value="' + prazo + '"]')
+  await caixa(12).check()
   assert.equal(await campo('months').inputValue(), '36')
+  assert.equal(await campo('termHeadline').innerText(), 'De 36 para 12 meses')
   assert.match(await campo('termImpact').innerText(), /parcela .*juros totais/i)
   await abrir('flow')
   assert.equal(await giro.locator('#flow table:visible tbody tr').count(), 12)
-  await campo('termCreate').click()
+  await campo('termEdit').click()
   assert.equal(await campo('months').inputValue(), '12')
   await conferirGiro(giro, price)
   await abrir('scenarioDialog')
   const grade = giro.locator('#scenarioDialog table').first()
   const nomes = () => grade.locator('thead .columnPick28').allInnerTexts()
   assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
-  const custos = await grade.locator('tbody tr').filter({ hasText: 'Custo da operação' }).locator('td').allInnerTexts()
+  const custos = await grade.locator('tbody tr').filter({ hasText: 'Custo total' }).locator('td').allInnerTexts()
   assert.ok(custos[1].includes(semMoeda(price.total - 100000)))
   await grade.locator('thead .columnPick28').last().click()
+  assert.equal(await grade.locator('thead .columnPick28').last().getAttribute('aria-pressed'), 'true')
+  // Clicar no nome da linha destaca só a linha, sem mudar a coluna escolhida.
+  const linhaCusto = grade.locator('tbody tr').filter({ hasText: 'Custo total' })
+  await linhaCusto.locator('.linhaPick28').click()
+  assert.match(await linhaCusto.getAttribute('class'), /linhaRealce28/)
   assert.equal(await grade.locator('thead .columnPick28').last().getAttribute('aria-pressed'), 'true')
   await campo('showPair').click()
   const apresentacao = campo('presentGiro')
@@ -377,6 +454,7 @@ async function testarGiro(p, width, out) {
   assert.equal(await campo('months').inputValue(), '12')
   await abrir('scenarioDialog')
   assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
+  await prazosProprios(p, giro, campo, caixa, nomes)
   if (width === 390) {
     // O menu inferior do Painel deve ficar fora da área clicável do Giro,
     // inclusive depois de girar o aparelho para uma tela baixa.

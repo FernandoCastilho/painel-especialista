@@ -78,7 +78,37 @@
  };
  // Apresentar e Comparar respeitam a mesma seleção, inclusive ao consultar
  // uma simulação fora do grupo. Há outra ação para exibir só a operação ativa.
- const forPresentation=()=>selection().map(i=>items[i]);
+ // Prazos marcados na tabela viram colunas da comparação. São derivados do
+ // cenário aberto a cada cálculo: não ocupam abas nem são gravados.
+ let deMarcas,porPrazo=null;
+ function prazos(){
+   const marcados=valid()&&window.giroMarkedTerms?.();
+   if(!marcados){deMarcas=undefined;return porPrazo=null}
+   const base=items[book.active];
+   if(!base.s)return null;
+   if(deMarcas===marcados&&porPrazo?.origem===base.name)return porPrazo.itens;
+   deMarcas=marcados;
+   const itens=marcados.map(m=>{
+     const name=m.term+(m.term===1?' mês':' meses'),id='prazo-'+m.term;
+     if(m.term===operation.term)return {...base,id,name,prazo:true};
+     const s=structuredClone(m.solved),edits=structuredClone(m.fluxo.edits||{}),due=structuredClone(m.fluxo.due||{});
+     s.manual=edits;s.dates=due;
+     const state=structuredClone(base.state);
+     state.inputs[3]=String(operation.painel?m.term:m.op.months);
+     // Taxa e periodicidade próprias da coluna.
+     if(m.op.rate!==operation.rate){state.inputs[1]=fmtRate(m.op.rate);state.plan.exactRate=m.op.rate}
+     state.plan.period=m.op.period;
+     const fim=s.rows.at(-1).iso;
+     return {...base,id,name,prazo:true,state,term:m.term,months:m.op.months,grace:m.op.grace,rate:m.op.rate,period:m.op.period,payGrace:m.op.payGrace,s,
+       amount:s.gross,edits,manual:edits,dates:due,locked:edits,prefix:[],inferred:false,
+       calendarRecord:operation.cal?.record?.(operation.date,fim),
+       calendarNote:operation.cal?.summary?.(operation.date,fim)||$('method').textContent,
+       edited:!!(Object.keys(edits).length||Object.keys(due).length)}
+   });
+   porPrazo={origem:base.name,itens};
+   return itens
+ }
+ const forPresentation=()=>prazos()||selection().map(i=>items[i]);
  window.giroPickedScenarios=forPresentation;
  function persist(){
    if(document.body.classList.contains?.('giro-slide'))return;
@@ -118,6 +148,7 @@
    return 'Cenário '+n
  }
  $('reset').addEventListener('click',()=>{
+   window.giroForgetMarks?.(items[book.active].id);update();
    if(items.length>1)put('scenarioMessage','Só este cenário foi restaurado. Para outro atendimento, use Nova visita.')
  });
  const focusTab=()=>tabs.querySelector('.active button')?.focus({preventScroll:true});
@@ -170,17 +201,17 @@
  function refresh(){
    items[book.active]=capture();
    if(loading)return;
-   const count=available().length,picked=selection();
+   const count=available().length,picked=selection(),termos=prazos();
    add.disabled=!valid();
    compare.disabled=count<2;
    compare.querySelector('span').textContent='Comparar cenários';
    const names=picked.map(i=>items[i].name).join(' · ');
    compare.title=count<2?'Crie mais um cenário para comparar':picked.length<2?'Concluir a seleção de cenários':names;
    compare.setAttribute('aria-expanded',String(panel.open));
-   $('showOperation').title=valid()&&count>1?(picked.length<2?compare.title:'Apresentar '+names):'Apresentar o cenário atual';
+   $('showOperation').title=termos?'Apresentar '+termos.map(x=>x.name).join(' · '):valid()&&count>1?(picked.length<2?compare.title:'Apresentar '+names):'Apresentar o cenário atual';
    recover.hidden=valid()||!items[book.active].fallback;
    drawTabs();persist();
-   const text=!valid()?(count>=2?'Rascunho incompleto. A comparação usa só os cenários válidos.':'Rascunho incompleto.'):picked.length>=2&&!picked.includes(book.active)?'Este cenário está fora da apresentação. Ajuste a seleção em Comparar cenários.':status;
+   const text=!valid()?(count>=2?'Rascunho incompleto. A comparação usa só os cenários válidos.':'Rascunho incompleto.'):!termos&&picked.length>=2&&!picked.includes(book.active)?'Este cenário está fora da apresentação. Ajuste a seleção em Comparar cenários.':status;
    if($('scenarioMessage').textContent!==text)put('scenarioMessage',text);
    status='';
    if(panel.open)draw();
@@ -230,7 +261,7 @@
  }
  add.onclick=()=>duplicate();
  window.cloneGiro=duplicate;
- window.cloneGiroTerm=months=>{
+ window.cloneGiroTerm=(months,cond)=>{
    if(!valid()||!doneName(false))return false;
    const term=Number(months),state=structuredClone(values());
    // Fora do Painel o campo contém o número de parcelas após a carência.
@@ -239,7 +270,7 @@
      put('scenarioMessage','Confira o prazo e a carência.');return false
    }
    if(term===operation.term){
-     put('scenarioMessage','Esse é o prazo atual. Para mudar outras condições, use Novo cenário.');return false
+     put('scenarioMessage','Esse é o prazo atual. Para mudar outras condições, use o botão + ao lado dos cenários.');return false
    }
    if(state.plan.findRate){
      // O comparativo de prazos mantém a taxa exata, não a prestação informada.
@@ -248,6 +279,14 @@
      delete state.plan.findRate;delete state.plan.previousKind;delete state.plan.paymentOrigin;delete state.plan.installment;
    }
    state.inputs[3]=String(input);
+   // Leva a taxa e a periodicidade ajustadas na coluna da comparação.
+   if(cond&&cond.rate!==operation.rate){
+     state.inputs[1]=fmtRate(cond.rate);delete state.plan.annualDraft;
+     state.plan.exactRate=cond.rate
+   }
+   delete state.plan.prazos;
+   if(cond&&operation.painel)state.plan.period=cond.period;
+   if(cond?.semAjustes)state.changes={},state.dates={},state.prefixes={};
    try{giroOperationFields(state.plan,state.inputs)}
    catch(e){put('scenarioMessage',e.message);return false}
    return duplicate(state,'Novo prazo de '+term+' meses. Compare com '+items[book.active].name+'.',true)
@@ -270,7 +309,7 @@
    window.resetGiroPanels?.();
  }
  newVisit.onclick=()=>request('Iniciar nova visita?','As simulações desta aba e o histórico atual serão descartados. A nova visita começa com os valores iniciais.','Iniciar nova visita',()=>{
-   clearTransient();window.giroHistory.clear();
+   clearTransient();window.giroHistory.clear();window.giroForgetMarks?.();
    try{if(!document.body.classList.contains?.('giro-slide'))for(const k of [STORE,...oldKeys])sessionStorage.removeItem(k)}catch{ /* recurso opcional indisponível */ }
    items.splice(0,items.length,first());
    book.next=2;book.choice=null;
@@ -283,6 +322,7 @@
    const i=book.active,old=items[i];
    request('Excluir cenário?','O cenário “'+old.name+'” e seu histórico serão removidos desta visita.','Excluir cenário',()=>{
      window.giroHistory.delete(old.id);
+     window.giroForgetMarks?.(old.id);
      items.splice(i,1);
      for(const it of items)it.source=it.source===i?-1:it.source>i?it.source-1:it.source;
      if(book.choice)book.choice=book.choice.filter(id=>id!==old.id);
@@ -301,7 +341,7 @@
    subset.hidden=true;chooser.open=false;choiceNote.textContent=''
  }
  function pick(id){
-   const selected=forPresentation().map(item=>item.id);
+   const selected=selection().map(i=>items[i].id);
    const on=selected.includes(id);
    if(!on&&selected.length>=4){choiceNote.textContent='Máximo de quatro. Desmarque um cenário antes de incluir outro.';return}
    const next=on?selected.filter(n=>n!==id):[...selected,id];
@@ -336,13 +376,20 @@
      if(index!==-1)(nodes.includes(focused)?focused:nodes[Math.min(index,nodes.length-1)]).focus({preventScroll:true})
    }
  }
+ $('prazosVoltar').onclick=()=>window.giroUnmarkTerms();
  function draw(){
-   const ready=available();
-   if(ready.length<2)clearComparison();
+   const ready=available(),termos=prazos();
+   $('prazosComparados').hidden=!termos;
+   if(termos){
+     subset.hidden=true;
+     put('prazosTexto','Prazos marcados · '+items[book.active].name);
+     put('prazosVoltar','Comparar os cenários');$('prazosVoltar').hidden=ready.length<2
+   }
+   if(ready.length<2&&!termos)clearComparison();
    else{
      const picked=selection();
-     drawChoice(ready,picked);
-     const next=picked.map(i=>items[i]);
+     if(!termos)drawChoice(ready,picked);
+     const next=termos||picked.map(i=>items[i]);
      const changed=pair.length!==next.length||next.some((it,i)=>it!==pair[i]);
      pair=next;
      $('showPair').disabled=pair.length<2;
@@ -364,7 +411,19 @@
    compare.setAttribute('aria-expanded',String(panel.open));
    if(panel.open&&!loading)draw()
  };
- window.canCompareGiro=()=>available().length>=2;
+ window.canCompareGiro=()=>!!prazos()||available().length>=2;
+ // Marcar o segundo prazo já abre a comparação, sem mover a página.
+ let abertoPorPrazo=false,comparavaPrazos=false;
+ window.giroPrazosMarcados=()=>{
+   const termos=prazos();
+   if(termos&&!comparavaPrazos&&!panel.open){panel.open=true;abertoPorPrazo=true}
+   comparavaPrazos=!!termos;
+   if(!termos&&abertoPorPrazo){
+     abertoPorPrazo=false;
+     if(available().length<2)panel.open=false
+   }
+   refresh();window.refreshGiroLayout?.()
+ };
  window.showGiroPresentation=()=>{
    if(!doneName(false)||!valid())return false;
    update();
@@ -380,6 +439,7 @@
  };
  compare.onclick=window.compareGiro=()=>{
    if(!doneName(false))return false;
+   if(prazos()&&available().length>1)window.giroUnmarkTerms();
    update();if(compare.disabled)return false;
    if(window.giroOpenPanel)window.giroOpenPanel('scenarioDialog');
    else{panel.open=true;window.syncInlineComparison()}

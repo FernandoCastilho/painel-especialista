@@ -49,7 +49,7 @@ const giroOracle = (system, principal = 100000, daily = 0.0082) => {
   return { first: payments[0], last: payments.at(-1), interest, iof: cents(iof), total: paid + cents(iof), net, annual }
 }
 
-const { exemploGiro, conferirGiro } = require('./smoke-calculadora.cjs')
+const { exemploGiro, conferirGiro, prazosGiro } = require('./smoke-calculadora.cjs')
 const brl = value => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s+/g, ' ')
 
 
@@ -88,6 +88,9 @@ async function verificarTelaGiro(page, label) {
   await tela.locator('#voltarPainel').waitFor()
   const tema = await page.locator('html').getAttribute('data-theme')
   assert.equal(await tela.locator('html').getAttribute('data-theme'), tema, label + ': tema do painel')
+  // Condições e encargos ficam recolhidos. Abrir para medir os campos e devolver como estava.
+  const linhas = tela.locator('#condicoes, #advCosts')
+  const abertas = await linhas.evaluateAll(els => els.map(el => { const antes = el.open; el.open = true; return antes }))
   const geometria = await tela.locator('html').evaluate(raiz => {
     const caixa = sel => {
       const r = raiz.querySelector(sel).getBoundingClientRect()
@@ -101,16 +104,17 @@ async function verificarTelaGiro(page, label) {
     prefixo.selectNodeContents(unidade.firstChild)
     return {
       largura: raiz.clientWidth, document: raiz.scrollWidth,
-      cartoes: ['#simulationBox', '#advCosts', '#results27'].map(caixa),
+      cartoes: ['#simulationBox', '#advCosts'].map(caixa), resultado: raiz.querySelector('#results27').getClientRects().length,
       blocos: ['#terms', '#termsBox', '#flow', '#scenarioDialog'].map(caixa),
       campos: campos.length, menores: campos.filter(e => e.offsetHeight < (raiz.clientWidth > 1000 ? 36 : 44))
         .map(e => e.id || e.dataset.pay || e.querySelector('input,select')?.id),
       prefixo: prefixo.getBoundingClientRect().right <= quantia.x && quantia.fim <= unidade.getBoundingClientRect().right + 1,
-      desalinhados: [['#amount','#months'], ['#grace','#rate']].filter(([a,b]) =>
+      desalinhados: [['#months','#grace'], ['#rate','#date']].slice(0, raiz.clientWidth > 330 ? 2 : 1).filter(([a,b]) =>
         Math.abs(raiz.querySelector(a).closest('.box').getBoundingClientRect().top - raiz.querySelector(b).closest('.box').getBoundingClientRect().top) > 1),
       ativos: [...raiz.querySelectorAll('#termMain[aria-pressed=true], #expand[aria-pressed=true]')].map(e => e.id),
     }
   })
+  await linhas.evaluateAll((els, antes) => els.forEach((el, i) => { el.open = antes[i] }), abertas)
   const { largura, cartoes, blocos } = geometria
   assert.ok(geometria.document <= largura+1, label + ': documento do Giro sem rolagem horizontal')
   assert.ok(geometria.campos >= 20, label + ': dados e encargos presentes')
@@ -118,15 +122,10 @@ async function verificarTelaGiro(page, label) {
   assert.equal(geometria.prefixo, true, label + ': valor sem sobrepor o prefixo')
   assert.deepEqual(geometria.desalinhados, [], label + ': campos de cada linha alinhados')
   assert.deepEqual(geometria.ativos, ['termMain'])
-  const [dados,encargos,resultado] = cartoes
-  if (largura >= 1000) {
-    assert.ok(encargos.x >= dados.fim && resultado.x >= encargos.fim, label + ': três cartões lado a lado')
-    assert.ok(Math.abs(dados.y - encargos.y) < 2 && Math.abs(dados.y - resultado.y) < 2)
-  } else if (largura <= 760) {
-    assert.ok(encargos.y >= dados.base && resultado.y >= encargos.base, label + ': cartões empilhados sem sobreposição')
-  } else {
-    assert.ok(encargos.x >= dados.fim && resultado.y >= Math.max(dados.base, encargos.base), label + ': resultado abaixo dos dois cartões')
-  }
+  // Sem o quadro Resultado (24/12/2026), os dois cartões ocupam a largura toda, um abaixo do outro.
+  const [dados,encargos] = cartoes
+  assert.equal(geometria.resultado, 0, label + ': sem o quadro Resultado')
+  assert.ok(encargos.y >= dados.base && Math.abs(dados.largura - encargos.largura) < 2, label + ': cartões empilhados sem sobreposição')
   for (let i = 1; i < blocos.length; i++) {
     assert.ok(blocos[i].y >= blocos[i-1].base, label + ': simulação, prazos, parcelas e cenários nessa ordem')
     assert.ok(Math.abs(blocos[i].largura - blocos[0].largura) < 2, label + ': quadros na largura dos cartões')
@@ -198,7 +197,7 @@ async function assertWorkspace(page, section, label) {
   const checkboxes = await section.locator('input[type=checkbox]').evaluateAll(elements => elements.filter(element => element.getClientRects().length).map(element => ({ label: element.closest('label')?.textContent.trim(), height: element.closest('label')?.getBoundingClientRect().height || 0 })))
   assert.deepEqual(checkboxes.filter(control => control.height < 43.9), [], `${label}: checkbox possui rótulo com área de toque acessível`)
 
-  const selectedContrast = await conteudo.locator(integrada ? '#termMain[aria-pressed="true"], #options tr.termChosen th' : '.seg button[aria-pressed="true"]').evaluateAll(buttons => buttons.map(button => {
+  const selectedContrast = await conteudo.locator(integrada ? '#termMain[aria-pressed="true"], #gradePrazos thead th.termChosen' : '.seg button[aria-pressed="true"]').evaluateAll(buttons => buttons.map(button => {
     const style = getComputedStyle(button)
     const luminance = color => {
       // color-mix() no Giro claro pode devolver color(srgb ...), com valores de 0 a 1.
@@ -291,21 +290,21 @@ async function fillScenario(page, section, route) {
     await conferirGiro(giro, giroOracle('price'))
     await giro.locator('#system').selectOption('sac')
     await conferirGiro(giro, giroOracle('sac'))
-    const tabela = giro.locator('#options table')
-    const prazos = () => tabela.locator('tbody tr').evaluateAll(linhas => linhas.map(l => Number(l.dataset.term)))
+    const tabela = giro.locator('#gradePrazos table')
+    const prazos = () => prazosGiro(giro)
     assert.deepEqual(await prazos(), [12, 24, 36, 48, 60])
-    assert.deepEqual((await tabela.locator('thead th').allTextContents()).slice(0, 4), ['Prazo', 'Taxa a.m.', '1ª parcela', 'Juros totais'])
+    assert.deepEqual((await tabela.locator('tr > :first-child').allTextContents()).slice(0, 5), ['Prazo', 'Taxa a.m.', 'Periodicidade', '1ª parcela', 'Juros totais'])
     await giro.locator('#expand').click()
     assert.deepEqual(await prazos(), Array.from({length: 49}, (_, i) => i + 12))
     await giro.locator('#termMain').click()
     assert.deepEqual(await prazos(), [12, 24, 36, 48, 60])
-    const linha = tabela.locator('tr[data-term="24"]')
-    await linha.locator('th').hover()
-    assert.equal(await tabela.locator('input:checked').inputValue(), '12', 'passar o mouse preserva a seleção')
-    await linha.locator('th').click()
-    assert.equal(await linha.locator('input').isChecked(), true)
+    const coluna = tabela.locator('thead th[data-term="24"]')
+    await coluna.hover()
+    assert.deepEqual(await prazosGiro(giro, '.termChosen'), [12], 'passar o mouse preserva a seleção')
+    await coluna.locator('label').click()
+    assert.deepEqual(await prazosGiro(giro, '.termChosen'), [12, 24])
     assert.match(await giro.locator('#termImpact').innerText(), /parcela.*juros totais/i)
-    await tabela.locator('tr[data-term="12"] th').click()
+    await coluna.locator('label').click()
     assert.equal(await giro.locator('#termPreview').isVisible(), false)
     await conferirGiro(giro, giroOracle('sac'))
   } else if (route === 'conta-garantida') {

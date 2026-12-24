@@ -1,7 +1,7 @@
 /* O resultado tem uma superfície própria. Os campos permanecem em grafite. */
 html:root[data-theme=dark] #terms #results27 {
- --cg-panel:var(--cg-hero);--cg-line:#57451F;--panel-line:#4A3B20;
- --panel-head:#2A2110;--cg-sub:#D8C9A8;--cg-text:#FFF;
+ --cg-panel:var(--cg-hero);--cg-line:#48484A;--panel-line:#3A3A3C;
+ --panel-head:#2C2C2E;--cg-sub:#C7C7CC;--cg-text:#FFF;
  border-color:var(--cg-line)
 }
 html:root[data-theme=dark] #terms #results27 .costBreak{
@@ -10,21 +10,21 @@ html:root[data-theme=dark] #terms #results27 .costBreak{
 html:root[data-theme=dark] #terms #results27 .costBreak .sumLine{
  --outset:calc(var(--gutter)*.52);
  margin:3px calc(-1 * var(--outset)) 0;padding-inline:var(--outset);
- background:#2A2110;border:0;border-radius:7px
+ background:#2C2C2E;border:0;border-radius:7px
 }
 html:root[data-theme=dark] #terms .tile .sumLine b {color:var(--cg-text);font-weight:700}
 html:root[data-theme=dark] #terms .tile .cardNumber {
- background:#2A2110;color:var(--cg-link);
- border:1px solid #57451F;padding:3px 6px;font-variant-numeric:tabular-nums
+ background:#2C2C2E;color:var(--cg-link);
+ border:1px solid #48484A;padding:3px 6px;font-variant-numeric:tabular-nums
 }
-html:root[data-theme=dark] #terms #results27 .cardNumber{background:#120E08;border-color:#57451F}
+html:root[data-theme=dark] #terms #results27 .cardNumber{background:#121214;border-color:#48484A}
 html:root[data-theme=dark] #terms .rMetrics .rPrimary b{color:var(--cg-link)}
 html:root[data-theme=dark] #terms #results27 .rMetrics b{font-weight:730;font-size:clamp(1rem,1.7vw,1.65rem)}
-html:root[data-theme=dark] #terms #results27 .rMetrics span{color:#EFE6D2}
+html:root[data-theme=dark] #terms #results27 .rMetrics span{color:#E5E5EA}
 html:root[data-theme=dark] #terms .tile .box:has(#iof),
 html:root[data-theme=dark] #terms .tile .finLine select:not(.financed){background-color:var(--cg-field);border-color:var(--cg-fieldline)}
 html:root[data-theme=dark] #terms .tile .datePick{color:var(--cg-accent)}
-html:root[data-theme=dark] #terms .expense .finLine select.financed{color:var(--cg-link);background-color:#2A2110;border-color:#8A6A1F}
+html:root[data-theme=dark] #terms .expense .finLine select.financed{color:var(--cg-link);background-color:#2C2C2E;border-color:#8A6A1F}
 html:root[data-theme=dark] #terms .tile :is(#simSettings,#taxSettings)>summary,
 html:root[data-theme=dark] main>details.giroPanel>.panelHead .panelName,
 html:root[data-theme=dark] main .giroPanel>.panelHead .fold{color:var(--cg-text)}
@@ -40,10 +40,10 @@ html:root[data-theme=dark] #scenarioDialog #showPair:enabled,html:root[data-them
 html:root[data-theme=dark] #termsBox #compare .termSwitch button[aria-pressed=true]{
  background:var(--cg-tint);color:var(--cg-text);box-shadow:inset 0 -2px var(--cg-accent)
 }
-html:root[data-theme=dark] #termsBox #compare #options thead th{background:#211B12;color:#EFE6D2}
+html:root[data-theme=dark] #termsBox #compare #options thead th{background:#2C2C2E;color:#E5E5EA}
 html:root[data-theme=dark] #termsBox #compare #options tbody :is(td,th){border-color:var(--panel-line)}
-html:root[data-theme=dark] #presentGiro{--pr-wash:#2A2110;--pr-paper:var(--cg-panel)}
-html:root[data-theme=dark] #scenarioDialog .execPanel thead th{background:#2A2110}
+html:root[data-theme=dark] #presentGiro{--pr-wash:#2C2C2E;--pr-paper:var(--cg-panel)}
+html:root[data-theme=dark] #scenarioDialog .execPanel thead th{background:#2C2C2E}
 html:root[data-theme=dark] #scenarioDialog .execPanel .execDelta{background:var(--cg-hero)}
 /* Campos nativos, com a mesma seta em todas as plataformas. */
 html:root{
@@ -152,7 +152,7 @@ main .giroPanel>.panelHead:active{background:color-mix(in srgb,var(--cg-link) 14
    position:absolute;top:0;right:calc(var(--panel-x) + 35px);padding:0;z-index:1;
    height:var(--panel-h);pointer-events:none
  }
- #termsBox #compare>.row:before{content:"Selecione um prazo para ver as parcelas em R$.";font-size:.875rem;order:1}
+ #termsBox #compare>.row:before{content:"Marque os prazos para comparar. Valores em R$.";font-size:.875rem;order:1}
  #termsBox #compare .termSwitch{min-height:0;border-block-width:0;border-radius:0;pointer-events:auto}
  #termsBox #compare .termSwitch button{padding:2px 12px;min-height:44px;font-size:.875rem}
  #termsBox #compare #options tbody :is(th,td),#termsBox #compare #options thead th{
@@ -184,10 +184,10 @@ main .giroPanel>.panelHead:active{background:color-mix(in srgb,var(--cg-link) 14
 }
 /* Mesmo contraste no fluxo selecionado, na comparação e ao apresentar. */
 @media screen {
- html:root[data-theme=dark] :is(#flow,#executiveView) {--scan-tint:#241D13;--scan-picked:#2A2110}
- html:root[data-theme=dark] #scenarioDialog #executiveView th.columnPicked28 {background:#3A2C14}
- html:root[data-theme=dark] #scenarioDialog #executiveView th.columnPeek28:not(.columnPicked28){background:#2A2110}
- html:root[data-theme=dark] #presentGiro .prName {background:#2A2110}
+ html:root[data-theme=dark] :is(#flow,#executiveView) {--scan-tint:#29292B;--scan-picked:#2C2C2E}
+ html:root[data-theme=dark] #scenarioDialog #executiveView th.columnPicked28 {background:#333336}
+ html:root[data-theme=dark] #scenarioDialog #executiveView th.columnPeek28:not(.columnPicked28){background:#2C2C2E}
+ html:root[data-theme=dark] #presentGiro .prName {background:#2C2C2E}
  html:root[data-theme=dark] #presentGiro .prAmount{color:var(--cg-link)}
  html:root[data-theme=dark] #presentGiro :is(.prMetrics,.prBand){background:var(--cg-hero)}
 }

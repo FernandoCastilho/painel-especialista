@@ -1,4 +1,4 @@
-/* global GiroMath, calendarFor, giroLayout, giroPct, presentComparison, presentOperation */
+/* global GiroMath, calendarFor, giroLayout, giroPct, giroTotalPaid, presentComparison, presentOperation */
 // node tests/apresentacao23.cjs — dados fictícios, mesmas funções da interface.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 process.chdir(require('node:path').join(__dirname,'../dist'));
@@ -62,7 +62,7 @@ function show(...items){
   assert.doesNotMatch(text,/NaN|Infinity|undefined|\[object Object\]/);
   const brl=n=>'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
   for(const i of items){
-    assert(text.includes(brl(i.s.total)));
+    assert(text.includes(brl(giroTotalPaid(i.s))));
     if(items.length>1){
       assert(text.includes(i.name));
       assert(text.includes(brl(i.s.net)));
@@ -81,6 +81,25 @@ assert(!show(plain,long).includes('Durante a carência'));
 assert(show(edited,paid).includes('validação'));
 assert(show(plain,paid,long).includes('Valor líquido'));
 assert(show(paid).includes('22.752,23'));
+// Prazos marcados: título pelo prazo, sem apelido repetido, com taxa e periodicidade próprias.
+const prazos=[[12,1.5,1],[24,1.5,1],[36,1.5,1],[48,1.7,3],[60,1.8,6]].map(([term,rate,period])=>
+  sample('x',{graceMonths:0,term,rate,period,prazo:true,name:term+' meses'}));
+for(const grupo of [prazos,prazos.slice(1,4),prazos.slice(2,4),prazos.slice(0,2)]){
+  assert.ok(presentComparison(...grupo));total++;
+  const board=dialog.querySelector('.prBoard'),cards=board.querySelector('.prCards').children;
+  assert.equal(cards.length,grupo.length);
+  const proprias=new Set(grupo.map(v=>v.rate+'/'+v.period)).size>1;
+  cards.forEach((card,i)=>{
+    const v=grupo[i],t=card.text();
+    assert(!card.querySelector('.prName'));assert(t.includes(v.name));
+    for(const x of [giroTotalPaid(v.s),v.s.cost,v.s.net])assert(t.includes(x.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})),v.name);
+    assert.equal(t.includes('Taxa mensal'),proprias);assert.equal(t.includes('Periodicidade'),proprias);
+    if(proprias)assert(t.includes(giroPct(v.rate)));
+  });
+  assert.equal(board.text().includes('Além do prazo, mudam a taxa e a periodicidade.'),proprias);
+  assert.doesNotMatch(board.text(),/Cenário|NaN|undefined/);
+  dialog.close();
+}
 let themes=0;
 window.giroToggleTheme=()=>themes++;
 for(const one of [cap,paid,plain,edited,final,sac]){
@@ -94,4 +113,4 @@ dialog.querySelector('.prTheme').onclick();
 assert.equal(themes,1);
 assert.equal(presentComparison(cap),false);
 assert.equal(presentComparison(cap,{s:{rows:[]}}),false);
-console.log('Apresentação 23 OK ·',total,'casos com 1 a 4 cenários.');
+console.log('Apresentação 23 OK ·',total,'casos com 1 a 5 colunas.');

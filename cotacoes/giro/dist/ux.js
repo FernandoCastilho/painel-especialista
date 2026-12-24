@@ -45,9 +45,14 @@
     }
     stack.last=now;
   }
+  // Uma mudança recusada na Comparação volta sem deixar passo no histórico.
+  window.giroGuardarHistorico=()=>{
+    const stack=historyOfActive(),past=[...stack.past],future=[...stack.future],last=stack.last,grupo=group;
+    return ()=>{Object.assign(stack,{past,future,last});group=grupo;reflectHistory()};
+  };
   // Uma digitação completa corresponde a um passo, mesmo com cálculo a cada tecla.
   document.addEventListener('input',e=>{
-    if(['annualRate','contractPayment','registry','insurancePct'].includes(e.target.id)||(fields.includes(e.target)&&e.target.type==='text'))typing=e.target;
+    if(['annualRate','contractPayment','registry','insurancePct'].includes(e.target.id)||(fields.includes(e.target)&&e.target.type==='text')||e.target.name==='termRate')typing=e.target;
     else typing=group=null;
   },true);
   document.addEventListener('focusout',()=>{typing=group=null});
@@ -72,13 +77,14 @@
     try{
       $('holiday').value='';put('dayError','');
       apply(clone(target.state));suggest();
+      window.giroTaxaEmUso?.();
       put('historyLive',redo?'Alteração refeita.':'Alteração desfeita.');
     }finally{restoring=false}
   }
   for(const b of all('[data-undo],[data-redo]'))b.onclick=()=>move(b.hasAttribute('data-redo'));
   document.addEventListener('keydown',e=>{
     if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.defaultPrevented||activeEdit||
-       frame||$('visitConfirm').open||$('presentGiro').open||e.target===$('scenarioName')||e.target===$('holiday')||e.target===$('batchHolidays')||e.target.closest?.('#exceptionForm'))return;
+       frame||$('visitConfirm').open||$('presentGiro').open||$('zapGiro').open||e.target===$('scenarioName')||e.target===$('holiday')||e.target===$('batchHolidays')||e.target.closest?.('#exceptionForm'))return;
     const key=e.key.toLowerCase();
     if(key==='z'||key==='y'){e.preventDefault();move(key==='y'||e.shiftKey)}
   });

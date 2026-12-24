@@ -63,7 +63,7 @@ async function read(detailed){
   assert.ok(data.length&&raw.includes('/Count '+data.length+' /Kids'));
   const all=data.flat().join(' ');
   assert.doesNotMatch(all,/NaN|Infinity|undefined|Cenário oculto|Fonte oculta/);
-  assert.ok(/O valor bruto inclui os encargos iniciais|Custos à vista reduzem o líquido/.test(all)&&data[0].includes('Juros anuais equivalentes'));
+  assert.ok(/O total pago soma as parcelas e os encargos à vista|Custos à vista reduzem o líquido/.test(all)&&data[0].includes('Juros anuais equivalentes'));
   assert.ok(all.includes('duas casas decimais')&&all.includes('precisão integral')&&all.includes('contrato e o comprovante'));
   for(const m of all.matchAll(/[0-9.,]+%/g))assert.match(m[0],/^[0-9.]+,[0-9]{2}%$/,'Percentual com duas casas decimais');
   assert.equal(all.includes('FLUXO DE PARCELAS'),detailed);
@@ -164,7 +164,7 @@ function panel(name,extra={}){
   const byCost=chosen; // ordem de criação, sem ordenar por custo (19/12/2026)
   flow.click();assert.deepEqual(received,byCost);
   const combo=await read(true);
-  const firstPage=combo.data[0],costAt=firstPage.indexOf('Custo da operação');
+  const firstPage=combo.data[0],costAt=firstPage.indexOf('Custo total');
   assert.ok(costAt>0);
   assert.deepEqual(firstPage.slice(costAt+1,costAt+5),byCost.map(v=>fmt(v.s.cost)));
   assert.deepEqual([...new Set(combo.data.filter(col=>col[0].includes('FLUXO DE PARCELAS')).map(col=>col[2]))],byCost.map(v=>v.name));
@@ -236,7 +236,25 @@ function panel(name,extra={}){
   const titlesAt=paired.data[0].indexOf('Valores em R$');
   assert.deepEqual(paired.data[0].slice(titlesAt+1,titlesAt+3),['Cenário 1','Cenário 2']); // ordem de criação
   for(const item of pair)verifyFlow(paired,item);
-  for(const str of ['6 meses','6.880,79','Pagos','Capitalizados','36 meses','11.437,10','10.449,34','CET anual','Soma das parcelas'])assert.ok(paired.all.includes(str),str);
+  for(const str of ['6 meses','6.880,79','Pagos','Capitalizados','36 meses','11.437,10','10.449,34','CET anual','Total pago'])assert.ok(paired.all.includes(str),str);
+  dialog.close();
+  // Cinco prazos marcados na Comparação, com taxa e periodicidade próprias, em uma página só.
+  const prazos=[[12,1.5,1],[24,1.5,1],[36,1.5,1],[48,1.7,3],[60,1.8,6]].map(([term,rate,period])=>
+    panel(term+' meses',{graceMonths:0,term,rate,period,prazo:true}));
+  assert.ok(presentComparison(...prazos));
+  summary.click();const resumoPrazos=await read(false);
+  assert.equal(resumoPrazos.data.length,1);
+  flow.click();const fluxoPrazos=await read(true);
+  const capa=fluxoPrazos.data[0],de=label=>{const i=capa.indexOf(label);assert.ok(i>0,label);return capa.slice(i+1,i+6)};
+  assert.ok(capa.includes('Comparação'));
+  assert.deepEqual(de('Valores em R$'),prazos.map(v=>v.name));
+  assert.deepEqual(de('Taxa mensal'),prazos.map(v=>giroPct(v.rate)));
+  assert.deepEqual(de('Periodicidade'),['Mensal','Mensal','Mensal','Trimestral','Semestral']);
+  assert.deepEqual(de('Custo total'),prazos.map(v=>fmt(v.s.cost)));
+  assert.deepEqual(de('Total pago'),prazos.map(v=>fmt((cents(v.s.total)+cents(v.s.gross)-cents(v.s.net))/100)));
+  assert.deepEqual(de('Regra do IOF'),Array(5).fill('PJ geral'));
+  assert.ok(fluxoPrazos.all.includes('IOF PJ geral: 0,38% e diária até 365 dias.'));
+  for(const v of prazos)verifyFlow(fluxoPrazos,v);
   dialog.close();
   const more=[
     panel('SAC',{system:'sac',period:3,fee:1,feePct:true,insurancePct:.50,registry:250.55,financed:{fee:true,registry:true,iof:true,insurance:true}}),

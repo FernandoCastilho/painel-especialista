@@ -1,180 +1,309 @@
-const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict'), path=require('node:path');
-const elements=new Map();
+// node tests/prazos23.cjs — dados fictícios. Tabela "Comparação": prazos nas
+// colunas, taxa e periodicidade próprias, marcas, prévia das parcelas e ajustes.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+// DOM mínimo: lê a marcação que a tela gera e mantém os mesmos elementos entre cálculos.
+const ids=new Map(),storage={};
 class El{
-  constructor(){
-    this.children=[];this.classes=new Set();this.scrollLeft=this.scrollTop=0;
-    this.classList={add:k=>this.classes.add(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};
+  constructor(tag='div'){
+    Object.assign(this,{tagName:tag.toUpperCase(),children:[],attrs:{},events:{},dataset:{},hidden:false,disabled:false,checked:false,scrollLeft:0,scrollTop:0,clientWidth:900,offsetLeft:0,own:''});
+    const set=this.classes=new Set();
+    this.classList={add:k=>set.add(k),contains:k=>set.has(k),toggle:(k,on)=>(on??!set.has(k))?set.add(k):set.delete(k)};
   }
-  set id(k){elements.set(k,this)}
-  append(...els){this.children.push(...els)}
-  before(){}after(){}setAttribute(k,v){this[k]=v}removeAttribute(k){delete this[k]}
-  querySelector(k){if(k==='input:checked')return null;return this.node??=new El()}
+  set className(v){for(const k of v.split(/\s+/).filter(Boolean))this.classes.add(k)}
+  set id(k){this.attrs.id=k;ids.set(k,this)}
+  setAttribute(k,v){
+    v=String(v);this.attrs[k]=v;
+    if(k==='class')this.className=v;else if(k==='id')ids.set(v,this);
+    else if(k.startsWith('data-'))this.dataset[k.slice(5)]=v;
+    else if(['disabled','checked','selected'].includes(k))this[k]=true;
+    else if(['name','type'].includes(k))this[k]=v;else if(k==='value')this.val=v;
+  }
+  getAttribute(k){return this.attrs[k]??null}
+  removeAttribute(k){delete this.attrs[k]}
+  get value(){return this.tagName==='SELECT'?(this.val??this.children.find(o=>o.selected)?.attrs.value):this.val}
+  set value(v){this.val=String(v)}
+  append(...els){for(const el of els){el.parent=this;this.children.push(el)}}
+  before(el){this.parent?.append(el)}
+  after(el){(this.parent||page).append(el)}
+  replaceChildren(...els){this.children=[];this.append(...els)}
+  contains(el){for(;el;el=el.parent)if(el===this)return true;return false}
+  get isConnected(){return page.contains(this)}
+  get textContent(){return this.own+this.children.map(c=>c.textContent).join('')}
+  set textContent(v){this.children=[];this.own=String(v)}
+  get rows(){return this.tagName==='TABLE'?this.all().filter(e=>e.tagName==='TR'):undefined}
+  get cells(){return this.children}
+  get innerHTML(){return this.html??''}
   set innerHTML(html){
-    this.html=html;
-    this.rows=[...html.matchAll(/<tr data-term="(\d+)"/g)].map(m=>Object.assign(new El(),{dataset:{term:m[1]}}));
+    this.html=html;this.children=[];this.own='';let at=this;
+    for(const [,close,tag,attrs,text] of html.matchAll(/<(\/?)([a-z0-9]+)((?:\s+[a-z-]+(?:="[^"]*")?)*)\s*>|([^<]+)/gi)){
+      if(text){const t=new El('#text');t.own=text;at.append(t)}
+      else if(close){assert.equal(at.tagName,tag.toUpperCase(),'Marcação fechada fora de ordem');at=at.parent}
+      else{
+        const e=new El(tag);
+        for(const [,k,v] of attrs.matchAll(/([a-z-]+)(?:="([^"]*)")?/gi))e.setAttribute(k,v??'');
+        at.append(e);if(tag!=='input')at=e;
+      }
+    }
+    assert.equal(at,this,'Marcação incompleta');
   }
-  get innerHTML(){return this.html}
-  querySelectorAll(){return this.rows}
+  all(){return this.children.flatMap(c=>[c,...c.all()])}
+  matches(sel){
+    const m=sel.match(/^([a-z]*)((?:\.[\w-]+)*)((?:\[[^\]]+\])*)$/i);assert(m,sel);
+    return (!m[1]||this.tagName===m[1].toUpperCase())&&m[2].split('.').filter(Boolean).every(k=>this.classes.has(k))&&
+      [...m[3].matchAll(/\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\]/g)].every(([,k,v])=>k in this.attrs&&(v===undefined||this.attrs[k]===v));
+  }
+  querySelectorAll(sel){
+    const parts=sel.split(' '),last=parts.pop();
+    return this.all().filter(e=>e.matches(last)&&parts.every(p=>{for(let a=e.parent;a;a=a.parent)if(a.matches(p))return true;return false}));
+  }
+  querySelector(sel){return this.querySelectorAll(sel)[0]||null}
+  addEventListener(k,f){this.events[k]=f}
+  focus(){if(document.activeElement!==this){document.activeElement?.blur?.();document.activeElement=this;box.events.focusin?.({target:this})}}
+  blur(){if(document.activeElement===this){document.activeElement=null;box.events.focusout?.({target:this})}}
+  select(){}setSelectionRange(){}
 }
-function el(k){if(!elements.has(k))new El().id=k;return elements.get(k)}
+const page=new El('body');
+const document={body:page,activeElement:null,createElement:t=>new El(t),getElementById:id=>{
+  if(!ids.has(id)){const e=new El();e.id=id;page.append(e)}
+  return ids.get(id);
+}};
+const $=document.getElementById,box=$('gradePrazos'),scroll=new El('div'),editor=new El('div');
+scroll.className='scroll';editor.className='flowBody';editor.append(scroll);$('flow').append(editor);$('termFlowPreview');
+for(const id of ['compare','expand','termsBox','hint','basis','scenarioMessage','months','rate'])$(id);
 const fmt=x=>x.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const ctx=vm.createContext({document:{getElementById:el,createElement:()=>new El()},fmt,cash:n=>'R$ '+fmt(n),
-  expanded:false,flowOverrides:()=>({count:0,edits:{},due:{}}),plan:{},window:{}});
-for(const f of ['estados','locais','referencias','calendar','fluxo','motor','painel','regras','prazos23']){
+const cents=n=>Math.round(n*100);
+const ctx=vm.createContext({document,fmt,cash:n=>'R$ '+fmt(n),expanded:false,plan:{},window:{},structuredClone,
+  sessionStorage:{getItem:k=>storage[k],setItem:(k,v)=>{storage[k]=v}},
+  flowOverrides:()=>extras()});
+for(const f of ['estados','locais','referencias','calendar','fluxo','motor','painel','regras','executivo']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/'+f+'.js'),'utf8'),ctx,{filename:f+'.js'});
 }
-const model=vm.runInContext('GiroMath',ctx);
-const cfg={painel:true,base:'dc',amount:250000,amountKind:'gross',term:36,graceMonths:6,system:'price',period:1,payGrace:false,date:'2026-12-15',
-  cal:ctx.calendarFor('Sorocaba - SP',[],[],true),rate:1.5,fee:1000,feePct:false,tariff:500,registry:0,other:0,insurancePct:0,financed:{},
-  exceptions:[],prefix:[],dates:{},edits:{},cap:0,adapt:false,taxMode:'pj'};
-let home=0,cloned=0,scenarioId=1;
-ctx.window.getScenarioMeta=()=>({id:scenarioId});
-const render=(extra={})=>{
-  const p=ctx.giroLayout({...cfg,...extra});
-  const s=model.solve(p);
-  ctx.window.giroDrawTerms(s,p,{count:Object.keys(p.edits).length},n=>model.solve({...p,months:n}),()=>0);
-  assert.equal(Math.round((s.net+s.cost)*100),Math.round(s.total*100));
-  return s;
+// As duas funções de taxa vêm do próprio arquivo da tela.
+const orc=fs.readFileSync(path.join(__dirname,'../dist/orcamento.js'),'utf8');
+for(const n of ['readRate','fmtRate'])vm.runInContext(orc.match(new RegExp('const '+n+'=.*'))[0].replace('const ','var '),ctx);
+const screen=fs.readFileSync(path.join(__dirname,'../dist/prazos23.js'),'utf8');
+const load=()=>vm.runInContext(screen,ctx,{filename:'prazos23.js'});
+load();
+const model=vm.runInContext('GiroMath',ctx),totalPaid=vm.runInContext('giroTotalPaid',ctx);
+const cfg={painel:true,base:'dc',amount:250000,amountKind:'gross',graceMonths:6,system:'price',payGrace:false,date:'2026-12-15',
+  cal:ctx.calendarFor('Sorocaba - SP',[],[],true),fee:1000,feePct:false,tariff:500,registry:0,other:0,insurancePct:0,financed:{},
+  exceptions:[],prefix:[],dates:{},cap:0,adapt:false,taxMode:'pj'};
+let patch={},linhas={},scenario=1,current;
+const extras=()=>({edits:linhas,due:{},count:Object.keys(linhas).length});
+// O cálculo lê os campos do cenário, como na tela.
+const params=()=>{
+  const rate=ctx.plan.exactRate??ctx.readRate($('rate').value);
+  return ctx.giroLayout({...cfg,rate,period:ctx.plan.period??1,term:Number($('months').value),...patch,edits:linhas});
 };
-ctx.update=()=>render();ctx.window.cloneGiroTerm=x=>{cloned=x;return true};ctx.window.giroGoHome=()=>home++;
-const pick=n=>el('options').onchange({target:{name:'termChoice',value:n}});
-render();
-const box=el('options');
+ctx.window.getScenarioMeta=()=>({id:scenario});
+ctx.update=()=>{
+  try{
+    const p=params(),s=model.solve(p);
+    ctx.window.giroDrawTerms(s,p,extras(),n=>model.solve({...p,months:n}),()=>extras().count,()=>extras());
+    current=s;
+    assert.equal(cents(s.net+s.cost),cents(s.total));
+  }catch(e){if(process.env.VER)console.error(e);if(e.code==='ERR_ASSERTION')throw e;current=null;ctx.window.giroClearTerms()}
+  return current;
+};
+const start=(extra={},{term=36,rate='1,50',period=1,plan={},edits={}}={})=>{
+  ctx.window.giroForgetMarks();document.activeElement=null;
+  patch=extra;linhas=edits;ctx.plan={...plan,period};$('months').value=term;$('rate').value=rate;ctx.expanded=false;
+  return ctx.update();
+};
+const LINHAS=['taxa','ritmo','parcela','juros','liquido','custo','total','iof','cetm','ceta'];
+const cols=()=>box.querySelectorAll('thead th[data-term]').map(th=>Number(th.dataset.term));
+const cell=(t,linha)=>box.querySelector('table').rows[LINHAS.indexOf(linha)+1].cells[cols().indexOf(t)+1];
+const head=t=>box.querySelector('thead th[data-term="'+t+'"]');
+const check=t=>head(t).querySelector('input');
+const value=(t,linha)=>cell(t,linha).querySelector('input')?.value??cell(t,linha).querySelector('select')?.value??cell(t,linha).textContent;
+const mark=(t,on=true)=>{check(t).checked=on;box.onchange({target:check(t)})};
+const type=(t,...texts)=>{
+  cell(t,'taxa').querySelector('input').focus();
+  for(const v of texts){const i=cell(t,'taxa').querySelector('input');i.value=v;box.oninput({target:i});assert.equal(document.activeElement,cell(t,'taxa').querySelector('input'),'O campo em uso não pode ser trocado')}
+};
+const rate=(t,...texts)=>{type(t,...texts);document.activeElement.blur()};
+const rhythm=(t,n)=>{const s=cell(t,'ritmo').querySelector('select');s.value=n;box.onchange({target:s})};
+const chosen=()=>cols().filter(t=>check(t).checked);
 const snapshot=()=>ctx.window.giroTermSnapshot();
-const selected=()=>box.rows.filter(row=>row.querySelector('input').checked).map(row=>Number(row.dataset.term));
-const expectCurrent=months=>{
-  assert.deepEqual(selected(),[months]);
-  assert.equal(el('termPreview').hidden,true);
-  assert.equal(el('termCreate').hidden,true);
-  assert.equal(el('termApply').hidden,true);
-  assert.deepEqual(Array.from(snapshot().filter(t=>t.active),t=>t.months),[months]);
-};
-assert.equal(box.querySelectorAll().length,5);
-expectCurrent(36);
-assert.equal(el('termMain').textContent,'Principais');
-assert.equal(el('expand').textContent,'Todos');
-for(const id of ['termMain','expand']){
-  assert.match(el(id)['aria-label'],/12.*60 meses/);
-  assert.equal(el(id)['aria-label'],el(id).title);
+const text=id=>$(id).textContent;
+const buttons=()=>$('termPreview').querySelector('.termActions').children.map(b=>b.attrs.id);
+// Cada coluna precisa ser igual a um cenário de verdade com as mesmas condições.
+function real(t,taxa,ritmo){
+  const p=ctx.giroLayout({...cfg,...patch,rate:taxa,period:ritmo,term:t,edits:linhas});
+  return model.solve(p);
 }
-pick(48);
-assert.equal(el('termPreview').hidden,false);
-assert.deepEqual(selected(),[48]);
-const beforeBlur=box.rows;
-render();
-assert.equal(box.rows,beforeBlur);
-assert.deepEqual(selected(),[48]);
-assert.equal(el('termHeadline').textContent,'De 36 para 48 meses');
-for(const v of ['8.871,40','240.230,18','132.368,62','372.598,80','22,15%','1,68%'])assert(box.innerHTML.includes(v));
-assert.equal(el('termImpact').textContent,'A primeira parcela cai R$ 2.565,70 e os juros totais sobem R$ 29.485,54.');
-pick(36);expectCurrent(36);el('termCreate').onclick();assert.equal(cloned,0);
-pick(24);assert.equal(cloned,0);assert.equal(el('months').value,undefined);
-el('termCreate').onclick();assert.equal(cloned,24);assert.equal(home,1);
-ctx.window.cloneGiroTerm=()=>{scenarioId++;render();scenarioId--;render();return false};
-el('scenarioMessage').textContent='Revise este cenário.';
-el('termCreate').onclick();assert.equal(home,1);assert.equal(el('termWarning').textContent,'Revise este cenário.');
-assert.deepEqual(selected(),[24]);assert.equal(el('termPreview').hidden,false);
-el('expand').onclick();assert.equal(box.querySelectorAll().length,49);
-assert.deepEqual(selected(),[24]);
-pick(44);el('termMain').onclick();expectCurrent(36);
-pick(48);assert.equal(el('termCreate').textContent,'Criar cenário de 48 meses');
-scenarioId++;render();expectCurrent(36);
-pick(48);render({term:30});expectCurrent(30);
-assert.deepEqual(Array.from(snapshot(),t=>t.months),[12,24,30,36,48,60]);
-assert.equal(box.rows.length,6);
-const paidGrace=render({period:3,graceMonths:6,payGrace:true});assert.match(box.innerHTML,/1ª com amortização/);
-expectCurrent(36);
-assert.equal(snapshot().length,5);
-assert.equal(snapshot().find(t=>t.active).payment,paidGrace.rows[2].payment);
-assert.notEqual(paidGrace.rows[0].payment,paidGrace.rows[2].payment);
-render({period:1,painel:false,base:'mensal',grace:6});pick(48);el('termApply').onclick();assert.equal(el('months').value,'42');
-const bullet=render({system:'bullet',period:3,graceMonths:0});assert.match(box.innerHTML,/Quitação/);
-assert.equal(snapshot().find(t=>t.active).payment,bullet.rows.at(-1).payment);
-pick(48);assert.match(el('termImpact').textContent,/A quitação/);
-render({system:'sac',period:1,graceMonths:0,cap:5000});pick(24);assert.match(el('termWarning').textContent,/limite/);
-render({edits:{1:{key:'payment',value:11000}}});pick(48);
-assert(el('compare').classes.has('hasEdits'));assert.match(el('termWarning').textContent,/ajustes/);
-assert.equal(snapshot().find(t=>t.active).payment,11000);
-render({term:72,graceMonths:60});assert.equal(box.querySelectorAll().length,1);
-expectCurrent(72);assert(!el('compare').classes.has('hasEdits'));
-assert.deepEqual(Array.from(snapshot(),t=>t.months),[12,24,36,48,60,72]);
-assert(snapshot().filter(t=>!t.active).every(t=>t.payment===undefined));
-assert(el('termCreate').hidden);ctx.window.giroClearTerms();assert(el('termPreview').hidden);
-assert.equal(snapshot(),null);
-box.innerHTML='';
-render({term:72,graceMonths:60});expectCurrent(72);
-console.log('Prazos OK. Prazo atual, seleção, prévia, custos, CET, carência, quitação, ajustes, cenários e dados inválidos.');
-
-// A prévia e a tabela compartilham o fluxo. Uma seleção não troca o cenário.
-const preview=el('termFlowPreview'), editor=el('flow').querySelector('.flowBody');
-const visible=()=>preview.innerHTML;
-const compareToFlow=(term,params={})=>{
-  const p=ctx.giroLayout({...cfg,...params,term});
-  const s=model.solve(p);
-  assert.equal(preview.hidden,false);
-  assert.equal(editor.hidden,true);
-  assert.match(visible(),new RegExp('Prazo selecionado · '+term+' meses'));
-  assert(!/undefined|NaN|Infinity/.test(visible()));
-  assert.equal([...visible().matchAll(/<tr data-index=/g)].length,s.rows.length);
-  const rows=visible().split('<tbody>')[1].split('</tbody>')[0].split('</tr>');
-  for(const [i,r] of s.rows.entries()){
-    const cells=[...rows[i].matchAll(/<td>([^<]*)/g)].map(m=>m[1]);
-    assert.deepEqual(cells,[r.date,String(p.base==='dc'?r.dc:r.du),fmt(r.payment),fmt(r.interest),fmt(r.principal),fmt(r.balance)]);
-  }
-  assert(visible().includes('Juros R$ '+fmt(s.interest)+' · IOF R$ '+fmt(s.tax.total)));
-  const option=box.innerHTML.split('<tr data-term="'+term+'"')[1].split('</tr>')[0];
-  const cols=[...option.matchAll(/<td>([^<]*)/g)].map(m=>m[1]);
-  assert.equal(cols.length,9);
-  assert.equal(cols[0],ctx.giroPct(ctx.plan.rateUnit==='aa'&&!ctx.plan.findRate?ctx.giroAnnual(p.rate,'mensal'):p.rate));
-  assert.deepEqual(cols.slice(1,6),[s.payment,s.interest,s.net,s.cost,s.total].map(fmt));
+function same(t,taxa,ritmo){
+  const s=real(t,taxa,ritmo),pago=totalPaid(s);
+  assert.equal(value(t,'taxa'),ctx.fmtRate(taxa));assert.equal(value(t,'ritmo'),String(ritmo));
+  assert(cell(t,'parcela').textContent.startsWith(fmt(s.payment)));
+  assert.deepEqual(['juros','liquido','custo','total','iof'].map(l=>value(t,l)),[s.interest,s.net,s.cost,pago,s.tax.total].map(fmt));
+  assert.deepEqual([value(t,'cetm'),value(t,'ceta')],[ctx.giroPct(s.monthly,true),ctx.giroPct(s.cet,true)]);
   return s;
-};
-const base=render();
-assert.match(box.innerHTML,/Prazo<\/th><th scope="col">Taxa a\.m\.<\/th><th scope="col">1ª parcela<\/th><th scope="col">Juros totais/);
-pick(48);const longer=compareToFlow(48);
-assert.equal(fmt(longer.cost-base.cost),'29.574,81');
-assert.equal(fmt(longer.interest-base.interest),'29.485,54');
-assert(!el('termImpact').textContent.includes('29.574,81'));
-pick(24);compareToFlow(24);
-assert.match(el('termImpact').textContent,/sobe R\$ .* e os juros totais caem R\$/);
-const alt={amountKind:'net',amount:300000,rate:1.77,payGrace:true,period:3,tariff:2000,financed:{iof:true}};
-render(alt);compareToFlow(24,alt);
-assert.match(el('termImpact').textContent,/com amortização/);
-ctx.plan.rateUnit='aa';render(alt);compareToFlow(24,alt);
-assert.match(box.innerHTML,/Taxa a\.a\./);
-ctx.plan={};
-render({rate:0});compareToFlow(24,{rate:0});
-assert.match(el('termImpact').textContent,/os juros totais não mudam/);
-for(const options of [{system:'sac'},{system:'bullet',period:3},{painel:false,base:'mensal',grace:6}]){
-  render(options);pick(48);compareToFlow(48,options);
 }
-pick(36);expectCurrent(36);
-assert.equal(editor.hidden,false);assert(preview.hidden);assert.equal(visible(),'');
-assert.equal(el('termImpact').textContent,'');
-render();el('expand').onclick();pick(43);compareToFlow(43);
-el('termsBox').open=false;render({rate:1.2});compareToFlow(43,{rate:1.2});
-el('termsBox').open=true;el('termMain').onclick();expectCurrent(36);
-assert.equal(editor.hidden,false);assert(preview.hidden);assert.equal(visible(),'');
-pick(48);ctx.window.giroClearTerms();
-assert(editor.hidden&&preview.hidden);assert.equal(visible(),'');
-for(const id of ['termHeadline','termImpact','termWarning','basis'])assert.equal(el(id).textContent,'');
-render();expectCurrent(36);
-let opened='';
-ctx.window.giroOpenPanel=id=>opened=id;
-ctx.window.cloneGiroTerm=term=>{scenarioId++;render({term});return true};
-const idBefore=scenarioId;
-pick(48);assert.equal(scenarioId,idBefore);
-el('termEdit').onclick();
-assert.equal(opened,'flow');assert.equal(scenarioId,idBefore+1);expectCurrent(48);
-assert.equal(editor.hidden,false);assert(preview.hidden);
-opened='';pick(24);
-ctx.update=()=>render({term:Number(el('months').value)});
-el('termUse').onclick();expectCurrent(24);
-assert.equal(opened,'flow');assert.equal(scenarioId,idBefore+1);
-assert.equal(editor.hidden,false);assert(preview.hidden);
-ctx.plan={rateUnit:'aa',findRate:true};
-render({graceMonths:0,dates:{1:'2027-01-20'}});pick(48);
-assert(el('termApply').hidden);assert(!el('termCreate').hidden);
-assert.match(box.innerHTML,/Taxa a\.m\./);assert(!visible().includes('id="termUse"'));
-assert(visible().includes('id="termEdit"'));
-console.log('Seleção de prazo OK. Taxa, juros, parcelas completas, recálculo, invalidação, edição e criação sem trocar o cenário por engano.');
+const flowIs=(t,s)=>{
+  const view=$('termFlowPreview');
+  assert.equal(view.hidden,false);assert.equal(editor.hidden,true);
+  assert(view.textContent.includes('Prazo selecionado · '+t+' meses'));
+  assert.doesNotMatch(view.innerHTML,/undefined|NaN|Infinity/);
+  const got=view.querySelectorAll('tbody tr');assert.equal(got.length,s.rows.length);
+  s.rows.forEach((r,i)=>{
+    const c=got[i].cells.map(x=>x.children[0].own);
+    assert.deepEqual(c.slice(1),[r.date,String(r.dc),fmt(r.payment),fmt(r.interest),fmt(r.principal),fmt(r.balance)]);
+  });
+  assert(view.textContent.includes('Juros R$ '+fmt(s.interest)+' · IOF R$ '+fmt(s.tax.total)+' · Custo R$ '+fmt(s.cost)));
+};
+
+// Desenho: um prazo por coluna, uma informação por linha.
+start();
+assert.deepEqual(cols(),[12,24,36,48,60]);
+assert.deepEqual(box.querySelector('table').rows.map(r=>r.cells[0].textContent),
+  ['Prazo','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.']);
+assert.deepEqual(chosen(),[36]);assert(head(36).classes.has('termCurrent'));assert.match(head(36).textContent,/Atual/);
+assert($('termPreview').hidden);assert.equal(ctx.window.giroMarkedTerms(),null);
+assert.equal(text('termMain'),'Principais');assert.equal(text('expand'),'Todos');
+for(const id of ['termMain','expand'])assert.match($(id).attrs['aria-label'],/12.*60 meses/);
+for(const t of cols())same(t,1.5,1);
+// Total pago inclui os encargos descontados na liberação.
+assert.deepEqual(['parcela','liquido','custo','total','ceta','cetm'].map(l=>value(48,l)),['8.871,40','240.230,18','132.368,62','382.368,62','22,15%','1,68%']);
+assert.equal(cents(real(48,1.5,1).total),37259880);
+
+// Marcar o segundo prazo explica a troca, mostra as parcelas e entrega a comparação.
+const before=start();
+mark(48);
+assert.deepEqual(chosen(),[36,48]);assert.equal(text('termHeadline'),'De 36 para 48 meses');
+assert.equal(text('termImpact'),'A primeira parcela cai R$ 2.565,70 e os juros totais sobem R$ 29.485,54.');
+assert.deepEqual(buttons(),['termCompare','termApply']);
+flowIs(48,real(48,1.5,1));
+assert.equal(fmt(real(48,1.5,1).cost-before.cost),'29.574,81');
+let given=ctx.window.giroMarkedTerms();
+assert.deepEqual(Array.from(given,m=>m.term),[36,48]);
+assert.equal(ctx.window.giroMarkedTerms(),given,'Sem mudança, a mesma simulação');
+assert.equal(given[1].solved.cost,real(48,1.5,1).cost);
+mark(24);mark(12);mark(60);
+assert.deepEqual(chosen(),[12,24,36,48,60]);assert.equal(text('termHeadline'),'5 prazos marcados, o máximo');
+assert.deepEqual(buttons(),['termCompare','termClear']);
+// O sexto não entra, nem quando a lista mostra todos os prazos.
+$('expand').onclick();assert.equal(cols().length,49);assert(check(30).disabled);mark(30);
+assert.deepEqual(chosen(),[12,24,36,48,60]);mark(12,false);assert(!check(30).disabled);mark(30);
+assert.deepEqual(chosen(),[24,30,36,48,60]);$('termMain').onclick();assert.deepEqual(cols(),[12,24,30,36,48,60]);
+$('termClear').onclick();assert.deepEqual(chosen(),[36]);assert($('termPreview').hidden);assert.equal(editor.hidden,false);
+assert.equal(ctx.window.giroMarkedTerms(),null);
+// A marca do prazo atual acompanha o prazo digitado e não apaga as demais no caminho.
+mark(48);mark(60);
+for(const m of ['4','48','4','42'])$('months').value=m,ctx.update();
+assert.deepEqual(chosen(),[42,48,60]);
+// Cada cenário tem as próprias marcas, que voltam ao recarregar a página.
+scenario=2;$('months').value=36;ctx.update();assert.deepEqual(chosen(),[36]);
+scenario=1;$('months').value=42;ctx.update();assert.deepEqual(chosen(),[42,48,60]);
+assert.deepEqual(JSON.parse(storage['giro.prazos.v2'])[0],[1,true,[48,60]]);
+
+// Taxa e periodicidade próprias: só a coluna mexida muda.
+start();
+mark(48);rate(48,'1','1,','1,7');rhythm(48,3);
+same(48,1.7,3);for(const t of [12,24,36,60])same(t,1.5,1);
+assert(cell(48,'taxa').classes.has('termOwn')&&cell(48,'ritmo').classes.has('termOwn')&&!cell(60,'taxa').classes.has('termOwn'));
+assert.equal(text('termHeadline'),'De 36 para 48 meses');
+assert.match(text('termImpact'),/^Os juros totais sobem R\$ .* O pagamento passa de mensal para trimestral\.$/);
+flowIs(48,real(48,1.7,3));
+given=ctx.window.giroMarkedTerms();assert.equal(given[1].op.rate,1.7);assert.equal(given[1].op.period,3);
+assert.equal(given[1].solved.cost,real(48,1.7,3).cost);
+mark(60);assert.equal(text('termHeadline'),'3 prazos marcados · 1 ajustado');
+assert.deepEqual(buttons(),['termCompare','termClear','termReset']);
+// Uma nova taxa no cenário vale para as colunas sem ajuste.
+$('rate').value='1,40';ctx.update();same(36,1.4,1);same(60,1.4,1);same(48,1.7,3);
+$('termReset').onclick();for(const t of cols())same(t,1.4,1);
+// Voltar à condição do cenário desfaz o ajuste.
+rate(60,'2');assert.match(text('termHeadline'),/1 ajustado/);rate(60,'1,40');assert.doesNotMatch(text('termHeadline'),/ajustado/);
+// O ajuste viaja com o cenário: desfazer é repor o plano anterior.
+const saved=structuredClone(ctx.plan);rate(24,'3,00');same(24,3,1);ctx.plan=saved;ctx.update();same(24,1.4,1);
+
+// Na coluna do prazo atual, muda o próprio cenário e as outras não se mexem.
+start();
+rate(36,'1,2');assert.equal($('rate').value,'1,20');same(36,1.2,1);for(const t of [12,24,48,60])same(t,1.5,1);
+rhythm(36,2);assert.equal(ctx.plan.period,2);same(36,1.2,2);same(48,1.5,1);
+// Trocar o prazo do cenário não leva a condição de uma coluna para outra.
+for(const m of ['1','12','120'])$('months').value=m,ctx.update();
+same(12,1.5,1);same(36,1.2,2);same(120,1.2,2);
+// Mudar a taxa direto no campo do cenário volta a valer para todas as colunas.
+start();rate(36,'1,2');$('rate').value='1,30';ctx.update();for(const t of cols())same(t,1.3,1);
+
+// Taxa inválida não fica no campo e não muda a conta.
+start();rate(48,'1,8');
+for(const bad of ['25','abc','','-1','1,2,3']){
+  type(48,bad);
+  assert.equal(cell(48,'taxa').querySelector('input').attrs['aria-invalid'],'true',bad);
+  document.activeElement.blur();same(48,1.8,1);
+  assert.match(text('termAviso'),/O prazo de 48 meses voltou para 1,80%/);
+}
+type(48,'2','25');document.activeElement.blur();same(48,1.8,1);
+
+// Uma mudança que as parcelas editadas não aceitam volta inteira: campos, plano, histórico e quadro aberto.
+start({graceMonths:0},{edits:{1:{key:'payment',value:11000}}});
+let voltou=0;ctx.window.giroGuardarHistorico=()=>()=>voltou++;$('flow').open=true;
+const antesDaRecusa=JSON.stringify([ctx.plan.period,ctx.plan.prazos,$('rate').value,$('months').value]);
+rhythm(36,3);assert.equal(voltou,1);assert.equal($('flow').open,true);
+assert.equal(JSON.stringify([ctx.plan.period,ctx.plan.prazos,$('rate').value,$('months').value]),antesDaRecusa);
+assert.match(text('termAviso'),/não é compatível com as parcelas editadas\. O prazo de 36 meses não foi alterado/);
+assert.equal(value(36,'ritmo'),'1');assert.equal(value(36,'taxa'),'1,50');assert.equal(snapshot().find(t=>t.active).payment,11000);
+rate(36,'1,4');assert.equal(voltou,1);assert.equal($('rate').value,'1,40');
+// Desfazer com o cursor na taxa: o campo mostra a taxa da conta, sem perder o cursor.
+start();const planoAntes=structuredClone(ctx.plan);type(48,'1,8');
+ctx.plan=planoAntes;ctx.update();assert.equal(cell(48,'taxa').querySelector('input').value,'1,8');
+ctx.window.giroTaxaEmUso();assert.equal(cell(48,'taxa').querySelector('input').value,'1,50');
+assert.equal(document.activeElement,cell(48,'taxa').querySelector('input'));document.activeElement.blur();same(48,1.5,1);
+
+// Aplicar leva a condição da coluna ao cenário; criar cenário leva a cópia dela.
+let home=0,cloned,opened='';
+ctx.window.giroGoHome=()=>home++;ctx.window.giroOpenPanel=id=>opened=id;
+start();rate(48,'1,7');rhythm(48,3);mark(48);$('termApply').onclick();
+assert.equal(home,1);assert.equal($('months').value,'48');assert.equal($('rate').value,'1,70');assert.equal(ctx.plan.period,3);
+same(48,1.7,3);same(36,1.5,1);assert(head(48).classes.has('termCurrent'));
+start();rate(24,'1,9');mark(24);
+ctx.window.cloneGiroTerm=(...args)=>{cloned=args;return true};
+$('termEdit').onclick();assert.equal(cloned[0],24);assert.equal(cloned[1].rate,1.9);assert.equal(cloned[1].period,1);assert.equal(opened,'flow');
+ctx.window.cloneGiroTerm=()=>false;$('scenarioMessage').textContent='Revise este cenário.';
+$('termEdit').onclick();assert.equal(text('termWarning'),'Revise este cenário.');assert.deepEqual(chosen(),[24,36]);
+
+// Carência paga, SAC, Bullet, taxa anual, líquido e taxa zero, com condições próprias.
+start({payGrace:true},{period:3});
+assert.equal(snapshot().find(t=>t.active).payment,current.rows[2].payment);assert.notEqual(current.rows[0].payment,current.rows[2].payment);
+rate(48,'1,1');rhythm(48,6);same(48,1.1,6);same(60,1.5,3);
+start({system:'sac',graceMonths:0});rate(60,'2,1');rhythm(60,4);same(60,2.1,4);
+start({system:'bullet',graceMonths:0},{period:3});rhythm(24,0);same(24,1.5,0);
+assert.equal(snapshot().find(t=>t.active).payment,current.rows.at(-1).payment);assert.match(box.textContent,/Quitação/);
+mark(48);assert.match(text('termImpact'),/^A quitação/);
+// O pagamento único não existe fora do Bullet: a coluna volta ao ritmo do cenário.
+patch={...patch,system:'price'};ctx.update();same(24,1.5,3);
+start({amountKind:'net',amount:300000,tariff:2000,financed:{iof:true}},{rate:'1,77'});rate(24,'0');same(24,0,1);same(36,1.77,1);
+start({},{plan:{rateUnit:'aa'}});
+assert.match(box.textContent,/Taxa a\.a\./);assert.equal(value(48,'taxa'),ctx.fmtRate(ctx.giroAnnual(1.5)));
+rate(48,'24');assert.equal(value(48,'taxa'),'24,00');mark(48);
+assert(Math.abs(ctx.giroAnnual(ctx.window.giroMarkedTerms()[1].op.rate)-24)<1e-9);
+
+// Situações em que a coluna não fecha.
+start({graceMonths:0},{period:6});assert.equal(cols().length,5);
+start({graceMonths:0},{term:30,period:6});assert.deepEqual(cols(),[12,24,30,36,48,60]);
+start({graceMonths:60},{term:72});
+assert.deepEqual(chosen(),[72]);assert(head(24).classes.has('termInvalid'));assert(check(24).disabled);
+assert.match(cell(24,'parcela').textContent,/Prazo menor ou igual à carência/);
+assert.deepEqual(Array.from(snapshot(),t=>t.months),[12,24,36,48,60,72]);assert(snapshot().filter(t=>!t.active).every(t=>t.payment===undefined));
+// Limite de caixa e parcelas editadas aparecem no aviso.
+start({system:'sac',graceMonths:0,cap:5000});mark(24);assert.match(text('termWarning'),/limite/);
+start({graceMonths:0},{edits:{1:{key:'payment',value:11000}}});mark(48);
+assert($('compare').classes.has('hasEdits'));assert.match(text('termWarning'),/ajustes/);assert.equal(snapshot().find(t=>t.active).payment,11000);
+rhythm(48,3);assert.match(text('termWarning'),/não entram neste prazo/);assert(!buttons().includes('termApply'));
+// Versão anterior do cálculo, com o número de parcelas no lugar do prazo.
+start({painel:false,base:'mensal',grace:6},{});
+mark(48);$('termApply').onclick();assert.equal($('months').value,'42');
+// Descobrir a taxa: na coluna atual ela é resultado, não campo.
+start({graceMonths:0,dates:{1:'2027-01-20'}},{plan:{findRate:true}});
+assert.equal(cell(36,'taxa').querySelector('input'),null);assert(cell(48,'taxa').querySelector('input'));
+mark(48);assert(!buttons().includes('termApply'));assert(!$('termFlowPreview').innerHTML.includes('id="termUse"'));
+
+// Sem dados válidos, a tabela sai e volta inteira.
+start();mark(48);ctx.window.giroClearTerms();
+assert.equal(snapshot(),null);assert.equal(box.innerHTML,'');assert.equal(ctx.window.giroMarkedTerms(),null);assert(editor.hidden&&$('termFlowPreview').hidden);
+ctx.update();assert.deepEqual(chosen(),[36,48]);
+// Recarregar a página mantém marcas e ajustes.
+rate(48,'1,7');load();ids.delete('termMain');ctx.update();assert.deepEqual(chosen(),[36,48]);same(48,1.7,1);
+console.log('Comparação de prazos OK. Colunas, marcas, limite de 5, taxa e periodicidade próprias, cenário, desfazer, avisos e recarga.');

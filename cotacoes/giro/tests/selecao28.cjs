@@ -5,7 +5,7 @@ function element(tagName='DIV'){
   const events={},classes=new Set();
   return {
     tagName,events,classes,dataset:{},attrs:{},
-    classList:{toggle(name,enabled){if(enabled)classes.add(name);else classes.delete(name)}},
+    classList:{contains:name=>classes.has(name),toggle(name,enabled){if(enabled)classes.add(name);else classes.delete(name)}},
     addEventListener(name,fn){events[name]=fn},
     send(name,target,extra={}){events[name]({target,...extra})},
     setAttribute(name,value){this.attrs[name]=value},
@@ -18,9 +18,12 @@ function element(tagName='DIV'){
   };
 }
 const flow=element(),body=element(),termFlowPreview=element(),options=element(),scenarioTabs=element();
-const executiveView=element(),nodes={flow,options,termFlowPreview,scenarioTabs,executiveView};
+const executiveView=element(),presentGiro=element(),nodes={flow,gradePrazos:options,termFlowPreview,scenarioTabs,executiveView,presentGiro};
+let slideCells=[],slideItems=[],slideRows=[],zerou=0;
+presentGiro.querySelectorAll=sel=>sel.includes('dl>div')?slideItems:sel.endsWith('tbody tr')?slideRows:slideCells;
+const janela={getScenarioMeta:()=>({id:scenario}),getSelection:()=>({isCollapsed:!drag}),resetGiroPanels:()=>zerou++};
 let term='36',scenario=2,drag=false;
-options.querySelector=()=>({value:term});
+options.dataset={get foco(){return term}};
 const makeRow=index=>{
   const row=element('TR');
   row.dataset.index=String(index);
@@ -45,14 +48,14 @@ function comparison(ids){
   });
   executiveView.mutate?.();
 }
-executiveView.querySelectorAll=()=>tables.flatMap(t=>t.th.slice(1));
+executiveView.querySelectorAll=sel=>sel.startsWith('thead')?tables.flatMap(t=>t.th.slice(1)):[];
 comparison([9,2]);
 class Observer{
   constructor(fn){this.fn=fn}
-  observe(node){node.mutate=this.fn}
+  observe(node){const antes=node.mutate;node.mutate=()=>{antes?.();this.fn()}}
 }
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../dist/selecao28.js'),'utf8'),{
-  window:{getScenarioMeta:()=>({id:scenario}),getSelection:()=>({isCollapsed:!drag})},
+  window:janela,
   document:{getElementById:id=>nodes[id],createElement:tag=>element(tag.toUpperCase())},MutationObserver:Observer,
 });
 const marked=()=>rows.filter(r=>r.attrs['aria-current']==='true').map(r=>r.dataset.index);
@@ -78,4 +81,73 @@ comparison([2,9,5]);checkColumn(2);
 executiveView.send('click',tables[2].th[2]);checkColumn(null);
 executiveView.send('click',tables[1].td[3]);checkColumn(3);
 comparison([2,9]);checkColumn(null);
-console.log('Destaques 28 OK. Fluxo, teclado, seleção de texto, prévia, cenários reordenados e detalhes.');
+// Linhas da Comparação: clicar destaca, clicar de novo apaga, e o destaque volta quando a tabela é refeita.
+const linhaDe=nome=>{
+  const row=element('TR'),pick=element('BUTTON');
+  row.cells=[{textContent:nome}];row.querySelector=()=>pick;row.pick=pick;
+  row.closest=sel=>sel==='tbody tr'?row:null;
+  return row;
+};
+let linhas=['Taxa a.m.','Custo total','CET a.a.'].map(linhaDe);
+options.querySelectorAll=()=>linhas;
+const acesas=()=>linhas.filter(r=>r.classes.has('linhaRealce28')).map(r=>r.cells[0].textContent);
+options.send('click',linhas[1]);assert.deepEqual(acesas(),['Custo total']);
+assert.deepEqual(linhas.map(r=>r.pick.attrs['aria-pressed']),['false','true','false']);
+linhas=['Taxa a.m.','Custo total','CET a.a.'].map(linhaDe);options.mutate();assert.deepEqual(acesas(),['Custo total']);
+options.send('click',linhas[2]);assert.deepEqual(acesas(),['CET a.a.']);
+drag=true;options.send('click',linhas[0]);assert.deepEqual(acesas(),['CET a.a.']);drag=false;
+// Digitar uma taxa ou marcar um prazo não acende a linha.
+options.send('click',{closest:sel=>sel==='tbody tr'?linhas[0]:sel.includes('input')?{}:null});assert.deepEqual(acesas(),['CET a.a.']);
+options.send('click',linhas[2]);assert.deepEqual(acesas(),[]);
+// Comparação de cenários: um valor destaca linha e coluna, o nome só a linha, o cabeçalho só a coluna.
+function celula(tag,texto){
+  const c=element(tag);
+  c.textContent=texto;
+  c.querySelector=sel=>sel==='.linhaPick28'&&c.firstElementChild?.className==='linhaPick28'?c.firstElementChild:c.firstElementChild;
+  return c;
+}
+let grade;
+function montar(ids,nomes){
+  const tabela={tHead:null,rows:[]},corpo={},linhasDaTabela=[];
+  const liga=(row,dentro)=>row.cells.forEach((c,i)=>{c.cellIndex=i;c.closest=sel=>sel==='table'?tabela:sel==='tr'?row:
+    sel.includes('.execScroll td')?(c.tagName==='TD'||c.dataset.scenarioId?c:null):null;c.dentro=dentro});
+  const cab={cells:[celula('TH','Valores'),...ids.map(id=>Object.assign(celula('TH','C'+id),{dataset:{scenarioId:String(id)}}))],closest:()=>null};
+  liga(cab,false);tabela.tHead={rows:[cab]};
+  for(const nome of nomes){
+    const row=element('TR');
+    row.cells=[celula('TH',nome),...ids.map(id=>celula('TD',nome+id))];
+    row.closest=sel=>sel==='table'?tabela:sel==='tbody'?corpo:null;
+    row.querySelector=()=>row.cells[0].firstElementChild;
+    liga(row,true);linhasDaTabela.push(row);
+  }
+  tabela.rows=[cab,...linhasDaTabela];
+  grade={cab,linhas:linhasDaTabela,tabela};
+  executiveView.querySelectorAll=sel=>sel.startsWith('thead')?cab.cells.slice(1):sel==='table'?[tabela]:sel.endsWith('tbody th')?linhasDaTabela.map(l=>l.cells[0]):linhasDaTabela;
+  executiveView.mutate();
+}
+const estado=()=>[grade.linhas.filter(l=>l.classes.has('linhaRealce28')).map(l=>l.cells[0].textContent).join(),
+  grade.cab.cells.filter(c=>c.classes.has('columnPicked28')).map(c=>c.dataset.scenarioId).join()];
+montar([1,2],['Valor líquido','Custo total']);
+executiveView.send('click',grade.linhas[1].cells[2]);assert.deepEqual(estado(),['Custo total','2']);
+assert.equal(grade.linhas[1].cells[0].firstElementChild.attrs['aria-pressed'],'true');
+montar([1,2],['Valor líquido','Custo total']);assert.deepEqual(estado(),['Custo total','2'],'volta depois do recálculo');
+executiveView.send('click',grade.linhas[0].cells[2]);assert.deepEqual(estado(),['Valor líquido','2']);
+executiveView.send('click',grade.linhas[0].cells[2]);assert.deepEqual(estado(),['','']);
+executiveView.send('click',grade.linhas[0].cells[0]);assert.deepEqual(estado(),['Valor líquido','']);
+executiveView.send('click',grade.cab.cells[1]);assert.deepEqual(estado(),['Valor líquido','1']);
+executiveView.send('click',grade.cab.cells[1]);assert.deepEqual(estado(),['Valor líquido','']);
+options.send('click',linhas[1]);assert.deepEqual(acesas(),['Custo total']);
+janela.resetGiroPanels();assert.equal(zerou,1);assert.deepEqual(acesas(),[]);
+montar([1,2],['Valor líquido','Custo total']);assert.deepEqual(estado(),['','']);
+// Apresentar: o item acende em todos os cartões, e uma linha da tabela apaga os cartões.
+const itemDe=nome=>{const x=element();x.querySelector=sel=>sel==='dt'?{textContent:nome}:null;x.closest=sel=>sel.includes('dl>div')?x:null;return x};
+slideItems=['Custo total','CET anual','Custo total','CET anual'].map(itemDe);
+slideRows=['IOF','Juros'].map(nome=>{const l=element('TR');l.querySelector=()=>null;l.closest=sel=>sel==='.execScroll tbody tr'?l:null;l.cells=[{textContent:nome}];return l});
+slideCells=[celula('DT','Custo total')];
+const luz=xs=>xs.map(x=>Number(x.classes.has('linhaRealce28'))).join('');
+presentGiro.send('giro:apresentar',null);assert.equal(slideCells[0].firstElementChild.className,'linhaPick28');
+presentGiro.send('click',slideItems[2]);assert.equal(luz(slideItems),'1010');
+presentGiro.send('click',slideItems[1]);assert.equal(luz(slideItems),'0101');
+presentGiro.send('click',slideRows[0]);assert.equal(luz(slideItems)+luz(slideRows),'000010');
+presentGiro.send('click',slideRows[0]);assert.equal(luz(slideRows),'00');
+console.log('Destaques 28 OK. Linhas da Comparação. Fluxo, teclado, seleção de texto, prévia, cenários reordenados e detalhes.');

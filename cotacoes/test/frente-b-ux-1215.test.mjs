@@ -115,17 +115,17 @@ test('dica da grade cabe no limite de explicação visível do smoke de layout (
   assert.ok(dica.length <= 180, `dica do giro com ${dica.length} caracteres`)
 })
 
-test('Giro com três cartões, sem controle deslizante e com seleção do prazo', async () => {
+test('Giro com cartões numerados, sem controle deslizante e com seleção do prazo', async () => {
   const giro = await novoGiro('index.html')
   const css = await novoGiro('cartoes27.css')
-  for (const titulo of ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de prazos'])
+  for (const titulo of ['Dados da operação', 'Encargos e custos', '</svg>Comparação</span>', 'id="gradePrazos"'])
     assert.ok(giro.includes(titulo), titulo)
   for (const id of ['months', 'grace', 'rate', 'system']) assert.ok(giro.includes('id="' + id + '"'))
   assert.doesNotMatch(giro, /type="range"|50 mil|100 mil|150 mil/)
   assert.match(giro, /Total dos encargos/)
   assert.match(giro, /id="expenseTotal"/)
   assert.match(giro, /id="showOperation"/)
-  assert.ok((await novoGiro('interacao28.css')).includes('--panel-head:#2A2110')) // preto e âmbar 19/12/2026
+  assert.ok((await novoGiro('interacao28.css')).includes('--panel-head:#2C2C2E')) // escuro em grafite 24/12/2026
   assert.match(css, /grid-template-columns:minmax\(0,1.04fr\) minmax\(0,1fr\) minmax\(0,1fr\)/)
   assert.match(css, /main #terms\{grid-template-columns:100%/)
 })

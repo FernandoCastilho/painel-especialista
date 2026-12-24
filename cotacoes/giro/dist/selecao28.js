@@ -1,11 +1,11 @@
-// Destaques locais para acompanhar uma parcela ou a mesma proposta nas tabelas.
+// Destaques locais para acompanhar uma parcela, uma linha ou a mesma proposta nas tabelas.
 // Nunca alteram a operação, as abas ou o conjunto de cenários em comparação.
 (()=>{
   'use strict';
   const flow=document.getElementById('flow'), view=document.getElementById('executiveView');
-  const options=document.getElementById('options');
+  const options=document.getElementById('gradePrazos');
   const draggingText=()=>window.getSelection()?.isCollapsed===false;
-  const flowKey=()=>[window.getScenarioMeta()?.id,options.querySelector('input:checked')?.value].join('/');
+  const flowKey=()=>[window.getScenarioMeta()?.id,options.dataset.foco].join('/');
   let rowKey='',number='',activeRow;
   function pointTo(row){
     if(row===activeRow)return;
@@ -48,11 +48,40 @@
     head.scrollIntoView({block:'nearest',inline:'nearest'});
   });
 
+  // Uma linha destacada ajuda a explicar um valor em todos os prazos ou cenários.
+  // Vale até outro clique nela e volta depois de um recálculo que refaz a tabela.
+  const nomeDa=row=>row?.cells?.[0]?.textContent||'';
+  const acender=(row,on)=>{
+    row.classList.toggle('linhaRealce28',on);
+    row.querySelector?.('.linhaPick28')?.setAttribute('aria-pressed',String(on));
+  };
+  const botaoDaLinha=cell=>{
+    if(cell.querySelector('.linhaPick28'))return;
+    const b=document.createElement('button');
+    b.type='button';b.className='linhaPick28';b.title='Destacar a linha';
+    b.textContent=cell.textContent;b.setAttribute('aria-pressed','false');
+    cell.replaceChildren(b);
+  };
+  let linhaPrazos='';
+  const pintarPrazos=()=>{for(const row of options.querySelectorAll?.('tbody tr')||[])acender(row,nomeDa(row)===linhaPrazos)};
+  options.addEventListener('click',e=>{
+    const row=e.target.closest('tbody tr');
+    if(!row||e.target.closest('input,select,label,.termField')||(!e.target.closest('button')&&draggingText()))return;
+    const nome=nomeDa(row);
+    linhaPrazos=nome===linhaPrazos?'':nome;
+    pintarPrazos();
+  });
+  new MutationObserver(pintarPrazos).observe(options,{childList:true});
+  // O próximo atendimento começa sem linha acesa.
+  const recomecar=window.resetGiroPanels;
+  window.resetGiroPanels=(...args)=>{linhaPrazos=linha='';selected=undefined;pointTo(null);pintarPrazos();recomecar?.(...args)};
+
   // A posição de uma proposta pode mudar ao recalcular o custo. Usar seu ID,
   // inclusive quando duas propostas têm o mesmo nome ou custo.
   const header='thead th[data-scenario-id]';
   let selected,hovered,focused;
-  let columns=new Map();
+  let columns=new Map(),linha='';
+  const chaveDa=row=>row?.closest('tbody')?[...view.querySelectorAll('table')].indexOf(row.closest('table'))+'/'+nomeDa(row):'';
   function paint(){
     for(const [id,cells] of columns){
       const active=id===selected,preview=id===hovered||id===focused;
@@ -81,7 +110,11 @@
       }
     }
     if(!columns.has(selected))selected=undefined;
-    paint();
+    for(const th of view.querySelectorAll('.execScroll tbody th'))botaoDaLinha(th);
+    paint();pintarLinha();
+  }
+  function pintarLinha(){
+    for(const row of view.querySelectorAll('.execScroll tbody tr'))acender(row,!!linha&&chaveDa(row)===linha);
   }
   function columnAt(el){
     const cell=el?.closest?.('.execScroll td,'+header);
@@ -91,10 +124,13 @@
   new MutationObserver(prepare).observe(view,{childList:true});
   prepare();
   view.addEventListener('click',e=>{
-    const id=columnAt(e.target);
-    if(!id||(!e.target.closest('button')&&draggingText()))return;
-    selected=id===selected?undefined:id;
-    paint();
+    const id=columnAt(e.target),chave=chaveDa(e.target.closest('tr'));
+    if(!id&&!chave||(!e.target.closest('button')&&draggingText()))return;
+    // O nome da linha destaca só a linha, o do cenário só a coluna, e um valor os dois.
+    const repetido=(!id||id===selected)&&(!chave||chave===linha);
+    if(id)selected=repetido?undefined:id;
+    if(chave)linha=repetido?'':chave;
+    paint();pintarLinha();
   });
   view.addEventListener('pointerover',e=>{
     if(e.pointerType==='touch')return;
@@ -107,4 +143,20 @@
     paint();
   });
   view.addEventListener('focusout',()=>{focused=undefined;paint()});
+
+  // Na apresentação, o mesmo item acende em todos os cartões. Na tabela, a linha.
+  const slide=document.getElementById('presentGiro');
+  // Pelo teclado, basta percorrer o primeiro cartão: ele acende os demais.
+  slide?.addEventListener('giro:apresentar',()=>{
+    for(const cell of slide.querySelectorAll('.prCard:first-child dt,.prGroup dt,.execScroll tbody th'))botaoDaLinha(cell);
+  });
+  slide?.addEventListener('click',e=>{
+    if(!e.target.closest('.linhaPick28')&&draggingText())return;
+    const item=e.target.closest(':is(.prCard,.prGroup) dl>div'),row=e.target.closest('.execScroll tbody tr');
+    if(!item&&!row)return;
+    const on=!(item||row).classList.contains('linhaRealce28');
+    const nome=x=>x.querySelector('dt')?.textContent;
+    for(const x of slide.querySelectorAll(':is(.prCard,.prGroup) dl>div'))acender(x,!!item&&on&&nome(x)===nome(item));
+    for(const x of slide.querySelectorAll('.execScroll tbody tr'))acender(x,x===row&&on);
+  });
 })();

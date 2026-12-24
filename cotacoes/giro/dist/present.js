@@ -1,4 +1,4 @@
-/* global calendarFor, embedded, giroAmountAt, giroAnnual, giroCalendarNote, giroDuration, giroFacts, giroFeeLabels, giroLimit, giroMonth, giroPct, giroPctCents, giroSpecialKeys, goalText, renderExecutive */
+/* global giroGrossName, giroTotalPaid, calendarFor, embedded, giroAmountAt, giroAnnual, giroCalendarNote, giroDuration, giroFacts, giroFeeLabels, giroLimit, giroMonth, giroPct, giroPctCents, giroSpecialKeys, goalText, renderExecutive */
 (()=>{
   'use strict';
   const el=(tag,cls,text)=>{
@@ -16,7 +16,7 @@
   const rateText=n=>rate(n).startsWith('<')?'inferior a 0,01%':'de '+rate(n);
   const precision='As taxas aparecem com duas casas decimais. O cálculo usa a precisão integral.';
   const contract='A base de juros é uma premissa. Prevalecem o contrato e o comprovante da operação.';
-  const upfront='O valor bruto inclui os encargos iniciais. Eles reduzem o líquido recebido e não devem ser somados novamente às parcelas.';
+  const upfront='O total pago soma as parcelas e os encargos à vista, que reduzem o líquido recebido.';
   const financing='Custos à vista reduzem o líquido liberado. Custos financiados entram no saldo e nas parcelas.';
   const basisOf=v=>v.baseCode||v.state?.inputs?.[10]||v.base;
   const annualRate=v=>rate(giroAnnual(v.rate));
@@ -39,7 +39,7 @@
   }
   const valid=v=>!!v?.s?.rows?.length&&(v.painel||v.s.rows.length>(+v.grace||0))&&Number.isFinite(v.s.net)&&v.s.rows.every(r=>Number.isFinite(r.payment)&&r.payment>=0&&!(r.principal<0));
   const clean=args=>{
-    const items=args.flat().filter(Boolean).slice(0,4);
+    const items=args.flat().filter(Boolean).slice(0,5);
     if(!items.every(valid))return [];
     return items; // ordem recebida, sem ordenar por custo
   };
@@ -64,7 +64,7 @@
     }else{
       text+='A maior parcela é de '+brl(peak.payment)+' em '+peak.date+'. ';
     }
-    text+='O custo da operação é de '+brl(s.cost)+'.';
+    text+='O custo total é de '+brl(s.cost)+'.';
     if(over!=null)text+=' '+cashStatus(d);
     if(d.facts.manual)text+=' Condições sujeitas à validação. '+d.facts.flags.join('. ')+'.';
     return text;
@@ -182,10 +182,10 @@
         metric('Valor líquido',brl(s.net),'Liberação em '+shortDate(item.date)),
       d.facts.combined?metric('Maior desembolso mensal',brl(d.facts.monthly.total),giroMonth(d.facts.monthly.month)+' · '+d.facts.monthly.count+(d.facts.monthly.count===1?' parcela':' parcelas')):
         metric(variable?'Maior parcela':d.facts.rounding?'Primeira parcela':'Valor por parcela',brl((variable?peak:first).payment),(variable?'Vencimento em ':'Primeira em ')+(variable?peak:first).date),
-      metric('Custo da operação',brl(s.cost),'CET de '+pct(s.cet)+' ao ano')
+      metric('Total pago',brl(giroTotalPaid(s)),'CET de '+pct(s.cet)+' ao ano')
     );
     const rows=[
-      ['Valor bruto',brl(s.gross??item.amount)],
+      [giroGrossName(item),brl(s.gross??item.amount)],
       ...(item.inferred?[['Liberação',shortDate(item.date)]]:[]),
       ...(shiftsTerm(d)&&rep.planned?[['Prazo contratado',rep.planned]]:[]),
       ...(rep.panel?[['Amortização',rep.system],['Periodicidade',rep.frequency]]:[]),
@@ -217,7 +217,7 @@
     lines.push(['Último vencimento',last.date]);
     highlights.append(group('Fluxo de caixa',lines),group('Composição do custo',[
       ['Juros totais',brl(s.interest)],['Custos operacionais',brl(d.cost)],['IOF',brl(s.tax.total)],
-      ['Soma das parcelas',brl(s.total)]
+      ['Custo total',brl(s.cost)],['Total pago',brl(giroTotalPaid(s))]
     ]));
     const single=el('details','prDetails');
     single.append(el('summary','','Ver condições e encargos'),grid);
@@ -265,16 +265,17 @@
     const view=el('section','prBoard');
     const band=el('div','prBand'),left=el('div'),right=el('div','prNet');
     const conditions=[];
+    if(first.item.prazo&&same(d=>Math.round(d.s.gross*100)))conditions.push(brl(first.s.gross)+(giroGrossName(...items)==='Valor bruto'?' brutos':' solicitados'));
     if(commonTerm)conditions.push(duration(first));
     if(commonGrace)conditions.push(grace(first)?months(grace(first))+' de carência':'Sem carência');
     if(commonRate)conditions.push(rate(first.item.rate)+' a.m.');
-    left.append(el('strong','','Capital de Giro'),el('span','',conditions.join(' · ')||ds.length+' cenários'));
+    left.append(el('strong','','Capital de Giro'),el('span','',conditions.join(' · ')||ds.length+(first.item.prazo?' prazos':' cenários')));
     band.append(left);
     if(commonNet){
       right.append(el('span','','Valor líquido para a empresa'),el('strong','',brl(first.s.net)));
       band.append(right);
     }
-    const heading=showGrace?'Como a carência afeta o caixa':!commonTerm?'Como o prazo afeta o caixa':'Impacto no caixa';
+    const heading=showGrace?'Como a carência afeta o caixa':!commonTerm&&commonRate&&same(d=>d.rep.period)?'Como o prazo afeta o caixa':'Impacto no caixa';
     const cards=el('div','prCards prCards'+ds.length);
     view.append(band,el('h3','prQuestion',heading),cards);
     const varying=d=>d.facts.combined||d.facts.variable;
@@ -293,13 +294,15 @@
       if(!commonTerm)names.push(duration(d));
       if(showGrace)names.push(graceLabel(d));
       if(!commonGrace)names.push(grace(d)?months(grace(d))+' de carência':'Sem carência');
-      if(!commonRate)names.push(rate(item.rate)+' a.m.');
+      if(!commonRate&&!item.prazo)names.push(rate(item.rate)+' a.m.');
       if(!names.length)names.push(rep.system+' · '+rep.frequency.toLowerCase());
       const major=showGrace?rep.priorPaid:peak?facts.monthly.total:start.payment;
-      card.append(el('span','prName',d.name),el('h4','',names.join(' · ')),
+      card.append(...(item.prazo&&!commonTerm?[]:[el('span','prName',d.name)]),el('h4','',names.join(' · ')),
         el('span','prLegend',showGrace?'Durante a carência':peak?'Maior saída mensal':'Primeira parcela'),
         el('strong','prAmount',brl(major)),
         el('span','prBeginning','Primeiro pagamento em '+start.date));
+      if(!commonRate&&item.prazo)add('Taxa mensal',rate(item.rate));
+      if(!same(d=>d.rep.period))add('Periodicidade',rep.frequency);
       if(!commonNet)add('Valor líquido',brl(s.net));
       if(!sameDate)add('Liberação',shortDate(item.date));
       if(showGrace||anyPrior)add(rep.bullet?'Pagamento final':'1ª parcela com amortização',brl(rep.firstAmort.payment));
@@ -307,9 +310,9 @@
         if(anyPrior)add('Antes de amortizar',brl(rep.priorPaid));
         if(peak)add('Primeira parcela',brl(start.payment));
         add('Último vencimento',d.last.date);
-        add('Custo da operação',brl(s.cost));
+        add('Custo total',brl(s.cost));
       }
-      add('Soma das parcelas',brl(s.total));
+      add('Total pago',brl(giroTotalPaid(s)));
       add('CET anual',pct(s.cet));
       card.append(rows);
       cards.append(card);
@@ -348,7 +351,7 @@
     }
     main.append(el('p','prFoot',disclaimer+giroCalendarNote(items)));
     block.append(el('p','prFoot',precision+' '+contract));
-    return open('Comparação de cenários',items);
+    return open(items.every(v=>v.prazo)?'Comparação':'Comparação de cenários',items);
   };
 
   // PDF vetorial com anexos conforme as condições, gerado localmente. A fonte padrão
@@ -408,7 +411,7 @@
       const fit=Math.min(1,w/Math.max(actual,1)),xx=x-(right?actual*fit:0);
       ops.push('BT /F'+(bold?2:1)+' '+size+' Tf '+color(c)+' '+decimal(fit*100)+' Tz '+decimal(xx)+' '+decimal(H-y)+' Td <'+hex(s)+'> Tj ET');
     }
-    const pageTitle=multi?'Comparação de cenários':ds[0].name;
+    const pageTitle=multi?(items.every(v=>v.prazo)?'Comparação':'Comparação de cenários'):ds[0].name;
     const now=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo'}).format(new Date());
     rect(0,0,W,86,ink);
     rect(L,21,4,12,'75B2FF');
@@ -426,7 +429,7 @@
     const panelMode=ds.some(d=>d.rep.panel),hasFunding=ds.some(d=>d.rep.funded),withPrior=ds.some(d=>d.rep.interestCount);
     const rows=[],row=(label,fn,strong=false,optional=false)=>rows.push({label,fn,strong,optional});
     const section=label=>rows.push({label});
-    row('Valor bruto',d=>amount(d.s.gross??d.item.amount));
+    row(giroGrossName(...items),d=>amount(d.s.gross??d.item.amount));
     row('Prazo total',d=>d.facts.duration);
     if(ds.some(d=>d.s.earlyEnd))row('Prazo contratado',d=>d.rep.panel?months(d.item.term):d.facts.duration);
     row('Carência',d=>d.rep.graceMonths?months(d.rep.graceMonths):'Sem carência');
@@ -441,7 +444,7 @@
       row('Saldo financiado',d=>amount(d.rep.opening));
       row('Retido na liberação',d=>amount(d.rep.withheld));
     }
-    row('Regra do IOF',()=>'PJ geral · adicional de 0,38% e diária com teto de 365 dias');
+    row('Regra do IOF',()=>multi?'PJ geral':'PJ geral · adicional de 0,38% e diária com teto de 365 dias');
     row('Valor líquido',d=>amount(d.s.net),true);
     section('Fluxo de pagamentos');
     row('Liberação',d=>shortDate(d.item.date));
@@ -507,13 +510,13 @@
     }
     section('Custo e encargos');
     row('Juros totais',d=>amount(d.s.interest));
-    row('Soma das parcelas',d=>amount(d.s.total));
-    row('Custo da operação',d=>amount(d.s.cost),true);
+    row('Total pago',d=>amount(giroTotalPaid(d.s)));
+    row('Custo total',d=>amount(d.s.cost),true);
 
     row('CET mensal',d=>pct(d.s.monthly));
     row('CET anual',d=>pct(d.s.cet),true);
 
-    const left=multi?(ds.length===4?126:146):238,cell=(B-left)/ds.length;
+    const left=multi?(ds.length>=4?126:146):238,cell=(B-left)/ds.length;
     const names=ds.map(d=>multi?d.name:'Valor ou condição');
     let nameSize=10.5,heads;
     do{heads=names.map(name=>lines(name,cell-14,true,nameSize));if(Math.max(...heads.map(q=>q.length))<=3||nameSize<=8.5)break;nameSize-=.5}while(nameSize>=8);
@@ -524,7 +527,7 @@
       const shorter=plain(intro).match(/.*?[.!?](?=\s+[A-ZÀ-Ú]|$)/g)||[];
       let kept='';
       for(const sentence of shorter){if(lines(kept+sentence,B-28,false,size).length>6)break;kept+=sentence}
-      body=lines(kept||'Confira a maior parcela e o custo total de cada cenário na tabela.',B-28,false,size);
+      body=lines(kept||'Confira a maior parcela e o custo total na tabela.',B-28,false,size);
     }
     const fullIntro=plain(intro);
     const addReview=reviewed&&!body.join(' ').includes('validação');
@@ -561,7 +564,7 @@
       }
     }
     const withAnnex=annex.length||extraNotes.length;
-    const rowH=(752-y)/rows.length,fs=Math.min(ds.length===4?10:10.5,rowH*.61);
+    const rowH=(752-y)/rows.length,fs=Math.min(ds.length>=4?10:10.5,rowH*.61);
 
     for(const entry of rows){
       const {label,fn,strong}=entry;
@@ -580,10 +583,10 @@
       hasFunding?'(F) indica custo financiado. '+financing:upfront,
       'O custo inclui juros, IOF, fee, tarifa e outras despesas. CET estimado. Simulação ilustrativa sujeita à análise de crédito.',
       giroCalendarNote(items),
-      precision, contract,
+      precision, contract+(multi?' IOF PJ geral: 0,38% e diária até 365 dias.':''),
       [anyVariable?'¹ Primeira ocorrência do maior valor.':'',rounding?'As parcelas podem variar alguns centavos.':'',
         annual?'A regra anual exclui meses com limite específico.':''].filter(Boolean).join(' '),
-      [detailed?'Parcelas e premissas de cada cenário no anexo.':withAnnex?'Consulte o anexo para conferir as condições.':'',reviewed?'Confirme os ajustes e o enquadramento do IOF.':''].filter(Boolean).join(' ')
+      [detailed?'Parcelas e premissas no anexo.':withAnnex?'Consulte o anexo para conferir as condições.':'',reviewed?'Confirme os ajustes e o enquadramento do IOF.':''].filter(Boolean).join(' ')
     ].filter(Boolean);
     notes.forEach((v,i)=>text(v,L,766+i*Math.min(13,62/Math.max(1,notes.length-1)),9,i===2,soft,B));
     const flush=()=>{pages.push(ops.join('\n')+'\n');ops.length=0};
@@ -655,7 +658,7 @@
       for(let offset=0;offset<rows.length;offset+=perPage){
         const group=rows.slice(offset,offset+perPage);
         start('FLUXO DE PARCELAS');
-        text('Bruto de '+brl(s.gross??item.amount)+' · '+rate(item.rate)+' a.m. · '+rep.system+' · '+rep.frequency+' · '+d.paid.length+
+        text(giroGrossName(item)+' de '+brl(s.gross??item.amount)+' · '+rate(item.rate)+' a.m. · '+rep.system+' · '+rep.frequency+' · '+d.paid.length+
           (d.paid.length===1?' pagamento':' pagamentos')+' · '+(rep.graceMonths?'Carência de '+months(rep.graceMonths):'Sem carência'),L,y,10.5,true,ink,B);
         text('Valores em reais. A data prevista passa ao próximo dia útil se não houver expediente.',L,y+17,10,false,soft,B);
         y+=29;
@@ -713,8 +716,8 @@
       const tax=s.tax;
       titleBlock('Condições da operação');
       const gross=brl(s.gross??item.amount);
-      paragraph((net?'Líquido solicitado de '+brl(s.net)+' e bruto necessário de '+gross:
-        'Valor bruto de '+gross+' e líquido liberado de '+brl(s.net))+
+      paragraph((net?'Valor líquido solicitado de '+brl(s.net)+' e valor bruto necessário de '+gross:
+        giroGrossName(item)+' de '+gross+' e valor líquido de '+brl(s.net))+
         '. Retenções de '+brl(rep.withheld)+' na liberação. Saldo financiado de '+brl(rep.opening)+'.');
       const fees=Object.entries(giroFeeLabels).filter(([key])=>rep.fees[key]>0).map(([key,label])=>{
         const relative=key==='fee'&&item.feePct?rate(item.fee):key==='insurance'&&item.insurancePct?rate(item.insurancePct):'';

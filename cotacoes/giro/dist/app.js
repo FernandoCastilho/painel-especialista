@@ -309,7 +309,7 @@ function recalculate(){
  $('schedule').innerHTML=summaries.map(([label,v])=>'<div class="row">'+label+'<b>'+v+'</b></div>').join('')+'<p class="sub">'+reminders.join(' ')+'</p>';
  put('charges',cash(panel?s.costs:f+t+o));put('iofValue',cash(iof));put('cost',cash(s.cost));put('paid',cash(s.paid));
  if(window.giroDrawTerms){
-   if(!$('compare').hidden)window.giroDrawTerms(s,operation,activeOverrides,calc,count);
+   if(!$('compare').hidden)window.giroDrawTerms(s,operation,activeOverrides,calc,count,view);
  }
  else if(panel)drawPanelTable(s,operation,activeOverrides);
  else{

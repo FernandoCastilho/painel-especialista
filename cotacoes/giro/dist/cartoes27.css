@@ -1,15 +1,15 @@
 /* As condições, os encargos e o resultado da mesma operação. */
 html:root[data-theme=dark]{
- --cg-bg:#050505;--cg-panel:#161310;--cg-field:#0D0B09;--cg-line:#3D352A;--cg-fieldline:#5C5142;
- --cg-text:#F7F3EC;--cg-sub:#C9BFA9;--cg-blue:#3A2C14;--cg-tint:#2A2110;--cg-banner:#120E08;
- --cg-link:#FFC240;--cg-focus:#FFB000;--cg-accent:#FFB000;--cg-hero:#1C1509;--elevated:#211B12;
- --panel-head:#211B12;--panel-icon:var(--cg-accent);--panel-line:#38302A
+ --cg-bg:#050505;--cg-panel:#1C1C1E;--cg-field:#111113;--cg-line:#3A3A3C;--cg-fieldline:#6E6E73;
+ --cg-text:#F5F5F7;--cg-sub:#AEAEB2;--cg-blue:#333336;--cg-tint:#2C2C2E;--cg-banner:#121214;
+ --cg-link:#FFC240;--cg-focus:#FFB000;--cg-accent:#FFB000;--cg-hero:#1C1C1E;--elevated:#2C2C2E;
+ --panel-head:#2C2C2E;--panel-icon:var(--cg-accent);--panel-line:#3A3A3C
 }
 html:root[data-theme=dark] #mast{box-shadow:0 1px 0 var(--cg-line)}
 html:root[data-theme=dark] #mast .brand rect:first-child{fill:var(--cg-accent)}
 html:root[data-theme=dark] #mast .brand g{stroke:var(--cg-bg)}
-html:root[data-theme=dark] details#flow{--flow-head:#211B12;--flow-selected:#2A2110;--flow-hover:#241D13;--flow-rule:#38302A;--flow-focus:var(--cg-focus)}
-html:root[data-theme=dark] #compare.termReady{--term-fill:#241D13;--term-pick:#2A2110}
+html:root[data-theme=dark] details#flow{--flow-head:#2C2C2E;--flow-selected:#2C2C2E;--flow-hover:#29292B;--flow-rule:#3A3A3C;--flow-focus:var(--cg-focus)}
+html:root[data-theme=dark] #compare.termReady{--term-fill:#29292B;--term-pick:#2C2C2E}
 html:root main:not([hidden]),html:root #mast nav{max-width:1560px;padding-inline:clamp(14px,2.55vw,44px)}
 html:root{--panel-h:clamp(44px,6.05dvh,58px)}
 main #terms{
@@ -119,7 +119,7 @@ main>details.giroPanel:is(#termsBox,#flow,#scenarioDialog)>.panelHead{display:fl
 #termsBox #compare>.row{margin:0;padding:8px var(--panel-x);display:flex;align-items:center;gap:10px;justify-content:space-between}
 #termsBox #compare .termSwitch{position:static;width:auto;flex:none;min-height:44px;display:flex;order:2;margin:0}
 #termsBox #compare .termSwitch button{min-height:44px;font-size:.8375rem;padding:3px 12px}
-#termsBox #compare>.row:before{content:"Selecione um prazo para ver as parcelas.";font-size:.875rem;color:var(--cg-sub)}
+#termsBox #compare>.row:before{content:"Marque os prazos para comparar.";font-size:.875rem;color:var(--cg-sub)}
 #termsBox #compare #options table{table-layout:auto}
 #termsBox #compare #options tr>:is(th,td){font-size:clamp(.84rem,1vw,1.03rem);padding:0 clamp(5px,.5vw,10px);display:table-cell}
 #termsBox #compare #options thead th{font-size:clamp(.8rem,.94vw,.95rem);white-space:normal;line-height:1.2;background:var(--panel-head)}
@@ -230,7 +230,7 @@ main>details.giroPanel:is(#termsBox,#flow,#scenarioDialog)>.panelHead{display:fl
 #terms .tile #firstGroup #firstDueBR{font-size:var(--body)}
 #terms #results27 .amountLine span{min-width:0}
 #terms #results27 #graceCostLine27{font-size:var(--tiny)}
-#termsBox #compare>.row:before{content:"Selecione um prazo para ver as parcelas em R$."}
+#termsBox #compare>.row:before{content:"Marque os prazos para comparar. Valores em R$."}
 @media(max-width:760px){
  #termsBox #compare>.row:before{content:"Valores em R$"}
  #terms .tile #inputPair .dateWrap:has(#clearFirst:not([hidden])) #firstDueBR{font-size:.822rem}

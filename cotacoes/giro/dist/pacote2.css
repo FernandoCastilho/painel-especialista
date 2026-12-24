@@ -1,0 +1,289 @@
+/* Duas colunas: dados à esquerda, resultado sempre à vista à direita.
+   O que fica recolhido aparece escrito na própria linha. */
+@media(min-width:761px){
+  html:root body main #terms{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+  html:root main #terms #results27{grid-column:2;grid-row:1/span 2;align-self:start;
+    position:sticky;top:calc(var(--cg-nav-h) + 8px)}
+  html:root main #terms #advCosts{grid-column:1;grid-row:2;align-self:start}
+  /* Com a composição aberta em tela baixa, o cartão rola por dentro. */
+  html:root main #terms #results27:has(#composicao[open]){max-height:calc(100dvh - var(--cg-nav-h) - 16px);overflow:auto}
+  html:root body.giro-slide main #terms #advCosts{grid-column:2;grid-row:1}
+  html:root main #terms #results27[open] .tileBody{display:flex;flex-direction:column}
+}
+@media(min-width:761px) and (max-width:999px){
+  html:root body main #terms{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  html:root main #terms #results27[open] .tileBody{align-items:stretch}
+}
+@media(max-width:999px){
+  #terms #advCosts .linhaTexto{flex-basis:100%;order:3}
+  #terms #advCosts .linhaAcao{margin-left:auto}
+}
+#terms .tile #inputPair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}
+#terms .tile #inputPair>div:first-child,#terms .tile #inputPair>.linhaResumo,#terms .tile #inputPair>#payBlock{grid-column:1/-1}
+@media(min-width:1000px){
+  #terms .tile #inputPair{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 14px}
+  #terms :is(#simulationBox,#results27) .tileBody{padding-top:16px}
+  #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 2}
+  #terms .tile #inputPair>div:has(#months){grid-column:span 1}
+  #terms .tile #inputPair.bullet>div:has(#months){grid-column:span 2}
+  #terms .tile #inputPair.bullet #rateBox{grid-column:span 2}
+}
+#terms .tile #inputPair #payBlock:not([hidden]){margin:-4px 0 0}
+#terms .tile #inputPair :is(#amount,#months,#grace,#rate,#annualRate,#contractPayment){font-size:1.0625rem}
+
+/* Linha de resumo: nome, o que está valendo e a ação */
+#terms .tile .linhaResumo{margin:0;border:0;border-top:1px solid var(--panel-line);padding:0}
+#terms .tile #inputPair .linhaResumo{margin-top:2px}
+#terms .tile .linhaResumo>summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;list-style:none;cursor:pointer;color:var(--cg-text)}
+#terms .tile .linhaResumo>summary::-webkit-details-marker{display:none}
+html:root[data-theme] main #terms .tile :is(#condicoes,#simSettings,#composicao).linhaResumo>summary::after{content:none;display:none}
+#terms .linhaTexto{flex:1;min-width:0;font-size:var(--body);line-height:1.35;color:var(--cg-sub);font-weight:480}
+#terms .linhaTexto b{color:var(--cg-text);font-weight:630;margin-right:10px}
+#terms .linhaAcao{flex:none;color:var(--cg-link);font-size:var(--body);font-weight:630}
+#terms .linhaResumo .linhaAcao::before{content:'Editar'}
+#terms :is(#simSettings,#composicao):not([open])>summary .linhaAcao::before{content:'Abrir'}
+#terms #composicao .linhaTexto strong{color:var(--cg-text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+html:root main #terms #composicao .costBreak{display:block;border:0;padding:0}
+html:root main #terms #results27[open] .tileBody{padding-bottom:4px}
+#terms .linhaResumo[open]>summary .linhaAcao::before{content:'Fechar'}
+#terms .tile .condicoesCampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,46%),1fr));gap:12px;padding:4px 0 14px}
+#terms .tile .condicoesCampos>#firstHint{grid-column:1/-1;margin:0}
+#terms .tile .condicoesCampos>div,#terms .tile .condicoesCampos #termsPanel>div{min-width:0}
+#terms .tile #advCosts>.panelHead,#terms #advCosts>.panelHead{flex-wrap:wrap;gap:4px 10px;padding-block:8px}
+#terms #advCosts .panelName{flex:0 1 auto!important}
+#terms #advCosts .fold{display:none}
+#terms #advCosts[open] .linhaTexto{visibility:hidden}
+#terms #advCosts:not([open])>.panelHead{border-radius:11px}
+
+/* Resultado: a parcela é o número maior, o total vem logo abaixo */
+html:root main #terms #results27 .rMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:0 0 14px;flex:none}
+html:root main #terms #results27 .rMetrics :is(.rPrimary,.rTotal){grid-column:1/-1}
+html:root main #terms #results27 .rMetrics>div{padding:0;gap:2px}
+html:root main #terms #results27 .rMetrics>div>span{font-size:.9375rem}
+html:root main #terms #results27 .rMetrics .rPrimary b{font-size:clamp(1.9rem,2.9vw,2.5rem);line-height:1.1;font-weight:760;letter-spacing:-.035em;color:var(--numero)}
+html:root main #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.3rem,1.8vw,1.6rem);font-weight:700;color:var(--cg-text)}
+html:root main #terms #results27 .rMetrics :is(.rCet,.rNet) b{font-size:clamp(1.05rem,1.35vw,1.2rem);font-weight:640;color:var(--cg-text)}
+html:root main #terms #results27 .rMetrics small{font-size:.875rem}
+html:root main #terms #results27.longMoney .rMetrics .rPrimary b{font-size:clamp(1.35rem,2vw,1.8rem)}
+html:root main #terms #results27.longMoney .rMetrics .rTotal b{font-size:clamp(1.15rem,1.55vw,1.35rem)}
+html:root main #terms #results27.longMoney .rMetrics :is(.rCet,.rNet) b{font-size:clamp(.9rem,1.1vw,1.05rem)}
+html:root main #terms #results27 .part{min-height:32px}
+
+.acoesResultado{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+html:root[data-theme] main #terms .acoesResultado button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;margin:0;
+  border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:var(--cg-text);font-size:.9375rem;font-weight:620;white-space:nowrap;width:auto}
+html:root[data-theme] main #terms .acoesResultado button.primary{flex:1 1 auto;background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
+html:root[data-theme] main #terms .acoesResultado button:disabled{opacity:.5}
+html:root[data-theme] main #terms .acoesResultado button:enabled:hover{border-color:var(--cg-link);color:var(--cg-link)}
+html:root[data-theme] main #terms .acoesResultado button.primary:enabled:hover{color:#090B10;background:color-mix(in srgb,var(--cg-accent) 78%,white)}
+#resultadoAviso{flex-basis:100%;margin:0;font-size:.875rem;color:var(--cg-sub)}
+#resultadoAviso:empty{display:none}
+/* Uma ação cheia por tela: Apresentar */
+html:root[data-theme] main .scenarioBar .lineup :is(#newScenario,#compareScenarios),
+html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{
+  background:transparent;color:var(--cg-text);border:1px solid var(--cg-fieldline)}
+
+/* Celular: a resposta acompanha a digitação, no topo, longe do teclado */
+#faixaResultado{display:none}
+@media(max-width:760px){
+  html:root main #faixaResultado{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;position:sticky;top:var(--cg-nav-h);z-index:6;
+    width:calc(100% + 22px);margin:6px -11px 8px;padding:7px 13px 8px;min-height:52px;text-align:left;
+    background:var(--panel-head);border:0;border-block:1px solid var(--cg-line);border-radius:0;color:var(--cg-text);
+    box-shadow:0 6px 14px #0003}
+  #faixaResultado span{display:flex;flex-direction:column;min-width:0}
+  #faixaResultado small{font-size:.8125rem;line-height:1.25;color:var(--cg-sub);font-weight:500}
+  #faixaResultado b{font-size:1rem;line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+  #faixaResultado span:first-child b{color:var(--numero)}
+  #faixaResultado.longa b{font-size:.875rem}
+  html:root main #faixaResultado.naTela{visibility:hidden}
+  html:root main #terms #results27 .rMetrics .rPrimary b{font-size:clamp(1.8rem,9vw,2.4rem)}
+  html:root main #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.3rem,6.2vw,1.6rem)}
+  html:root main #terms #results27 .rMetrics :is(.rCet,.rNet) b{font-size:clamp(1rem,4.8vw,1.2rem)}
+  html:root main #terms #results27.longMoney .rMetrics .rPrimary b{font-size:clamp(1.2rem,6.2vw,1.7rem)}
+  html:root main #terms #results27.longMoney .rMetrics .rTotal b{font-size:clamp(1.05rem,5.4vw,1.4rem)}
+  html:root main #terms #results27.longMoney .rMetrics :is(.rCet,.rNet) b{font-size:clamp(.85rem,3.9vw,1rem)}
+  #terms .linhaTexto b{display:block}
+  #terms .tile #inputPair .box input:not(.dateSource),#terms .tile .box #city{font-size:1rem}
+  html:root main #terms{scroll-margin-top:calc(var(--cg-nav-h) + 60px)}
+  html:root main #terms>.tile{scroll-margin-top:calc(var(--cg-nav-h) + 60px)}
+  #terms :is(summary,input,select,button){scroll-margin-top:calc(var(--cg-nav-h) + 76px)}
+}
+@media print{#faixaResultado{display:none!important}}
+
+#zapGiro{width:min(34rem,94vw);max-height:92dvh;margin:auto;padding:clamp(1rem,3vw,1.4rem);background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:14px}
+#zapGiro::backdrop{background:#0009}
+html:root[data-theme] #zapGiro header{background:transparent;border:0;padding:0;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#zapGiro h2{font-size:1.1875rem;margin:0}
+#zapGiro p{margin:6px 0 12px;color:var(--cg-sub);font-size:.9375rem}
+#zapGiro textarea{display:block;width:100%;height:24rem;max-height:58dvh;resize:vertical;padding:12px;font:inherit;font-size:1rem;line-height:1.5;color:inherit;background:var(--cg-bg);border:1px solid var(--cg-line);border-radius:10px}
+#zapGiro>div{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+#zapGiro button{min-height:44px;padding:6px 16px;border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:inherit;font-weight:620;font-size:.9375rem}
+#zapGiro button.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
+#zapGiro :focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}
+#zapStatus{color:var(--cg-sub);font-size:.9375rem}
+@media(max-width:760px){#terms .tile #inputPair .dateWrap input:not(.dateSource){font-size:.9rem!important}}
+@media(max-width:330px){#terms .tile #inputPair>:is(#rateBox,div:has(#date)){grid-column:1/-1}}
+@media(max-width:760px){#terms .tile .condicoesCampos>div:has(#city){grid-column:1/-1}}
+@media(max-width:999px){
+  html:root[data-theme] main #terms .acoesResultado button{flex:1 1 40%}
+  html:root[data-theme] main #terms .acoesResultado button.primary{flex-basis:100%}
+}
+html:root body.giro-slide #faixaResultado{display:none!important}
+#presentGiro .prMetrics .prMetric{align-content:start;justify-content:flex-start}
+
+/* Escuro em grafite: o âmbar fica na aba ativa, na ação principal e na parcela. */
+html:root{--numero:var(--cg-link)}
+html:root[data-theme=dark]{--cg-link:#F5F5F7;--numero:#FFB000}
+html:root[data-theme=dark] #terms .linhaAcao{text-decoration:underline;text-decoration-color:#8E8E93;text-underline-offset:4px}
+html:root[data-theme=dark] #termsBox #compare #options tbody tr.termChosen[data-term]>td:nth-child(3){color:var(--cg-text)}
+html:root[data-theme=dark] #termsBox #compare #options tbody tr.termCurrent[data-term]>td:nth-child(3){color:var(--numero)}
+
+/* O quadro Resultado não aparece. Dados e Encargos ocupam a largura toda. */
+html:root main #terms>#results27{display:none!important}
+@media(min-width:761px){html:root body main #terms{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1000px){
+  #terms .tile #inputPair{grid-template-columns:repeat(12,minmax(0,1fr))}
+  html:root #terms .tile #inputPair>div,html:root #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 3}
+  html:root #terms .tile #inputPair>#graceBlock,html:root #terms .tile #inputPair>div:has(#months),html:root #terms .tile #inputPair>div:has(#date){grid-column:span 2}
+}
+/* Apresentar, PDF e WhatsApp ficam no topo, sobre a faixa escura dos dois temas. */
+html:root #mast .heading{flex-wrap:wrap;gap:6px 14px}
+#mast .acoesResultado{display:flex;gap:8px;margin:0 0 0 auto;position:relative}
+html:root[data-theme] #mast .acoesResultado button,html:root[data-theme] #mast .acoesResultado #showOperation{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;height:44px;padding:4px 14px;margin:0;width:auto;
+  border:1px solid #ffffff70;border-radius:8px;background:transparent;color:#fff;font-size:.9375rem;font-weight:620;white-space:nowrap}
+html:root[data-theme] #mast .acoesResultado #showOperation.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
+#mast .acoesResultado button svg{display:block;width:18px;height:18px;margin:0}
+html:root[data-theme] #mast .acoesResultado button:enabled:hover{background:#ffffff1f}
+html:root[data-theme] #mast .acoesResultado #showOperation.primary:enabled:hover{background:color-mix(in srgb,var(--cg-accent) 78%,white)}
+#mast .acoesResultado button:disabled{opacity:.5}
+#mast #resultadoAviso:not(:empty){position:absolute;right:0;top:calc(100% + 10px);width:max-content;max-width:min(340px,86vw);padding:10px 12px;border-radius:8px;background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);z-index:9}
+@media(max-width:760px){
+  html:root #mast nav{height:auto;min-height:48px;padding-block:6px}
+  html:root #mast .heading{flex-wrap:nowrap}
+  html:root #mast nav{padding-inline:11px}
+}
+@media(min-width:1000px){
+  html:root #terms .expenseFields{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+  html:root #terms .expenseSum{max-width:calc(50% - 16px)}
+}
+@media screen and (min-width:761px){html:root{--cg-nav-h:56px}html:root body #mast nav{height:56px;padding-inline:clamp(14px,2.55vw,44px)}}
+@media screen and (max-width:760px){#zapGiro textarea{height:27rem;max-height:60dvh;font-size:.9375rem;line-height:1.45}}
+/* Só ícones: o nome fica na dica do mouse e no leitor de tela. */
+html:root #mast .acoesResultado{gap:4px;flex:none;flex-wrap:nowrap}
+html:root[data-theme] #mast .acoesResultado button,html:root[data-theme] #mast .acoesResultado #showOperation.primary{flex:none;width:44px;min-width:44px;padding:0;border-color:transparent;background:transparent;color:#fff}
+html:root[data-theme] #mast .acoesResultado #showOperation.primary{color:#FFB000}
+html:root[data-theme] #mast .acoesResultado :is(button,#showOperation.primary):enabled:hover{background:#ffffff1f}
+html:root[data-theme] #mast .acoesResultado :is(button,#showOperation) svg{display:block;width:24px;height:24px}
+html:root[data-theme] body main .scenarioBar .lineup #newScenario,
+html:root[data-theme] body main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{width:44px;min-width:44px;min-height:44px;height:44px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent}
+html:root[data-theme] body main .scenarioBar .lineup #renameWrap:not([hidden])~.scenarioActions #newScenario{visibility:hidden}
+html:root[data-theme] body main .scenarioBar .lineup #newScenario:enabled:hover{background:var(--panel-head)}
+html:root body main .scenarioBar .lineup #newScenario svg{width:20px;height:20px;margin:0}
+html:root[data-theme] body main .scenarioBar .lineup #compareScenarios:not(:disabled){background:transparent;color:var(--cg-text);border:1px solid var(--cg-fieldline)}
+@media screen and (min-width:761px){html:root body main .scenarioBar .lineup .scenarioFeedback{order:1}html:root body main .scenarioBar .lineup #compareScenarios{order:2}}
+@media screen and (max-width:760px){
+  html:root[data-theme] body main .scenarioBar .lineup #newScenario{align-self:start}
+  html:root body main .scenarioBar .lineup .scenarioFeedback{flex-wrap:wrap}
+  html:root body main .scenarioBar .scenarioFeedback #scenarioMessage:not(:empty){order:2;flex:1 0 100%;overflow-wrap:break-word}
+}
+/* Prazos marcados: caixinha com check e comparação de até cinco colunas */
+#gradePrazos input[type=checkbox]{appearance:none;flex:none;width:18px;height:18px;border-radius:5px;border:2px solid var(--cg-sub);margin:0;padding:0;cursor:pointer;background:transparent center/14px no-repeat}
+#gradePrazos input[type=checkbox]:checked{border-color:var(--cg-accent);background-color:var(--cg-accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23090B10' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3.2L13 4.8'/%3E%3C/svg%3E")}
+#gradePrazos input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
+#termPreview .termActions{display:flex!important;flex-wrap:wrap;gap:8px}
+html:root[data-theme] body #termPreview .termActions button{width:auto;padding:6px 14px;border:1px solid var(--cg-fieldline);background:transparent;color:var(--cg-text);font-size:.9375rem;font-weight:620}
+html:root[data-theme] body #termPreview .termActions button:not(#termCompare){border-color:transparent;color:var(--cg-link);text-decoration:underline;text-underline-offset:4px}
+#prazosComparados{margin:0 0 10px;color:var(--cg-sub);font-size:.9375rem}
+#prazosComparados button{border:0;background:transparent;color:var(--cg-link);font:inherit;font-weight:620;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 4px}
+.execPanel.execN5 table{min-width:calc(var(--label) + var(--column) * 5)}
+@media(min-width:761px){#scenarioDialog .execN5 .execScroll{--label:22cqi;--column:128px}}
+#presentGiro .prCards5 .prCard:nth-child(n+3){margin-top:1.5rem}
+@media(min-width:1080px){
+  #presentGiro .prCards5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #presentGiro .prCards5{padding-inline:calc(var(--pr-gutter) - .7rem)}
+  #presentGiro .prCards5 .prCard{padding-inline:.7rem}
+  #presentGiro .prCards5 .prCard:nth-child(n+3){margin-top:0;border-left:1px solid var(--cg-line)}
+}
+html:root[data-theme] body #termsBox #compare #termPreview.soMarcas{flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 12px;padding-block:6px}
+html:root[data-theme] body #termsBox #compare #termPreview.soMarcas .termSummary{border:0;padding:0;width:auto}
+html:root[data-theme] body #termsBox #compare #termPreview.soMarcas h3{font-size:.9375rem;letter-spacing:0}
+html:root[data-theme] body #termsBox #compare #termPreview.soMarcas .termActions{width:auto;margin-left:auto}
+html:root[data-theme] body #termsBox #compare #termPreview.soMarcas p:empty{display:none}
+html:root[data-theme] body #scenarioDialog #showPair:is(:enabled,:disabled){width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent;color:var(--cg-link)}
+html:root[data-theme] body #scenarioDialog #showPair:enabled:hover{background:var(--panel-head)}
+html:root[data-theme] body #scenarioDialog #showPair svg{display:block;width:24px;height:24px;margin:0}
+html:root[data-theme=light] #termsBox #compare #options tbody tr.termChosen[data-term]:not(.termCurrent)>td:nth-child(3){color:var(--cg-text)}
+html:root[data-theme] #termsBox #compare #options tbody tr.termChosen[data-term]:not(.termCurrent)>th{box-shadow:none}
+#scenarioDialog .execDelta .execOver::after{content:" "}
+#scenarioDialog .execDelta .execOver{display:block}
+/* Comparação: cada prazo é uma coluna, com taxa e periodicidade próprias. */
+#gradePrazos{--rot:clamp(130px,17cqi,210px);--col:128px;--lin:clamp(32px,4.7dvh,42px);overflow:auto;max-width:100%;overscroll-behavior-x:contain;scroll-padding-left:var(--rot);border-radius:0 0 11px 11px;scrollbar-color:var(--cg-fieldline) transparent}
+#termsBox #compare{container-type:inline-size}
+#gradePrazos:empty,#termAviso:empty{display:none}
+#termAviso{margin:0;padding:10px var(--panel-x);border-top:1px solid var(--panel-line);color:var(--cg-text);font-size:.9375rem;line-height:1.35}
+#gradePrazos table{width:100%;min-width:calc(var(--rot) + var(--col) * var(--n));table-layout:fixed;border-collapse:separate;border-spacing:0;color:var(--cg-text);font-size:clamp(.9rem,1.05vw,1.03rem);line-height:1.2;font-variant-numeric:tabular-nums}
+#gradePrazos :is(th,td){height:var(--lin);padding:3px clamp(8px,1.4cqi,20px);text-align:right;font-weight:480;border-bottom:1px solid var(--panel-line);background:var(--cg-panel);white-space:nowrap}
+#gradePrazos tr>:first-child{position:sticky;left:0;z-index:1;width:var(--rot);padding-left:var(--panel-x);text-align:left;color:var(--cg-sub);font-weight:560;white-space:normal}
+#gradePrazos tr>:last-child{padding-right:var(--panel-x)}
+#gradePrazos tbody tr:last-child>*{border-bottom:0}
+#gradePrazos thead th{height:44px;font-weight:680;background:var(--panel-head)}
+#gradePrazos thead th[data-term]{padding-block:0}
+#gradePrazos thead :is(label,small){vertical-align:middle}
+#gradePrazos thead label{display:inline-flex;align-items:center;justify-content:flex-end;gap:9px;min-height:44px;margin:0;color:inherit;font-size:inherit;font-weight:inherit;cursor:pointer}
+#gradePrazos thead small{display:inline-block;line-height:1;margin-left:8px;color:var(--cg-sub);font-size:.8125rem;font-weight:600}
+#gradePrazos .termCurrent,#gradePrazos .termChosen{background:var(--panel-head)}
+#gradePrazos thead .termCurrent{box-shadow:inset 0 3px var(--cg-accent)}
+#gradePrazos tbody tr:is(:nth-child(3),:nth-child(6),:nth-child(7))>td{font-weight:690}
+#gradePrazos tbody tr:nth-child(3)>td.termCurrent{color:var(--numero)}
+#gradePrazos td.termInvalid{color:var(--cg-sub);font-weight:480!important}
+#gradePrazos .termReason{display:block;white-space:normal;font-size:.8125rem;line-height:1.25}
+#gradePrazos .termPeak{display:block;color:var(--cg-sub);font-size:.75rem;font-weight:500}
+#gradePrazos tbody tr:nth-child(n+3)>td.termDraft{opacity:.4}
+#gradePrazos .termField,html:root[data-theme] #gradePrazos select{display:inline-flex;align-items:center;width:100%;max-width:146px;height:calc(var(--lin) - 6px);min-height:0;margin:0;border:1px solid var(--cg-fieldline);border-radius:7px;background-color:var(--cg-field);color:var(--cg-text);font:inherit;font-weight:560}
+#gradePrazos .termField{padding:0 9px 0 0;gap:3px}
+html:root[data-theme] #gradePrazos .termField input{flex:1;min-width:0;width:100%;height:100%;min-height:0;margin:0;padding:0 0 0 8px;border:0;outline:0;background:transparent;color:inherit;font:inherit;text-align:right;box-shadow:none}
+html:root[data-theme] #gradePrazos select{appearance:none;padding:0 26px 0 9px;text-align:right;text-align-last:right;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;background-size:14px}
+#gradePrazos select option{background:var(--cg-panel);color:var(--cg-text)}
+#gradePrazos .termOwn :is(.termField,select){border-color:var(--numero)!important}
+#gradePrazos :is(.termField:focus-within,select:focus-visible){outline:2px solid var(--cg-focus);outline-offset:1px}
+#gradePrazos .termField:has([aria-invalid=true]){border-color:#FF6961!important;outline-color:#FF6961}
+@media(max-width:760px){
+  #gradePrazos{--rot:114px;--col:132px;--lin:44px}
+  #gradePrazos table{font-size:.875rem}
+  #gradePrazos :is(th,td){padding-inline:8px}
+  #gradePrazos tr>:first-child{padding-left:12px;box-shadow:1px 0 var(--panel-line)}
+  #gradePrazos thead small{display:none}
+  #gradePrazos .termField,html:root[data-theme] #gradePrazos select{height:38px;font-size:.875rem}
+  html:root[data-theme] #gradePrazos select{padding:0 17px 0 3px;background-position:right 3px center;background-size:12px;font-size:.8125rem;letter-spacing:-.015em}
+  html:root[data-theme] #gradePrazos .termField input{font-size:1rem}
+}
+@container (max-width:999px){#gradePrazos thead small{display:none}}
+#compare:has(#expand[aria-pressed=true]) #gradePrazos{padding-bottom:14px}
+@media(min-width:1080px){#presentGiro .prCards:is(.prCards3,.prCards4){padding-inline:calc(var(--pr-gutter) - 1.35rem)}}
+@media(max-width:760px){
+  #gradePrazos{padding-bottom:10px}
+  html:root[data-theme] body #termsBox #compare #termPreview .termActions{gap:8px 6px}
+  html:root[data-theme] body #termsBox #compare #termPreview.soMarcas{row-gap:12px;padding-block:12px}
+  html:root[data-theme] body #termsBox #compare #termPreview.soMarcas .termActions{margin-left:0;width:100%}
+  html:root[data-theme] body #termsBox #compare #termPreview .termActions button:not(#termCompare){padding-inline:2px 8px}
+}
+
+/* Linha destacada: ajuda a apontar um valor em todos os prazos ou cenários. */
+@media screen{
+:is(#gradePrazos,#executiveView,#presentGiro){--linha-realce:color-mix(in srgb,var(--cg-accent) 48%,var(--cg-panel));--linha-passa:color-mix(in srgb,var(--cg-text) 5%,var(--cg-panel))}
+html:root[data-theme=dark] :is(#gradePrazos,#executiveView,#presentGiro){--linha-realce:#48484C;--linha-passa:#242426}
+html:root[data-theme] :is(#gradePrazos,#executiveView,#presentGiro) .linhaPick28{display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:3px;box-shadow:none;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;text-align:left;white-space:inherit;cursor:pointer}
+html:root[data-theme] :is(#gradePrazos,#executiveView,#presentGiro) .linhaPick28:focus-visible{outline:2px solid var(--cg-focus);outline-offset:1px}
+#gradePrazos tbody td,#presentGiro :is(.prCard,.prGroup) dl>div,#presentGiro .execScroll tbody :is(td,th){cursor:pointer}
+#gradePrazos tbody tr.linhaRealce28>*,#scenarioDialog #executiveView .execScroll tbody tr.linhaRealce28>*,#presentGiro .execScroll tbody tr.linhaRealce28>*{background:var(--linha-realce)}
+:is(#gradePrazos,#executiveView,#presentGiro) tbody tr.linhaRealce28>:first-child{color:var(--cg-text);font-weight:720;box-shadow:inset 4px 0 var(--cg-accent)}
+#gradePrazos tbody tr.linhaRealce28>td{font-weight:690}
+#presentGiro :is(.prCard,.prGroup) dl>div.linhaRealce28{background:var(--linha-realce);box-shadow:-.5rem 0 var(--linha-realce),.5rem 0 var(--linha-realce),inset 0 0 var(--linha-realce)}
+#presentGiro .prCard:first-child dl>div.linhaRealce28{box-shadow:.5rem 0 var(--linha-realce),-.5rem 0 var(--linha-realce),calc(-.5rem - 4px) 0 var(--cg-accent)}
+#presentGiro dl>div.linhaRealce28 dt{color:var(--cg-text);font-weight:700}
+@media(hover:hover) and (pointer:fine){
+#gradePrazos tbody tr:not(.linhaRealce28):hover>:is(td,th){background:var(--linha-passa)}
+#presentGiro :is(.prCard,.prGroup) dl>div:not(.linhaRealce28):hover{background:var(--linha-passa)}
+}
+}
+@media screen and (min-width:1000px){#presentGiro .prCallout .execBullets,#presentGiro .prCallout .execBullets li{font-size:clamp(1rem,min(1.35vw,2.2vh),1.35rem);line-height:1.32;margin:0}#presentGiro .prCallout .execBullets{padding-left:1.2em}}

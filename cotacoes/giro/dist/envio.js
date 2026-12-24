@@ -1,4 +1,4 @@
-/* global giroFacts, giroPct, giroFeeLabels, giroMonth, giroCalendarNote, module */
+/* global giroFacts, giroGrossName, giroTotalPaid, giroPct, giroFeeLabels, giroMonth, giroCalendarNote, module */
 // O e-mail e o PDF recebem a mesma seleção, na ordem de criação dos cenários
 // (sem ordenar por custo e sem recomendação, menor CET ou cenário destacado).
 // O arquivo .eml segue o perfil do e-mail do BNDES: HTML com cabeçalho,
@@ -10,7 +10,11 @@
   const brl = value => 'R$ ' + num(value)
   const join = lines => lines.filter(Boolean).join('\r\n')
   const aviso = 'Simulação sujeita à análise de crédito. Prevalecem as condições do contrato.'
-  const padrao = item => /^Cenário [1-9][0-9]*$/.test(item.name)
+  // Os prazos marcados na tabela têm nome próprio da tela, nunca digitado.
+  const padrao = item => item.prazo || /^Cenário [1-9][0-9]*$/.test(item.name)
+  const aberturaDe = items => items.every(item => item.prazo)
+    ? 'Seguem os prazos simulados para capital de giro, para você comparar parcela e custo total.'
+    : 'Seguem os cenários de capital de giro, na ordem em que foram criados, para você comparar prazo, carência, taxa e custo total.'
   const vencimento = row => brl(row.payment) + ' em ' + row.date
 
   function descrever(item, nome) {
@@ -21,16 +25,16 @@
       .map(([k, label]) => label + ' ' + brl(r.fees[k]) + ' (' + r.timing(k).toLowerCase() + ')')
     const primeiro = r.paid.find(row => row.payment > 0) || r.paid[0]
     const resumo = join([
-      nome + ' · ' + duration + ' · ' + r.graceDesc,
+      nome + (duration === nome ? '' : ' · ' + duration) + ' · ' + r.graceDesc,
       r.system + ' · ' + r.frequency + ' · ' + taxas,
-      'Liberação em ' + item.date.split('-').reverse().join('/') + ' · Bruto ' + brl(s.gross) + ' · Líquido ' + brl(s.net),
+      'Liberação em ' + item.date.split('-').reverse().join('/') + ' · ' + giroGrossName(item) + ' ' + brl(s.gross) + ' · Valor líquido ' + brl(s.net),
       'Primeiro pagamento de ' + vencimento(primeiro),
       r.firstAmort !== primeiro && (r.bullet ? 'Pagamento final de ' : 'Primeira amortização na parcela de ') + vencimento(r.firstAmort),
       (combined || variable) && 'Maior saída mensal de ' + brl(monthly.total) + ' em ' + giroMonth(monthly.month),
       'Juros totais ' + brl(s.interest) + ' · IOF ' + brl(s.tax.total) + ' (' + r.timing('iof').toLowerCase() + ') · Custos operacionais ' + brl(r.costs),
       rubricas.join(' · '),
       s.capitalizedGrace > 0 && 'Dos juros totais, ' + brl(s.capitalizedGrace) + ' foram incorporados ao saldo.',
-      'Custo da operação ' + brl(s.cost) + ' · Soma das parcelas ' + brl(s.total),
+      'Custo total ' + brl(s.cost) + ' · Total pago ' + brl(giroTotalPaid(s)),
       full.length && 'Condições a validar — ' + full.join('. ') + '.',
     ])
     const fluxo = join([
@@ -40,11 +44,11 @@
         num(row.payment), num(row.balance)].join(' | ')),
     ])
     const essencial = join([
-      nome + ' · ' + duration + ' · ' + r.graceDesc,
+      nome + (duration === nome ? '' : ' · ' + duration) + ' · ' + r.graceDesc,
       taxas,
-      'Líquido ' + brl(s.net) + ' · 1º pagamento ' + vencimento(primeiro),
+      'Valor líquido ' + brl(s.net) + ' · 1º pagamento ' + vencimento(primeiro),
       'Juros ' + brl(s.interest) + ' · IOF ' + brl(s.tax.total) + ' · Outros custos ' + brl(r.costs),
-      'Custo total ' + brl(s.cost) + ' · Parcelas somadas ' + brl(s.total),
+      'Custo total ' + brl(s.cost) + ' · Total pago ' + brl(giroTotalPaid(s)),
       full.length && 'Ajustes sujeitos a validação.',
     ])
     const linhas = [
@@ -52,7 +56,7 @@
       ['Amortização', r.system + ' · ' + r.frequency],
       ['Taxa', taxas],
       ['Liberação', item.date.split('-').reverse().join('/')],
-      ['Valor bruto', brl(s.gross)],
+      [giroGrossName(item), brl(s.gross)],
       ['Valor líquido', brl(s.net)],
       ['Primeiro pagamento', vencimento(primeiro)],
       ...(r.firstAmort !== primeiro ? [[r.bullet ? 'Pagamento final' : 'Primeira amortização', vencimento(r.firstAmort)]] : []),
@@ -61,8 +65,8 @@
       ['IOF', brl(s.tax.total) + ' (' + r.timing('iof').toLowerCase() + ')'],
       ['Custos operacionais', brl(r.costs)],
       ...rubricas.map(texto => ['Encargo', texto]),
-      ['Custo da operação', brl(s.cost)],
-      ['Soma das parcelas', brl(s.total)],
+      ['Custo total', brl(s.cost)],
+      ['Total pago', brl(giroTotalPaid(s))],
     ]
     return { resumo, fluxo, essencial, nome, linhas, parcelas: r.paid, totalParcelas: s.total }
   }
@@ -72,9 +76,9 @@
     // Nomes livres podem identificar a empresa. Use só nomes numéricos ou a ordem de exibição.
     const numericos = items.every(padrao)
     const blocos = items.map((item, i) => descrever(item, numericos ? item.name : 'Opção ' + (i + 1)))
-    const assunto = comparar ? 'Capital de Giro - Comparação de cenários' : 'Capital de Giro - Simulação'
+    const assunto = comparar ? 'Capital de Giro - Comparação' + (items.every(item => item.prazo) ? '' : ' de cenários') : 'Capital de Giro - Simulação'
     const juntar = partes => partes.filter(Boolean).join('\r\n\r\n')
-    const resumo = juntar(['Olá,', comparar ? 'Seguem os cenários de capital de giro, na ordem em que foram criados, para você comparar prazo, carência, taxa e custo total.' : 'Segue a simulação de capital de giro.',
+    const resumo = juntar(['Olá,', comparar ? aberturaDe(items) : 'Segue a simulação de capital de giro.',
       numericos && sintese, ...blocos.map(b => b.resumo), aviso + ' ' + giroCalendarNote(items)])
     const completo = juntar([resumo, ...blocos.map(b => b.fluxo)])
     const link = texto => 'mailto:?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(texto)
@@ -98,12 +102,12 @@
   function htmlEmail(blocos, sintese, numericos, items) {
     const comparar = blocos.length > 1
     const abertura = comparar
-      ? 'Seguem os cenários de capital de giro, na ordem em que foram criados, para você comparar prazo, carência, taxa e custo total.'
+      ? aberturaDe(items)
       : 'Segue a simulação de capital de giro.'
     const rotulos = [...new Set(blocos.flatMap(b => b.linhas.map(([rotulo]) => rotulo)))]
     const cab = celula('', { th: true }) + blocos.map(b => celula(escapar(b.nome), { th: true, dir: true })).join('')
     const grade = tabela(cab, rotulos.map(rotulo => {
-      const forte = rotulo === 'Soma das parcelas'
+      const forte = rotulo === 'Total pago'
       return `<tr>${celula(escapar(rotulo))}${blocos.map(b => {
         const achado = b.linhas.filter(([r]) => r === rotulo).map(([, v]) => v).join(' · ')
         return celula(escapar(achado || '—'), { dir: true, forte })
@@ -136,7 +140,7 @@
 <p style="margin:0 0 14px;">Olá,</p>
 <p style="margin:0 0 16px;">${escapar(abertura)}</p>
 ${numericos && sintese ? `<p style="margin:0 0 16px;">${escapar(sintese)}</p>` : ''}
-${tituloHtml(comparar ? 'Cenários' : 'Simulação')}${grade}
+${tituloHtml(comparar ? (items.every(item => item.prazo) ? 'Prazos' : 'Cenários') : 'Simulação')}${grade}
 ${tituloHtml('Condições')}<ul style="${fonte}margin:0;padding-left:18px;font-size:13px;color:${TINTA};line-height:1.6;">${condicoes.map(c => `<li>${escapar(c)}</li>`).join('')}</ul>
 <p style="margin:22px 0 0;">Fico à disposição para ajustar qualquer cenário, prazo, carência ou taxa, e para tirar qualquer dúvida. É só responder este e-mail.</p>
 <p style="margin:16px 0 0;">Atenciosamente,</p>
@@ -210,7 +214,7 @@ ${cronogramas}
   }
   abrir.onclick = () => {
     if (!ativos.length) return
-    const sintese = [...apresentacao.querySelectorAll('.prCallout .execSummary > *')].map(el => el.textContent).join(' ')
+    const sintese = [...apresentacao.querySelectorAll('.prCallout .execSummary :is(li, h3, p)')].map(el => el.textContent).join(' ')
     dados = rascunho(ativos, sintese)
     texto.value = dados.completo
     email.hidden = !dados.href
