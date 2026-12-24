@@ -113,9 +113,6 @@ test('dica da grade cabe no limite de explicação visível do smoke de layout (
   const giro = await novoGiro('index.html')
   const dica = giro.match(/id="compareGuide">([^<]+)</)[1]
   assert.ok(dica.length <= 180, `dica do giro com ${dica.length} caracteres`)
-  const finame = await read('FinameMateriais.jsx')
-  const intro = finame.match(/fm-cen-intro">([^<{]+)\{giro \? '([^']+)'/s)
-  assert.ok(intro[1].length + intro[2].length <= 180, `intro da grade com ${intro[1].length + intro[2].length} caracteres no BNDES Giro`)
 })
 
 test('Giro com três cartões, sem controle deslizante e com seleção do prazo', async () => {

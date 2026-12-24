@@ -23,7 +23,7 @@ test('cabeçalho em Detalhes legível no claro nas duas calculadoras', async () 
 test('BNDES: envio ao cliente e adicionar cenário em ícones na faixa dos cenários', async () => {
   const jsx = await read('FinameMateriais.jsx')
   assert.doesNotMatch(jsx, /Recalcula ao alterar|fm-recalc/)
-  const topo = jsx.slice(jsx.indexOf('className="fm-cen-topo"'), jsx.indexOf('fm-cen-intro'))
+  const topo = jsx.slice(jsx.indexOf('className="fm-cen-topo"'), jsx.indexOf('fm-cen-scroll'))
   const ordem = ['<EmailEnvelope ', '<EmailEnvelopePdf ', '<WhatsAppPdf ', '<WhatsAppCotacao ', 'aria-label="Adicionar cenário"'].map(trecho => topo.indexOf(trecho))
   assert.ok(ordem.every((posicao, i) => posicao > (ordem[i - 1] ?? -1)), `ícones na ordem: ${ordem}`)
   assert.equal((jsx.match(/onClick=\{\(\) => guardaGrade\(adicionarCenario\(grade\)\)\}/g) ?? []).length, 1, 'um só controle para adicionar cenário')

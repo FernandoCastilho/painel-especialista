@@ -78,7 +78,7 @@ test('melhor CET: TFC 10,50% vence TFB 11,20% no mesmo prazo; null quando nada c
 })
 
 test('carregar cenário na visão única: prazo, carência, custo e taxa da coluna vão para a demanda', () => {
-  const estado = { cenarios: [cenario(), cenario({ prazo: '60', carencia: '6', custo: 'tfb', taxaManual: '11,20' })], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
+  const estado = { cenarios: [cenario(), cenario({ prazo: '60', carencia: '6', custo: 'tfb', taxaManual: '11,20' })], escolhido: 0 }
   const escolhido = escolherCenario(estado, 1)
   assert.equal(escolhido.escolhido, 1)
   assert.deepEqual(cenarioParaDemanda(escolhido.cenarios[1]), { prazo: '60', carencia: '6', custo: 'tfb', taxaManual: '11,20', serieTfc: 'geral', setor: 'demais' })
@@ -88,7 +88,7 @@ test('carregar cenário na visão única: prazo, carência, custo e taxa da colu
 test('tirar cenário: mínimo 1, e o escolhido acompanha a remoção', () => {
   const um = estadoInicialCenarios(cenarioDaDemanda({ prazo: '48', carencia: '3', custo: 'tfc' }))
   assert.equal(removerCenario(um, 0), um, 'com um só cenário, nada muda')
-  const tres = { cenarios: [cenario(), cenario({ prazo: '60' }), cenario({ prazo: '84' })], escolhido: 2, cliente: { nome: '', empresa: '', email: '' } }
+  const tres = { cenarios: [cenario(), cenario({ prazo: '60' }), cenario({ prazo: '84' })], escolhido: 2 }
   const semMeio = removerCenario(tres, 1)
   assert.equal(semMeio.cenarios.length, 2)
   assert.equal(semMeio.escolhido, 1, 'o escolhido era o 3º e virou o 2º')

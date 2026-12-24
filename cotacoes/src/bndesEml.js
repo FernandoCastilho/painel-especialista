@@ -25,7 +25,7 @@ const celula = (conteudo, { th = false, dir = false, forte = false, fundo = '' }
 const titulo = texto => `<h3 style="${fonte}margin:24px 0 8px;font-size:15px;color:${AZUL};border-left:4px solid ${LARANJA};padding-left:8px;">${html(texto)}</h3>`
 const tabela = (cabecalho, linhas) => `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">${cabecalho ? `<tr>${cabecalho}</tr>` : ''}${linhas.join('')}</table>`
 
-// Grade de cenários em texto (mesmo texto do botão "Copiar tabela" da tela): cenários em colunas, itens em linhas.
+// Grade de cenários em texto (corpo do e-mail em texto simples): cenários em colunas, itens em linhas.
 // itens: [{ numero, prazo, carencia, custo, custoFinanceiro, taxa, primeiraParcela, total, cet, fgi }] só com os
 // cenários calculados; numero é o número do cenário na grade (1, 2, 3...).
 export function finameGradeTexto(itens, escolhido) {

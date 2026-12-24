@@ -25,36 +25,17 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
       const notice=page.locator('dialog.aviso-inicial:not(.recado)')
       await notice.waitFor()
       await notice.getByRole('button',{name:'Entendi',exact:true}).click()
-      await page.locator('.be-grid').waitFor()
+      await page.locator('.cx-finame .bndes-flow-callout').waitFor()
       // A gaveta "Detalhes do contrato" saiu (11/12/2026): a data da liberação fica na Demanda, visível.
       await page.locator('#fm-data-lib').fill('2026-11-22')
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme)
-      assert.equal(await page.locator('.be-reference').getByText('TFC',{exact:true}).count(),1)
-      assert.match(await page.locator('.be-reference').innerText(),/C03/)
-      assert.match(await page.locator('.be-equivalent').innerText(),/13,65%.*19\/11\/2026/)
-      const resultBefore=await page.locator('.be-total strong').innerText()
-      assert.equal(await page.locator('.be-conditions .be-facts').last().evaluate(el=>getComputedStyle(el).display),'block','condições em linhas completas')
-      assert.equal(await page.locator('.be-financial > .be-facts').last().evaluate(el=>getComputedStyle(el).display),'block','despesas em linhas completas')
-      assert.equal(await page.locator('.fm-result-workspace .expandable-toggle').count(),1,'um único controle no resultado')
-      await page.getByRole('button',{name:'Modo apresentação',exact:true}).click()
-      const dialog=page.locator('dialog.fm-result-workspace[open]')
-      await dialog.waitFor()
-      const buttonContrast=await dialog.getByRole('button',{name:'Fechar apresentação',exact:true}).evaluate(el=>{
-        const luminance=color=>{
-          const values=color.match(/[\d.]+/g).slice(0,3).map(Number).map(value=>{const s=value/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4})
-          return values[0]*.2126+values[1]*.7152+values[2]*.0722
-        }
-        const style=getComputedStyle(el),fg=luminance(style.color)
-        let node=el,bg=style.backgroundColor
-        while((bg==='transparent'||bg==='rgba(0, 0, 0, 0)')&&node.parentElement){node=node.parentElement;bg=getComputedStyle(node).backgroundColor}
-        const background=luminance(bg)
-        return {foreground:style.color,background:bg,ratio:(Math.max(fg,background)+.05)/(Math.min(fg,background)+.05)}
-      })
-      assert.ok(buttonContrast.ratio>=4.5,JSON.stringify(buttonContrast))
-      assert.equal(await dialog.locator('.be-total strong').innerText(),resultBefore)
-      if(width===1440)await dialog.screenshot({path:path.join(out,`apresentacao-${theme}.png`)})
-      await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'})
-      await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Modo apresentação')
+      assert.equal(await page.locator('.fm-cen-data').innerText(),'Painel · 19/11/2026')
+      assert.match(await page.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').getAttribute('title'),/14,1453% a\.a\./)
+      const total=page.locator('.fm-cen-total td').first()
+      const resultBefore=await total.innerText()
+      assert.match(resultBefore,/R\$/)
+      // Quadro 4, Parcelas da operação, Copiar tabela e Premissas saíram (Fernando, 24/12/2026).
+      assert.equal(await page.locator('.be-grid, .fm-result-workspace, #fm-parcelas, .fm-cen-copiar, .fm-premises-callout, .fm-cen-intro').count(),0)
       // Grade de cenários: sem selo "Menor CET" (14/12/2026); total e CET visíveis sem destaque enganoso.
       await page.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
       await page.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
@@ -63,7 +44,7 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
       assert.equal(await page.locator('.fm-cen-grade .is-melhor').count(), 0, 'sem coluna verde de menor CET')
       await page.getByRole('button', { name: 'Tirar cenário 2', exact: true }).click()
       assert.equal(await page.locator('.fm-cen-titulo').count(), 1, 'grade de volta a 1 cenário')
-      assert.equal(await page.locator('.be-total strong').innerText(),resultBefore)
+      assert.equal(await total.innerText(),resultBefore)
       await page.getByRole('button',{name:'Taxas e históricos',exact:true}).click()
       await page.locator('.bn-series-search input').fill('TFB')
       assert.ok(await page.locator('.bn-reference-table tbody tr').count()>0)
@@ -74,11 +55,11 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
       assert.match(await page.locator('.bcp-ok').innerText(),/Custo Fixo|Custo fixo|Fixo/i)
       if(width===1440||width===390)await page.locator('.bw').screenshot({path:path.join(out,`custos-${width}-${theme}.png`)})
       await page.getByRole('button',{name:'Simular financiamento',exact:true}).click()
-      assert.equal(await page.locator('.be-total strong').innerText(),resultBefore,'alternar áreas mantém o resultado')
+      assert.equal(await total.innerText(),resultBefore,'alternar áreas mantém o resultado')
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)
       assert.equal(overflow,false,'sem rolagem horizontal da página')
       if(width===1440||width===390) {
-        await page.locator('.be-grid').screenshot({path:path.join(out,`resultado-${width}-${theme}.png`)})
+        await page.locator('.fm-cenarios').screenshot({path:path.join(out,`resultado-${width}-${theme}.png`)})
         await page.locator('.bw').screenshot({path:path.join(out,`simulacao-${width}-${theme}.png`)})
       }
       await page.locator('#bw-profile').selectOption('bndes-tlp-exigivel')

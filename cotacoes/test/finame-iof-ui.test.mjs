@@ -65,7 +65,7 @@ async function setup(t, overrides = {}, props = {}) {
   await render.settle()
   const field = id => nodes(render.value).find(node => node.props?.id === id)
   const byLabel = label => nodes(render.value).find(node => node.props?.['aria-label'] === label)
-  const hasResult = () => nodes(render.value).some(node => node.props?.className === 'fm-kpi')
+  const hasResult = () => nodes(render.value).some(node => node.props?.title === 'Fluxo de pagamentos da cotação')
   const change = async (id, value) => { field(id).props.onChange({ target: { value, checked: value } }); await render.settle() }
   const changeLabel = async (label, value) => { byLabel(label).props.onChange({ target: { value } }); await render.settle() }
   const click = async pred => { nodes(render.value).find(pred).props.onClick(); await render.settle() }
@@ -114,7 +114,7 @@ test('FINAME abre com premissas fixas, IOF zero e ECG sempre à vista', async t 
 })
 
 test('referências editáveis mudam as colunas da grade e reset recupera a cotação', async t => {
-  const { render, changeLabel, addCenario, rateValue, result, resetRate } = await setup(t)
+  const { changeLabel, addCenario, rateValue, result, resetRate, gradeRow } = await setup(t)
   await addCenario()
   await changeLabel('Custo financeiro do cenário 2', 'tfb')
   assert.ok(rateValue(0)); assert.ok(rateValue(1))
@@ -124,11 +124,12 @@ test('referências editáveis mudam as colunas da grade e reset recupera a cota�
   const manual = [result(0).total, result(1).total]
   for (let i = 0; i < 2; i++) assert.notEqual(manual[i], quoted[i])
   const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-  assert.equal(nodes(render.value).find(node => node.props?.annualCet !== undefined).props.total, brl(manual[0]), 'o resultado usa o cenário escolhido')
+  assert.ok(text(gradeRow('Total')).includes(brl(manual[0])))
+  assert.ok(text(gradeRow('Diferença para o cenário 1')).includes(brl(Math.abs(manual[1] - manual[0]))), 'diferença é só a subtração dos totais')
   await resetRate('TFC'); await resetRate('TFB')
   assert.deepEqual([result(0).total, result(1).total], quoted)
-  assert.equal(rateValue(0), '10')
-  assert.equal(rateValue(1), '12')
+  assert.equal(rateValue(0), '10,00')
+  assert.equal(rateValue(1), '12,00')
 })
 
 test('taxas vazias, negativas e acima de 100 invalidam; zero explícito calcula', async t => {
@@ -160,17 +161,17 @@ test('trocar prazo ou porte descarta taxas manuais para não reaproveitar refer�
   await changeLabel('Taxa de referência do cenário 2 em % a.a.', '6')
   await changeLabel('Prazo do cenário 1 em meses', '72')
   assert.equal(cond(0).rate.value, 10.5)
-  assert.equal(rateValue(0), '10,5')
+  assert.equal(rateValue(0), '10,50')
   assert.equal(rateValue(1), '6', 'a taxa manual da outra coluna não muda')
   await changeLabel('Prazo do cenário 1 em meses', '60')
-  assert.equal(rateValue(0), '10')
+  assert.equal(rateValue(0), '10,00')
   assert.equal(rateValue(1), '6')
   await changeLabel('Taxa de referência do cenário 1 em % a.a.', '5')
   await changeLabel('Taxa de referência do cenário 2 em % a.a.', '6')
   await change('fm-porte', '2')
   assert.equal(cond(0).rate.value, 11)
-  assert.equal(rateValue(0), '11')
-  assert.equal(rateValue(1), '12')
+  assert.equal(rateValue(0), '11,00')
+  assert.equal(rateValue(1), '12,00')
 })
 
 // As travas de mesma data e mesma faixa do par TFC × TFB viviam na comparação de 2 custos, removida
@@ -221,9 +222,7 @@ test('Finame preserva campos, mantém a cotação sem logo e remove os botões d
   assert.ok(h.byLabel('Prazo do cenário 1 em meses'), 'prazo na grade')
   assert.ok(h.byLabel('Custo financeiro do cenário 1'), 'custo na grade')
   const all = nodes(h.render.value)
-  assert.equal(all.find(node => node.props?.className === 'fm-result-workspace').props.brand, undefined)
   assert.equal(all.some(node => node.props?.className === 'fm-print-actions'), false)
-  assert.equal(h.field('fm-parcelas').props.open, undefined, 'parcelas recolhidas por padrão')
   assert.doesNotMatch(text(h.render.value), /Apresentar simulação|Imprimir PDF/)
   await h.addCenario()
   await h.changeLabel('Custo financeiro do cenário 2', 'tfb')
@@ -239,43 +238,36 @@ test('Finame preserva campos, mantém a cotação sem logo e remove os botões d
   assert.equal(h.hasResult(), false, 'sem taxa no cenário escolhido não há resultado')
 })
 
-test('parcelas da operação mostram o cenário escolhido, sem recalcular valores', async t => {
-  const { render, result } = await setup(t)
-  const chosen = result(0)
-  const panel = nodes(render.value).find(node => node.props?.id === 'fm-parcelas')
-  assert.equal(panel.type, 'details')
-  assert.equal(panel.props.open, undefined)
-  assert.match(text(panel.props.children[0]), /Parcelas da operação/)
-  const table = nodes(panel).find(node => node.type === 'table')
-  assert.match(text(table).replace(/\s+/g, ' '), /Data.*Parcela · Cenário 1/)
-  const body = nodes(table).find(node => node.type === 'tbody')
-  const rows = nodes(body).filter(node => node.type === 'tr')
-  const dates = [...new Set(chosen.parcelas.map(row => row.vencimento))].sort()
-  assert.equal(rows.length, dates.length)
-  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-  rows.forEach((row, index) => {
-    const cells = nodes(row).filter(node => node.type === 'td')
-    assert.equal(cells.length, 1)
-    assert.equal(text(cells[0]), brl(chosen.parcelas.find(p => p.vencimento === dates[index]).parcela))
-  })
-  for (const title of ['Histórico dos indexadores', 'Memória completa do fluxo']) assert.ok(nodes(render.value).some(node => node.props?.title === title), title)
-  assert.ok(nodes(render.value).some(node => node.props?.['aria-label'] === 'Grade de cenários'))
-  // Na grade, a composição do custo fica na tabela principal: o quadro separado não se repete.
-  assert.equal(nodes(render.value).some(node => node.props?.title === 'Composição do resultado'), false)
+// 24/12/2026: a taxa do painel aparece com duas casas, mas a conta usa a taxa cheia. Passar pelo campo não a troca pela arredondada.
+test('taxa do painel com duas casas na tela e taxa cheia na conta, mesmo ao clicar e sair do campo', async t => {
+  const { render, byLabel, rateValue, cond, gradeRow, addCenario, changeLabel } = await setup(t, { C03: { points: [['2026-11-06', 14.1922]] } })
+  const campo = () => byLabel('Taxa de referência do cenário 1 em % a.a.')
+  assert.equal(rateValue(0), '14,19')
+  assert.match(campo().props.title, /14,1922% a\.a\./)
+  campo().props.onBlur?.({ target: { value: '14,19' } }); await render.settle()
+  assert.equal(cond(0).rate.value, 14.1922)
+  assert.doesNotMatch(text(render.value), /Taxa manual/)
+  // Data igual em todas as colunas aparece uma vez, no rótulo; a taxa manual avisa na própria coluna.
+  await addCenario()
+  assert.match(norm(text(gradeRow('Custo financeiro'))), /^Custo financeiro Painel · 06\/11\/2026/)
+  assert.equal(text(render.value).split('Painel ·').length - 1, 1)
+  await changeLabel('Taxa de referência do cenário 2 em % a.a.', '9,5')
+  assert.match(text(gradeRow('Custo financeiro')), /Taxa manual/)
 })
 
-test('cotação destaca taxa final e CET anual e mensal, reutilizando resultados', async t => {
-  const { render, changeLabel, addCenario, result, gradeRow } = await setup(t)
+test('datas diferentes entre as colunas mostram a data em cada uma', async t => {
+  const { gradeRow, addCenario, changeLabel } = await setup(t, { TFB_60_90: { points: [['2026-11-05', 12]] } })
+  await addCenario()
+  await changeLabel('Custo financeiro do cenário 2', 'tfb')
+  const linha = text(gradeRow('Custo financeiro'))
+  assert.match(linha, /06\/11\/2026/); assert.match(linha, /05\/11\/2026/)
+})
+
+test('grade mostra taxa final e CET de cada cenário, reutilizando resultados', async t => {
+  const { changeLabel, addCenario, result, gradeRow } = await setup(t)
   const { nf, nbr5891 } = await import('../src/format.js')
   const pct = (value, decimals) => `${nf(nbr5891(value, decimals), decimals)}%`
   const initial = result(0)
-  const executive = nodes(render.value).find(node => node.props?.annualCet !== undefined)
-  assert.ok(text(executive.props.tax).includes(pct(initial.taxa, 2) + ' a.a.'))
-  assert.ok(text(executive.props.tax).includes(pct(initial.taxaMensal, 2) + ' a.m.'))
-  assert.match(executive.props.annualCet, /a\.a\./)
-  assert.match(executive.props.monthlyCet, /a\.m\./)
-  const cetDetail = nodes(render.value).find(node => node.props?.className === 'fm-kpi' && text(node).startsWith('CET estimado'))
-  assert.ok(text(cetDetail).includes(executive.props.monthlyCet))
   await addCenario()
   await changeLabel('Custo financeiro do cenário 2', 'tfb')
   const second = result(1)
@@ -285,7 +277,7 @@ test('cotação destaca taxa final e CET anual e mensal, reutilizando resultados
   assert.ok(text(gradeRow('CET estimado a.a.')).includes(pct(second.cet.anual, 2)))
 })
 
-test('histórico junta o DI e os indexadores escolhidos num gráfico; premissas fecham a página', async t => {
+test('histórico junta o DI e os indexadores escolhidos num gráfico; o fluxo de pagamentos fecha a página', async t => {
   const { render, changeLabel, addCenario } = await setup(t)
   const ids = () => nodes(render.value).find(node => node.props?.compactHelp)?.props.items.map(item => item.id).join(',')
   assert.equal(ids(), 'di,tfc')
@@ -295,7 +287,7 @@ test('histórico junta o DI e os indexadores escolhidos num gráfico; premissas 
   await changeLabel('Custo financeiro do cenário 2', 'tfb')
   assert.equal(ids(), 'di,tfc,tfb')
   assert.match(text(render.value).replace(/\s+/g, ' '), /DI no prazo de 48 meses.*TFC\s*:.*TFB\s*:/)
-  assert.equal(render.value.props.children.slice(-2).map(node => node?.props?.title).join(' | '), 'Fluxo de pagamentos da cotação | Premissas e limites da simulação')
+  assert.equal(render.value.props.children.filter(Boolean).at(-1).props.title, 'Fluxo de pagamentos da cotação')
 })
 
 // Observação 2 do parecer do Auditor (12/12/2026): a taxa digitada numa coluna não vaza para outra;
@@ -313,13 +305,13 @@ test('taxa manual por cenário: não vaza para outra coluna e só as Pré guarda
   assert.notEqual(result(1).total, quoted[1])
   // Trocar o custo da coluna 1 limpa a taxa dela e não toca na coluna 2.
   await changeLabel('Custo financeiro do cenário 1', 'tfb')
-  assert.equal(rateValue(0), '12')
+  assert.equal(rateValue(0), '12,00')
   assert.equal(rateValue(1), '6')
   // Trocar o prazo limpa a taxa manual (custo com cotação); a outra coluna não muda.
   await changeLabel('Custo financeiro do cenário 1', 'tfc')
   await changeLabel('Taxa de referência do cenário 1 em % a.a.', '5')
   await changeLabel('Prazo do cenário 1 em meses', '72')
-  assert.equal(rateValue(0), '10,5')
+  assert.equal(rateValue(0), '10,50')
   assert.equal(rateValue(1), '6')
   // As Pré não têm cotação: a taxa digitada sobrevive à troca de prazo e de porte (linha BK).
   const bk = await setup(t, {}, { produto: 'bk-maquinas' })
@@ -332,5 +324,5 @@ test('taxa manual por cenário: não vaza para outra coluna e só as Pré guarda
   assert.equal(bk.rateValue(0), '12', 'Pré guarda a taxa ao trocar o prazo')
   await bk.change('fm-porte', '2')
   assert.equal(bk.rateValue(0), '12', 'Pré guarda a taxa ao trocar o porte')
-  assert.equal(bk.rateValue(1), '12', 'o porte limpa a taxa manual da coluna com cotação')
+  assert.equal(bk.rateValue(1), '12,00', 'o porte limpa a taxa manual da coluna com cotação')
 })

@@ -38,8 +38,9 @@ async function check(page) {
   }
   const history = page.locator('.cx-finame > details.fm-indexers-callout')
   const flow = page.locator('.cx-finame > details.bndes-flow-callout')
-  // Premissas e limites fecham a página, depois do fluxo de pagamentos (pedido de 25/11/2026).
-  await page.locator('.cx-finame > details.bndes-flow-callout + details.fm-premises-callout:last-child').waitFor({ state: 'attached' })
+  // O fluxo de pagamentos fecha a página: as premissas saíram (pedido de 24/12/2026).
+  await page.locator('.cx-finame > details.bndes-flow-callout:last-child').waitFor({ state: 'attached' })
+  assert.equal(await page.locator('.fm-premises-callout').count(), 0)
   assert.equal(await history.evaluate(el => el.open), false)
   assert.equal(await flow.evaluate(el => el.open), false)
   await history.locator('summary').click()
@@ -69,11 +70,6 @@ async function check(page) {
   // Grade de cenários: o fluxo segue o cenário escolhido; clicar no Cenário 2 carrega o TFB na visão única.
   await page.getByRole('button', { name: 'Cenário 2: mostrar fluxo e e-mail', exact: true }).click()
   await flow.getByRole('img', { name: /Fluxo de pagamentos/ }).waitFor()
-  if (qa) {
-    const premissas = page.locator('.cx-finame > details.fm-premises-callout')
-    await premissas.scrollIntoViewIfNeeded()
-    await page.screenshot({ path: `${qa}/fim-da-pagina-premissas-${qaNome(page)}.png` })
-  }
 }
 
 ;(async () => {

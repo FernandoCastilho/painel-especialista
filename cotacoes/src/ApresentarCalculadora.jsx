@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Ajuste from './ApresentarAjuste.jsx'
 
 // Onde fica o resultado principal de cada calculadora (os quadros de resultado já seguem esta convenção de nomes).
-const RESULTADO = '.calc-result-shell, .credit-results, .fm-results'
+const RESULTADO = '.calc-result-shell, .credit-results, .fm-results, .fm-cen-scroll'
 const visivel = (el) => el.getClientRects().length > 0
 const TEM_NUMERO = /R\$\s?[\d.]+,\d|\d,\d+\s?%/
 const LINHAS_DE_PLANILHA = 14 // acima disso a tabela é memória de cálculo ou planilha, e não entra no slide

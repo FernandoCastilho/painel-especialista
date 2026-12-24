@@ -132,17 +132,6 @@
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-export-acoes button:hover { background: rgb(255 255 255 / .14); }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-export-acoes button:focus-visible { outline: 3px solid var(--p-orange); outline-offset: -3px; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-export-acoes small { color: inherit; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-copiar {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start;
-  width: auto; min-height: 44px; margin: 0 14px; padding: 8px 14px;
-  border: 1px solid var(--bw-field-line); border-radius: 6px; background: var(--bw-card); color: var(--bw-ink);
-  font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; box-shadow: none;
-}
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-copiar:hover { border-color: var(--bw-link); background: var(--bw-soft); }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-intro { margin: 10px 14px 8px; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes { margin: 10px 0 0; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes .fm-cen-copiar { margin: 0 0 0 14px; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes small { margin-right: 14px; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-scroll { margin: 0 14px; padding: 0 0 12px; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade thead th { vertical-align: middle; }
 /* Colunas compactas e de largura fixa, como no giro: a grade não estica pela tela toda com um cenário só. */
@@ -154,6 +143,23 @@
   box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--bw-field-line); border-radius: 8px;
   background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: .875rem;
 }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade input { text-align: right; }
+
+/* Quadro de cenários (proposta aprovada por Fernando, 24/12/2026): coluna com nome próprio, blocos Condições e
+   Resultado, números à direita e a coluna em detalhe como faixa contínua, sem caixa por célula. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-cabecalho { flex-wrap: nowrap; justify-content: space-between; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-titulo { flex-direction: column; align-items: flex-start; gap: 2px; padding: 4px 0; color: var(--bw-ink); text-align: left; text-decoration: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-titulo small { color: var(--bw-link); font-size: .75rem; font-weight: 500; text-decoration: underline; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-titulo[aria-pressed="true"] small { font-weight: 700; text-decoration: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade thead th.is-detalhes { box-shadow: inset 0 3px 0 var(--p-orange); }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade tbody td.is-detalhes { background: color-mix(in srgb, var(--p-orange) 8%, transparent); }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade tbody th[scope=row] { font-weight: 500; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(.fm-cen-total, .fm-cen-cet) th[scope=row] { font-weight: 700; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade .fm-cen-secao :is(th, td) { padding-top: 16px; padding-bottom: 6px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade .fm-cen-secao th { color: var(--bw-mut); font-size: .75rem; font-weight: 700; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade .fm-cen-diferenca th { white-space: normal; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-data { display: block; margin-top: 2px; color: var(--bw-mut); font-size: .75rem; font-weight: 400; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-unidade { color: var(--bw-mut); font-size: .8rem; }
 
 /* Celular: coluna de rótulos estreita (92 px) para o primeiro cenário caber inteiro, e sombra na borda direita
    enquanto houver mais cenários para o lado (some no fim da rolagem). */
@@ -169,5 +175,4 @@
   :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(th[scope=row], thead th:first-child) {
     width: 92px; min-width: 92px; max-width: 92px; white-space: normal; font-size: .8125rem; line-height: 1.25;
   }
-  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes .fm-cen-copiar { width: calc(100% - 20px); margin: 0 10px; }
 }
