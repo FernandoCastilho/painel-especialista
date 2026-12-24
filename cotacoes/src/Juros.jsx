@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { MacroStatus, CdiChart, rangeFor } from './Macro.jsx'
 import SofrChart from './Sofr.jsx'
 import CdiFuturo from './CdiFuturo.jsx'
@@ -25,15 +25,19 @@ const irPara = (id) => document.getElementById(id)?.scrollIntoView({ behavior: r
 const UM_ANO = rangeFor(365)
 // Clique em qualquer ponto do gráfico abre o detalhe; os controles do próprio gráfico ("?", atualizar, agrupar, séries) seguem funcionando.
 const CONTROLE = 'button, a, input, select, summary, label, [role="tooltip"], .pop-backdrop'
+// No celular, tocar no fundo escuro fecha o balão já no começo do toque, e o clique cai no gráfico que estava atrás: esse clique é ignorado.
+const noFundoDoBalao = (e) => !!e.target.closest('.pop-backdrop')
 
 // Um gráfico por indicador, CDI futuro e curva. Clicar no gráfico (ou no ícone de ampliar, no canto de cima à direita) abre o
 // detalhe no centro da tela, com a escolha de período e as tabelas logo abaixo. Todos os quadros têm o mesmo tamanho (Juros.css).
-function Graficos({ region, macro, curves, hol, dados, onOpen }) {
+function Graficos({ region, macro, curves, hol, dados, fechouBalao, onOpen }) {
   const data = macro?.data
   return (
     <div className="charts juros-charts">
       {GRAFICOS[region].map(([kind, nome, id]) => (
-        <div className="juros-grafico" key={kind} id={id} onClick={(e) => { if (!e.target.closest(CONTROLE)) onOpen(kind) }}>
+        <div className="juros-grafico" key={kind} id={id} onPointerDown={(e) => { fechouBalao.current = noFundoDoBalao(e) }}
+          onClickCapture={(e) => { if (fechouBalao.current) { fechouBalao.current = false; e.stopPropagation() } }}
+          onClick={(e) => { if (!e.target.closest(CONTROLE)) onOpen(kind) }}>
           <button type="button" className="juros-ampliar btn-expand" onClick={() => onOpen(kind)} aria-label={`Ampliar gráfico: ${nome}`} title="Ampliar"><ExpandIcon /></button>
           <ComLeitura kind={kind} dados={dados}>
           {kind === 'cdi' && (data?.cdi?.length ? <CdiChart macro={data} range={UM_ANO} /> : <p className="status">CDI indisponível no momento.</p>)}
@@ -57,6 +61,7 @@ export default function Juros({ macro, curves, hol }) {
   const [open, setOpen] = useState(null)
   const abrir = (id) => setOpen(id)
   const dados = useDadosJuros({ macro, curves })
+  const fechouBalao = useRef(false)
   return (
     <>
       <nav className="learn-nav cen-nav juros-nav" aria-label="Atalhos da aba Juros">
@@ -68,13 +73,13 @@ export default function Juros({ macro, curves, hol }) {
         <h2 id="juros-brasil">Brasil</h2>
         <MacroStatus macro={macro} region="brasil" />
         <LeituraJuros regiao="brasil" dados={dados} />
-        <Graficos region="brasil" macro={macro} curves={curves} hol={hol} dados={dados} onOpen={abrir} />
+        <Graficos region="brasil" macro={macro} curves={curves} hol={hol} dados={dados} fechouBalao={fechouBalao} onOpen={abrir} />
       </section>
       <section className="macro" aria-labelledby="juros-exterior">
         <h2 id="juros-exterior">Outros países</h2>
         <MacroStatus macro={macro} region="exterior" />
         <LeituraJuros regiao="exterior" dados={dados} />
-        <Graficos region="exterior" macro={macro} curves={curves} hol={hol} dados={dados} onOpen={abrir} />
+        <Graficos region="exterior" macro={macro} curves={curves} hol={hol} dados={dados} fechouBalao={fechouBalao} onOpen={abrir} />
       </section>
       {open && <ComLeitura kind={open} dados={dados}><RateModal kind={open} macro={macro} curves={curves} hol={hol} dados={dados} onClose={() => setOpen(null)} /></ComLeitura>}
     </>

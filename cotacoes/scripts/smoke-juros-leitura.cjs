@@ -12,7 +12,7 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
   try {
-    for (const [width, height, tema] of [[1280, 800, 'dark'], [1366, 768, 'light'], [1440, 900, 'dark'], [1920, 1080, 'light'], [390, 844, 'dark'], [390, 844, 'light']]) {
+    for (const [width, height, tema] of [[1280, 800, 'dark'], [1366, 768, 'light'], [1440, 900, 'dark'], [1920, 1080, 'light'], [390, 844, 'dark'], [390, 844, 'light'], [320, 700, 'dark'], [768, 1024, 'light']]) {
       const celular = width < 600
       const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: celular, isMobile: celular })
       await ctx.addInitScript((t) => { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', t) }, tema)
@@ -41,12 +41,13 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
         const lamp = caixa('.lampada > button'), chart = caixa('.chart'), pe = caixa('.grafico-rodape'), plot = caixa('.plot') ?? caixa('svg[role="img"]')
         return {
           nome: el.id || el.querySelector('h3')?.textContent, lamp: [lamp.width, lamp.height], sobreBotao: [...el.querySelectorAll('button')].filter((b) => !b.closest('.lampada') && bate(lamp, b.getBoundingClientRect())).map((b) => b.getAttribute('aria-label') || b.textContent),
-          peDentro: pe.bottom <= chart.bottom + 1 && pe.left >= chart.left && pe.right <= chart.right, peAbaixo: !plot || pe.top >= plot.bottom - 1, corte: el.scrollWidth > el.clientWidth + 1, letra: parseFloat(getComputedStyle(el.querySelector('.grafico-rodape p')).fontSize),
+          peDentro: pe.bottom <= chart.bottom + 1 && pe.left >= chart.left && pe.right <= chart.right, peAbaixo: !plot || pe.top >= plot.bottom - 1, corte: el.scrollWidth > el.clientWidth + 1, subtitulo: caixa('h3 small')?.height ?? 0, letra: parseFloat(getComputedStyle(el.querySelector('.grafico-rodape p')).fontSize),
         }
       }))
       for (const q of quadros) {
         assert.deepEqual(q.sobreBotao, [], `${tag}: lâmpada sobre outro botão em ${q.nome}`)
         assert.ok(q.peDentro && q.peAbaixo && !q.corte, `${tag}: rodapé fora do lugar em ${JSON.stringify(q)}`)
+        assert.ok(q.subtitulo <= 80, `${tag}: subtítulo espremido em ${q.nome}: ${q.subtitulo}px`)
         assert.ok(q.letra >= 12, `${tag}: rodapé com letra menor que 12 px`)
         if (celular) assert.ok(q.lamp[0] >= 43.5 && q.lamp[1] >= 43.5, `${tag}: lâmpada menor que 44 px em ${q.nome}: ${q.lamp}`)
       }
@@ -58,7 +59,9 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
 
       // Lâmpada: abre dentro da janela, não abre o detalhe, fecha.
       const cdi = p.locator('.juros-grafico').first(), lamp = cdi.locator('.lampada > button'), balao = p.locator('.pop:has(.lampada-texto)')
-      await lamp.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 200)) // no celular a folha sobe da base: a lâmpada fica acima dela
+      // Abaixo do cabeçalho fixo e, no celular, acima da folha que sobe da base.
+      const topo = await p.evaluate(() => Math.max(0, document.querySelector('.term-head')?.getBoundingClientRect().bottom ?? 0))
+      await lamp.evaluate((el, y) => scrollBy(0, el.getBoundingClientRect().top - y), topo + 24)
       if (celular) await lamp.tap(); else await lamp.click()
       await balao.waitFor()
       assert.match(await balao.innerText(), /13,65% a\.a\. em 23\/12\/2026[\s\S]*Como costuma reagir[\s\S]*Fonte: Banco Central/)
@@ -66,7 +69,7 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
       assert.ok(b.x >= -1 && b.y >= -1 && b.x + b.width <= width + 1 && b.y + b.height <= height + 1, `${tag}: balão fora da janela ${JSON.stringify(b)}`)
       assert.ok(await balao.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'texto do balão cortado')
       await p.screenshot({ path: `${out}/${tag}-lampada.png` })
-      if (celular) await p.locator('.pop-backdrop').tap({ position: { x: 20, y: 170 } }); else await p.keyboard.press('Escape')
+      if (celular) await p.locator('.pop-backdrop').tap({ position: { x: 20, y: topo + 8 } }); else await p.keyboard.press('Escape')
       await balao.waitFor({ state: 'hidden' })
       assert.equal(await p.getByRole('dialog', { name: /^detalhes:/ }).count(), 0, 'fechar a lâmpada não abre o detalhe')
 
@@ -103,6 +106,15 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
       assert.equal(await dlg.locator('.lampada > button').count(), 1, 'a leitura da 2035 não aparece no gráfico da 2060')
       await dlg.getByRole('button', { name: 'Fechar detalhes' }).click()
       await dlg.waitFor({ state: 'hidden' })
+      // Leitura descritiva do detalhe: marcada com a lâmpada, aberta e dentro da janela.
+      await p.getByRole('button', { name: 'Ampliar gráfico: CDI', exact: true }).click()
+      const cdiDlg = p.getByRole('dialog', { name: 'detalhes: CDI', exact: true }), tendencia = cdiDlg.locator('.rate-trend')
+      await tendencia.getByText(/Última observação considerada: 13,65%/).waitFor()
+      assert.equal(await tendencia.locator('summary .lampada-icone').count(), 1)
+      assert.ok(await tendencia.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${tag}: leitura descritiva cortada`)
+      await cdiDlg.screenshot({ path: `${out}/${tag}-detalhe-cdi.png` })
+      await cdiDlg.getByRole('button', { name: 'Fechar detalhes' }).click()
+      await cdiDlg.waitFor({ state: 'hidden' })
       assert.deepEqual(errors, [])
       console.log(`${tag}: 13 lâmpadas, 13 rodapés, leituras de Brasil e Mundo, detalhe`)
       await ctx.close()

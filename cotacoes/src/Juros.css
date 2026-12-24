@@ -17,33 +17,36 @@
 .juros-grafico :is(button, a, input, select, summary) { cursor:revert; }
 .juros-grafico .macro > h2 { display:none !important; } /* o CDI futuro já traz o título no próprio gráfico */
 .juros-dica { margin:0 0 4px; }
-/* Ampliar: ícone no canto de cima à direita, ao lado do atualizar e do sol (modo claro do gráfico). O cabeçalho do gráfico
+/* Ampliar: ícone no canto de cima à direita, ao lado do atualizar e do sol (modo claro do gráfico). O título do gráfico
    reserva o espaço dele. O "Maximizar" de dentro do gráfico sai daqui: um clique no quadro já abre o detalhe. */
 .juros-grafico > .juros-ampliar { position:absolute; top:12px; right:12px; z-index:3; }
-.juros-grafico .chart > header { padding-right:40px; }
 .juros-grafico .chart-fullscreen:not(.is-expanded) .chart-fullscreen-toolbar { display:none; }
-@media (max-width:999px) { .juros-grafico .chart > header { padding-right:52px; } }
 /* Quadros lado a lado com a mesma altura (a grade iguala cada linha). O gráfico fica logo abaixo do cabeçalho, sem vão:
    pedido de 23/11/2026, no notebook o gráfico ficava longe do título. */
 .juros-grafico { display:flex; flex-direction:column; }
 .juros-grafico > .chart, .juros-grafico > .macro, .juros-grafico > .macro > .chart { display:flex; flex-direction:column; flex:1; margin:0; }
 
-/* "?" e lâmpada sempre juntos e na altura do título. No computador só o subtítulo encolhe, para tudo caber numa linha; abaixo
-   disso o subtítulo desce e os dois ficam ao lado dele. A lâmpada nunca sobra sozinha numa linha. */
-.juros-grafico h3 .help { order:1; align-self:center; margin-left:0; }
+/* Cabeçalho em duas linhas. Em cima, o título com "?" e lâmpada; embaixo, "Atualizado em", atualizar e a variação do período.
+   No computador o subtítulo divide a linha do título; abaixo de 1280 px ele desce e fica ao lado do "?" e da lâmpada. */
+.juros-grafico .chart > header { flex-wrap:wrap; align-items:center; gap:0 12px; padding-right:0; }
+.juros-grafico .chart > header h3 { flex:1 1 100%; min-width:0; row-gap:0; padding-right:44px; }
+.juros-grafico .chart > header h3 .help { align-self:center; margin-left:0; }
+.juros-grafico .chart > header :is(.parity-actions, h3 + .refresh-wrap) { flex:1 1 0; max-width:none; margin:0; }
+.juros-grafico .chart > header .refresh-wrap { grid-template-columns:auto 44px; justify-content:start; }
+.juros-grafico .chart > header .parity-actions { flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 12px; }
+.juros-grafico .chart > header .pct { flex-direction:row; align-items:baseline; gap:6px; }
 @media (min-width:1280px) {
-  .juros-grafico .chart > header h3 { flex:1 1 0; flex-wrap:nowrap; align-items:center; }
+  .juros-grafico .chart > header h3 { flex-wrap:nowrap; align-items:center; }
   .juros-grafico .chart > header h3 small { flex:0 99999 auto; min-width:0; line-height:1.3; }
-  .juros-grafico h3 .help.lampada { margin-left:-6px; }
+  .juros-grafico .chart > header h3 .help { order:1; }
+  .juros-grafico .chart > header h3 .help.lampada { margin-left:-6px; }
 }
 @media (max-width:1279px) {
-  .juros-grafico .chart > header h3 { row-gap:0; }
   .juros-grafico .chart > header h3::after { content:""; order:1; flex:0 0 100%; height:0; margin:0; background:none; }
   .juros-grafico .chart > header h3 small { order:2; flex:1 1 calc(100% - 100px); min-width:0; align-self:center; }
   .juros-grafico .chart > header h3 .help { order:3; }
-  .juros-grafico .chart > header .pct { flex-direction:row; align-items:baseline; gap:6px; }
 }
-@media (max-width:999px) { .juros-grafico .chart > header .parity-actions { margin-left:0; } }
+@media (max-width:999px) { .juros-grafico .chart > header h3 { padding-right:52px; } }
 /* Aviso de atraso embaixo do quadro: em cima ele empurrava o gráfico e o Ampliar caía sobre o texto. */
 .juros-grafico > .status.stale { order:1; margin:8px 0 0; font-size:.85rem; line-height:1.4; }
 
