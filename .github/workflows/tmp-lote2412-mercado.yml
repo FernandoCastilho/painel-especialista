@@ -19,9 +19,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: cotacoes/package-lock.json }
       - run: npm ci
-      - run: npm run build
+      - run: VITE_DATA_BASE=http://127.0.0.1:8768 npm run build
       - run: npm install --no-save playwright@1.63.0
       - run: |
           nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > /dev/null 2>&1 &
           sleep 2
           node scripts/tmp-fotos.cjs
+          SMOKE_CHANNEL=chrome node scripts/smoke-apresentar.cjs && echo 'OK apresentar inteiro' || echo SMOKE_FALHOU

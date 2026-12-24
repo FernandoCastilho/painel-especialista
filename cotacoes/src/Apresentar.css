@@ -106,7 +106,7 @@
 
 /* Regras gerais das peças do painel dentro do slide */
 .sl-miolo section, .sl-miolo .cen-section, .sl-miolo article { margin-top: 0; }
-.sl-corpo .ctx-head > h2, .sl-corpo .history-head > h2, .sl-corpo details:not([open]):not(.bank-history-analysis > .lampada-quadro), .sl-corpo .mode-btn { display: none; }
+.sl-corpo .ctx-head > h2, .sl-corpo .history-head > h2, .sl-corpo details:not([open]):not(:where(.bank-history-analysis > .lampada-quadro)), .sl-corpo .mode-btn { display: none; }
 .sl-corpo .ctx-head, .sl-corpo .history-head { min-height: 0; margin: 0 0 4px; justify-content: flex-end; }
 
 /* Cenários */
