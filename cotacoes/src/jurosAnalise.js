@@ -134,7 +134,8 @@ const doisPrazos = (a, da, b, db) => {
   return `as taxas ${verbo} mais em ${mais} (${pp(x)}) que em ${menos} (${pp(y)})`
 }
 // Juro de um dia contra o juro básico que ele segue, em 12 meses.
-const seguiu = (nome, d, chefe, dChefe) => (d !== 0 && Math.sign(d) === Math.sign(dChefe) && Math.abs(d - dChefe) <= 0.25 && Math.abs(d) >= Math.abs(dChefe) / 2
+const foiJunto = (d, dChefe) => d !== 0 && Math.sign(d) === Math.sign(dChefe) && Math.abs(d - dChefe) <= 0.25 && Math.abs(d) >= Math.abs(dChefe) * 0.7
+const seguiu = (nome, d, chefe, dChefe) => (foiJunto(d, dChefe)
   ? `${nome} acompanhou ${chefe}: ${mov(d)} em 12 meses, contra ${pp(dChefe)}`
   : `em 12 meses, ${nome} ${mov(d)} e ${chefe} ${mov(dChefe)}`)
 const contagem = (m) => lista([m.altas && vezes(m.altas, 'alta', 'altas'), m.quedas && vezes(m.quedas, 'corte', 'cortes')].filter(Boolean))
@@ -180,7 +181,7 @@ const GRAFICO = {
     const menor = trechos.length > 1 && trechos.reduce((a, b) => (cent(b.v) < cent(a.v) ? b : a)), fim = trechos.at(-1)
     return {
       base: br.base, titulo: 'CDI futuro',
-      resumo: agora == null ? null : agora && antes ? `a média embutida para os próximos 12 meses está ${posicao(agora, 'do CDI')}. Em ${dia(mes)}, estava ${posicao(antes, 'dele')}.` : `a média embutida para os próximos 12 meses está ${posicao(agora, 'do CDI')}.`,
+      resumo: agora == null ? null : cdiHoje.v !== c.pts.at(-1).v ? `em ${dia(br.base)}, a média embutida para os 12 meses seguintes estava ${posicao(agora, 'do CDI daquele dia')}. O CDI mudou depois.` : agora && antes ? `a média embutida para os próximos 12 meses está ${posicao(agora, 'do CDI')}. Em ${dia(mes)}, estava ${posicao(antes, 'dele')}.` : `a média embutida para os próximos 12 meses está ${posicao(agora, 'do CDI')}.`,
       pontos: [
         { rotulo: 'O que a curva embute', texto: `CDI médio de ${pct(um.v)} a.a. nos próximos 12 meses${agora == null ? '' : `, contra CDI de ${pct(cdiHoje.v)}${cdiHoje.v === c.pts.at(-1).v ? '' : ` em ${dia(cdiHoje.d)}`}`}.${um.mes != null ? ` Em ${dia(mes)}, embutia ${pct(lerBr(br, mes, 252))}.` : ''}` },
         menor && { rotulo: `Além do gráfico, até ${h.at(-1).label}`, texto: trechos.every((t) => Math.abs(dif(t.v, menor.v)) < 0.05) ? `a taxa embutida é praticamente a mesma em todos os trechos, perto de ${pct(menor.v)} a.a.` : menor === fim ? `a menor taxa embutida está no fim da curva: ${pct(fim.v)} a.a., entre ${fim.nome}.` : `a menor taxa embutida é ${pct(menor.v)} a.a., entre ${menor.nome}. Entre ${fim.nome}, é de ${pct(fim.v)}.` },
@@ -425,7 +426,7 @@ function brasil(d) {
   return {
     cards, resumo: resumo && limpa(resumo),
     ligacoes: [
-      ligacao('CDI, CDI futuro e DI x pré: hoje e o que o mercado espera', cdiFim && um && cinco && `${cdiMudou ? `Em ${dia(br.base)}, o CDI estava` : 'O CDI está'} em ${pct(cdiFim.v)}. A curva embute média de ${pct(um.v)} em 1 ano${dois ? ` e de ${pct(dois.v)} em 2 anos` : ''}.${cdiMes != null && cinco.mes != null ? ` Desde ${dia(mesBr)}, o CDI ${mov(cdiMes)} e o DI de 5 anos ${mov(cinco.mes)}.` : ''}`,
+      ligacao('CDI, CDI futuro e DI x pré: hoje e o que o mercado espera', cdiFim && um && cinco && `${cdiMudou ? `Em ${dia(br.base)}, o CDI estava` : 'O CDI está'} em ${pct(cdiFim.v)}. A curva embute média de ${pct(um.v)} em 1 ano${dois ? ` e de ${pct(dois.v)} em 2 anos` : ''}.${cdiMes != null && cinco.mes != null ? ` ${cdiMudou ? `Entre ${dia(mesBr)} e ${dia(br.base)}` : `Desde ${dia(mesBr)}`}, o CDI ${mov(cdiMes)} e o DI de 5 anos ${mov(cinco.mes)}.` : ''}`,
         parado(cdiMes) && cinco?.mes != null && !parado(cinco.mes) ? 'quando o CDI está parado e o DI longo anda, o que mudou costuma ser a expectativa ou o prêmio de risco, não o juro do dia.' : 'o CDI muda com o Copom; o DI muda antes, com a expectativa. Por isso os dois podem andar em ritmos diferentes.'),
       ligacao('DI x pré e NTN-B: juro nominal e juro real', dist != null && `No prazo da ${ntnb.rotulo}, o DI está ${posicao(dist, 'do juro real')} (${pct(nom.v)} contra IPCA + ${pct(real.v)}).${distAntes != null ? ` Em ${dia(mesBr)}, estava ${posicao(distAntes, 'dele')}.` : ''} É uma conta simples, não a inflação que o mercado projeta.`,
         distAntes == null || parado(dif(dist, distAntes)) ? 'a distância entre os dois costuma acompanhar a inflação esperada e o prêmio de risco.' : dist < distAntes ? 'distância menor costuma vir de inflação esperada ou prêmio de risco menores.' : 'distância maior costuma vir de inflação esperada ou prêmio de risco maiores.'),
@@ -456,12 +457,13 @@ function mundo(d) {
   const bcs = [['do Fed', F, 'nos EUA'], ['do BCE', B, 'na zona do euro'], ['do Banco do Japão', J, 'no Japão']].filter(([, x]) => x?.ano != null)
   const basico = bcs.length === 3 ? direcao(bcs.map(([, x]) => x.ano)) : 0
   const cdiAno = cdi && fed && doInicio(cdi), hojeBr = cdi && F && dif(cdi.pts.at(-1).v, vigente(fed, cdi.base)?.v), antesBr = cdiAno && dif(cdiAno.v, vigente(fed, cdiAno.d)?.v)
-  const deUmDia = S?.ano != null && E?.ano != null && direcao([S.ano, E.ano]) === basico ? ` As taxas de um dia foram junto: ${pp(S.ano)} em dólar (SOFR) e ${pp(E.ano)} em euro (€STR).` : ''
-  const doBrasil = hojeBr > 0 && antesBr > 0 && hojeBr !== antesBr ? ` A distância entre o CDI e o teto do Fed ${hojeBr < antesBr ? 'caiu' : 'subiu'} de ${n2(antesBr)} para ${n2(hojeBr)} p.p.` : ''
-  const resumo = basico ? `Em 12 meses, o juro básico ${basico > 0 ? 'subiu' : 'caiu'} ${lista(bcs.map(([, , onde]) => onde))}.${deUmDia}${doBrasil}` : quemAndou(cards, 'ano', '12 meses')
   // Juro básico no mesmo intervalo da taxa de um dia: uma decisão posterior ao último €STR não entra na comparação.
   const noIntervalo = (s, banco) => { const de = s && banco && vigente(banco, doInicio(s)?.d ?? ''); return de && dif(vigente(banco, s.base).v, de.v) }
   const fedDia = noIntervalo(sofr, fed), bceDia = noIntervalo(estr, ecb), bceDepois = ecb && estr && ecb.pts.at(-1).d > estr.base && ecb.pts.at(-1)
+  const umDia = S?.ano != null && E?.ano != null && direcao([S.ano, E.ano]) === basico
+  const deUmDia = !umDia ? '' : foiJunto(S.ano, fedDia) && foiJunto(E.ano, bceDia) ? ` As taxas de um dia foram junto: ${pp(S.ano)} em dólar (SOFR) e ${pp(E.ano)} em euro (€STR).` : ` As taxas de um dia ${basico > 0 ? 'subiram' : 'caíram'} ${pp(S.ano)} em dólar (SOFR) e ${pp(E.ano)} em euro (€STR).`
+  const doBrasil = hojeBr > 0 && antesBr > 0 && hojeBr !== antesBr ? ` A distância entre o CDI e o teto do Fed ${hojeBr < antesBr ? 'caiu' : 'subiu'} de ${n2(antesBr)} para ${n2(hojeBr)} p.p.` : ''
+  const resumo = basico ? `Em 12 meses, o juro básico ${basico > 0 ? 'subiu' : 'caiu'} ${lista(bcs.map(([, , onde]) => onde))}.${deUmDia}${doBrasil}` : quemAndou(cards, 'ano', '12 meses')
   const dia1 = [S?.ano != null && fedDia != null && `a SOFR ${mov(S.ano)} e o teto do Fed ${mov(fedDia)}`, E?.ano != null && bceDia != null && `${bceDepois ? `até ${dia(estr.base)}, ` : ''}o €STR ${mov(E.ano)} e a taxa do BCE ${mov(bceDia)}${bceDepois ? ` sem contar a mudança de ${dia(bceDepois.d)}` : ''}`].filter(Boolean)
   const incl = us2 && us10 && dif(us10.v, us2.v), ano = us && compara(us, 'y1'), inclAno = incl != null && ano ? dif(lerVenc(us, ano, 10), lerVenc(us, ano, 2)) : null
   const longe = us10?.ano != null && eu10?.ano != null, aquiEla = us10?.mes != null && di5?.mes != null

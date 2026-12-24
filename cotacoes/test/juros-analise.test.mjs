@@ -84,7 +84,7 @@ test('Mundo: usa os sete gráficos, com os números deles', () => {
   assert.deepEqual(l.cards.map((c) => c.valor), ['4,19%', '4,25%', '2,45%', '2,75%', '1,50%', '5,04%', '3,30%'])
   assert.equal(l.ligacoes.length, 5)
   // CDI 13,65 − Fed 4,25 = 9,40; há 12 meses, 13,90 − 3,75 = 10,15
-  assert.equal(l.resumo, 'Em 12 meses, o juro básico subiu nos EUA, na zona do euro e no Japão. As taxas de um dia foram junto: 0,29 p.p. em dólar (SOFR) e 0,52 p.p. em euro (€STR). A distância entre o CDI e o teto do Fed caiu de 10,15 para 9,40 p.p.')
+  assert.equal(l.resumo, 'Em 12 meses, o juro básico subiu nos EUA, na zona do euro e no Japão. As taxas de um dia subiram 0,29 p.p. em dólar (SOFR) e 0,52 p.p. em euro (€STR). A distância entre o CDI e o teto do Fed caiu de 10,15 para 9,40 p.p.')
   assert.match(daLeitura(l), /o juro de 10 anos subiu 0,89 p\.p\. nos EUA e subiu 0,34 p\.p\. na zona do euro/)
   assert.match(l.correlacao, /^o nível da SOFR .* o teto do Fed .*; o nível do €STR .* a taxa do BCE /)
   assert.equal(l.data, 'Último dado de cada gráfico, entre 22/12/2026 e 24/12/2026')
@@ -138,6 +138,8 @@ test('CDI mais novo que a curva da B3: compara na data da curva e não diz que o
   const d = dadosJuros(b), l = leituraExecutiva('brasil', d)
   assert.doesNotMatch(l.resumo, /CDI parado/)
   assert.match(daLeitura(l), /Em 18\/12\/2026, o CDI estava em 13,65%\. A curva embute média de 13,49%/)
+  assert.match(daLeitura(l), /Entre 23\/11\/2026 e 18\/12\/2026, o CDI ficou estável/)
+  assert.match(ponto(analiseGrafico('cdif', d), 'Em resumo'), /^em 18\/12\/2026, a média embutida para os 12 meses seguintes estava 0,16 p\.p\. abaixo do CDI daquele dia\. O CDI mudou depois\.$/)
   assert.match(l.mesa, /contra CDI de 13,65% em 18\/12\/2026/)
   assert.match(ponto(analiseGrafico('cdif', d), 'O que a curva embute'), /contra CDI de 13,65% em 18\/12\/2026/)
 })
@@ -152,6 +154,8 @@ test('taxa de um dia que ainda não reagiu à decisão não "acompanhou" o Fed',
   const b = base()
   b.macro.data.sofr = b.macro.data.sofr.map(([t], i, a) => [t, i > a.length / 2 ? 3.67 : 3.65])
   assert.match(ponto(analiseGrafico('sofr', dadosJuros(b)), 'Em resumo'), /^em 12 meses, a SOFR subiu 0,02 p\.p\. e o teto da faixa do Fed subiu 0,50 p\.p\.$/)
+  b.macro.data.sofr = b.macro.data.sofr.map(([t, v], i, a) => [t, i > a.length / 2 ? 3.75 : v])
+  assert.match(leituraExecutiva('exterior', dadosJuros(b)).resumo, /As taxas de um dia subiram 0,10 p\.p\. em dólar \(SOFR\) e 0,52 p\.p\. em euro/)
 })
 
 test('Treasury só entra no cupom com data de até 7 dias antes; curva plana não tem "menor taxa"', () => {
