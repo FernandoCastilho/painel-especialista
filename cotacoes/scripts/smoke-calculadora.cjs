@@ -125,7 +125,7 @@ async function conferirPacoteGiro(b, base, width, out) {
       sobrepoe: n.direita > c.esquerda && n.base > c.topo + 1 && n.topo < c.base - 1, caixa: Math.round(c.direita - c.esquerda) }
   }))
   await preencher(giro, 'fee', '1.000.000,00')
-  const larguras = width > 760 ? [[1366, 768], [1100, 768], [1440, 900], [1920, 1080], [820, 1100]] : [[width, 844], [320, 700], [500, 844]]
+  const larguras = width > 760 ? [[1366, 768], [1100, 768], [1440, 900], [1920, 1080], [820, 1100]] : [[width, 844], [360, 800], [320, 700], [500, 844]]
   for (const [w, h] of larguras) {
     await p.setViewportSize({ width: w, height: h })
     await p.waitForTimeout(250)

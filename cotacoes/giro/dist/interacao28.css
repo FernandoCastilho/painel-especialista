@@ -248,6 +248,12 @@ html:root #terms #results27.longMoney .rMetrics>div b{font-size:clamp(.9rem,1.3v
   #terms .expense.longCost>label{grid-column:1/-1}
   #terms .expense.longCost .inputIssue{grid-row:3}
 }
+/* Celular muito estreito: o nome de todo encargo sobe, sem partir palavra. */
+@media(max-width:310px){
+  #terms .expense,#terms .expense.longCost{grid-template-columns:minmax(0,1fr) 94px}
+  #terms .expense>label{grid-column:1/-1}
+  #terms .expense .inputIssue{grid-row:3}
+}
 /* A sobra de altura do cartão se divide entre as linhas do Resultado. */
 @media(min-width:1000px){
   #terms #results27 .rMetrics{flex:1 1 auto;align-content:space-between}
