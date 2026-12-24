@@ -18,4 +18,5 @@ export const APP_SECTIONS = [
   { id: 'ma', label: 'M&A', icon: ['M3 5h7v6H3z', 'M14 13h7v6h-7z', 'M10 8h7v5', 'M14 10l3 3 3-3'] },
   { id: 'historias', label: 'Histórias', icon: ['M3 5c3-1 6 0 9 2v13c-3-2-6-3-9-2z', 'M21 5c-3-1-6 0-9 2v13c3-2 6-3 9-2z'] },
   { id: 'mapa', label: 'Mapa do site', icon: ['M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z', 'M9.8 10.8L6.5 8M14.2 10.8L17.5 8M9.8 13.2L6.5 16M14.2 13.2L17.5 16', 'M3 5h4v4H3zM17 5h4v4h-4zM3 15h4v4H3zM17 15h4v4h-4z'] }, // mapa mental de todas as telas (27/11/2026)
+  { id: 'lousa', label: 'Lousa Especialista', terminalLabel: 'Lousa', icon: ['M3 4h18v12H3z', 'M8 20l4-4 4 4', 'M7 12c2-5 4 2 6-2s3-1 4-2'] }, // quadro de desenho local, sem compartilhamento (23/12/2026)
 ]

@@ -3,8 +3,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '24/12/2026',
-    destaques: ['BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar'],
+    destaques: ['Lousa Especialista: quadro para desenhar fluxos e esquemas', 'BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar'],
     items: [
+      'O menu Mais ganhou a Lousa Especialista, um quadro para desenhar fluxogramas, esquemas e notas. O desenho fica guardado só no navegador de quem desenhou. Salvar arquivo gera um arquivo que pode ser reaberto e editado depois, e a exportação faz imagem PNG ou SVG. Não escreva nome nem dados de cliente.',
       'Na calculadora do BNDES, os ícones de e-mail e WhatsApp subiram para o título dos cenários, no lugar do aviso Recalcula ao alterar, que saiu. O botão Adicionar cenário virou um ícone de mais, ao lado deles. O cálculo continua na hora e nenhum número mudou.',
       'O quadro de cenários do BNDES ganhou nome em cada coluna, os blocos Condições e Resultado, números alinhados à direita e a diferença do total para o cenário 1. A taxa do painel aparece com duas casas e a conta segue com a taxa cheia.',
       'Saíram da calculadora do BNDES o quadro 4 (Resultado), Parcelas da operação, Premissas e limites, o botão Copiar tabela e o texto de apoio da grade. O e-mail sai com os espaços do nome e da empresa para preencher.',

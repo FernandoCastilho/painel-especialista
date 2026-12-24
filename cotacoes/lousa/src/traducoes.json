@@ -1,0 +1,87 @@
+{
+ "labels": {
+  "addSelectionToLibrary": "Adicionar seleção à biblioteca",
+  "arrange": "Organizar",
+  "convertToPieSlice": "Converter em fatia de pizza",
+  "zoomToFitEnlarge": "Mostrar todos os elementos (ampliar)"
+ },
+ "errors": {
+  "saveFileError": "Não foi possível salvar o arquivo. Tente de novo.",
+  "exportFileChanged": "O PNG não foi exportado porque o arquivo tem mudanças mais novas."
+ },
+ "canvasError": {
+  "pngTooLarge": "Este PNG é grande demais. Selecione menos elementos, use uma escala menor ou exporte em SVG."
+ },
+ "imageExportDialog": {
+  "pngExported": "PNG exportado",
+  "cancelPng": "Cancelar exportação do PNG",
+  "cancelPngSave": "Cancelar gravação do PNG",
+  "finishingPng": "Finalizando o PNG",
+  "backgroundExport": "Continuar em segundo plano",
+  "savePng": "Salvar PNG",
+  "stopPng": {
+   "title": "Parar a exportação do PNG?",
+   "message": "O novo PNG não terminou. Se você estava substituindo {{fileName}}, o conteúdo antigo já foi perdido.",
+   "keep": "Continuar exportando",
+   "stop": "Parar"
+  },
+  "largeClipboard": {
+   "title": "Imagem grande demais para copiar",
+   "message": "Imagens grandes usam muita memória e podem não colar. O limite para copiar é de {{limit}} megapixels.",
+   "saveHint": "Copie uma imagem menor ou salve em PNG para ter a resolução completa.",
+   "copy": "Copiar em {{width}} × {{height}}"
+  },
+  "largePng": {
+   "title": "Exportar um PNG muito grande?",
+   "overLimit": "Este PNG passa do limite de tamanho",
+   "message": "A exportação pode demorar e alguns programas podem não abrir a imagem. Se o tamanho parece errado, procure elementos distantes no desenho.",
+   "reduce": "Você pode exportar este desenho em 1×. Sua escala habitual não muda.",
+   "atOne": "Exportar em 1× ({{width}} × {{height}})",
+   "proceed": "Exportar mesmo assim"
+  },
+  "label": {
+   "scaleMatchesDisplay": "{{scale}}× é o tamanho desta tela",
+   "fileType": "Tipo de arquivo"
+  },
+  "title": {
+   "copySvgToClipboard": "Copiar SVG"
+  },
+  "button": {
+   "download": "Baixar {{type}}"
+  },
+  "hint": {
+   "embedScene": "Permite reabrir a imagem e editar o desenho"
+  }
+ },
+ "stats": {
+  "arcSweep": "Abertura",
+  "arcStart": "Início",
+  "arcShowInDegrees": "{{property}} (clique para ver em graus)",
+  "arcShowInPercent": "{{property}} (clique para ver em porcentagem)"
+ },
+ "toast": {
+  "pastedAsSingleText": "Colado como um único texto.",
+  "splitIntoTextElements": "Separar em vários textos",
+  "pastedAsTextElements": "Colado como textos separados.",
+  "pasteAsSingleText": "Colar como um único texto"
+ },
+ "fontList": {
+  "favoriteFonts": "Favoritas",
+  "loadMore": "Ver mais fontes",
+  "loadingMore": "Carregando…",
+  "searchForMore": "Use a busca para ver mais",
+  "addToFavorites": "Arraste para favoritar",
+  "removeFromFavorites": "Remover das favoritas",
+  "searchResults": "Resultados da busca",
+  "moreResults": "+{{count}}, continue digitando para filtrar",
+  "didYouMean": "Você quis dizer…",
+  "searching": "Buscando…"
+ },
+ "toolBar": {
+  "mermaidToExcalidraw": "Mermaid para desenho"
+ },
+ "mermaid": {
+  "title": "Mermaid para desenho",
+  "description": "<flowchartLink>Fluxogramas</flowchartLink>, diagramas de <sequenceLink>sequência</sequenceLink>, de <classLink>classes</classLink>, de <stateLink>estados</stateLink> e de <erdLink>entidade-relacionamento</erdLink>, <ganttLink>gráficos de Gantt</ganttLink>, <quadrantLink>gráficos de quadrantes</quadrantLink> e <timelineLink>linhas do tempo</timelineLink> são convertidos em elementos do desenho. Outros tipos são inseridos como imagem."
+ }
+}
