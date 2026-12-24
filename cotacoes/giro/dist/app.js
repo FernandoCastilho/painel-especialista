@@ -28,6 +28,18 @@ function extras(){
  }));
 }
 function parse(v){v=v.trim();if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replaceAll('.','');return /^\d+([.,]\d{1,2})?$/.test(v)?Number(v.replace(',','.')):NaN}
+// Quem cola um valor da planilha ou do e-mail traz "R$" ou "%". O símbolo só sai
+// quando é o da unidade do campo: "R$ 50" em um fee percentual continua recusado.
+const stripUnit=(v,percent)=>percent?v.replace(/\s*%\s*$/,''):v.replace(/^\s*R\$\s*/i,'');
+function setupPaste(){
+ const money='#amount,#tariff,#other,#cap,#registry,#contractPayment,#exceptionValue,.inlineValue';
+ document.body.addEventListener('input',e=>{
+   const el=e.target;
+   if(!el.matches(money+',#fee,#rate,#annualRate,#insurancePct'))return;
+   const clean=stripUnit(el.value,el.id==='fee'?$('feeUnit').value==='percent':!el.matches(money));
+   if(clean!==el.value)el.value=clean;
+ },true);
+}
 let expanded=false;
 $('expand').onclick=()=>{expanded=!expanded;put('expand',expanded?'Prazos principais':'Ver de 12 a 60');$('expand').setAttribute('aria-expanded',expanded);update()};
 $('options').onclick=e=>{const b=e.target.closest('tr[data-term]');if(!b)return;if(plan.findRate&&cloneFixedRate(Number(b.dataset.term)))return;if(plan.findRate)useContractRate();$('months').value=b.dataset.term;update();q('#options [aria-pressed=true]')?.focus({preventScroll:true})};
@@ -160,7 +172,7 @@ function recalculate(){
  const installment=parse(plan.installment||'');
  let r=inverse?0:effectiveRate(rateInput,plan);
  if(inverse&&!(installment>0&&Number.isFinite(installment)))issues.set('contractPayment','Informe o valor de cada parcela.');
- if(!(a>0&&a<=1e9))issues.set('amount','Informe um valor positivo de até R$ 1 bilhão.');
+ if(!(a>0&&a<=1e9))issues.set('amount',Number.isNaN(a)&&$('amount').value.trim()?'Valor não reconhecido. Digite como 500.000,00.':'Informe um valor positivo de até R$ 1 bilhão.');
  if(!(r>=0&&r<=20))issues.set('rate',Number.isFinite(r)?'Informe uma taxa de 0,00% a 20,00% ao mês.':'Informe a taxa mensal com até seis casas decimais.');
  const firstError=/primeira amortização/i.test(layoutError);
  put('firstError',firstError?layoutError:'');$('firstError').hidden=!firstError;
@@ -340,4 +352,4 @@ all('.modes button').forEach(b=>b.onclick=()=>{
  w=+b.dataset.w;stage.hidden=!w;q('main').hidden=!!w;
  if(w){frame=document.createElement('iframe');frame.title='Simulador em '+b.textContent;frame.src='?frame=1';const child=frame;child.onload=()=>{if(child===frame){child.contentWindow.giroTransfer(structuredClone(values()));}};stage.append(frame);fit()}
 });
-function bootGiro(){setupGiroPanel();window.values=values;window.onresize=fit;setupContract();setupCalendarUI();setupBudget();suggest();update();}
+function bootGiro(){setupPaste();setupGiroPanel();window.values=values;window.onresize=fit;setupContract();setupCalendarUI();setupBudget();suggest();update();}

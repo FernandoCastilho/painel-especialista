@@ -93,7 +93,8 @@ O navegador só usa as fontes Inter quando tem acesso à instalação local. Sem
 | --- | --- |
 | Calculadora padrão | Área central até 1.366 px. O título `.cx-title` varia de 1,5 a 1,75 rem e passa a 1,375 rem até 699 px. |
 | Cartões do Giro | A partir de 1.000 px, três colunas. De 761 a 999 px, duas colunas e resultado abaixo. Até 760 px, uma coluna. Essas medidas se referem à largura interna do simulador. |
-| Campos do Giro | [integracao.css](../../cotacoes/giro/dist/integracao.css) define `--ctrl` em 44 px até 999 px. Em telas mais largas, a altura varia de 36 a 42 px. |
+| Campos do Giro | [integracao.css](../../cotacoes/giro/dist/integracao.css) define `--ctrl` em 44 px em qualquer largura. |
+| Botões do Giro | Pelo menos 44 px de altura, inclusive os títulos dos quadros. No notebook, só as linhas da tabela de prazos ficam mais baixas, para a comparação caber na tela. |
 
 ## Apresentação e impressão
 

@@ -254,7 +254,8 @@ function applyFlex(base, flex, { opening, principal, system, graceEnd, logFactor
   // O protótipo expõe também controles de principal/juros. Uma
   // solicitação incompatível com o saldo não pode ser ignorada.
   if (fixed.slice(rows.length).some(item => item && !item.automatic)) return fail('A quitação antecipada excluiria uma parcela já ajustada. Retire o ajuste posterior.')
-  if (lastFixed?.principal != null && lastFixed.principal !== lastRow.amortization)
+  // Um plano automático que quita antes do fim é refeito por panelSolve, com o saldo novo.
+  if (lastFixed?.principal != null && !lastFixed.automatic && lastFixed.principal !== lastRow.amortization)
     return fail('O principal informado não coincide com o saldo de quitação.')
   if (!outcome.earlyEnd && lastFixed?.payment != null && lastFixed.payment !== lastRow.payment)
     return fail('O pagamento informado não coincide com o valor de quitação.')

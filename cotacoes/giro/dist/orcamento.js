@@ -66,9 +66,15 @@ function setupBudget(){
    plan.exceptions=[...entries,...pack].sort((a,b)=>a.date.localeCompare(b.date));closeLimits();update()
  };
  $('exceptionValue').onkeydown=e=>{if(e.key==='Enter')$('addLimit').click()};
- $('budget').ontoggle=()=>{if($('budget').open)refreshBudget()};
+ $('budget').ontoggle=refreshBudget;
 }
-let budgetStamp='',limitStamp='';
+// Vencimento em fim de semana ou feriado passa para o dia útil seguinte e pode
+// cair no mesmo mês da próxima parcela.
+function sameMonth(point){
+ const due=current.rows.filter(r=>r.payment>0&&r.iso.slice(0,7)===point.iso.slice(0,7)).map(r=>r.date.slice(0,5));
+ return due.length<2?'.':', quando vencem '+due.length+' parcelas ('+due.slice(0,-1).join(', ')+' e '+due.at(-1)+'). O limite vale para a soma delas.';
+}
+let budgetStamp='',limitStamp='',budgetTimer;
 function refreshBudget(){
  const net=plan.kind==='net',exc=plan.exceptions;
  $('byNet').setAttribute('aria-pressed',net);$('byGross').setAttribute('aria-pressed',!net);
@@ -99,17 +105,17 @@ function refreshBudget(){
  if(current&&enabled){
    const point=current.rows[over[0]-1];
    const summary=tooMany?(tooMany===1?'1 mês acima do limite':tooMany+' meses acima do limite'):'Dentro dos limites informados';
-   const detail=tooMany?'Primeiro excesso em '+point.iso.slice(5,7)+'/'+point.iso.slice(0,4)+'. Maior excesso de '+cash(current.capacity.maxExcess)+'.':'';
+   const detail=tooMany?'Primeiro excesso em '+point.iso.slice(5,7)+'/'+point.iso.slice(0,4)+sameMonth(point)+' Maior excesso de '+cash(current.capacity.maxExcess)+'.':'';
    const hasTarget=current.capacity.limits.some(v=>v!=null);
    const msg=hasTarget?summary:'Nenhum vencimento nos meses indicados';
    fit.className=alert.className=tooMany?'exceeds':'fits';
    fit.textContent=msg+(plan.adapt?' · Fluxo ajustado':'');alert.textContent=msg+(detail?'. '+detail:'');
    $('capAlert').title=goalText(c,exc)
  }else{alert.textContent=enabled?$('error').textContent:''}
- if(!$('budget').open){budgetStamp='';return}
+ if(!$('budget').open){budgetStamp='';clearTimeout(budgetTimer);return}
  const key=JSON.stringify([operation,activeCity,days[activeCity],!!current,plan]);
  if(budgetStamp===key)return;
- budgetStamp=key;
+ budgetStamp=key;clearTimeout(budgetTimer);
  const alts=$('alternatives');
  wrap.hidden=true;$('reverseWrap').hidden=true;alts.replaceChildren();
  if(plan.adapt){
@@ -137,35 +143,48 @@ function refreshBudget(){
  if(!(c>0))return;
  $('reverseWrap').hidden=false;
  const hasManual=Object.keys(operation.edits||{}).length||Object.keys(operation.dates||{}).length;
- for(const mode of ['term','rate','amount']){
+ // As três buscas refazem a operação dezenas de vezes. O resultado principal
+ // aparece antes, e a digitação seguinte cancela o que ainda não começou.
+ const rows=['term','rate','amount'].map(mode=>{
    const title={term:'Prazo mínimo',rate:'Taxa máxima estimada',amount:net?'Líquido estimado':'Bruto estimado'}[mode];
    const row=document.createElement('div'),info=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');
-   label.textContent=title;info.append(label,value);row.append(info);
-   try{
-     const ans=GiroMath.reverse(operation,mode);
-     const term=operation.painel
-       ?ans.term+(ans.term===1?' mês':' meses')+(operation.graceMonths?' com carência':'')
-       :ans.months+'×'+(operation.grace?' + '+operation.grace+' de carência':'');
-     value.textContent=mode==='term'?term:mode==='rate'?giroPct(ans.rate)+' a.m.':cash(ans.amount);
-     if(mode==='term'&&operation.painel&&ans.term>60){
-       const notice=document.createElement('small');
-       notice.textContent='Acima dos 60 meses de referência.';
-       info.append(notice);
-     }
-     const create=document.createElement('button');create.textContent='+ Cenário';
-     create.setAttribute('aria-label','Criar cenário com '+title.toLowerCase());
-     create.title='Maior desembolso mensal de '+cash(ans.s.capacity.monthlyPeak.total)+' · Custo de '+cash(ans.s.cost);
-     create.onclick=()=>{
-       const state=structuredClone(values());
-       state.inputs[0]=fmt(ans.amount);state.inputs[1]=fmtRate(ans.rate);state.inputs[3]=String(operation.painel?ans.term:ans.months);
-       if(mode==='rate')delete state.plan.rateUnit;
-       state.plan.exactRate=ans.rate;
-       state.changes={};state.dates={};state.prefixes={};state.plan.adapt=ans.adapt;
-       window.cloneGiro(state,'Novo cenário · '+title.toLowerCase())
-     };
-     row.append(create);
-   }catch(e){value.className='noFit';value.textContent=e.message}
-   alts.append(row)
- }
+   label.textContent=title;value.textContent='Calculando…';
+   info.append(label,value);row.append(info);
+   return {mode,title,row,info,value};
+ });
+ alts.append(...rows.map(x=>x.row));
+ const next=()=>{
+   const item=rows.shift();
+   if(!item)return;
+   suggestLimit(operation,item);
+   budgetTimer=setTimeout(next);
+ };
+ budgetTimer=setTimeout(next,250);
  put('altInfo','Cada opção altera uma condição. O limite considera a soma dos pagamentos de cada mês. A taxa sugerida usa passos de 0,01% ao mês para respeitar o limite.'+(hasManual?' As alternativas usam o calendário padrão, sem edições manuais.':''))
+}
+function suggestLimit(p,{mode,title,row,info,value}){
+ try{
+   const ans=GiroMath.reverse(p,mode);
+   const term=p.painel
+     ?ans.term+(ans.term===1?' mês':' meses')+(p.graceMonths?' com carência':'')
+     :ans.months+'×'+(p.grace?' + '+p.grace+' de carência':'');
+   value.textContent=mode==='term'?term:mode==='rate'?giroPct(ans.rate)+' a.m.':cash(ans.amount);
+   if(mode==='term'&&p.painel&&ans.term>60){
+     const notice=document.createElement('small');
+     notice.textContent='Acima dos 60 meses de referência.';
+     info.append(notice);
+   }
+   const create=document.createElement('button');create.textContent='+ Cenário';
+   create.setAttribute('aria-label','Criar cenário com '+title.toLowerCase());
+   create.title='Maior desembolso mensal de '+cash(ans.s.capacity.monthlyPeak.total)+' · Custo de '+cash(ans.s.cost);
+   create.onclick=()=>{
+     const state=structuredClone(values());
+     state.inputs[0]=fmt(ans.amount);state.inputs[1]=fmtRate(ans.rate);state.inputs[3]=String(p.painel?ans.term:ans.months);
+     if(mode==='rate')delete state.plan.rateUnit;
+     state.plan.exactRate=ans.rate;
+     state.changes={};state.dates={};state.prefixes={};state.plan.adapt=ans.adapt;
+     window.cloneGiro(state,'Novo cenário · '+title.toLowerCase())
+   };
+   row.append(create);
+ }catch(e){value.className='noFit';value.textContent=e.message}
 }

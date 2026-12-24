@@ -24,9 +24,9 @@
   padding:.4rem .65rem; color:inherit; font-size:.94rem; font-weight:600; background:transparent;
 }
 #presentGiro #giroRascunho button:hover {background:var(--pr-wash)}
-#presentGiro #giroRascunho a {background:#ff6200; color:#050505; border-color:transparent; text-decoration:none}
+#presentGiro #giroRascunho a {background:var(--cg-accent); color:#050505; border-color:transparent; text-decoration:none}
 #presentGiro #giroRascunho a[hidden] {display:none}
-#presentGiro #giroRascunho a:hover {background:#ff9452}
+#presentGiro #giroRascunho a:hover {background:color-mix(in srgb,var(--cg-accent) 80%,#fff)}
 #presentGiro #giroRascunho :focus-visible {outline:3px solid var(--cg-focus); outline-offset:2px}
 @media(max-width:480px){
   #presentGiro #giroRascunho > div > * {flex:1}

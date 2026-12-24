@@ -49,7 +49,7 @@
 #scenarioTabs .scenarioTab .editScenario{min-width:40px;min-height:40px;padding:0 10px}
 #scenarioTabs .scenarioTab .unready,#scenarioTabs .scenarioTab .unready+button{color:var(--warn,#934009)}
 #scenarioMessage:empty{display:none}
-#newVisit,#recoverScenario,#removeScenario,#visitConfirm button{min-height:38px;border-radius:8px;padding:7px 10px;font-size:14px}
+#newVisit,#recoverScenario,#removeScenario,#visitConfirm button{min-height:44px;border-radius:8px;padding:7px 10px;font-size:14px}
 #newVisit,#recoverScenario{font-weight:600;color:var(--focus,#174db2)}
 #newVisit{min-height:36px;padding-inline:7px;flex:none}
 #newVisit:hover,#recoverScenario:hover{background:var(--pale,#edf3ff)}
@@ -65,10 +65,10 @@
 #visitConfirm h2{font-size:21px;letter-spacing:-.5px}
 #visitConfirm p{font-size:15px;line-height:1.5;color:var(--soft,#445b79);overflow-wrap:anywhere}
 #visitConfirm .visitActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-#visitConfirm button{min-height:42px;padding-inline:15px}
+#visitConfirm button{min-height:44px;padding-inline:15px}
 #visitConfirm #visitAccept{background:#2055d5;color:white}
 #visitConfirm #visitCancel{color:var(--accent,#1646b9)}
-#visitConfirm::backdrop{background:rgb(4 17 38 / .62)}
+#visitConfirm::backdrop{background:rgb(0 0 0 / .62)}
 @media(max-width:760px){
  .scenarioBar .scenarioFeedback{margin-top:5px;gap:4px 9px;justify-content:space-between}
  .scenarioBar .scenarioFeedback #scopeStorage{margin-left:0;font-size:13px}

@@ -57,7 +57,9 @@ for (const itens of [[curto], [editado], [juros], [curto, longo], [curto, longo,
   assert.match(mail.html, /background:#0b2e63/)
   assert.match(mail.html, /Capital de Giro/)
   assert.match(mail.html, /IOF PJ geral \(0,38% \+ 0,0082% ao dia, teto de 365 dias\)/)
-  assert.match(mail.html, /Fernando Toledo de Castilho/)
+  // Cada especialista envia com o próprio nome: o arquivo sai sem assinatura.
+  assert.match(mail.html, /Atenciosamente,<\/p>/)
+  assert.doesNotMatch(arquivo + mail.completo + mail.html, /Fernando|Castilho|\[telefone/)
   for (const texto of [mail.completo, mail.html, mail.mensagem]) {
     assert.doesNotMatch(texto, /custo crescente|recomend|menor CET|escolhido|escolher/i)
   }

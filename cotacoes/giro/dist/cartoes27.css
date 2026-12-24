@@ -11,7 +11,7 @@ html:root[data-theme=dark] #mast .brand g{stroke:var(--cg-bg)}
 html:root[data-theme=dark] details#flow{--flow-head:#211B12;--flow-selected:#2A2110;--flow-hover:#241D13;--flow-rule:#38302A;--flow-focus:var(--cg-focus)}
 html:root[data-theme=dark] #compare.termReady{--term-fill:#241D13;--term-pick:#2A2110}
 html:root main:not([hidden]),html:root #mast nav{max-width:1560px;padding-inline:clamp(14px,2.55vw,44px)}
-html:root{--panel-h:clamp(41px,6.05dvh,58px)}
+html:root{--panel-h:clamp(44px,6.05dvh,58px)}
 main #terms{
  --gutter:clamp(12px,1.18vw,22px);--row-gap:clamp(8px,1.3dvh,17px);
  --ctrl:clamp(32px,4.65dvh,42px);--tiny:clamp(.8125rem,.94vw,.9375rem);
@@ -71,10 +71,10 @@ main #terms>.tile{min-width:0;display:flex;flex-direction:column;position:relati
 #terms .tile #simSettings .advancedBody{display:block;margin:0;padding:7px 0 12px;border:0}
 #terms .tile #simSettings .adjustModes{gap:8px;margin-bottom:8px}
 #terms .tile #simSettings .adjustModes :is(#whatToFind,#amountKind){flex:auto;width:100%}
-#terms .tile #simSettings .adjustModes button{font-size:.85rem;padding:3px;flex:1;min-height:34px}
+#terms .tile #simSettings .adjustModes button{font-size:.85rem;padding:3px;flex:1;min-height:44px}
 #terms .tile #simSettings .toolsRow{margin:0;gap:4px;width:100%;flex-wrap:wrap}
 #terms .tile #simSettings .editTools{width:100%}
-#terms .tile #simSettings .editTools button{margin:0;white-space:nowrap;font-size:.8rem}
+#terms .tile #simSettings .editTools button{margin:0;min-height:44px;white-space:nowrap;font-size:.8rem}
 #terms .tile .note,#terms .tile .sub{font-size:var(--tiny);line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 #terms .tile #simSettings .moreTerms>summary small{max-width:47%}
 #terms .tile #simSettings .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px}
@@ -117,8 +117,8 @@ main #terms>.tile{min-width:0;display:flex;flex-direction:column;position:relati
 /* Cabeçalhos sempre limpos. Os comandos, o contexto e os valores ficam no corpo. */
 main>details.giroPanel:is(#termsBox,#flow,#scenarioDialog)>.panelHead{display:flex;gap:8px;min-height:var(--panel-h);padding-block:5px}
 #termsBox #compare>.row{margin:0;padding:8px var(--panel-x);display:flex;align-items:center;gap:10px;justify-content:space-between}
-#termsBox #compare .termSwitch{position:static;width:auto;flex:none;min-height:33px;display:flex;order:2;margin:0}
-#termsBox #compare .termSwitch button{min-height:32px;font-size:.8375rem;padding:3px 12px}
+#termsBox #compare .termSwitch{position:static;width:auto;flex:none;min-height:44px;display:flex;order:2;margin:0}
+#termsBox #compare .termSwitch button{min-height:44px;font-size:.8375rem;padding:3px 12px}
 #termsBox #compare>.row:before{content:"Selecione um prazo para ver as parcelas.";font-size:.875rem;color:var(--cg-sub)}
 #termsBox #compare #options table{table-layout:auto}
 #termsBox #compare #options tr>:is(th,td){font-size:clamp(.84rem,1vw,1.03rem);padding:0 clamp(5px,.5vw,10px);display:table-cell}
@@ -129,11 +129,11 @@ main>details.giroPanel:is(#termsBox,#flow,#scenarioDialog)>.panelHead{display:fl
 #termsBox #compare #termPreview #termExtra:empty{display:none}
 #termsBox #compare #termPreview h3{font-size:1.025rem}
 #termsBox #compare #termPreview #termImpact{margin-top:3px}
-#termsBox #compare #termPreview button{font-size:.9rem;min-height:35px;padding:6px 10px}
+#termsBox #compare #termPreview button{font-size:.9rem;min-height:44px;padding:6px 10px}
 #termsBox #compare:has(#expand[aria-pressed=true]) :is(#termDefinition,#basis){display:none}
 #flow .flowBody[hidden]{display:none!important}
 #flow #termFlowPreview .row{display:flex;align-items:center;flex-wrap:wrap;padding:5px 0}
-#flow #termFlowPreview :is(#termEdit,#termUse){font-size:.875rem;min-height:34px;padding:6px 10px;border:1px solid var(--cg-line);border-radius:7px;color:var(--cg-link)}
+#flow #termFlowPreview :is(#termEdit,#termUse){font-size:.875rem;min-height:44px;padding:6px 10px;border:1px solid var(--cg-line);border-radius:7px;color:var(--cg-link)}
 #flow #termFlowPreview #termUse{background:var(--cg-tint)}
 #flow #termFlowPreview .termPreviewCost{font-size:.9rem}
 @media(max-width:1170px){
@@ -154,7 +154,7 @@ main>details.giroPanel:is(#termsBox,#flow,#scenarioDialog)>.panelHead{display:fl
 }
 @media(min-width:1000px) and (max-height:680px){
  main #terms{--ctrl:30px;--row-gap:6px}
- html:root{--panel-h:37px;--panel-gap:5px}
+ html:root{--panel-h:44px;--panel-gap:5px}
  #terms .tileBody{padding-top:7px}
  #terms .tile .expenseSum{margin-bottom:3px}
  #terms .tile .sumLine{padding-block:5px}

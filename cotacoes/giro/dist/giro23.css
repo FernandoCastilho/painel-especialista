@@ -65,7 +65,7 @@ main .heading button#showOperation{font-size:1rem;font-weight:600;min-height:42p
 main .heading button#showOperation svg{width:21px;height:21px}
 main .heading button#showOperation:enabled:hover{background:var(--cg-tint)}
 #compareStart{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 16px;margin:0 0 14px;background:var(--cg-tint);border-left:4px solid var(--cg-accent);font-size:1rem}
-#compareStart button{color:var(--cg-link);font-size:1rem;min-height:40px}
+#compareStart button{color:var(--cg-link);font-size:1rem;min-height:44px}
 #compareStart #dismissStart{margin-left:auto;font-size:1.4rem;padding-block:0}
 #simGrid{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:clamp(14px,1.55vw,24px)}
 #simGrid>.card,#compare.card{background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:15px;box-shadow:0 2px 5px #05254705}

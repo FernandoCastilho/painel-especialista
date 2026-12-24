@@ -7,7 +7,7 @@
     --form-gap:clamp(5px,calc(3dvh - 14px),16px);
     --card-inset:clamp(14px,1.55vw,24px);
     --sum-line:clamp(1.625rem,calc(5.6dvh - 9.5px),2.75rem);
-    --form-line:clamp(1.9375rem,4.95dvh,2.875rem);
+    --form-line:clamp(44px,4.95dvh,2.875rem);
     --shell-gap:clamp(4px,calc(2.8dvh - 13px),16px);
   }
   #stage{margin:9px auto;overflow:clip}
