@@ -58,6 +58,31 @@ test('first interest-rates publish uses the tracked seed only for the confirmed 
   await assert.rejects(run({ initial: text(interest) }), /taxas-juros.json/)
 })
 
+test('estreia do fluxo cambial usa a base do repositório só sobre a versão anterior confirmada e HTTP 404', async () => {
+  const fluxo = 'fluxo-cambial.json'
+  const anterior = '9b0225f48e4e19bd9bac11d6f36e9874c7114a54'
+  const seed = await readFile(new URL('../public/fluxo-cambial.json', import.meta.url), 'utf8')
+  const run = async ({ missing = fluxo, status = 404, currentSha = anterior, initial = seed } = {}) => {
+    const saved = new Map(), pedidos = []
+    const load = async file => {
+      if (file === missing) throw Object.assign(new Error('HTTP ' + status), { status })
+      if (file === 'painel-release.json') return JSON.stringify({ sha: currentSha, cbsBlob: blob, cbsHash })
+      return text(file)
+    }
+    await snapshotRelease(load, (file, body) => saved.set(file, body), async file => { pedidos.push(file); return initial })
+    return { saved, pedidos }
+  }
+  const { saved, pedidos } = await run()
+  assert.equal(saved.get(fluxo), seed)
+  assert.deepEqual(pedidos, [fluxo])
+  for (const file of RELEASE_FILES.filter(file => file !== fluxo)) assert.equal(saved.get(file), text(file))
+  assert.equal((await run({ missing: '' })).saved.get(fluxo), text(fluxo))
+  await assert.rejects(run({ status: 403 }), /HTTP 403/)
+  await assert.rejects(run({ currentSha: sha }), /HTTP 404/)
+  await assert.rejects(run({ initial: '<html>' }), /fluxo-cambial.json/)
+  await assert.rejects(run({ initial: text(fluxo) }), /fluxo-cambial.json/)
+})
+
 test('retry somente em timeout ou HTTP transitório; preserva BOM', async () => {
   const options = { repo: 'fixture/painel', wait: async () => {} }
   let calls = 0

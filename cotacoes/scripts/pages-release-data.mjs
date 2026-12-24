@@ -83,8 +83,26 @@ async function readInitialBankRates(load, readSeed) {
   return body
 }
 
+// Mesma migração única para o fluxo cambial: a versão no ar em 23/12/2026 é anterior a esta base.
+const fluxoCambialFile = 'fluxo-cambial.json'
+const beforeFluxoCambial = '9b0225f48e4e19bd9bac11d6f36e9874c7114a54'
+
+async function readInitialFluxoCambial(load, readSeed) {
+  const marker = JSON.parse(await load(MARKER))
+  validateMarker(marker)
+  if (marker.sha !== beforeFluxoCambial) return null
+  const body = await readSeed()
+  const data = validatePublishedFile(fluxoCambialFile, body)
+  if (data.series?.id !== 'fluxo-cambial' || !data.series.ate || !Number.isFinite(data.series.total?.saldo)) {
+    throw new Error(fluxoCambialFile + ': base inicial inválida')
+  }
+  return body
+}
+
+const initialReaders = { [bankRatesFile]: readInitialBankRates, [fluxoCambialFile]: readInitialFluxoCambial }
+
 export async function snapshotRelease(load = downloadPublished, save = savePublic,
-  readSeed = () => readFile(resolve(publicDir, bankRatesFile), 'utf8')) {
+  readSeed = file => readFile(resolve(publicDir, file), 'utf8')) {
   const files = {}
   // Lotes limitados; não se grava nada se uma única base falhar.
   for (let i = 0; i < RELEASE_FILES.length; i += 6) {
@@ -92,8 +110,8 @@ export async function snapshotRelease(load = downloadPublished, save = savePubli
       let text
       try { text = await load(file) }
       catch (error) {
-        if (file !== bankRatesFile || error.status !== 404) throw error
-        text = await readInitialBankRates(load, readSeed)
+        if (!initialReaders[file] || error.status !== 404) throw error
+        text = await initialReaders[file](load, () => readSeed(file))
         if (text === null) throw error
       }
       validatePublishedFile(file, text)
