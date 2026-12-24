@@ -3,19 +3,14 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const jsx = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
-const css = await readFile(new URL('../src/FinameComparisonLayout.css', import.meta.url), 'utf8')
 
 // Grade de cenários do Finame (11/12/2026): a comparação de 2 custos virou uma coluna por cenário
-// na grade; a tabela de parcelas mostra só o cenário escolhido, sem comparar A e B lado a lado.
+// na grade; 24/12/2026: a tabela de parcelas saiu.
 // As tabelas de opções ocupam só o necessário e crescem a cada cenário, em vez de esticar pela tela toda.
 test('tabelas de opções do Finame têm largura pelo número de colunas', () => {
   // A grade é uma coluna por cenário, sem largura fixa por alternativa.
   assert.match(jsx, /<table className="fm-cen-grade">/)
   assert.match(jsx, /'is-detalhes'/, 'marcador neutro da coluna em Detalhes')
-  // A tabela de parcelas do cenário escolhido ocupa só o necessário (uma coluna).
-  assert.match(jsx, /const fitStyle = \{ '--fm-opcoes': 1 \}/)
-  assert.match(jsx, /aria-label="Datas e parcelas"><table className="cx-matrix fm-fit" style=\{fitStyle\}>/)
-  assert.match(css, /table\.cx-matrix\.fm-fit[^{]*\{[^}]*width:min\(100%,calc\(var\(--fm-rotulo\) \+ var\(--fm-opcoes,2\) \* var\(--fm-coluna\)\)\) !important;[^}]*table-layout:fixed;/)
 })
 
 test('grade de cenários: sem selo de menor CET, uma tabela só, sem veredito nem marcos da comparação antiga', () => {
@@ -29,12 +24,11 @@ test('grade de cenários: sem selo de menor CET, uma tabela só, sem veredito ne
   assert.doesNotMatch(jsx, /fm-cen-selo/)
   assert.doesNotMatch(jsx, /is-melhor/)
   // Taxas, parcelas e composição do custo ficam na grade e no detalhamento, com os rótulos que os demais testes e o cliente já conhecem.
-  for (const linha of ['Prazo', 'Carência', 'Custo financeiro', 'Taxa final a.a.', '1ª parcela', 'ECG à vista', 'Total', 'CET estimado a.a.']) assert.ok(jsx.includes(`<th scope="row">${linha}</th>`), linha)
-  // Composição consolidada: o resumo executivo substitui o segundo quadro duplicado.
+  for (const linha of ['Prazo', 'Carência', 'Taxa final a.a.', '1ª parcela', 'ECG à vista', 'Total']) assert.ok(jsx.includes(`<th scope="row">${linha}</th>`), linha)
   assert.doesNotMatch(jsx, /title="Composição do resultado"/)
-  assert.match(jsx, /BndesExecutiveResult/)
-  assert.match(jsx, /\{detalhamento\}/)
-  // A lista completa só abre a pedido, pelo sumário.
-  assert.match(jsx, /<details id="fm-parcelas" ref=\{parcelasRef\}[^>]*>/)
-  assert.doesNotMatch(jsx, /<details id="fm-parcelas"[^>]*\bopen[= >]/)
+  assert.match(jsx, /<th scope="row">CET estimado a\.a\.\{ajuda\('CET estimado', cetAjuda\)\}<\/th>/)
+  // Pedido de Fernando em 24/12/2026: saem Copiar tabela, quadro 4, Parcelas da operação, Premissas e o texto da grade.
+  assert.doesNotMatch(jsx, /Copiar tabela|step\(4|BndesExecutiveResult|fm-parcelas|Parcelas da operação|Premissas e limites|Grade ao vivo/)
+  // Os avisos de teto e de regra do produto não se perdem com o quadro 4: ficam junto da grade.
+  assert.match(jsx, /\{res\?\.avisos\.map\(aviso => <Estado key=\{aviso\} tipo="aviso">/)
 })

@@ -7,7 +7,7 @@
    - Campos em grade de 4 colunas no computador largo, 2 no médio e 1 no celular; todos com 44 px de altura,
      rótulo numa linha só e datas com a mesma largura dos demais campos.
    - Faixa do título igual à do giro (azul-marinho, número claro, legível também no tema claro).
-   - Grade de cenários: botão "Adicionar cenário" acima da tabela, como o "+ Cenário" do giro, no lugar da
+   - Grade de cenários: envio ao cliente e "Adicionar cenário" (+) em ícones na faixa do título, no lugar da
      caixa tracejada que esticava o cabeçalho; no celular, coluna de rótulos estreita e sombra de rolagem. */
 
 /* ── Moldura dos quadros: igual ao .lm do Capital de Giro ── */
@@ -115,29 +115,23 @@
 }
 
 /* ── Grade de cenários ── */
-/* "Adicionar cenário" acima da tabela, como o "+ Cenário" do giro, em todas as larguras. A caixa tracejada dentro
-   da tabela saiu: com rowSpan ela esticava o cabeçalho (317 px de vazio no computador). */
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios { display: flex; flex-direction: column; align-items: stretch; margin-top: 16px; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > h3 { order: 0; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-adicionar-fixo { order: 1; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-intro { order: 2; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-scroll { order: 3; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-erro, :root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-aviso { order: 4; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios > .fm-cen-acoes { order: 5; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-cel { display: none; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-fixo,
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-copiar {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start;
-  width: auto; min-height: 44px; margin: 0 14px; padding: 8px 14px;
-  border: 1px solid var(--bw-field-line); border-radius: 6px; background: var(--bw-card); color: var(--bw-ink);
-  font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; box-shadow: none;
+/* Faixa do título com os ícones de envio ao cliente e o "+" de adicionar cenário à direita (Fernando, 24/12/2026).
+   Quando não cabe ao lado do título (celular estreito), a fileira de ícones desce inteira para a linha de baixo. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cenarios { margin-top: 16px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-topo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 0 6px 0 14px;
+  border-bottom: 3px solid rgb(255 255 255 / .14); border-radius: 9px 9px 0 0; background: var(--p-strong); color: var(--p-on-strong);
 }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-fixo span[aria-hidden=true] { font-size: 1.1rem; line-height: 1; }
-:root[data-theme] body:not(#u) .bw .cx-finame :is(.fm-cen-adicionar-fixo, .fm-cen-copiar):hover { border-color: var(--bw-link); background: var(--bw-soft); }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-intro { margin: 10px 14px 8px; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes { margin: 10px 0 0; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes .fm-cen-copiar { margin: 0 0 0 14px; }
-:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes small { margin-right: 14px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-topo > h3 { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 0; color: inherit; font-size: 1rem; font-weight: 700; line-height: 1.3; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-topo .rt-step { color: #DCE8FA; font-weight: 800; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-export-acoes { display: flex; align-items: center; margin-left: auto; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-export-acoes button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 44px; min-height: 44px; margin: 0; padding: 0 5px;
+  border: 0; border-radius: 6px; background: transparent; color: inherit; box-shadow: none; cursor: pointer;
+}
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-export-acoes button:hover { background: rgb(255 255 255 / .14); }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-export-acoes button:focus-visible { outline: 3px solid var(--p-orange); outline-offset: -3px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-export-acoes small { color: inherit; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-scroll { margin: 0 14px; padding: 0 0 12px; }
 :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade thead th { vertical-align: middle; }
 /* Colunas compactas e de largura fixa, como no giro: a grade não estica pela tela toda com um cenário só. */
@@ -149,6 +143,23 @@
   box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--bw-field-line); border-radius: 8px;
   background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: .875rem;
 }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade input { text-align: right; }
+
+/* Quadro de cenários (proposta aprovada por Fernando, 24/12/2026): coluna com nome próprio, blocos Condições e
+   Resultado, números à direita e a coluna em detalhe como faixa contínua, sem caixa por célula. */
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-cabecalho { flex-wrap: nowrap; justify-content: space-between; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-titulo { flex-direction: column; align-items: flex-start; gap: 2px; padding: 4px 0; color: var(--bw-ink); text-align: left; text-decoration: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-titulo small { color: var(--bw-link); font-size: .75rem; font-weight: 500; text-decoration: underline; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-titulo[aria-pressed="true"] small { font-weight: 700; text-decoration: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade thead th.is-detalhes { box-shadow: inset 0 3px 0 var(--p-orange); }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade tbody td.is-detalhes { background: color-mix(in srgb, var(--p-orange) 8%, transparent); }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade tbody th[scope=row] { font-weight: 500; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(.fm-cen-total, .fm-cen-cet) th[scope=row] { font-weight: 700; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade .fm-cen-secao :is(th, td) { padding-top: 16px; padding-bottom: 6px; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade .fm-cen-secao th { color: var(--bw-mut); font-size: .75rem; font-weight: 700; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade .fm-cen-diferenca th { white-space: normal; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-data { display: block; margin-top: 2px; color: var(--bw-mut); font-size: .75rem; font-weight: 400; }
+:root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-unidade { color: var(--bw-mut); font-size: .8rem; }
 
 /* Celular: coluna de rótulos estreita (92 px) para o primeiro cenário caber inteiro, e sombra na borda direita
    enquanto houver mais cenários para o lado (some no fim da rolagem). */
@@ -164,6 +175,4 @@
   :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-grade :is(th[scope=row], thead th:first-child) {
     width: 92px; min-width: 92px; max-width: 92px; white-space: normal; font-size: .8125rem; line-height: 1.25;
   }
-  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-adicionar-fixo { margin: 0 10px; border-style: solid; }
-  :root[data-theme] body:not(#u) .bw .cx-finame .fm-cen-acoes .fm-cen-copiar { width: calc(100% - 20px); margin: 0 10px; }
 }

@@ -50,25 +50,18 @@ export function sanitizarCenario(raw) {
   return { prazo, carencia, custo, taxaManual, serieTfc, setor }
 }
 
-const sanitizarCliente = raw => {
-  const text = v => typeof v === 'string' ? v.slice(0, 120) : ''
-  return raw && typeof raw === 'object'
-    ? { nome: text(raw.nome), empresa: text(raw.empresa), email: text(raw.email) }
-    : { nome: '', empresa: '', email: '' }
-}
-
 export function estadoInicialCenarios(demanda = {}) {
-  return { cenarios: [cenarioDaDemanda(demanda)], escolhido: 0, cliente: { nome: '', empresa: '', email: '' } }
+  return { cenarios: [cenarioDaDemanda(demanda)], escolhido: 0 }
 }
 
 // Grade inicial do BNDES Giro, no perfil do Capital de Giro: 12, 24, 36, 48 e 60 meses, um por coluna,
 // mesma carência e mesmo custo; Detalhes abre em 36 meses. Sem selo, recomendação ou coluna de escolha:
-// a ordem é a de prazo e o total tem hierarquia maior que o CET (CSS da grade).
+// a ordem é a de prazo e o total tem o mesmo peso do CET (CSS da grade).
 export const BNDES_GIRO_PRAZOS_PADRAO = Object.freeze([12, 24, 36, 48, 60])
 export function estadoInicialBndesGiro(demanda = {}) {
   const base = cenarioDaDemanda({ prazo: '36', carencia: '3', custo: 'tfb', ...demanda })
   const cenarios = BNDES_GIRO_PRAZOS_PADRAO.map(prazo => ({ ...base, prazo: String(prazo) }))
-  return { cenarios, escolhido: cenarios.findIndex(c => c.prazo === '36'), cliente: { nome: '', empresa: '', email: '' } }
+  return { cenarios, escolhido: cenarios.findIndex(c => c.prazo === '36') }
 }
 
 const store = () => { try { return globalThis.sessionStorage ?? null } catch { return null } }
@@ -80,7 +73,7 @@ export function carregarCenarios(chave = FINAME_CENARIOS_KEY) {
     const cenarios = raw.cenarios.map(sanitizarCenario).filter(Boolean)
     if (!cenarios.length) return null
     const escolhido = Number.isInteger(raw.escolhido) && raw.escolhido >= 0 && raw.escolhido < cenarios.length ? raw.escolhido : 0
-    return { cenarios, escolhido, cliente: sanitizarCliente(raw.cliente) }
+    return { cenarios, escolhido }
   } catch { return null }
 }
 
@@ -109,10 +102,6 @@ export function escolherCenario(estado, indice) {
 export function atualizarCenario(estado, indice, patch) {
   if (indice < 0 || indice >= estado.cenarios.length) return estado
   return { ...estado, cenarios: estado.cenarios.map((c, i) => i === indice ? { ...c, ...patch } : c) }
-}
-
-export function atualizarCliente(estado, patch) {
-  return { ...estado, cliente: { ...estado.cliente, ...patch } }
 }
 
 // Validação de um cenário com as regras da linha (regrasFiname): prazo e carência máximos da linha,

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 const read = name => readFile(new URL(`../src/${name}`, import.meta.url), 'utf8')
 
 // Olhar final 15/12/2026: cabeçalho da coluna em Detalhes ilegível no claro (classe
-// renomeada no JSX sem acompanhar o CSS), aviso de recálculo ausente no Finame e
+// renomeada no JSX sem acompanhar o CSS) e
 // aviso do laser sobre o menu.
 test('cabeçalho em Detalhes legível no claro nas duas calculadoras', async () => {
   const giro = await read('CapitalDeGiro.css')
@@ -18,11 +18,15 @@ test('cabeçalho em Detalhes legível no claro nas duas calculadoras', async () 
   assert.match(finame, /thead th\.is-detalhes \.fm-cen-titulo \{ color: var\(--p-accent\); \}/)
 })
 
-test('Finame mostra Recalcula ao alterar como status, sem cara de botão', async () => {
+// Pedido de Fernando em 24/12/2026: sai o aviso "Recalcula ao alterar" do BNDES; no lugar dele, na faixa
+// do título dos cenários, ficam os ícones de envio ao cliente e, ao lado, o de adicionar cenário.
+test('BNDES: envio ao cliente e adicionar cenário em ícones na faixa dos cenários', async () => {
   const jsx = await read('FinameMateriais.jsx')
-  const css = await read('FinameCenarios.css')
-  assert.match(jsx, /className="fm-recalc" role="status"[^>]*>.*Recalcula ao alterar/)
-  assert.match(css, /\.fm-recalc \{[^}]*border: 0; background: transparent; cursor: default;/)
+  assert.doesNotMatch(jsx, /Recalcula ao alterar|fm-recalc/)
+  const topo = jsx.slice(jsx.indexOf('className="fm-cen-topo"'), jsx.indexOf('fm-cen-scroll'))
+  const ordem = ['<EmailEnvelope ', '<EmailEnvelopePdf ', '<WhatsAppPdf ', '<WhatsAppCotacao ', 'aria-label="Adicionar cenário"'].map(trecho => topo.indexOf(trecho))
+  assert.ok(ordem.every((posicao, i) => posicao > (ordem[i - 1] ?? -1)), `ícones na ordem: ${ordem}`)
+  assert.equal((jsx.match(/onClick=\{\(\) => guardaGrade\(adicionarCenario\(grade\)\)\}/g) ?? []).length, 1, 'um só controle para adicionar cenário')
 })
 
 test('aviso do laser ligado fica embaixo, sem cobrir o menu', async () => {

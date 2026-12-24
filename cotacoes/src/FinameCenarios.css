@@ -39,40 +39,14 @@
 .fm-cen-grade .fm-serie-tfc label { display: block; margin-bottom: 2px; color: var(--bw-ink); font-size: .85rem; font-weight: 700; }
 .fm-cen-grade .fm-serie-tfc select { width: 100%; }
 .fm-cen-grade .cx-hint { white-space: normal; text-align: left; }
-.fm-cen-adicionar-cel { vertical-align: stretch; }
-.bw .cx-finame .fm-cen-adicionar {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 300px;
-  padding: 12px 8px; border: 2px dashed var(--bw-field-line); border-radius: 10px; background: transparent;
-  color: var(--bw-link); font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer;
-}
-.fm-cen-adicionar span[aria-hidden=true] { font-size: 1.8rem; line-height: 1; }
-.fm-cen-intro { margin: 4px 14px 10px; }
 .fm-cen-erro, .fm-cen-aviso { margin: 4px 14px 0; }
-.fm-cen-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
-.bw .cx-finame .fm-cen-copiar { min-height: 44px; padding: 0 16px; }
-.fm-cen-acoes small { font-size: .86rem; }
-
 
 /* Hover de linha e coluna como no Capital de Giro, sem limite prático de colunas. */
 .fm-cen-grade :is(th, td) { transition: background-color .18s ease; }
 .fm-cen-grade tbody tr:hover :is(th, td) { background-color: var(--bw-soft); }
-/* Total manda na comparação: hierarquia maior que o CET, sem selo nem cor de vencedor. */
-.fm-cen-grade tr.fm-cen-total td { font-size: 1.0625rem; font-weight: 700; }
-.fm-cen-grade tr.fm-cen-cet td { font-size: .875rem; color: var(--bw-mut); }
-
-/* Responsivo da grade, celular (11/12/2026): o + fica abaixo da grade, sempre visível, e a coluna
-   tracejada com + some (ela rola para o lado junto com a tabela); "Copiar tabela" ocupa a largura toda. */
-.fm-cen-adicionar-fixo { display: none; }
-@media (max-width: 540px) {
-  .fm-cen-adicionar-cel { display: none; }
-  .bw .cx-finame .fm-cen-adicionar-fixo {
-    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
-    margin-top: 10px; padding: 10px 12px; border: 2px dashed var(--bw-field-line); border-radius: 10px; background: transparent;
-    color: var(--bw-link); font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer;
-  }
-  .fm-cen-adicionar-fixo span[aria-hidden=true] { font-size: 1.4rem; line-height: 1; }
-  .bw .cx-finame .fm-cen-copiar { width: 100%; }
-}
+/* Total e CET com o mesmo peso (Fernando, 24/12/2026), sem selo nem cor de vencedor. */
+.fm-cen-grade :is(tr.fm-cen-total, tr.fm-cen-cet) td { font-size: 1.0625rem; font-weight: 700; }
+.fm-cen-grade tr.fm-cen-diferenca td { font-size: .8125rem; color: var(--bw-mut); }
 
 /* Definição empilhando 4/2/1 (11/12/2026): 4 colunas no computador, 2 até 600 px (regra do BndesWorkspace.css),
    1 coluna até 540 px. */
@@ -87,14 +61,6 @@
 .bw .cx-finame .fm-costs-grade .fm-field-tac { grid-column: 1/-1; }
 .fm-iof-nota { color: var(--bw-mut); font-size: .78rem; line-height: 1.5; }
 
-/* Bloco do cliente no resultado (mesmo padrão do Capital de Giro): nome, empresa e e-mail alimentam o e-mail. */
-.fm-cen-cliente { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px; padding: 14px; border: 1px solid var(--bw-line); border-radius: 10px; background: var(--bw-card); color: var(--bw-ink); }
-.fm-cen-cliente label { display: flex; flex-direction: column; gap: 4px; color: var(--bw-mut); font-size: .8125rem; font-weight: 500; }
-.fm-cen-cliente input { display: block; min-width: 0; width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; border: 1px solid var(--bw-field-line); border-radius: 8px; background: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-size: .875rem; }
-@media (max-width: 760px) {
-  .fm-cen-cliente { grid-template-columns: minmax(0, 1fr); }
-}
-
 /* Só para leitores de tela: o cabeçalho da coluna de atributos. */
 .fm-cen-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
@@ -105,7 +71,6 @@
 .bw .cx-finame :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--bw-link, #865500); outline-offset: 2px;
 }
-.bw .cx-finame .fm-cen-adicionar { scroll-margin-top: 88px; }
 @media (max-width: 640px) {
   .bw .cx-finame .fm-cen-scroll { overflow-x: auto; box-shadow: inset -18px 0 18px -18px rgb(0 0 0 / .55); }
   .bw .cx-finame .fm-cen-grade th:first-child { min-width: 104px; width: 104px; max-width: 104px; }
@@ -113,23 +78,17 @@
 }
 :root[data-theme="light"] body .bw .cx-finame :is(.fm-numero, .cx-numero, .fm-secao-numero) { color: #1e1e1e; opacity: 1; }
 
-.bw .cx-finame .fm-cen-grade :is(th, td).is-detalhes { box-shadow: inset 0 0 0 2px var(--bw-mut, #888); }
-
 /* Cabeçalho da coluna em Detalhes legível no claro e no escuro (olhar final 15/12/2026):
-   fundo claro pede texto escuro, como no giro; sem cor de vencedor. */
-:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: var(--p-accent-soft); color: #1E1E1E; box-shadow: inset 0 -3px 0 var(--p-orange); }
+   fundo claro pede texto escuro, como no giro; sem cor de vencedor. A faixa do topo está em FinameTelaGiro.css. */
+:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: var(--p-accent-soft); color: #1E1E1E; }
 :root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-titulo { color: var(--p-accent); }
 :root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-remover { color: #505A70; }
-:root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: var(--p-accent-soft); color: #F4F4F4; box-shadow: inset 0 -3px 0 var(--p-orange-soft); }
+:root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: var(--p-accent-soft); color: #F4F4F4; }
 :root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes :is(.fm-cen-titulo, .fm-cen-remover) { color: #F4F4F4; }
-/* Aviso de recálculo igual ao do giro: status discreto, sem caixa de botão. */
-.bw .cx-finame .fm-recalc { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px 4px; border: 0; background: transparent; cursor: default; color: #DCE8FA; font-size: .75rem; font-weight: 500; white-space: nowrap; }
-.bw .cx-finame .fm-recalc svg { color: var(--p-accent); flex: none; }
 
-/* Frente B UX (15/12/2026): coluna ativa por hover/foco sem teto; exportação depois dos
-   campos do cliente; alvo do × sem margem negativa sobre o vizinho. */
+/* Frente B UX (15/12/2026): coluna ativa por hover/foco sem teto;
+   alvo do × sem margem negativa sobre o vizinho. */
 .bw .cx-finame .fm-cen-grade :is(th, td).is-coluna-ativa { background-color: var(--bw-soft); }
-.bw .cx-finame .fm-export-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 12px 12px; }
 .bw .cx-finame .fm-cen-remover { margin: 0; }
 .bw .cx-finame .fm-cen-cabecalho { gap: 4px 12px; }
 @media (max-width: 640px) {

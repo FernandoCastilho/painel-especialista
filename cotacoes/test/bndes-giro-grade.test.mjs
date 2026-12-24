@@ -50,9 +50,8 @@ test('grade inicial do giro: 12/24/36/48/60, chave própria, sem selo/recomenda�
   assert.match(workspace, /'bndes-giro': 'bndes-giro'/)
   assert.doesNotMatch(workspace, /só opção de apresentação/)
   const css = readFileSync(new URL('../src/FinameCenarios.css', import.meta.url), 'utf8')
-  const total = css.match(/tr\.fm-cen-total td \{ font-size: ([\d.]+)rem/)[1]
-  const cet = css.match(/tr\.fm-cen-cet td \{ font-size: ([\d.]+)rem/)[1]
-  assert.ok(Number(total) > Number(cet), 'Total com hierarquia maior que o CET')
+  // 24/12/2026: Total e CET com o mesmo peso, para o prazo maior não vencer só pelo CET.
+  assert.match(css, /:is\(tr\.fm-cen-total, tr\.fm-cen-cet\) td \{ font-size: 1\.0625rem; font-weight: 700; \}/)
 })
 
 test('auditoria TFB: IOF PJ geral, total, líquido e CET recalculados', () => {

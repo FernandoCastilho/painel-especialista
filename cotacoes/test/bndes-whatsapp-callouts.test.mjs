@@ -15,18 +15,17 @@ test('histórico dos indexadores fica em 12 meses, sem filtros, com média no ro
   assert.match(compara, /Média dos últimos 12 meses/)
 })
 
-test('referência de mercado e premissas viram blocos recolhíveis', () => {
+test('referência de mercado e fluxo de pagamentos viram blocos recolhíveis', () => {
   const history = finame.slice(finame.indexOf('title="Histórico dos indexadores"'), finame.indexOf('title="Fluxo de pagamentos da cotação"'))
   assert.match(history, /<ReferenciaMercado tipos=/)
   assert.doesNotMatch(history, /referencia=/)
   assert.match(finame, /<BndesDetails title="Fluxo de pagamentos da cotação"/)
-  assert.match(finame, /<BndesDetails title="Premissas e limites da simulação"/)
 })
 
 test('WhatsApp fica ao lado do envelope, sempre no cenário escolhido', () => {
   // A comparação de 2 custos saiu: não há mais "só na cotação única" — a imagem é do cenário escolhido da grade.
   assert.doesNotMatch(finame, /!comparar/)
-  assert.match(finame, /<EmailEnvelope .*<EmailEnvelopePdf .*<WhatsAppPdf .*\/>.*\{res && <WhatsAppCotacao dados=\{imagemDados\} \/>\}/)
+  assert.match(finame, /\{res && <>\s*<EmailEnvelope .*\s*<EmailEnvelopePdf .*\s*<WhatsAppPdf .*\s*<WhatsAppCotacao dados=\{imagemDados\} \/>\s*<\/>\}/)
 })
 
 test('a imagem só desenha textos prontos, sem conta nova', () => {
