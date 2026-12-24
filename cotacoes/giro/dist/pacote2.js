@@ -4,22 +4,26 @@
 const giroMensagemZap=v=>{
   const s=v.s,f=giroFacts(v),r=f.report,dia=iso=>iso.split('-').reverse().join('/');
   const primeira=r.paid.find(x=>x.payment>0)||r.paid[0],amort=r.firstAmort;
+  const cada=r.frequency.toLowerCase().replace(/al$/,'ais'),ajustado=f.manual||v.firstDue||s.earlyEnd;
   const total=giroTotalPaid(s),avista=Math.round((total-s.total)*100)/100;
   const valor=x=>cash(x.payment)+' em '+x.date;
   const linhas=['*Capital de Giro: simulação*',
     giroGrossName(v)+': '+cash(s.gross),
-    'Prazo: '+f.duration+(r.graceMonths?', com '+r.graceMonths+(r.graceMonths===1?' mês':' meses')+' de carência':'')+(r.bullet?', principal no final':' ('+r.system+', '+r.frequency.toLowerCase()+')')];
+    'Prazo: '+(ajustado?f.actual:f.duration)+(r.graceMonths?' no total, sendo '+r.graceMonths+' de carência'+(r.prior.length?'':', com juros somados ao saldo'):'')];
+  linhas.push(r.bullet?'Pagamento: '+(r.paid.length===1?'principal e juros no final':'juros '+cada+' e principal no final'):'Pagamento: parcelas '+cada+' ('+r.system+')');
   if(r.bullet&&r.paid.length===1)linhas.push('Pagamento único: '+valor(amort));
   else if(amort!==primeira){
     linhas.push('Primeiro pagamento, só de juros: '+valor(primeira));
     linhas.push((r.bullet?'Pagamento final: ':'Primeira parcela com amortização: ')+valor(amort));
   }else linhas.push('Primeira parcela: '+valor(primeira));
-  if(!r.bullet&&f.variable&&f.highest!==amort&&f.highest!==primeira)linhas.push('Maior parcela: '+valor(f.highest));
-  linhas.push('Total pago: '+cash(total)+(avista>0?' (inclui '+cash(avista)+' à vista)':''),
-    'Taxa: '+giroPct(v.rate)+' a.m. | CET: '+giroPct(s.cet,true)+' a.a.',
+  const maior=Math.max(amort.payment,primeira.payment);
+  if(!r.bullet&&f.highest.payment>maior+.02)linhas.push('Maior parcela: '+valor(f.highest));
+  if(!r.bullet&&r.system==='SAC')linhas.push('Última parcela: '+valor(r.paid.at(-1)));
+  linhas.push('Total pago: '+cash(total)+(avista>0?' (inclui '+cash(avista)+' de encargos descontados na liberação)':''),
+    'Taxa: '+giroPct(v.rate)+' a.m. | Custo efetivo total (CET): '+giroPct(s.cet,true)+' a.a.',
     'Valor líquido: '+cash(s.net)+', com liberação em '+dia(v.date));
   if(f.manual)linhas.push('Condições com ajustes, sujeitas a validação.');
-  linhas.push('Simulação sujeita à análise de crédito. Prevalecem as condições do contrato.');
+  linhas.push('Simulação, sem valor de proposta. Crédito sujeito à análise. Valem as condições do contrato.');
   // O R$ não se separa do número quando a linha quebra na conversa.
   return linhas.join('\n').replaceAll('R$ ','R$\u00a0');
 };
@@ -66,6 +70,12 @@ else(()=>{
   const anterior=window.refreshGiroLayout;
   window.refreshGiroLayout=()=>{anterior();atualizar()};
   $('advCosts').addEventListener('toggle',encargos);
+  // Campo com erro não some dentro de uma linha fechada.
+  $('condicoes').addEventListener('toggle',e=>{
+    const grupo=e.target,ruim=!grupo.open&&grupo.querySelector('[aria-invalid=true]');
+    if(ruim){grupo.open=true;ruim.focus()}
+  });
+  if(document.body.classList.contains('giro-slide'))$('advCosts').open=true;
   $('faixaResultado').onclick=()=>window.giroOpenPanel('results27');
   if('IntersectionObserver' in window)new IntersectionObserver(([e])=>$('faixaResultado').classList.toggle('naTela',e.isIntersecting),
     {rootMargin:'-60px 0px 0px'}).observe(document.querySelector('#results27 .rPrimary'));

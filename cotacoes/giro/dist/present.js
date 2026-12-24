@@ -713,8 +713,8 @@
       const tax=s.tax;
       titleBlock('Condições da operação');
       const gross=brl(s.gross??item.amount);
-      paragraph((net?'Líquido solicitado de '+brl(s.net)+' e bruto necessário de '+gross:
-        giroGrossName(item)+' de '+gross+' e líquido liberado de '+brl(s.net))+
+      paragraph((net?'Valor líquido solicitado de '+brl(s.net)+' e valor bruto necessário de '+gross:
+        giroGrossName(item)+' de '+gross+' e valor líquido de '+brl(s.net))+
         '. Retenções de '+brl(rep.withheld)+' na liberação. Saldo financiado de '+brl(rep.opening)+'.');
       const fees=Object.entries(giroFeeLabels).filter(([key])=>rep.fees[key]>0).map(([key,label])=>{
         const relative=key==='fee'&&item.feePct?rate(item.fee):key==='insurance'&&item.insurancePct?rate(item.insurancePct):'';

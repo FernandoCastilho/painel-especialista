@@ -23,7 +23,7 @@
     const resumo = join([
       nome + ' · ' + duration + ' · ' + r.graceDesc,
       r.system + ' · ' + r.frequency + ' · ' + taxas,
-      'Liberação em ' + item.date.split('-').reverse().join('/') + ' · ' + giroGrossName(item) + ' ' + brl(s.gross) + ' · Líquido ' + brl(s.net),
+      'Liberação em ' + item.date.split('-').reverse().join('/') + ' · ' + giroGrossName(item) + ' ' + brl(s.gross) + ' · Valor líquido ' + brl(s.net),
       'Primeiro pagamento de ' + vencimento(primeiro),
       r.firstAmort !== primeiro && (r.bullet ? 'Pagamento final de ' : 'Primeira amortização na parcela de ') + vencimento(r.firstAmort),
       (combined || variable) && 'Maior saída mensal de ' + brl(monthly.total) + ' em ' + giroMonth(monthly.month),
@@ -42,7 +42,7 @@
     const essencial = join([
       nome + ' · ' + duration + ' · ' + r.graceDesc,
       taxas,
-      'Líquido ' + brl(s.net) + ' · 1º pagamento ' + vencimento(primeiro),
+      'Valor líquido ' + brl(s.net) + ' · 1º pagamento ' + vencimento(primeiro),
       'Juros ' + brl(s.interest) + ' · IOF ' + brl(s.tax.total) + ' · Outros custos ' + brl(r.costs),
       'Custo total ' + brl(s.cost) + ' · Total pago ' + brl(giroTotalPaid(s)),
       full.length && 'Ajustes sujeitos a validação.',

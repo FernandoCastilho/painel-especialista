@@ -5,6 +5,9 @@
   html:root main #terms #results27{grid-column:2;grid-row:1/span 2;align-self:start;
     position:sticky;top:calc(var(--cg-nav-h) + 8px)}
   html:root main #terms #advCosts{grid-column:1;grid-row:2;align-self:start}
+  /* Com a composição aberta em tela baixa, o cartão rola por dentro. */
+  html:root main #terms #results27:has(#composicao[open]){max-height:calc(100dvh - var(--cg-nav-h) - 16px);overflow:auto}
+  html:root body.giro-slide main #terms #advCosts{grid-column:2;grid-row:1}
   html:root main #terms #results27[open] .tileBody{display:flex;flex-direction:column}
 }
 @media(min-width:761px) and (max-width:999px){
@@ -19,7 +22,7 @@
 #terms .tile #inputPair>div:first-child,#terms .tile #inputPair>.linhaResumo,#terms .tile #inputPair>#payBlock{grid-column:1/-1}
 @media(min-width:1000px){
   #terms .tile #inputPair{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 14px}
-  #terms #simulationBox .tileBody{padding-top:16px}
+  #terms :is(#simulationBox,#results27) .tileBody{padding-top:16px}
   #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 2}
   #terms .tile #inputPair>div:has(#months){grid-column:span 1}
   #terms .tile #inputPair.bullet>div:has(#months){grid-column:span 2}
@@ -46,7 +49,7 @@ html:root main #terms #results27[open] .tileBody{padding-bottom:4px}
 #terms .tile .condicoesCampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,46%),1fr));gap:12px;padding:4px 0 14px}
 #terms .tile .condicoesCampos>#firstHint{grid-column:1/-1;margin:0}
 #terms .tile .condicoesCampos>div,#terms .tile .condicoesCampos #termsPanel>div{min-width:0}
-#terms .tile #advCosts>.panelHead,#terms #advCosts>.panelHead{flex-wrap:wrap;gap:4px 14px;padding-block:8px}
+#terms .tile #advCosts>.panelHead,#terms #advCosts>.panelHead{flex-wrap:wrap;gap:4px 10px;padding-block:8px}
 #terms #advCosts .panelName{flex:0 1 auto!important}
 #terms #advCosts .fold{display:none}
 #terms #advCosts[open] .linhaTexto{visibility:hidden}
@@ -109,7 +112,7 @@ html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) 
 
 #zapGiro{width:min(34rem,94vw);max-height:92dvh;margin:auto;padding:clamp(1rem,3vw,1.4rem);background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:14px}
 #zapGiro::backdrop{background:#0009}
-#zapGiro header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html:root[data-theme] #zapGiro header{background:transparent;border:0;padding:0;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px}
 #zapGiro h2{font-size:1.1875rem;margin:0}
 #zapGiro p{margin:6px 0 12px;color:var(--cg-sub);font-size:.9375rem}
 #zapGiro textarea{display:block;width:100%;height:24rem;max-height:58dvh;resize:vertical;padding:12px;font:inherit;font-size:1rem;line-height:1.5;color:inherit;background:var(--cg-bg);border:1px solid var(--cg-line);border-radius:10px}
@@ -125,3 +128,5 @@ html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) 
   html:root[data-theme] main #terms .acoesResultado button{flex:1 1 40%}
   html:root[data-theme] main #terms .acoesResultado button.primary{flex-basis:100%}
 }
+html:root body.giro-slide #faixaResultado{display:none!important}
+#presentGiro .prMetrics .prMetric{align-content:start;justify-content:flex-start}
