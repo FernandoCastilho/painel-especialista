@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
 import { calculatePastedCet, toCents } from './rpnPastedCet.mjs'
 import { formatarAoSair } from './numeroBr.js'
+import CalculatorHelp from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 
 const reais = texto => { const centavos = toCents(texto); return centavos === null ? null : centavos / 100 }
 
@@ -18,6 +20,7 @@ export default function RpnCetPanel() {
 
   return <details className="rpn-reference-panel rpn-cet">
     <summary>CET · Cole os vencimentos do Excel</summary>
+    <div className="rpn-cet-ajuda"><span>Como o CET é calculado</span><CalculatorHelp title="CET · como é calculado">{cetExplica('hp')}</CalculatorHelp></div>
     <p id={id + '-scope'}>Simulação em reais, com uma liberação e pagamentos informados. Cole duas colunas: vencimento e valor a pagar. O resultado muda automaticamente.</p>
     <div className="rpn-cet-fields">
       <label>Data da liberação<input type="date" value={releaseDate} onChange={e => setReleaseDate(e.target.value)} /></label>

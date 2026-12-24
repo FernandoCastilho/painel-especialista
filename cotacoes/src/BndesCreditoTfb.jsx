@@ -4,6 +4,7 @@ import BndesDetails from './BndesDetails.jsx'
 import './CalculatorStandard.css'
 import { useMemo, useState } from 'react'
 import Help from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 import { createTfbReference } from './bndesTfbReference.js'
 import { reconcileCreditoPequenasEmpresas } from './bndesCreditoPequenasEmpresas.js'
 import './BndesProfiles.css'
@@ -46,7 +47,7 @@ export default function BndesCreditoTfb({ onBack }) {
       <article className="desk-panel cx-panel calc-result-shell" aria-labelledby="tfb-result">
         <span id="tfb-result" className="sr-only">Resultado do fluxo</span><ExpandablePanel title="Resultado do fluxo" toggleLabel="Modo apresentação"><div className="calc-panel-context"><small>CET matemático · não é certificação contratual</small></div>
         <div className="fm-grade">
-          <Metric label="CET do fluxo" value={pct(result.cet.calculatedAnnualRateDecimal)} note="20,16% a.a. com duas casas"><p>Taxa que iguala o recebimento líquido aos 34 pagamentos, por dias corridos/365, incluindo o IOF retido e a tarifa na primeira cobrança. O CET informado originalmente foi desconsiderado. O cálculo matemático não confirma outros encargos de uma operação real.</p></Metric>
+          <Metric label="CET do fluxo" value={pct(result.cet.calculatedAnnualRateDecimal)} note="20,16% a.a. com duas casas">{cetExplica('tfb')}<p><strong>Regra desta tela.</strong> Dias corridos/365, incluindo o IOF retido e a tarifa na primeira cobrança. O CET informado originalmente foi desconsiderado. O cálculo matemático não confirma outros encargos de uma operação real.</p></Metric>
           <Metric label="Recebimento líquido" value={brl(result.netDisbursementCents)} note="em 26/10/2026">Valor financiado menos o IOF retido na liberação, uma única vez.</Metric>
           <Metric label="IOF retido" value={brl(result.iof.totalCents)} note="R$ 0,00 nas parcelas"><p>Memória do exemplo: adicional de 0,38% mais 0,0082% por dia corrido sobre cada amortização, limitado a 365 dias. O imposto não é cobrado de novo nos vencimentos. O enquadramento fiscal de outra operação precisa ser confirmado.</p></Metric>
           <Metric label="Juros das parcelas" value={brl(interest)} note="sem a tarifa">Soma dos juros das 34 linhas. O total impresso sob “juros” inclui mais R$ 2.200,00, exatamente o valor da tarifa.</Metric>

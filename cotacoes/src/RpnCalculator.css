@@ -269,3 +269,11 @@
 .rpn-cet-result { display: grid; gap: 4px; padding: 10px 0; }
 .rpn-cet-result strong { font-size: 1.45rem; }
 .rpn-guide li { margin-block: 7px; line-height: 1.45; }
+.rpn-cet-ajuda { display: flex; align-items: center; gap: 2px; margin-top: 4px; font-size: .88rem; font-weight: 650; }
+.rpn-cet-ajuda .fi-help > button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: 600 12px/1 var(--fonte-texto); cursor: pointer; }
+.rpn-cet-ajuda .fi-help > button::before { content: ''; position: absolute; inset: 12px; border: 1px solid currentColor; border-radius: 50%; pointer-events: none; }
+/* A HP também abre fora das calculadoras, sem CalculatorLayout.css: base mínima da ajuda, com peso zero para nunca vencer o estilo de lá. */
+:where(.fi-help-dialog, .cx-help-preview) { box-sizing: border-box; margin: 0; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--fg); font: 14px/1.6 var(--fonte-texto); }
+:where(.fi-help-dialog) { position: fixed; inset: auto; width: 480px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 108px); padding: 20px; }
+:where(.cx-help-preview) { position: fixed; z-index: 90; display: grid; gap: 8px; width: min(340px, calc(100vw - 24px)); padding: 16px; }
+:where(.fi-help-close) { width: 100%; min-height: 44px; margin-top: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }

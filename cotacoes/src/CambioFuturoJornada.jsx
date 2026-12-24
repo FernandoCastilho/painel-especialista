@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import CalcBack from './CalcBack.jsx'
+import CalculatorHelp from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 import Flag from './Flag.jsx'
 import ReferenciaMesa from './ReferenciaMesa.jsx'
 import { marketDate } from './marketReturns.js'
@@ -192,7 +194,7 @@ export default function CambioFuturoJornada({ onBack, quotes }) {
         ]],
       ])}
       <section className="cf-j-cet" aria-labelledby="cf-j-cet-titulo">
-        <h4 id="cf-j-cet-titulo">Custo Efetivo Total (CET) estimado</h4>
+        <div className="cf-j-cet-titulo"><h4 id="cf-j-cet-titulo">Custo Efetivo Total (CET) estimado</h4><CalculatorHelp title="Custo Efetivo Total (CET)">{cetExplica('cambioFuturo')}</CalculatorHelp></div>
         <div className="cf-j-grid">
           {[['usd', 'USD direto'], ['alvo', `Via ${moeda} · indicativo`]].map(([key, titulo]) => <div key={key}>
             <strong>{titulo}</strong>

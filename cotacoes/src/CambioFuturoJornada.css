@@ -22,7 +22,8 @@
 .cf-j .cf-j-matriz .cx-field { min-width: 0; position: relative; }
 .cf-j .cf-j-matriz input { width: 100%; min-width: 0; box-sizing: border-box; }
 .cf-j-cet { border: 1px solid #b78608; padding: .8rem; border-radius: .5rem; background: color-mix(in srgb, #d9a209 13%, transparent); }
-.cf-j-cet h4 { margin: 0 0 .6rem; }
+.cf-j-cet-titulo { display: flex; align-items: center; gap: 4px; margin-bottom: .6rem; }
+.cf-j-cet h4 { margin: 0; }
 .cf-j-cet dl { margin-top: .35rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cf-j-cet dd { font-size: 1.1rem; }
 /* Os passos 1 e 2 do fluxo compartilham a moldura; o resultado continua separado. */

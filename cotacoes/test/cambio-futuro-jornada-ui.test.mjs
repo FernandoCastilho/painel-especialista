@@ -14,7 +14,7 @@ test('preenche a jornada, alterna cinco parcelas e não reutiliza taxa de vencim
   const paths = ['marketReturns', 'cambioFuturoSpot', 'moneyInput', 'cambioFuturoJornada', 'numeroBr']
   const deps = Object.fromEntries(await Promise.all(paths.map(async p => ['./' + p + '.js', await import('../src/' + p + '.js')])))
   const { code } = await transform(await readFile(new URL('../src/CambioFuturoJornada.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
-  runInNewContext(code, { module, exports: module.exports, require: name => name.endsWith('.jsx') ? () => null : name.endsWith('.css') ? {} : deps[name] ?? require(name) })
+  runInNewContext(code, { module, exports: module.exports, require: name => name === './CetExemplo.jsx' ? { cetExplica: () => null } : name.endsWith('.jsx') ? () => null : name.endsWith('.css') ? {} : deps[name] ?? require(name) })
   const ui = hookRenderer(() => module.exports.default({}))
   t.after(() => ui.close())
   await ui.settle()

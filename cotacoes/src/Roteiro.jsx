@@ -22,7 +22,7 @@ export function Resultado({ id, number = 3, title = 'Resultado · custo final pa
 // As respostas do resultado, uma por pergunta. items: [{ question, value, note, main }]; `main` destaca a resposta principal.
 export function Respostas({ items }) {
   return <dl className="rt-answers">{items.map(item => <div key={item.question} className={item.main ? 'rt-answer-main' : undefined}>
-    <dt>{item.question}</dt><dd>{item.value}</dd>{item.note && <dd className="rt-answer-note">{item.note}</dd>}
+    <dt>{item.question}{item.help}</dt><dd>{item.value}</dd>{item.note && <dd className="rt-answer-note">{item.note}</dd>}
   </div>)}</dl>
 }
 

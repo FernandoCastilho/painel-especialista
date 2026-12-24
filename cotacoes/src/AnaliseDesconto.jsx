@@ -5,6 +5,7 @@ import MoneyInput from './MoneyInput.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
 import CalculatorHelp from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 import { DISCOUNT_INITIAL_FORM, DISCOUNT_TERMS, TITLE_FEE_MODES, parseDiscountForm } from './analiseDesconto.js'
 import './AnaliseDesconto.css'
 import './CalcPattern-analise-desconto.css'
@@ -176,7 +177,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
           ].map(part => operation?.cost > 0
             ? { ...part, label: `${part.label} · ${pct(part.value / operation.cost)}` }
             : part)} total={{ label: 'Custo total completo', value: operation?.cost }} showRounding={false} />
-          <div className="dsc-result-foot"><span>Como o CET do desconto é calculado</span><CalculatorHelp title="CET do desconto"><p>{CET_HELP}</p><p>O líquido é o valor bruto menos todos os custos.</p></CalculatorHelp></div>
+          <div className="dsc-result-foot"><span>Como o CET do desconto é calculado</span><CalculatorHelp title="CET do desconto">{cetExplica('desconto')}<p><strong>Regra desta tela.</strong> {CET_HELP}</p><p>O líquido é o valor bruto menos todos os custos.</p></CalculatorHelp></div>
         </Resultado>
       </div>
     </div>
@@ -235,8 +236,8 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         </div>
         {/* b. Equivalências: taxa efetiva (CET) dos dois caminhos */}
         <div className="dsc-equiv">
-          <div><span>CET do desconto</span><b>{cetText(result.projected.cet)}</b><small>Projeção mensal · art. 6º</small></div>
-          <div><span>CET do parcelado · 12 meses</span><b>{cetText(first.giro.cet)}</b><small>Price · art. 4º</small></div>
+          <div><span>CET do desconto<CalculatorHelp title="CET do desconto projetado">{cetExplica('desconto')}<p><strong>Regra desta tela.</strong> {CET_HELP}</p></CalculatorHelp></span><b>{cetText(result.projected.cet)}</b><small>Projeção mensal · art. 6º</small></div>
+          <div><span>CET do parcelado · 12 meses<CalculatorHelp title="CET do parcelado">{cetExplica('parcelado')}<p><strong>Regra desta tela.</strong> Parcelas iguais (tabela Price), IOF e TAC descontados na liberação e taxa anual em dias corridos/365 (Resolução CMN 4.881/2020, art. 4º).</p></CalculatorHelp></span><b>{cetText(first.giro.cet)}</b><small>Price · art. 4º</small></div>
         </div>
         {/* c. Valores em reais, agrupados, terminando no total */}
         <div className="dsc-values" role="group" aria-label="Valores em reais">

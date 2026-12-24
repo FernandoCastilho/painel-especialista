@@ -1,5 +1,4 @@
-// Folha da proposta para o cliente: proposta de valor primeiro, números depois. Serve para a Necessidade do Cliente e para o
-// caminho "Da necessidade à proposta". Só apresentação: nenhum número é calculado aqui, só lido do resultado pronto.
+// Folha da proposta para o cliente, na Necessidade do Cliente: proposta de valor primeiro, números depois. Só apresentação: nenhum número é calculado aqui, só lido do resultado pronto.
 // Sem selo, ordem de preferência ou recomendação de linha (regra de Fernando, 19/12/2026).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -7,7 +6,7 @@ import FluxoPagamentos from './FluxoPagamentos.jsx'
 import { brl, cetNote, day, parcela, pct } from './CreditMatrix.jsx'
 import { CONSULTA, MARCAS, OPERACOES } from './arvoreCredito.js'
 import { AVISO_SIMULACAO } from './modoCliente.js'
-import { ressalvas } from './jornadaCredito.js'
+import { ressalvas } from './creditReferencias.js'
 import './PropostaFolha.css'
 
 export const marca = f => (f.marca === 'of' ? '' : ` (${MARCAS[f.marca].toLowerCase()})`)

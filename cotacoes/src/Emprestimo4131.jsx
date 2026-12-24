@@ -10,6 +10,7 @@ import './Emprestimo4131.css'
 import './CalcPattern-4131.css'
 import MoneyInput from './MoneyInput.jsx'
 import Help from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 import BndesIcon from './BndesIcon.jsx'
 import Emprestimo4131Presentation from './Emprestimo4131Presentation.jsx'
 import Emprestimo4131Print from './Emprestimo4131Print.jsx'
@@ -413,7 +414,7 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
                 {/* Padrão de 18/11/2026: falta de dados no topo; resposta principal; equivalências; valores agrupados; notas depois dos números; condições recolhidas. Só apresentação: nenhuma conta nova. */}
                 {pendencia && <p className="e4-alerta" role="status"><span className="e4-alerta-icone" aria-hidden="true">!</span><span>{pendencia}</span></p>}
                 {hedge && <div className="fm-headline e4-answer" aria-label="Custo efetivo total">
-                  <div className="e4-answer-main"><span>Custo efetivo total{ajuda('Custo efetivo total', 'Taxa que iguala o valor líquido recebido em reais às parcelas travadas no NDF, por dias corridos. Ao mês: taxa de 30 dias. Ao ano: 12 meses de 30 dias (exp/360), como nas cotações de banco. ' + `Em ano de 365 dias, a mesma taxa é ${pct(hedge.ndf.cost365)} a.a.`)}</span><b>{pct(hedge.ndf.cetMes)} a.m.</b><small>{pct(hedge.ndf.cetAno)} a.a. · exp/360 · {pct(hedge.ndf.cost365)} a.a. em 365 dias · prefixado em reais</small></div>
+                  <div className="e4-answer-main"><span>Custo efetivo total{ajuda('Custo efetivo total', <>{cetExplica('emprestimo4131')}<p><strong>Regra desta tela.</strong> Dias corridos. Ao mês: taxa de 30 dias. Ao ano: 12 meses de 30 dias (exp/360), como nas cotações de banco. Na sua simulação, em ano de 365 dias, a mesma taxa é {pct(hedge.ndf.cost365)} a.a.</p></>)}</span><b>{pct(hedge.ndf.cetMes)} a.m.</b><small>{pct(hedge.ndf.cetAno)} a.a. · exp/360 · {pct(hedge.ndf.cost365)} a.a. em 365 dias · prefixado em reais</small></div>
                   <div className="e4-answer-side"><span>Total das parcelas</span><b>{brl(hedge.ndf.totalBrl)}</b><small>em reais, com NDF · {loan.flows.length} {loan.flows.length === 1 ? 'pagamento' : 'pagamentos'}</small></div>
                 </div>}
                 {hedge && <dl className="e4-equiv" aria-label="Equivalências">
