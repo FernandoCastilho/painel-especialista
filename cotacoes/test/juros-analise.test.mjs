@@ -45,13 +45,13 @@ test('números das lâmpadas conferidos à mão', () => {
   // 12 meses conta do primeiro ponto do gráfico (hoje menos 365 dias), igual ao "no período" da tela
   assert.equal(p('cdi', '12 meses'), 'caiu 0,25 p.p. desde 24/12/2025 (13,90%).')
   // 14,57 − 13,65 (CDI de 23/11 no arquivo de teste) = 0,92; 13,49 − 13,65 = −0,16
-  assert.match(p('cdif', 'Em resumo'), /passou de 0,92 p\.p\. acima do CDI para 0,16 p\.p\. abaixo dele/)
+  assert.match(p('cdif', 'Em resumo'), /está 0,16 p\.p\. abaixo do CDI\. Em 23\/11\/2026, estava 0,92 p\.p\. acima dele/)
   // 1 a 2 anos: 1,1335² / 1,1349 − 1 = 13,21%
   assert.match(p('cdif', 'Além do gráfico, até 5 anos'), /a menor taxa embutida é 13,21% a\.a\., entre 1 ano e 2 anos à frente/)
-  assert.match(p('curva-br', 'Em resumo'), /caíram mais em 5 anos \(1,67 p\.p\.\) que em 1 ano \(1,08 p\.p\.\)\. A curva ficou menos inclinada\./)
+  assert.match(p('curva-br', 'Em resumo'), /caíram mais em 5 anos \(1,67 p\.p\.\) que em 1 ano \(1,08 p\.p\.\)\. A curva ficou menos inclinada: a distância entre prazo curto e longo diminuiu\./)
   assert.match(p('curva-us', 'Em resumo'), /subiram mais em 2 anos \(1,38 p\.p\.\) que em 10 anos \(0,89 p\.p\.\)/)
   assert.match(p('sofr', 'Nível'), /dentro da faixa do Fed \(4,00% a 4,25%\)/)
-  assert.match(p('sofr', 'Relação com o Fed'), /\(correlação de \d,\d{2} em \d{3} dias úteis, 12 meses\)/)
+  assert.match(p('sofr', 'Relação com o Fed'), /^o nível da SOFR .*\(correlação dos níveis de \d,\d{2} em \d{3} dias úteis, 12 meses\)/)
   assert.equal(p('fed', 'Em resumo'), 'o Fed subiu o juro 2 vezes em 12 meses. O teto da faixa foi de 3,75% para 4,25%.')
   assert.match(p('fed', 'Comparação com o mercado'), /4,85% em 24\/12\/2026, 0,60 p\.p\. acima do teto da faixa/)
 })
@@ -61,7 +61,7 @@ test('€STR anterior à decisão do BCE: compara com a taxa daquele dia e avisa
   assert.match(ponto(a, 'Nível'), /2,45% em 22\/12\/2026, 0,05 p\.p\. abaixo da taxa de depósito do BCE naquele dia \(2,50%\)/)
   assert.match(ponto(a, 'Ainda não aparece aqui'), /a taxa do BCE passou a 2,75% em 23\/12\/2026/)
   const m = leituraExecutiva('exterior', dadosJuros(base()))
-  assert.match(m.ligacoes.find((x) => /SOFR/.test(x.titulo)).fato, /€STR subiu 0,52 p\.p\. e a taxa do BCE subiu 0,50 p\.p\. A mudança do BCE de 23\/12\/2026 ainda não entrou nesta conta\./)
+  assert.match(m.ligacoes.find((x) => /SOFR/.test(x.titulo)).fato, /até 22\/12\/2026, o €STR subiu 0,52 p\.p\. e a taxa do BCE subiu 0,50 p\.p\. sem contar a mudança de 23\/12\/2026\./)
 })
 
 test('Brasil: usa os seis gráficos, com os números deles', () => {
@@ -74,7 +74,7 @@ test('Brasil: usa os seis gráficos, com os números deles', () => {
   // Cupom é taxa linear/360: 1,1349 / (1 + 0,0633 × 365/360) − 1 = 6,65% e 1,1457 / (1 + 0,0587 × 365/360) − 1 = 8,13%
   assert.match(daLeitura(l), /embutem alta do dólar de 6,65% a\.a\. Em 23\/11\/2026, embutiam 8,13%\. O DI de 1 ano caiu 1,08 p\.p\. e o cupom subiu 0,46 p\.p\./)
   assert.match(l.mesa, /13,49% em 1 ano e 13,35% em 2 anos, contra CDI de 13,65%/)
-  assert.match(l.correlacao, /as taxas de 2030 e 2060 .*correlação de \d,\d{2} em \d{3} dias úteis/)
+  assert.match(l.correlacao, /as variações diárias das taxas de 2030 e 2060 .*correlação de \d,\d{2} em \d{3} dias úteis/)
   assert.equal(l.data, 'Dados de 23/12/2026')
   assert.deepEqual(l.avisos, [])
 })
@@ -86,7 +86,7 @@ test('Mundo: usa os sete gráficos, com os números deles', () => {
   // CDI 13,65 − Fed 4,25 = 9,40; há 12 meses, 13,90 − 3,75 = 10,15
   assert.equal(l.resumo, 'Em 12 meses, o juro básico subiu nos EUA, na zona do euro e no Japão. As taxas de um dia foram junto: 0,29 p.p. em dólar (SOFR) e 0,52 p.p. em euro (€STR). A distância entre o CDI e o teto do Fed caiu de 10,15 para 9,40 p.p.')
   assert.match(daLeitura(l), /o juro de 10 anos subiu 0,89 p\.p\. nos EUA e subiu 0,34 p\.p\. na zona do euro/)
-  assert.match(l.correlacao, /SOFR e teto do Fed .*; €STR e taxa do BCE /)
+  assert.match(l.correlacao, /^o nível da SOFR .* o teto do Fed .*; o nível do €STR .* a taxa do BCE /)
   assert.equal(l.data, 'Último dado de cada gráfico, entre 22/12/2026 e 24/12/2026')
 })
 
@@ -131,20 +131,53 @@ test('série de apoio velha ou pendente não entra na comparação da lâmpada',
   assert.doesNotMatch(textos(analiseGrafico('curva-cc', d)), /acima do Treasury|abaixo do Treasury/)
 })
 
+test('CDI mais novo que a curva da B3: compara na data da curva e não diz que o CDI está parado', () => {
+  const b = base()
+  for (const c of ['br', 'cc']) { const x = b.curves.data[c]; x.curves['2026-12-18'] = x.curves['2026-12-23']; delete x.curves['2026-12-23']; x.compare[0].date = '2026-12-18' }
+  b.macro.data.cdi = b.macro.data.cdi.map(([t, v]) => [t, t >= Date.parse('2026-12-22') ? 13.15 : v])
+  const d = dadosJuros(b), l = leituraExecutiva('brasil', d)
+  assert.doesNotMatch(l.resumo, /CDI parado/)
+  assert.match(daLeitura(l), /Em 18\/12\/2026, o CDI estava em 13,65%\. A curva embute média de 13,49%/)
+  assert.match(l.mesa, /contra CDI de 13,65% em 18\/12\/2026/)
+  assert.match(ponto(analiseGrafico('cdif', d), 'O que a curva embute'), /contra CDI de 13,65% em 18\/12\/2026/)
+})
+
+test('sem comparação de 1 mês numa das curvas, não vira "ficou estável"', () => {
+  const b = base()
+  b.curves.data.br.compare = b.curves.data.br.compare.filter((c) => c.id !== 'm1')
+  assert.doesNotMatch(daLeitura(leituraExecutiva('brasil', dadosJuros(b))), /O DI de 1 ano ficou estável/)
+})
+
+test('taxa de um dia que ainda não reagiu à decisão não "acompanhou" o Fed', () => {
+  const b = base()
+  b.macro.data.sofr = b.macro.data.sofr.map(([t], i, a) => [t, i > a.length / 2 ? 3.67 : 3.65])
+  assert.match(ponto(analiseGrafico('sofr', dadosJuros(b)), 'Em resumo'), /^em 12 meses, a SOFR subiu 0,02 p\.p\. e o teto da faixa do Fed subiu 0,50 p\.p\.$/)
+})
+
+test('Treasury só entra no cupom com data de até 7 dias antes; curva plana não tem "menor taxa"', () => {
+  const b = base(), us = b.curves.data.us, comUmAno = [[1, 4.75, '1 Yr'], ...us.curves['2026-12-24']]
+  us.curves['2026-12-21'] = comUmAno
+  assert.match(ponto(analiseGrafico('curva-cc', dadosJuros(b)), 'Nível'), /do Treasury de mesmo prazo/)
+  us.curves = { '2026-12-24': comUmAno, '2026-11-24': comUmAno }
+  assert.doesNotMatch(ponto(analiseGrafico('curva-cc', dadosJuros(b)), 'Nível'), /Treasury/)
+  b.curves.data.br.curves['2026-12-23'] = [[1, 13.65], [252, 13.65], [1260, 13.65]]
+  assert.match(ponto(analiseGrafico('cdif', dadosJuros(b)), 'Além do gráfico, até 5 anos'), /praticamente a mesma em todos os trechos, perto de 13,65%/)
+})
+
 test('correlação negativa e fraca têm palavra própria', () => {
   const b = base(), n = b.ntnb.dates.length
   b.ntnb.series['2030-08-15'] = b.ntnb.dates.map((_, i) => 7 + (i % 2) / 10)
   b.ntnb.series['2060-08-15'] = b.ntnb.dates.map((_, i) => 7 - (i % 2) / 10)
-  assert.match(ponto(analiseGrafico('ntnb-curva', dadosJuros(b)), 'Curto e longo'), /costumam andar em direções opostas \(correlação de −1,00/)
+  assert.match(ponto(analiseGrafico('ntnb-curva', dadosJuros(b)), 'Curto e longo'), /têm ligação inversa \(correlação de −1,00/)
   b.ntnb.series['2060-08-15'] = b.ntnb.dates.map((_, i) => 7 + (Math.floor(i / 2) % 2) / 10)
-  assert.match(ponto(analiseGrafico('ntnb-curva', dadosJuros(b)), 'Curto e longo'), /andam pouco ligadas/)
+  assert.match(ponto(analiseGrafico('ntnb-curva', dadosJuros(b)), 'Curto e longo'), /têm pouca ligação/)
   assert.ok(n > 60)
 })
 
 test('o texto muda com o dado: curva que sobe e dólar embutido em queda', () => {
   const b = base(), { br, cc } = b.curves.data
   br.curves['2026-12-23'] = br.curves['2026-12-23'].map(([d, v]) => [d, v + 2])
-  assert.match(ponto(analiseGrafico('cdif', dadosJuros(b)), 'Em resumo'), /para 1,84 p\.p\. acima dele/)
+  assert.match(ponto(analiseGrafico('cdif', dadosJuros(b)), 'Em resumo'), /está 1,84 p\.p\. acima do CDI/)
   assert.match(leituraExecutiva('brasil', dadosJuros(b)).resumo, /Em alta: CDI futuro/)
   br.curves['2026-12-23'] = [[1, 13.65], [63, 13.5], [126, 13], [252, 12], [504, 11.5], [756, 11], [1260, 10.5], [2520, 10]]
   cc.curves['2026-12-23'] = [[63, 14], [252, 14], [1260, 14]]

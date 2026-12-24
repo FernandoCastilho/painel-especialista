@@ -115,15 +115,15 @@ const noPrazo = (c, ler, prazo) => {
 }
 const inclinacao = (curto, longo, a, b) => {
   const d = dif(longo.v, curto.v)
-  return `${Math.abs(d) < 0.25 ? 'quase plana' : d > 0 ? 'inclinada para cima' : 'invertida'}: a taxa de ${b} está ${posicao(d, `da de ${a}`)}`
+  return `${Math.abs(d) < 0.25 ? 'quase plana' : `${Math.abs(d) < 0.5 ? 'levemente ' : ''}${d > 0 ? 'inclinada para cima' : 'invertida'}`}: a taxa de ${b} está ${posicao(d, `da de ${a}`)}`
 }
 // O que aconteceu com a distância entre o prazo curto e o longo. `agora`: taxa longa menos a curta, hoje.
 const formato = (dCurto, dLongo, agora) => {
   if (dCurto == null || dLongo == null) return null
   const d = dif(dLongo, dCurto), antes = dif(agora, d)
-  if (Math.abs(d) < 0.1) return 'Curto e longo andaram quase igual'
+  if (Math.abs(d) < 0.1) return 'A distância entre prazo curto e longo quase não mudou'
   if (agora < 0) return antes >= 0 ? 'A curva passou a ficar invertida' : `A curva ficou ${d > 0 ? 'menos' : 'mais'} invertida`
-  return antes < 0 ? 'A curva deixou de ser invertida' : `A curva ficou ${d > 0 ? 'mais' : 'menos'} inclinada`
+  return antes < 0 ? 'A curva deixou de ser invertida' : `A curva ficou ${d > 0 ? 'mais inclinada: a distância entre prazo curto e longo aumentou' : 'menos inclinada: a distância entre prazo curto e longo diminuiu'}`
 }
 // "em 1 mês, as taxas caíram mais em 5 anos (1,67 p.p.) que em 1 ano (1,08 p.p.)".
 const doisPrazos = (a, da, b, db) => {
@@ -134,13 +134,16 @@ const doisPrazos = (a, da, b, db) => {
   return `as taxas ${verbo} mais em ${mais} (${pp(x)}) que em ${menos} (${pp(y)})`
 }
 // Juro de um dia contra o juro básico que ele segue, em 12 meses.
-const seguiu = (nome, d, chefe, dChefe) => (d !== 0 && Math.sign(d) === Math.sign(dChefe) && Math.abs(d - dChefe) <= 0.25
+const seguiu = (nome, d, chefe, dChefe) => (d !== 0 && Math.sign(d) === Math.sign(dChefe) && Math.abs(d - dChefe) <= 0.25 && Math.abs(d) >= Math.abs(dChefe) / 2
   ? `${nome} acompanhou ${chefe}: ${mov(d)} em 12 meses, contra ${pp(dChefe)}`
   : `em 12 meses, ${nome} ${mov(d)} e ${chefe} ${mov(dChefe)}`)
 const contagem = (m) => lista([m.altas && vezes(m.altas, 'alta', 'altas'), m.quedas && vezes(m.quedas, 'corte', 'cortes')].filter(Boolean))
-// Correlação em palavras, com a medida, o número de dias e o período.
-const medida = ({ r, n }) => `(correlação de ${r < 0 ? '−' : ''}${n2(Math.abs(r))} em ${n} dias úteis, 12 meses)`
-const juntos = ({ r }) => (r >= 0.8 ? 'quase sempre andam na mesma direção' : r >= 0.5 ? 'costumam andar na mesma direção, com exceções' : r > -0.5 ? 'andam pouco ligadas' : 'costumam andar em direções opostas')
+// Correlação em palavras, sempre com a medida, o número de dias e o período. Não diz "na mesma direção": a conta é de ligação, não de contagem de dias.
+const medida = ({ r, n }, de = 'correlação') => `(${de} de ${r < 0 ? '−' : ''}${n2(Math.abs(r))} em ${n} dias úteis, 12 meses)`
+// Variações diárias dos dois títulos.
+const ligacaoDiaria = (x) => `têm ${x.r >= 0.8 ? 'ligação forte' : x.r >= 0.5 ? 'ligação moderada' : x.r > -0.5 ? 'pouca ligação' : 'ligação inversa'} ${medida(x)}`
+// Nível da taxa de um dia contra o nível do juro básico.
+const nivelContra = (x, chefe) => `${x.r >= 0.8 ? `acompanhou de perto ${chefe}` : x.r >= 0.5 ? `acompanhou em parte ${chefe}` : x.r > -0.5 ? `teve pouca ligação com ${chefe}` : `andou ao contrário de ${chefe}`} ${medida(x, 'correlação dos níveis')}`
 // Dólar embutido na curva, com o antes: a direção vai na palavra, nunca num número negativo solto.
 const dolar = (v) => `${v < 0 ? 'queda' : 'alta'} do dólar de ${pct(Math.abs(v))} a.a.`
 const dolarAntes = (v, antes, d) => `Em ${dia(d)}, embutiam ${(antes < 0) === (v < 0) ? pct(Math.abs(antes)) : dolar(antes)}`
@@ -170,17 +173,17 @@ const GRAFICO = {
   cdif({ br, cdi }) {
     const um = noPrazo(br, lerBr, 252), h = br && horizonTable(br.set.curves[br.base])
     if (!um) return null
-    const mes = compara(br, 'm1'), c = apoio(cdi), cdiAntes = mes && c && em(c, mes)
-    const agora = c && dif(um.v, c.pts.at(-1).v), antes = cdiAntes && dif(lerBr(br, mes, 252), cdiAntes.v)
+    const mes = compara(br, 'm1'), c = apoio(cdi), cdiHoje = c && em(c, br.base), cdiAntes = mes && c && em(c, mes) // CDI sempre na data da curva
+    const agora = cdiHoje && dif(um.v, cdiHoje.v), antes = cdiAntes && dif(lerBr(br, mes, 252), cdiAntes.v)
     // Taxa embutida em cada trecho da curva; o primeiro vai de hoje ao primeiro prazo.
     const trechos = h.map((x, i) => (i ? { v: x.fwd, nome: `${h[i - 1].label} e ${x.label} à frente` } : { v: x.avg, nome: `hoje e ${x.label} à frente` }))
     const menor = trechos.length > 1 && trechos.reduce((a, b) => (cent(b.v) < cent(a.v) ? b : a)), fim = trechos.at(-1)
     return {
       base: br.base, titulo: 'CDI futuro',
-      resumo: agora == null ? null : agora && antes ? `em 1 mês, a média embutida para os próximos 12 meses passou de ${posicao(antes, 'do CDI')} para ${posicao(agora, 'dele')}.` : `a média embutida para os próximos 12 meses está ${posicao(agora, 'do CDI atual')}.`,
+      resumo: agora == null ? null : agora && antes ? `a média embutida para os próximos 12 meses está ${posicao(agora, 'do CDI')}. Em ${dia(mes)}, estava ${posicao(antes, 'dele')}.` : `a média embutida para os próximos 12 meses está ${posicao(agora, 'do CDI')}.`,
       pontos: [
-        { rotulo: 'O que a curva embute', texto: `CDI médio de ${pct(um.v)} a.a. nos próximos 12 meses${agora == null ? '' : `, contra CDI atual de ${pct(c.pts.at(-1).v)}`}.${um.mes != null ? ` Em ${dia(mes)}, embutia ${pct(lerBr(br, mes, 252))}.` : ''}` },
-        menor && { rotulo: `Além do gráfico, até ${h.at(-1).label}`, texto: menor === fim ? `a menor taxa embutida está no fim da curva: ${pct(fim.v)} a.a., entre ${fim.nome}.` : `a menor taxa embutida é ${pct(menor.v)} a.a., entre ${menor.nome}. Entre ${fim.nome}, é de ${pct(fim.v)}.` },
+        { rotulo: 'O que a curva embute', texto: `CDI médio de ${pct(um.v)} a.a. nos próximos 12 meses${agora == null ? '' : `, contra CDI de ${pct(cdiHoje.v)}${cdiHoje.v === c.pts.at(-1).v ? '' : ` em ${dia(cdiHoje.d)}`}`}.${um.mes != null ? ` Em ${dia(mes)}, embutia ${pct(lerBr(br, mes, 252))}.` : ''}` },
+        menor && { rotulo: `Além do gráfico, até ${h.at(-1).label}`, texto: trechos.every((t) => Math.abs(dif(t.v, menor.v)) < 0.05) ? `a taxa embutida é praticamente a mesma em todos os trechos, perto de ${pct(menor.v)} a.a.` : menor === fim ? `a menor taxa embutida está no fim da curva: ${pct(fim.v)} a.a., entre ${fim.nome}.` : `a menor taxa embutida é ${pct(menor.v)} a.a., entre ${menor.nome}. Entre ${fim.nome}, é de ${pct(fim.v)}.` },
         { rotulo: REAGE, texto: 'essa curva muda todo dia com inflação, contas públicas, dólar e sinais do Copom. Ela inclui prêmio de risco (um extra cobrado pela incerteza), por isso pode ficar acima do CDI que os analistas esperam.' },
       ],
       rodape: rodape(`Base: DI x pré de ${dia(br.base)}. CDI médio embutido em 12 meses: ${pct(um.v)} a.a. Fonte: ${FONTE.br}.`, 'O eixo mostra datas futuras. É o preço do mercado, não uma projeção oficial.'),
@@ -209,13 +212,13 @@ const GRAFICO = {
     const passou = l?.depreciacao > 0 && antes?.depreciacao > 0 && di?.mes != null && um.mes != null
     return {
       base: cc.base, titulo: 'Cupom cambial',
-      resumo: passou ? `a alta do dólar embutida em 1 ano ${cent(l.depreciacao) === cent(antes.depreciacao) ? `segue em ${pct(l.depreciacao)}` : `passou de ${pct(antes.depreciacao)} para ${pct(l.depreciacao)}`} a.a. desde ${dia(mes)}: o cupom ${mov(um.mes)} e o DI ${mov(di.mes)}.` : um.mes != null ? `desde ${dia(mes)}, o cupom de 1 ano ${mov(um.mes)}.` : null,
+      resumo: passou ? `a alta do dólar embutida em 1 ano ${cent(l.depreciacao) === cent(antes.depreciacao) ? `segue em ${pct(l.depreciacao)}` : `passou de ${pct(antes.depreciacao)} para ${pct(l.depreciacao)}`} a.a. desde ${dia(mes)}: o cupom (o juro em dólar no Brasil) ${mov(um.mes)} e o DI ${mov(di.mes)}.` : um.mes != null ? `desde ${dia(mes)}, o cupom de 1 ano ${mov(um.mes)}.` : null,
       pontos: [
         { rotulo: 'Nível', texto: `${pct(um.v)} a.a. em 1 ano${cinco ? ` e ${pct(cinco.v)} em 5 anos` : ''}${l?.premio ? `. Em 1 ano, está ${posicao(dif(l.premio.spread, 0), 'do Treasury de mesmo prazo')}, com os dois convertidos para taxa efetiva anual` : ''}.` },
         !passou && l?.depreciacao != null && { rotulo: 'Dólar embutido', texto: `DI e cupom de 1 ano, juntos, embutem ${dolar(l.depreciacao)}${antes?.depreciacao != null ? ` ${dolarAntes(l.depreciacao, antes.depreciacao, mes)}.` : ''}` },
         { rotulo: REAGE, texto: 'com o DI parado, cupom maior reduz o dólar a termo (o preço combinado hoje para uma data futura) e cupom menor o aumenta. Os prazos curtos oscilam mais, sobretudo na virada do ano.' },
       ],
-      rodape: rodape(`Última curva: ${dia(cc.base)}. Fonte: ${FONTE.cc}, ajustes dos futuros.`, 'É o juro em dólar negociado no Brasil. O eixo é o prazo de vencimento, não a data. Prazos com menos de 3 meses ficam fora da escala e seguem na tabela.'),
+      rodape: rodape(`Última curva: ${dia(cc.base)}. Fonte: ${FONTE.cc}, ajustes dos futuros.`, 'O eixo é o prazo de vencimento, não a data. Prazos com menos de 3 meses ficam fora da escala e seguem na tabela.'),
     }
   },
   ntnb({ ntnb }) {
@@ -243,7 +246,7 @@ const GRAFICO = {
       resumo: `o juro real ${dif(topo.v, piso) <= 0.5 ? 'é parecido em todos os prazos' : 'muda conforme o prazo'}, entre ${pct(piso)} e ${pct(topo.v)}.${emUm}`,
       pontos: [
         { rotulo: 'Formato', texto: `de ${pct(curto[1])} (${curto[2]}) a ${pct(longo[1])} (${longo[2]}). A taxa mais alta é ${pct(topo.v)}, em ${lista(topo.anos)}.` },
-        r && { rotulo: 'Curto e longo', texto: `de um dia para o outro, as taxas de ${curto[2]} e ${longo[2]} ${juntos(r)} ${medida(r)}.` },
+        r && { rotulo: 'Curto e longo', texto: `as variações diárias das taxas de ${curto[2]} e ${longo[2]} ${ligacaoDiaria(r)}.` },
         { rotulo: REAGE, texto: 'os vencimentos curtos reagem mais ao Copom e à inflação próxima. Os longos reagem mais às contas públicas e ao juro externo.' },
       ],
       rodape: rodape(`${pts.length} vencimentos em ${dia(ntnb.view.ref)}. Fonte: ${FONTE.ntnb}, taxa de compra da manhã.`, 'O eixo é o ano de vencimento. As outras linhas mostram os mesmos títulos em datas anteriores.'),
@@ -259,7 +262,7 @@ const GRAFICO = {
       pontos: [
         { rotulo: 'Nível', texto: `${pct(u.v)} em ${dia(u.d)}${dentro ? `, ${dentro} faixa do Fed (${pct(f.piso)} a ${pct(f.v)})` : ''}.` },
         x && { rotulo: 'Faixa de 12 meses', texto: `de ${pct(x.min.v)} (${dia(x.min.d)}) a ${pct(x.max.v)} (${dia(x.max.d)}).` },
-        r && { rotulo: 'Relação com o Fed', texto: `a SOFR e o teto da faixa ${juntos(r)} ${medida(r)}.` },
+        r && { rotulo: 'Relação com o Fed', texto: `o nível da SOFR ${nivelContra(r, 'o teto da faixa')}.` },
         { rotulo: REAGE, texto: 'é a base de muitos empréstimos em dólar com taxa flutuante. Quando sobe, a parcela de juros em dólar sobe junto. Fim de mês e de trimestre costumam ter picos curtos.' },
       ],
       rodape: rodape(`Último dado: ${pct(u.v)} em ${dia(u.d)}. Fonte: ${FONTE.sofr}.`, 'Taxa do dia. As médias e a faixa de negócios podem ser ligadas na legenda.'),
@@ -274,7 +277,7 @@ const GRAFICO = {
       pontos: [
         { rotulo: 'Nível', texto: `${pct(u.v)} em ${dia(u.d)}${x ? `, ${posicao(dif(u.v, x.v), 'da taxa de depósito do BCE')} naquele dia (${pct(x.v)})` : ''}.` },
         depois && { rotulo: 'Ainda não aparece aqui', texto: `a taxa do BCE passou a ${pct(depois.v)} em ${dia(depois.d)}, depois do último dado do €STR.` },
-        r && { rotulo: 'Relação com o BCE', texto: `o €STR e a taxa de depósito ${juntos(r)} ${medida(r)}.` },
+        r && { rotulo: 'Relação com o BCE', texto: `o nível do €STR ${nivelContra(r, 'a taxa de depósito')}.` },
         { rotulo: REAGE, texto: 'acompanha a taxa de depósito do BCE quase no mesmo dia da mudança. É uma das referências para dívida em euro com taxa flutuante; muitos empréstimos a empresas usam a Euribor, que não está nesta aba.' },
       ],
       rodape: rodape(`Último dado: ${pct(u.v)} em ${dia(u.d)}. Fonte: ${FONTE.estr}.`, 'Média das operações de um dia em euro, sem garantia.'),
@@ -324,7 +327,12 @@ const curvaExterna = (c, { titulo, fonte, reage, leia }) => {
   }
 }
 
-const cupomDe = ({ br, cc, us }, d) => (br && cc && d ? leituraCupom({ br: br.set, cc: cc.set, us: us?.set }, d, matchUsDate(us?.set, d)).find((r) => r.du === 252) ?? null : null)
+// O Treasury só entra na conta com data até 7 dias anterior à do cupom.
+const cupomDe = ({ br, cc, us }, d) => {
+  if (!br || !cc || !d) return null
+  const dUs = us && matchUsDate(us.set, d), perto = dUs && dUs <= d && entre(dUs, d) <= VELHO
+  return leituraCupom({ br: br.set, cc: cc.set, us: perto ? us.set : undefined }, d, perto ? dUs : d).find((r) => r.du === 252) ?? null
+}
 
 // Correlação de níveis entre uma taxa diária e o juro de política vigente em cada dia, nos 12 meses do gráfico.
 const correlacaoCom = (diaria, politica) => (diaria && politica
@@ -395,6 +403,7 @@ function brasil(d) {
   const real = doDia(ntnb), nc = ntnb && curvaNtnb(ntnb), mesBr = compara(br, 'm1')
   // CDI contra a curva: as mesmas duas datas da B3, para os dois lados da comparação.
   const cdiFim = cdi && br && em(cdi, br.base), cdiDe = cdiFim && mesBr && em(cdi, mesBr), cdiMes = cdiDe ? dif(cdiFim.v, cdiDe.v) : null
+  const cdiMudou = cdiFim && cdiFim.v !== cdi.pts.at(-1).v // o CDI mudou depois da última curva
   const cards = [
     card('CDI', 'CDI', taxa, doDia(cdi)),
     card('CDI futuro, 1 ano', 'CDI futuro', taxa, um),
@@ -405,8 +414,8 @@ function brasil(d) {
   ].filter(Boolean)
   // Abertura: CDI parado e taxas de mercado todas na mesma direção; senão, a lista de quem andou.
   const mercado = cinco?.mes != null && real?.mes != null ? direcao([cinco.mes, real.mes]) : 0
-  const doCupom = cupom?.mes == null ? '' : parado(cupom.mes) ? ' O cupom cambial quase não mudou.' : ` O cupom cambial foi na ${Math.sign(cupom.mes) === mercado ? 'mesma direção' : 'direção contrária'} e ${mov(cupom.mes)}.`
-  const resumo = mercado && parado(cdiMes) ? `Com o CDI parado, as taxas de mercado ${mercado > 0 ? 'subiram' : 'caíram'} em 1 mês: ${pp(cinco.mes)} no DI de 5 anos e ${pp(real.mes)} na ${ntnb.rotulo}.${doCupom}` : quemAndou(cards, 'mes', '1 mês')
+  const doCupom = cupom?.mes == null ? '' : parado(cupom.mes) ? ' O cupom cambial, que é o juro em dólar no Brasil, quase não mudou.' : ` O cupom cambial, que é o juro em dólar no Brasil, ${mov(cupom.mes)}.`
+  const resumo = mercado && parado(cdiMes) && !cdiMudou ? `O mercado passou a negociar juros ${mercado > 0 ? 'maiores' : 'menores'} em 1 mês, mesmo com o CDI parado: o DI de 5 anos ${mov(cinco.mes)} e a ${ntnb.rotulo}, ${pp(real.mes)}.${doCupom}` : quemAndou(cards, 'mes', '1 mês')
   // Nominal e real no mesmo prazo: subtração simples entre as taxas exibidas, sem virar inflação implícita.
   const du = ntnb && br && (entre(br.base, ntnb.venc) / 365) * 252, nom = du && di(du), realAntes = mesBr && ntnb && em(ntnb, mesBr)
   const dist = nom && dif(nom.v, real.v), distAntes = nom?.mes != null && realAntes ? dif(lerBr(br, mesBr, du), realAntes.v) : null
@@ -416,17 +425,17 @@ function brasil(d) {
   return {
     cards, resumo: resumo && limpa(resumo),
     ligacoes: [
-      ligacao('CDI, CDI futuro e DI x pré: hoje e o que o mercado espera', cdi && um && cinco && `O CDI está em ${pct(cdi.pts.at(-1).v)}. A curva embute média de ${pct(um.v)} em 1 ano${dois ? ` e de ${pct(dois.v)} em 2 anos` : ''}.${cdiMes != null && cinco.mes != null ? ` Desde ${dia(mesBr)}, o CDI ${mov(cdiMes)} e o DI de 5 anos ${mov(cinco.mes)}.` : ''}`,
+      ligacao('CDI, CDI futuro e DI x pré: hoje e o que o mercado espera', cdiFim && um && cinco && `${cdiMudou ? `Em ${dia(br.base)}, o CDI estava` : 'O CDI está'} em ${pct(cdiFim.v)}. A curva embute média de ${pct(um.v)} em 1 ano${dois ? ` e de ${pct(dois.v)} em 2 anos` : ''}.${cdiMes != null && cinco.mes != null ? ` Desde ${dia(mesBr)}, o CDI ${mov(cdiMes)} e o DI de 5 anos ${mov(cinco.mes)}.` : ''}`,
         parado(cdiMes) && cinco?.mes != null && !parado(cinco.mes) ? 'quando o CDI está parado e o DI longo anda, o que mudou costuma ser a expectativa ou o prêmio de risco, não o juro do dia.' : 'o CDI muda com o Copom; o DI muda antes, com a expectativa. Por isso os dois podem andar em ritmos diferentes.'),
-      ligacao('DI x pré e NTN-B: juro nominal e juro real', dist != null && `No prazo da ${ntnb.rotulo}, o DI está em ${pct(nom.v)} e a NTN-B em IPCA + ${pct(real.v)}, distância de ${n2(dist)} p.p.${distAntes != null ? ` Em ${dia(mesBr)}, era de ${n2(distAntes)} p.p.: o DI ${mov(nom.mes)} e a NTN-B ${mov(dif(real.v, realAntes.v))}.` : ''} É uma subtração simples entre as duas taxas, não a inflação implícita.`,
+      ligacao('DI x pré e NTN-B: juro nominal e juro real', dist != null && `No prazo da ${ntnb.rotulo}, o DI está ${posicao(dist, 'do juro real')} (${pct(nom.v)} contra IPCA + ${pct(real.v)}).${distAntes != null ? ` Em ${dia(mesBr)}, estava ${posicao(distAntes, 'dele')}.` : ''} É uma conta simples, não a inflação que o mercado projeta.`,
         distAntes == null || parado(dif(dist, distAntes)) ? 'a distância entre os dois costuma acompanhar a inflação esperada e o prêmio de risco.' : dist < distAntes ? 'distância menor costuma vir de inflação esperada ou prêmio de risco menores.' : 'distância maior costuma vir de inflação esperada ou prêmio de risco maiores.'),
-      ligacao('DI x pré e cupom cambial: o dólar embutido', l?.depreciacao != null && `Juntos, DI e cupom de 1 ano embutem ${dolar(l.depreciacao)}${l1?.depreciacao != null ? ` ${dolarAntes(l.depreciacao, l1.depreciacao, mesCc)}. O DI de 1 ano ${mov(um.mes)} e o cupom ${mov(cupom.mes)}.` : ''}`,
+      ligacao('DI x pré e cupom cambial: o dólar embutido', l?.depreciacao != null && `Juntos, DI e cupom de 1 ano embutem ${dolar(l.depreciacao)}${l1?.depreciacao != null ? ` ${dolarAntes(l.depreciacao, l1.depreciacao, mesCc)}.${um.mes != null && cupom.mes != null ? ` O DI de 1 ano ${mov(um.mes)} e o cupom ${mov(cupom.mes)}.` : ''}` : ''}`,
         l1?.depreciacao == null || l.depreciacao < 0 || l1.depreciacao < 0 || parado(dif(l.depreciacao, l1.depreciacao)) ? 'essa diferença define a distância entre o dólar a termo e o dólar à vista.' : l.depreciacao < l1.depreciacao ? 'com menos alta embutida, o dólar a termo fica mais perto do dólar à vista e proteger uma dívida em dólar tende a custar menos em reais.' : 'com mais alta embutida, o dólar a termo se afasta do dólar à vista e proteger uma dívida em dólar tende a custar mais em reais.'),
       ligacao('Curvas do DI e da NTN-B: curto e longo', incl != null && nc && `No DI, a taxa de 5 anos está ${posicao(incl, 'da de 1 ano')}.${inclAntes != null ? ` Em ${dia(mesBr)}, estava ${posicao(inclAntes, 'dela')}.` : ''} Na NTN-B, a de ${nc.longo[2]} está ${posicao(dif(nc.longo[1], nc.curto[1]), `da de ${nc.curto[2]}`)}.`,
         incl < 0 ? 'prazo longo pagando menos que o curto costuma indicar espera de juro menor à frente.' : inclAntes == null || parado(dif(incl, inclAntes)) ? 'prazo longo pagando mais costuma indicar prêmio por incerteza, sobretudo com as contas públicas.' : incl < inclAntes ? 'diferença menor entre longo e curto costuma indicar menos prêmio por incerteza ou espera de juro menor.' : 'diferença maior entre longo e curto costuma indicar mais prêmio por incerteza, sobretudo com as contas públicas.'),
     ].filter(Boolean),
-    correlacao: nc?.r ? `na NTN-B, de um dia para o outro, as taxas de ${nc.curto[2]} e ${nc.longo[2]} ${juntos(nc.r)} ${medida(nc.r)}. ${dias && dias < 60 ? `DI, CDI futuro e cupom ainda têm só ${dias} dias de curva guardados; por isso são comparados pela variação.` : 'DI, CDI futuro e cupom são comparados pela variação entre as datas da tela.'} O CDI só muda com o Copom.` : null,
-    mesa: cdi && um && dois && `antes do spread do banco, a base do prefixado está em ${pct(um.v)} em 1 ano e ${pct(dois.v)} em 2 anos, contra CDI de ${pct(cdi.pts.at(-1).v)}. No pós-fixado, o custo muda com o CDI até o fim do contrato. No prefixado, a taxa fica travada na contratação.`,
+    correlacao: nc?.r ? `na NTN-B, as variações diárias das taxas de ${nc.curto[2]} e ${nc.longo[2]} ${ligacaoDiaria(nc.r)}. ${dias && dias < 60 ? `DI, CDI futuro e cupom ainda têm só ${dias} dias de curva guardados; por isso são comparados pela variação.` : 'DI, CDI futuro e cupom são comparados pela variação entre as datas da tela.'} O CDI só muda com o Copom.` : null,
+    mesa: cdiFim && um && dois && `antes do spread do banco, a base do prefixado está em ${pct(um.v)} em 1 ano e ${pct(dois.v)} em 2 anos, contra CDI de ${pct(cdiFim.v)}${cdiMudou ? ` em ${dia(br.base)}` : ''}. No pós-fixado, o custo muda com o CDI até o fim do contrato. No prefixado, a taxa fica travada na contratação. Qual dos dois custa menos no fim depende do caminho do CDI.`,
     observar: 'decisões do Copom, IPCA, contas públicas e dólar. Eles podem mexer em todos estes gráficos.',
     ...estado([['CDI', d.cdi], ['DI x pré', d.br], ['cupom cambial', d.cc], ['NTN-B', d.ntnb]]),
   }
@@ -453,25 +462,25 @@ function mundo(d) {
   // Juro básico no mesmo intervalo da taxa de um dia: uma decisão posterior ao último €STR não entra na comparação.
   const noIntervalo = (s, banco) => { const de = s && banco && vigente(banco, doInicio(s)?.d ?? ''); return de && dif(vigente(banco, s.base).v, de.v) }
   const fedDia = noIntervalo(sofr, fed), bceDia = noIntervalo(estr, ecb), bceDepois = ecb && estr && ecb.pts.at(-1).d > estr.base && ecb.pts.at(-1)
-  const dia1 = [S?.ano != null && fedDia != null && `a SOFR ${mov(S.ano)} e o teto do Fed ${mov(fedDia)}`, E?.ano != null && bceDia != null && `o €STR ${mov(E.ano)} e a taxa do BCE ${mov(bceDia)}`].filter(Boolean)
+  const dia1 = [S?.ano != null && fedDia != null && `a SOFR ${mov(S.ano)} e o teto do Fed ${mov(fedDia)}`, E?.ano != null && bceDia != null && `${bceDepois ? `até ${dia(estr.base)}, ` : ''}o €STR ${mov(E.ano)} e a taxa do BCE ${mov(bceDia)}${bceDepois ? ` sem contar a mudança de ${dia(bceDepois.d)}` : ''}`].filter(Boolean)
   const incl = us2 && us10 && dif(us10.v, us2.v), ano = us && compara(us, 'y1'), inclAno = incl != null && ano ? dif(lerVenc(us, ano, 10), lerVenc(us, ano, 2)) : null
   const longe = us10?.ano != null && eu10?.ano != null, aquiEla = us10?.mes != null && di5?.mes != null
-  const correl = [[correlacaoCom(sofr, fed), 'SOFR e teto do Fed'], [correlacaoCom(estr, ecb), '€STR e taxa do BCE']].filter(([r]) => r)
+  const correl = [[correlacaoCom(sofr, fed), 'o nível da SOFR', 'o teto do Fed'], [correlacaoCom(estr, ecb), 'o nível do €STR', 'a taxa do BCE']].filter(([r]) => r)
   return {
     cards, resumo: resumo && limpa(resumo),
     ligacoes: [
       ligacao('Fed, BCE e Japão: juro básico', bcs.length > 1 && `Em 12 meses, ${lista(bcs.map(([n, x]) => `o juro ${n} ${mov(x.ano)}`))}.`,
         basico > 0 ? 'alta em vários países ao mesmo tempo costuma encarecer a captação em dólar, euro e iene.' : basico < 0 ? 'queda em vários países ao mesmo tempo costuma baratear a captação em dólar, euro e iene.' : 'quando os bancos centrais andam em ritmos diferentes, a moeda do país que sobe mais o juro costuma ganhar força.'),
-      ligacao('SOFR e €STR: o repasse para o juro do dia', dia1.length > 0 && `Em 12 meses, ${lista(dia1).replace(' e o €STR', '; o €STR')}.${bceDepois && dia1.length === 2 ? ` A mudança do BCE de ${dia(bceDepois.d)} ainda não entrou nesta conta.` : ''}`,
+      ligacao('SOFR e €STR: o repasse para o juro do dia', dia1.length > 0 && `Em 12 meses, ${dia1.join('; ')}.`,
         'as taxas de um dia seguem a decisão quase na hora. Dívida atrelada a elas sente primeiro.'),
       ligacao('Fed e Treasuries: curto e longo nos EUA', F && incl != null && `O Treasury de 2 anos paga ${pct(us2.v)}, ${posicao(dif(us2.v, F.v), 'do teto do Fed')}. O de 10 anos está ${posicao(incl, 'do de 2 anos')}.${inclAno != null ? ` Há 12 meses, estava ${posicao(inclAno, 'dele')}.` : ''}`,
         us2 && F && doisAnos(us2.v, fed.pts.at(-1))),
       ligacao('Treasuries e curva do euro: juro longo', longe && `Em 12 meses, o juro de 10 anos ${mov(us10.ano)} nos EUA e ${mov(eu10.ano)} na zona do euro.${us10.mes != null && eu10.mes != null ? ` Em 1 mês, ${mov(us10.mes)} nos EUA e ${mov(eu10.mes)} na zona do euro.` : ''}`,
         'os juros longos dos dois lados costumam andar juntos. Quando um sobe mais, a moeda desse lado costuma ganhar força.'),
       ligacao('Mundo e Brasil: a diferença de juros', hojeBr != null && `O CDI está ${posicao(hojeBr, 'do teto do Fed')}.${antesBr != null ? ` Há 12 meses, estava ${posicao(antesBr, 'dele')}.` : ''}${aquiEla ? ` Em 1 mês, o Treasury de 10 anos ${mov(us10.mes)} e o DI de 5 anos ${mov(di5.mes)}.` : ''}`,
-        `${antesBr == null || hojeBr === antesBr ? 'a diferença de juros é um dos fatores que atraem dinheiro de fora para o real.' : hojeBr < antesBr ? 'diferença menor costuma reduzir o interesse de fora pelo real e enfraquecer o real diante do dólar.' : 'diferença maior costuma aumentar o interesse de fora pelo real e fortalecer o real diante do dólar.'}${aquiEla && !parado(us10.mes) && !parado(di5.mes) && Math.sign(us10.mes) !== Math.sign(di5.mes) ? ' Quando o juro longo anda para um lado aqui e para o outro lá fora, o motivo costuma ser mais local do que externo.' : ''}`),
+        `${antesBr == null || hojeBr === antesBr ? 'a diferença de juros é um dos fatores que atraem dinheiro de fora para o real.' : hojeBr < antesBr ? 'diferença menor costuma reduzir o interesse de fora pelo real e enfraquecê-lo diante do dólar.' : 'diferença maior costuma aumentar o interesse de fora pelo real e fortalecê-lo diante do dólar.'}${aquiEla && !parado(us10.mes) && !parado(di5.mes) && Math.sign(us10.mes) !== Math.sign(di5.mes) ? ' Quando o juro longo anda para um lado aqui e para o outro lá fora, o motivo costuma ser mais local do que externo.' : ''}`),
     ].filter(Boolean),
-    correlacao: correl.length ? `${correl.map(([r, nome]) => `${nome} ${juntos(r)} ${medida(r)}`).join('; ')}. As curvas são comparadas pela variação entre as datas da tela.` : null,
+    correlacao: correl.length ? `${correl.map(([r, nome, chefe]) => `${nome} ${nivelContra(r, chefe)}`).join('; ')}. As curvas são comparadas pela variação entre as datas da tela.` : null,
     mesa: (S || E) && `antes do spread e do custo da proteção cambial, ${lista([S && `a SOFR, base de muitos empréstimos em dólar, está em ${pct(S.v)}`, E && `o €STR, referência de um dia em euro, está em ${pct(E.v)}`].filter(Boolean))}.${E ? ' Muitos empréstimos em euro usam a Euribor, que não está nesta aba.' : ''}`,
     observar: 'reuniões do Fed, do BCE e do Banco do Japão, e os dados de inflação e emprego nos EUA.',
     ...estado([['SOFR', d.sofr], ['Fed', d.fed], ['€STR', d.estr], ['BCE', d.ecb], ['Japão', d.boj], ['Treasuries', d.us], ['curva do euro', d.eu], ['CDI', d.cdi]]),
