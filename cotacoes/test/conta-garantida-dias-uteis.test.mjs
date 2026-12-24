@@ -66,3 +66,12 @@ test('formulário e CET de 30 dias usam o calendário nacional', () => {
   close(parsed.cet.payment, payment, 1e-6)
   close(parsed.cet.annual, Math.pow(payment / (100000 - 380), 365 / 30) - 1, 1e-9)
 })
+
+test('D4: feriado da praça não sai da contagem de dias úteis', () => {
+  // 25/01/2027 (segunda) é feriado municipal de São Paulo. Saldo de 22 a 26/01: úteis nacionais 22, 25 e 26.
+  const nacional = single('2027-01-22', '2027-01-27')
+  const praca = simulateContaGarantida({ start: '2027-01-22', end: '2027-01-27', rate: 3, rateBase: 30, conversion: 'proportional', dayCount: 'business', calendars: ['BR', 'SP'], events: [{ date: '2027-01-22', draw: 100000, payment: 0 }], settleAllAtEnd: true })
+  assert.equal(nacional.totals.interestDays, 3)
+  assert.equal(praca.totals.interestDays, 3)
+  close(praca.totals.interest, nacional.totals.interest)
+})

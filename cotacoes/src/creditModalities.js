@@ -264,7 +264,7 @@ function contaGarantida(col, p) {
   const days = col.cDays.trim() ? integerText(col.cDays) : p.term === null ? null : p.term * 30
   if (days === null || days < 1 || days > 3660) return fail('Informe de 1 a 3.660 dias de utilização.')
   const form = { ...cgInitialForm(p.start), mode: 'single', dateMode: 'duration', duration: String(days), amount: p.valueText, rate: col.cRate, rateBase: col.cBase, conversion: col.cConv, dayCount: col.cCount, holidays: col.holidays, taxProfile: col.profile, eligible: col.eligible, operationValue: p.valueText }
-  // Praça do contrato: feriados locais também saem da contagem em dias úteis, como nas demais colunas.
+  // D4: feriado da praça não sai da contagem em dias úteis da Conta Garantida (só nacional + extras informados).
   const parsed = parseContaGarantidaForm({ ...form, calendars: p.calendars })
   if (!parsed.result?.ok) return fail(parsed.result?.error ?? Object.values(parsed.errors)[0] ?? 'Confira as condições da Conta Garantida.')
   const { totals } = parsed.result

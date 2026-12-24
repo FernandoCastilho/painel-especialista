@@ -11,7 +11,8 @@
 // - TFBD: o saldo em reais acompanha o dólar (moeda 604); juros proporcionais = saldo corrigido × (TFBD ⊕ BNDES ⊕ agente) × dias/360.
 //   Base 360 dias corridos.
 // "⊕" é a composição capitalizada do BNDES: (1 + a)(1 + b)(1 + c) − 1.
-// Dias úteis: feriados nacionais e da praça do contrato. Vencimentos: dia 15 ou próximo dia útil (mesmo calendário da TFC/TFB).
+// Dias úteis da contagem (D4): só feriados nacionais; feriado da praça adia o vencimento, mas não sai da contagem.
+// Vencimentos: dia 15 ou próximo dia útil, com feriados nacionais e da praça (calendarioFiname).
 import { regrasFiname, PERIODICIDADES, FGI, calendarioFiname, erroDatasFiname, ecgFgi, erroPercentualFgi, iofCronograma, taxaFinal } from './finameMateriais.js'
 import { contractCalendars } from './pracaContrato.js'
 import { busDaysIn } from './holidays.js'
@@ -139,9 +140,9 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
     const corridos = civil(ate) - civil(de)
     if (custo === 'tfbd') {
       const c0 = cambioNaData(cambioInicial, inicio, trajetoria, de), c1 = cambioNaData(cambioInicial, inicio, trajetoria, ate)
-      return { de, ate, corridos, du: busDaysIn(de, ate, cals, feriados), fatorIndice: c1 / c0, cambio: c1 }
+      return { de, ate, corridos, du: busDaysIn(de, ate, ['BR'], feriados), fatorIndice: c1 / c0, cambio: c1 }
     }
-    const { fator, du } = fatorTaxaAnual(trajetoria, de, ate, cals, feriados)
+    const { fator, du } = fatorTaxaAnual(trajetoria, de, ate, ['BR'], feriados)
     return { de, ate, corridos, du, fatorIndice: fator }
   })
   if (periodos.some(p => !(p.du > 0) && custo !== 'tfbd')) return { ok: false, erros: ['Período sem dia útil no calendário: confira a data da liberação.'], avisos: [] }
@@ -222,7 +223,7 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
   const umAno = isoDe(civil(inicio) + 365)
   const indicePrimeiroAno = custo === 'tfbd'
     ? (cambioNaData(cambioInicial, inicio, trajetoria, umAno) / cambioInicial - 1) * 100
-    : (({ fator, du }) => (du > 0 ? (fator ** (252 / du) - 1) * 100 : valorDoAno(trajetoria, anoInicial)))(fatorTaxaAnual(trajetoria, inicio, umAno, cals, feriados))
+    : (({ fator, du }) => (du > 0 ? (fator ** (252 / du) - 1) * 100 : valorDoAno(trajetoria, anoInicial)))(fatorTaxaAnual(trajetoria, inicio, umAno, ['BR'], feriados))
   const taxaNominal = custo === 'tfbd' ? ((1 + taxa / 100) * (1 + indicePrimeiroAno / 100) - 1) * 100 : Math.expm1(Math.log1p(taxa / 100) + Math.log1p(indicePrimeiroAno / 100)) * 100
   const avisos = []
   if (custo === 'tfbd') avisos.push('TFBD não operado nesta instituição (tabela de premissas da calculadora BNDES).')

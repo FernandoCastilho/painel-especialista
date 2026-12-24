@@ -138,3 +138,16 @@ test('comparativo aceita qualquer par e mantém as travas do par TFC × TFB', ()
   const semData = compareFinamePair(['tfc', 'tfb'], { liberacao: 90, prazo: 48 }, { tfc: { data: '2026-11-18', valor: 10, codigo: 'C03' }, tfb: { data: '2026-11-17', valor: 11, codigo: 'TFB_60_90' } }, {}, fake)
   assert.match(semData.error, /mesma data/)
 })
+
+test('D4: TLP/LCD contam só feriado nacional; praça não reduz dias úteis', () => {
+  // Liberação 15/01/2027, vencimento 15/02/2027: 21 dias de semana, menos Carnaval 08 e 09/02 = 19 DU nacionais.
+  // 25/01 é feriado municipal de São Paulo e não pode sair da contagem.
+  const jan = { ...base, dataLiberacao: new Date(2027, 0, 15, 12), dataFormalizacao: new Date(2027, 0, 10, 12) }
+  for (const [custo, taxaFixa, valor] of [['tlp', 7.72, 5], ['lcd', -0.11, 12.75]]) {
+    const nacional = simularPos({ ...jan, custo, taxaFixa, trajetoria: [{ ano: 2027, valor }] })
+    const praca = simularPos({ ...jan, custo, taxaFixa, trajetoria: [{ ano: 2027, valor }], calendarios: ['BR', 'SP'] })
+    assert.equal(nacional.ok, true, nacional.erros?.join()); assert.equal(praca.ok, true, praca.erros?.join())
+    assert.equal(nacional.parcelas[0].du, 19); assert.equal(praca.parcelas[0].du, 19)
+    perto(praca.juros, nacional.juros, 1e-6)
+  }
+})

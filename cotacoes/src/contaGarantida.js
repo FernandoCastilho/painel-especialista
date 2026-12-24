@@ -52,8 +52,8 @@ export function cgInitialForm(today = cgToday()) {
 // The explicit daily close convention is a simulation, not a reconstruction of a bank ledger.
 // All movements on one date are netted. No positive account balance or intraday overdraft is modeled.
 export function simulateContaGarantida(input) {
-  // calendars: praças do contrato (padrão só feriados nacionais); entram na contagem em dias úteis.
-  const { start, end, rate, rateBase, conversion, dayCount, events = [], holidays = [], settleAllAtEnd = false, calendars = ['BR'] } = input
+  // calendars: praça do contrato. D4: feriado da praça não sai da contagem de dias úteis (só nacional + extras informados).
+  const { start, end, rate, rateBase, conversion, dayCount, events = [], holidays = [], settleAllAtEnd = false, calendars: _calendars = ['BR'] } = input
   const from = cgDate(start), to = cgDate(end)
   if (!from || !to || to < from || (to - from) / DAY > CG_MAX_DAYS) return fail('Informe datas válidas, em ordem, em um intervalo de até 3.660 dias.')
   if (!validPercent(rate) || ![1, 30, 360, 365, 252].includes(rateBase) || !['proportional', 'equivalent'].includes(conversion)) return fail('Confira a taxa e sua conversão diária.')
@@ -87,7 +87,7 @@ export function simulateContaGarantida(input) {
     balance = Math.max(0, balance + draw - payment)
     const dow = new Date(t).getUTCDay()
     // Dias úteis: segunda a sexta, fora os feriados nacionais do calendário do painel e os feriados extras informados.
-    const countsInterest = dayCount === 'calendar' || (dow !== 0 && dow !== 6 && !nonworking.has(date) && isBusinessDayAll(date, calendars))
+    const countsInterest = dayCount === 'calendar' || (dow !== 0 && dow !== 6 && !nonworking.has(date) && isBusinessDayAll(date, ['BR']))
     const interest = countsInterest ? balance * dailyRate : 0
     // User scope: interest and IOF are paid separately, never added to utilized principal.
     const additionalBase = Math.max(0, balance - previousClose)
