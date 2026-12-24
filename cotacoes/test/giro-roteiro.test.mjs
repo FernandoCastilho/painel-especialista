@@ -81,3 +81,7 @@ test('vencimento único e quitação no Bullet preservam o singular', async () =
   const one = giroOperation({ ...base, system: 'price', n: 1 })
   assert.equal(one.rows.length, 1)
 })
+
+test('a simulação começa com R$ 1.000.000 solicitados', async () => {
+  assert.match(await fonte('index.html'), /id="amount" value="1\.000\.000,00"/)
+})
