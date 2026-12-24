@@ -398,7 +398,7 @@
     const colunas = terms.map(term => {
       const here = term === p.term, c = condicoes(term, p);
       feitas.set(term, c);
-      const proprio = !here && (c.rate !== p.rate || c.period !== (p.period ?? 1));
+      const h = herdadas(p), proprio = c.rate !== h.rate || c.period !== (h.period ?? 1);
       const cabeca = '<label><input type="checkbox" name="termChoice" value="'+term+'" aria-label="Comparar '+period(term)+(here?', prazo atual':'')+'">'+
         '<span>'+term+'<span class="termUnit">'+(term===1?' mês':' meses')+'</span>§</span></label>'+(here?'<small>Atual</small>':'');
       // No modo que descobre a taxa, a do prazo atual é resultado, não entrada.
@@ -428,7 +428,7 @@
     const mustCopy = !!(plan.findRate && p.painel && Object.keys(p.dates||{}).length);
     apply.disabled = mustCopy;
     pintar(box, colunas, labels);
-    proposal = {map, p, condicoes:feitas, anual:anual(), diferentes:colunas.filter(c=>c.proprio && (!allTerms || ajuste.prazos.has(c.term))).length, term:p.term, offset:p.painel?0:p.grace, adjusted, mustCopy,
+    proposal = {map, p, condicoes:feitas, anual:anual(), diferentes:colunas.filter(c=>c.proprio).length, term:p.term, offset:p.painel?0:p.grace, adjusted, mustCopy,
       byDay:p.base==='dc',
       label:p.system==='bullet'?'A quitação':p.painel && p.grace?'A primeira parcela com amortização':'A primeira parcela'};
     const visiveis = marcados();
