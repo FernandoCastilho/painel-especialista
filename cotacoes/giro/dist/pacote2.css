@@ -300,9 +300,10 @@ html:root[data-theme] body #termsBox #compare .termSwitch button[aria-pressed=tr
 #gradePrazos tbody tr.linhaMenor.linhaRealce28>*{color:var(--cg-text)}
 #gradePrazos tbody tr.linhaMenor>th{white-space:nowrap}
 html:root[data-theme] #gradePrazos .linhaMenor .linhaPick28{display:inline-block;width:auto;vertical-align:middle}
-html:root[data-theme] #gradePrazos .ajudaPick{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;min-width:24px;height:24px;min-height:24px;margin:-4px 0 -4px 4px;padding:0;border:0;background:transparent;color:var(--cg-sub);font-size:.75rem;font-weight:700;line-height:1}
+/* O "?" tem 44 px de altura para o toque, sem aumentar a linha. */
+html:root[data-theme] #gradePrazos .ajudaPick{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;min-width:24px;height:44px;min-height:44px;margin:-14px 0 -14px 4px;padding:0;border:0;background:transparent;color:var(--cg-sub);font-size:.75rem;font-weight:700;line-height:1}
 #gradePrazos .ajudaPick::before{content:"?";display:grid;place-items:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:50%}
-#gradePrazos .ajudaPick::after{content:"";position:absolute;inset:-6px -10px -6px -2px}
+#gradePrazos .ajudaPick::after{content:"";position:absolute;inset:0 -10px 0 -2px}
 html:root[data-theme] #gradePrazos .ajudaPick:is(:hover,:focus-visible){color:var(--cg-text)}
 #gradePrazos .ajudaPick:focus-visible{outline:2px solid var(--cg-focus);outline-offset:1px}
 @media(max-width:760px){#gradePrazos tbody tr.linhaMenor>th{padding-right:3px;font-size:.75rem}html:root[data-theme] #gradePrazos .ajudaPick{margin-left:1px}}
