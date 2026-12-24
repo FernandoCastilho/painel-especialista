@@ -298,7 +298,9 @@
   // Regra comercial de caixa, adicional à apuração financeira do Painel.
   // Propõe somente valores de parcela flexíveis. Os juros, o IOF e o CET
   // voltam a ser apurados pelo motor de Giro, inclusive no líquido-alvo.
-  function panelPlan(p,s,opening){
+  // As linhas travadas (carência, edições) vêm do fluxo reapurado: o IOF muda
+  // os juros delas, e poucos centavos bastam para estourar o mês dividido.
+  function panelPlan(p,s,opening,settled){
     const rows=s.rows;
     const fixed=Math.max(p.grace,...Object.keys(p.edits).map(Number));
     const failure=fixed>p.grace?manualConflict:impossible;
@@ -307,7 +309,7 @@
     for(const row of rows){
       const key=asMonth(row);
       if(row.n<=fixed){
-        const paid=(used.get(key)||0)+cents(row.payment);
+        const paid=(used.get(key)||0)+cents(settled[row.n-1].payment);
         used.set(key,paid);
         const limit=limitAt(p,row);
         if(limit!==null&&paid>cents(limit))error(failure);
@@ -404,7 +406,7 @@
     // Repita até os dois coincidirem.
     let source=seed,previous;
     for(let i=0;i<10;i++){
-      const {edits,anticipated,opening}=panelPlan(p,seed,principal(source));
+      const {edits,anticipated,opening}=panelPlan(p,seed,principal(source),source.rows);
       if(opening===previous)break;
       const priced=PainelGiro.solve({...raw,edits,seedGross:source.gross,seedBalance:source.financedBalance});
       if(!priced.capacity.over.length&&!priced.earlyEnd){
@@ -446,9 +448,10 @@
       prior=due.days;
     }
     const log=Math.log1p(p.rate/100);
-    const opening=Math.max(0,p.amount*Math.exp(log*horizon.graceDays/30)-.01);
+    const {needed,stuck}=leastBalance(p,horizon,prior);
+    const opening=Math.max(0,needed*Math.exp(log*horizon.graceDays/30)-.01);
     let pv=0,month=graceDates.at(-1)?.date.slice(0,7)||'',coincidence=false;
-    const growth=[],{needed,stuck}=leastBalance(p,horizon,prior);
+    const growth=[];
     return term=>{
       const index=(term-first)/step,due=dates[index],key=due.date.slice(0,7);
       if(index>=stuck)return false;

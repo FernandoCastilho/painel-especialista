@@ -106,8 +106,10 @@ async function conferirPacoteGiro(b, base, width, out) {
   }).map(el => el.id + ': ' + el.textContent))
   assert.deepEqual(await quebrados(), [], 'resultado de milhão em uma linha')
   await foto('milhao')
-  await preencher(giro, 'amount', '1.000.000.000,00')
-  assert.deepEqual(await quebrados(), [], 'resultado de bilhão em uma linha')
+  for (const valor of ['50.000.000,00', '1.000.000.000,00']) {
+    await preencher(giro, 'amount', valor)
+    assert.deepEqual(await quebrados(), [], valor + ' em uma linha, sem invadir a coluna ao lado')
+  }
   await abrir('simSettings')
   await abrir('budget')
   for (const [id, valor] of [['amount', '500.000,00'], ['months', '60'], ['rate', '1,80'], ['cap', 'R$ 18.000,00']]) await preencher(giro, id, valor)
@@ -115,7 +117,7 @@ async function conferirPacoteGiro(b, base, width, out) {
   await giro.locator('select[data-pay="finIof"]').selectOption('1')
   await giro.locator('#alternatives button').nth(2).waitFor()
   assert.deepEqual((await giro.locator('#alternatives b').allInnerTexts()).map(normalize), ['51 meses', '1,80% a.m.', 'R$ 500.319,24'])
-  assert.match(await campo('capAlert').innerText(), /Nesse mês vencem 2 parcelas/)
+  assert.match(await campo('capAlert').innerText(), /vencem 2 parcelas/)
   const pequenos = await giro.locator('button, summary').evaluateAll(els => els.map(el => ({ el, box: el.getBoundingClientRect() }))
     .filter(({ el, box }) => box.width && box.height < 43.5 && getComputedStyle(el).visibility !== 'hidden')
     .map(({ el, box }) => `${el.id || el.className || el.textContent.trim()} ${Math.round(box.height)}`))

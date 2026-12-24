@@ -172,7 +172,7 @@ function recalculate(){
  const installment=parse(plan.installment||'');
  let r=inverse?0:effectiveRate(rateInput,plan);
  if(inverse&&!(installment>0&&Number.isFinite(installment)))issues.set('contractPayment','Informe o valor de cada parcela.');
- if(!(a>0&&a<=1e9))issues.set('amount',Number.isNaN(a)&&$('amount').value.trim()?'Digite só o número, como 500.000,00.':'Informe um valor positivo de até R$ 1 bilhão.');
+ if(!(a>0&&a<=1e9))issues.set('amount',Number.isNaN(a)&&$('amount').value.trim()?'Valor não reconhecido. Digite como 500.000,00.':'Informe um valor positivo de até R$ 1 bilhão.');
  if(!(r>=0&&r<=20))issues.set('rate',Number.isFinite(r)?'Informe uma taxa de 0,00% a 20,00% ao mês.':'Informe a taxa mensal com até seis casas decimais.');
  const firstError=/primeira amortização/i.test(layoutError);
  put('firstError',firstError?layoutError:'');$('firstError').hidden=!firstError;

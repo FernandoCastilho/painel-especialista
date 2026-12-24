@@ -65,6 +65,6 @@ window.refreshGiroSummary = function(s,p){
   if(p.cal?.summary)put('method',p.cal.summary(p.date,last.iso));
   if(p.cal?.descriptionFor)put('coverage',p.cal.descriptionFor(p.date,last.iso));
   byId('payment').classList.toggle('longMoney',byId('payment').textContent.length>13);
-  byId('results27').classList.toggle('longMoney',s.total>=1e8);
+  byId('results27').classList.toggle('longMoney',s.total>=1e7);
 };
 

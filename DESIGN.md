@@ -77,7 +77,7 @@ Nas demais calculadoras, mantenha a sequência numerada de definição ou demand
 
 - Diferencie a prévia ao passar o mouse, o foco e a seleção confirmada. A seleção permanece quando o ponteiro sai. Permita a mesma ação pelo teclado e por toque.
 - Mantenha o texto comum e o de apoio com contraste mínimo de 4,5 para 1. Use contorno de foco visível de 2 a 3 px. No tema claro, links e foco usam o âmbar escuro `#865500` e a ação principal é âmbar vivo com texto preto.
-- Nas calculadoras, use campos de 44 px e alvos de toque de pelo menos 44 × 44 px sem invadir controles vizinhos. Empilhe os campos quando faltar espaço. Em telas largas, o Giro tem campos compactos próprios.
+- Nas calculadoras, use campos de 44 px e alvos de toque de pelo menos 44 × 44 px sem invadir controles vizinhos. Empilhe os campos quando faltar espaço.
 - Mostre o erro junto ao campo e preserve o valor para correção. Use borda completa e fundo suave em avisos. Evite a barra lateral em caixas arredondadas. No Giro, exiba “Recalcula ao alterar” como texto discreto, sem aparência de botão.
 - Nas transições do Giro, o destaque responde em 140 ms e a abertura do indicador leva até 180 ms. Respeite a preferência de movimento reduzido. Preserve o fundo claro na impressão e no modo de slides do Painel.
 

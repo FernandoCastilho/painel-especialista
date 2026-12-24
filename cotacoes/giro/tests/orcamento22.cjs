@@ -98,14 +98,28 @@ for(const [p,rate,amount,term] of [
   for(let i=0;i<=rate*100+30;i+=5)assert.equal(cabeEm({...p,rate:i/100}),i/100<=rate,'taxa '+i/100);
   assert.equal(cabeEm({...p,rate:rate+.01}),false);
 }
+// Último juro da carência no mesmo mês da primeira parcela. Os juros travados mudam
+// com o IOF e, lidos do fluxo de origem, estouravam o mês por centavos (1,33% e R$ 416.873).
+for(const [x,rate,amount,term] of [
+  [{cap:20000},1.96,546628.97,45],
+  [{cap:20000,financed:{},amountKind:'net'},1.96,546628.97,45],
+  [{cap:22000,system:'sac'},2.16,601571.66,39]]){
+  const r=suggestions(giroLayout({...dobra,graceMonths:2,payGrace:true,...x}));
+  assert.deepEqual([r.rate.rate,r.amount.amount,r.term.term],[rate,amount,term]);
+}
 // Os juros de março (dois vencimentos) passam do limite: nenhum prazo resolve,
 // e a resposta sai sem apurar centenas de prazos.
 {
   const original=PainelGiro.solve;let calls=0;
   globalThis.PainelGiro={...PainelGiro,solve:q=>{calls++;return original(q)}};
   assert.throws(()=>GiroMath.reverse({...dobra,date:'2026-12-28'},'term'),/600/);
-  globalThis.PainelGiro={...PainelGiro,solve:original};
   assert.ok(calls<20,'prazos apurados: '+calls);
+  // SAC com IOF financiado: 526 meses, sem apurar os prazos anteriores um a um.
+  calls=0;
+  const sac=giroLayout({...dobra,date:'2026-12-24',system:'sac',rate:3,term:48});
+  assert.equal(GiroMath.reverse(sac,'term').term,526);
+  assert.ok(calls<20,'prazos apurados no SAC: '+calls);
+  globalThis.PainelGiro={...PainelGiro,solve:original};
 }
 const manual=giroLayout({...baseP,graceMonths:0,term:48,cap:10000,edits:{1:{key:'payment',value:8500}},exceptions:[{date:'2028-03',value:2500}],adapt:true});
 const test=GiroMath.solve(manual);

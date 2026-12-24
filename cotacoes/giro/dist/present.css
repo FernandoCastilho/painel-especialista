@@ -40,7 +40,7 @@ html:not([data-theme=dark]) #presentGiro .prSun,[data-theme=dark] #presentGiro .
  padding-left:clamp(.8rem,1.9vw,2rem);border-left:clamp(.3rem,.5vw,.5rem) solid var(--cg-accent,#ff7900)
 }
 #presentGiro .prBand strong{display:block;font-size:clamp(1.8rem,min(4.7vw,7vh),4.2rem);letter-spacing:-.032em;line-height:1.15}
-#presentGiro .prBand span{font-size:clamp(1rem,min(2vw,3vh),1.65rem);color:#d6eaff}
+#presentGiro .prBand span{font-size:clamp(1rem,min(2vw,3vh),1.65rem);color:#EFE6D2}
 #presentGiro .prNet{text-align:right}
 #presentGiro .prNet strong{font-size:clamp(1.5rem,min(4.55vw,7vh),4rem)}
 #presentGiro .prQuestion{

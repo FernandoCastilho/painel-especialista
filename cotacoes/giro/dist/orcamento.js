@@ -66,13 +66,13 @@ function setupBudget(){
    plan.exceptions=[...entries,...pack].sort((a,b)=>a.date.localeCompare(b.date));closeLimits();update()
  };
  $('exceptionValue').onkeydown=e=>{if(e.key==='Enter')$('addLimit').click()};
- $('budget').ontoggle=()=>{if($('budget').open)refreshBudget()};
+ $('budget').ontoggle=refreshBudget;
 }
 // Vencimento em fim de semana ou feriado passa para o dia útil seguinte e pode
 // cair no mesmo mês da próxima parcela.
 function sameMonth(point){
- const due=current.rows.filter(r=>r.payment>0&&r.iso.slice(0,7)===point.iso.slice(0,7));
- return due.length<2?'':' Nesse mês vencem '+due.length+' parcelas ('+due.map(r=>r.date.slice(0,5)).join(' e ')+'), e o limite vale para a soma.';
+ const due=current.rows.filter(r=>r.payment>0&&r.iso.slice(0,7)===point.iso.slice(0,7)).map(r=>r.date.slice(0,5));
+ return due.length<2?'.':', quando vencem '+due.length+' parcelas ('+due.slice(0,-1).join(', ')+' e '+due.at(-1)+'). O limite vale para a soma delas.';
 }
 let budgetStamp='',limitStamp='',budgetTimer;
 function refreshBudget(){
@@ -105,7 +105,7 @@ function refreshBudget(){
  if(current&&enabled){
    const point=current.rows[over[0]-1];
    const summary=tooMany?(tooMany===1?'1 mês acima do limite':tooMany+' meses acima do limite'):'Dentro dos limites informados';
-   const detail=tooMany?'Primeiro excesso em '+point.iso.slice(5,7)+'/'+point.iso.slice(0,4)+'. Maior excesso de '+cash(current.capacity.maxExcess)+'.'+sameMonth(point):'';
+   const detail=tooMany?'Primeiro excesso em '+point.iso.slice(5,7)+'/'+point.iso.slice(0,4)+sameMonth(point)+' Maior excesso de '+cash(current.capacity.maxExcess)+'.':'';
    const hasTarget=current.capacity.limits.some(v=>v!=null);
    const msg=hasTarget?summary:'Nenhum vencimento nos meses indicados';
    fit.className=alert.className=tooMany?'exceeds':'fits';

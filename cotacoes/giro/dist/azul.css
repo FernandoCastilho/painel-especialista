@@ -12,7 +12,7 @@ html[data-theme="dark"] header{background:#101c31;border-bottom-color:var(--line
 [data-theme=dark] :is(.card,dialog){box-shadow:none}
 [data-theme=dark] :is(.box, #themeMode){border-color:var(--rule);border-radius:9px}
 [data-theme=dark] #themeMode{color:var(--ink);background-color:transparent}
-[data-theme=dark] #terms label,[data-theme=dark] .stats .row{color:#c5d2e5}
+[data-theme=dark] #terms label,[data-theme=dark] .stats .row{color:var(--cg-sub)}
 [data-theme=dark] #terms .moreTerms:not([open])>summary,[data-theme=dark] #newScenario,[data-theme=dark] .headTools .presentButton{color:#f1f5f9}
 [data-theme=dark] :is(.presentButton,#newScenario){background:transparent;border-color:#637e9e}
 [data-theme=dark] #newScenario:hover,[data-theme=dark] .headTools .presentButton:hover{background:var(--elevated)}
@@ -28,7 +28,7 @@ html[data-theme="dark"] header{background:#101c31;border-bottom-color:var(--line
 [data-theme=dark] .stats .highlight b{color:var(--accent)}
 [data-theme=dark] #scenarioTabs .scenarioTab.active{background:none;border-color:transparent;border-bottom:3px solid var(--accent);border-radius:0;box-shadow:none}
 [data-theme=dark] #scenarioTabs .active button{color:var(--ink)}
-[data-theme=dark] #scenarioTabs .scenarioTab:not(.active) button{font-weight:500;color:#c5d2e5}
+[data-theme=dark] #scenarioTabs .scenarioTab:not(.active) button{font-weight:500;color:var(--cg-sub)}
 [data-theme=dark] #terms :is(#rate,#grace,#months,#amount){color:var(--ink)}
 #terms .box:has([aria-invalid="true"]){border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
 #terms .inputIssue{font-size:14px;line-height:1.35;font-weight:550;color:var(--warn);margin:6px 0 2px}

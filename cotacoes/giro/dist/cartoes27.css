@@ -133,7 +133,7 @@ main>details.giroPanel:is(#termsBox,#flow,#scenarioDialog)>.panelHead{display:fl
 #termsBox #compare:has(#expand[aria-pressed=true]) :is(#termDefinition,#basis){display:none}
 #flow .flowBody[hidden]{display:none!important}
 #flow #termFlowPreview .row{display:flex;align-items:center;flex-wrap:wrap;padding:5px 0}
-#flow #termFlowPreview :is(#termEdit,#termUse){font-size:.875rem;min-height:34px;padding:6px 10px;border:1px solid var(--cg-line);border-radius:7px;color:var(--cg-link)}
+#flow #termFlowPreview :is(#termEdit,#termUse){font-size:.875rem;min-height:44px;padding:6px 10px;border:1px solid var(--cg-line);border-radius:7px;color:var(--cg-link)}
 #flow #termFlowPreview #termUse{background:var(--cg-tint)}
 #flow #termFlowPreview .termPreviewCost{font-size:.9rem}
 @media(max-width:1170px){

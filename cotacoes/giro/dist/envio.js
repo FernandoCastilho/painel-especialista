@@ -216,8 +216,8 @@ ${cronogramas}
     email.hidden = !dados.href
     if (dados.href) email.href = dados.href
     nota.textContent = dados.href
-      ? 'O rascunho abre sem destinatário, só com os dados principais. Para incluir as parcelas, copie tudo ou baixe o arquivo. Assine com o seu nome antes de enviar.'
-      : 'O resumo excede o limite do link. Copie o texto ou baixe o e-mail completo para abrir no Outlook. Assine com o seu nome antes de enviar.'
+      ? 'O rascunho abre sem destinatário, só com os dados principais. Para incluir as parcelas, copie tudo ou baixe o arquivo. O e-mail sai sem assinatura. Inclua a sua antes de enviar.'
+      : 'O resumo excede o limite do link. Copie o texto ou baixe o e-mail completo para abrir no Outlook. O e-mail sai sem assinatura. Inclua a sua antes de enviar.'
     modal.showModal()
   }
   copiar.onclick = async () => {

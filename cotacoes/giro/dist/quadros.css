@@ -15,7 +15,7 @@ html:root[data-theme=dark]{--panel-icon:#FFB000;--panel-head:#211B12}
 #mast .brand{font-weight:530;opacity:.98;font-size:1rem;letter-spacing:-.015em}
 #mast .brand svg{width:30px;height:30px}
 #mast .headTools{margin-left:auto}
-#mast #showOperation{display:flex;align-items:center;gap:7px;color:white;border:1px solid #ffffff87;border-radius:8px;background:none;padding:5px 14px;min-height:clamp(2rem,4.95dvh,2.625rem);font-size:.9375rem;font-weight:600}
+#mast #showOperation{display:flex;align-items:center;gap:7px;color:white;border:1px solid #ffffff87;border-radius:8px;background:none;padding:5px 14px;min-height:44px;font-size:.9375rem;font-weight:600}
 #mast #showOperation:hover{background:#ffffff19}
 #mast #showOperation:disabled{opacity:.52}
 #mast #showOperation svg{width:17px;height:17px;margin:0}
@@ -209,7 +209,7 @@ main footer{font-size:.8125rem;line-height:1.25;color:var(--cg-sub);margin:0;pad
   main .scenarioBar .lineup .scenarioFeedback #scopeStorage{margin-left:0}
   main .scenarioBar .scenarioFeedback #scenarioMessage:not(:empty){order:0;flex:1;min-width:0}
   main .scenarioBar .lineup #newVisit{padding:4px;min-height:32px}
-  html[data-theme] main .scenarioBar .lineup #compareScenarios,html[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{margin:0;min-height:40px;padding-inline:9px;font-size:.875rem}
+  html[data-theme] main .scenarioBar .lineup #compareScenarios,html[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{margin:0;min-height:44px;padding-inline:9px;font-size:.875rem}
   main .scenarioBar .lineup #newScenario{font-size:.875rem;white-space:normal}
   main .scenarioBar .lineup:has(#compareScenarios:disabled){border:0}
   main .scenarioBar #scenarioTabs .scenarioTab .editScenario{min-width:34px}

@@ -147,4 +147,4 @@ assert.equal(read('readRate')(strip('1,8%',true)),1.8);
 assert.ok(Number.isNaN(number(strip('R$ 50',true))));
 assert.ok(Number.isNaN(number(strip('1,8%',false))));
 type('amount','500 mil');
-assert.match(el('amountIssue').textContent,/Digite só o número/);
+assert.match(el('amountIssue').textContent,/Valor não reconhecido/);
