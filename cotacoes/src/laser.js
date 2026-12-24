@@ -1,4 +1,4 @@
-// Laser pointer (estilo Excalidraw): o traço aparece enquanto o botão está pressionado e some aos poucos, mais fino e mais transparente com a idade.
+// Laser pointer (traço que se apaga): o traço aparece enquanto o botão está pressionado e some aos poucos, mais fino e mais transparente com a idade.
 export const DECAY_MS = 1500
 export const MAX_WIDTH = 7
 export const COLOR = '255,59,48'
