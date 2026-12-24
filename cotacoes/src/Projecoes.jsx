@@ -70,8 +70,8 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
               return <tr key={name} className={ref ? 'sc-ref' : undefined}>
                 <th scope="row"><span className="sc-inst"><Marca name={name} />{ref ? 'Focus' : <span className="sc-sr">{name}</span>}</span>
                   {ref
-                    ? <small>mediana<span className="sc-wide"> do mercado</span>{refFocus && <><span className="sc-sep"> · </span><span className="sc-age">{publicado ? '' : 'até '}{refFocus}</span></>}</small>
-                    : banks && <small>{idade ? <>{idade.data}</> : 'indisponível'}</small>}
+                    ? refFocus && <small className="sc-data-logo"><span className="sc-age">{publicado ? '' : 'até '}{refFocus}</span></small>
+                    : banks && <small className="sc-data-logo">{idade ? <>{idade.data}</> : 'indisponível'}</small>}
                 </th>
                 {YEARS.map((y) => INDICATORS.map((indicator, i) => {
                   const value = scenarioValue(name, indicator, y, focus, banks)
