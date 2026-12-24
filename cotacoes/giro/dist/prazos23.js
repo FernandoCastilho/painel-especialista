@@ -132,7 +132,7 @@
   function digitar(input) {
     if (!proposal) return;
     const rate = mensal(input.value), ruim = !Number.isFinite(rate), term = Number(input.dataset.prazo);
-    input.setAttribute('aria-invalid', String(ruim));
+    input.setAttribute('aria-invalid', String(ruim)); delete input.dataset.motivo;
     rascunho(term, ruim);
     avisar('');
     if (ruim) return;
@@ -146,7 +146,7 @@
     // no meio da digitação: volta a taxa de quando o campo foi tocado.
     if (ruim) {
       rascunho(term, false);
-      const limite = LIMITE_TAXA();
+      const limite = input.dataset.motivo ? 'Com essa taxa, as parcelas editadas não fecham.' : LIMITE_TAXA();
       if (aoEntrar?.term === term && aoEntrar.rate != null) ajustar(term, {rate:aoEntrar.rate});
       avisar(limite + ' O prazo de ' + period(term) + ' voltou para ' + naTela(proposal.condicoes.get(term).rate) + '%.');
     }
@@ -210,7 +210,7 @@
     if (!novo) return;
     novo.focus();
     novo.value = texto; novo.setSelectionRange(texto.length, texto.length);
-    novo.setAttribute('aria-invalid', 'true');
+    novo.setAttribute('aria-invalid', 'true'); novo.dataset.motivo = 'parcelas';
     rascunho(term, true);
   }
 
