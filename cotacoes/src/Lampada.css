@@ -24,7 +24,8 @@ main.app .lampada-quadro > summary { padding-block: 6px; box-sizing: border-box;
 .lampada-quadro > summary::-webkit-details-marker { display: none; }
 .lampada-quadro > summary > :is(h2, h3, h4) { margin: 0; }
 .lampada-quadro > summary .lampada-icone { color: var(--amber); }
-.lampada-quadro > summary::after { content: '⌄'; margin-left: auto; color: var(--mut); transition: rotate 140ms ease; }
-.lampada-quadro[open] > summary::after { rotate: 180deg; }
+.lampada-quadro > summary::after { content: 'Ler ⌄'; flex: none; margin-left: auto; color: var(--amber); font: 600 .85rem/1.3 var(--sans); }
+.lampada-quadro[open] > summary::after { content: 'Recolher ⌃'; }
+.lampada-quadro > summary:hover::after { text-decoration: underline; text-underline-offset: 3px; }
+@media print { .lampada-quadro::details-content { content-visibility: visible; } .lampada-quadro > summary::after { content: none; } }
 .lampada-quadro > summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
-@media (prefers-reduced-motion: reduce) { .lampada-quadro > summary::after { transition: none; } }
