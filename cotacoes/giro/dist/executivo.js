@@ -262,9 +262,10 @@ function renderExecutive(container,...items){
       // Quando o líquido quase não muda (até 2%), o custo é a diferença que pesa
       // e vem primeiro. Acima disso, o crédito é outro e o líquido abre a frase.
       const delta=b.cost-a.cost,proximo=range<=Math.max(...list.map(x=>x.net))*.02;
+      const quem=/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”';
       if(list.length===2&&proximo&&Math.abs(delta)>range){
         const peak=b.cash-a.cash;
-        return [(/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”')+' '+vs(b,a)+
+        return [quem+' '+vs(b,a)+
           (peak?' e '+varyingLabel+' '+signed(peak):'')+'.',
           'O valor líquido '+from(b)+' é '+brl(range)+(b.net>a.net?' maior':' menor')+'. '+
           'Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
@@ -272,7 +273,7 @@ function renderExecutive(container,...items){
       const custos=list.map(x=>x.cost),abre=Math.max(...custos)-Math.min(...custos);
       if(list.length>2&&proximo&&abre>range)return ['O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+'.',
         'O valor líquido muda até '+brl(range)+'. Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
-      return [list.length===2?b.name+' libera '+brl(range)+(b.net>a.net?' a mais':' a menos')+' que '+subject(a)+'.':
+      return [list.length===2?quem+' libera '+brl(range)+(b.net>a.net?' a mais':' a menos')+' que '+subject(a)+'.':
         'A diferença entre o maior e o menor valor líquido é de '+brl(range)+'.',
         (list.length===2?'O custo total '+signed(b.cost-a.cost)+'. '+(panelMode?'O maior desembolso mensal '+signed(b.cash-a.cash)+'. ':''):'')+
         'Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];

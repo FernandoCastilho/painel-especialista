@@ -19,7 +19,7 @@ const giroMensagemZap=v=>{
   }else linhas.push('Primeira parcela: '+valor(primeira));
   const maior=Math.max(amort.payment,primeira.payment);
   if(!r.bullet&&f.highest.payment>maior+.02)linhas.push('Maior parcela: '+valor(f.highest));
-  if(!r.bullet&&r.system==='SAC')linhas.push('Última parcela: '+valor(r.paid.at(-1)));
+  if(!r.bullet&&r.system==='SAC'&&r.paid.at(-1)!==f.highest)linhas.push('Última parcela: '+valor(r.paid.at(-1)));
   linhas.push('Total pago: '+cash(total)+(avista>0?' (inclui '+cash(avista)+' de encargos descontados na liberação)':''),
     'Taxa: '+giroPct(v.rate)+' a.m. | Custo efetivo total (CET): '+giroPct(s.cet,true)+' a.a.',
     'Valor líquido: '+cash(s.net)+', com liberação em '+dia(v.date));
