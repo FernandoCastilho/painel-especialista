@@ -45,7 +45,7 @@ test('Calculadoras aparece no menu e mantém busca e acesso direto', () => {
 
 import { DESKTOP_PRIMARY, MOBILE_PRIMARY, MORE_GROUPS, shortcutTitle } from '../src/navigationPriority.js'
 test('prioridade aprovada separa visual de atalhos históricos', () => {
- assert.deepEqual(DESKTOP_PRIMARY, ['rpn','resumo','cenarios','juros','calculadora','setores','ma','noticias','podcast'])
+ assert.deepEqual(DESKTOP_PRIMARY, ['rpn','lousa','resumo','cenarios','juros','calculadora','setores','ma','noticias','podcast'])
  assert.deepEqual(MOBILE_PRIMARY, ['resumo','juros','calculadora','setores'])
  assert.deepEqual(MORE_GROUPS, [{label:'Trabalhar',ids:['cenarios','rpn','lousa']},{label:'Acompanhar',ids:['ma','noticias','podcast']},{label:'Consultar',ids:['bancos','feriados','novidades','mapa']},{label:'Aprender',ids:['aprender','historias']}])
  assert.deepEqual(parseCommand('Novidades da semana'), {kind:'tab',id:'novidades',sub:''})
@@ -86,6 +86,6 @@ test('Calculadora RPN é destino principal no computador, fica no Mais no celula
 test('rótulos compactos mantêm os nomes acessíveis completos e a RPN como destino próprio', () => {
   assert.deepEqual(Object.fromEntries(APP_SECTIONS.filter(t => t.compactLabel).map(t => [t.id, t.compactLabel])),
     { resumo: 'Merc.', cenarios: 'Cen.', calculadora: 'Calc.' })
-  assert.match(src, /aria-label=\{t\.id === 'rpn' \|\| \(!desktop && \(t\.mobileLabel \|\| t\.compactLabel\)\) \? \(t\.terminalLabel \|\| t\.label\) : undefined\}/)
+  assert.match(src, /aria-label=\{Desenho \? t\.label : !desktop && \(t\.mobileLabel \|\| t\.compactLabel\) \? \(t\.terminalLabel \|\| t\.label\) : undefined\}/)
   assert.match(src, /nav-label-compact" aria-hidden="true"/)
 })

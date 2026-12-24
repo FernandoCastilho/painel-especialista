@@ -1,6 +1,6 @@
 import { APP_SECTIONS } from './appSections.js'
 // Visual order is independent of the historical Alt+1…0 contract.
-export const DESKTOP_PRIMARY = ['rpn', 'resumo', 'cenarios', 'juros', 'calculadora', 'setores', 'ma', 'noticias', 'podcast']
+export const DESKTOP_PRIMARY = ['rpn', 'lousa', 'resumo', 'cenarios', 'juros', 'calculadora', 'setores', 'ma', 'noticias', 'podcast']
 export const MOBILE_PRIMARY = ['resumo', 'juros', 'calculadora', 'setores']
 export const MORE_GROUPS = [
   { label: 'Trabalhar', ids: ['cenarios', 'rpn', 'lousa'] },

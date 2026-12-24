@@ -1,2 +1,3 @@
 .lousa { display:block; width:100%; min-width:0; border:1px solid var(--line); margin-bottom:var(--lousa-rodape,0px); height:max(320px, calc(100dvh - var(--lousa-topo,100px) - var(--lousa-rodape,0px) - 8px)); }
 html:root[data-theme] body main.app.app:not(.app-calculators):has(> .lousa) { max-width:none; padding-bottom:0; }
+.lousa.cheia { position:fixed; inset:0; z-index:2147483000; height:100dvh; margin:0; border:0; }
