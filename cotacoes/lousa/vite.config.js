@@ -35,6 +35,24 @@ export{__t as default,${nomes.map((n) => `__${n} as ${n}`).join(",")}};`;
     return { code: codigo.replace(/export\s*\{[\s\S]*\};?\s*$/, novo), map: null };
   },
 };
+// Marca própria (pedido de Fernando, 24/12/2026): o nome do motor não aparece na tela, nos arquivos
+// salvos nem no pacote. A troca é igual em todo o código, então as peças continuam se achando.
+// Só licencas.txt guarda o nome, porque a licença exige manter o aviso dos autores.
+// Os endereços do site do motor viram "lousa.invalid", que por norma nunca abre: sem isso, a troca
+// apontaria para sites de desconhecidos.
+const marca = (t) => t
+  .replace(/https?:\/\/(?:[\w-]+\.)*excalidraw\.com[^"'`\s)]*|https?:\/\/(?:github|x|twitter)\.com\/excalidraw[^"'`\s)]*/g, "https://lousa.invalid/")
+  .replace(/(?:[\w-]+\.)*excalidraw\.com/g, "lousa.invalid")
+  .replaceAll("Excalifont", "Manuscrita").replaceAll("excalifont", "manuscrita").replaceAll("excalidraw", "lousa").replaceAll("Excalidraw", "Lousa").replaceAll("EXCALIDRAW", "LOUSA");
+const marcaPropria = {
+  name: "marca-propria",
+  enforce: "post",
+  renderChunk: (codigo) => ({ code: marca(codigo), map: null }),
+  generateBundle(_, pacote) {
+    for (const a of Object.values(pacote)) if (a.fileName.endsWith(".css")) a.source = marca(String(a.source));
+  },
+};
+
 // Só o português é usado: os outros idiomas não entram no pacote.
 const soPortugues = {
   name: "so-portugues",
@@ -45,7 +63,7 @@ const soPortugues = {
 };
 export default defineConfig({
   base: "./",
-  plugins: [traduzir, react(), soPortugues],
+  plugins: [traduzir, react(), soPortugues, marcaPropria],
   build: { outDir: "../public/lousa", emptyOutDir: true, target: "es2022", chunkSizeWarningLimit: 9000, modulePreload: false,
     // O conversor Mermaid vem em dezenas de pedaços: junta em um só, baixado quando usado.
     rollupOptions: { output: { manualChunks: (id) => (/node_modules\/(@excalidraw\/mermaid-to-excalidraw|pele|mermaid|@mermaid-js|d3[-/]|d3-|dagre|khroma|cytoscape|katex|roughjs|langium|@chevrotain|chevrotain|dompurify|marked|dayjs|stylis|lodash-es|vscode-)/.test(id) ? "mermaid" : undefined) } } },

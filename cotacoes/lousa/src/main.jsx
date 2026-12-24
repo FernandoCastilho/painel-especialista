@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Excalidraw, MainMenu, WelcomeScreen, Footer, restoreElements } from "@excalidraw/excalidraw";
+import { Excalidraw as Quadro, MainMenu, WelcomeScreen, Footer, restoreElements } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import "./estilo.css";
 import { ler, gravar } from "./armazenamento";
@@ -112,7 +112,7 @@ function App({ inicial, falhouLer }) {
   }, [salvar]);
 
   return (
-    <Excalidraw
+    <Quadro
       onExcalidrawAPI={(a) => { api.current = a; }}
       initialData={inicial ? { ...inicial, scrollToContent: false } : null}
       onChange={mudou}
@@ -135,7 +135,6 @@ function App({ inicial, falhouLer }) {
         <MainMenu.DefaultItems.Help />
         <MainMenu.DefaultItems.ClearCanvas />
         <MainMenu.Separator />
-        <MainMenu.ItemLink href="./licencas.txt">Licenças</MainMenu.ItemLink>
         <MainMenu.DefaultItems.ChangeCanvasBackground />
       </MainMenu>
       <WelcomeScreen>
@@ -154,7 +153,7 @@ function App({ inicial, falhouLer }) {
         <span className={`estado ${estado}`} role="status">{TEXTO[estado]}</span>
         <span className="aviso">{AVISO}</span>
       </Footer>
-    </Excalidraw>
+    </Quadro>
   );
 }
 

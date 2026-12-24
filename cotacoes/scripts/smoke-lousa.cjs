@@ -91,12 +91,23 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     await a.page.waitForTimeout(800)
     assert.deepEqual(await guardado(a.frame()), desenho)
     await a.page.evaluate(() => { document.documentElement.dataset.theme = 'light' })
-    await a.quadro.locator('.excalidraw:not(.theme--dark)').first().waitFor()
+    await a.quadro.locator('.lousa:not(.theme--dark)').first().waitFor()
 
     const [arquivo] = await Promise.all([a.page.waitForEvent('download'), a.quadro.getByRole('button', { name: 'Salvar arquivo' }).click()])
-    assert.match(arquivo.suggestedFilename(), /^lousa-\d{4}-\d\d-\d\d\.excalidraw$/)
-    const salvo = path.join(out, 'desenho.excalidraw')
+    assert.match(arquivo.suggestedFilename(), /^lousa-\d{4}-\d\d-\d\d\.lousa$/)
+    const salvo = path.join(out, 'desenho.lousa')
     await arquivo.saveAs(salvo)
+
+    // Marca própria: o nome do motor não aparece nos menus, na ajuda, nos comandos nem no arquivo salvo.
+    const semMarca = async onde => assert.ok(!/excali/i.test(await a.quadro.locator('body').evaluate(b => b.innerHTML)), onde + ': sem o nome do motor')
+    assert.ok(!/excali/i.test(fs.readFileSync(salvo, 'utf8')), 'arquivo salvo sem o nome do motor')
+    await mouse.click(x + 650, y + 500)
+    for (const [onde, tecla] of [['ajuda', '?'], ['comandos', 'Control+/'], ['exportação', 'Control+Shift+E']]) {
+      await keyboard.press(tecla); await a.page.waitForTimeout(700); await semMarca(onde)
+      await keyboard.press('Escape'); await a.page.waitForTimeout(300)
+    }
+    await a.quadro.locator('[data-testid="main-menu-trigger"]').click(); await a.page.waitForTimeout(300); await semMarca('menu')
+    await keyboard.press('Escape')
 
     // Em outro navegador, sem nada guardado, o arquivo traz o desenho inteiro.
     const b = await abrir(1280, 689, 'dark')

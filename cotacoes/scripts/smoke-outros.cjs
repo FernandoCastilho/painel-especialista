@@ -366,7 +366,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       console.log(`${width} PASS notícias com relógio controlado: ${clockCase.name} (${clockCase.iso})`)
       await p.close()
     }
-    // laser pointer (estilo Excalidraw): botão discreto liga, arrastar risca, o traço se apaga sozinho, Esc e novo clique param; funciona dentro de diálogo modal
+    // laser pointer (traço que se apaga): botão discreto liga, arrastar risca, o traço se apaga sozinho, Esc e novo clique param; funciona dentro de diálogo modal
     for (const width of [390, 1280]) {
       const p = await openPage({ viewport: { width, height: 900 }, serviceWorkers: 'block' }), errors = []
       p.on('pageerror', (e) => errors.push(e.message))

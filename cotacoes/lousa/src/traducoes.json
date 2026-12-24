@@ -3,7 +3,8 @@
   "addSelectionToLibrary": "Adicionar seleção à biblioteca",
   "arrange": "Organizar",
   "convertToPieSlice": "Converter em fatia de pizza",
-  "zoomToFitEnlarge": "Mostrar todos os elementos (ampliar)"
+  "zoomToFitEnlarge": "Mostrar todos os elementos (ampliar)",
+  "excalidrawLib": "Biblioteca da Lousa"
  },
  "errors": {
   "saveFileError": "Não foi possível salvar o arquivo. Tente de novo.",

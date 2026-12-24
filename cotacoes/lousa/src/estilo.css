@@ -1,5 +1,5 @@
 /* Paleta única do Painel (cotacoes/src/Paleta.css): preto e âmbar. No claro, o âmbar escrito é #865500. */
-.excalidraw.excalidraw {
+.lousa.lousa {
   --color-primary: #865500; --color-primary-darker: #6f4600; --color-primary-darkest: #865500;
   --color-primary-hover: #6f4600; --color-primary-light: #f3e5c3; --color-primary-light-darker: #ead6a5;
   --color-brand-hover: #6f4600; --color-brand-active: #5a3900; --color-logo-icon: #865500;
@@ -9,7 +9,7 @@
   --focus-highlight-color: #865500; --select-highlight-color: #865500; --link-color: #865500;
   --default-font-family: Inter, Arial, system-ui, sans-serif; --ui-font: Inter, Arial, system-ui, sans-serif;
 }
-.excalidraw.excalidraw.theme--dark {
+.lousa.lousa.theme--dark {
   --color-primary: #ffb000; --color-primary-darker: #ffc240; --color-primary-darkest: #ffb000;
   --color-primary-hover: #ffc240; --color-primary-light: #2a2110; --color-primary-light-darker: #3a2d14;
   --color-brand-hover: #ffc240; --color-brand-active: #ffc240; --color-logo-icon: #ffb000;
@@ -22,14 +22,14 @@
 }
 .logo { font: 700 2rem/1.1 Inter, Arial, sans-serif; color: #865500; }
 .theme--dark .logo { color: #ffb000; }
-.excalidraw .welcome-screen-center__heading { font: 400 1rem/1.5 Inter, Arial, sans-serif; color: #5c5b57; max-width: 25rem; padding: 0 1rem; text-wrap: balance; }
-.excalidraw.theme--dark .welcome-screen-center__heading { color: #9a9486; }
+.lousa .welcome-screen-center__heading { font: 400 1rem/1.5 Inter, Arial, sans-serif; color: #5c5b57; max-width: 25rem; padding: 0 1rem; text-wrap: balance; }
+.lousa.theme--dark .welcome-screen-center__heading { color: #9a9486; }
 
 .arquivo { display: flex; gap: .5rem; pointer-events: auto; }
 .arquivo button { display: flex; align-items: center; gap: .4rem; min-height: 36px; padding: 0 .75rem; font: 600 13px/1 Inter, Arial, sans-serif; color: #1e1e1e; background: #ebebe8; border: 0; border-radius: 6px; cursor: pointer; white-space: nowrap; }
 .theme--dark .arquivo button { color: #ece9e2; background: #1b1b20; }
-.excalidraw .arquivo .principal { color: #000; background: #ffb000; }
-.excalidraw .arquivo .principal:hover { background: #ffc240; }
+.lousa .arquivo .principal { color: #000; background: #ffb000; }
+.lousa .arquivo .principal:hover { background: #ffc240; }
 .arquivo button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 @media (max-width: 1100px) { .arquivo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (pointer: coarse) { .arquivo button { min-width: 44px; min-height: 44px; justify-content: center; } }
@@ -38,9 +38,9 @@
 .theme--dark :is(.estado, .aviso) { color: #9a9486; }
 @media (max-width: 860px) { .estado:not(.erro) { display: none; } } /* sobra espaço para o aviso inteiro */
 .aviso, .theme--dark .aviso { color: var(--color-primary); }
-.excalidraw .estado.erro { color: #b42318; font-weight: 600; }
-.excalidraw.theme--dark .estado.erro { color: #ff8a80; }
+.lousa .estado.erro { color: #b42318; font-weight: 600; }
+.lousa.theme--dark .estado.erro { color: #ff8a80; }
 
-/* Itens que levam ao site do Excalidraw ou que ficam fora desta versão. */
-.excalidraw .HelpDialog__header, .excalidraw .library-menu-browse-button, .excalidraw [data-testid^="lib-dropdown--publish"],
-.excalidraw [data-testid="toolbar-embeddable"]:not(.dropdown-menu-container > div ~ *) { display: none !important; }
+/* Itens que levam a sites de fora ou que ficam fora desta versão. */
+.lousa .HelpDialog__header, .lousa .library-menu-browse-button, .lousa [data-testid^="lib-dropdown--publish"],
+.lousa [data-testid="toolbar-embeddable"]:not(.dropdown-menu-container > div ~ *) { display: none !important; }
