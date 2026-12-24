@@ -425,7 +425,7 @@
       const x = box.scrollLeft;
       box.innerHTML = '<table style="--n:'+colunas.length+'" aria-label="Comparação dos prazos em reais"><thead><tr><th scope="col">Prazo</th>'+
         novas[0].map((v, k) => '<th scope="col" data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</th>').join('')+'</tr></thead><tbody>'+
-        labels.map((label, i) => '<tr'+(TEMPO.includes(label)?' class="linhaMenor"':'')+'><th scope="row"><button type="button" class="linhaPick28" aria-pressed="false" title="Destacar a linha">'+label+'</button>'+(label==='Duration'?'<button type="button" class="ajudaPick" aria-haspopup="dialog" aria-label="'+AJUDA+'" title="'+AJUDA+'"></button>':'')+'</th>'+novas[i+1].map((v, k) => '<td data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+        labels.map((label, i) => '<tr'+(TEMPO.includes(label)?' class="linhaMenor"':'')+'><th scope="row"'+(label==='Duration'?' aria-label="Duration"':'')+'><button type="button" class="linhaPick28" aria-pressed="false" title="Destacar a linha">'+label+'</button>'+(label==='Duration'?'<button type="button" class="ajudaPick" aria-haspopup="dialog" aria-label="'+AJUDA+'" title="'+AJUDA+'"></button>':'')+'</th>'+novas[i+1].map((v, k) => '<td data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
       (box.dataset ||= {}).forma = forma;
       box.scrollLeft = x;
     } else novas.forEach((linha, i) => linha.forEach((v, k) => {

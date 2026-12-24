@@ -250,18 +250,22 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
   <div id="executiveView"></div>
 </div></details>
 <dialog id="ajudaPrazo" aria-labelledby="ajudaTitulo"><header><h2 id="ajudaTitulo">Prazo médio e Duration</h2><button type="button" id="ajudaFechar">Fechar</button></header>
-<p>As duas medidas mostram, em meses, quando o dinheiro volta. O que muda é o que cada uma conta em cada parcela.</p>
-<h3>A ideia</h3>
-<p>O cliente não fica com o crédito inteiro até o fim, porque devolve uma parte a cada parcela. Se ele pega R$ 100, devolve R$ 50 no mês 1 e R$ 50 no mês 3, ficou com o dinheiro por 2 meses em média.</p>
+<p>As duas medidas são médias de tempo, em meses. O que muda é o que cada uma conta em cada parcela.</p>
 <h3>Prazo médio</h3>
-<p>Conta só o principal devolvido em cada parcela. Mostra <b>quanto tempo o dinheiro fica com o cliente</b>, em média. É ele que explica os juros: valor do crédito × taxa ao mês × prazo médio chega perto dos juros totais, quando os juros são pagos todo mês.</p>
+<p>Mostra <b>quanto tempo o dinheiro fica com o cliente</b>, em média. Conta só o principal, que é o valor emprestado, devolvido em cada parcela.</p>
+<p>Exemplo: o cliente pega R$ 100 e devolve R$ 50 de principal no mês 1 e R$ 50 no mês 3. Ficou com o dinheiro por 2 meses, em média.</p>
+<p>É ele que explica os juros. Quando eles são pagos todo mês, valor do crédito × taxa ao mês × prazo médio chega perto dos juros totais.</p>
 <h3>Duration</h3>
-<p>É o duration de Macaulay. Conta a parcela inteira, com juros, a valor presente, que é o valor dela trazido para hoje. Mostra <b>em quanto tempo o banco recebe de volta</b>, em média.</p>
-<ol><li>Traga cada parcela, com juros e principal, a valor presente pela taxa da operação.</li><li>Multiplique cada valor presente pelo prazo daquela parcela.</li><li>Some tudo e divida pela soma dos valores presentes.</li></ol>
-<p>Em geral, o duration fica menor que o prazo médio, porque os juros também voltam a cada parcela, desde a primeira.</p>
+<p>Mostra <b>em quanto tempo o banco recebe de volta</b>, em média, juros e principal. É a duration de Macaulay, nome do economista que criou a conta.</p>
+<p>Ela usa o valor presente, que é quanto uma parcela futura vale hoje, descontada pela taxa da operação. São três passos:</p>
+<ol><li>Traga cada parcela, com juros e principal, a valor presente.</li><li>Multiplique cada valor presente pelo prazo daquela parcela, em meses.</li><li>Some os resultados e divida pela soma dos valores presentes.</li></ol>
+<p>Exemplo: os mesmos R$ 100, a 10% ao mês. A parcela do mês 1 vale hoje R$ 55 e a do mês 3 vale R$ 45. A conta é (55 × 1 + 45 × 3) ÷ 100 = 1,9 mês.</p>
+<h3>Como comparar</h3>
+<p>Em geral, a duration fica menor que o prazo médio, porque os juros também voltam a cada parcela, desde a primeira. Com pagamento único ou taxa zero, as duas são iguais.</p>
+<p>Quanto maior a duration, mais o valor da operação sente uma mudança na taxa de juros.</p>
 <h3>Nesta simulação</h3>
 <ul id="ajudaExemplo"></ul>
-<p class="ajudaNota">Os prazos contam os dias reais até cada vencimento, em meses de um ano de 365 dias. Encargos à vista não entram. O valor do crédito não muda o resultado. Prazo, taxa, carência, periodicidade e forma de amortização mudam.</p></dialog>
+<p class="ajudaNota">A conta usa os dias reais até cada vencimento. Um mês equivale a 365 dias divididos por 12. Encargos à vista não entram. Sem parcelas editadas, o valor do crédito não muda o resultado.</p></dialog>
 <dialog id="zapGiro" aria-labelledby="zapTitulo"><header><h2 id="zapTitulo">Mensagem para o WhatsApp</h2><button type="button" id="zapFechar">Fechar</button></header><p id="zapNota">Copie e cole na conversa. Nada é enviado por aqui.</p><textarea id="zapTexto" readonly aria-labelledby="zapTitulo"></textarea><div><button type="button" id="zapCopiar" class="primary" autofocus>Copiar mensagem</button><span id="zapStatus" role="status"></span></div></dialog>
 <footer>Simulação ilustrativa. Confira as condições no contrato.</footer></main>
 <script src="cidades.js"></script><script src="estados.js"></script><script src="locais.js"></script><script src="referencias.js"></script><script src="calendar.js"></script><script src="fluxo.js"></script><script src="motor.js"></script><script src="painel.js"></script><script src="regras.js"></script><script src="orcamento.js"></script><script src="executivo.js"></script><script src="resumo.js"></script><script src="condicoes.js"></script><script src="praca.js"></script><script src="app.js"></script><script src="prazos23.js"></script><script src="editor.js"></script><script src="theme.js"></script><script src="scenarios.js"></script><script src="present.js"></script><script src="ux.js"></script><script src="datas23.js"></script><script src="giro23.js"></script><script src="operacao27.js"></script><script src="totais27.js"></script><script src="selecao28.js"></script><script src="envio.js"></script><script src="pacote2.js"></script><!-- ciclo.js roda na função própria Ciclo financeiro --></body></html>

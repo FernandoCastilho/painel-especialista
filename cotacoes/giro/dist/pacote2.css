@@ -218,7 +218,7 @@ html:root[data-theme] #termsBox #compare #options tbody tr.termChosen[data-term]
 #scenarioDialog .execDelta .execOver{display:block}
 /* Comparação: cada prazo é uma coluna, com taxa e periodicidade próprias. */
 #gradePrazos{--rot:clamp(130px,17cqi,210px);--col:128px;--lin:clamp(32px,4.7dvh,42px);overflow:auto;max-width:100%;overscroll-behavior-x:contain;scroll-padding-left:var(--rot);border-radius:0 0 11px 11px;scrollbar-color:var(--cg-fieldline) transparent}
-#termsBox #compare{container-type:inline-size}
+#termsBox #gradePrazos{container-type:inline-size}
 #gradePrazos:empty,#termAviso:empty{display:none}
 #termAviso{margin:0;padding:10px var(--panel-x);border-top:1px solid var(--panel-line);color:var(--cg-text);font-size:.9375rem;line-height:1.35}
 #gradePrazos table{width:100%;min-width:calc(var(--rot) + var(--col) * var(--n));table-layout:fixed;border-collapse:separate;border-spacing:0;color:var(--cg-text);font-size:clamp(.9rem,1.05vw,1.03rem);line-height:1.2;font-variant-numeric:tabular-nums}
@@ -293,19 +293,23 @@ html:root body #termsBox #compare>.row{position:absolute;top:0;right:calc(var(--
 html:root[data-theme] body #termsBox #compare .termSwitch{width:auto;min-height:0;border-width:0;border-radius:0;background:transparent;pointer-events:auto}
 html:root[data-theme] body #termsBox #compare .termSwitch button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;color:var(--cg-sub)}
 html:root[data-theme] body #termsBox #compare .termSwitch button[aria-pressed=true]{color:var(--cg-link);background:transparent;box-shadow:inset 0 -2px var(--cg-accent)}
+@media (hover:hover){html:root[data-theme] body #termsBox #compare .termSwitch button[aria-pressed=false]:hover{background:var(--cg-tint);color:var(--cg-text)}}
+#compare:has(#expand[aria-pressed=true]) #gradePrazos thead small{display:none}
 /* Prazo médio e Duration: leitura de apoio, abaixo do CET. */
 #gradePrazos tbody tr.linhaMenor>*{height:calc(var(--lin) * .78);font-size:.8125rem;color:var(--cg-sub)}
+#gradePrazos tbody tr.linhaMenor.linhaRealce28>*{color:var(--cg-text)}
 #gradePrazos tbody tr.linhaMenor>th{white-space:nowrap}
 html:root[data-theme] #gradePrazos .linhaMenor .linhaPick28{display:inline-block;width:auto;vertical-align:middle}
-html:root[data-theme] #gradePrazos .ajudaPick{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;min-width:24px;height:24px;min-height:24px;margin:0 0 0 4px;padding:0;border:0;background:transparent;color:var(--cg-link);font-size:.75rem;font-weight:700;line-height:1}
+html:root[data-theme] #gradePrazos .ajudaPick{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;min-width:24px;height:24px;min-height:24px;margin:-4px 0 -4px 4px;padding:0;border:0;background:transparent;color:var(--cg-sub);font-size:.75rem;font-weight:700;line-height:1}
 #gradePrazos .ajudaPick::before{content:"?";display:grid;place-items:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:50%}
-#gradePrazos .ajudaPick::after{content:"";position:absolute;inset:-6px -10px}
+#gradePrazos .ajudaPick::after{content:"";position:absolute;inset:-6px -10px -6px -2px}
+html:root[data-theme] #gradePrazos .ajudaPick:is(:hover,:focus-visible){color:var(--cg-text)}
 #gradePrazos .ajudaPick:focus-visible{outline:2px solid var(--cg-focus);outline-offset:1px}
 #ajudaPrazo{width:min(38rem,94vw);max-height:92dvh;margin:auto;padding:0 clamp(1rem,3vw,1.4rem) clamp(1rem,3vw,1.4rem);overflow:auto;overscroll-behavior:contain;background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:14px;font-size:.9375rem;line-height:1.5}
 #ajudaPrazo::backdrop{background:#0009}
 html:root[data-theme] #ajudaPrazo header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px 0 8px;border:0;background:var(--cg-panel);color:inherit}
 #ajudaPrazo h2{margin:0;font-size:1.1875rem}
-#ajudaPrazo h3{margin:14px 0 2px;font-size:.9375rem;font-weight:700}
+#ajudaPrazo h3{margin:18px 0 4px;font-size:1rem;font-weight:700}
 #ajudaPrazo :is(p,ol,ul){margin:0 0 6px}
 #ajudaPrazo :is(ol,ul){padding-left:1.3em}
 #ajudaPrazo li{margin:2px 0}
