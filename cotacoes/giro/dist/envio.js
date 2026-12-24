@@ -10,7 +10,11 @@
   const brl = value => 'R$ ' + num(value)
   const join = lines => lines.filter(Boolean).join('\r\n')
   const aviso = 'Simulação sujeita à análise de crédito. Prevalecem as condições do contrato.'
-  const padrao = item => /^Cenário [1-9][0-9]*$/.test(item.name)
+  // Os prazos marcados na tabela têm nome próprio da tela, nunca digitado.
+  const padrao = item => item.prazo || /^Cenário [1-9][0-9]*$/.test(item.name)
+  const aberturaDe = items => items.every(item => item.prazo)
+    ? 'Seguem os prazos simulados para capital de giro, para você comparar parcela e custo total.'
+    : 'Seguem os cenários de capital de giro, na ordem em que foram criados, para você comparar prazo, carência, taxa e custo total.'
   const vencimento = row => brl(row.payment) + ' em ' + row.date
 
   function descrever(item, nome) {
@@ -72,9 +76,9 @@
     // Nomes livres podem identificar a empresa. Use só nomes numéricos ou a ordem de exibição.
     const numericos = items.every(padrao)
     const blocos = items.map((item, i) => descrever(item, numericos ? item.name : 'Opção ' + (i + 1)))
-    const assunto = comparar ? 'Capital de Giro - Comparação de cenários' : 'Capital de Giro - Simulação'
+    const assunto = comparar ? 'Capital de Giro - Comparação de ' + (items.every(item => item.prazo) ? 'prazos' : 'cenários') : 'Capital de Giro - Simulação'
     const juntar = partes => partes.filter(Boolean).join('\r\n\r\n')
-    const resumo = juntar(['Olá,', comparar ? 'Seguem os cenários de capital de giro, na ordem em que foram criados, para você comparar prazo, carência, taxa e custo total.' : 'Segue a simulação de capital de giro.',
+    const resumo = juntar(['Olá,', comparar ? aberturaDe(items) : 'Segue a simulação de capital de giro.',
       numericos && sintese, ...blocos.map(b => b.resumo), aviso + ' ' + giroCalendarNote(items)])
     const completo = juntar([resumo, ...blocos.map(b => b.fluxo)])
     const link = texto => 'mailto:?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(texto)
@@ -98,7 +102,7 @@
   function htmlEmail(blocos, sintese, numericos, items) {
     const comparar = blocos.length > 1
     const abertura = comparar
-      ? 'Seguem os cenários de capital de giro, na ordem em que foram criados, para você comparar prazo, carência, taxa e custo total.'
+      ? aberturaDe(items)
       : 'Segue a simulação de capital de giro.'
     const rotulos = [...new Set(blocos.flatMap(b => b.linhas.map(([rotulo]) => rotulo)))]
     const cab = celula('', { th: true }) + blocos.map(b => celula(escapar(b.nome), { th: true, dir: true })).join('')
@@ -136,7 +140,7 @@
 <p style="margin:0 0 14px;">Olá,</p>
 <p style="margin:0 0 16px;">${escapar(abertura)}</p>
 ${numericos && sintese ? `<p style="margin:0 0 16px;">${escapar(sintese)}</p>` : ''}
-${tituloHtml(comparar ? 'Cenários' : 'Simulação')}${grade}
+${tituloHtml(comparar ? (items.every(item => item.prazo) ? 'Prazos' : 'Cenários') : 'Simulação')}${grade}
 ${tituloHtml('Condições')}<ul style="${fonte}margin:0;padding-left:18px;font-size:13px;color:${TINTA};line-height:1.6;">${condicoes.map(c => `<li>${escapar(c)}</li>`).join('')}</ul>
 <p style="margin:22px 0 0;">Fico à disposição para ajustar qualquer cenário, prazo, carência ou taxa, e para tirar qualquer dúvida. É só responder este e-mail.</p>
 <p style="margin:16px 0 0;">Atenciosamente,</p>

@@ -195,7 +195,11 @@ function renderExecutive(container,...items){
   const shared=withLimit&&list.every(x=>x.tested)&&same(x=>x.key);
   const variable=list.some(x=>x.facts.variable);
   const panelMode=list.some(x=>x.report.panel),hasFunding=list.some(x=>x.report.funded);
-  const label=variable||list.some(x=>x.facts.rounding)?'Maior parcela':'Valor por parcela';
+  // Com prazos marcados, a linha é a mesma da tabela de prazos. A diferença de
+  // centavos do arredondamento não pode parecer outra parcela.
+  const primeira=list.every(x=>x.v.prazo&&!x.report.bullet)&&!variable&&!combined;
+  const parcela=x=>primeira?cents(x.first.payment):x.peak;
+  const label=primeira?'1ª parcela':variable||list.some(x=>x.facts.rounding)?'Maior parcela':'Valor por parcela';
   const varyingLabel=combined?'o pico mensal':variable?'a maior parcela':'a parcela';
   const comparable=!unequal&&!differentDate;
   // Um vencimento reprogramado pode manter 36 amortizações, mas deslocar
@@ -266,17 +270,17 @@ function renderExecutive(container,...items){
       const delta=b.cost-a.cost,proximo=range<=Math.max(...list.map(x=>x.net))*.02;
       const quem=porPrazo?'O prazo de '+b.name:/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”';
       if(list.length===2&&proximo&&Math.abs(delta)>range){
-        const saida=x=>porPrazo&&!variable&&!combined?cents(x.first.payment):x.cash,peak=saida(b)-saida(a);
+        const saida=x=>primeira?cents(x.first.payment):x.cash,peak=saida(b)-saida(a);
         return [quem+' '+vs(b,a)+
           (peak?' e '+varyingLabel+' '+signed(peak):'')+'.',
           'O valor líquido '+from(b)+' é '+brl(range)+(b.net>a.net?' maior':' menor')+'.'+
           (porPrazo?'':' Para comparar custos em condições equivalentes, use o mesmo valor líquido.')];
       }
       const custos=list.map(x=>x.cost),abre=Math.max(...custos)-Math.min(...custos);
-      const saidas=list.map(x=>variable||combined?x.cash:cents(x.first.payment)),faixa=(a,b)=>porPrazo?' vai de '+a+' em '+list[0].name+' a '+b+' em '+list.at(-1).name:'';
+      const saidas=list.map(x=>primeira?cents(x.first.payment):x.cash),faixa=(a,b)=>porPrazo?' vai de '+a+' em '+list[0].name+' a '+b+' em '+list.at(-1).name:'';
       if(porPrazo&&list.length>2&&proximo&&abre>range)return [
         'O custo total'+faixa(brl(custos[0]),brl(custos.at(-1)))+'.',
-        varyingLabel[0].toUpperCase()+varyingLabel.slice(1)+faixa(brl(saidas[0]),brl(saidas.at(-1)))+'. O valor líquido muda até '+brl(range)+'.'];
+        varyingLabel[0].toUpperCase()+varyingLabel.slice(1)+faixa(brl(saidas[0]),brl(saidas.at(-1)))+'. O valor líquido varia até '+brl(range)+' entre os prazos.'];
       if(list.length>2&&proximo&&abre>range)return ['O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+'.',
         'O valor líquido muda até '+brl(range)+'. Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
       return [list.length===2?quem+' libera '+brl(range)+(b.net>a.net?' a mais':' a menos')+' que '+subject(a)+'.':
@@ -299,7 +303,7 @@ function renderExecutive(container,...items){
       }
       const nomes=fits.map(x=>x.name).join(', ');
       const detalhe=fits.map(x=>x.name+': custo de '+brl(x.cost)+', maior parcela de '+brl(x.peak)+'.').join(' ');
-      return [fits.length===1?'Só '+subject(fits[0])+' respeita os limites informados.':fits.length+' cenários respeitam os limites informados: '+nomes+'.',detalhe];
+      return [fits.length===1?'Só '+subject(fits[0])+' respeita os limites informados.':fits.length+(porPrazo?' prazos':' cenários')+' respeitam os limites informados: '+nomes+'.',detalhe];
     }
     if(list.length===2){
       const cost=b.cost-a.cost,peak=b.cash-a.cash;
@@ -321,11 +325,11 @@ function renderExecutive(container,...items){
     }
     const custos=list.map(x=>x.cost),picos=list.map(x=>x.cash);
     if(Math.max(...custos)===Math.min(...custos)&&Math.max(...picos)===Math.min(...picos))
-      return ['Os custos e os maiores desembolsos mensais são iguais.','Confira o prazo e o CET anual de cada cenário.'];
+      return ['Os custos e os maiores desembolsos mensais são iguais.','Confira o CET anual de cada '+(porPrazo?'prazo.':'cenário.')];
     return [list.length+(porPrazo?' prazos lado a lado.':' cenários lado a lado, na ordem de criação.'),
       'O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+
       ' e o maior desembolso mensal, de '+brl(Math.min(...picos))+' a '+brl(Math.max(...picos))+
-      '. Confira prazo, parcela, total e CET de cada cenário.'];
+      '. Confira parcela, total e CET de cada '+(porPrazo?'prazo.':'cenário.')];
   }
   const panel=el('div',null,'execPanel execN'+list.length);
   const focus=el('section',null,'execDelta'),summary=el('div',null,'execSummary');
@@ -389,7 +393,7 @@ function renderExecutive(container,...items){
   const exceptionLine=k=>[labelMonth(k),x=>{const n=amountAt(x,k);return n===null?'—':num(n/100)}];
   const main=[['Valor líquido',x=>num(x.net/100)]];
   if(!same(x=>x.gross))main.unshift([grossName,x=>num(x.gross/100)]);
-  if(!panelOnly||!same(x=>x.term)||shifted)main.push([shifted?'Prazo efetivo':'Prazo total',x=>x.term]);
+  if(shifted||!porPrazo&&(!panelOnly||!same(x=>x.term)))main.push([shifted?'Prazo efetivo':'Prazo total',x=>x.term]);
   if(list.some(x=>x.report.graceMonths)&&(!panelOnly||!same(x=>x.report.graceDesc)))main.push(['Carência',x=>x.report.graceDesc]);
   if(panelMode){
     if(!same(x=>x.report.system)||a.report.system!=='Price')main.push(['Amortização',x=>x.report.system]);
@@ -402,7 +406,7 @@ function renderExecutive(container,...items){
     if(list.some(x=>x.report.interestCount))main.push(['Só de juros',x=>String(x.report.interestCount)]);
   }
   if(list.some(x=>x.v.inferred)||!same(x=>+x.v.rate)||!same(x=>basis(x.v)))main.push(['Taxa mensal',x=>rateFmt(x.v.rate)]);
-  main.push([label,x=>num(x.peak/100),'execKey']);
+  main.push([label,x=>num(parcela(x)/100),'execKey']);
   if(combined)main.push(['Maior desembolso mensal',x=>tag(num(x.cash/100),x.facts.monthly.month.split('-').reverse().join('/')+(x.facts.monthly.count>1?' · '+x.facts.monthly.count+' parcelas':'')),'execKey']);
   if(list.some(x=>x.facts.flags.length))main.push(['Ajustes',x=>x.facts.flags.join(' · ')||'—']);
   if(!panelMode&&list.some(x=>x.term!==months(x.rows.length)&&Object.keys(x.v.dates||x.s.dates||{}).length))main.push(['Parcelas',x=>String(x.paid.length)]);
@@ -433,7 +437,7 @@ function renderExecutive(container,...items){
         check.setAttribute('role','img');
         check.setAttribute('aria-label','menor custo total');
         check.title='menor custo total';
-        cell.append(' ',check);
+        cell.prepend(check,' ');
       }
       return cell;
     },'execKey'],
@@ -491,7 +495,7 @@ function renderExecutive(container,...items){
   if(list.some(x=>x.v.excludedDays?.length))details.push(['Datas locais retiradas',x=>x.v.excludedDays?.map(d=>d.split('-').reverse().join('/')).join(', ')||'—']);
   if(list.some(x=>x.v.extraDays?.length))details.push(['Datas adicionais',x=>x.v.extraDays?.map(d=>d.split('-').reverse().join('/')).join(', ')||'—']);
   more.append(el('summary','Ver detalhes'),el('h4','Variações em relação '+to(a)),table('Variações',[
-    [label,x=>x===a?'—':diff(x.peak-a.peak)],
+    [label,x=>x===a?'—':diff(parcela(x)-parcela(a))],
     ...(combined?[['Pico mensal',x=>x===a?'—':diff(x.cash-a.cash)]]:[]),
     ['Juros',x=>x===a?'—':diff(cents(x.s.interest)-cents(a.s.interest))],
     ['Custo total',x=>x===a?'—':diff(x.cost-a.cost)],

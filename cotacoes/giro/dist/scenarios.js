@@ -97,7 +97,7 @@
      state.inputs[3]=String(operation.painel?m.term:m.op.months);
      const fim=s.rows.at(-1).iso;
      return {...base,id,name,prazo:true,state,term:m.term,months:m.op.months,grace:m.op.grace,s,
-       amount:s.gross,edits,manual:edits,dates:due,locked:edits,prefix:[],
+       amount:s.gross,edits,manual:edits,dates:due,locked:edits,prefix:[],inferred:false,
        calendarRecord:operation.cal?.record?.(operation.date,fim),
        calendarNote:operation.cal?.summary?.(operation.date,fim)||$('method').textContent,
        edited:!!(Object.keys(edits).length||Object.keys(due).length)}
@@ -369,7 +369,7 @@
    $('prazosComparados').hidden=!termos;
    if(termos){
      subset.hidden=true;
-     put('prazosTexto','Prazos marcados em '+items[book.active].name+'.');
+     put('prazosTexto','Prazos marcados · '+items[book.active].name);
      put('prazosVoltar','Comparar os cenários');$('prazosVoltar').hidden=ready.length<2
    }
    if(ready.length<2&&!termos)clearComparison();
@@ -400,10 +400,11 @@
  };
  window.canCompareGiro=()=>!!prazos()||available().length>=2;
  // Marcar o segundo prazo já abre a comparação, sem mover a página.
- let abertoPorPrazo=false;
+ let abertoPorPrazo=false,comparavaPrazos=false;
  window.giroPrazosMarcados=()=>{
    const termos=prazos();
-   if(termos&&!panel.open){panel.open=true;abertoPorPrazo=true}
+   if(termos&&!comparavaPrazos&&!panel.open){panel.open=true;abertoPorPrazo=true}
+   comparavaPrazos=!!termos;
    if(!termos&&abertoPorPrazo){
      abertoPorPrazo=false;
      if(available().length<2)panel.open=false

@@ -265,6 +265,7 @@
     const view=el('section','prBoard');
     const band=el('div','prBand'),left=el('div'),right=el('div','prNet');
     const conditions=[];
+    if(first.item.prazo&&same(d=>Math.round(d.s.gross*100)))conditions.push(brl(first.s.gross)+(giroGrossName(...items)==='Valor bruto'?' brutos':' solicitados'));
     if(commonTerm)conditions.push(duration(first));
     if(commonGrace)conditions.push(grace(first)?months(grace(first))+' de carência':'Sem carência');
     if(commonRate)conditions.push(rate(first.item.rate)+' a.m.');
@@ -296,7 +297,7 @@
       if(!commonRate)names.push(rate(item.rate)+' a.m.');
       if(!names.length)names.push(rep.system+' · '+rep.frequency.toLowerCase());
       const major=showGrace?rep.priorPaid:peak?facts.monthly.total:start.payment;
-      card.append(...(item.prazo?[]:[el('span','prName',d.name)]),el('h4','',names.join(' · ')),
+      card.append(...(item.prazo&&!commonTerm?[]:[el('span','prName',d.name)]),el('h4','',names.join(' · ')),
         el('span','prLegend',showGrace?'Durante a carência':peak?'Maior saída mensal':'Primeira parcela'),
         el('strong','prAmount',brl(major)),
         el('span','prBeginning','Primeiro pagamento em '+start.date));
@@ -524,7 +525,7 @@
       const shorter=plain(intro).match(/.*?[.!?](?=\s+[A-ZÀ-Ú]|$)/g)||[];
       let kept='';
       for(const sentence of shorter){if(lines(kept+sentence,B-28,false,size).length>6)break;kept+=sentence}
-      body=lines(kept||'Confira a maior parcela e o custo total de cada cenário na tabela.',B-28,false,size);
+      body=lines(kept||'Confira a maior parcela e o custo total na tabela.',B-28,false,size);
     }
     const fullIntro=plain(intro);
     const addReview=reviewed&&!body.join(' ').includes('validação');
@@ -583,7 +584,7 @@
       precision, contract,
       [anyVariable?'¹ Primeira ocorrência do maior valor.':'',rounding?'As parcelas podem variar alguns centavos.':'',
         annual?'A regra anual exclui meses com limite específico.':''].filter(Boolean).join(' '),
-      [detailed?'Parcelas e premissas de cada cenário no anexo.':withAnnex?'Consulte o anexo para conferir as condições.':'',reviewed?'Confirme os ajustes e o enquadramento do IOF.':''].filter(Boolean).join(' ')
+      [detailed?'Parcelas e premissas no anexo.':withAnnex?'Consulte o anexo para conferir as condições.':'',reviewed?'Confirme os ajustes e o enquadramento do IOF.':''].filter(Boolean).join(' ')
     ].filter(Boolean);
     notes.forEach((v,i)=>text(v,L,766+i*Math.min(13,62/Math.max(1,notes.length-1)),9,i===2,soft,B));
     const flush=()=>{pages.push(ops.join('\n')+'\n');ops.length=0};
