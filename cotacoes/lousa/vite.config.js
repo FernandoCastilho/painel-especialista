@@ -2,6 +2,21 @@ import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+// Trechos do motor trocados na montagem. Se um deles não for achado, a montagem para.
+const AJUSTES = [
+  [/\w+\.push\(new URL\(\w+,\w+\.ASSETS_FALLBACK_URL\)\),/g, ""], // sem endereço externo de reserva das fontes
+  [/children:"Generate"/g, 'children:"Gerar"'],
+  [/\+Arrow Key/g, "+Seta"],
+  [/`Wheel\+/g, "`Roda+"],
+  // A paleta de comandos não é usada: sai da Ajuda e do aviso do Ctrl+P.
+  [/,\w+\(\w+,\{label:\w+\("commandPalette\.title"\),shortcuts:\w+\?\[[^\]]*\]:\[[^\]]*\]\}\)/g, ""],
+  [/this\.setToast\(\{message:\w+\("commandPalette\.shortcutHint",\{shortcut:\w+\("commandPalette"\)\}\)\}\),/g, ""],
+  // Nome dos botões para leitor de tela.
+  [/"data-testid":"main-menu-trigger"/g, '"data-testid":"main-menu-trigger","aria-label":"Menu da Lousa"'],
+  [/(\.TabTrigger,\{tab:\w+),(children:\w+\}\),\w+\(\w+)(?=\.TabTrigger)/g, '$1,"aria-label":"Buscar no desenho",$2'],
+  [/(\.TabTrigger,\{tab:\w+),(children:\w+\}\),\w+\(\w+\.Out)/g, '$1,"aria-label":"Biblioteca",$2'],
+];
+
 // Completa em português os textos que o editor ainda não traduziu.
 const traduzir = {
   name: "traduzir",
@@ -13,13 +28,8 @@ const traduzir = {
       if (meses.test(codigo)) return { code: codigo.replace(meses, "jan fev mar abr mai jun jul ago set out nov dez".split(" ").map((m) => `"${m}"`).join(",")), map: null };
       return;
     }
-    // Fontes só da nossa pasta (sem endereço reserva externo) e teclas da Ajuda em português.
     if (id.includes("@excalidraw/excalidraw/dist/prod/") && !id.includes("/locales/")) {
-      const novo = codigo
-        .replace(/\w+\.push\(new URL\(\w+,\w+\.ASSETS_FALLBACK_URL\)\),/g, "")
-        .replace(/children:"Generate"/g, `children:"Gerar"`)
-        .replace(/\+Arrow Key/g, "+Seta")
-        .replace(/`Wheel\+/g, "`Roda+");
+      const novo = AJUSTES.reduce((c, a) => c.replace(a[0], (...m) => { a.usado = true; return a[1].replace("$1", m[1]).replace("$2", m[2]); }), codigo);
       if (novo !== codigo) return { code: novo, map: null };
     }
     if (!/locales\/pt-BR-[^/]+\.js$/.test(id)) return;
@@ -33,6 +43,10 @@ const __t=__j({...${base}},${extra});
 ${nomes.map((n) => `const __${n}=__t.${n};`).join("")}
 export{__t as default,${nomes.map((n) => `__${n} as ${n}`).join(",")}};`;
     return { code: codigo.replace(/export\s*\{[\s\S]*\};?\s*$/, novo), map: null };
+  },
+  buildEnd(erro) {
+    const perdidos = AJUSTES.filter((a) => !a.usado).map((a) => a[0]);
+    if (!erro && perdidos.length) this.error(`O motor mudou e estes ajustes não acharam o trecho: ${perdidos.join(" | ")}`);
   },
 };
 // Marca própria (pedido de Fernando, 24/12/2026): o nome do motor não aparece na tela, nos arquivos

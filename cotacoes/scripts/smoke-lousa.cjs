@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const http = require('node:http')
 const { chromium } = require('playwright')
 const base = process.env.SMOKE_BASE_URL || process.env.SMOKE_BASE || 'http://127.0.0.1:8768'
 const out = process.env.LOUSA_QA_OUTPUT || path.join(process.env.MENU_QA_OUTPUT || os.tmpdir(), 'lousa')
@@ -98,16 +99,18 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     const salvo = path.join(out, 'desenho.lousa')
     await arquivo.saveAs(salvo)
 
-    // Marca própria: o nome do motor não aparece nos menus, na ajuda, nos comandos nem no arquivo salvo.
+    // Marca própria: o nome do motor não aparece nos menus, na ajuda nem no arquivo salvo.
     const semMarca = async onde => assert.ok(!/excali/i.test(await a.quadro.locator('body').evaluate(b => b.innerHTML)), onde + ': sem o nome do motor')
     assert.ok(!/excali/i.test(fs.readFileSync(salvo, 'utf8')), 'arquivo salvo sem o nome do motor')
     await mouse.click(x + 650, y + 500)
-    for (const [onde, tecla] of [['ajuda', '?'], ['comandos', 'Control+/'], ['exportação', 'Control+Shift+E']]) {
+    for (const [onde, tecla] of [['ajuda', '?'], ['exportação', 'Control+Shift+E']]) {
       await keyboard.press(tecla); await a.page.waitForTimeout(700); await semMarca(onde)
       await keyboard.press('Escape'); await a.page.waitForTimeout(300)
     }
     await a.quadro.locator('[data-testid="main-menu-trigger"]').click(); await a.page.waitForTimeout(300); await semMarca('menu')
+    assert.equal(await a.quadro.getByText('Paleta de comandos').count(), 0, 'sem botão que não faz nada')
     await keyboard.press('Escape')
+    assert.deepEqual(await a.quadro.locator('body').evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel || b.title || b.labels?.length)).map(b => b.outerHTML.slice(0, 120))), [], 'todo botão tem nome')
 
     // Em outro navegador, sem nada guardado, o arquivo traz o desenho inteiro.
     const b = await abrir(1280, 689, 'dark')
@@ -115,6 +118,80 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     await seletor.setFiles(salvo)
     await b.page.waitForTimeout(2000)
     assert.deepEqual(await guardado(b.frame()), desenho)
-    console.log('smoke-lousa: dez tamanhos, guardar, trocar de seção, salvar e reabrir ok')
+
+    // O que está na tela de verdade: salva o arquivo e conta os itens.
+    const naTela = async t => {
+      const [d] = await Promise.all([t.page.waitForEvent('download'), t.quadro.getByRole('button', { name: 'Salvar arquivo' }).click()])
+      return JSON.parse(fs.readFileSync(await d.path(), 'utf8')).elements.filter(e => !e.isDeleted).length
+    }
+    const riscar = async (t, dx = 0) => {
+      const c = await t.page.locator('iframe.lousa').boundingBox()
+      const m = t.page.mouse
+      await m.click(c.x + 640, c.y + 480); await t.page.keyboard.press('r')
+      await m.move(c.x + 300 + dx, c.y + 180); await m.down(); await m.move(c.x + 340 + dx, c.y + 220, { steps: 3 }); await m.move(c.x + 380 + dx, c.y + 250, { steps: 3 }); await m.up()
+    }
+
+    // Sair logo depois do traço, trocando de seção ou recarregando, não perde o traço.
+    const c = await abrir(1280, 689, 'dark')
+    let total = 0
+    for (const sair of ['seção', 'recarregar']) for (const espera of [0, 50, 150]) {
+      await riscar(c, total * 90); total++
+      await c.page.waitForTimeout(espera)
+      if (sair === 'seção') {
+        await c.page.evaluate(() => { location.hash = '#feriados' })
+        await c.page.locator('iframe.lousa').waitFor({ state: 'detached' })
+        await c.page.evaluate(() => { location.hash = '#lousa' })
+      } else await c.page.reload()
+      await c.quadro.locator('canvas.interactive').waitFor(); await c.page.waitForTimeout(900)
+      assert.equal(await naTela(c), total, `${sair} ${espera} ms depois do traço: nada se perde`)
+    }
+
+    // Duas janelas abertas: o traço de uma aparece na outra em vez de ser apagado.
+    const outra = { page: await c.context.newPage() }
+    outra.quadro = outra.page.frameLocator('iframe.lousa')
+    await outra.page.goto(`${base}/#lousa`); await outra.quadro.locator('canvas.interactive').waitFor(); await outra.page.waitForTimeout(900)
+    await riscar(outra, 560); total++
+    await outra.page.waitForTimeout(1200)
+    assert.equal(await naTela(c), total, 'a primeira janela recebe o traço da segunda')
+    await outra.page.close()
+
+    // Se a leitura falhar, avisa e não grava por cima do desenho guardado.
+    const antes = await guardado(c.page.frames().find(f => f.url().includes('/lousa/')))
+    await c.context.addInitScript(() => { if (location.pathname.includes('/lousa/') && sessionStorage.getItem('falhar')) IDBObjectStore.prototype.get = () => { throw new Error('leitura simulada') } })
+    await c.page.evaluate(() => sessionStorage.setItem('falhar', '1'))
+    await c.page.reload(); await c.quadro.getByText('Não foi possível abrir o desenho guardado').first().waitFor()
+    await riscar(c); await c.page.waitForTimeout(900)
+    await c.page.evaluate(() => sessionStorage.removeItem('falhar'))
+    await c.page.evaluate(() => { location.hash = '#feriados' }); await c.page.locator('iframe.lousa').waitFor({ state: 'detached' })
+    const limpo = await c.context.newPage(); await limpo.goto(`${base}/#lousa`); await limpo.frameLocator('iframe.lousa').locator('canvas.interactive').waitFor(); await limpo.waitForTimeout(600)
+    assert.deepEqual(await guardado(limpo.frames().find(f => f.url().includes('/lousa/'))), antes, 'falha de leitura não apaga o desenho')
+
+    // Arquivo recebido de fora não chama nenhum site, nem ao abrir nem ao recarregar.
+    const pedidos = []
+    const fora = http.createServer((r, resposta) => { pedidos.push(r.url); resposta.setHeader('Access-Control-Allow-Origin', '*'); resposta.end('ok') })
+    await new Promise(ok => fora.listen(0, '127.0.0.1', ok))
+    const alvo = `http://127.0.0.1:${fora.address().port}`
+    const item = (id, type, extra) => ({ id, type, x: 100, y: 100, width: 300, height: 160, angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, roundness: null, seed: 1, version: 1, versionNonce: 1, isDeleted: false, boundElements: null, updated: 1, link: null, locked: false, index: null, ...extra })
+    const hostil = path.join(out, 'hostil.lousa')
+    const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><image href="${alvo}/svg" width="9" height="9"/></svg>`).toString('base64')
+    fs.writeFileSync(hostil, JSON.stringify({ type: 'lousa', version: 2, source: 'x', appState: {}, elements: [
+      item('i', 'image', { fileId: 'f1', status: 'saved', scale: [1, 1] }), item('s', 'image', { fileId: 'f2', status: 'saved', scale: [1, 1], x: 500 }),
+      item('p', 'iframe', { y: 300, customData: { generationData: { status: 'done', html: `<img src="${alvo}/img"><script>fetch('${alvo}/pagina')</script>` } } }), item('e', 'embeddable', { y: 300, x: 500, link: alvo + '/site' }),
+    ], files: { f1: { id: 'f1', mimeType: 'image/png', created: 1, dataURL: alvo + '/remota.png' }, f2: { id: 'f2', mimeType: 'image/svg+xml', created: 1, dataURL: 'data:image/svg+xml;base64,' + svg } } }))
+    const h = await abrir(1280, 689, 'dark')
+    const [escolha] = await Promise.all([h.page.waitForEvent('filechooser'), h.quadro.locator('.arquivo').getByRole('button', { name: 'Abrir' }).click()])
+    await escolha.setFiles(hostil); await h.page.waitForTimeout(1800)
+    assert.ok((await guardado(h.frame())).length > 0, 'o arquivo de teste abriu')
+    await h.page.reload(); await h.quadro.locator('canvas.interactive').waitFor(); await h.page.waitForTimeout(1500)
+    fora.close()
+    assert.deepEqual(pedidos, [], 'arquivo de terceiros não chama outro site')
+
+    // No celular, o aviso continua na tela com o desenho feito.
+    const cel = await abrir(390, 844, 'dark', { isMobile: true, hasTouch: true })
+    const [escolhaCel] = await Promise.all([cel.page.waitForEvent('filechooser'), cel.quadro.locator('.arquivo button').first().click()])
+    await escolhaCel.setFiles(salvo); await cel.page.waitForTimeout(1500)
+    assert.ok(await cel.quadro.getByText('Não escreva nome nem dados de cliente.').filter({ visible: true }).count() >= 1, 'celular: aviso visível com desenho')
+    await cel.page.screenshot({ path: path.join(out, 'lousa-celular-desenho.png') })
+    console.log('smoke-lousa: dez tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil e celular ok')
   } finally { await browser.close() }
 })().catch(e => { console.error(e); process.exitCode = 1 })

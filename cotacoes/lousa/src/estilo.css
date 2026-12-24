@@ -38,9 +38,15 @@
 .theme--dark :is(.estado, .aviso) { color: #9a9486; }
 @media (max-width: 860px) { .estado:not(.erro) { display: none; } } /* sobra espaço para o aviso inteiro */
 .aviso, .theme--dark .aviso { color: var(--color-primary); }
-.lousa .estado.erro { color: #b42318; font-weight: 600; }
-.lousa.theme--dark .estado.erro { color: #ff8a80; }
+.pagina { display: flex; flex-direction: column; height: 100%; }
+.pagina > .lousa { flex: 1; min-height: 0; }
+.faixa { display: flex; flex-direction: column; gap: .15rem; margin: 0; padding: .35rem .75rem; font: 13px/1.3 Inter, Arial, sans-serif; text-align: center; color: #865500; }
+html[data-theme="dark"] .faixa { color: #ffb000; }
+.faixa .estado { margin: 0; white-space: normal; }
+.pagina:has(.aviso) .faixa { display: none; }
+:is(.lousa, .faixa) .estado.erro { color: #b42318; font-weight: 600; }
+:is(.lousa.theme--dark, html[data-theme="dark"] .faixa) .estado.erro { color: #ff8a80; }
 
 /* Itens que levam a sites de fora ou que ficam fora desta versão. */
-.lousa .HelpDialog__header, .lousa .library-menu-browse-button, .lousa [data-testid^="lib-dropdown--publish"],
+.lousa .context-menu [data-testid="copyElementLink"], .lousa .HelpDialog__header, .lousa .library-menu-browse-button, .lousa [data-testid^="lib-dropdown--publish"],
 .lousa [data-testid="toolbar-embeddable"]:not(.dropdown-menu-container > div ~ *) { display: none !important; }

@@ -1,5 +1,5 @@
-/* global indexedDB */
-// Gravação no navegador (IndexedDB), uma chave só. Leva as imagens junto.
+/* global indexedDB, BroadcastChannel */
+// Gravação no navegador (IndexedDB): uma chave para o desenho, com as imagens, e outra para a biblioteca.
 const abrir = () =>
   new Promise((ok, erro) => {
     const r = indexedDB.open("lousa-especialista", 1);
@@ -21,3 +21,20 @@ const operar = async (modo, fazer) => {
 
 export const ler = (chave) => operar("readonly", (s) => s.get(chave));
 export const gravar = (chave, valor) => operar("readwrite", (s) => s.put(valor, chave));
+
+// Cópia imediata do último instante, sem as imagens. Vale até a próxima gravação completa.
+const EMERGENCIA = "lousa-especialista-emergencia";
+export const guardarEmergencia = (d) => {
+  try { if (d) localStorage.setItem(EMERGENCIA, JSON.stringify(d)); else localStorage.removeItem(EMERGENCIA); } catch (e) { console.warn(e); }
+};
+export const comEmergencia = (d) => {
+  try {
+    const e = JSON.parse(localStorage.getItem(EMERGENCIA));
+    return e && e.gravadoEm > (d?.gravadoEm ?? 0) ? { ...d, ...e } : d;
+  } catch { return d; }
+};
+
+// Duas janelas abertas: quem grava avisa a outra.
+const canal = new BroadcastChannel("lousa-especialista");
+export const avisarJanelas = () => canal.postMessage("gravou");
+export const ouvirJanelas = (fazer) => { canal.addEventListener("message", fazer); return () => canal.removeEventListener("message", fazer); };

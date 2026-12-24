@@ -3,20 +3,23 @@ import { createRoot } from "react-dom/client";
 import { Excalidraw as Quadro, MainMenu, WelcomeScreen, Footer, restoreElements } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import "./estilo.css";
-import { ler, gravar } from "./armazenamento";
+import { ler, gravar, guardarEmergencia, comEmergencia, avisarJanelas, ouvirJanelas } from "./armazenamento";
+
+window.EXCALIDRAW_ASSET_PATH = new URL("./", document.baseURI).href; // fontes só da nossa pasta
 
 // Só o que vale guardar da tela: posição, grade e estilo escolhido. O tema é o do Painel.
 const PREFERENCIAS = /^(currentItem|scroll[XY]$|zoom$|viewBackgroundColor$|grid|objectsSnapMode|zenMode)/;
 const filtrar = (estado) => Object.fromEntries(Object.entries(estado).filter(([k]) => PREFERENCIAS.test(k)));
 
 const carregar = async () => {
-  const d = await ler("desenho");
+  const d = comEmergencia(await ler("desenho"));
   return d ? { ...d, elements: restoreElements(d.elements, null, { repairBindings: true }) } : null;
 };
 
 const AVISO = "Não escreva nome nem dados de cliente.";
 const ERRO = "Não foi possível guardar neste navegador. Salve o arquivo.";
-const TEXTO = { salvo: "Guardado neste navegador", salvando: "Guardando", erro: ERRO };
+const ERRO_LER = "Não foi possível abrir o desenho guardado. Recarregue a página. Até lá, só o arquivo salva.";
+const TEXTO = { semLer: ERRO_LER, salvo: "Guardado neste navegador", salvando: "Guardando", erro: ERRO };
 
 // Mesma origem que o Painel: copia o tema dele e acompanha a troca.
 const temaDoPainel = () => {
@@ -38,13 +41,13 @@ const Arquivo = () => (
   </div>
 );
 
-function App({ inicial, falhouLer }) {
+function App({ inicial, biblioteca, falhouLer }) {
   const api = useRef(null);
   const ultimo = useRef(null);
   const relogio = useRef(0);
   const gravadoEm = useRef(inicial?.gravadoEm ?? 0);
   const assinatura = useRef("");
-  const [estado, setEstado] = useState(falhouLer ? "erro" : "salvo");
+  const [estado, setEstado] = useState(falhouLer ? "semLer" : "salvo");
   const [tema, setTema] = useState(temaDoPainel);
 
   useEffect(() => {
@@ -58,7 +61,8 @@ function App({ inicial, falhouLer }) {
     } catch { return undefined; }
   }, []);
 
-  const salvar = useCallback(async () => {
+  // saindo: a página pode acabar antes de o navegador gravar, então deixa uma cópia imediata.
+  const salvar = useCallback(async (saindo) => {
     clearTimeout(relogio.current);
     const d = ultimo.current;
     if (!d) return;
@@ -68,18 +72,21 @@ function App({ inicial, falhouLer }) {
       const elements = d.elements.filter((e) => !e.isDeleted);
       const usados = new Set(elements.map((e) => e.fileId).filter(Boolean));
       const files = Object.fromEntries(Object.entries(d.files).filter(([id]) => usados.has(id)));
+      if (saindo) guardarEmergencia({ elements, appState: filtrar(d.appState), gravadoEm: em });
       await gravar("desenho", { elements, appState: filtrar(d.appState), files, gravadoEm: em });
       gravadoEm.current = em;
+      guardarEmergencia(null);
+      avisarJanelas();
       if (!ultimo.current) setEstado("salvo");
     } catch (e) {
       console.error(e);
       ultimo.current ??= d;
       setEstado("erro");
-      api.current?.setToast({ message: ERRO, closable: true, duration: 6000 }); // no celular o rodapé não aparece
     }
   }, []);
 
   const mudou = useCallback((elements, appState, files) => {
+    if (falhouLer) return; // o desenho antigo continua guardado: não grava por cima dele
     // onChange também dispara com o mouse parado: só grava quando algo mudou.
     const nova = elements.reduce((s, e) => (s * 31 + e.versionNonce) | 0, elements.length) + JSON.stringify(filtrar(appState)) + Object.keys(files).length;
     if (nova === assinatura.current) return;
@@ -90,13 +97,14 @@ function App({ inicial, falhouLer }) {
     setEstado("salvando");
     clearTimeout(relogio.current);
     relogio.current = setTimeout(salvar, 300);
-  }, [salvar]);
+  }, [salvar, falhouLer]);
 
   useEffect(() => {
-    // Ao sair da aba, grava na hora. Ao voltar, pega o que outra aba gravou.
+    // Ao sair da aba, grava na hora. Ao voltar, ou quando outra janela grava, pega o desenho mais novo.
+    const sair = () => salvar(true);
     const visibilidade = async () => {
-      if (document.hidden) return salvar();
-      if (ultimo.current || !api.current) return;
+      if (document.hidden) return sair();
+      if (falhouLer || ultimo.current || !api.current) return;
       try {
         const d = await carregar();
         if (d && d.gravadoEm > gravadoEm.current) {
@@ -107,14 +115,18 @@ function App({ inicial, falhouLer }) {
       } catch (e) { console.warn(e); }
     };
     document.addEventListener("visibilitychange", visibilidade);
-    addEventListener("pagehide", salvar); // trocar de seção no Painel também passa por aqui
-    return () => { document.removeEventListener("visibilitychange", visibilidade); removeEventListener("pagehide", salvar); };
-  }, [salvar]);
+    addEventListener("pagehide", sair); // trocar de seção no Painel também passa por aqui
+    const parar = ouvirJanelas(visibilidade);
+    return () => { document.removeEventListener("visibilitychange", visibilidade); removeEventListener("pagehide", sair); parar(); };
+  }, [salvar, falhouLer]);
 
+  const situacao = /erro|semLer/.test(estado) ? "erro" : "";
   return (
+    <div className="pagina">
     <Quadro
       onExcalidrawAPI={(a) => { api.current = a; }}
-      initialData={inicial ? { ...inicial, scrollToContent: false } : null}
+      initialData={{ ...inicial, libraryItems: biblioteca, scrollToContent: false }}
+      onLibraryChange={(itens) => { if (!falhouLer) gravar("biblioteca", itens).catch(console.error); }}
       onChange={mudou}
       langCode="pt-BR"
       name={`lousa-${new Date().toLocaleDateString("sv")}`}
@@ -130,7 +142,6 @@ function App({ inicial, falhouLer }) {
         <MainMenu.DefaultItems.LoadScene />
         <MainMenu.DefaultItems.Export />
         <MainMenu.DefaultItems.SaveAsImage />
-        <MainMenu.DefaultItems.CommandPalette />
         <MainMenu.DefaultItems.SearchMenu />
         <MainMenu.DefaultItems.Help />
         <MainMenu.DefaultItems.ClearCanvas />
@@ -150,15 +161,25 @@ function App({ inicial, falhouLer }) {
         </WelcomeScreen.Center>
       </WelcomeScreen>
       <Footer>
-        <span className={`estado ${estado}`} role="status">{TEXTO[estado]}</span>
+        <span className={`estado ${situacao}`} role="status">{TEXTO[estado]}</span>
         <span className="aviso">{AVISO}</span>
       </Footer>
     </Quadro>
+    {/* No celular o editor não mostra o rodapé: o aviso fica nesta faixa. */}
+    <p className="faixa">{situacao && <strong className="estado erro">{TEXTO[estado]}</strong>}<span>{AVISO}</span></p>
+    </div>
   );
 }
 
 const raiz = createRoot(document.getElementById("app"));
-carregar().then(
-  (d) => raiz.render(<App inicial={d} />),
-  (e) => { console.error(e); raiz.render(<App inicial={null} falhouLer />); },
-);
+const comecar = async (tentativas = 3) => {
+  try {
+    const [inicial, biblioteca] = [await carregar(), await ler("biblioteca")];
+    raiz.render(<App inicial={inicial} biblioteca={biblioteca ?? []} />);
+  } catch (e) {
+    console.error(e);
+    if (tentativas > 1) setTimeout(comecar, 300, tentativas - 1);
+    else raiz.render(<App inicial={null} biblioteca={[]} falhouLer />);
+  }
+};
+comecar();
