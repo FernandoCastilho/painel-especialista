@@ -292,7 +292,7 @@ html:root[data-theme] :is(#gradePrazos,#executiveView,#presentGiro) .linhaPick28
 html:root body #termsBox #compare>.row{position:absolute;top:0;right:calc(var(--panel-x) + 35px);z-index:1;width:auto;height:var(--panel-h);margin:0;padding:0;pointer-events:none}
 html:root[data-theme] body #termsBox #compare .termSwitch{width:auto;min-height:0;border-width:0;border-radius:0;background:transparent;pointer-events:auto}
 html:root[data-theme] body #termsBox #compare .termSwitch button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;color:var(--cg-sub)}
-html:root[data-theme] body #termsBox #compare .termSwitch button[aria-pressed=true]{color:var(--cg-link);background:transparent;box-shadow:inset 0 -2px var(--cg-accent)}
+html:root[data-theme] body #termsBox #compare .termSwitch button[aria-pressed=true]{color:var(--cg-link);background:var(--panel-head);box-shadow:inset 0 -2px var(--cg-accent)}
 @media (hover:hover){html:root[data-theme] body #termsBox #compare .termSwitch button[aria-pressed=false]:hover{background:var(--cg-tint);color:var(--cg-text)}}
 #compare:has(#expand[aria-pressed=true]) #gradePrazos thead small{display:none}
 /* Prazo médio: leitura de apoio, abaixo do CET. O duration fica na explicação. */
