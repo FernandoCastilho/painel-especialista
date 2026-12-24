@@ -2,15 +2,21 @@
 // Entram valores do balanço: CMV do ano e saldo de contas a receber (23/12/2026). O percentual do CMV e os dias de recebimento
 // saem daqui. O saldo a receber já é o caixa preso nas vendas a prazo: não se multiplica por prazo de novo.
 // Dias de recebimento = contas a receber ÷ faturamento × 360, sobre a venda total. Estoque e fornecedores, sobre o CMV. Ano de 360 dias.
+// Estoque e fornecedores entram pelo saldo do balanço (24/12/2026), e os dias saem daqui, ou direto em dias, como antes.
+// Balanço de menos de 12 meses: faturamento e CMV são do período e viram ano (× 12 ÷ meses). Saldos são fotografia: não mudam.
 const num = v => (Number.isFinite(v) ? v : null)
 const faixa = (v, min, max) => v !== null && v >= min && v <= max
 
 export function necessidadeCiclo(input = {}) {
-  const faturamentoAnual = num(input.faturamentoAnual)
-  const cmvAnual = num(input.cmvAnual)
+  const mesesPeriodo = input.mesesPeriodo ?? 12
+  const periodoValido = Number.isInteger(mesesPeriodo) && mesesPeriodo >= 1 && mesesPeriodo <= 12
+  const anualizar = v => (num(v) === null || !periodoValido ? null : v * 12 / mesesPeriodo)
+  const faturamentoAnual = anualizar(input.faturamento)
+  const cmvAnual = anualizar(input.cmv)
   const contasReceber = num(input.contasReceber)
-  const estoqueDias = num(input.estoqueDias)
-  const fornecedoresDias = num(input.fornecedoresDias)
+  const emSaldo = !!input.emSaldo
+  const estoque = num(input.estoque)
+  const fornecedores = num(input.fornecedores)
   const gap = num(input.gap)
   const dividaAtual = num(input.dividaAtual)
   const parcelaAtual = num(input.parcelaAtual)
@@ -20,13 +26,17 @@ export function necessidadeCiclo(input = {}) {
   const substitui = !!input.substitui
 
   const erros = []
-  if (!(faturamentoAnual !== null && faturamentoAnual > 0)) erros.push('Informe o faturamento anual maior que zero.')
-  if (!(cmvAnual !== null && cmvAnual >= 0)) erros.push('Informe o CMV/compras do ano em reais, zero ou maior.')
-  else if (faturamentoAnual > 0 && cmvAnual > 2 * faturamentoAnual) erros.push('O CMV/compras passa de duas vezes o faturamento. Confira se os dois valores são do ano.')
+  if (!periodoValido) return { ok: false, erros: ['Informe o período do balanço, de 1 a 12 meses.'] }
+  if (!(faturamentoAnual !== null && faturamentoAnual > 0)) erros.push('Informe o faturamento maior que zero.')
+  if (!(cmvAnual !== null && cmvAnual >= 0)) erros.push('Informe o CMV do balanço em reais, sem o sinal de menos.')
+  else if (faturamentoAnual > 0 && cmvAnual > 2 * faturamentoAnual) erros.push('O CMV/compras passa de duas vezes o faturamento. Confira se os dois valores são do mesmo período.')
   if (!(contasReceber !== null && contasReceber >= 0)) erros.push('Informe o saldo de contas a receber, zero ou maior.')
-  else if (faturamentoAnual > 0 && contasReceber > faturamentoAnual) erros.push('O contas a receber passa do faturamento do ano. Confira os dois valores.')
-  for (const [rotulo, dias] of [['estoque', estoqueDias], ['fornecedores', fornecedoresDias]]) {
-    if (!faixa(dias, 0, 3650)) erros.push(`Informe os dias de ${rotulo} entre 0 e 3.650.`)
+  else if (faturamentoAnual > 0 && contasReceber > faturamentoAnual) erros.push('O contas a receber passa do faturamento de um ano. Confira os dois valores.')
+  for (const [rotulo, valor] of [['estoque', estoque], ['fornecedores', fornecedores]]) {
+    if (!emSaldo && !faixa(valor, 0, 3650)) erros.push(`Informe os dias de ${rotulo} entre 0 e 3.650.`)
+    if (emSaldo && !(valor !== null && valor >= 0)) erros.push(`Informe o saldo de ${rotulo} em reais, zero ou maior.`)
+    else if (emSaldo && valor > 0 && cmvAnual === 0) erros.push(`Há saldo de ${rotulo}, mas o CMV está zerado. Informe o CMV para calcular os dias.`)
+    else if (emSaldo && cmvAnual > 0 && valor / cmvAnual * 360 > 3650) erros.push(`O saldo de ${rotulo} passa de dez anos de CMV. Confira os dois valores.`)
   }
   if (!(gap !== null && gap >= 0)) erros.push('Informe o gap de caixa já existente, zero ou maior.')
   if (!(dividaAtual !== null && dividaAtual >= 0)) erros.push('Informe a dívida total atual, zero ou maior.')
@@ -37,9 +47,12 @@ export function necessidadeCiclo(input = {}) {
   const faturamentoMensal = faturamentoAnual / 12
   const cmvPct = cmvAnual / faturamentoAnual * 100
   const recebimentoDias = contasReceber / faturamentoAnual * 360
-  const estoqueValor = cmvAnual / 360 * estoqueDias
+  const emDias = saldo => (cmvAnual > 0 ? saldo / cmvAnual * 360 : 0)
+  const estoqueDias = emSaldo ? emDias(estoque) : estoque
+  const fornecedoresDias = emSaldo ? emDias(fornecedores) : fornecedores
+  const estoqueValor = emSaldo ? estoque : cmvAnual / 360 * estoqueDias
   const recebimentoValor = contasReceber
-  const fornecedoresValor = cmvAnual / 360 * fornecedoresDias
+  const fornecedoresValor = emSaldo ? fornecedores : cmvAnual / 360 * fornecedoresDias
   const cicloOperacionalDias = estoqueDias + recebimentoDias
   const descasamentoDias = cicloOperacionalDias - fornecedoresDias
   // Necessidade do ciclo pode ser negativa (fornecedor financia o ciclo): folga abate o gap, sem esconder a parcela.
@@ -70,7 +83,7 @@ export function necessidadeCiclo(input = {}) {
   const alavancagemDepois = dividaDepois / faturamentoAnual
 
   return {
-    ok: true, erros: [], faturamentoMensal, cmvPct, recebimentoDias,
+    ok: true, erros: [], faturamentoAnual, cmvAnual, faturamentoMensal, cmvPct, estoqueDias, recebimentoDias, fornecedoresDias,
     estoqueValor, recebimentoValor, fornecedoresValor,
     cicloOperacionalDias, descasamentoDias, necessidadeCicloValor, gap, necessidadeTotal,
     vezesFaturamentoMensal, prazoSugeridoMeses, carenciaMeses, mesesAmortizacao,
