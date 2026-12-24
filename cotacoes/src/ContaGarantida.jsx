@@ -118,7 +118,7 @@ export default function ContaGarantida({ onBack }) {
   </div>
   const ajudaCet = title => <CalculatorHelp title={title}>{cetExplica('garantida')}
     <p><strong>Na sua simulação.</strong> Entram {brl(cet.net)} em {dateLabel(cet.start)}: o limite de {brl(cet.limit)} menos o IOF adicional de {brl(cet.additionalIof)}. Saem {brl(cet.payment)} em {dateLabel(cet.end)}: o limite, {brl(cet.interest)} de juros de {CG_CET_DAYS} dias e {brl(cet.dailyIof)} de IOF diário.</p>
-    <p><strong>Regra desta tela.</strong> O CET usa 30 dias e o limite contratado (Resolução CMN 4.881/2020, art. 6º, texto oficial conferido em 11/11/2026). É obrigatório para pessoa física, microempresa e empresa de pequeno porte. Para as demais, é estimativa. Esta simulação não tem tarifas. Valem a taxa e o IOF do contrato.</p></CalculatorHelp>
+    <p><strong>Regra desta tela.</strong> Segue a Resolução CMN 4.881/2020, art. 6º (texto oficial conferido em 11/11/2026). Pelo art. 1º, informar o CET é obrigatório para pessoa física, microempresa e empresa de pequeno porte. Para as demais, é estimativa. Esta simulação não tem tarifas. Valem a taxa e o IOF do contrato.</p></CalculatorHelp>
   const equiv = cet?.ok && <div className="cg-equiv">
     <div><span>CET (art. 6º · 30 dias sobre o limite)</span><b>{pct(cet.annual)} a.a.</b></div>
     <div><span>CET ao mês</span><b>{pct(cet.monthly)} a.m.</b></div>

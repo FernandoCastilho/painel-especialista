@@ -30,6 +30,14 @@ const CASOS = {
     assert.ok(CET_EXEMPLOS.parcelado.nota.includes(numero((r.rows[0].payment / 100000 - 1) * 100) + '%'))
     return { entra: r.net, sai: r.rows[0].payment, dias: 365, cet: r.cet, valores: [100000, r.iof, 500] }
   },
+  cdi() {
+    // Um ano com 252 dias úteis: o CDI do cenário não muda o CET, que é o do mesmo contrato com CDI zero.
+    const com = (cdi) => creditOperation({ value: 100000, n: 1, rate: 4, unit: 'aa', system: 'bullet', start: '2027-01-04', firstDue: '2028-01-04', profile: 'pj', rateType: 'cdi', cdi, cdiPercent: 100, fees: 500 })
+    const r = com(15), so = com(0)
+    assert.ok(r.ok && so.ok, r.error ?? so.error)
+    assert.ok(r.cet > r.cetRegulatory + 0.1, 'o custo com o CDI projetado é outro número')
+    return { entra: so.net, sai: so.rows[0].payment, dias: so.rows[0].days, cet: r.cetRegulatory, valores: [100000, so.iof, 500] }
+  },
   desconto() {
     const r = discountOperation({ date: '2027-01-04', titleRows: [{ value: 100000, count: 1, dueDate: '2027-02-03' }], rate: 2, feeMode: 'total', fee: 0, tac: 500 })
     return { entra: r.net, sai: 100000, dias: r.rows[0].days, cet: r.cet, valores: [r.interest, r.iof, 500] }
@@ -121,6 +129,9 @@ test('Necessidade do Cliente: cada linha mostra o exemplo da sua própria conta'
   assert.deepEqual(['giro-pre', 'giro-cdi', 'outra', 'conta-garantida', 'desconto', '4131', 'finimp', 'bndes'].map((id) => linha(id)),
     ['parcelado', 'parcelado', 'parcelado', 'garantida', 'desconto', 'cambioFuturo', 'finimp', 'finame'])
   assert.equal(linha('bndes', true), 'tlp')
+  // No pós-fixado em CDI, o exemplo é só do spread; conta garantida e desconto também têm floating, mas seguem o art. 6º.
+  assert.deepEqual(['giro-cdi', 'outra', 'conta-garantida', 'desconto'].map((m) => linha(m, true)), ['cdi', 'cdi', 'garantida', 'desconto'])
+  assert.equal(CET_EXEMPLOS.cdi.indice, 'O CDI')
 })
 
 // Onde a explicação mora. Teste de texto: garante a ligação, não a aparência.

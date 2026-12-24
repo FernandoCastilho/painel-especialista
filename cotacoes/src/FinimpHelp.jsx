@@ -13,7 +13,7 @@ export default function FinimpHelp({ title, trigger, children }) {
   const button = useRef(null), dialog = useRef(null), id = useId()
   const preview = useRef(null), leaveTimer = useRef(null), restoringFocus = useRef(false)
   const showPreview = hover && !open && !dismissed
-  const text = helpText(children).replace(/\s+/g, ' ').trim().split(' Exemplo:')[0] // a prévia não corta um exemplo ao meio
+  const text = helpText(children).replace(/\s+/g, ' ').trim().split(' Como se calcula:')[0] // no CET, a prévia mostra só "O que é", inteiro
   const excerpt = text.length > 280 ? text.slice(0, 277) + '…' : text
   const enter = () => { clearTimeout(leaveTimer.current); setHover(true) }
   const leave = () => { clearTimeout(leaveTimer.current); leaveTimer.current = setTimeout(() => { setHover(false); setDismissed(false) }, 160) }
@@ -52,7 +52,7 @@ export default function FinimpHelp({ title, trigger, children }) {
   return <span className="fi-help" onPointerEnter={event=>{if(event.pointerType==='mouse')enter()}} onPointerLeave={leave}><button ref={button} type="button" className={trigger?'fi-help-label':undefined} aria-label={trigger?`${trigger} (ajuda: ${title})`:'Ajuda: '+title} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} aria-describedby={showPreview?id+'-preview':undefined} onFocus={()=>{if(restoringFocus.current)return;setDismissed(false);enter()}} onBlur={()=>setHover(false)} onClick={()=>{clearTimeout(leaveTimer.current);setHover(false);setOpen(true)}}>{trigger??'?'}</button>
     {showPreview && createPortal(<span ref={preview} id={id+'-preview'} role="tooltip" className="cx-help-preview" onPointerEnter={enter} onPointerLeave={leave}><strong>{title}</strong><span>{excerpt}</span><small>Clique ou pressione Enter para abrir a explicação completa.</small></span>,document.body)}
     {open && createPortal(<dialog ref={dialog} id={id} className="fi-help-dialog fi-help-ajuda" aria-labelledby={id+'-title'} aria-describedby={id+'-body'} onCancel={event=>{event.preventDefault();close()}}>
-      <h3 id={id+'-title'}>{title}</h3><div id={id+'-body'}>{children}</div><button type="button" className="fi-help-close" onClick={close}>Fechar ajuda</button>
+      <h3 id={id+'-title'}>{title}</h3><div id={id+'-body'} role="group" aria-label={title} tabIndex={0}>{children}</div><button type="button" className="fi-help-close" onClick={close}>Fechar ajuda</button>
     </dialog>,document.body)}
   </span>
 }

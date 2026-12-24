@@ -2,7 +2,7 @@
 
 Todos os arquivos seguem o mesmo quadro: PNG de 192 × 192 px, cantos arredondados, fundo na cor da marca (ou branco, com filete cinza) e símbolo centralizado com peso visual parecido. Assim ficam nítidos e do mesmo tamanho em qualquer tela, no tema claro e no escuro. Ao trocar ou incluir um banco, manter esse quadro; `test/logos.test.mjs` confere.
 
-O desenho dos símbolos não foi alterado, só posicionado no quadro. No Santander, o fundo vermelho passou de redondo a quadrado. Marcas pertencem aos respectivos titulares. Nenhum pedido a serviço externo de logotipos é feito no navegador.
+O desenho dos símbolos não foi alterado, só posicionado no quadro (exceto o Daycoval, redesenhado a partir do ícone oficial). No Santander, o fundo vermelho passou de redondo a quadrado. Marcas pertencem aos respectivos titulares. Nenhum pedido a serviço externo de logotipos é feito no navegador.
 
 | Arquivo | Referência oficial de desenho e cor (consultada em 2026-11-08) | De onde veio o traço |
 |---|---|---|

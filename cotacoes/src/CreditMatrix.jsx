@@ -229,7 +229,7 @@ const Campo = ({ label, c, children }) => <div className="credit-campo">
 // O custo em partes que somam: no 4131, o ajuste do câmbio travado é a parte que não é juro, IOF nem tarifa.
 const partesDoCusto = r => [['juros', r.interest], ['IOF', r.iof], ['tarifas', r.fees], ['ajuste do câmbio no NDF', r.ndfAdjust]].filter(([, v]) => Math.abs(v ?? 0) > 0.005)
 
-const rotuloCet = r => <dt>{r.cetLabel}<CalculatorHelp title={r.cetLabel}>{cetExplica(exemploDaLinha(r), { indice: r.modality === 'giro-cdi' ? 'O CDI' : undefined })}</CalculatorHelp></dt>
+const rotuloCet = r => <dt>{r.cetLabel}<CalculatorHelp title={r.cetLabel}>{cetExplica(exemploDaLinha(r), { nome: r.modality === '4131' ? 'Custo efetivo' : undefined })}</CalculatorHelp></dt>
 
 function ResultadoDoCartao({ r, cdi }) {
   const p = parcela(r, cdi), partes = partesDoCusto(r)

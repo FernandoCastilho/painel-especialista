@@ -10,6 +10,14 @@ export const CET_EXEMPLOS = {
     nota: 'Só com os juros seriam 19,86% ao ano, porque a taxa de 1,50% vale para cada 30 dias e o ano tem 365. O resto é IOF e tarifa.',
     parcelas: true,
   },
+  cdi: {
+    cena: 'R$ 100.000,00 por 365 dias, a CDI + 4,00% ao ano, com tarifa de R$ 500,00. Na conta entram só os 4,00% (o spread), sem o CDI.',
+    linhas: [['Valor contratado', 'R$ 100.000,00'], ['IOF', '− R$ 3.373,00'], ['Tarifa', '− R$ 500,00'], ['Entra no caixa', 'R$ 96.127,00', true], ['Sai em 365 dias, sem o CDI', 'R$ 104.000,00', true]],
+    conta: '104.000,00 ÷ 96.127,00 = 1,0819, ou seja, 8,19% a mais em um ano.',
+    cet: '8,19% ao ano',
+    indice: 'O CDI',
+    parcelas: true,
+  },
   desconto: {
     cena: 'Título de R$ 100.000,00 antecipado em 30 dias, a 2,00% ao mês, com tarifa de abertura (TAC) de R$ 500,00.',
     linhas: [['Valor do título', 'R$ 100.000,00'], ['Juros', '− R$ 2.000,00'], ['IOF', '− R$ 613,48'], ['TAC', '− R$ 500,00'], ['Entra no caixa', 'R$ 96.886,52', true], ['O banco recebe em 30 dias', 'R$ 100.000,00', true]],
@@ -47,14 +55,14 @@ export const CET_EXEMPLOS = {
     parcelas: true,
   },
   finame: {
-    cena: 'R$ 100.000,00 com taxa fixa do BNDES (TFB) de 11,00%, BNDES de 1,25% e agente de 3,00% ao ano, tarifa de abertura (TAC) de R$ 500,00, IOF zero e um pagamento em 59 dias. Uma taxa incide sobre a outra: 1,11 × 1,0125 × 1,03 = 1,1576 ao ano.',
+    cena: 'R$ 100.000,00 com taxa fixa do BNDES (TFB) de 11,00%, remuneração do BNDES de 1,25% e do agente de 3,00% ao ano, tarifa de abertura (TAC) de R$ 500,00, IOF zero e um pagamento em 59 dias. Uma taxa incide sobre a outra: 1,11 × 1,0125 × 1,03 = 1,1576 ao ano.',
     linhas: [['Valor liberado', 'R$ 100.000,00'], ['TAC', '− R$ 500,00'], ['Entra no caixa', 'R$ 99.500,00', true], ['Sai em 59 dias, com juros', 'R$ 102.393,72', true]],
     conta: '102.393,72 ÷ 99.500,00 = 1,029083, ou 2,91% em 59 dias. Para levar a um ano: 1,029083 elevado a 365/59 = 1,1941, ou seja, 19,41% a mais.',
     cet: '19,41% ao ano',
     parcelas: true,
   },
   tlp: {
-    cena: 'R$ 100.000,00 por um ano, com parte fixa da TLP (J) de 7,00%, BNDES de 1,25% e agente de 3,00%, e tarifa de R$ 500,00. Uma taxa incide sobre a outra: 1,07 × 1,0125 × 1,03 = 1,1159.',
+    cena: 'R$ 100.000,00 por um ano, com parte fixa da TLP (J) de 7,00%, remuneração do BNDES de 1,25% e do agente de 3,00%, e tarifa de R$ 500,00. Uma taxa incide sobre a outra: 1,07 × 1,0125 × 1,03 = 1,1159.',
     linhas: [['Valor liberado', 'R$ 100.000,00'], ['IOF', '− R$ 3.373,00'], ['Tarifa', '− R$ 500,00'], ['Entra no caixa', 'R$ 96.127,00', true], ['Sai em 365 dias, sem o IPCA', 'R$ 111.587,63', true]],
     conta: '111.587,63 ÷ 96.127,00 = 1,1608, ou seja, 16,08% a mais em um ano.',
     cet: '16,08% ao ano',
@@ -76,7 +84,7 @@ export const CET_EXEMPLOS = {
     cet: '20,16% ao ano',
   },
   finimp: {
-    cena: 'R$ 100.000,00 por 180 dias, com juros simples de 6,00% ao ano (base 360), flat de 0,50% e TAC de R$ 200,00, sem IOF.',
+    cena: 'R$ 100.000,00 por 180 dias, com juros simples de 6,00% ao ano (base 360), tarifa única (flat) de 0,50% e tarifa de abertura (TAC) de R$ 200,00, sem IOF.',
     linhas: [['Valor da operação', 'R$ 100.000,00'], ['Flat', '− R$ 500,00'], ['TAC', '− R$ 200,00'], ['Entra no caixa', 'R$ 99.300,00', true], ['Sai em 180 dias, com juros de R$ 3.000,00', 'R$ 103.000,00', true]],
     conta: '103.000,00 ÷ 99.300,00 = 1,037261, ou 3,73% em 180 dias. Para levar a um ano: 1,037261 elevado a 365/180 = 1,0770, ou seja, 7,70% a mais.',
     cet: '7,70% ao ano',
@@ -102,8 +110,9 @@ export const CET_EXEMPLOS = {
 }
 
 // Exemplo pela conta de cada linha da Necessidade do Cliente: art. 6º na conta garantida e no desconto, câmbio travado no 4131,
-// taxas do BNDES compostas, juros simples no FINIMP e prazo cheio nas demais.
+// taxas do BNDES compostas, juros simples no FINIMP, só o spread no pós-fixado em CDI (art. 5º) e prazo cheio nas demais.
 export function exemploDaLinha({ modality, floating }) {
   if (modality === 'bndes') return floating ? 'tlp' : 'finame'
+  if (floating && ['giro-cdi', 'outra'].includes(modality)) return 'cdi'
   return { 'conta-garantida': 'garantida', desconto: 'desconto', 4131: 'cambioFuturo', finimp: 'finimp' }[modality] ?? 'parcelado'
 }
