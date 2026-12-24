@@ -8,7 +8,7 @@ import { TAXAS_METHOD_PAGE, TAXAS_SEGMENTS, TAXAS_SOURCE_PAGE, bankBrand, brDate
 // Logotipo oficial (decorativo: o nome vem ao lado) ou as iniciais da instituição.
 const Marca = ({ bank }) => {
   const { logo, initials } = bankBrand(bank)
-  return logo ? <img className="jb-logo" src={logo} alt="" width={22} height={22} loading="lazy" decoding="async" />
+  return logo ? <img className="jb-logo" src={logo} alt="" width={28} height={28} loading="lazy" decoding="async" />
     : <span className="jb-logo jb-initials" aria-hidden="true">{initials}</span>
 }
 const Nome = ({ bank }) => {
