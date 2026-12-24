@@ -287,3 +287,28 @@ html:root[data-theme] :is(#gradePrazos,#executiveView,#presentGiro) .linhaPick28
 }
 }
 @media screen and (min-width:1000px){#presentGiro .prCallout .execBullets,#presentGiro .prCallout .execBullets li{font-size:clamp(1rem,min(1.35vw,2.2vh),1.35rem);line-height:1.32;margin:0}#presentGiro .prCallout .execBullets{padding-left:1.2em}}
+
+/* Comparação: cabeçalho sem texto, escolha de colunas por ícone. */
+html:root body #termsBox #compare>.row{position:absolute;top:0;right:calc(var(--panel-x) + 35px);z-index:1;width:auto;height:var(--panel-h);margin:0;padding:0;pointer-events:none}
+html:root[data-theme] body #termsBox #compare .termSwitch{width:auto;min-height:0;border-width:0;border-radius:0;background:transparent;pointer-events:auto}
+html:root[data-theme] body #termsBox #compare .termSwitch button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;color:var(--cg-sub)}
+html:root[data-theme] body #termsBox #compare .termSwitch button[aria-pressed=true]{color:var(--cg-link);background:transparent;box-shadow:inset 0 -2px var(--cg-accent)}
+/* Prazo médio e Duration: leitura de apoio, abaixo do CET. */
+#gradePrazos tbody tr.linhaMenor>*{height:calc(var(--lin) * .78);font-size:.8125rem;color:var(--cg-sub)}
+#gradePrazos tbody tr.linhaMenor>th{white-space:nowrap}
+html:root[data-theme] #gradePrazos .linhaMenor .linhaPick28{display:inline-block;width:auto;vertical-align:middle}
+html:root[data-theme] #gradePrazos .ajudaPick{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;min-width:24px;height:24px;min-height:24px;margin:0 0 0 4px;padding:0;border:0;background:transparent;color:var(--cg-link);font-size:.75rem;font-weight:700;line-height:1}
+#gradePrazos .ajudaPick::before{content:"?";display:grid;place-items:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:50%}
+#gradePrazos .ajudaPick::after{content:"";position:absolute;inset:-6px -10px}
+#gradePrazos .ajudaPick:focus-visible{outline:2px solid var(--cg-focus);outline-offset:1px}
+#ajudaPrazo{width:min(38rem,94vw);max-height:92dvh;margin:auto;padding:0 clamp(1rem,3vw,1.4rem) clamp(1rem,3vw,1.4rem);overflow:auto;overscroll-behavior:contain;background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:14px;font-size:.9375rem;line-height:1.5}
+#ajudaPrazo::backdrop{background:#0009}
+html:root[data-theme] #ajudaPrazo header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px 0 8px;border:0;background:var(--cg-panel);color:inherit}
+#ajudaPrazo h2{margin:0;font-size:1.1875rem}
+#ajudaPrazo h3{margin:14px 0 2px;font-size:.9375rem;font-weight:700}
+#ajudaPrazo :is(p,ol,ul){margin:0 0 6px}
+#ajudaPrazo :is(ol,ul){padding-left:1.3em}
+#ajudaPrazo li{margin:2px 0}
+#ajudaPrazo .ajudaNota{margin-top:12px;color:var(--cg-sub);font-size:.875rem}
+html:root[data-theme] #ajudaFechar{flex:none;min-height:44px;padding:6px 16px;border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:inherit;font-weight:620;font-size:.9375rem}
+#ajudaFechar:focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}
