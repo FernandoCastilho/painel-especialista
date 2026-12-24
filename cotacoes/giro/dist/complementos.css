@@ -45,5 +45,3 @@ html:root main>details.giroPanel#flow.ampliado>.panelHead{border-radius:0}
 #flow .row.bottom:has(>.ajudaPick)>span{flex:0 1 auto}
 /* celular estreito: a data quebra linha antes de o quadro passar da tela */
 @media(max-width:430px){#ajudaCet table th{white-space:normal;text-wrap:balance}}
-/* a última linha respira antes do resumo */
-#gradePrazos tbody tr.linhaMenor:last-child>*{padding-bottom:7px}
