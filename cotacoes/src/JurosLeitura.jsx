@@ -49,9 +49,10 @@ export function LeituraJuros({ regiao, dados }) {
             </div>
           ))}
         </div>
+        {l.correlacao && <p><strong>Correlação medida:</strong> {l.correlacao}</p>}
         {l.mesa && <p><strong>Na mesa:</strong> {l.mesa}</p>}
         <p><strong>O que observar:</strong> {l.observar}</p>
-        <p className="juros-leitura-nota">Os números saem dos gráficos abaixo e mudam com eles. Andar junto no mesmo período não prova que um causou o outro. “Como costuma reagir” é explicação de mercado, não fato do dia. Não é previsão nem recomendação de investimento.</p>
+        <p className="juros-leitura-nota">Os números saem dos gráficos abaixo e mudam com eles; “—” indica que a comparação não está disponível. Andar junto no mesmo período não prova que um causou o outro. “Como costuma reagir” é explicação de mercado, não fato do dia. Não é previsão nem recomendação de investimento.</p>
       </LampadaQuadro>
     </section>
   )

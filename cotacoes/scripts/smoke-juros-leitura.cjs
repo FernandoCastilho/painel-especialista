@@ -58,7 +58,7 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
 
       // Lâmpada: abre dentro da janela, não abre o detalhe, fecha.
       const cdi = p.locator('.juros-grafico').first(), lamp = cdi.locator('.lampada > button'), balao = p.locator('.pop:has(.lampada-texto)')
-      await lamp.scrollIntoViewIfNeeded()
+      await lamp.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 200)) // no celular a folha sobe da base: a lâmpada fica acima dela
       if (celular) await lamp.tap(); else await lamp.click()
       await balao.waitFor()
       assert.match(await balao.innerText(), /13,65% a\.a\. em 23\/12\/2026[\s\S]*Como costuma reagir[\s\S]*Fonte: Banco Central/)
@@ -72,7 +72,7 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
 
       // Leituras de Brasil e Mundo: fechadas ao abrir a aba, com os números dos gráficos.
       for (const [nome, cards, frases] of [
-        ['Brasil · leitura executiva', 6, [/13,65%/, /13,49%/, /13,66%/, /6,33%/, /IPCA \+ 7,33%/, /embutem alta do dólar de 6,65%/, /Na mesa:/, /O que observar:/, /Não é previsão nem recomendação/]],
+        ['Brasil · leitura executiva', 6, [/13,65%/, /13,49%/, /13,66%/, /6,33%/, /IPCA \+ 7,33%/, /embutem alta do dólar de 6,65%/, /Correlação medida:/, /Na mesa:/, /O que observar:/, /Não é previsão nem recomendação/]],
         ['Mundo · leitura executiva', 7, [/4,19%/, /4,25%/, /2,45%/, /2,75%/, /1,50%/, /5,04%/, /3,30%/, /O CDI está 9,40 p\.p\. acima do teto do Fed/]],
       ]) {
         const bloco = p.getByRole('region', { name: nome, exact: true }), quadro = bloco.locator('details'), botao = quadro.locator(':scope > summary')

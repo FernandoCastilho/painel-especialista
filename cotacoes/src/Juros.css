@@ -28,14 +28,20 @@
 .juros-grafico { display:flex; flex-direction:column; }
 .juros-grafico > .chart, .juros-grafico > .macro, .juros-grafico > .macro > .chart { display:flex; flex-direction:column; flex:1; margin:0; }
 
-/* "?" e lâmpada lado a lado, na mesma altura e sem folga entre os dois alvos de 44 px. No celular o subtítulo desce para a
-   segunda linha e os dois ficam ao lado dele, em vez de sobrar a lâmpada sozinha numa linha. */
-.juros-grafico h3 .help { align-self:center; }
-.juros-grafico h3 .help.lampada { margin-left:-6px; }
-@media (max-width:699px) {
-  .juros-grafico .chart > header h3 small { flex:1 1 calc(100% - 96px); min-width:0; align-self:center; }
-  .juros-grafico h3 .help { order:1; margin-left:0; }
+/* "?" e lâmpada sempre juntos e na altura do título. No computador só o subtítulo encolhe, para tudo caber numa linha; abaixo
+   disso o subtítulo desce e os dois ficam ao lado dele. A lâmpada nunca sobra sozinha numa linha. */
+.juros-grafico h3 .help { order:1; align-self:center; margin-left:0; }
+@media (min-width:1200px) {
+  .juros-grafico .chart > header h3 { flex:1 1 0; flex-wrap:nowrap; align-items:center; }
+  .juros-grafico .chart > header h3 small { flex:0 99999 auto; min-width:0; line-height:1.3; }
+  .juros-grafico h3 .help.lampada { margin-left:-6px; }
 }
+@media (max-width:1199px) {
+  .juros-grafico .chart > header h3 small { flex:1 1 calc(100% - 100px); min-width:0; align-self:center; }
+  .juros-grafico .chart > header .pct { flex-direction:row; align-items:baseline; gap:6px; }
+}
+/* Aviso de atraso embaixo do quadro: em cima ele empurrava o gráfico e o Ampliar caía sobre o texto. */
+.juros-grafico > .status.stale { order:1; margin:8px 0 0; font-size:.85rem; line-height:1.4; }
 
 /* Comentário do gráfico: sempre no pé do quadro, em letra pequena. */
 .grafico-rodape { margin-top:auto; padding-top:10px; }
@@ -44,7 +50,9 @@
 
 /* Leitura executiva de Brasil e Mundo, no molde da leitura do Focus em Cenários. */
 .juros-leitura { margin:0 0 16px; padding-block:6px; }
-.juros-leitura p { margin:10px 0; line-height:1.5; max-width:110ch; }
+.juros-leitura p { margin:10px 0; line-height:1.5; }
+.juros-leitura > details > p { max-width:72ch; }
+.juros-leitura > details > :is(.juros-leitura-resumo, .juros-leitura-nota) { max-width:88ch; }
 .juros-leitura h4 { margin:16px 0 8px; font-size:.95rem; }
 .juros-leitura .juros-leitura-data { margin-top:0; }
 .juros-leitura :is(.juros-leitura-data, .juros-leitura-nota) { color:var(--mut); font-size:.8rem; }
@@ -55,8 +63,12 @@
 .juros-leitura-numeros b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-nums; }
 .juros-leitura-ligacoes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .juros-leitura-ligacoes > div { min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+.juros-leitura-ligacoes > div:last-child:nth-child(odd) { grid-column:1 / -1; }
 .juros-leitura-ligacoes h5 { margin:0; font-size:.9rem; }
 .juros-leitura-ligacoes p { margin:6px 0 0; font-size:.9rem; }
 .juros-leitura-reage { color:var(--mut); }
 @media (max-width:900px) { .juros-leitura-ligacoes { grid-template-columns:1fr; } }
-@media (max-width:420px) { .juros-leitura-numeros { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:420px) {
+  .juros-leitura-numeros { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .juros-leitura-numeros > li:last-child:nth-child(odd) { grid-column:1 / -1; }
+}

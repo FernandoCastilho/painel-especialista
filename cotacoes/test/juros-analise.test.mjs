@@ -4,8 +4,9 @@ import assert from 'node:assert/strict'
 import { base, KINDS, NOW } from './helpers/juros-base.mjs'
 import { analiseGrafico, comSinal, correlacao, dadosJuros, dif, leituraExecutiva } from '../src/jurosAnalise.js'
 
+const cmp = (id, date) => ({ id, label: id, date })
 const textos = (a) => [a.leitura.titulo, a.leitura.periodo, a.leitura.nota, ...a.leitura.pontos.map((p) => `${p.rotulo}: ${p.texto}`), ...a.rodape].join('\n')
-const daLeitura = (l) => [l.resumo, l.mesa, l.observar, l.data, ...l.avisos, ...l.ligacoes.flatMap((x) => [x.titulo, x.fato, x.leitura])].filter(Boolean).join('\n')
+const daLeitura = (l) => [l.resumo, l.correlacao, l.mesa, l.observar, l.data, ...l.avisos, ...l.ligacoes.flatMap((x) => [x.titulo, x.fato, x.leitura])].filter(Boolean).join('\n')
 const ponto = (a, rotulo) => a.leitura.pontos.find((p) => p.rotulo === rotulo)?.texto
 
 test('contas: diferença entre os números exibidos e correlação de Pearson conhecida', () => {
@@ -28,6 +29,7 @@ test('os 13 gráficos têm lâmpada e rodapé com data, fonte e a explicação s
   for (const k of KINDS) {
     const a = analiseGrafico(k, d), txt = textos(a)
     assert.match(a.leitura.periodo, /^Dados até \d{2}\/12\/2026$/, k)
+    assert.equal(a.leitura.pontos[0].rotulo, 'Em resumo', k)
     assert.equal(a.leitura.pontos.at(-1).rotulo, 'Como costuma reagir', k)
     assert.match(a.leitura.nota, /^Fonte: .+Não é previsão nem recomendação de investimento\.$/, k)
     assert.match(a.rodape[0], /\d{2}\/12\/2026.*Fonte: /, k)
@@ -37,26 +39,29 @@ test('os 13 gráficos têm lâmpada e rodapé com data, fonte e a explicação s
 })
 
 test('números das lâmpadas conferidos à mão', () => {
-  const d = dadosJuros(base())
-  assert.match(ponto(analiseGrafico('cdi', d), 'Nível'), /13,65% a\.a\. em 23\/12\/2026, 0,10 p\.p\. abaixo da meta da Selic \(13,75%\)/)
-  assert.match(ponto(analiseGrafico('cdi', d), '12 meses'), /caiu 0,25 p\.p\. desde 24\/12\/2025 \(13,90%\), em 1 corte\. A última mudança foi em 17\/09\/2026/)
-  assert.match(ponto(analiseGrafico('cdif', d), 'O que a curva embute'), /13,49% a\.a\. em 1 ano, 0,16 p\.p\. abaixo do CDI de hoje \(13,65%\)/)
+  const d = dadosJuros(base()), p = (k, r) => ponto(analiseGrafico(k, d), r)
+  assert.match(p('cdi', 'Nível'), /13,65% a\.a\. em 23\/12\/2026, 0,10 p\.p\. abaixo da meta da Selic \(13,75%\)/)
+  assert.equal(p('cdi', 'Em resumo'), 'o CDI não muda desde 17/09/2026, depois de 1 corte em 12 meses.')
+  // 12 meses conta do primeiro ponto do gráfico (hoje menos 365 dias), igual ao "no período" da tela
+  assert.equal(p('cdi', '12 meses'), 'caiu 0,25 p.p. desde 24/12/2025 (13,90%).')
+  // 14,57 − 13,65 (CDI de 23/11 no arquivo de teste) = 0,92; 13,49 − 13,65 = −0,16
+  assert.match(p('cdif', 'Em resumo'), /passou de 0,92 p\.p\. acima do CDI para 0,16 p\.p\. abaixo dele/)
   // 1 a 2 anos: 1,1335² / 1,1349 − 1 = 13,21%
-  assert.match(ponto(analiseGrafico('cdif', d), 'Caminho'), /13,21% a\.a\., no trecho de 1 ano a 2 anos/)
-  assert.match(ponto(analiseGrafico('curva-br', d), '1 mês'), /1 ano caiu 1,08 p\.p\. e a de 5 anos caiu 1,67 p\.p\..*O longo caiu mais que o curto: a curva ficou menos inclinada/)
-  assert.match(ponto(analiseGrafico('curva-us', d), '12 meses'), /2 anos subiu 1,38 p\.p\. e a de 10 anos subiu 0,89 p\.p\..*O curto subiu mais que o longo/)
-  assert.match(ponto(analiseGrafico('sofr', d), 'Nível'), /dentro da faixa do Fed \(4,00% a 4,25%\)/)
-  assert.match(ponto(analiseGrafico('sofr', d), 'Relação com o Fed'), /correlação \w+ \(0,\d{2}\).* em \d{3} dias úteis dos últimos 12 meses/)
-  assert.match(ponto(analiseGrafico('fed', d), '12 meses'), /subiu 0,50 p\.p\., em 2 altas/)
-  assert.match(ponto(analiseGrafico('fed', d), 'O que o mercado cobra'), /4,85%, 0,60 p\.p\. acima do teto da faixa/)
+  assert.match(p('cdif', 'Além do gráfico, até 5 anos'), /a menor taxa embutida é 13,21% a\.a\., entre 1 ano e 2 anos à frente/)
+  assert.match(p('curva-br', 'Em resumo'), /caíram mais em 5 anos \(1,67 p\.p\.\) que em 1 ano \(1,08 p\.p\.\)\. A curva ficou menos inclinada\./)
+  assert.match(p('curva-us', 'Em resumo'), /subiram mais em 2 anos \(1,38 p\.p\.\) que em 10 anos \(0,89 p\.p\.\)/)
+  assert.match(p('sofr', 'Nível'), /dentro da faixa do Fed \(4,00% a 4,25%\)/)
+  assert.match(p('sofr', 'Relação com o Fed'), /\(correlação de \d,\d{2} em \d{3} dias úteis, 12 meses\)/)
+  assert.equal(p('fed', 'Em resumo'), 'o Fed subiu o juro 2 vezes em 12 meses. O teto da faixa foi de 3,75% para 4,25%.')
+  assert.match(p('fed', 'Comparação com o mercado'), /4,85% em 24\/12\/2026, 0,60 p\.p\. acima do teto da faixa/)
 })
 
 test('€STR anterior à decisão do BCE: compara com a taxa daquele dia e avisa a mudança', () => {
   const a = analiseGrafico('estr', dadosJuros(base()))
   assert.match(ponto(a, 'Nível'), /2,45% em 22\/12\/2026, 0,05 p\.p\. abaixo da taxa de depósito do BCE naquele dia \(2,50%\)/)
-  assert.match(ponto(a, 'Ainda não aparece aqui'), /o BCE foi a 2,75% em 23\/12\/2026/)
+  assert.match(ponto(a, 'Ainda não aparece aqui'), /a taxa do BCE passou a 2,75% em 23\/12\/2026/)
   const m = leituraExecutiva('exterior', dadosJuros(base()))
-  assert.match(m.ligacoes.find((x) => /SOFR/.test(x.titulo)).fato, /€STR subiu 0,52 p\.p\. e a taxa do BCE, no mesmo intervalo, subiu 0,50 p\.p\./)
+  assert.match(m.ligacoes.find((x) => /SOFR/.test(x.titulo)).fato, /€STR subiu 0,52 p\.p\. e a taxa do BCE subiu 0,50 p\.p\. A mudança do BCE de 23\/12\/2026 ainda não entrou nesta conta\./)
 })
 
 test('Brasil: usa os seis gráficos, com os números deles', () => {
@@ -67,9 +72,9 @@ test('Brasil: usa os seis gráficos, com os números deles', () => {
   const titulos = l.ligacoes.map((x) => x.titulo).join(' ')
   for (const g of ['CDI', 'CDI futuro', 'DI x pré', 'cupom cambial', 'NTN-B', 'Curvas do DI e da NTN-B']) assert.ok(titulos.includes(g), g)
   // Cupom é taxa linear/360: 1,1349 / (1 + 0,0633 × 365/360) − 1 = 6,65% e 1,1457 / (1 + 0,0587 × 365/360) − 1 = 8,13%
-  assert.match(daLeitura(l), /embutem alta do dólar de 6,65% a\.a\. Em 23\/11\/2026 eram 8,13%: o DI de 1 ano caiu 1,08 p\.p\. e o cupom subiu 0,46 p\.p\./)
-  assert.match(l.mesa, /0,16 p\.p\. abaixo do CDI de hoje em 1 ano e 0,30 p\.p\. abaixo dele em 2 anos/)
-  assert.match(l.resumo, /^Em 1 mês: em queda, CDI futuro, DI de 5 anos/)
+  assert.match(daLeitura(l), /embutem alta do dólar de 6,65% a\.a\. Em 23\/11\/2026, embutiam 8,13%\. O DI de 1 ano caiu 1,08 p\.p\. e o cupom subiu 0,46 p\.p\./)
+  assert.match(l.mesa, /13,49% em 1 ano e 13,35% em 2 anos, contra CDI de 13,65%/)
+  assert.match(l.correlacao, /as taxas de 2030 e 2060 .*correlação de \d,\d{2} em \d{3} dias úteis/)
   assert.equal(l.data, 'Dados de 23/12/2026')
   assert.deepEqual(l.avisos, [])
 })
@@ -78,24 +83,73 @@ test('Mundo: usa os sete gráficos, com os números deles', () => {
   const l = leituraExecutiva('exterior', dadosJuros(base()))
   assert.deepEqual(l.cards.map((c) => c.valor), ['4,19%', '4,25%', '2,45%', '2,75%', '1,50%', '5,04%', '3,30%'])
   assert.equal(l.ligacoes.length, 5)
-  assert.match(daLeitura(l), /o juro de 10 anos subiu 0,89 p\.p\. nos EUA e subiu 0,34 p\.p\. na zona do euro, na mesma direção/)
   // CDI 13,65 − Fed 4,25 = 9,40; há 12 meses, 13,90 − 3,75 = 10,15
-  assert.match(daLeitura(l), /O CDI está 9,40 p\.p\. acima do teto do Fed\. Há 12 meses estava 10,15 p\.p\. acima dele/)
-  assert.equal(l.data, 'Dados de 22/12/2026 a 24/12/2026')
+  assert.equal(l.resumo, 'Em 12 meses, o juro básico subiu nos EUA, na zona do euro e no Japão. As taxas de um dia foram junto: 0,29 p.p. em dólar (SOFR) e 0,52 p.p. em euro (€STR). A distância entre o CDI e o teto do Fed caiu de 10,15 para 9,40 p.p.')
+  assert.match(daLeitura(l), /o juro de 10 anos subiu 0,89 p\.p\. nos EUA e subiu 0,34 p\.p\. na zona do euro/)
+  assert.match(l.correlacao, /SOFR e teto do Fed .*; €STR e taxa do BCE /)
+  assert.equal(l.data, 'Último dado de cada gráfico, entre 22/12/2026 e 24/12/2026')
 })
 
-test('o texto muda com o dado: curva que sobe, curva invertida e dólar embutido em queda', () => {
+test('CDI futuro: menor trecho inclui o de hoje, e "fim da curva" só quando é o fim', () => {
+  const b = base(), br = b.curves.data.br, texto = () => ponto(analiseGrafico('cdif', dadosJuros(b)), 'Além do gráfico, até 5 anos')
+  br.curves['2026-12-23'] = br.curves['2026-11-23'] // curva que sobe desde o começo
+  assert.match(texto(), /a menor taxa embutida é 13,83% a\.a\., entre hoje e 3 meses à frente/)
+  br.curves['2026-12-23'] = [[63, 13.6], [126, 13.9], [252, 14.5], [504, 15], [756, 14.9], [1260, 13.9]] // sobe e depois cai
+  assert.match(texto(), /está no fim da curva: 12,42% a\.a\., entre 3 anos e 5 anos à frente/)
+})
+
+test('inclinação: curva invertida fica "mais" ou "menos invertida", nunca "menos inclinada"', () => {
+  const b = base(), br = b.curves.data.br, resumo = (hoje5, mes5) => {
+    br.curves['2026-12-23'] = [[1, 13], [252, 13], [1260, hoje5]]; br.curves['2026-11-23'] = [[1, 13], [252, 13], [1260, mes5]]
+    return ponto(analiseGrafico('curva-br', dadosJuros(b)), 'Em resumo')
+  }
+  assert.match(resumo(11.5, 12.5), /ficou mais invertida/)
+  assert.match(resumo(12.5, 11.5), /ficou menos invertida/)
+  assert.match(resumo(12.5, 13.5), /passou a ficar invertida/)
+  assert.match(resumo(13.5, 12.5), /deixou de ser invertida/)
+  assert.match(resumo(14.5, 13.5), /ficou mais inclinada/)
+})
+
+test('Fed e Treasury de 2 anos: acima do teto, dentro da faixa e abaixo do piso', () => {
+  const b = base(), us = b.curves.data.us, leitura = (v) => {
+    us.curves['2026-12-24'] = us.curves['2026-12-24'].map((p) => (p[0] === 2 ? [2, v, '2 Yr'] : p))
+    return leituraExecutiva('exterior', dadosJuros(b)).ligacoes.find((x) => /Fed e Treasuries/.test(x.titulo)).leitura
+  }
+  assert.match(leitura(4.85), /acima do teto.*sem corte por perto/)
+  for (const v of [4.25, 4.2, 4]) assert.match(leitura(v), /dentro da faixa do Fed.*juro parecido/)
+  assert.match(leitura(3.9), /abaixo da faixa do Fed.*espera corte/)
+})
+
+test('série de apoio velha ou pendente não entra na comparação da lâmpada', () => {
+  const b = base()
+  b.macro.data.stale = { selic: NOW }
+  assert.doesNotMatch(ponto(analiseGrafico('cdi', dadosJuros(b)), 'Nível'), /Selic/)
+  b.policy.data.series.FED.checkedAt = '2026-10-20T12:00:00Z'
+  b.curves.data.us = { compare: [cmp('hoje', '2025-12-24')], curves: { '2025-12-24': b.curves.data.us.curves['2025-12-24'] } }
+  const d = dadosJuros(b)
+  assert.doesNotMatch(textos(analiseGrafico('sofr', d)).replace(/Fonte:.*/g, ''), /faixa do Fed/)
+  assert.doesNotMatch(textos(analiseGrafico('curva-cc', d)), /acima do Treasury|abaixo do Treasury/)
+})
+
+test('correlação negativa e fraca têm palavra própria', () => {
+  const b = base(), n = b.ntnb.dates.length
+  b.ntnb.series['2030-08-15'] = b.ntnb.dates.map((_, i) => 7 + (i % 2) / 10)
+  b.ntnb.series['2060-08-15'] = b.ntnb.dates.map((_, i) => 7 - (i % 2) / 10)
+  assert.match(ponto(analiseGrafico('ntnb-curva', dadosJuros(b)), 'Curto e longo'), /costumam andar em direções opostas \(correlação de −1,00/)
+  b.ntnb.series['2060-08-15'] = b.ntnb.dates.map((_, i) => 7 + (Math.floor(i / 2) % 2) / 10)
+  assert.match(ponto(analiseGrafico('ntnb-curva', dadosJuros(b)), 'Curto e longo'), /andam pouco ligadas/)
+  assert.ok(n > 60)
+})
+
+test('o texto muda com o dado: curva que sobe e dólar embutido em queda', () => {
   const b = base(), { br, cc } = b.curves.data
   br.curves['2026-12-23'] = br.curves['2026-12-23'].map(([d, v]) => [d, v + 2])
-  let d = dadosJuros(b)
-  assert.match(ponto(analiseGrafico('cdif', d), 'O que a curva embute'), /1,84 p\.p\. acima do CDI de hoje/)
-  assert.match(leituraExecutiva('brasil', d).resumo, /em alta, CDI futuro/)
+  assert.match(ponto(analiseGrafico('cdif', dadosJuros(b)), 'Em resumo'), /para 1,84 p\.p\. acima dele/)
+  assert.match(leituraExecutiva('brasil', dadosJuros(b)).resumo, /Em alta: CDI futuro/)
   br.curves['2026-12-23'] = [[1, 13.65], [63, 13.5], [126, 13], [252, 12], [504, 11.5], [756, 11], [1260, 10.5], [2520, 10]]
   cc.curves['2026-12-23'] = [[63, 14], [252, 14], [1260, 14]]
-  d = dadosJuros(b)
-  assert.match(ponto(analiseGrafico('curva-br', d), 'Formato'), /invertida: a taxa de 5 anos está 1,50 p\.p\. abaixo da de 1 ano/)
-  assert.match(ponto(analiseGrafico('cdif', d), 'Caminho'), /cai até o fim da curva/)
-  assert.match(ponto(analiseGrafico('curva-cc', d), 'Dólar embutido'), /embutem queda do dólar de \d,\d{2}% a\.a\. Em 23\/11\/2026 era alta do dólar/)
+  assert.match(ponto(analiseGrafico('curva-br', dadosJuros(b)), 'Formato'), /invertida: a taxa de 5 anos está 1,50 p\.p\. abaixo da de 1 ano/)
+  assert.match(ponto(analiseGrafico('curva-cc', dadosJuros(b)), 'Dólar embutido'), /embutem queda do dólar de \d,\d{2}% a\.a\. Em 23\/11\/2026, embutiam alta do dólar/)
 })
 
 test('dado antigo sai da leitura cruzada, dado ausente vira aviso e nada quebra', () => {
@@ -106,9 +160,12 @@ test('dado antigo sai da leitura cruzada, dado ausente vira aviso e nada quebra'
   assert.deepEqual(l.avisos, ['Dado antigo, fora desta leitura: €STR (10/12/2026).'])
   assert.equal(analiseGrafico('estr', dadosJuros(b)).leitura.pontos[0].rotulo, 'Atenção')
 
+  const semCdi = base(); semCdi.macro.data.cdi = semCdi.macro.data.cdi.filter(([x]) => x < Date.parse('2026-12-01'))
+  assert.match(leituraExecutiva('exterior', dadosJuros(semCdi)).avisos[0], /Dado antigo, fora desta leitura: CDI/)
+
   const semCurvas = dadosJuros({ ...base(), curves: { data: null } })
   assert.equal(analiseGrafico('curva-br', semCurvas), null)
-  assert.match(leituraExecutiva('brasil', semCurvas).avisos[0], /^Sem dado agora: DI x pré e CDI futuro e cupom cambial\.$/)
+  assert.equal(leituraExecutiva('brasil', semCurvas).avisos[0], 'Sem dado agora: DI x pré e cupom cambial.')
 
   const vazio = dadosJuros({ now: NOW })
   for (const k of KINDS) assert.equal(analiseGrafico(k, vazio), null, k)
@@ -117,7 +174,7 @@ test('dado antigo sai da leitura cruzada, dado ausente vira aviso e nada quebra'
 
 test('faltando qualquer arquivo ou data de comparação, sobra texto certo ou nenhum', () => {
   const alvos = [
-    (b) => delete b.macro.data.cdi, (b) => delete b.macro.data.selic, (b) => delete b.macro.data.sofr, (b) => { b.macro = undefined },
+    (b) => delete b.macro.data.cdi, (b) => { b.macro.data.stale = { cdi: NOW, sofr: NOW } }, (b) => { b.policy.data.series.FED.checkedAt = '2026-10-01T00:00:00Z' }, (b) => delete b.macro.data.selic, (b) => delete b.macro.data.sofr, (b) => { b.macro = undefined },
     (b) => delete b.curves.data.br, (b) => delete b.curves.data.cc, (b) => delete b.curves.data.us, (b) => { b.euro = { data: null } },
     (b) => { b.curves.data.br.compare.length = 1 }, (b) => { b.curves.data.cc.compare.length = 1 }, (b) => { b.curves.data.us.compare.length = 1 }, (b) => { b.euro.data.compare.length = 1 },
     (b) => { b.curves.data.br.curves['2026-12-23'].length = 4 }, (b) => { b.curves.data.cc.curves['2026-12-23'].length = 2 },

@@ -30,7 +30,7 @@ export function base() {
   const series = Object.fromEntries(vencimentos.map((v, k) => [v, dates.map((_, i) => Math.round(([7.08, 7.33, 7.18][k] + onda(i) * (k + 1) / 2 + (i === dates.length - 1 ? 0 : 0.03 * Math.sin(i))) * 100) / 100)]))
   const pontos = (d) => vencimentos.map((v) => [Number(v.slice(0, 4)) + 0.4, series[v][dates.indexOf(d)], v.slice(0, 4)])
   const ntnb = { schemaVersion: 1, ref: hoje, vencimentos, dates, series, atrasado: false, curve: { compare: [cmp('hoje', hoje), cmp('mes', mes), cmp('ano', '2025-12-23')], curves: { [hoje]: pontos(hoje), [mes]: pontos(mes), '2025-12-23': pontos('2025-12-23') } } }
-  return { macro: { data: { cdi, selic: [[t('2025-11-03'), 14], [t('2026-09-17'), 13.75]], sofr } }, curves: { data: { br, cc, us } }, estr, policy, euro: { data: eu }, ntnb, now: NOW }
+  return { macro: { data: { cdi, selic: [[t('2025-11-03'), 14], [t('2026-09-17'), 13.75], [t('2026-12-23'), 13.75]], sofr } }, curves: { data: { br, cc, us } }, estr, policy, euro: { data: eu }, ntnb, now: NOW }
 }
 
 // Os mesmos dados no formato dos arquivos publicados, para a conferência no navegador (scripts/smoke-juros-leitura.cjs).
