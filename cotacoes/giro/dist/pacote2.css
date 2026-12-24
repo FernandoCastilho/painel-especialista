@@ -323,6 +323,7 @@ html:root[data-theme] #ajudaPrazo header{position:sticky;top:0;z-index:1;display
 #ajudaPrazo tbody tr>*{border-top:1px solid var(--cg-line)}
 #ajudaPrazo tbody .ajudaMarcado>*{background:color-mix(in srgb,var(--cg-accent) 16%,var(--cg-panel));font-weight:680}
 @media(max-width:430px){#ajudaPrazo :is(th,td){padding-inline:5px;font-size:.8125rem}#ajudaPrazo table tr>:first-child{padding-left:8px}#ajudaPrazo table tr>:last-child{padding-right:8px}}
+@media(max-width:340px){#ajudaPrazo table tr>*{padding-inline:3px;font-size:.75rem}}
 #ajudaPrazo .ajudaNota{margin-top:8px;color:var(--cg-sub);font-size:.875rem}
 html:root[data-theme] #ajudaFechar{flex:none;min-height:44px;padding:6px 16px;border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:inherit;font-weight:620;font-size:.9375rem}
 #ajudaFechar:focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}
