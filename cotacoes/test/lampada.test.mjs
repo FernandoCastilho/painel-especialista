@@ -16,7 +16,7 @@ const carrega = (nome) => {
 }
 const { default: Lampada, LampadaQuadro } = carrega('Lampada')
 const Historico = carrega('FluxoHistorico').default
-const historico = JSON.parse(readFileSync(new URL('../public/fluxo-cambial.json', import.meta.url), 'utf8')).series.historico
+const historico = JSON.parse(readFileSync(new URL('./fixtures/fluxo-cambial.json', import.meta.url), 'utf8')).series.historico
 
 test('lâmpada: botão com nome, fechado ao abrir a tela; sem leitura não há botão', () => {
   const html = renderToStaticMarkup(h(Lampada, { titulo: 'Fluxo', pontos: [null, 'Uma frase.'] }))

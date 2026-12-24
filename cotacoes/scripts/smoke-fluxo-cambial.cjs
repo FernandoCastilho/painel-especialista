@@ -1,7 +1,8 @@
 // Mercado: histórico do fluxo cambial, "?" com a fonte, lâmpada da leitura executiva e contagem do feriado,
-// em notebook e celular, nos dois temas. Usa o fluxo-cambial.json guardado no repositório; o resto da rede fica fora.
+// em notebook e celular, nos dois temas. Usa o arquivo fixo de test/fixtures; o resto da rede fica fora.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
+const path = require('node:path')
 const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:8768'
 const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem interbancário nem operações do BCB.'
 
@@ -13,6 +14,7 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
       const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', hasTouch: celular, timezoneId: 'Asia/Tokyo' })
       await context.addInitScript((t) => { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', t) }, theme)
       await context.route('**/*', (route) => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort())
+      await context.route('**/fluxo-cambial.json*', (route) => route.fulfill({ path: path.join(__dirname, '../test/fixtures/fluxo-cambial.json') }))
       const page = await context.newPage(), erros = []
       page.on('pageerror', (e) => erros.push(e.message))
       // 24/12/2026 às 23h30 em São Paulo; em Tóquio já é dia 25. Vale São Paulo.
@@ -45,7 +47,7 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
         await balao.waitFor({ state: 'detached' })
       }
 
-      const hist = card.getByRole('region', { name: 'Histórico mensal e dólar' })
+      const hist = card.getByRole('region', { name: 'Saldo mensal e dólar' })
       const grafico = hist.locator('.fluxo-hist-plot svg'), mes = hist.locator('.fluxo-hist-mes dt').first()
       for (const [rotulo, barras] of [['12 meses', 13], ['5 anos', 61], ['24 meses', 25]]) {
         await hist.getByRole('button', { name: rotulo, exact: true }).click()
@@ -55,12 +57,12 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
         const encostados = await grafico.evaluate((svg) => { const t = [...svg.querySelectorAll('text')].map((e) => [e.textContent, e.getBoundingClientRect()]); return t.flatMap(([a, r], i) => t.slice(i + 1).filter(([, q]) => r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 3 && q.top < r.bottom - 3).map(([b]) => `${a} × ${b}`)) })
         assert.deepEqual(encostados, [], `rótulos sobrepostos, ${rotulo} em ${onde}`)
       }
-      assert.match(await mes.innerText(), /dez\/26 · parcial/)
+      assert.match(await mes.innerText(), /Saldo dez\/26 · parcial/)
       await grafico.focus(); await page.keyboard.press('ArrowLeft')
-      assert.match(await mes.innerText(), /^nov\/26$/, 'setas percorrem os meses')
+      assert.match(await mes.innerText(), /^Saldo nov\/26$/, 'setas percorrem os meses')
       await page.keyboard.press('Home')
-      assert.match(await mes.innerText(), /^dez\/24$/)
-      await hist.getByText('Ver tabela (25 meses)').click()
+      assert.match(await mes.innerText(), /^Saldo dez\/24$/)
+      await hist.getByText('Ver tabela mês a mês').click()
       assert.equal(await hist.locator('tbody tr').count(), 25)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `rolagem lateral em ${onde}`)
       assert.deepEqual(erros, [], onde)

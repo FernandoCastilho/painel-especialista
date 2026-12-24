@@ -1,9 +1,11 @@
 // Leitura do fluxo cambial cruzada com o dólar. Só descreve o que os meses mostram: não prevê e não aponta causa.
 const num = (v, d) => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
-const usBi = (v) => `US$ ${num(v / 1000, 2)} bi`
-export const sinal = (v, d) => `${v < 0 ? '−' : '+'}${num(v, d)}`
+// Valor que arredonda para zero sai sem sinal.
+const prefixo = (v, texto) => /[1-9]/.test(texto) ? v < 0 ? '−' : '+' : ''
+export const sinal = (v, d) => { const t = num(v, d); return prefixo(v, t) + t }
 const reais = (v) => `R$ ${num(v, 4)}`
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const MES_INTEIRO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 export const mesCurto = (m) => `${MES[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}`
 const dia = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(2, 4)}`
 
@@ -41,33 +43,37 @@ export function medidasFluxo(meses) {
   }
 }
 
-const comSinal = (v) => `${v < 0 ? '−' : '+'}${usBi(v)}`
+const comSinal = (v) => { const t = num(v / 1000, 2); return `${prefixo(v, t)}US$ ${t} bi` }
 
 export function leituraFluxo(historico) {
   const meses = mesesDoHistorico(historico)
   if (!meses) return null
   const x = medidasFluxo(meses), atual = meses.at(-1)
   const fraca = x.rTotal !== null && Math.abs(x.rTotal) < 0.3
+  const vezes = [
+    x.saida && `com saída, o dólar subiu em ${x.saidaComAlta} de ${x.saida}`,
+    x.entrada && `com entrada, caiu em ${x.entradaComQueda} de ${x.entrada}`,
+  ].filter(Boolean).join('; ').replace(/^com entrada, caiu/, 'com entrada, o dólar caiu')
   const iguais = meses.slice(0, -1).filter((l) => l.m.slice(5) === atual.m.slice(5))
   const pontos = [
     x.rTotal !== null && {
       rotulo: 'Em resumo',
-      texto: `o saldo ${fraca ? 'quase não acompanhou' : 'acompanhou em parte'} o dólar em ${x.n} meses fechados. Nos ${x.saida} meses de saída, o dólar subiu em ${x.saidaComAlta}; nos ${x.entrada} de entrada, caiu em ${x.entradaComQueda}. Correlação ${forca(x.rTotal)}: ${sinal(x.rTotal, 2)}, na escala de −1 a +1.`,
+      texto: `${fraca ? `fluxo e dólar quase não andaram juntos em ${x.n} meses fechados` : `em ${x.n} meses fechados, saldo maior tendeu a vir com dólar em ${x.rTotal > 0 ? 'alta' : 'queda'}`}. ${vezes ? `${vezes[0].toUpperCase()}${vezes.slice(1)}. ` : ''}Correlação ${forca(x.rTotal)}: ${sinal(x.rTotal, 2)} (escala de −1 a +1).`,
     },
     {
       rotulo: `${mesCurto(atual.m)}, até ${dia(historico.ate)}`,
-      texto: `saldo de ${comSinal(atual.total)} e dólar ${sinal(atual.varDolar, 2)}%, a ${reais(atual.dolar)}.${atual.m.endsWith('-01') ? '' : ` No ano, ${comSinal(x.saldoAno)} e dólar ${sinal(x.varDolarAno, 2)}%.`}`,
+      texto: `saldo de ${comSinal(atual.total)} e dólar ${sinal(atual.varDolar, 2)}% no mês, a ${reais(atual.dolar)}.${atual.m.endsWith('-01') ? '' : ` No ano, ${comSinal(x.saldoAno)} e dólar ${sinal(x.varDolarAno, 2)}%.`}`,
     },
     iguais.length >= 3 && {
-      rotulo: `Mesmo mês nos ${iguais.length} anos anteriores`,
-      texto: `saída em ${iguais.filter((l) => l.total < 0).length} de ${iguais.length}, com saldo médio de ${comSinal(iguais.reduce((s, l) => s + l.total, 0) / iguais.length)}.`,
+      rotulo: `${MES_INTEIRO[Number(atual.m.slice(5)) - 1]} nos ${iguais.length} anos anteriores`,
+      texto: `saída em ${iguais.filter((l) => l.total < 0).length} de ${iguais.length}, média de ${comSinal(iguais.reduce((s, l) => s + l.total, 0) / iguais.length)} no mês inteiro. Este ainda é parcial.`,
     },
     // Só aparece quando o comercial anda de fato mais perto do dólar do que o saldo total.
     x.rComercial >= 0.3 && x.rComercial > Math.abs(x.rTotal) && {
       rotulo: 'Comercial',
-      texto: `andou mais perto do dólar, com correlação ${forca(x.rComercial)} de ${sinal(x.rComercial, 2)}. Nos meses de alta, o saldo comercial tendeu a ser maior. Pode ser exportador fechando câmbio na alta, mas os dados não provam o motivo.`,
+      texto: `correlação ${forca(x.rComercial)} com o dólar (${sinal(x.rComercial, 2)}): o saldo tendeu a ser maior nos meses de alta. Pode ser exportador fechando câmbio na alta, mas os dados não provam o motivo.`,
     },
-    x.rTotal !== null && { rotulo: 'Com o cliente', texto: fraca ? 'use o fluxo para explicar o mês, não para prever o dólar.' : 'o fluxo ajuda a explicar o mês, mas não prevê o dólar.' },
+    x.rTotal !== null && { rotulo: 'Com o cliente', texto: 'trate o fluxo como retrato do mês, não previsão do dólar.' },
   ]
   return {
     periodo: `Meses fechados de ${mesCurto(x.de)} a ${mesCurto(x.ate)}`,

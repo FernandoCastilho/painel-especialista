@@ -34,7 +34,7 @@ export default function FocusExecutivo({ focus, backup }) {
   const release = focus?.release && focus?.link?.startsWith('https://www.bcb.gov.br/publicacoes/focus/')
   return (
     <section className="chart focus-exec" aria-labelledby={title}>
-      <details className="focus-exec-callout" open={expanded} onToggle={event => { if (event.target === event.currentTarget) setExpanded(event.currentTarget.open) }}>
+      <details className="focus-exec-callout lampada-quadro" open={expanded} onToggle={event => { if (event.target === event.currentTarget) setExpanded(event.currentTarget.open) }}>
         <summary><h3 id={title}><IconeLampada /> Focus · leitura executiva</h3></summary>
         <header className="focus-exec-head">
           <div>

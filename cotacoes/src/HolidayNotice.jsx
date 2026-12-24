@@ -25,7 +25,7 @@ export default function HolidayNotice({ hol, pracas = hol.pracas }) {
   const pracasResumo = doDia.map((u) => ({ BR: 'BR', NY: 'EUA', JP: 'Japão', CN: 'China' }[u.cal] ?? calLabel(u.cal)))
   return (
     <details className="holiday-notice compact">
-      <summary aria-label={`Próximo feriado em ${dm(first.date)}, ${weekday(first.date)}, ${faltam(diffDays(first.date, t))}. Mostrar detalhes`}>
+      <summary>
         <span className="holiday-icon" aria-hidden="true">▦</span>
         <span className="holiday-linha"><b>Feriado {dmShort(first.date)}</b> · {nomes.join(' / ')} {pracasResumo.join('/')} <span className="holiday-faltam">- {contagem(diffDays(first.date, t))}</span></span>
         <span className="holiday-chevron" aria-hidden="true">⌄</span>

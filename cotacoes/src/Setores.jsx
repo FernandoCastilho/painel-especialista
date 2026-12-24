@@ -42,8 +42,8 @@ function PautasSetoriais({ groups, navigate, showRelated }) {
 function SectorHighlight({ group }) {
   const highlight = SECTOR_HIGHLIGHTS[group.id]
   if (!highlight) return null
-  return <section className="central-highlight" aria-label={`Resumo executivo de ${group.label}`}>
-    <LampadaQuadro titulo={`Leitura executiva · o essencial sobre ${group.label}`} nivel="h4">
+  return <section className="central-highlight" aria-label={`Leitura executiva de ${group.label}`}>
+    <LampadaQuadro titulo={`Leitura executiva · ${group.label}`} nivel="h4">
     <p>{highlight.summary}</p>
     <h5>O que acompanhar</h5>
     <dl><div><dt>Como ganha dinheiro</dt><dd>{highlight.margin}</dd></div><div><dt>Onde o dinheiro fica preso</dt><dd>{highlight.cash}</dd></div><div><dt>O que pode dar errado</dt><dd>{highlight.attention}</dd></div></dl>

@@ -25,16 +25,26 @@ test('contagens usam só meses fechados e o ano compõe a variação do dólar',
   assert.equal(x.varDolarAno.toFixed(4), '21.0000')
 })
 
-test('leitura não afirma relação que os números não mostram', () => {
-  const fraca = leituraFluxo(monta(alternado(14, (i) => [i % 2 ? -1000 : 1000, i % 4 < 2 ? 1 : -1])))
-  const texto = fraca.pontos.map((p) => p.texto).join(' ')
-  assert.match(texto, /quase não acompanhou o dólar em 13 meses fechados\. Nos 6 meses de saída/)
-  assert.match(texto, /não para prever o dólar/)
-  assert.doesNotMatch(texto, /tendeu a ser maior/)
-  const forte = leituraFluxo(monta(alternado(14, (i) => [i % 2 ? -1000 : 1000, i % 2 ? 1 : -1])))
-  assert.match(forte.pontos.map((p) => p.texto).join(' '), /acompanhou em parte.*Correlação forte: −1,00/)
-  assert.doesNotMatch(forte.pontos.map((p) => p.rotulo).join(), /anos anteriores/)
-  assert.match(forte.nota, /Andar junto não é causa/)
+const texto = (l) => l.pontos.map((p) => `${p.rotulo}: ${p.texto}`).join(' ')
+
+test('leitura diz a força e o sentido que os números mostram, sem singular errado', () => {
+  const fraca = texto(leituraFluxo(monta(alternado(14, (i) => [i % 2 ? -1000 : 1000, i % 4 < 2 ? 1 : -1]))))
+  assert.match(fraca, /quase não andaram juntos em 13 meses fechados\. Com saída, o dólar subiu em 3 de 6; com entrada, caiu em 3 de 7\. Correlação fraca/)
+  assert.match(fraca, /retrato do mês, não previsão do dólar/)
+  assert.doesNotMatch(fraca, /tendeu/)
+  const oposta = texto(leituraFluxo(monta(alternado(14, (i) => [i % 2 ? -1000 : 1000, i % 2 ? 1 : -1]))))
+  assert.match(oposta, /em 13 meses fechados, saldo maior tendeu a vir com dólar em queda\..*Correlação forte: −1,00/)
+  assert.doesNotMatch(oposta, /anos anteriores|Comercial:/)
+  const junta = texto(leituraFluxo(monta(alternado(14, (i) => [i % 2 ? -1000 : 1000, i % 2 ? -1 : 1]))))
+  assert.match(junta, /tendeu a vir com dólar em alta\..*Correlação forte: \+1,00/)
+})
+
+test('leitura sem mês de saída omite a contagem e zero sai sem sinal', () => {
+  const l = leituraFluxo(monta(alternado(14, (i) => [i === 13 ? -0.001 : 1000 + i, i % 2 ? 1 : -1])))
+  assert.match(texto(l), /fechados\. Com entrada, o dólar caiu em 7 de 13\. /)
+  assert.doesNotMatch(texto(l), /[Cc]om saída|[−+]US\$ 0,00|de 0/)
+  assert.match(texto(l), /saldo de US\$ 0,00 bi/)
+  assert.match(l.nota, /Andar junto não é causa/)
 })
 
 test('arquivo sem histórico, curto ou com buraco não gera leitura', () => {
@@ -46,12 +56,16 @@ test('arquivo sem histórico, curto ou com buraco não gera leitura', () => {
   assert.equal(leituraFluxo(nulo), null)
 })
 
-test('arquivo guardado no repositório: histórico completo e coerente com o card', () => {
-  const s = JSON.parse(readFileSync(new URL('../public/fluxo-cambial.json', import.meta.url), 'utf8')).series
+test('dados reais do Banco Central até 18/12/2026: leitura conferida à parte', () => {
+  const s = JSON.parse(readFileSync(new URL('./fixtures/fluxo-cambial.json', import.meta.url), 'utf8')).series
   const meses = mesesDoHistorico(s.historico)
   assert.equal(meses.length, 61)
-  assert.equal(meses.at(-1).m, s.mes)
   assert.ok(Math.abs(meses.at(-1).total - s.total.saldo) < 0.01)
   assert.ok(Math.abs(meses.at(-2).total - s.total.mesAnterior) < 0.01)
   assert.ok(Math.abs(medidasFluxo(meses).saldoAno - s.total.saldoAno) < 0.1)
+  const t = texto(leituraFluxo(s.historico))
+  assert.match(t, /subiu em 14 de 29; com entrada, caiu em 15 de 31\. Correlação fraca: \+0,11/)
+  assert.match(t, /saldo de −US\$ 2,63 bi e dólar \+2,35% no mês, a R\$ 5,6807\. No ano, \+US\$ 22,44 bi e dólar \+3,24%/)
+  assert.match(t, /Dezembro nos 5 anos anteriores: saída em 5 de 5, média de −US\$ 15,30 bi/)
+  assert.match(t, /Comercial: correlação moderada com o dólar \(\+0,51\)/)
 })

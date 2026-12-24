@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { loadPrevious } from './prev-lib.mjs'
 import { DOLAR_CODE, FLUXO_CODES, HISTORICO_MESES, aggregateFluxo, fluxoApi, fluxoFile, historicoMensal, parseFluxo } from './fluxo-cambial-lib.mjs'
-const output = new URL('../public/fluxo-cambial.json', import.meta.url), now = new Date().toISOString()
+const output = new URL('../public/fluxo-cambial.json', import.meta.url), now = new Date().toISOString(), inicio = Date.now()
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let local
 try { local = JSON.parse(await readFile(output, 'utf8')) } catch { /* sem arquivo local */ }
@@ -24,7 +24,7 @@ async function getJson(url, tries = 5, prazo) {
 const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 const ano = Number(hoje.slice(6))
 const de = `01/01/${ano - 1}`, ate = hoje
-let result
+let result, consultado = false
 // Fonte diária com defasagem: no máximo uma consulta a cada 6 h, nunca uma por visitante.
 if (previous && !previous.series.stale && previous.series.historico && Date.now() - Date.parse(previous.series.checkedAt) < 6 * 3600e3) result = previous
 else try {
@@ -35,23 +35,25 @@ else try {
   // BCB parado com API respondendo também é dado velho: mais de 7 dias corridos vira stale.
   const idadeDias = (Date.parse(`${hoje.slice(6)}-${hoje.slice(3, 5)}-${hoje.slice(0, 2)}`) - Date.parse(agg.ate)) / 86400e3
   result = fluxoFile(agg, now, idadeDias > 7 ? { stale: true, error: `último dado de ${agg.ate}` } : {})
+  consultado = true
 } catch (error) {
   result = previous ? { ...previous, series: { ...previous.series, stale: true, error: error.message } } : fluxoFile({ ate: null, mes: null, mesAnterior: null, total: null, comercial: null, financeiro: null }, now, { stale: true, error: error.message })
 }
+// Histórico de 5 anos: complemento. O anterior acompanha sempre o card, com a data dele: fonte parada ou falha nunca o apaga.
+const anterior = previous?.series.historico
+if (result !== previous && anterior) result.series.historico = anterior
 await writeFile(output, JSON.stringify(result) + '\n')
-// Histórico de 5 anos: complemento. Se falhar, o card do mês sai igual e fica o último histórico válido, com a data dele.
-if (result !== previous && !result.series.stale) {
+// Só busca de novo se a fonte respondeu, há dado novo (ou fonte em dia, que revisa os números) e sobra tempo no passo de 4 min do Pages.
+const sobra = 200000 - (Date.now() - inicio)
+if (consultado && sobra > 15000 && !(result.series.stale && anterior?.ate === result.series.ate)) {
   const mesInicio = new Date(Date.UTC(ano, Number(hoje.slice(3, 5)) - 1 - HISTORICO_MESES - 2, 1))
   const deHistorico = `01/${String(mesInicio.getUTCMonth() + 1).padStart(2, '0')}/${mesInicio.getUTCFullYear()}`
-  const prazo = AbortSignal.timeout(75000)
+  const prazo = AbortSignal.timeout(Math.min(75000, sobra))
   try {
     const codes = { total: FLUXO_CODES.total, comercial: FLUXO_CODES.comercial, financeiro: FLUXO_CODES.financeiro, dolar: DOLAR_CODE }
     const partes = await Promise.all(Object.entries(codes).map(async ([key, code]) => [key, parseFluxo(await getJson(fluxoApi(code, deHistorico, ate), 4, prazo), `${key} histórico`)]))
     result.series.historico = historicoMensal(Object.fromEntries(partes))
-  } catch (error) {
-    if (previous?.series.historico) result.series.historico = previous.series.historico
-    console.log(`Histórico do fluxo cambial preservado: ${error.message}`)
-  }
-  await writeFile(output, JSON.stringify(result) + '\n')
+    await writeFile(output, JSON.stringify(result) + '\n')
+  } catch (error) { console.log(`Histórico do fluxo cambial preservado: ${error.message}`) }
 }
 console.log(`Fluxo cambial (BCB): até ${result.series.ate || 'ausente'}; saldo do mês ${result.series.total?.saldo ?? '—'} US$ mi; pendente=${!!result.series.stale}`)

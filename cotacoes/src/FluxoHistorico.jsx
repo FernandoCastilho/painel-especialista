@@ -24,12 +24,12 @@ export default function FluxoHistorico({ historico }) {
   const i = Math.min(foco ?? n - 1, n - 1), p = pts[i]
   const passo = (largura - ESQ - DIR) / n
   const x = (k) => ESQ + passo * (k + 0.5)
-  const eixoB = marcasRedondas(Math.min(0, ...pts.map((d) => d.total)) / 1000, Math.max(0, ...pts.map((d) => d.total)) / 1000, { min: 3, max: 5 })
+  const eixoB = marcasRedondas(Math.min(0, ...pts.map((d) => d.total)) / 1000, Math.max(0, ...pts.map((d) => d.total)) / 1000, { min: 3, max: 6 })
   const eixoL = marcasRedondas(Math.min(...pts.map((d) => d.dolar)), Math.max(...pts.map((d) => d.dolar)), { min: 3, max: 5 })
   const yB = (v) => BARRAS[1] - (v / 1000 - eixoB.lo) / (eixoB.hi - eixoB.lo) * (BARRAS[1] - BARRAS[0])
   const yL = (v) => LINHA[1] - (v - eixoL.lo) / (eixoL.hi - eixoL.lo) * (LINHA[1] - LINHA[0])
-  // Rótulo de mês ocupa uns 44 px: conta de trás para a frente e o último encosta na borda direita, sem cortar.
-  const cada = Math.max(1, Math.ceil(54 / passo))
+  // Rótulo de mês ocupa uns 44 px e o último é puxado para dentro: conta de trás para a frente e o último encosta na borda direita, sem cortar.
+  const cada = Math.max(1, Math.ceil(68 / passo))
   const aponta = (e) => {
     const r = e.currentTarget.getBoundingClientRect()
     setFoco(Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left - ESQ) / passo))))
@@ -37,13 +37,13 @@ export default function FluxoHistorico({ historico }) {
   return (
     <section className="fluxo-hist" aria-labelledby={titulo}>
       <div className="fluxo-hist-topo">
-        <h3 id={titulo}>Histórico mensal e dólar</h3>
+        <h3 id={titulo}>Saldo mensal e dólar</h3>
         <div className="seg" role="group" aria-label="Período do histórico do fluxo cambial">
           {PERIODOS.map(([v, rotulo]) => <button type="button" key={v} aria-pressed={periodo === v} onClick={() => { setPeriodo(v); setFoco(null) }}>{rotulo}</button>)}
         </div>
       </div>
       <dl className="fluxo-hist-mes" aria-live="polite">
-        <div><dt>{mesCurto(p.m)}{p === meses.at(-1) ? ' · parcial' : ''}</dt><dd className={p.total < 0 ? 'down' : 'up'}>{bi(p.total)}</dd></div>
+        <div><dt>Saldo {mesCurto(p.m)}{p === meses.at(-1) ? ' · parcial' : ''}</dt><dd className={p.total < 0 ? 'down' : 'up'}>{bi(p.total)}</dd></div>
         <div><dt>Comercial</dt><dd>{bi(p.comercial)}</dd></div>
         <div><dt>Financeiro</dt><dd>{bi(p.financeiro)}</dd></div>
         <div><dt>Dólar</dt><dd>{reais(p.dolar)} <small>{sinal(p.varDolar, 2)}%</small></dd></div>
@@ -67,7 +67,7 @@ export default function FluxoHistorico({ historico }) {
       </div>
       <p className="fluxo-hist-chave"><span><i className="entrada" /> entrou mais do que saiu</span><span><i className="saida" /> saiu mais do que entrou</span><span><i className="parcial" /> mês parcial</span></p>
       <details className="table">
-        <summary>Ver tabela ({n} meses)</summary>
+        <summary>Ver tabela mês a mês</summary>
         <div className="scroll" role="region" tabIndex={0} aria-label="Tabela do histórico do fluxo cambial">
           <table>
             <thead><tr><th scope="col">Mês</th><th scope="col">Saldo</th><th scope="col">Comercial</th><th scope="col">Financeiro</th><th scope="col">Dólar</th><th scope="col">Var. do dólar</th></tr></thead>
