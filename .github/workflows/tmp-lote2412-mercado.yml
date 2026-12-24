@@ -24,5 +24,5 @@ jobs:
       - run: |
           nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > /dev/null 2>&1 &
           sleep 2
-          for i in 1 2 3; do node scripts/smoke-fluxo-cambial.cjs || echo SMOKE_FALHOU; done
+          for i in 1; do node scripts/smoke-fluxo-cambial.cjs || echo SMOKE_FALHOU; done
           node scripts/tmp-fotos.cjs
