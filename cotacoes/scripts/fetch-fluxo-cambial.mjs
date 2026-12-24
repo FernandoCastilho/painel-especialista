@@ -40,8 +40,8 @@ else try {
   result = previous ? { ...previous, series: { ...previous.series, stale: true, error: error.message } } : fluxoFile({ ate: null, mes: null, mesAnterior: null, total: null, comercial: null, financeiro: null }, now, { stale: true, error: error.message })
 }
 // Histórico de 5 anos: complemento. O anterior acompanha sempre o card, com a data dele: fonte parada ou falha nunca o apaga.
-const anterior = previous?.series.historico
-if (result !== previous && anterior) result.series.historico = anterior
+const anterior = previous?.series.historico ?? local?.series?.historico
+if (anterior) result.series.historico = anterior
 await writeFile(output, JSON.stringify(result) + '\n')
 // Só busca de novo se a fonte respondeu, há dado novo (ou fonte em dia, que revisa os números) e sobra tempo no passo de 4 min do Pages.
 const sobra = 200000 - (Date.now() - inicio)

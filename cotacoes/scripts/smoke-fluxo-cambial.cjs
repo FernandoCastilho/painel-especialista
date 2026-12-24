@@ -24,8 +24,9 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
       const linha = page.locator('.holiday-linha')
       await linha.waitFor()
       assert.match(await linha.innerText(), /^Feriado 25\/12 · Natal BR\/EUA - em 1 dia$/, onde)
-      const faltam = await linha.evaluate((el) => { const f = el.querySelector('.holiday-faltam').getBoundingClientRect(), c = el.closest('.holiday-notice').getBoundingClientRect(); return { dentro: f.right <= c.right && f.left >= c.left, largura: f.width } })
-      assert.ok(faltam.dentro && faltam.largura > 40, `dias que faltam cortados em ${onde}: ${JSON.stringify(faltam)}`)
+      // O aviso muda de lugar quando as cotações terminam de carregar: mede sempre o que está na tela, até assentar.
+      await page.waitForFunction(() => { const f = document.querySelector('.holiday-faltam')?.getBoundingClientRect(), c = document.querySelector('.holiday-notice')?.getBoundingClientRect(); return f && c && f.width > 40 && f.left >= c.left && f.right <= c.right }, null, { timeout: 10000 })
+        .catch(() => { throw new Error(`dias que faltam cortados em ${onde}`) })
 
       const card = page.getByRole('region', { name: 'Fluxo cambial', exact: true })
       await card.scrollIntoViewIfNeeded()

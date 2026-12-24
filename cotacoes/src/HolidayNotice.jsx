@@ -11,7 +11,7 @@ const weekday = (s) => weekdays[new Date(`${s}T12:00:00Z`).getUTCDay()]
 const diffDays = (d, t) => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${t}T12:00:00Z`)) / 864e5)
 const faltam = (diff) => diff === 0 ? 'hoje' : diff === 1 ? 'amanhã' : `em ${diff} dias`
 // Na linha do aviso, o formato pedido por Fernando em 24/12/2026: "Feriado 25/12 · Natal BR/EUA - em 1 dia".
-const contagem = (diff) => diff === 0 ? 'hoje' : diff === 1 ? 'em 1 dia' : `em ${diff} dias`
+const contagem = (diff) => diff === 1 ? 'em 1 dia' : faltam(diff)
 
 // Aviso de feriado: somente o próximo feriado nas praças escolhidas e quantos dias faltam
 // (pedido de Fernando, 14/12/2026). A busca vai além de 30 dias para sempre achar o próximo.

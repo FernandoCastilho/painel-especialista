@@ -3,7 +3,7 @@ const num = (v, d) => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigit
 // Valor que arredonda para zero sai sem sinal.
 const prefixo = (v, texto) => /[1-9]/.test(texto) ? v < 0 ? '−' : '+' : ''
 export const sinal = (v, d) => { const t = num(v, d); return prefixo(v, t) + t }
-const reais = (v) => `R$ ${num(v, 4)}`
+export const reais = (v) => `R$ ${num(v, 4)}`
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const MES_INTEIRO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 export const mesCurto = (m) => `${MES[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}`
@@ -49,11 +49,11 @@ export function leituraFluxo(historico) {
   const meses = mesesDoHistorico(historico)
   if (!meses) return null
   const x = medidasFluxo(meses), atual = meses.at(-1)
-  const fraca = x.rTotal !== null && Math.abs(x.rTotal) < 0.3
+  const fraca = forca(x.rTotal) === 'fraca'
   const vezes = [
     x.saida && `com saída, o dólar subiu em ${x.saidaComAlta} de ${x.saida}`,
-    x.entrada && `com entrada, caiu em ${x.entradaComQueda} de ${x.entrada}`,
-  ].filter(Boolean).join('; ').replace(/^com entrada, caiu/, 'com entrada, o dólar caiu')
+    x.entrada && `com entrada, ${x.saida ? '' : 'o dólar '}caiu em ${x.entradaComQueda} de ${x.entrada}`,
+  ].filter(Boolean).join('; ')
   const iguais = meses.slice(0, -1).filter((l) => l.m.slice(5) === atual.m.slice(5))
   const pontos = [
     x.rTotal !== null && {

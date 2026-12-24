@@ -3,11 +3,10 @@ import { useWidth } from './HistoryChart.jsx'
 import { marcasRedondas } from './chartEixo.js'
 import { nextChartIndex } from './chartNavigation.js'
 import { focoPorTeclado, rotuloEixo, saidaDeToque } from './chartToque.js'
-import { mesCurto, mesesDoHistorico, sinal } from './fluxoLeitura.js'
+import { mesCurto, mesesDoHistorico, reais, sinal } from './fluxoLeitura.js'
 
 const PERIODOS = [[12, '12 meses'], [24, '24 meses'], [60, '5 anos']]
 const bi = (v) => `${sinal(v / 1000, 2)} bi`
-const reais = (v) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`
 const ESQ = 46, DIR = 8, BARRAS = [22, 142], LINHA = [184, 262], ALTURA = 286
 
 // Dois quadros com o mesmo eixo de meses: saldo em barras e, abaixo, o dólar no fim de cada mês.
@@ -50,7 +49,7 @@ export default function FluxoHistorico({ historico }) {
       </dl>
       <div ref={ref} className="fluxo-hist-plot">
         <svg viewBox={`0 0 ${largura} ${ALTURA}`} width="100%" height={ALTURA} role="img" tabIndex={0}
-          aria-label={`Saldo mensal do fluxo cambial e dólar de ${mesCurto(pts[0].m)} a ${mesCurto(p === pts.at(-1) ? p.m : pts.at(-1).m)}. Use as setas para percorrer os meses; os valores estão na tabela abaixo.`}
+          aria-label={`Saldo mensal do fluxo cambial e dólar de ${mesCurto(pts[0].m)} a ${mesCurto(pts.at(-1).m)}. Use as setas para percorrer os meses; os valores estão na tabela abaixo.`}
           onPointerDown={aponta} onPointerMove={aponta} onPointerLeave={(e) => { if (!saidaDeToque(e)) setFoco(null) }}
           onFocus={(e) => { if (focoPorTeclado(e)) setFoco(n - 1) }} onBlur={() => setFoco(null)}
           onKeyDown={(e) => { const k = nextChartIndex(e.key, i, n); if (k !== null) { e.preventDefault(); setFoco(k) } }}>
