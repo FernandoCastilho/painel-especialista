@@ -1,4 +1,4 @@
-/* global GiroMath, cash, expanded:writable, flowOverrides, fmt, giroAnnual, giroLayout, giroPct, plan, update, useContractRate */
+/* global GiroMath, giroTotalPaid, cash, expanded:writable, flowOverrides, fmt, giroAnnual, giroLayout, giroPct, plan, update, useContractRate */
 // A seleção compara propostas sem modificar o cenário em edição.
 // A tabela e o resumo leem a mesma simulação, já calculada pelo motor.
 (() => {
@@ -179,7 +179,7 @@
       result = calc(n); edits = count(n);
     }
     const n = result.rows.filter(r => r.payment > 0).length;
-    return {payment:result.payment, cost:result.cost, total:result.total, net:result.net,
+    return {payment:result.payment, cost:result.cost, total:giroTotalPaid(result), net:result.net,
       monthly:result.monthly, annual:result.cet, iof:result.tax.total, interest:result.interest,
       rows:result.rows, overRows:result.capacity.over, grace, capitalized:result.capitalizedGrace,
       edits, peak:result.capacity.monthlyPeak.total, over:result.capacity.over.length, early:result.earlyEnd,
@@ -206,7 +206,7 @@
     const rateUnit = annualInput ? 'a.a.' : 'a.m.';
     const rate = giroPct(annualInput ? giroAnnual(p.rate) : p.rate);
     const title = p.system === 'bullet' ? 'Quitação' : p.painel && p.grace ? '1ª com amortização' : '1ª parcela';
-    const labels = ['Prazo','Taxa '+rateUnit,title,'Juros totais','Valor líquido','Custo<span class="fullCostLabel"> da operação</span>','Soma das parcelas','CET a.a.','IOF','CET a.m.'];
+    const labels = ['Prazo','Taxa '+rateUnit,title,'Juros totais','Valor líquido','Custo total','Total pago','CET a.a.','IOF','CET a.m.'];
     const map = new Map();
     const rows = terms.map(term => {
       let item;

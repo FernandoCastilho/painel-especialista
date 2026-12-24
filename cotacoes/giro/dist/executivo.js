@@ -95,6 +95,10 @@ function giroReport(v){
   return {panel,paid,amort,interestCount,prior,priorPaid,graceMonths,graceDesc,system,bullet,period,
     frequency,firstAmort,fees,costs,financed,withheld,opening,funded,timing,planned,hasCarry};
 }
+// Um nome por valor, em toda tela e em todo material para o cliente.
+// No modo Líquido o bruto é calculado, e não o que o cliente pediu.
+const giroGrossName=(...items)=>items.some(v=>(v.amountKind||v.state?.plan?.kind)==='net')?'Valor bruto':'Valor solicitado';
+const giroTotalPaid=s=>(Math.round(s.total*100)+Math.round((s.charges??s.gross-s.net)*100))/100;
 const giroFeeLabels={fee:'Fee',tariff:'Tarifa de contratação',registry:'Registro e avaliação',insurance:'Seguro prestamista',other:'Outros custos'};
 // Uma única descrição das alterações serve à tela, à síntese e ao documento.
 function giroFacts(v){
@@ -254,6 +258,18 @@ function renderExecutive(container,...items){
     }
     if(unequal){
       const range=Math.max(...list.map(x=>x.net))-Math.min(...list.map(x=>x.net));
+      // Com dois cenários, a diferença maior vem primeiro.
+      const delta=b.cost-a.cost;
+      if(list.length===2&&Math.abs(delta)>range){
+        const peak=b.cash-a.cash;
+        return [(/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”')+' '+vs(b,a)+
+          (panelMode&&peak?' e a maior saída mensal '+signed(peak):'')+'.',
+          'O valor líquido muda pouco: '+brl(range)+(b.net>a.net?' a mais':' a menos')+'. '+
+          'Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
+      }
+      const custos=list.map(x=>x.cost),abre=Math.max(...custos)-Math.min(...custos);
+      if(list.length>2&&abre>range)return ['O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+'.',
+        'O valor líquido muda até '+brl(range)+'. Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
       return [list.length===2?b.name+' libera '+brl(range)+(b.net>a.net?' a mais':' a menos')+' que '+subject(a)+'.':
         'A diferença entre o maior e o menor valor líquido é de '+brl(range)+'.',
         (list.length===2?'O custo total '+signed(b.cost-a.cost)+'. '+(panelMode?'O maior desembolso mensal '+signed(b.cash-a.cash)+'. ':''):'')+
@@ -298,7 +314,7 @@ function renderExecutive(container,...items){
     if(Math.max(...custos)===Math.min(...custos)&&Math.max(...picos)===Math.min(...picos))
       return ['Os custos e os maiores desembolsos mensais são iguais.','Confira o prazo e o CET anual de cada cenário.'];
     return [list.length+' cenários lado a lado, na ordem de criação.',
-      'O custo da operação vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+
+      'O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+
       ' e o maior desembolso mensal, de '+brl(Math.min(...picos))+' a '+brl(Math.max(...picos))+
       '. Confira prazo, parcela, total e CET de cada cenário.'];
   }
@@ -362,8 +378,9 @@ function renderExecutive(container,...items){
     return (k.length===2?'Máx. em '+month:month[0].toUpperCase()+month.slice(1));
   }
   const exceptionLine=k=>[labelMonth(k),x=>{const n=amountAt(x,k);return n===null?'—':num(n/100)}];
+  const grossName=giroGrossName(...list.map(x=>x.v));
   const main=[['Valor líquido',x=>num(x.net/100)]];
-  if(!same(x=>x.gross))main.unshift(['Valor bruto',x=>num(x.gross/100)]);
+  if(!same(x=>x.gross))main.unshift([grossName,x=>num(x.gross/100)]);
   if(!panelOnly||!same(x=>x.term)||shifted)main.push([shifted?'Prazo efetivo':'Prazo total',x=>x.term]);
   if(list.some(x=>x.report.graceMonths)&&(!panelOnly||!same(x=>x.report.graceDesc)))main.push(['Carência',x=>x.report.graceDesc]);
   if(panelMode){
@@ -401,18 +418,18 @@ function renderExecutive(container,...items){
     );
   }
   main.push(['Juros totais',x=>num(x.s.interest)],
-    ['Custo da operação',x=>{
+    ['Custo total',x=>{
       const cell=el('span',num(x.cost/100));
       if(x.cost===Math.min(...list.map(y=>y.cost))){
         const check=el('span','✓','execCheck');
         check.setAttribute('role','img');
-        check.setAttribute('aria-label','menor custo da operação');
-        check.title='menor custo da operação';
+        check.setAttribute('aria-label','menor custo total');
+        check.title='menor custo total';
         cell.append(' ',check);
       }
       return cell;
     },'execKey'],
-    ['Soma das parcelas',x=>num(x.s.total),'execKey'],['CET anual',x=>pct(x.s.cet)]);
+    ['Total pago',x=>num(giroTotalPaid(x.s)),'execKey'],['CET anual',x=>pct(x.s.cet)]);
   if(list.length>2)panel.append(el('p','Deslize para ver os '+list.length+' cenários, na ordem de criação.','execHint'));
   panel.append(table('Comparação de cenários',main));
   function aboveDates(x){
@@ -429,7 +446,7 @@ function renderExecutive(container,...items){
   }
   const more=el('details');
   const details=[
-    ['Valor bruto',x=>num(x.gross/100)],
+    [grossName,x=>num(x.gross/100)],
     ['Liberação',x=>x.v.date?.split('-').reverse().join('/')||'—'],
     ['Cidade',x=>x.v.city||'—'],
     ['Primeiro vencimento',x=>x.first.date],
@@ -472,7 +489,7 @@ function renderExecutive(container,...items){
     ['Custo total',x=>x===a?'—':diff(x.cost-a.cost)],
     ['CET anual',x=>x===a?'—':diff(giroPctCents(x.s.cet)-giroPctCents(a.s.cet),true)]
   ]),el('h4','Condições e encargos'),table('Condições e encargos',details),
-    el('p','O custo total reúne juros, despesas operacionais e IOF. Encargos à vista reduzem o líquido. Encargos financiados integram as parcelas. Variações de CET em pontos percentuais (p.p.).','execFoot'));
+    el('p','O custo total reúne juros, despesas operacionais e IOF. O total pago soma as parcelas e os encargos à vista. Encargos à vista reduzem o líquido. Encargos financiados integram as parcelas. Variações de CET em pontos percentuais (p.p.).','execFoot'));
   if(capMonths.some(k=>k.length===2))more.append(el('p','Quando um mês tem um limite específico, ele prevalece e fica fora da linha anual.','execFoot'));
   if(container.querySelector('.execPanel details[open]'))more.open=true;
   if(list.some(x=>x.facts.rounding))panel.append(el('p','Pode haver diferenças de centavos entre parcelas. A soma considera cada pagamento.','execFoot'));

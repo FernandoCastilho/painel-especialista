@@ -1,4 +1,4 @@
-/* global giroFacts, giroPct, giroFeeLabels, giroMonth, giroCalendarNote, module */
+/* global giroFacts, giroGrossName, giroTotalPaid, giroPct, giroFeeLabels, giroMonth, giroCalendarNote, module */
 // O e-mail e o PDF recebem a mesma seleção, na ordem de criação dos cenários
 // (sem ordenar por custo e sem recomendação, menor CET ou cenário destacado).
 // O arquivo .eml segue o perfil do e-mail do BNDES: HTML com cabeçalho,
@@ -23,14 +23,14 @@
     const resumo = join([
       nome + ' · ' + duration + ' · ' + r.graceDesc,
       r.system + ' · ' + r.frequency + ' · ' + taxas,
-      'Liberação em ' + item.date.split('-').reverse().join('/') + ' · Bruto ' + brl(s.gross) + ' · Líquido ' + brl(s.net),
+      'Liberação em ' + item.date.split('-').reverse().join('/') + ' · ' + giroGrossName(item) + ' ' + brl(s.gross) + ' · Líquido ' + brl(s.net),
       'Primeiro pagamento de ' + vencimento(primeiro),
       r.firstAmort !== primeiro && (r.bullet ? 'Pagamento final de ' : 'Primeira amortização na parcela de ') + vencimento(r.firstAmort),
       (combined || variable) && 'Maior saída mensal de ' + brl(monthly.total) + ' em ' + giroMonth(monthly.month),
       'Juros totais ' + brl(s.interest) + ' · IOF ' + brl(s.tax.total) + ' (' + r.timing('iof').toLowerCase() + ') · Custos operacionais ' + brl(r.costs),
       rubricas.join(' · '),
       s.capitalizedGrace > 0 && 'Dos juros totais, ' + brl(s.capitalizedGrace) + ' foram incorporados ao saldo.',
-      'Custo da operação ' + brl(s.cost) + ' · Soma das parcelas ' + brl(s.total),
+      'Custo total ' + brl(s.cost) + ' · Total pago ' + brl(giroTotalPaid(s)),
       full.length && 'Condições a validar — ' + full.join('. ') + '.',
     ])
     const fluxo = join([
@@ -44,7 +44,7 @@
       taxas,
       'Líquido ' + brl(s.net) + ' · 1º pagamento ' + vencimento(primeiro),
       'Juros ' + brl(s.interest) + ' · IOF ' + brl(s.tax.total) + ' · Outros custos ' + brl(r.costs),
-      'Custo total ' + brl(s.cost) + ' · Parcelas somadas ' + brl(s.total),
+      'Custo total ' + brl(s.cost) + ' · Total pago ' + brl(giroTotalPaid(s)),
       full.length && 'Ajustes sujeitos a validação.',
     ])
     const linhas = [
@@ -52,7 +52,7 @@
       ['Amortização', r.system + ' · ' + r.frequency],
       ['Taxa', taxas],
       ['Liberação', item.date.split('-').reverse().join('/')],
-      ['Valor bruto', brl(s.gross)],
+      [giroGrossName(item), brl(s.gross)],
       ['Valor líquido', brl(s.net)],
       ['Primeiro pagamento', vencimento(primeiro)],
       ...(r.firstAmort !== primeiro ? [[r.bullet ? 'Pagamento final' : 'Primeira amortização', vencimento(r.firstAmort)]] : []),
@@ -61,8 +61,8 @@
       ['IOF', brl(s.tax.total) + ' (' + r.timing('iof').toLowerCase() + ')'],
       ['Custos operacionais', brl(r.costs)],
       ...rubricas.map(texto => ['Encargo', texto]),
-      ['Custo da operação', brl(s.cost)],
-      ['Soma das parcelas', brl(s.total)],
+      ['Custo total', brl(s.cost)],
+      ['Total pago', brl(giroTotalPaid(s))],
     ]
     return { resumo, fluxo, essencial, nome, linhas, parcelas: r.paid, totalParcelas: s.total }
   }
@@ -103,7 +103,7 @@
     const rotulos = [...new Set(blocos.flatMap(b => b.linhas.map(([rotulo]) => rotulo)))]
     const cab = celula('', { th: true }) + blocos.map(b => celula(escapar(b.nome), { th: true, dir: true })).join('')
     const grade = tabela(cab, rotulos.map(rotulo => {
-      const forte = rotulo === 'Soma das parcelas'
+      const forte = rotulo === 'Total pago'
       return `<tr>${celula(escapar(rotulo))}${blocos.map(b => {
         const achado = b.linhas.filter(([r]) => r === rotulo).map(([, v]) => v).join(' · ')
         return celula(escapar(achado || '—'), { dir: true, forte })

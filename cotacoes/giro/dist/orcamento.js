@@ -80,7 +80,7 @@ let budgetStamp='',limitStamp='',budgetTimer;
 function refreshBudget(){
  const net=plan.kind==='net',exc=plan.exceptions;
  $('byNet').setAttribute('aria-pressed',net);$('byGross').setAttribute('aria-pressed',!net);
- q('label[for="amount"]').textContent=net?'Valor líquido desejado':'Valor bruto da operação';
+ q('label[for="amount"]').textContent=net?'Valor líquido':'Valor solicitado';
  const c=operation.cap,enabled=c>0||exc.length>0;
  put('budgetNote',[c>0?cash(c):'',exc.length?exc.length+(exc.length===1?' exceção':' exceções'):''].filter(Boolean).join(' · ')||'Opcional');
  $('clearCap').hidden=!$('cap').value;

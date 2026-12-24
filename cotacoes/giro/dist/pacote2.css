@@ -1,0 +1,112 @@
+/* Duas colunas: dados à esquerda, resultado sempre à vista à direita.
+   O que fica recolhido aparece escrito na própria linha. */
+@media(min-width:761px){
+  html:root body main #terms{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+  html:root main #terms #results27{grid-column:2;grid-row:1/span 2;align-self:start;
+    position:sticky;top:calc(var(--cg-nav-h) + 8px)}
+  html:root main #terms #advCosts{grid-column:1;grid-row:2;align-self:start}
+  html:root main #terms #results27[open] .tileBody{display:flex;flex-direction:column}
+  html:root main #terms #results27 .costBreak{margin:0;padding-top:10px}
+}
+@media(min-width:761px) and (max-width:999px){
+  html:root body main #terms{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+}
+#terms .tile #inputPair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}
+#terms .tile #inputPair>div:first-child,#terms .tile #inputPair>.linhaResumo,#terms .tile #inputPair>#payBlock{grid-column:1/-1}
+@media(min-width:1000px){
+  #terms .tile #inputPair{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 14px}
+  #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 2}
+  #terms .tile #inputPair>div:has(#months){grid-column:span 1}
+  #terms .tile #inputPair.bullet>div:has(#months){grid-column:span 2}
+  #terms .tile #inputPair.bullet #rateBox{grid-column:span 2}
+}
+#terms .tile #inputPair #payBlock:not([hidden]){margin:-4px 0 0}
+#terms .tile #inputPair :is(#amount,#months,#grace,#rate,#annualRate,#contractPayment){font-size:1.0625rem}
+
+/* Linha de resumo: nome, o que está valendo e a ação */
+#terms .tile .linhaResumo{margin:0;border:0;border-top:1px solid var(--panel-line);padding:0}
+#terms .tile #inputPair .linhaResumo{margin-top:2px}
+#terms .tile .linhaResumo>summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;list-style:none;cursor:pointer;color:var(--cg-text)}
+#terms .tile .linhaResumo>summary::-webkit-details-marker{display:none}
+html:root #terms .tile .linhaResumo>summary::after{content:none}
+#terms .linhaTexto{flex:1;min-width:0;font-size:var(--body);line-height:1.35;color:var(--cg-sub);font-weight:480}
+#terms .linhaTexto b{color:var(--cg-text);font-weight:630;margin-right:10px}
+#terms .linhaAcao{flex:none;color:var(--cg-link);font-size:var(--body);font-weight:630}
+#terms .linhaResumo .linhaAcao::before{content:'Editar'}
+#terms #simSettings .linhaAcao::before{content:'Abrir'}
+#terms .linhaResumo[open]>summary .linhaAcao::before{content:'Fechar'}
+#terms .tile .condicoesCampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,46%),1fr));gap:12px;padding:4px 0 14px}
+#terms .tile .condicoesCampos>div,#terms .tile .condicoesCampos #termsPanel>div{min-width:0}
+#terms .tile #advCosts>.panelHead,#terms #advCosts>.panelHead{flex-wrap:wrap;gap:4px 14px;padding-block:8px}
+#terms #advCosts .panelName{flex:0 1 auto!important}
+#terms #advCosts .fold{display:none}
+#terms #advCosts[open] .linhaTexto{visibility:hidden}
+#terms #advCosts:not([open])>.panelHead{border-radius:11px}
+
+/* Resultado: a parcela é o número maior, o total vem logo abaixo */
+html:root main #terms #results27 .rMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:0 0 14px;flex:none}
+html:root main #terms #results27 .rMetrics :is(.rPrimary,.rTotal){grid-column:1/-1}
+html:root main #terms #results27 .rMetrics>div{padding:0;gap:2px}
+html:root main #terms #results27 .rMetrics>div>span{font-size:.9375rem}
+html:root main #terms #results27 .rMetrics .rPrimary b{font-size:clamp(1.9rem,2.9vw,2.5rem);line-height:1.1;font-weight:760;letter-spacing:-.035em;color:var(--cg-link)}
+html:root main #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.3rem,1.8vw,1.6rem);font-weight:700;color:var(--cg-text)}
+html:root main #terms #results27 .rMetrics :is(.rCet,.rNet) b{font-size:clamp(1.05rem,1.35vw,1.2rem);font-weight:640;color:var(--cg-text)}
+html:root main #terms #results27 .rMetrics small{font-size:.875rem}
+html:root main #terms #results27.longMoney .rMetrics .rPrimary b{font-size:clamp(1.35rem,2vw,1.8rem)}
+html:root main #terms #results27.longMoney .rMetrics .rTotal b{font-size:clamp(1.15rem,1.55vw,1.35rem)}
+html:root main #terms #results27.longMoney .rMetrics :is(.rCet,.rNet) b{font-size:clamp(.9rem,1.1vw,1.05rem)}
+html:root main #terms #results27 .part{min-height:32px}
+
+.acoesResultado{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+html:root main .acoesResultado button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;margin:0;
+  border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:var(--cg-text);font-size:.9375rem;font-weight:620;white-space:nowrap}
+html:root main .acoesResultado button.primary{flex:1 1 auto;background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
+html:root main .acoesResultado button:disabled{opacity:.5}
+html:root main .acoesResultado button:enabled:hover{border-color:var(--cg-link);color:var(--cg-link)}
+html:root main .acoesResultado button.primary:enabled:hover{color:#090B10;background:color-mix(in srgb,var(--cg-accent) 78%,white)}
+#resultadoAviso{flex-basis:100%;margin:0;font-size:.875rem;color:var(--cg-sub)}
+#resultadoAviso:empty{display:none}
+/* Uma ação cheia por tela: Apresentar */
+html:root[data-theme] main .scenarioBar .lineup :is(#newScenario,#compareScenarios),
+html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{
+  background:transparent;color:var(--cg-text);border:1px solid var(--cg-fieldline)}
+
+/* Celular: a resposta acompanha a digitação, no topo, longe do teclado */
+#faixaResultado{display:none}
+@media(max-width:760px){
+  html:root main #faixaResultado{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;position:sticky;top:var(--cg-nav-h);z-index:6;
+    width:calc(100% + 22px);margin:6px -11px 8px;padding:7px 13px 8px;min-height:52px;text-align:left;
+    background:var(--cg-hero);border:0;border-block:1px solid var(--cg-line);border-radius:0;color:var(--cg-text);
+    box-shadow:0 6px 14px #0003}
+  #faixaResultado span{display:flex;flex-direction:column;min-width:0}
+  #faixaResultado small{font-size:.8125rem;line-height:1.25;color:var(--cg-sub);font-weight:500}
+  #faixaResultado b{font-size:1rem;line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+  #faixaResultado span:first-child b{color:var(--cg-link)}
+  html:root main #faixaResultado.naTela{visibility:hidden}
+  html:root main #terms #results27 .rMetrics .rPrimary b{font-size:clamp(1.8rem,9vw,2.4rem)}
+  html:root main #terms #results27 .rMetrics .rTotal b{font-size:clamp(1.3rem,6.2vw,1.6rem)}
+  html:root main #terms #results27 .rMetrics :is(.rCet,.rNet) b{font-size:clamp(1rem,4.8vw,1.2rem)}
+  html:root main #terms #results27.longMoney .rMetrics .rPrimary b{font-size:clamp(1.2rem,6.2vw,1.7rem)}
+  html:root main #terms #results27.longMoney .rMetrics .rTotal b{font-size:clamp(1.05rem,5.4vw,1.4rem)}
+  html:root main #terms #results27.longMoney .rMetrics :is(.rCet,.rNet) b{font-size:clamp(.85rem,3.9vw,1rem)}
+  #terms #advCosts .linhaTexto{flex-basis:100%;order:3}
+  #terms #advCosts .linhaAcao{margin-left:auto}
+  #terms .linhaTexto b{display:block}
+  #terms .tile #inputPair .box input:not(.dateSource),#terms .tile .box #city{font-size:1rem}
+  html:root main #terms{scroll-margin-top:calc(var(--cg-nav-h) + 60px)}
+  html:root main #terms>.tile{scroll-margin-top:calc(var(--cg-nav-h) + 60px)}
+  #terms :is(summary,input,select,button){scroll-margin-top:calc(var(--cg-nav-h) + 76px)}
+}
+@media print{#faixaResultado{display:none!important}}
+
+#zapGiro{width:min(34rem,94vw);max-height:92dvh;margin:auto;padding:clamp(1rem,3vw,1.4rem);background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:14px}
+#zapGiro::backdrop{background:#0009}
+#zapGiro header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#zapGiro h2{font-size:1.1875rem;margin:0}
+#zapGiro p{margin:6px 0 12px;color:var(--cg-sub);font-size:.9375rem}
+#zapGiro textarea{display:block;width:100%;height:17rem;max-height:52dvh;resize:vertical;padding:12px;font:inherit;font-size:1rem;line-height:1.5;color:inherit;background:var(--cg-bg);border:1px solid var(--cg-line);border-radius:10px}
+#zapGiro>div{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+#zapGiro button{min-height:44px;padding:6px 16px;border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:inherit;font-weight:620;font-size:.9375rem}
+#zapGiro button.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
+#zapGiro :focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}
+#zapStatus{color:var(--cg-sub);font-size:.9375rem}

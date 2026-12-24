@@ -95,8 +95,8 @@
   });
   window.resetGiroPanels=()=>{
     window.giroClearTerms?.();
-    sim.open=costs.open=results.open=pricing.open=true;
-    ledger.open=scenes.open=$('operationSummary').open=false;
+    sim.open=results.open=pricing.open=true;
+    costs.open=$('condicoes').open=$('simSettings').open=ledger.open=scenes.open=$('operationSummary').open=false;
     window.scrollTo({top:0,behavior:'instant'});
   };
   // Modo de prévia usa o mesmo conjunto de simulações da aba.
@@ -149,7 +149,7 @@
     const termsLabel=op?.painel&&!plan.findRate?'Prazo':'Nº de parcelas';
     const label=q('label[for="amount"]');
     if(!plan.findRate)label.textContent=plan.kind==='net'?'Valor líquido':'Valor solicitado';
-    $('amount').title=plan.kind==='net'?'Valor líquido desejado':'Valor bruto da operação';
+    $('amount').title=plan.kind==='net'?'Valor líquido':'Valor solicitado';
     if($('termLabel').textContent!==termsLabel)put('termLabel',termsLabel);
     for(const select of splitControls){
       const check=$(select.dataset.pay);

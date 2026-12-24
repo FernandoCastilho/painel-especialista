@@ -1,4 +1,4 @@
-/* global calendarFor, embedded, giroAmountAt, giroAnnual, giroCalendarNote, giroDuration, giroFacts, giroFeeLabels, giroLimit, giroMonth, giroPct, giroPctCents, giroSpecialKeys, goalText, renderExecutive */
+/* global giroGrossName, giroTotalPaid, calendarFor, embedded, giroAmountAt, giroAnnual, giroCalendarNote, giroDuration, giroFacts, giroFeeLabels, giroLimit, giroMonth, giroPct, giroPctCents, giroSpecialKeys, goalText, renderExecutive */
 (()=>{
   'use strict';
   const el=(tag,cls,text)=>{
@@ -16,7 +16,7 @@
   const rateText=n=>rate(n).startsWith('<')?'inferior a 0,01%':'de '+rate(n);
   const precision='As taxas aparecem com duas casas decimais. O cálculo usa a precisão integral.';
   const contract='A base de juros é uma premissa. Prevalecem o contrato e o comprovante da operação.';
-  const upfront='O valor bruto inclui os encargos iniciais. Eles reduzem o líquido recebido e não devem ser somados novamente às parcelas.';
+  const upfront='O total pago soma as parcelas e os encargos à vista, que reduzem o líquido recebido.';
   const financing='Custos à vista reduzem o líquido liberado. Custos financiados entram no saldo e nas parcelas.';
   const basisOf=v=>v.baseCode||v.state?.inputs?.[10]||v.base;
   const annualRate=v=>rate(giroAnnual(v.rate));
@@ -64,7 +64,7 @@
     }else{
       text+='A maior parcela é de '+brl(peak.payment)+' em '+peak.date+'. ';
     }
-    text+='O custo da operação é de '+brl(s.cost)+'.';
+    text+='O custo total é de '+brl(s.cost)+'.';
     if(over!=null)text+=' '+cashStatus(d);
     if(d.facts.manual)text+=' Condições sujeitas à validação. '+d.facts.flags.join('. ')+'.';
     return text;
@@ -182,10 +182,10 @@
         metric('Valor líquido',brl(s.net),'Liberação em '+shortDate(item.date)),
       d.facts.combined?metric('Maior desembolso mensal',brl(d.facts.monthly.total),giroMonth(d.facts.monthly.month)+' · '+d.facts.monthly.count+(d.facts.monthly.count===1?' parcela':' parcelas')):
         metric(variable?'Maior parcela':d.facts.rounding?'Primeira parcela':'Valor por parcela',brl((variable?peak:first).payment),(variable?'Vencimento em ':'Primeira em ')+(variable?peak:first).date),
-      metric('Custo da operação',brl(s.cost),'CET de '+pct(s.cet)+' ao ano')
+      metric('Total pago',brl(giroTotalPaid(s)),'Custo total de '+brl(s.cost)+' · CET de '+pct(s.cet)+' ao ano')
     );
     const rows=[
-      ['Valor bruto',brl(s.gross??item.amount)],
+      [giroGrossName(item),brl(s.gross??item.amount)],
       ...(item.inferred?[['Liberação',shortDate(item.date)]]:[]),
       ...(shiftsTerm(d)&&rep.planned?[['Prazo contratado',rep.planned]]:[]),
       ...(rep.panel?[['Amortização',rep.system],['Periodicidade',rep.frequency]]:[]),
@@ -217,7 +217,7 @@
     lines.push(['Último vencimento',last.date]);
     highlights.append(group('Fluxo de caixa',lines),group('Composição do custo',[
       ['Juros totais',brl(s.interest)],['Custos operacionais',brl(d.cost)],['IOF',brl(s.tax.total)],
-      ['Soma das parcelas',brl(s.total)]
+      ['Custo total',brl(s.cost)],['Total pago',brl(giroTotalPaid(s))]
     ]));
     const single=el('details','prDetails');
     single.append(el('summary','','Ver condições e encargos'),grid);
@@ -307,9 +307,9 @@
         if(anyPrior)add('Antes de amortizar',brl(rep.priorPaid));
         if(peak)add('Primeira parcela',brl(start.payment));
         add('Último vencimento',d.last.date);
-        add('Custo da operação',brl(s.cost));
+        add('Custo total',brl(s.cost));
       }
-      add('Soma das parcelas',brl(s.total));
+      add('Total pago',brl(giroTotalPaid(s)));
       add('CET anual',pct(s.cet));
       card.append(rows);
       cards.append(card);
@@ -426,7 +426,7 @@
     const panelMode=ds.some(d=>d.rep.panel),hasFunding=ds.some(d=>d.rep.funded),withPrior=ds.some(d=>d.rep.interestCount);
     const rows=[],row=(label,fn,strong=false,optional=false)=>rows.push({label,fn,strong,optional});
     const section=label=>rows.push({label});
-    row('Valor bruto',d=>amount(d.s.gross??d.item.amount));
+    row(giroGrossName(...items),d=>amount(d.s.gross??d.item.amount));
     row('Prazo total',d=>d.facts.duration);
     if(ds.some(d=>d.s.earlyEnd))row('Prazo contratado',d=>d.rep.panel?months(d.item.term):d.facts.duration);
     row('Carência',d=>d.rep.graceMonths?months(d.rep.graceMonths):'Sem carência');
@@ -507,8 +507,8 @@
     }
     section('Custo e encargos');
     row('Juros totais',d=>amount(d.s.interest));
-    row('Soma das parcelas',d=>amount(d.s.total));
-    row('Custo da operação',d=>amount(d.s.cost),true);
+    row('Total pago',d=>amount(giroTotalPaid(d.s)));
+    row('Custo total',d=>amount(d.s.cost),true);
 
     row('CET mensal',d=>pct(d.s.monthly));
     row('CET anual',d=>pct(d.s.cet),true);
@@ -714,7 +714,7 @@
       titleBlock('Condições da operação');
       const gross=brl(s.gross??item.amount);
       paragraph((net?'Líquido solicitado de '+brl(s.net)+' e bruto necessário de '+gross:
-        'Valor bruto de '+gross+' e líquido liberado de '+brl(s.net))+
+        giroGrossName(item)+' de '+gross+' e líquido liberado de '+brl(s.net))+
         '. Retenções de '+brl(rep.withheld)+' na liberação. Saldo financiado de '+brl(rep.opening)+'.');
       const fees=Object.entries(giroFeeLabels).filter(([key])=>rep.fees[key]>0).map(([key,label])=>{
         const relative=key==='fee'&&item.feePct?rate(item.fee):key==='insurance'&&item.insurancePct?rate(item.insurancePct):'';
