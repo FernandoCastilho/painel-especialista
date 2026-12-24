@@ -1,0 +1,28 @@
+name: tmp mercado (rascunho, sem publicar)
+on:
+  push:
+    branches: ['claude/lote2412-mercado-fotos']
+permissions:
+  contents: read
+jobs:
+  fotos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cotacoes
+    env:
+      SMOKE_BASE_URL: http://127.0.0.1:8768
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: cotacoes/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright@1.63.0
+      - run: |
+          nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > /dev/null 2>&1 &
+          sleep 2
+          node scripts/smoke-fluxo-cambial.cjs || echo SMOKE_FALHOU
+          node scripts/tmp-fotos.cjs
