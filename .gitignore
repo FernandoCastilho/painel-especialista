@@ -19,3 +19,6 @@ docs/ma-qa/*.png
 .env
 .env.*
 !.env.example
+
+# grafo do código Graphify (nunca vai para o git)
+graphify-out/
