@@ -655,7 +655,7 @@
       for(let offset=0;offset<rows.length;offset+=perPage){
         const group=rows.slice(offset,offset+perPage);
         start('FLUXO DE PARCELAS');
-        text('Bruto de '+brl(s.gross??item.amount)+' · '+rate(item.rate)+' a.m. · '+rep.system+' · '+rep.frequency+' · '+d.paid.length+
+        text(giroGrossName(item)+' de '+brl(s.gross??item.amount)+' · '+rate(item.rate)+' a.m. · '+rep.system+' · '+rep.frequency+' · '+d.paid.length+
           (d.paid.length===1?' pagamento':' pagamentos')+' · '+(rep.graceMonths?'Carência de '+months(rep.graceMonths):'Sem carência'),L,y,10.5,true,ink,B);
         text('Valores em reais. A data prevista passa ao próximo dia útil se não houver expediente.',L,y+17,10,false,soft,B);
         y+=29;

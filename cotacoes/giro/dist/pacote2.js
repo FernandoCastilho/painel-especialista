@@ -10,7 +10,8 @@ const giroMensagemZap=v=>{
   const linhas=['*Capital de Giro: simulação*',
     giroGrossName(v)+': '+cash(s.gross),
     'Prazo: '+(ajustado?f.actual:f.duration)+(r.graceMonths?' no total, sendo '+r.graceMonths+' de carência'+(r.prior.length?'':', com juros somados ao saldo'):'')];
-  linhas.push(r.bullet?'Pagamento: '+(r.paid.length===1?'principal e juros no final':'juros '+cada+' e principal no final'):'Pagamento: parcelas '+cada+' ('+r.system+')');
+  const forma=r.bullet?(r.paid.length===1?'principal e juros no final':'juros '+cada+' e principal no final'):'parcelas '+cada+' ('+r.system+')';
+  if(r.graceMonths)linhas.push('Pagamento: '+forma);else linhas[2]+=', '+forma;
   if(r.bullet&&r.paid.length===1)linhas.push('Pagamento único: '+valor(amort));
   else if(amort!==primeira){
     linhas.push('Primeiro pagamento, só de juros: '+valor(primeira));
