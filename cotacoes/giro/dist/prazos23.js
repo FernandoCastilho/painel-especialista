@@ -125,13 +125,20 @@
     return {mainButton, more, box, bar, ver, apply, limpar, igualar, aviso, editor, preview};
   }
 
-  // A explicação usa os prazos que estão marcados na tabela.
+  // O quadro da explicação traz os prazos principais, o atual e os marcados, com a
+  // taxa e a periodicidade de cada coluna. Os marcados ficam em destaque.
   function explicar() {
     if (!proposal) return;
-    const termos = marcados().length ? marcados() : [proposal.term];
+    const escolhidos = marcados(), termos = withCurrent(main, proposal.term, ...marca.outros).filter(term => proposal.map.has(term));
     $id('ajudaExemplo').replaceChildren(...termos.map(term => {
-      const {tempo} = proposal.map.get(term), linha = document.createElement('li');
-      linha.textContent = period(term) + ': prazo médio de ' + giroMeses(tempo.medio) + ' e duration de ' + giroMeses(tempo.duration) + '.';
+      const {tempo} = proposal.map.get(term), linha = document.createElement('tr');
+      if (escolhidos.includes(term)) linha.className = 'ajudaMarcado';
+      linha.append(...[period(term), giroMeses(tempo.medio), giroMeses(tempo.duration)].map((texto, i) => {
+        const celula = document.createElement(i ? 'td' : 'th');
+        if (!i) celula.scope = 'row';
+        celula.textContent = texto;
+        return celula;
+      }));
       return linha;
     }));
     $id('ajudaPrazo').showModal();

@@ -251,6 +251,9 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 </div></details>
 <dialog id="ajudaPrazo" aria-labelledby="ajudaTitulo"><header><h2 id="ajudaTitulo">Prazo médio e Duration</h2><button type="button" id="ajudaFechar">Fechar</button></header>
 <p>As duas medidas são médias de tempo, em meses. O que muda é o que cada uma conta em cada parcela.</p>
+<h3 id="ajudaQuadro">Nesta simulação</h3>
+<table aria-labelledby="ajudaQuadro"><thead><tr><th scope="col">Prazo</th><th scope="col">Prazo médio</th><th scope="col">Duration</th></tr></thead><tbody id="ajudaExemplo"></tbody></table>
+<p class="ajudaNota">Em destaque, os prazos marcados na Comparação.</p>
 <h3>Prazo médio</h3>
 <p>Mostra <b>quanto tempo o dinheiro fica com o cliente</b>, em média. Conta só o principal (o valor emprestado) devolvido em cada parcela.</p>
 <p>Exemplo: o cliente pega R$ 100 e devolve R$ 50 de principal no mês 1 e R$ 50 no mês 3. Ficou com o dinheiro por 2 meses, em média.</p>
@@ -263,8 +266,6 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 <h3>Como comparar</h3>
 <p>Em geral, o duration fica menor que o prazo médio, porque os juros também voltam a cada parcela, desde a primeira. Com pagamento único ou taxa zero, os dois são iguais.</p>
 <p>Quanto maior o duration, mais o valor da operação sente uma mudança na taxa de juros.</p>
-<h3>Nesta simulação</h3>
-<ul id="ajudaExemplo"></ul>
 <p class="ajudaNota">A conta usa os dias reais até cada vencimento. Um mês equivale a 365 dias divididos por 12. Encargos à vista não entram. Sem parcelas editadas, o valor do crédito não muda o resultado.</p></dialog>
 <dialog id="zapGiro" aria-labelledby="zapTitulo"><header><h2 id="zapTitulo">Mensagem para o WhatsApp</h2><button type="button" id="zapFechar">Fechar</button></header><p id="zapNota">Copie e cole na conversa. Nada é enviado por aqui.</p><textarea id="zapTexto" readonly aria-labelledby="zapTitulo"></textarea><div><button type="button" id="zapCopiar" class="primary" autofocus>Copiar mensagem</button><span id="zapStatus" role="status"></span></div></dialog>
 <footer>Simulação ilustrativa. Confira as condições no contrato.</footer></main>
