@@ -179,3 +179,9 @@ html:root[data-theme] body main .scenarioBar .lineup #renameWrap:not([hidden])~.
 html:root[data-theme] body main .scenarioBar .lineup #newScenario:enabled:hover{background:var(--panel-head)}
 html:root body main .scenarioBar .lineup #newScenario svg{width:20px;height:20px;margin:0}
 html:root[data-theme] body main .scenarioBar .lineup #compareScenarios:not(:disabled){background:transparent;color:var(--cg-text);border:1px solid var(--cg-fieldline)}
+@media screen and (min-width:761px){html:root body main .scenarioBar .lineup .scenarioFeedback{order:1}html:root body main .scenarioBar .lineup #compareScenarios{order:2}}
+@media screen and (max-width:760px){
+  html:root[data-theme] body main .scenarioBar .lineup #newScenario{align-self:start}
+  html:root body main .scenarioBar .lineup .scenarioFeedback{flex-wrap:wrap}
+  html:root body main .scenarioBar .scenarioFeedback #scenarioMessage:not(:empty){order:2;flex:1 0 100%;overflow-wrap:break-word}
+}

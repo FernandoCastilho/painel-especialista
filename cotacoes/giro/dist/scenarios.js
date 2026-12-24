@@ -239,7 +239,7 @@
      put('scenarioMessage','Confira o prazo e a carência.');return false
    }
    if(term===operation.term){
-     put('scenarioMessage','Esse é o prazo atual. Para mudar outras condições, use Novo cenário.');return false
+     put('scenarioMessage','Esse é o prazo atual. Para mudar outras condições, use o botão + ao lado dos cenários.');return false
    }
    if(state.plan.findRate){
      // O comparativo de prazos mantém a taxa exata, não a prestação informada.
