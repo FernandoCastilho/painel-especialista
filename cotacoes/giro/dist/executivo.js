@@ -325,11 +325,11 @@ function renderExecutive(container,...items){
     }
     const custos=list.map(x=>x.cost),picos=list.map(x=>x.cash);
     if(Math.max(...custos)===Math.min(...custos)&&Math.max(...picos)===Math.min(...picos))
-      return ['Os custos e os maiores desembolsos mensais são iguais.','Confira o CET anual de cada '+(porPrazo?'prazo.':'cenário.')];
+      return ['Os custos e os maiores desembolsos mensais são iguais.',porPrazo?'Confira o CET anual de cada prazo.':'Confira o prazo e o CET anual de cada cenário.'];
     return [list.length+(porPrazo?' prazos lado a lado.':' cenários lado a lado, na ordem de criação.'),
       'O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+
       ' e o maior desembolso mensal, de '+brl(Math.min(...picos))+' a '+brl(Math.max(...picos))+
-      '. Confira parcela, total e CET de cada '+(porPrazo?'prazo.':'cenário.')];
+      (porPrazo?'. Confira parcela, total e CET de cada prazo.':'. Confira prazo, parcela, total e CET de cada cenário.')];
   }
   const panel=el('div',null,'execPanel execN'+list.length);
   const focus=el('section',null,'execDelta'),summary=el('div',null,'execSummary');
