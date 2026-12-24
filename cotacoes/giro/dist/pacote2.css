@@ -305,6 +305,7 @@ html:root[data-theme] #gradePrazos .ajudaPick{position:relative;display:inline-f
 #gradePrazos .ajudaPick::after{content:"";position:absolute;inset:-6px -10px -6px -2px}
 html:root[data-theme] #gradePrazos .ajudaPick:is(:hover,:focus-visible){color:var(--cg-text)}
 #gradePrazos .ajudaPick:focus-visible{outline:2px solid var(--cg-focus);outline-offset:1px}
+@media(max-width:760px){#gradePrazos tbody tr.linhaMenor>th{padding-right:3px;font-size:.75rem}html:root[data-theme] #gradePrazos .ajudaPick{margin-left:1px}}
 #ajudaPrazo{width:min(38rem,94vw);max-height:92dvh;margin:auto;padding:0 clamp(1rem,3vw,1.4rem) clamp(1rem,3vw,1.4rem);overflow:auto;overscroll-behavior:contain;background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);border-radius:14px;font-size:.9375rem;line-height:1.5}
 #ajudaPrazo::backdrop{background:#0009}
 html:root[data-theme] #ajudaPrazo header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px 0 8px;border:0;background:var(--cg-panel);color:inherit}
