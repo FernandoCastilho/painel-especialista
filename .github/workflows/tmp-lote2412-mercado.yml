@@ -17,4 +17,4 @@ jobs:
         working-directory: cotacoes
       - name: Mostrar o histórico como aviso da execução
         working-directory: cotacoes
-        run: node -e "const s=JSON.parse(require('fs').readFileSync('public/fluxo-cambial.json','utf8'));console.log('::notice title=fluxo::'+JSON.stringify(s))"
+        run: node -e "const s=JSON.stringify(JSON.parse(require('fs').readFileSync('public/fluxo-cambial.json','utf8')));for(let i=0;i*3500<s.length;i++)console.log('::notice title=fluxo'+i+'::'+s.slice(i*3500,(i+1)*3500))"
