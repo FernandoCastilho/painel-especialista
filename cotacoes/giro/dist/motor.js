@@ -450,7 +450,9 @@
     const log=Math.log1p(p.rate/100);
     const {needed,stuck}=leastBalance(p,horizon,prior);
     const opening=Math.max(0,needed*Math.exp(log*horizon.graceDays/30)-.01);
-    let pv=0,month=graceDates.at(-1)?.date.slice(0,7)||'',coincidence=false;
+    let pv=0,month=graceDates.at(-1)?.date.slice(0,7)||'';
+    // Dois juros da carência no mesmo mês também liberam a redistribuição.
+    let coincidence=graceDates.some((d,i)=>i&&d.date.slice(0,7)===graceDates[i-1].date.slice(0,7));
     const growth=[];
     return term=>{
       const index=(term-first)/step,due=dates[index],key=due.date.slice(0,7);

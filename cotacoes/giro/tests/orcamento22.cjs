@@ -107,6 +107,8 @@ for(const [x,rate,amount,term] of [
   const r=suggestions(giroLayout({...dobra,graceMonths:2,payGrace:true,...x}));
   assert.deepEqual([r.rate.rate,r.amount.amount,r.term.term],[rate,amount,term]);
 }
+// Dois juros da carência no mesmo mês: o corte de prazos do SAC não pode descartar 14 meses.
+assert.equal(suggestions(giroLayout({...dobra,system:'sac',graceMonths:3,payGrace:true,term:24,cap:55000}),['term']).term.term,14);
 // Os juros de março (dois vencimentos) passam do limite: nenhum prazo resolve,
 // e a resposta sai sem apurar centenas de prazos.
 {
