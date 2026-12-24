@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useDataFile } from './useDataFile.js'
 import { focusExecutive } from './focusExecutivo.js'
+import { IconeLampada } from './Lampada.jsx'
 import { FOCUS_NOTA as nota } from './focusNotaEditorial.js'
 
 const br = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -34,7 +35,7 @@ export default function FocusExecutivo({ focus, backup }) {
   return (
     <section className="chart focus-exec" aria-labelledby={title}>
       <details className="focus-exec-callout" open={expanded} onToggle={event => { if (event.target === event.currentTarget) setExpanded(event.currentTarget.open) }}>
-        <summary><h3 id={title}>Focus · leitura executiva</h3></summary>
+        <summary><h3 id={title}><IconeLampada /> Focus · leitura executiva</h3></summary>
         <header className="focus-exec-head">
           <div>
             <div className="muted">

@@ -1,3 +1,4 @@
+import { LampadaQuadro } from './Lampada.jsx'
 import SectorCreditReading from './SectorCreditReading.jsx'
 import { uniqueParagraphs, sectionParagraphs, readableSectionTitle, chartConsultationLabel, studyGlossary } from './sectorEditorial.js'
 import ChartFullscreen from './ChartFullscreen.jsx'
@@ -36,7 +37,7 @@ export default function ResearchedSectorStudy({ study, goto }) {
     <p className="central-kicker">ESTUDO SETORIAL · PESQUISA DE MERCADO</p><h3 id={`${prefix}-title`}>{study.title}</h3>
     <p className="central-note">Pesquisa pública realizada em {study.reviewedAt ? <time dateTime={study.reviewedAt}>{study.reviewedAt.split('-').reverse().join('/')}</time> : 'data não informada'}. Dados têm períodos próprios; atualização não é automática.</p>
     {study.reviewStatus !== 'approved' && <p role="status" className="study-warning"><strong>NÃO CONFERIDO · revisão independente pendente. Versão de trabalho, não usar como estudo final.</strong></p>}
-    <section className="study-summary" aria-labelledby={`${prefix}-summary`}><p className="central-kicker">RESUMO EXECUTIVO</p><h4 id={`${prefix}-summary`} className="sr-only">Resumo executivo</h4>{summary.map((text, index) => <p key={text} className={index === 0 ? 'study-summary-lead' : undefined}>{text}</p>)}</section>
+    <section className="study-summary" aria-labelledby={`${prefix}-summary`}><LampadaQuadro titulo="Resumo executivo" id={`${prefix}-summary`} nivel="h4">{summary.map((text, index) => <p key={text} className={index === 0 ? 'study-summary-lead' : undefined}>{text}</p>)}</LampadaQuadro></section>
     <SectorCreditReading group={study.group} />
     {glossary.length > 0 && <details className="study-section"><summary>Termos em linguagem simples</summary><dl>{glossary.map(item => <div key={item.term}><dt>{item.term}</dt><dd>{item.meaning}</dd></div>)}</dl></details>}
     <details className="study-section study-canvas-details">

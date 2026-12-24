@@ -31,10 +31,10 @@ export default function Lampada({ titulo, periodo, pontos = [], nota, align = 'l
 }
 
 // Quadro de leitura longa, com links ou filtros: o texto abre no lugar, sob o título com a lâmpada.
-export function LampadaQuadro({ titulo, nivel: Titulo = 'h3', aberto = true, children }) {
+export function LampadaQuadro({ titulo, nivel: Titulo = 'h3', id, aberto = true, children }) {
   return (
     <details className="lampada-quadro" open={aberto || undefined}>
-      <summary><IconeLampada /><Titulo>{titulo}</Titulo></summary>
+      <summary><IconeLampada /><Titulo id={id}>{titulo}</Titulo></summary>
       {children}
     </details>
   )

@@ -5,6 +5,7 @@ import { useCds } from './useCds.js'
 import RotulosMini from './RotulosMini.jsx'
 import { formatoComo } from './chartMarcas.js'
 import PanoramaCapture from './PanoramaCapture.jsx'
+import { IconeLampada } from './Lampada.jsx'
 import './MarketPopup.css'
 
 // Com `fmt`, mostra o valor do pico e do vale; a linha deixa folga em cima e embaixo para o texto. Sem botão de ampliar.
@@ -66,7 +67,7 @@ function PanoramaView({ data: { fx, di, cds } }) {
       <QuoteCard item={cds} daily/>
       <QuoteCard item={fx[2]}/>
     </div>
-    <div className="mp-summary"><h3><span aria-hidden="true">▤</span> O que mudou</h3><p>{marketSummary(fx,cds)}</p></div>
+    <div className="mp-summary"><h3><IconeLampada size={26} /> O que mudou</h3><p>{marketSummary(fx,cds)}</p></div>
 
   </>
 }

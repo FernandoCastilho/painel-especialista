@@ -27,4 +27,39 @@
 @media (min-width: 700px) { .fluxo-resumo { grid-template-columns: repeat(4, 1fr); } }
 .fluxo-resumo dt { color: var(--mut); font: 600 .75rem/1.3 var(--sans); }
 .fluxo-resumo dd { margin: 2px 0 0; font: 700 .98rem/1.15 var(--mono); font-variant-numeric: tabular-nums; }
-.fluxo-fonte { margin: 12px 0 0; color: var(--mut); font: 500 .75rem/1.45 var(--sans); }
+.fluxo-titulo { display: flex; align-items: center; }
+.fluxo-titulo h2 { white-space: nowrap; }
+.fluxo-titulo .help { margin: -12px 0; }
+.fluxo-titulo .help + .help { margin-left: -10px; }
+
+/* Histórico: barras do saldo e linha do dólar com o mesmo eixo de meses. */
+.fluxo-hist { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fluxo-hist-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.fluxo-hist-topo h3 { margin: 0; font: 700 .9rem/1.3 var(--sans); }
+.fluxo-hist-mes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; margin: 12px 0 8px; }
+@media (min-width: 700px) { .fluxo-hist-mes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.fluxo-hist-mes dt { color: var(--mut); font: 600 .75rem/1.3 var(--sans); }
+.fluxo-hist-mes dd { margin: 2px 0 0; font: 700 .95rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.fluxo-hist-mes small { color: var(--mut); font: 600 .75rem/1 var(--mono); white-space: nowrap; }
+.fluxo-hist-plot svg { display: block; touch-action: pan-y; cursor: crosshair; }
+.fluxo-hist-plot svg:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
+.fluxo-hist-plot text { fill: var(--mut); font: 500 12px var(--mono); }
+.fluxo-hist-plot .fluxo-hist-rotulo { font: 600 12px var(--sans); }
+.fluxo-hist-plot line { stroke: var(--line); }
+.fluxo-hist-plot line.zero { stroke: var(--mut); }
+.fluxo-hist-foco { fill: color-mix(in srgb, var(--fg) 9%, transparent); }
+.fluxo-hist-barra.entrada { fill: var(--amber); }
+.fluxo-hist-barra.saida { fill: var(--down, #ff9489); }
+.fluxo-hist-barra.parcial { fill-opacity: .35; stroke-width: 1.5; }
+.fluxo-hist-barra.entrada.parcial { stroke: var(--amber); }
+.fluxo-hist-barra.saida.parcial { stroke: var(--down, #ff9489); }
+.fluxo-hist-linha { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; }
+.fluxo-hist-ponto { fill: var(--fg); stroke: var(--card); stroke-width: 2; }
+.fluxo-hist-chave { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; color: var(--mut); font: 500 .75rem/1.4 var(--sans); }
+.fluxo-hist-chave span { display: inline-flex; align-items: center; gap: 6px; }
+.fluxo-hist-chave i { width: 10px; height: 10px; border-radius: 2px; }
+.fluxo-hist-chave .entrada { background: var(--amber); }
+.fluxo-hist-chave .saida { background: var(--down, #ff9489); }
+.fluxo-hist-chave .parcial { border: 1.5px solid var(--mut); }
+.fluxo-hist .table summary { display: flex; align-items: center; min-height: 44px; }
+.fluxo-hist .table th, .fluxo-hist .table td { white-space: nowrap; }

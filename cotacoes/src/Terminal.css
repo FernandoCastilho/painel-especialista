@@ -669,7 +669,10 @@ main.app:focus { outline: none; }
 .holiday-notice.compact > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; cursor: pointer; list-style: none; color: var(--fg); font-size: .92rem; }
 .holiday-notice.compact > summary::-webkit-details-marker { display: none; }
 .holiday-notice.compact > summary:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
-.holiday-notice.compact > summary > span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Em tela estreita quem encurta é o nome do feriado; quantos dias faltam fica sempre inteiro. */
+.holiday-linha { display: flex; flex: 1; min-width: 0; white-space: pre; }
+.holiday-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.holiday-faltam { flex: none; font-weight: 700; }
 .holiday-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--p-accent-soft, var(--surface-2)); color: var(--amber); }
 .holiday-chevron { color: var(--amber); font-size: 1.15rem; transition: rotate var(--t-fast) var(--ease-std); }
 .holiday-notice[open] .holiday-chevron { rotate: 180deg; }
