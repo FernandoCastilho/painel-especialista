@@ -36,16 +36,23 @@
 .juros-grafico .chart > header .parity-actions { flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 12px; }
 .juros-grafico .chart > header .pct { flex-direction:row; align-items:baseline; gap:6px; }
 @media (min-width:1280px) {
-  .juros-grafico .chart > header h3 { flex-wrap:nowrap; align-items:center; }
+  .juros-grafico .chart > header h3 { flex-wrap:nowrap; align-items:center; margin-top:-11px; } /* o alvo de 44 px da lâmpada alinha com o Ampliar */
   .juros-grafico .chart > header h3 small { flex:0 99999 auto; min-width:0; line-height:1.3; }
   .juros-grafico .chart > header h3 .help { order:1; }
   .juros-grafico .chart > header h3 .help.lampada { margin-left:-6px; }
 }
 @media (max-width:1279px) {
   .juros-grafico .chart > header h3::after { content:""; order:1; flex:0 0 100%; height:0; margin:0; background:none; }
-  .juros-grafico .chart > header h3 small { order:2; flex:1 1 calc(100% - 100px); min-width:0; align-self:center; }
+  .juros-grafico .chart > header h3 small { order:2; flex:0 1 auto; max-width:calc(100% - 100px); min-width:0; align-self:center; }
   .juros-grafico .chart > header h3 .help { order:3; }
+  /* bandeira presa ao começo do título, para não sobrar sozinha quando ele ocupa a linha */
+  .juros-grafico .chart > header h3 { position:relative; text-indent:30px; }
+  .juros-grafico .chart > header h3:has(> .swatch) { text-indent:46px; }
+  .juros-grafico .chart > header h3 :is(small, .help) { text-indent:0; }
+  .juros-grafico .chart > header h3 > :is(.swatch, .flag) { position:absolute; left:0; top:4px; margin:0; }
+  .juros-grafico .chart > header h3 > .swatch + .flag { left:16px; }
 }
+@media (min-width:1000px) { .juros-grafico .chart > header .parity-actions > .pct:only-child { margin-left:auto; } }
 @media (max-width:999px) { .juros-grafico .chart > header h3 { padding-right:52px; } }
 /* Aviso de atraso embaixo do quadro: em cima ele empurrava o gráfico e o Ampliar caía sobre o texto. */
 .juros-grafico > .status.stale { order:1; margin:8px 0 0; font-size:.85rem; line-height:1.4; }
