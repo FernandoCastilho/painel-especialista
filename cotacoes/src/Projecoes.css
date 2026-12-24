@@ -10,6 +10,9 @@
 .scenarios .scenario-table .sc-year { text-align:center; padding-bottom:6px; color:var(--fg); font-size:.75rem; font-weight:700; letter-spacing:.1em; }
 .scenarios .scenario-table thead tr:last-child th { padding-right:32px; color:var(--fg); font-size:.875rem; font-weight:600; }
 .scenarios .scenario-table small { display:block; margin-top:3px; color:var(--mut); font-size:.75rem; font-weight:400; letter-spacing:0; }
+.scenarios .scenario-table .sc-data { padding-right:12px; color:var(--mut); font-size:.875rem; font-weight:400; text-align:right; font-variant-numeric:tabular-nums; }
+.scenarios .scenario-table thead th.sc-data { color:var(--fg); font-weight:600; }
+.scenarios .scenario-table .sc-estreito { display:none; }
 .scenarios .sc-warn { color:var(--warn, #d29922); }
 .scenarios .scenario-table td { position:relative; padding-right:32px; font-size:1rem; }
 .scenarios .scenario-table td.sc-nil { color:var(--mut); }
@@ -28,7 +31,7 @@
 .scenarios .scenario-note { margin:6px 0 0; color:var(--mut); font-size:.75rem; line-height:1.5; }
 @media (min-width:1100px) {
   .scenarios .scenario-year { display:none; }
-  .scenarios .scenario-table [data-y="2027"].sc-first { border-left:1px solid var(--line); }
+  .scenarios .scenario-table [data-y="2027"].sc-first, .scenarios .scenario-table .sc-data { border-left:1px solid var(--line); }
 }
 @media (max-width:1099px) {
   /* Tablet e celular: os botões de ano têm a altura de toque que o seletor antigo tinha. */
@@ -37,7 +40,7 @@
 }
 @media (max-width:699px) {
   /* Celular: as quatro colunas cabem na tela, sem deslizar, com folga para letras mais largas que a do sistema.
-     A data e a idade da projeção ficam em duas linhas curtas; a tabela avança 8px para dentro da margem do cartão. */
+     A data de atualização mostra só dia e mês; a tabela avança 8px para dentro da margem do cartão. */
   .scenarios .scenario-scroll { margin-inline:-8px; }
   .scenarios .scenario-table th, .scenarios .scenario-table td { padding:9px 2px; }
   .scenarios .scenario-table td { padding-right:14px; font-size:.8125rem; }
@@ -46,6 +49,9 @@
   .scenarios .scenario-table tbody th, .scenarios .scenario-table thead tr:first-child th:first-child { padding-left:8px; }
   .scenarios .scenario-table tbody th { font-size:.875rem; }
   .scenarios .scenario-table .sc-wide, .scenarios .scenario-table .sc-sep { display:none; }
+  .scenarios .scenario-table .sc-data { padding-right:6px; font-size:.75rem; }
+  .scenarios .scenario-table thead th.sc-data { font-size:.8125rem; }
+  .scenarios .scenario-table .sc-estreito { display:inline; }
 
   .scenarios td .fm { right:1px; width:11px; font-size:.75rem; }
   .scenarios .scenario-table caption { padding-inline:8px; }
@@ -54,12 +60,16 @@
   .scenarios .history-head > h2 { flex:1 1 100%; }
 }
 /* Histórico do Focus abaixo da tabela: um gráfico por indicador, duas colunas no computador */
-.focus-hist h3 { margin:0 0 4px; }
-.focus-hist-card > .chart-fullscreen:not(.is-expanded) .focus-hist > :is(h3, .muted) { padding-inline-end: 52px; }
+.focus-hist h3 { margin:0 0 12px; }
+.focus-hist-card > .chart-fullscreen:not(.is-expanded) .focus-hist > h3 { min-height:32px; padding-inline-end:52px; }
+@media (max-width:999px), (pointer:coarse) { .focus-hist-card > .chart-fullscreen:not(.is-expanded) .focus-hist > h3 { min-height:44px; } }
 @media screen {
   .focus-hist-card > .chart-fullscreen.is-expanded > div > .chart-fullscreen-toolbar { display: flex; }
 }
-.focus-hist > .muted { margin:0 0 12px; color:var(--mut); font-size:.85rem; }
+/* Data de atualização e notas no rodapé, em letra pequena (pedido de 24/12/2026). */
+.focus-hist > .muted { margin:4px 0 0; color:var(--mut); font-size:.85rem; line-height:1.5; }
+.focus-hist-card .focus-hist > .muted { font-size:.75rem; }
+.focus-hist-grade + .muted { margin-top:12px; }
 .focus-hist-grade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
 .focus-hist-item { min-width:0; }
 .focus-hist-item h4 { margin:0 0 4px; font-size:.95rem; }
@@ -69,11 +79,11 @@
 .focus-hist .chart-access-text { min-height:1em; font-size:.8rem; color:var(--mut); }
 @media (max-width:759px) { .focus-hist-grade { grid-template-columns:1fr; } }
 
-/* Marca de cada instituição antes do nome (bandeira no Focus, logotipo nos bancos); data e idade alinhadas com o nome. */
-.scenarios .sc-inst { display:inline-flex; align-items:center; gap:10px; }
+/* Marca de cada instituição antes do nome (bandeira no Focus, logotipo nos bancos). */
+.scenarios .sc-inst { display:inline-flex; align-items:center; gap:10px; vertical-align:middle; }
 .scenarios .sc-logo { flex:none; width:34px; height:34px; padding:2px; box-sizing:border-box; border:1px solid var(--line); border-radius:9px; object-fit:contain; background:#fff; box-shadow:0 1px 4px rgb(0 0 0 / .14); }
 .scenarios .sc-flag { display:inline-flex; width:34px; height:24px; padding:0; border-radius:5px; background:none; line-height:0; }
-.scenarios .scenario-table tbody th small { font-size:.62rem; line-height:1.25; } .scenarios .scenario-table tbody th small.sc-data-logo { width:34px; text-align:center; } .scenarios .scenario-sources .sc-logo { width:22px; height:22px; padding:1px; border-radius:6px; box-shadow:none; } .scenarios .scenario-sources small { font-size:.62rem; } @media (max-width:560px) { .scenarios .sc-logo { width:28px; height:28px; border-radius:8px; } .scenarios .sc-flag { width:28px; height:20px; } .scenarios .scenario-table tbody th small { font-size:.58rem; } .scenarios .scenario-table tbody th small.sc-data-logo { width:28px; } }
+.scenarios .scenario-sources .sc-logo { width:22px; height:22px; padding:1px; border-radius:6px; box-shadow:none; } .scenarios .scenario-sources small { font-size:.62rem; } @media (max-width:560px) { .scenarios .sc-logo { width:28px; height:28px; border-radius:8px; } .scenarios .sc-flag { width:28px; height:20px; } }
 
 /* Leitura do Focus no topo de Projeções. Mantém a tabela e os gráficos existentes. */
 .scenarios .focus-exec { border-inline-start:3px solid var(--accent); margin-bottom:12px; }

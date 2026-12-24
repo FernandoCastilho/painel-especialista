@@ -1,5 +1,6 @@
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
+const { mkdirSync } = require('node:fs'), { join } = require('node:path')
 ;(async () => {
   const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:8768'
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) })
@@ -113,6 +114,57 @@ const assert = require('node:assert/strict')
       assert.deepEqual(errors, [])
       await context.close()
       console.log(`Focus executivo aprovado em ${width}px`)
+    }
+    // Tabela por instituição e histórico, com os números reais dos bancos (cenarios.json do pacote), nos tamanhos de uso e nos dois temas.
+    const out = process.env.CENARIO_QA_OUTPUT || (process.env.RUNNER_TEMP && join(process.env.RUNNER_TEMP, 'qa-universal', 'cenario'))
+    if (out) mkdirSync(out, { recursive: true })
+    const completo = Object.fromEntries(Object.entries(series).map(([key, anos]) => [key, { 2026: anos[2027].map(p => ({ ...p, v: +(p.v * 1.05).toFixed(2) })), 2027: anos[2027] }]))
+    const { years } = (await (await fetch(base + '/cenarios.json')).json()).institutions.find(i => i.name === 'Santander')
+    const esperado = ['2026', '2027'].flatMap(ano => ['pib', 'ipca', 'selic', 'usd'].map(k => years[ano][k].toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })))
+    for (const [width, height] of [[360, 780], [390, 844], [820, 1180], [1280, 800], [1366, 768], [1440, 900], [1536, 864], [1920, 1080]]) for (const theme of ['dark', 'light']) {
+      const rotulo = `Cenário ${width}px ${theme}`
+      const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', hasTouch: width < 900, reducedMotion: 'reduce' })
+      await context.addInitScript(t => { localStorage.setItem('painel-theme-padrao-escuro', '1'); localStorage.setItem('painel-theme', t) }, theme)
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url())
+        if (url.pathname.endsWith('/macro.json')) return route.fulfill({ json: macro })
+        if (url.pathname.endsWith('/focus-history.json')) return route.fulfill({ json: { series: completo, anos: ['2026', '2027'] } })
+        return url.origin === new URL(base).origin ? route.continue() : route.abort()
+      })
+      const page = await context.newPage()
+      await page.goto(base + '/#cenarios')
+      const tabela = page.locator('.scenario-table'), card = page.locator('.focus-hist-card')
+      await tabela.locator('tbody tr:nth-child(4) td time').waitFor()
+      await card.locator('.focus-hist-item .ml-svg').nth(3).waitFor()
+      const medidas = await tabela.evaluate(t => {
+        const caixa = t.parentElement.getBoundingClientRect(), datas = [...t.querySelectorAll('tbody tr')].map(tr => tr.lastElementChild)
+        const cabe = el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(), c = el.getBoundingClientRect(); return b.width > 0 && b.left >= c.left - 1 && b.right <= c.right + 1 && b.right <= caixa.right + 1 }
+        const meio = r => r.top + r.height / 2, numero = tr => { const r = document.createRange(); r.selectNodeContents(tr.querySelector('td').firstChild); return meio(r.getBoundingClientRect()) }
+        const desvio = Math.max(...[...t.querySelectorAll('tbody tr')].map(tr => Math.abs(meio(tr.querySelector('.sc-logo').getBoundingClientRect()) - numero(tr))))
+        return { desvio, sobra: t.parentElement.scrollWidth - t.parentElement.clientWidth, datas: datas.map(d => d.innerText.trim()), cabem: datas.every(cabe) && cabe(t.querySelector('thead .sc-data')), santander: [...t.querySelectorAll('tbody tr:nth-child(4) td')].map(d => d.firstChild.textContent) }
+      })
+      assert.ok(medidas.sobra <= 1, `${rotulo}: tabela sem deslizar (${medidas.sobra}px)`)
+      assert.ok(medidas.desvio <= 3, `${rotulo}: logo e números na mesma linha (${medidas.desvio}px)`)
+      assert.ok(medidas.cabem, `${rotulo}: data cortada`)
+      assert.ok(medidas.datas.length === 6 && medidas.datas.every(d => width < 700 ? /^\d{2}\/\d{2}$/.test(d) : /^\d{2}\/\d{2}\/\d{4}$/.test(d)), `${rotulo}: ${medidas.datas}`)
+      assert.deepEqual(medidas.santander.slice(0, 8), esperado, `${rotulo}: números do Santander iguais aos do arquivo`)
+      // só o quadro geral amplia; nenhum gráfico de dentro repete o botão, e o título não fica embaixo dele
+      assert.equal(await card.getByRole('button', { name: 'Maximizar gráfico', exact: true }).count(), 1, `${rotulo}: um só botão de ampliar`)
+      const h = await card.evaluate(c => {
+        const box = s => c.querySelector(s).getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(c.querySelector('h3'))
+        const notas = [...c.querySelectorAll('.focus-hist > .muted')]
+        return { titulo: range.getBoundingClientRect().right, botao: box('.btn-expand').left, fundoBotao: box('.btn-expand').bottom, topoGrade: box('.focus-hist-grade').top, fimGrade: box('.focus-hist-grade').bottom, nota: notas[0].getBoundingClientRect().top, texto: notas[0].innerText, letra: parseFloat(getComputedStyle(notas[0]).fontSize) }
+      })
+      assert.ok(h.titulo <= h.botao && h.fundoBotao <= h.topoGrade + 1, `${rotulo}: botão sobre o título ou os gráficos`)
+      assert.ok(h.nota >= h.fimGrade && h.letra >= 12 && h.letra < 14, `${rotulo}: atualização no rodapé em letra pequena`)
+      assert.match(h.texto, /^Atualização: expectativas coletadas até 27\/11\/2026,/)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${rotulo}: página sem rolagem horizontal`)
+      if (out) {
+        await tabela.locator('xpath=ancestor::article').screenshot({ path: join(out, `tabela-${width}-${theme}.png`) })
+        await card.screenshot({ path: join(out, `historico-${width}-${theme}.png`) })
+      }
+      await context.close()
+      console.log(`${rotulo}: aprovado`)
     }
   } finally { await browser.close() }
 })().catch(e => { console.error(e); process.exit(1) })

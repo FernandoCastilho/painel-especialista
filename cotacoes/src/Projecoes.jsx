@@ -18,6 +18,8 @@ const Marca = ({ name }) => name === 'FOCUS'
 
 const date = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value.split('-').reverse().join('/') : 'data não informada'
 const YEARS = ['2026', '2027']
+// Coluna final da tabela: dd/mm/aaaa; no celular o ano some por estilo para as quatro projeções caberem sem deslizar.
+const Dia = ({ iso }) => <time dateTime={iso}>{date(iso).slice(0, 5)}<span className="sc-wide">{date(iso).slice(5)}</span></time>
 // Unidade no cabeçalho da coluna: só a primeira parte; no celular "% no ano" encolhe para "% ano" (a palavra "no" some por estilo).
 const unidadeCurta = (unit) => { const [a, b] = unit.split(' · ')[0].split(' no '); return b ? <>{a}<span className="sc-wide"> no</span> {b}</> : a }
 const format = (value) => value === null ? '—' : value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -40,10 +42,9 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
   }, [])
   const focus = macro?.data?.focus
   const bancoPorNome = Object.fromEntries((banks?.institutions ?? []).map((bank) => [bank.name, bank]))
-  const idades = Object.fromEntries(INSTITUTIONS.slice(1).map((name) => [name, idadeProjecao(bancoPorNome[name]?.date)]))
   // Referência do Focus: data de publicação do boletim (lida na página do Banco Central). Sem ela, vale a data da coleta ("até").
   const publicado = Boolean(focus?.link && idadeProjecao(focus?.release))
-  const refFocus = idadeProjecao(publicado ? focus.release : focus?.date)?.data // dd/mm; sem data válida, a linha do Focus não mostra data
+  const dataFocus = publicado ? focus.release : idadeProjecao(focus?.date) && focus.date // sem data válida, a linha do Focus mostra —
 
   return (
     <section className="scenarios" aria-labelledby="scenarios-heading">
@@ -61,24 +62,21 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
           <table className="focus-table scenario-table" data-year={year}>
             <caption>Projeções por instituição, comparadas com o Focus da mesma coluna: <b className="fm up">▲</b> acima · <b className="fm down">▼</b> abaixo · <b className="fm same">=</b> igual (2 casas) · — sem projeção.</caption>
             <thead>
-              <tr><th scope="col" rowSpan={2}>Instituição</th>{YEARS.map((y) => <th scope="colgroup" colSpan={INDICATORS.length} key={y} data-y={y} className="sc-year">{y}</th>)}</tr>
+              <tr><th scope="col" rowSpan={2}>Instituição</th>{YEARS.map((y) => <th scope="colgroup" colSpan={INDICATORS.length} key={y} data-y={y} className="sc-year">{y}</th>)}<th scope="col" rowSpan={2} className="sc-data" title="Data da projeção em cada fonte"><span className="sc-wide">Atualização</span><span className="sc-estreito">Data</span></th></tr>
               <tr>{YEARS.map((y) => INDICATORS.map((indicator, i) => <th scope="col" key={`${y}-${indicator.id}`} data-y={y} className={i === 0 ? 'sc-first' : undefined} title={indicator.unit}>{indicator.label}<small>{unidadeCurta(indicator.unit)}</small></th>))}</tr>
             </thead>
             <tbody>{INSTITUTIONS.map((name) => {
               const ref = name === 'FOCUS'
-              const idade = idades[name]
+              const dia = ref ? dataFocus : idadeProjecao(bancoPorNome[name]?.date) && bancoPorNome[name].date
               return <tr key={name} className={ref ? 'sc-ref' : undefined}>
-                <th scope="row"><span className="sc-inst"><Marca name={name} />{ref ? 'Focus' : <span className="sc-sr">{name}</span>}</span>
-                  {ref
-                    ? refFocus && <small className="sc-data-logo"><span className="sc-age">{publicado ? '' : 'até '}{refFocus}</span></small>
-                    : banks && <small className="sc-data-logo">{idade ? <>{idade.data}</> : 'indisponível'}</small>}
-                </th>
+                <th scope="row"><span className="sc-inst"><Marca name={name} />{ref ? 'Focus' : <span className="sc-sr">{name}</span>}</span></th>
                 {YEARS.map((y) => INDICATORS.map((indicator, i) => {
                   const value = scenarioValue(name, indicator, y, focus, banks)
                   const cmp = ref ? null : compareToFocus(value, scenarioValue('FOCUS', indicator, y, focus, banks))
                   const mark = cmp && FOCUS_MARK[cmp]
                   return <td key={`${y}-${indicator.id}`} data-y={y} className={[i === 0 && 'sc-first', value === null && 'sc-nil'].filter(Boolean).join(' ') || undefined}>{format(value)}{mark && <span className={`fm ${cmp}`} role="img" aria-label={mark.text} title={mark.text}>{mark.symbol}</span>}</td>
                 }))}
+                <td className="sc-data">{ref && dataFocus && !publicado && 'até '}{dia ? <Dia iso={dia} /> : '—'}</td>
               </tr>
             })}</tbody>
           </table>
