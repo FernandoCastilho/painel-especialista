@@ -294,14 +294,15 @@
       if(!commonTerm)names.push(duration(d));
       if(showGrace)names.push(graceLabel(d));
       if(!commonGrace)names.push(grace(d)?months(grace(d))+' de carência':'Sem carência');
-      if(!commonRate)names.push(rate(item.rate)+' a.m.');
-      if(!same(d=>d.rep.period))names.push(rep.frequency);
+      if(!commonRate&&!item.prazo)names.push(rate(item.rate)+' a.m.');
       if(!names.length)names.push(rep.system+' · '+rep.frequency.toLowerCase());
       const major=showGrace?rep.priorPaid:peak?facts.monthly.total:start.payment;
       card.append(...(item.prazo&&!commonTerm?[]:[el('span','prName',d.name)]),el('h4','',names.join(' · ')),
         el('span','prLegend',showGrace?'Durante a carência':peak?'Maior saída mensal':'Primeira parcela'),
         el('strong','prAmount',brl(major)),
         el('span','prBeginning','Primeiro pagamento em '+start.date));
+      if(!commonRate&&item.prazo)add('Taxa mensal',rate(item.rate));
+      if(!same(d=>d.rep.period))add('Periodicidade',rep.frequency);
       if(!commonNet)add('Valor líquido',brl(s.net));
       if(!sameDate)add('Liberação',shortDate(item.date));
       if(showGrace||anyPrior)add(rep.bullet?'Pagamento final':'1ª parcela com amortização',brl(rep.firstAmort.payment));
