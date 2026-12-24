@@ -13,6 +13,13 @@ const base = process.env.SMOKE_BASE_URL
     const item = p.locator('.apz-item').last(), l = item.locator('.bank-history-analysis p').first()
     await l.waitFor(); console.log('OK slide: ' + JSON.stringify(await item.innerText()).slice(0, 700))
     await item.scrollIntoViewIfNeeded(); await p.waitForTimeout(500)
+    await item.locator('.lampada-quadro > summary').evaluate((e) => e.click())
+    console.log('OK recolhido altura ' + await item.locator('.lampada-quadro').evaluate((e) => [e.open, e.getBoundingClientRect().height]))
+    await item.locator('.lampada-quadro > summary').evaluate((e) => e.click())
+    await g.locator('.apz-opcao', { hasText: 'Comparação dos bancos' }).locator('input').check()
+    const tab = p.locator('.apz-item', { has: p.locator('.banks-table') }); await tab.locator('tbody tr[data-metric] button').first().evaluate((e) => e.click())
+    const d = p.locator('dialog[open], .expandable-panel[open]').last(), q = d.locator('.lampada-quadro'); await q.locator('> summary').waitFor(); console.log('OK dialogo do slide: fechado visível ' + await q.locator('> summary').isVisible())
+    await q.locator('> summary').evaluate((e) => e.click()); console.log('OK dialogo abre: ' + await q.locator('p').first().isVisible())
     console.log('FOTO slide larg=0 ' + (await item.screenshot({ type: 'jpeg', quality: 70 })).toString('base64'))
   } catch (e) { console.log('ERRO slide ' + e.message.split('\n')[0]) }
   await b.close()
