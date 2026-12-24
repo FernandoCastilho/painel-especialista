@@ -27,3 +27,27 @@
    pedido de 23/11/2026, no notebook o gráfico ficava longe do título. */
 .juros-grafico { display:flex; flex-direction:column; }
 .juros-grafico > .chart, .juros-grafico > .macro, .juros-grafico > .macro > .chart { display:flex; flex-direction:column; flex:1; margin:0; }
+
+/* Comentário do gráfico: sempre no pé do quadro, em letra pequena. */
+.grafico-rodape { margin-top:auto; padding-top:10px; }
+.grafico-rodape p { margin:0; color:var(--mut); font-size:.78rem; line-height:1.5; }
+.grafico-rodape p + p { margin-top:2px; }
+
+/* Leitura executiva de Brasil e Mundo, no molde da leitura do Focus em Cenários. */
+.juros-leitura { margin:0 0 16px; padding-block:6px; }
+.juros-leitura p { margin:10px 0; line-height:1.5; max-width:110ch; }
+.juros-leitura h4 { margin:16px 0 8px; font-size:.95rem; }
+.juros-leitura .juros-leitura-data { margin-top:0; }
+.juros-leitura :is(.juros-leitura-data, .juros-leitura-nota) { color:var(--mut); font-size:.8rem; }
+.juros-leitura-numeros { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+.juros-leitura-numeros li { display:grid; gap:3px; align-content:start; min-width:0; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2,transparent); }
+.juros-leitura-numeros li > strong { font-size:1.1rem; font-variant-numeric:tabular-nums; }
+.juros-leitura-numeros li > span { color:var(--mut); font-size:.8rem; }
+.juros-leitura-numeros b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-nums; }
+.juros-leitura-ligacoes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.juros-leitura-ligacoes > div { min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+.juros-leitura-ligacoes h5 { margin:0; font-size:.9rem; }
+.juros-leitura-ligacoes p { margin:6px 0 0; font-size:.9rem; }
+.juros-leitura-reage { color:var(--mut); }
+@media (max-width:900px) { .juros-leitura-ligacoes { grid-template-columns:1fr; } }
+@media (max-width:420px) { .juros-leitura-numeros { grid-template-columns:repeat(2,minmax(0,1fr)); } }

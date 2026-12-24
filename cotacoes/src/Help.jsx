@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 
 // Ícone "?" com explicação: abre ao passar o mouse, ao focar pelo teclado ou ao tocar/clicar (fixa).
 // `fixed`: o balão sai do contêiner (portal no corpo da página) e se posiciona pela janela, para não ser cortado nem ficar atrás de células de uma tabela com rolagem.
-export default function Help({ label, align = 'left', wide = false, fixed = false, portalTarget, children }) {
+// `icone` e `className`: outro gatilho com o mesmo comportamento (ex.: a lâmpada do resumo executivo, em Lampada.jsx).
+export default function Help({ label, align = 'left', wide = false, fixed = false, portalTarget, icone = '?', className = '', children }) {
   const [pinned, setPinned] = useState(false)
   const [hover, setHover] = useState(false)
   const ref = useRef(null)
@@ -127,7 +128,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
 
   return (
     <span
-      className="help"
+      className={className ? `help ${className}` : 'help'}
       ref={ref}
       onPointerEnter={(e) => !mobile && e.pointerType === 'mouse' && enter()}
       onPointerLeave={leave}
@@ -141,7 +142,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
         onFocus={() => { setDismissed(false); setHover(true) }}
         onBlur={() => setHover(false)}
       >
-        ?
+        {icone}
       </button>
       {/* no celular o balão vira uma folha fixa na base da tela: vai para o corpo da página, senão a coluna fixa (sticky) das
           linhas de baixo de uma tabela fica por cima dele */}

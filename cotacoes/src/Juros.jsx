@@ -7,6 +7,7 @@ import RateModal, { Estr, Policy } from './RateModal.jsx'
 import { reduceMotion } from './motion.js'
 import ExpandIcon from './ExpandIcon.jsx'
 import { NtnbCurva, NtnbHistorico } from './Ntnb.jsx'
+import { ComLeitura, LeituraJuros, useDadosJuros } from './JurosLeitura.jsx'
 import './Juros.css'
 
 // Gráficos de cada região, na ordem da página: [tipo do detalhe, nome, id do bloco (alvo dos atalhos)].
@@ -23,17 +24,18 @@ const irPara = (id) => document.getElementById(id)?.scrollIntoView({ behavior: r
 // Na página os gráficos mostram sempre o último ano; o período é escolhido dentro do detalhe.
 const UM_ANO = rangeFor(365)
 // Clique em qualquer ponto do gráfico abre o detalhe; os controles do próprio gráfico ("?", atualizar, agrupar, séries) seguem funcionando.
-const CONTROLE = 'button, a, input, select, summary, label, [role="tooltip"]'
+const CONTROLE = 'button, a, input, select, summary, label, [role="tooltip"], .pop-backdrop'
 
 // Um gráfico por indicador, CDI futuro e curva. Clicar no gráfico (ou no ícone de ampliar, no canto de cima à direita) abre o
 // detalhe no centro da tela, com a escolha de período e as tabelas logo abaixo. Todos os quadros têm o mesmo tamanho (Juros.css).
-function Graficos({ region, macro, curves, hol, onOpen }) {
+function Graficos({ region, macro, curves, hol, dados, onOpen }) {
   const data = macro?.data
   return (
     <div className="charts juros-charts">
       {GRAFICOS[region].map(([kind, nome, id]) => (
         <div className="juros-grafico" key={kind} id={id} onClick={(e) => { if (!e.target.closest(CONTROLE)) onOpen(kind) }}>
           <button type="button" className="juros-ampliar btn-expand" onClick={() => onOpen(kind)} aria-label={`Ampliar gráfico: ${nome}`} title="Ampliar"><ExpandIcon /></button>
+          <ComLeitura kind={kind} dados={dados}>
           {kind === 'cdi' && (data?.cdi?.length ? <CdiChart macro={data} range={UM_ANO} /> : <p className="status">CDI indisponível no momento.</p>)}
           {kind === 'sofr' && (data?.sofr?.length ? <SofrChart macro={data} range={UM_ANO} /> : <p className="status">SOFR indisponível no momento.</p>)}
           {kind === 'estr' && <Estr range={UM_ANO} />}
@@ -42,6 +44,7 @@ function Graficos({ region, macro, curves, hol, onOpen }) {
           {kind.startsWith('curva-') && <CurveDetail preview id={kind.slice(6)} curves={curves} />}
           {kind === 'ntnb' && <NtnbHistorico range={UM_ANO} />}
           {kind === 'ntnb-curva' && <NtnbCurva />}
+          </ComLeitura>
         </div>
       ))}
     </div>
@@ -53,24 +56,27 @@ function Graficos({ region, macro, curves, hol, onOpen }) {
 export default function Juros({ macro, curves, hol }) {
   const [open, setOpen] = useState(null)
   const abrir = (id) => setOpen(id)
+  const dados = useDadosJuros({ macro, curves })
   return (
     <>
       <nav className="learn-nav cen-nav juros-nav" aria-label="Atalhos da aba Juros">
         {ATALHOS.map(([id, label]) => <button key={id} type="button" onClick={() => irPara(id)}>{label}</button>)}
       </nav>
-      <p className="ind-note juros-dica">Clique em um gráfico para ampliar, escolher o período e ver as tabelas.</p>
+      <p className="ind-note juros-dica">Clique em um gráfico para ampliar, escolher o período e ver as tabelas. A lâmpada mostra a leitura dos números.</p>
       <CurvesStatus curves={curves} />
       <section className="macro" aria-labelledby="juros-brasil">
         <h2 id="juros-brasil">Brasil</h2>
         <MacroStatus macro={macro} region="brasil" />
-        <Graficos region="brasil" macro={macro} curves={curves} hol={hol} onOpen={abrir} />
+        <LeituraJuros regiao="brasil" dados={dados} />
+        <Graficos region="brasil" macro={macro} curves={curves} hol={hol} dados={dados} onOpen={abrir} />
       </section>
       <section className="macro" aria-labelledby="juros-exterior">
         <h2 id="juros-exterior">Outros países</h2>
         <MacroStatus macro={macro} region="exterior" />
-        <Graficos region="exterior" macro={macro} curves={curves} hol={hol} onOpen={abrir} />
+        <LeituraJuros regiao="exterior" dados={dados} />
+        <Graficos region="exterior" macro={macro} curves={curves} hol={hol} dados={dados} onOpen={abrir} />
       </section>
-      {open && <RateModal kind={open} macro={macro} curves={curves} hol={hol} onClose={() => setOpen(null)} />}
+      {open && <ComLeitura kind={open} dados={dados}><RateModal kind={open} macro={macro} curves={curves} hol={hol} dados={dados} onClose={() => setOpen(null)} /></ComLeitura>}
     </>
   )
 }

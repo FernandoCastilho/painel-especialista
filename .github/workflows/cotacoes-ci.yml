@@ -273,6 +273,17 @@ jobs:
           path: ${{ runner.temp }}/qa-universal/cds
           if-no-files-found: error
           retention-days: 7
+      - name: Conferir lâmpadas, rodapés e leituras executivas da aba Juros
+        run: JUROS_LEITURA_QA_OUTPUT="$RUNNER_TEMP/qa-universal/juros-leitura" node scripts/smoke-juros-leitura.cjs
+      - name: Capturas da leitura executiva de Juros
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: juros-leitura-design
+          overwrite: true
+          path: ${{ runner.temp }}/qa-universal/juros-leitura
+          if-no-files-found: error
+          retention-days: 7
       - name: Conferir NTN-B na aba Juros em notebook e celular
         run: NTNB_QA_OUTPUT="$RUNNER_TEMP/qa-universal/ntnb" node scripts/smoke-ntnb.cjs
       - name: Capturas da NTN-B

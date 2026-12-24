@@ -12,6 +12,7 @@ import RatesSnapshot from './RatesSnapshot.jsx'
 import Curves from './Curves.jsx'
 import RateTrend from './RateTrend.jsx'
 import { NtnbCurva, NtnbHistorico, NtnbTabela } from './Ntnb.jsx'
+import { ComLeitura } from './JurosLeitura.jsx'
 
 const rate = (v) => `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% a.a.`
 const TITLES = {
@@ -61,7 +62,8 @@ export function Policy({ kind, range }) {
 // Tela de detalhe dos juros: o gráfico de um indicador, do CDI futuro ou de uma curva, aberto pelo gráfico da aba Juros,
 // com as tabelas logo abaixo.
 // Período e datas ficam aqui dentro, como no gráfico das moedas.
-export default function RateModal({ kind, macro, curves, hol, onClose }) {
+// `dados` (só na aba Juros): lâmpada e rodapé seguem no detalhe. Os da NTN-B valem para o vencimento padrão.
+export default function RateModal({ kind, macro, curves, hol, dados, onClose }) {
   const [preset, setPreset] = useState('365')
   const [range, setRange] = useState(() => rangeFor(365))
   const [venc, setVenc] = useState(null) // NTN-B: vencimento escolhido no detalhe (null = o padrão, 2035)
@@ -80,8 +82,8 @@ export default function RateModal({ kind, macro, curves, hol, onClose }) {
       <section className="macro rate-modal">
         <h2>{title}</h2>
         <ChartFilters><RatesPeriod range={range} preset={preset} onPreset={onPreset} onDates={onDates} /></ChartFilters>
-        <NtnbHistorico range={range} venc={venc} onVenc={setVenc} />
-        <NtnbCurva />
+        <ComLeitura kind={!venc || venc === dados?.ntnb?.venc ? 'ntnb' : null} dados={dados}><NtnbHistorico range={range} venc={venc} onVenc={setVenc} /></ComLeitura>
+        <ComLeitura kind="ntnb-curva" dados={dados}><NtnbCurva /></ComLeitura>
         <NtnbTabela />
       </section>
     </Expandable>

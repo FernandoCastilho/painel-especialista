@@ -9,6 +9,7 @@ import Explain from './Explain.jsx'
 import { Plot, fmtDate, useWidth } from './HistoryChart.jsx'
 import { estrChartPoints } from './estr.js'
 import Estado from './Estado.jsx'
+import { LampadaDoGrafico, RodapeDoGrafico } from './GraficoExtras.jsx'
 
 const n2 = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const rate = (v) => `${n2(v)}% a.a.`
@@ -30,6 +31,7 @@ export function RateChart({ id, title, subtitle, color, points, history, step, s
           <i className="swatch" /> <Flag code={bandeiraDe(title)} width={18} height={12} />{title}
           <small>{subtitle}</small>
           {help && <Explain id={help} grafico />}
+          <LampadaDoGrafico />
         </h3>
         <div className="parity-actions">
           {refresh && <RefreshButton files={refresh} label={title} />}
@@ -49,6 +51,7 @@ export function RateChart({ id, title, subtitle, color, points, history, step, s
           <div className="placeholder" style={{ height: 120 }}>Sem dados no período.</div>
         )}
       </div>
+      <RodapeDoGrafico />
       {note && <Aviso title={title}><p>{note}</p></Aviso>}
     </article>
   )
