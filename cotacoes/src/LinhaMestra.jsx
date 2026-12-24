@@ -4,6 +4,7 @@
 // `details` (piloto do Capital de Giro, 21/11/2026) guarda numa gaveta "Detalhes do contrato" o que quase nunca muda.
 // Tela limpa (21/11/2026): `help` (opcional) põe um "?" ao lado do título com a explicação do quadro; `foot={null}` tira a
 // frase do rodapé (quem usa passa a frase para dentro do `help`). Sem essas propriedades, o quadro fica como era.
+// `bloco` (opcional) põe um grupo com título próprio embaixo dos campos principais.
 import { useEffect, useRef, useState } from 'react'
 import MoneyInput from './MoneyInput.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
@@ -17,7 +18,7 @@ const FOOT = 'Os valores da linha mestra valem também nas outras calculadoras d
 
 const GRACE_HELP = <p>Meses sem amortização, dentro do prazo total. Exemplo: 24 meses com 6 de carência = 18 parcelas, e a primeira vence 7 meses depois da liberação. Os juros da carência são somados ao saldo, salvo onde a calculadora tiver a opção de pagá-los no período.</p>
 
-export default function LinhaMestra({ prefix, title = 'Linha mestra · necessidade do cliente', values, onChange, fields = ['value', 'term', 'grace', 'system', 'start', 'praca'], labels = {}, errors = {}, note, onClear, foot = FOOT, help, details, pracaControl: PracaControl, helpOnLabel = false, children }) {
+export default function LinhaMestra({ prefix, title = 'Linha mestra · necessidade do cliente', values, onChange, fields = ['value', 'term', 'grace', 'system', 'start', 'praca'], labels = {}, errors = {}, note, onClear, foot = FOOT, help, details, bloco, pracaControl: PracaControl, helpOnLabel = false, children }) {
   const id = key => `${prefix}-${key}`
   const label = key => labels[key] ?? LABELS[key]
   const invalid = key => ({ 'aria-invalid': !!errors[key], ...(errors[key] ? { 'aria-describedby': `${id(key)}-err` } : {}) })
@@ -62,6 +63,10 @@ export default function LinhaMestra({ prefix, title = 'Linha mestra · necessida
       {fields.map(field)}
       {children}
     </div>
+    {bloco && <div className="lm-bloco" role="group" aria-labelledby={`${prefix}-bloco`}>
+      <h4 id={`${prefix}-bloco`}>{bloco.title}</h4>
+      <div className="lm-grid">{bloco.children}{bloco.fields.map(field)}</div>
+    </div>}
     {details && <details className="lm-details" ref={drawer} open={details.open}>
       <summary>Detalhes do contrato{details.summary && <small> · {details.summary}</small>}{details.alert && <small className="lm-error"> · há um campo a conferir aqui</small>}</summary>
       <div className="lm-grid">{details.fields.map(field)}{details.children}</div>

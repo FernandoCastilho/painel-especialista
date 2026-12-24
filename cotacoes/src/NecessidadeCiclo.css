@@ -7,8 +7,9 @@
 .nc-rotulo{display:flex;align-items:center;gap:6px;font-weight:600}
 .nc-campo input{box-sizing:border-box;width:100%;min-height:44px;padding:9px;border:1px solid var(--bw-field-line,#888);border-radius:6px;background:var(--bw-card,#fff);color:inherit;font:inherit}
 .nc-campo .money-wrap input{padding-left:42px}
+.nc-nota{display:block;margin-top:4px;color:var(--bw-mut,inherit);font-size:.8125rem}
 .nc-check{align-self:end;min-height:44px}
-.nc-erro,.nc-erros{color:var(--bw-bad-ink,#b00020)}
+.nc-erros{color:var(--bw-bad-ink,#b00020)}
 .nc-erros{border-left:3px solid currentColor;padding:8px 12px;margin-top:14px}
 .nc-erros p{margin:4px 0}
 .nc-resultados{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:18px}
@@ -37,6 +38,8 @@
 .nc-barra-alav i{display:block;height:18px;border-radius:4px;background:#6b6b6b;min-width:2px}
 .nc-barra-alav.depois i{background:var(--accent,#f5a300)}
 .nc-usar{margin-top:18px;min-height:48px;padding:12px 20px;border:0;border-radius:8px;background:var(--accent,#f5a300);color:#141005;font:inherit;font-weight:700;cursor:pointer}
+/* No claro, o destaque é escuro: letra branca. */
+:root[data-theme="light"] :is(.nc-usar,.nc-descasamento){color:#fff}
 .nc-usar:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:760px){
   .nc{padding:14px}
