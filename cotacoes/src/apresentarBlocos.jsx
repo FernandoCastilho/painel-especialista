@@ -185,7 +185,7 @@ function BancoHistorico({ metric }) {
   const banks = (file.data?.banks || []).filter((b) => BANKS.some((item) => item.id === b.id)).map((b) => ({ ...b, logo: BANKS.find((item) => item.id === b.id).logo }))
   if (!banks.length) return <Aviso>{file.status === 'loading' ? 'Carregando balanços dos bancos…' : 'Balanços dos bancos indisponíveis no momento.'}</Aviso>
   const colunas = banks.map((bank) => { const point = latestBankPoint(bank, 'latest'); return { bank, point, previous: bankComparison(bank, point, -1) } })
-  return <BankMetricHistory banks={banks} metric={metric} mode="latest" comparison={-1} initialBank={banks[0].id} ranking={bankMetricLeaders(colunas, metric)} />
+  return <BankMetricHistory banks={banks} metric={metric} mode="latest" comparison={-1} initialBank={banks[0].id} ranking={bankMetricLeaders(colunas, metric)} leituraAberta />
 }
 const bancoHistorico = (metric, nome) => ({ id: `bancos-historico-${metric}`, sub: 'Histórico por indicador', label: nome, titulo: `Bancos · ${nome}`, fonte: 'Banco Central (IF.data) e resultados divulgados pelos bancos', classe: 'sl-banco-historico', Corpo: () => <BancoHistorico metric={metric} /> })
 const BANCOS = [
