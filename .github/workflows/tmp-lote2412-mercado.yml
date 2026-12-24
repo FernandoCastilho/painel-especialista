@@ -15,8 +15,6 @@ jobs:
           node-version: 22
       - run: node scripts/fetch-fluxo-cambial.mjs
         working-directory: cotacoes
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fluxo-real
-          path: cotacoes/public/fluxo-cambial.json
-          retention-days: 3
+      - name: Mostrar o histórico como aviso da execução
+        working-directory: cotacoes
+        run: node -e "const s=JSON.parse(require('fs').readFileSync('public/fluxo-cambial.json','utf8'));console.log('::notice title=fluxo::'+JSON.stringify(s))"
