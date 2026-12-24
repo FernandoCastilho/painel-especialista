@@ -41,34 +41,37 @@ export function medidasFluxo(meses) {
   }
 }
 
-const moveu = (v) => Math.abs(v) < 0.005 ? 'ficou estável' : `${v > 0 ? 'subiu' : 'caiu'} ${num(v, 2)}%`
-const saldo = (v) => `${v < 0 ? 'saíram' : 'entraram'} ${usBi(v)} a mais do que ${v < 0 ? 'entraram' : 'saíram'}`
+const comSinal = (v) => `${v < 0 ? '−' : '+'}${usBi(v)}`
 
 export function leituraFluxo(historico) {
   const meses = mesesDoHistorico(historico)
   if (!meses) return null
-  const x = medidasFluxo(meses), atual = meses.at(-1), anterior = meses.at(-2)
-  const fraca = x.rTotal === null || Math.abs(x.rTotal) < 0.3
-  const ano = atual.m.endsWith('-01') ? '' : ` No ano, ${saldo(x.saldoAno)} e o dólar ${moveu(x.varDolarAno)}.`
+  const x = medidasFluxo(meses), atual = meses.at(-1)
+  const fraca = x.rTotal !== null && Math.abs(x.rTotal) < 0.3
   const iguais = meses.slice(0, -1).filter((l) => l.m.slice(5) === atual.m.slice(5))
-  const mediaIguais = iguais.reduce((s, l) => s + l.total, 0) / iguais.length
   const pontos = [
     x.rTotal !== null && {
       rotulo: 'Em resumo',
-      texto: `o saldo ${fraca ? 'quase não acompanhou' : 'acompanhou em parte'} o dólar em ${x.n} meses fechados. Em ${x.saida} meses de saída, o dólar subiu em ${x.saidaComAlta}; em ${x.entrada} de entrada, caiu em ${x.entradaComQueda}. Correlação ${forca(x.rTotal)}, de ${sinal(x.rTotal, 2)} (vai de −1 a +1).`,
+      texto: `o saldo ${fraca ? 'quase não acompanhou' : 'acompanhou em parte'} o dólar em ${x.n} meses fechados. Nos ${x.saida} meses de saída, o dólar subiu em ${x.saidaComAlta}; nos ${x.entrada} de entrada, caiu em ${x.entradaComQueda}. Correlação ${forca(x.rTotal)}: ${sinal(x.rTotal, 2)}, na escala de −1 a +1.`,
     },
-    { rotulo: `${mesCurto(atual.m)}, até ${dia(atual.dolarEm)}`, texto: `${saldo(atual.total)}: comercial ${sinal(atual.comercial / 1000, 2)} bi, financeiro ${sinal(atual.financeiro / 1000, 2)} bi. O dólar ${moveu(atual.varDolar)}, de ${reais(anterior.dolar)} para ${reais(atual.dolar)}.${ano}` },
-    iguais.length >= 3 && { rotulo: `O mesmo mês nos ${iguais.length} anos anteriores`, texto: `saída líquida em ${iguais.filter((l) => l.total < 0).length} de ${iguais.length}, com saldo médio de ${mediaIguais < 0 ? '−' : '+'}${usBi(mediaIguais)}.` },
+    {
+      rotulo: `${mesCurto(atual.m)}, até ${dia(historico.ate)}`,
+      texto: `saldo de ${comSinal(atual.total)} e dólar ${sinal(atual.varDolar, 2)}%, a ${reais(atual.dolar)}.${atual.m.endsWith('-01') ? '' : ` No ano, ${comSinal(x.saldoAno)} e dólar ${sinal(x.varDolarAno, 2)}%.`}`,
+    },
+    iguais.length >= 3 && {
+      rotulo: `Mesmo mês nos ${iguais.length} anos anteriores`,
+      texto: `saída em ${iguais.filter((l) => l.total < 0).length} de ${iguais.length}, com saldo médio de ${comSinal(iguais.reduce((s, l) => s + l.total, 0) / iguais.length)}.`,
+    },
     // Só aparece quando o comercial anda de fato mais perto do dólar do que o saldo total.
     x.rComercial >= 0.3 && x.rComercial > Math.abs(x.rTotal) && {
       rotulo: 'Comercial',
-      texto: `andou mais perto do dólar, com correlação ${forca(x.rComercial)}, de ${sinal(x.rComercial, 2)}. Nos meses de alta do dólar, o saldo comercial tendeu a ser maior. Combina com exportador que fecha câmbio na alta, mas os dados não provam o motivo.`,
+      texto: `andou mais perto do dólar, com correlação ${forca(x.rComercial)} de ${sinal(x.rComercial, 2)}. Nos meses de alta, o saldo comercial tendeu a ser maior. Pode ser exportador fechando câmbio na alta, mas os dados não provam o motivo.`,
     },
     x.rTotal !== null && { rotulo: 'Com o cliente', texto: fraca ? 'use o fluxo para explicar o mês, não para prever o dólar.' : 'o fluxo ajuda a explicar o mês, mas não prevê o dólar.' },
   ]
   return {
     periodo: `Meses fechados de ${mesCurto(x.de)} a ${mesCurto(x.ate)}`,
     pontos: pontos.filter(Boolean),
-    nota: `Fonte: Banco Central, câmbio contratado e PTAX de venda, até ${dia(historico.ate)}. Andar junto não é causa: juros, risco, commodities e atuação do Banco Central também mexem no dólar.`,
+    nota: 'Fonte: Banco Central, câmbio contratado e PTAX de venda. Andar junto não é causa: juros, risco, commodities e atuação do Banco Central também mexem no dólar.',
   }
 }

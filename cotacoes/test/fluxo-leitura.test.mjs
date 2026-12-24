@@ -28,11 +28,11 @@ test('contagens usam só meses fechados e o ano compõe a variação do dólar',
 test('leitura não afirma relação que os números não mostram', () => {
   const fraca = leituraFluxo(monta(alternado(14, (i) => [i % 2 ? -1000 : 1000, i % 4 < 2 ? 1 : -1])))
   const texto = fraca.pontos.map((p) => p.texto).join(' ')
-  assert.match(texto, /quase não acompanhou o dólar em 13 meses fechados\. Em 6 meses de saída/)
+  assert.match(texto, /quase não acompanhou o dólar em 13 meses fechados\. Nos 6 meses de saída/)
   assert.match(texto, /não para prever o dólar/)
   assert.doesNotMatch(texto, /tendeu a ser maior/)
   const forte = leituraFluxo(monta(alternado(14, (i) => [i % 2 ? -1000 : 1000, i % 2 ? 1 : -1])))
-  assert.match(forte.pontos.map((p) => p.texto).join(' '), /acompanhou em parte.*Correlação forte, de −1,00/)
+  assert.match(forte.pontos.map((p) => p.texto).join(' '), /acompanhou em parte.*Correlação forte: −1,00/)
   assert.doesNotMatch(forte.pontos.map((p) => p.rotulo).join(), /anos anteriores/)
   assert.match(forte.nota, /Andar junto não é causa/)
 })

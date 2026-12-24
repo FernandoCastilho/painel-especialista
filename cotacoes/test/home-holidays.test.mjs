@@ -11,7 +11,7 @@ const result = buildSync({ entryPoints: [fileURLToPath(new URL('../src/HolidayNo
 const module = { exports: {} }
 new Function('require', 'module', 'exports', result.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports)
 const Notice = module.exports.default
-const linha = (html) => html.match(/class="holiday-linha">([\s\S]*?)<\/span><\/span>/)[1].replace(/<[^>]+>/g, '')
+const linha = (html) => html.match(/class="holiday-linha">([\s\S]*?<\/span>)<\/span>/)[1].replace(/<[^>]+>/g, '')
 
 test('aviso mostra somente o próximo feriado e quantos dias faltam', () => {
   const original = Date.now

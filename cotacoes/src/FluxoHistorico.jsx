@@ -28,7 +28,8 @@ export default function FluxoHistorico({ historico }) {
   const eixoL = marcasRedondas(Math.min(...pts.map((d) => d.dolar)), Math.max(...pts.map((d) => d.dolar)), { min: 3, max: 5 })
   const yB = (v) => BARRAS[1] - (v / 1000 - eixoB.lo) / (eixoB.hi - eixoB.lo) * (BARRAS[1] - BARRAS[0])
   const yL = (v) => LINHA[1] - (v - eixoL.lo) / (eixoL.hi - eixoL.lo) * (LINHA[1] - LINHA[0])
-  const cada = Math.max(1, Math.ceil(46 / passo))
+  // Rótulo de mês ocupa uns 44 px: conta de trás para a frente e o último encosta na borda direita, sem cortar.
+  const cada = Math.max(1, Math.ceil(54 / passo))
   const aponta = (e) => {
     const r = e.currentTarget.getBoundingClientRect()
     setFoco(Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left - ESQ) / passo))))
@@ -61,7 +62,7 @@ export default function FluxoHistorico({ historico }) {
           {eixoL.ticks.map((t) => <g key={t}><line x1={ESQ} x2={largura - DIR} y1={yL(t)} y2={yL(t)} /><text x={ESQ - 6} y={yL(t) + 4} textAnchor="end">{rotuloEixo(t, Math.max(2, eixoL.casas))}</text></g>)}
           <polyline className="fluxo-hist-linha" points={pts.map((d, k) => `${x(k).toFixed(1)},${yL(d.dolar).toFixed(1)}`).join(' ')} />
           <circle className="fluxo-hist-ponto" cx={x(i)} cy={yL(p.dolar)} r="4" />
-          {pts.map((d, k) => (n - 1 - k) % cada === 0 && x(k) > ESQ + 12 ? <text key={d.m} x={Math.min(x(k), largura - 20)} y={ALTURA - 6} textAnchor="middle">{mesCurto(d.m)}</text> : null)}
+          {pts.map((d, k) => (n - 1 - k) % cada === 0 && x(k) > ESQ + 12 ? <text key={d.m} x={Math.min(x(k), largura - 24)} y={ALTURA - 6} textAnchor="middle">{mesCurto(d.m)}</text> : null)}
         </svg>
       </div>
       <p className="fluxo-hist-chave"><span><i className="entrada" /> entrou mais do que saiu</span><span><i className="saida" /> saiu mais do que entrou</span><span><i className="parcial" /> mês parcial</span></p>
