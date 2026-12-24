@@ -122,3 +122,4 @@ html:root[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) 
 #zapStatus{color:var(--cg-sub);font-size:.9375rem}
 @media(max-width:760px){#terms .tile #inputPair .dateWrap input:not(.dateSource){font-size:.9rem!important}}
 @media(max-width:330px){#terms .tile #inputPair>:is(#rateBox,div:has(#date)){grid-column:1/-1}}
+@media(max-width:760px){#terms .tile .condicoesCampos>div:has(#city){grid-column:1/-1}}
