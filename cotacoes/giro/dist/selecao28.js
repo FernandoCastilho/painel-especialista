@@ -5,7 +5,7 @@
   const flow=document.getElementById('flow'), view=document.getElementById('executiveView');
   const options=document.getElementById('options');
   const draggingText=()=>window.getSelection()?.isCollapsed===false;
-  const flowKey=()=>[window.getScenarioMeta()?.id,options.querySelector('input:checked')?.value].join('/');
+  const flowKey=()=>[window.getScenarioMeta()?.id,options.dataset.foco].join('/');
   let rowKey='',number='',activeRow;
   function pointTo(row){
     if(row===activeRow)return;

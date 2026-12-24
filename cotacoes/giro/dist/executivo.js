@@ -167,7 +167,7 @@ function renderExecutive(container,...items){
   const rowMonth=row=>row.iso?.slice(0,7)||row.date.slice(6)+'-'+row.date.slice(3,5);
   const diff=(d,pp=false)=>d?(d<0?'−':'+')+num(Math.abs(d)/100)+(pp?' p.p.':''):'Igual';
   const signed=d=>d>0?'sobe '+brl(d):d<0?'cai '+brl(d):'não muda';
-  const list=items.flat().filter(x=>x?.s?.rows?.length).slice(0,4).map((v,i)=>{
+  const list=items.flat().filter(x=>x?.s?.rows?.length).slice(0,5).map((v,i)=>{
     const s=v.s,rows=s.rows,facts=giroFacts(v),report=facts.report,paid=report.paid;
     const peak=cents(facts.highest.payment);
     const firstMax=paid.find(x=>cents(x.payment)===peak);
@@ -214,9 +214,11 @@ function renderExecutive(container,...items){
     return v===null?null:cents(v);
   };
   const strMonth=giroMonth;
-  const subject=x=>/^Cenário /i.test(x.name)?'o '+x.name:'“'+x.name+'”';
-  const from=x=>/^Cenário /i.test(x.name)?'do '+x.name:'de “'+x.name+'”';
-  const to=x=>/^Cenário /i.test(x.name)?'ao '+x.name:'a “'+x.name+'”';
+  // Prazos marcados na tabela se chamam pelo próprio prazo.
+  const porPrazo=list.every(x=>x.v.prazo);
+  const subject=x=>porPrazo?'o prazo de '+x.name:/^Cenário /i.test(x.name)?'o '+x.name:'“'+x.name+'”';
+  const from=x=>porPrazo?'do prazo de '+x.name:/^Cenário /i.test(x.name)?'do '+x.name:'de “'+x.name+'”';
+  const to=x=>porPrazo?'ao prazo de '+x.name:/^Cenário /i.test(x.name)?'ao '+x.name:'a “'+x.name+'”';
   const vs=(x,y)=>x.cost===y.cost?'tem o mesmo custo que '+subject(y):
     'custa '+brl(x.cost-y.cost)+(x.cost>y.cost?' a mais':' a menos')+' que '+subject(y);
   function insight(){
@@ -262,7 +264,7 @@ function renderExecutive(container,...items){
       // Quando o líquido quase não muda (até 2%), o custo é a diferença que pesa
       // e vem primeiro. Acima disso, o crédito é outro e o líquido abre a frase.
       const delta=b.cost-a.cost,proximo=range<=Math.max(...list.map(x=>x.net))*.02;
-      const quem=/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”';
+      const quem=porPrazo?'O prazo de '+b.name:/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”';
       if(list.length===2&&proximo&&Math.abs(delta)>range){
         const peak=b.cash-a.cash;
         return [quem+' '+vs(b,a)+
@@ -271,6 +273,10 @@ function renderExecutive(container,...items){
           'Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
       }
       const custos=list.map(x=>x.cost),abre=Math.max(...custos)-Math.min(...custos);
+      const saidas=list.map(x=>x.cash),faixa=(a,b)=>porPrazo?' vai de '+a+' em '+list[0].name+' a '+b+' em '+list.at(-1).name:'';
+      if(porPrazo&&list.length>2&&proximo&&abre>range)return [
+        'O custo total'+faixa(brl(custos[0]),brl(custos.at(-1)))+'.',
+        varyingLabel[0].toUpperCase()+varyingLabel.slice(1)+faixa(brl(saidas[0]),brl(saidas.at(-1)))+'. O valor líquido muda até '+brl(range)+'.'];
       if(list.length>2&&proximo&&abre>range)return ['O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+'.',
         'O valor líquido muda até '+brl(range)+'. Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
       return [list.length===2?quem+' libera '+brl(range)+(b.net>a.net?' a mais':' a menos')+' que '+subject(a)+'.':
@@ -316,7 +322,7 @@ function renderExecutive(container,...items){
     const custos=list.map(x=>x.cost),picos=list.map(x=>x.cash);
     if(Math.max(...custos)===Math.min(...custos)&&Math.max(...picos)===Math.min(...picos))
       return ['Os custos e os maiores desembolsos mensais são iguais.','Confira o prazo e o CET anual de cada cenário.'];
-    return [list.length+' cenários lado a lado, na ordem de criação.',
+    return [list.length+(porPrazo?' prazos lado a lado.':' cenários lado a lado, na ordem de criação.'),
       'O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+
       ' e o maior desembolso mensal, de '+brl(Math.min(...picos))+' a '+brl(Math.max(...picos))+
       '. Confira prazo, parcela, total e CET de cada cenário.'];
@@ -432,7 +438,7 @@ function renderExecutive(container,...items){
       return cell;
     },'execKey'],
     ['Total pago',x=>num(giroTotalPaid(x.s)),'execKey'],['CET anual',x=>pct(x.s.cet)]);
-  if(list.length>2)panel.append(el('p','Deslize para ver os '+list.length+' cenários, na ordem de criação.','execHint'));
+  if(list.length>2)panel.append(el('p','Deslize para ver os '+list.length+(porPrazo?' prazos.':' cenários, na ordem de criação.'),'execHint'));
   panel.append(table('Comparação de cenários',main));
   function aboveDates(x){
     if(!x.tested)return 'Sem análise';

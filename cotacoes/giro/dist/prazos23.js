@@ -1,9 +1,12 @@
 /* global GiroMath, giroTotalPaid, cash, expanded:writable, flowOverrides, fmt, giroAnnual, giroLayout, giroPct, plan, update, useContractRate */
-// A seleção compara propostas sem modificar o cenário em edição.
+// Os prazos marcados são comparados entre si, sem modificar o cenário em edição.
+// Dois ou mais marcados alimentam a Comparação de cenários (scenarios.js).
 // A tabela e o resumo leem a mesma simulação, já calculada pelo motor.
 (() => {
   const main = [12, 24, 36, 48, 60];
-  const withCurrent = (terms, current) => [...new Set([...terms, current])].sort((a,b)=>a-b);
+  const LIMITE = 5;
+  const withCurrent = (terms, ...outros) => [...new Set([...terms, ...outros])].sort((a,b)=>a-b);
+  const lista = t => t.length < 2 ? t.join('') : t.slice(0,-1).join(', ') + ' e ' + t.at(-1);
   const period = n => n + (n === 1 ? ' mês' : ' meses');
   const cents = n => Math.round(n * 100);
   const change = (name, before, after, plural=false) => {
@@ -19,6 +22,10 @@
     return el;
   };
   let controls, proposal, contextKey, target;
+  // Marcas por cenário: trocar de aba não mistura os prazos de um com os de outro.
+  const marcas = new Map();
+  let doCenario = new Set(), ultimoPrazo = {}, entregues, assinatura;
+  const marcados = () => proposal ? [...doCenario].filter(t=>proposal.map.has(t)).sort((a,b)=>a-b) : [];
 
   function setup() {
     const section = $id('compare'), box = $id('options'), more = $id('expand');
@@ -47,25 +54,43 @@
     bar.id = 'termPreview';
     bar.innerHTML = '<div class="termSummary" role="status" aria-atomic="true"><h3 id="termHeadline"></h3>' +
       '<p id="termImpact"></p><p id="termWarning"></p></div><div class="termActions"></div>';
-    const create = button('termCreate', ''), apply = button('termApply', 'Aplicar ao cenário atual');
-    bar.querySelector('.termActions').append(create, apply);
+    const ver = button('termCompare', 'Ver comparação'), apply = button('termApply', 'Aplicar ao cenário atual');
+    const limpar = button('termClear', 'Desmarcar');
     box.after(bar);
     section.classList.add('termReady');
     // O clique antigo aplicava o prazo imediatamente. Agora a ação requer o botão secundário.
     box.onclick = event => {
       const row = event.target.closest('tr[data-term]');
       if (!row || event.target.closest('label,input')) return;
-      const radio = row.querySelector('input');
-      radio.focus({preventScroll:true}); radio.click();
+      const check = row.querySelector('input');
+      if (check.disabled) return;
+      check.focus({preventScroll:true}); check.click();
     };
     box.onchange = event => {
-      if (event.target.name === 'termChoice') choose(Number(event.target.value));
+      if (event.target.name === 'termChoice') marcar(Number(event.target.value), event.target.checked);
     };
     const editor = $id('flow').querySelector('.flowBody');
     const preview = $id('termFlowPreview');
-    create.onclick = () => accept(true, false);
+    ver.onclick = () => window.giroOpenPanel?.('scenarioDialog');
     apply.onclick = () => accept(false, false);
-    return {mainButton, more, box, bar, create, apply, editor, preview};
+    limpar.onclick = () => desmarcar();
+    return {mainButton, more, box, bar, ver, apply, limpar, editor, preview};
+  }
+
+  function marcar(term, on) {
+    if (!proposal?.map.has(term)) return;
+    if (on && marcados().length >= LIMITE) { choose(target); return; }
+    if (on) doCenario.add(term); else doCenario.delete(term);
+    const restantes = marcados();
+    // Parcelas acompanha o último prazo marcado.
+    choose(on ? term : restantes.includes(target) ? target : restantes.at(-1) ?? proposal.term);
+    window.giroPrazosMarcados?.();
+  }
+  function desmarcar() {
+    if (!proposal) return;
+    doCenario.clear(); doCenario.add(proposal.term);
+    choose(proposal.term);
+    window.giroPrazosMarcados?.();
   }
 
   // Alterar a seleção não grava um novo cenário. Para editar uma alternativa,
@@ -139,21 +164,34 @@
     const next = proposal.map.get(term);
     if (!next) return;
     target = term;
-    const {box, bar, create, apply} = controls;
+    const {box, bar, ver, apply, limpar} = controls;
+    const escolhidos = marcados(), cheio = escolhidos.length >= LIMITE;
     const currentTerm = proposal.term, base = proposal.map.get(currentTerm);
     for (const row of box.querySelectorAll('tr[data-term]')) {
-      const selected = Number(row.dataset.term) === term;
+      const selected = escolhidos.includes(Number(row.dataset.term)), input = row.querySelector('input');
       row.classList.toggle('termChosen', selected);
-      row.querySelector('input').checked = selected;
+      input.checked = selected;
+      input.disabled = cheio && !selected;
+      input.title = input.disabled ? 'Até ' + LIMITE + ' prazos por vez. Desmarque um para trocar.' : '';
     }
-    bar.hidden = create.hidden = currentTerm === term;
-    apply.hidden = bar.hidden || proposal.mustCopy;
+    (box.dataset ||= {}).foco = term;
+    // Com um só prazo além do atual, a frase explica a troca. Com mais, lista os marcados.
+    const troca = escolhidos.length === 2 && escolhidos.includes(currentTerm) && term !== currentTerm;
+    bar.hidden = escolhidos.length < 2 && currentTerm === term;
+    bar.querySelector('.termActions').replaceChildren(...[escolhidos.length > 1 && ver,
+      troca && !proposal.mustCopy && apply, !troca && escolhidos.length > 1 && limpar].filter(Boolean));
     showFlow(term, next);
     if (bar.hidden) {
       for (const id of ['termHeadline','termImpact','termWarning']) $id(id).textContent = '';
       return;
     }
-    create.textContent = 'Criar cenário de ' + period(term);
+    if (!troca) {
+      $id('termHeadline').textContent = escolhidos.length > 1 ? escolhidos.length + ' prazos marcados' : 'Prazo de ' + period(term);
+      $id('termImpact').textContent = escolhidos.length > 1 ? lista(escolhidos) + ' meses, lado a lado em Comparação de cenários.' :
+        'Marque outro prazo para comparar.';
+      $id('termWarning').textContent = cheio ? 'Este é o máximo por comparação.' : '';
+      return;
+    }
     $id('termHeadline').textContent = 'De ' + currentTerm + ' para ' + period(term);
     $id('termImpact').textContent = change(proposal.label, base.payment, next.payment) +
       ' e ' + change('os juros totais', base.interest, next.interest, true) + '.';
@@ -166,23 +204,23 @@
 
   function option(term, p, s, view, calc, count) {
     const here = term === p.term;
-    let result = s, edits = view.count, grace = p.grace;
+    let result = s, edits = view.count, grace = p.grace, op = p, fluxo = view;
     if (!here && p.painel) {
-      const op = giroLayout(p, term);
+      op = giroLayout(p, term);
       grace = op.grace;
       const v = flowOverrides('', op.months, op.grace, view.origin);
-      edits = v.count;
+      edits = v.count; fluxo = v;
       result = GiroMath.solve({...op, edits:v.edits, dates:v.due, prefix:[]});
     } else if (!here) {
       const n = term - p.grace;
       if (n < 1) throw new Error('Carência');
-      result = calc(n); edits = count(n);
+      result = calc(n); edits = count(n); op = {...p, term, months:n}; fluxo = {edits:{}, due:{}};
     }
     const n = result.rows.filter(r => r.payment > 0).length;
     return {payment:result.payment, cost:result.cost, total:giroTotalPaid(result), net:result.net,
       monthly:result.monthly, annual:result.cet, iof:result.tax.total, interest:result.interest,
       rows:result.rows, overRows:result.capacity.over, grace, capitalized:result.capitalizedGrace,
-      edits, peak:result.capacity.monthlyPeak.total, over:result.capacity.over.length, early:result.earlyEnd,
+      edits, op, fluxo, solved:result, peak:result.capacity.monthlyPeak.total, over:result.capacity.over.length, early:result.earlyEnd,
       count:n + (n === 1 ? ' pagamento' : ' pagamentos')};
   }
 
@@ -193,15 +231,19 @@
     more.setAttribute('aria-pressed', String(expanded));
     mainButton.disabled = more.disabled = false;
     const key = [window.getScenarioMeta?.().id, p.term, p.painel].join('/');
+    const cenario = window.getScenarioMeta?.().id;
     if (key !== contextKey) { target = undefined; box.scrollTop = box.scrollLeft = 0; }
     contextKey = key;
+    if (!marcas.has(cenario)) marcas.set(cenario, new Set([p.term]));
+    doCenario = marcas.get(cenario);
+    // Mudar o prazo do cenário leva junto a marca dele.
+    const antes = ultimoPrazo[cenario];
+    if (antes !== p.term && doCenario.delete(antes)) doCenario.add(p.term);
+    ultimoPrazo[cenario] = p.term;
     // O resumo inclui o prazo informado, mesmo quando está fora das referências.
     const allTerms=expanded && $id('termsBox')?.open!==false;
-    // Ao fechar o quadro, mantenha o prazo alternativo enquanto a lista
-    // completa estiver ativa. Trocar para Principais volta ao prazo informado
-    // se a seleção não existir nessa lista.
-    const compact = expanded && target ? withCurrent(main,target) : main;
-    const terms = withCurrent(allTerms ? Array.from({length:49}, (_,i)=>12+i) : compact, p.term);
+    // Um prazo marcado continua na lista, mesmo fora das referências.
+    const terms = withCurrent(allTerms ? Array.from({length:49}, (_,i)=>12+i) : main, p.term, ...doCenario);
     const annualInput = plan.rateUnit === 'aa' && !plan.findRate;
     const rateUnit = annualInput ? 'a.a.' : 'a.m.';
     const rate = giroPct(annualInput ? giroAnnual(p.rate) : p.rate);
@@ -222,7 +264,7 @@
       const peak = cents(item.peak)-cents(item.payment) > (p.system==='price' && !item.edits ? 2 : 1);
       const max = peak ? '<small class="termPeak">Máx. mensal '+fmt(item.peak)+'</small>' : '';
       return '<tr data-term="'+term+'"'+(here?' class="termCurrent"':'')+'><th scope="row"><label>'+
-        '<input type="radio" name="termChoice" value="'+term+'" aria-label="Comparar '+period(term)+(here?', prazo atual':'')+'">'+
+        '<input type="checkbox" name="termChoice" value="'+term+'" aria-label="Comparar '+period(term)+(here?', prazo atual':'')+'">'+
         '<span>'+term+'<span class="termUnit">'+(term===1?' mês':' meses')+'</span>'+(item.edits?' *':'')+'</span>'+
         (here?'<small>Atual</small>':'')+'</label></th>'+
         [rate,fmt(item.payment)+max,fmt(item.interest),fmt(item.net),fmt(item.cost),fmt(item.total),giroPct(item.annual,true),fmt(item.iof),giroPct(item.monthly,true)]
@@ -246,8 +288,21 @@
     proposal = {map, markup, term:p.term, offset:p.painel?0:p.grace, adjusted, mustCopy,
       byDay:p.base==='dc', rate:rate+' '+rateUnit,
       label:p.system==='bullet'?'A quitação':p.painel && p.grace?'A primeira parcela com amortização':'A primeira parcela'};
-    choose(map.has(target) ? target : p.term);
+    choose(map.has(target) && doCenario.has(target) ? target : doCenario.has(p.term) ? p.term : marcados().at(-1) ?? p.term);
   }
+  // Mesma simulação da linha da tabela. O resultado só muda de identidade
+  // quando a conta ou as marcas mudam, para a comparação não se refazer à toa.
+  window.giroMarkedTerms = () => {
+    const termos = marcados();
+    if (termos.length < 2) return null;
+    if (assinatura?.proposal !== proposal || assinatura.termos !== termos.join()) {
+      assinatura = {proposal, termos:termos.join()};
+      entregues = termos.map(term => ({term, ...proposal.map.get(term)}));
+    }
+    return entregues;
+  };
+  window.giroUnmarkTerms = desmarcar;
+  window.giroForgetMarks = () => { marcas.clear(); ultimoPrazo = {}; doCenario = new Set(); };
   window.giroTermSnapshot=()=>proposal && withCurrent(main,proposal.term).map(months=>({
     months, active:months===proposal.term, payment:proposal.map.get(months)?.payment
   }));
@@ -259,7 +314,7 @@
     if (controls) {
       showFlow();
       controls.flowMarkup = undefined;
-      controls.bar.hidden = controls.create.hidden = controls.apply.hidden = true;
+      controls.bar.hidden = true;
       for (const id of ['termHeadline','termImpact','termWarning','basis']) $id(id).textContent = '';
       controls.mainButton.disabled = controls.more.disabled = true;
       $id('hint').textContent = 'Revise as condições para comparar os prazos.';

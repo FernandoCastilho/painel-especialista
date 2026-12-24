@@ -108,7 +108,7 @@
     const ok=ready(),can=window.canCompareGiro();
     guide.hidden=can;comparison.hidden=!can;
     $('copyForCompare').disabled=$('makeSecond').disabled=!ok;
-    put('compareGuide',ok?'Crie outro cenário para comparar parcelas e custos.':'Revise os campos da simulação para criar outro cenário.');
+    put('compareGuide',ok?'Marque dois ou mais prazos, ou crie outro cenário.':'Revise os campos da simulação para criar outro cenário.');
     pricing.classList.toggle('needsInput',!ok);
     if(!ok){ledger.open=false;sim.open=true}
   }

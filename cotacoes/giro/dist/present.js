@@ -39,7 +39,7 @@
   }
   const valid=v=>!!v?.s?.rows?.length&&(v.painel||v.s.rows.length>(+v.grace||0))&&Number.isFinite(v.s.net)&&v.s.rows.every(r=>Number.isFinite(r.payment)&&r.payment>=0&&!(r.principal<0));
   const clean=args=>{
-    const items=args.flat().filter(Boolean).slice(0,4);
+    const items=args.flat().filter(Boolean).slice(0,5);
     if(!items.every(valid))return [];
     return items; // ordem recebida, sem ordenar por custo
   };
@@ -268,7 +268,7 @@
     if(commonTerm)conditions.push(duration(first));
     if(commonGrace)conditions.push(grace(first)?months(grace(first))+' de carência':'Sem carência');
     if(commonRate)conditions.push(rate(first.item.rate)+' a.m.');
-    left.append(el('strong','','Capital de Giro'),el('span','',conditions.join(' · ')||ds.length+' cenários'));
+    left.append(el('strong','','Capital de Giro'),el('span','',conditions.join(' · ')||ds.length+(first.item.prazo?' prazos':' cenários')));
     band.append(left);
     if(commonNet){
       right.append(el('span','','Valor líquido para a empresa'),el('strong','',brl(first.s.net)));
@@ -296,7 +296,7 @@
       if(!commonRate)names.push(rate(item.rate)+' a.m.');
       if(!names.length)names.push(rep.system+' · '+rep.frequency.toLowerCase());
       const major=showGrace?rep.priorPaid:peak?facts.monthly.total:start.payment;
-      card.append(el('span','prName',d.name),el('h4','',names.join(' · ')),
+      card.append(...(item.prazo?[]:[el('span','prName',d.name)]),el('h4','',names.join(' · ')),
         el('span','prLegend',showGrace?'Durante a carência':peak?'Maior saída mensal':'Primeira parcela'),
         el('strong','prAmount',brl(major)),
         el('span','prBeginning','Primeiro pagamento em '+start.date));
@@ -348,7 +348,7 @@
     }
     main.append(el('p','prFoot',disclaimer+giroCalendarNote(items)));
     block.append(el('p','prFoot',precision+' '+contract));
-    return open('Comparação de cenários',items);
+    return open(items.every(v=>v.prazo)?'Comparação de prazos':'Comparação de cenários',items);
   };
 
   // PDF vetorial com anexos conforme as condições, gerado localmente. A fonte padrão
@@ -408,7 +408,7 @@
       const fit=Math.min(1,w/Math.max(actual,1)),xx=x-(right?actual*fit:0);
       ops.push('BT /F'+(bold?2:1)+' '+size+' Tf '+color(c)+' '+decimal(fit*100)+' Tz '+decimal(xx)+' '+decimal(H-y)+' Td <'+hex(s)+'> Tj ET');
     }
-    const pageTitle=multi?'Comparação de cenários':ds[0].name;
+    const pageTitle=multi?(items.every(v=>v.prazo)?'Comparação de prazos':'Comparação de cenários'):ds[0].name;
     const now=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo'}).format(new Date());
     rect(0,0,W,86,ink);
     rect(L,21,4,12,'75B2FF');

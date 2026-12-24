@@ -152,7 +152,7 @@ main .giroPanel>.panelHead:active{background:color-mix(in srgb,var(--cg-link) 14
    position:absolute;top:0;right:calc(var(--panel-x) + 35px);padding:0;z-index:1;
    height:var(--panel-h);pointer-events:none
  }
- #termsBox #compare>.row:before{content:"Selecione um prazo para ver as parcelas em R$.";font-size:.875rem;order:1}
+ #termsBox #compare>.row:before{content:"Marque os prazos para comparar. Valores em R$.";font-size:.875rem;order:1}
  #termsBox #compare .termSwitch{min-height:0;border-block-width:0;border-radius:0;pointer-events:auto}
  #termsBox #compare .termSwitch button{padding:2px 12px;min-height:44px;font-size:.875rem}
  #termsBox #compare #options tbody :is(th,td),#termsBox #compare #options thead th{
