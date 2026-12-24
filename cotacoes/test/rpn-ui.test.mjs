@@ -447,7 +447,7 @@ test('CET atualiza após colagem e recalcula ao digitar encargos', async t => {
   const numeroBr = await import('../src/numeroBr.js')
   const module = { exports: {} }
   runInNewContext(cetCode, { module, exports: module.exports, require: p =>
-    p === './rpnPastedCet.mjs' ? { calculatePastedCet, toCents } : p === './numeroBr.js' ? numeroBr : p === 'react' ? { ...React, useId: () => 'cet-test' } : require(p) })
+    p === './rpnPastedCet.mjs' ? { calculatePastedCet, toCents } : p === './numeroBr.js' ? numeroBr : p === './CalculatorHelp.jsx' ? () => null : p === './CetExemplo.jsx' ? { cetExplica: () => null } : p === 'react' ? { ...React, useId: () => 'cet-test' } : require(p) })
   const ui = hookRenderer(() => module.exports.default())
   t.after(() => ui.close())
   ui.render()

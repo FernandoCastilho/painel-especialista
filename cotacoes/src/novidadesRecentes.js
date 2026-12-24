@@ -28,7 +28,6 @@ export const NOVIDADES_RECENTES = [
       'BNDES > Finame BK: a grande empresa agora escolhe a região. No Norte e Nordeste a taxa do BNDES abre em 0,75% a.a.; nas demais, 0,95%. Antes abria em 0,95% nas duas. As outras linhas não mudaram.',
       'Necessidade do Cliente: cada linha de crédito virou um cartão, com o resultado na hora e as demais condições em Ajustes finos. As taxas nascem em branco, com botão para usar a referência do dia. O e-mail e a proposta só saem com todas as linhas completas e conferidas. O que foi digitado volta ao recarregar, com Limpar e Desfazer; nome, objetivo e próximos passos do cliente não são gravados. No 4131, o ajuste do NDF aparece em linha própria. Nenhum custo ou CET mudou.',
       'Apresentar proposta abre uma folha clara, pronta para PDF: objetivo, o que muda no caixa, cuidados de cada linha, comparação, fluxo, premissas e próximos passos.',
-      'Da necessidade à proposta, em Calculadoras: seis telas que partem do uso do dinheiro, mostram as linhas que cabem, comparam os custos e montam a proposta. No Finame de máquina, a taxa do BNDES segue a região: 0,75% a.a. no Norte e Nordeste e 0,95% nas demais. Caminhão e ônibus não entram nessa conta.',
     ],
   },
   {

@@ -1,0 +1,14 @@
+/* Exemplo do CET dentro da ajuda: extrato curto, valores alinhados à direita. */
+.cet-ex { margin:0 0 14px; padding:14px 16px; border:1px solid var(--line, #30363d); border-radius:10px; background:var(--card, #161b22); }
+.fi-help-dialog .cet-ex p { margin:0 0 10px; }
+.cet-ex dl { display:block; margin:0 0 10px; }
+.cet-ex dl > div { display:flex; flex-direction:row; justify-content:space-between; align-items:baseline; gap:16px; padding:2px 0; }
+.cet-ex :is(dt, dd) { font-size:.8125rem; line-height:1.5; }
+.cet-ex dd { margin:0; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cet-ex .cet-ex-total { font-weight:650; }
+.cet-ex .cet-ex-total dt { color:inherit; }
+.fi-help-dialog .cet-ex p.cet-ex-final { display:flex; justify-content:space-between; align-items:baseline; gap:16px; margin:0; padding-top:10px; border-top:1px solid var(--line, #30363d); }
+.cet-ex-final b { font-size:1.125rem; font-variant-numeric:tabular-nums; }
+/* "?" do CET ao lado do rótulo: a área de toque de 44 px não aumenta a altura da linha. */
+:is(.rt-answers dt, .dsc-equiv span, .credit-card-res dt, .credit-final dt, .bp-cen-cet th) .fi-help > button { margin:-18px -10px -18px -6px; }
+.rt-answers .rt-answer-main .fi-help > button { color:inherit; }

@@ -8,6 +8,7 @@ import BndesScheduleEditor from './BndesScheduleEditor.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { formatarAoSair, lerTaxaTexto } from './numeroBr.js'
 import Help from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 import { simulateTlpExigivel, parseTlpSchedule, TLP_EXIGIVEL_SOURCE } from './bndesTlpExigivel.js'
 import { BNDES_PROFILE_IOF_OPTIONS } from './bndesProfileIof.js'
 import BndesProjecaoGrade from './BndesProjecaoGrade.jsx'
@@ -86,7 +87,7 @@ export default function BndesTlpExigivel({ onBack }) {
       </article>
     </form>
     {submitted && calculados.length > 0 && <article className="desk-panel cx-panel"><BndesProjecaoGrade
-      rotuloIndice="IPCA" rotuloCusto="Custo com IPCA projetado a.a." grade={grade} calculados={calculados}
+      rotuloIndice="IPCA" rotuloCusto="Custo com IPCA projetado a.a." ajudaCet={cetExplica('tlp')} grade={grade} calculados={calculados}
       baseIndice={form.ipca} baseAgente={form.agent} brl={brl} percent={percent}
       onMudar={(i, patch) => guardaGrade(atualizarCenario(grade, i, patch))}
       onDetalhes={i => guardaGrade(abrirDetalhes(grade, i))}
@@ -102,7 +103,7 @@ export default function BndesTlpExigivel({ onBack }) {
           <div className="fm-kpi"><span>Saldo final</span><b>{brl(result.totals.closingCents)}</b><small>Sem capitalização de IPCA positivo</small></div>
         </div>
         <div className="fm-grade tlp-cet">
-          <div className="fm-kpi"><span className="cx-field-label">CET · parte fixa (regra do BC)<Help title="CET · parte fixa"><p>Taxa anual que iguala o valor líquido liberado ao valor presente das parcelas, em dias corridos/365 desde a liberação (Res. CMN 4.881/2020, art. 4º).</p><p>Pelo art. 5º, o IPCA fica fora. As parcelas são recalculadas só com J da TLP e spreads, que ficam fixos no contrato. Mesmas datas e mesma base de juros (dias úteis/252).</p><p>Valor líquido = principal menos a tarifa informada e o IOF escolhido, ambos cobrados na liberação.</p></Help></span><b>{result.cet.fixedAnnualRate == null ? 'Indisponível' : percent(result.cet.fixedAnnualRate)}</b><small>{result.cet.fixedAnnualRate == null ? (result.cet.fixedUnavailable || 'Taxa negativa ou sem solução: o painel não mostra CET abaixo de zero.') : `J + spreads, sem IPCA · líquido ${brl(result.cet.netReleaseCents)}`}</small></div>
+          <div className="fm-kpi"><span className="cx-field-label">CET · parte fixa (regra do BC)<Help title="CET · parte fixa">{cetExplica('tlp')}<p><strong>Regra desta tela.</strong> A conta usa dias corridos, em ano de 365 dias (Resolução CMN 4.881/2020, arts. 4º e 5º). As parcelas são refeitas só com o J da TLP e os spreads, que ficam fixos no contrato, nas mesmas datas. Os juros seguem em dias úteis, em ano de 252. A tarifa e o IOF saem do valor na liberação.</p></Help></span><b>{result.cet.fixedAnnualRate == null ? 'Indisponível' : percent(result.cet.fixedAnnualRate)}</b><small>{result.cet.fixedAnnualRate == null ? (result.cet.fixedUnavailable || 'Taxa negativa ou sem solução: o painel não mostra CET abaixo de zero.') : `J + spreads, sem IPCA · líquido ${brl(result.cet.netReleaseCents)}`}</small></div>
           <div className="fm-kpi"><span className="cx-field-label">Custo com IPCA projetado<Help title="Custo com IPCA projetado"><p>Mesmo método do CET, aplicado às parcelas projetadas completas, com o IPCA do cenário.</p><p>Não é o CET regulatório: depende da hipótese de IPCA.</p></Help></span><b>{result.cet.projectedAnnualRate == null ? 'Indisponível' : percent(result.cet.projectedAnnualRate)}</b><small>{result.cet.projectedAnnualRate == null ? 'Taxa negativa ou sem solução: o painel não mostra custo abaixo de zero.' : `IPCA de ${result.annualIpcaScenarioPct.toLocaleString('pt-BR')}% a.a. no cenário`}</small></div>
           <div className="fm-kpi"><span className="cx-field-label">IOF na liberação<Help title="IOF na liberação"><p>Adicional sobre o valor mais o diário sobre o principal de cada amortização, em dias corridos até o vencimento, com teto de 365 dias. Cobrado na liberação e descontado do valor líquido nas duas linhas de custo.</p><p>Alíquota zero só vale com enquadramento confirmado (ex.: recursos FINAME, art. 8º, IX); o painel não verifica.</p></Help></span><b>{brl(result.iof.totalCents)}</b><small>{result.iof.profile === 'zero' ? 'Alíquota zero · enquadramento não verificado' : `${brl(result.iof.additionalCents)} adicional + ${brl(result.iof.dailyCents)} diário`}</small></div>
         </div>

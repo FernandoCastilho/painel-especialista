@@ -17,7 +17,7 @@ const Resultado = () => null
 const nada = { __esModule: true, default: () => null }
 let diaDaSimulacao = '2026-12-04'
 const deps = {
-  './FundingColar.jsx': nada, './CalculatorHelp.jsx': nada, './MoneyInput.jsx': nada, './CalcBack.jsx': nada, './WhatsAppCotacao.jsx': nada,
+  './FundingColar.jsx': nada, './CalculatorHelp.jsx': nada, './CetExemplo.jsx': { cetExplica: () => null }, './MoneyInput.jsx': nada, './CalcBack.jsx': nada, './WhatsAppCotacao.jsx': nada,
   './EmailEnvelope.jsx': { EnvelopeEml: () => null }, './CalculatorIcons.jsx': { CdcIcon: () => null },
   './Roteiro.jsx': { Respostas: () => null, Resultado, step: (n, t) => t },
   './cdcEmail.js': { cdcEml: () => '', cdcResumo: () => ({}) }, './cdcImagem.js': { cdcImagem: () => null },

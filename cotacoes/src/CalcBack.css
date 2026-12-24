@@ -9,4 +9,4 @@
 .sl-calc .calc-back { display:none; }
 /* BNDES: logo em cima do nome; a seta acompanha o logo. */
 .calc-title-row:has(.bndes-official-logo) { align-items:flex-start; }
-.calc-title-row:has(.bndes-official-logo) > .calc-back { margin-top:10px; }
+.calc-title-row:has(.bndes-official-logo) > .calc-back { margin-top:4px; }

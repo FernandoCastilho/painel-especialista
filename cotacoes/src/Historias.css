@@ -56,7 +56,8 @@
   place-items: center;
   background: #fff;
 }
-.historia-marca img { display: block; width: 100%; height: 100%; max-height: 50px; object-fit: contain; }
+.historia-marca img { display: block; max-width: 80%; max-height: 36px; object-fit: contain; }
+@media (max-width: 560px) { .historia-marca img { max-height: 30px; } }
 .historia-marca-nome { color: #1c2740; font-weight: 750; }
 .historia-tema {
   width: clamp(70px, 24%, 166px);

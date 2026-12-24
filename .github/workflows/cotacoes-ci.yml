@@ -133,8 +133,6 @@ jobs:
         run: EMPRESTIMO_4131_QA_OUTPUT="$RUNNER_TEMP/qa-universal/emprestimo-4131" node scripts/smoke-emprestimo-4131.cjs
       - name: Conferir Árvore de Crédito (folha, CNPJ simulado e visão do cliente)
         run: ARVORE_QA_OUTPUT="$RUNNER_TEMP/qa-universal/arvore" node scripts/smoke-arvore-credito.cjs
-      - name: Conferir Da necessidade à proposta (seis telas, folha e gravação sem nome)
-        run: JORNADA_QA_OUTPUT="$RUNNER_TEMP/qa-universal/jornada" node scripts/smoke-jornada-credito.cjs
       - name: Conferir CDC (campos na horizontal, praça do contrato, sem categoria e sem coeficiente)
         run: CDC_QA_OUTPUT="$RUNNER_TEMP/qa-universal/cdc" node scripts/smoke-cdc.cjs
       - name: Capturas do CDC

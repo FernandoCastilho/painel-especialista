@@ -7,7 +7,7 @@ import { creditOperation, equivalentCredit, creditCet } from './creditComparison
 import { cgDate, cgAddDays, cgInitialForm, parseContaGarantidaForm, contaGarantidaCet } from './contaGarantida.js'
 import { finimpCost, FINIMP_TERMS } from './finimpComparison.js'
 import { discountOperation } from './analiseDesconto.js'
-import { simular, regrasFiname, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
+import { simular, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_PADRAO, pracaContrato } from './pracaContrato.js'
 import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS } from './emprestimo4131.js'
@@ -173,8 +173,7 @@ function giroLike(col, p, ctx, kind) {
   })
 }
 
-// ctx.produto (opcional): regras de outro produto da grade do Finame (prazo, carência e taxa do BNDES). Sem ele, Finame Materiais, como sempre.
-function bndes(col, p, ctx) {
+function bndes(col, p) {
   if (p.value === null || !(p.value > 0)) return fail('Informe um valor maior que zero.')
   if (p.term === null || p.grace === null) return fail('Informe prazo e carência em meses.')
   if (!['price', 'sac'].includes(p.system)) return fail('BNDES aceita Price ou SAC. Troque a amortização desta coluna.')
@@ -194,7 +193,7 @@ function bndes(col, p, ctx) {
     iof = { fixed: tax.additional, daily: tax.daily, maxDays: tax.maxDays }
   }
   const periods = Number(col.bPeriod)
-  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: ctx.produto ? regrasFiname(ctx.produto).taxaBndes[ctx.porteTaxa ?? porte.id] : porte.taxa, produto: ctx.produto, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
+  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: porte.taxa, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
   const sim = simular(simParams)
   if (!sim.ok) return fail(sim.erros?.[0] ?? 'Confira as condições do BNDES.')
   const rows = []
@@ -388,7 +387,7 @@ export function evaluateColumn(col, shared, ctx = {}) {
     const p = override == null ? base : resolve(col, shared, override)
     switch (col.modality) {
       case 'giro-pre': case 'giro-cdi': case 'outra': return giroLike(col, p, { ...ctx, targetNet: null }, col.modality)
-      case 'bndes': return bndes(col, p, ctx)
+      case 'bndes': return bndes(col, p)
       case 'finimp': return finimp(col, p)
       case 'conta-garantida': return contaGarantida(col, p)
       case 'desconto': return desconto(col, p)
