@@ -20,7 +20,7 @@ function element(tagName='DIV'){
 const flow=element(),body=element(),termFlowPreview=element(),options=element(),scenarioTabs=element();
 const executiveView=element(),nodes={flow,options,termFlowPreview,scenarioTabs,executiveView};
 let term='36',scenario=2,drag=false;
-options.querySelector=()=>({value:term});
+options.dataset={get foco(){return term}};
 const makeRow=index=>{
   const row=element('TR');
   row.dataset.index=String(index);

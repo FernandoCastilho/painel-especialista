@@ -25,7 +25,7 @@
       .map(([k, label]) => label + ' ' + brl(r.fees[k]) + ' (' + r.timing(k).toLowerCase() + ')')
     const primeiro = r.paid.find(row => row.payment > 0) || r.paid[0]
     const resumo = join([
-      nome + ' · ' + duration + ' · ' + r.graceDesc,
+      nome + (duration === nome ? '' : ' · ' + duration) + ' · ' + r.graceDesc,
       r.system + ' · ' + r.frequency + ' · ' + taxas,
       'Liberação em ' + item.date.split('-').reverse().join('/') + ' · ' + giroGrossName(item) + ' ' + brl(s.gross) + ' · Valor líquido ' + brl(s.net),
       'Primeiro pagamento de ' + vencimento(primeiro),
@@ -44,7 +44,7 @@
         num(row.payment), num(row.balance)].join(' | ')),
     ])
     const essencial = join([
-      nome + ' · ' + duration + ' · ' + r.graceDesc,
+      nome + (duration === nome ? '' : ' · ' + duration) + ' · ' + r.graceDesc,
       taxas,
       'Valor líquido ' + brl(s.net) + ' · 1º pagamento ' + vencimento(primeiro),
       'Juros ' + brl(s.interest) + ' · IOF ' + brl(s.tax.total) + ' · Outros custos ' + brl(r.costs),
@@ -214,7 +214,7 @@ ${cronogramas}
   }
   abrir.onclick = () => {
     if (!ativos.length) return
-    const sintese = [...apresentacao.querySelectorAll('.prCallout .execSummary > *')].map(el => el.textContent).join(' ')
+    const sintese = [...apresentacao.querySelectorAll('.prCallout .execSummary :is(li, h3, p)')].map(el => el.textContent).join(' ')
     dados = rascunho(ativos, sintese)
     texto.value = dados.completo
     email.hidden = !dados.href
