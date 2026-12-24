@@ -66,7 +66,7 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
       assert.ok(b.x >= -1 && b.y >= -1 && b.x + b.width <= width + 1 && b.y + b.height <= height + 1, `${tag}: balão fora da janela ${JSON.stringify(b)}`)
       assert.ok(await balao.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'texto do balão cortado')
       await p.screenshot({ path: `${out}/${tag}-lampada.png` })
-      if (celular) await p.locator('.pop-backdrop').tap({ position: { x: 20, y: 20 } }); else await p.keyboard.press('Escape')
+      if (celular) await p.locator('.pop-backdrop').tap({ position: { x: 20, y: 170 } }); else await p.keyboard.press('Escape')
       await balao.waitFor({ state: 'hidden' })
       assert.equal(await p.getByRole('dialog', { name: /^detalhes:/ }).count(), 0, 'fechar a lâmpada não abre o detalhe')
 
