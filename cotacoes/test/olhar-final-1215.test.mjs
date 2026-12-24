@@ -41,7 +41,7 @@ test('aviso do laser ligado fica embaixo, sem cobrir o menu', async () => {
 test('D9: preto e âmbar no Painel inteiro, sem exceção por aba', async () => {
   const css = await read('Paleta.css')
   assert.match(css, /html:root\[data-theme="dark"\] \{[^}]*--p-bg:#050505;[^}]*--p-accent:#ffb000;[^}]*--p-orange:#ffb000;[^}]*--p-focus:#ffc240;/)
-  assert.match(css, /html:root\[data-theme="light"\] \{[^}]*--p-bg:#F4F4F4;[^}]*--p-accent:#865500;[^}]*--p-orange:#FFB000;[^}]*--p-warn-text:#865500;[^}]*--p-focus:#865500;/)
+  assert.match(css, /html:root\[data-theme="light"\] \{[^}]*--p-bg:#EEF1F4;[^}]*--p-accent:#865500;[^}]*--p-orange:#FFB000;[^}]*--p-warn-text:#865500;[^}]*--p-focus:#865500;/)
   assert.doesNotMatch(css, /:not\(:has\(main\.app\[data-tab="resumo"\]\)\) \{[^}]*--p-/, 'sem paleta separada fora do Mercado')
   assert.doesNotMatch(css, /#10254A|#FF6200|#0D47C9|#124F9D|#EFF3F8/i, 'azul e laranja antigos não voltam à paleta')
 })

@@ -1,7 +1,7 @@
 // Padrão escuro para todos (14/12/2026, reversão do claro padrão): sem escolha salva abre no escuro;
 // o claro continua na troca manual e, depois da migração única, a escolha manual volta a ficar salva.
 export const THEME_QUERY = '(prefers-color-scheme: light)'
-export const THEME_COLORS = { dark: '#050505', light: '#f3f3f1' }
+export const THEME_COLORS = { dark: '#050505', light: '#EEF1F4' }
 export const THEME_STORAGE_KEY = 'painel-theme'
 // Marca da migração única para o padrão escuro: sem ela, claro/automático salvos da fase anterior são ignorados uma vez.
 export const THEME_MIGRATION_KEY = 'painel-theme-padrao-escuro'

@@ -5,12 +5,12 @@
 }
 /* D9: preto e âmbar. Paleta.css reaplica os mesmos papéis por cima; aqui fica a base. */
 :root[data-theme] body .bw, :root[data-theme] body .bw .cx, :root[data-theme] body .bw :is(.bnp-dialog, .credit-presentation) {
-  --cx-field-bg:#fff; --cx-line-strong:#5C5B57; --cx-select-bg:#1E1E1E; --cx-select-fg:#FFFFFF; --cx-primary-bg:#FFB000; --cx-primary-fg:#000000; --cx-result-bg:#1E1E1E; --cx-result-line:#FFB000; --bg:#F4F4F4; --card:#fff; --surface-2:#EBEBE8; --fg:#1E1E1E; --mut:#5C5B57; --line:#D4D3CE; --amber:#865500; --down:#B42318;
-  --bw-scheme:light; --bw-page:#F4F4F4; --bw-card:#fff; --bw-soft:#EBEBE8; --bw-tint:#F3E5C3; --bw-good-soft:#E4F2E7; --bw-warm-soft:#FFF1CC; --bw-warm-tint:#FFF1CC; --bw-bad-soft:#FBE9E7;
+  --cx-field-bg:#fff; --cx-line-strong:#52687A; --cx-select-bg:#21394A; --cx-select-fg:#FFFFFF; --cx-primary-bg:#FFB000; --cx-primary-fg:#000000; --cx-result-bg:#21394A; --cx-result-line:#FFB000; --bg:#EEF1F4; --card:#fff; --surface-2:#E4EAF0; --fg:#1B2F3F; --mut:#52687A; --line:#D8E0E7; --amber:#865500; --down:#B42318;
+  --bw-scheme:light; --bw-page:#EEF1F4; --bw-card:#fff; --bw-soft:#E4EAF0; --bw-tint:#F3E5C3; --bw-good-soft:#E4F2E7; --bw-warm-soft:#FFF1CC; --bw-warm-tint:#FFF1CC; --bw-bad-soft:#FBE9E7;
   --bw-ink:#1E1E1E; --bw-mut:#5C5B57; --bw-link:#865500; --bw-warm-ink:#1E1E1E; --bw-warn-ink:#1E1E1E; --bw-bad-ink:#B42318;
-  --bw-line:#D4D3CE; --bw-field-line:#5C5B57; --bw-strong-line:#865500;
-  --bw-g1:#EBEBE8; --bw-g2:#fff; --bw-g3:#F3E5C3; --bw-g4:#fff;
-  --bw-g5:#EBEBE8; --bw-g6:#EBEBE8; --bw-g7:#fff;
+  --bw-line:#D8E0E7; --bw-field-line:#52687A; --bw-strong-line:#865500;
+  --bw-g1:#E4EAF0; --bw-g2:#fff; --bw-g3:#F3E5C3; --bw-g4:#fff;
+  --bw-g5:#E4EAF0; --bw-g6:#E4EAF0; --bw-g7:#fff;
 }
 @media screen {
   :root[data-theme="dark"] body .bw, :root[data-theme="dark"] body .bw .cx {

@@ -22,10 +22,10 @@ test('a tabela do guia usa as cores do Painel nos dois temas', () => {
   }
 })
 
-test('Mercado e Painel usam a mesma paleta preto e âmbar (D9)', () => {
+test('Mercado e Painel usam a mesma paleta: escuro preto e âmbar, claro azul-marinho bem claro (D9 + 24/12/2026)', () => {
   assert.deepEqual(mercado, painel)
-  assert.match(guia, /preto e âmbar no Painel inteiro/)
-  assert.doesNotMatch(guia, /Exceção de Mercado|azul-marinho/)
+  assert.match(guia, /preto e âmbar no tema escuro do Painel inteiro/)
+  assert.doesNotMatch(guia, /Exceção de Mercado/)
 })
 
 test('as cores locais do quadro de Mercado claro seguem o CSS do aplicativo', async () => {
