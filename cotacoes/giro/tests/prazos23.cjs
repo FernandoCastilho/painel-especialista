@@ -177,10 +177,10 @@ let aberta=0;$('ajudaPrazo').showModal=()=>aberta++;
 box.onclick({target:{closest:s=>s==='.ajudaPick'}});box.onclick({target:{closest:()=>null}});
 assert.equal(aberta,1);
 // O quadro traz o duration de cada prazo da simulação, com os marcados em destaque.
-const quadro=()=>$('ajudaExemplo').children.map(r=>[...r.children.map(c=>c.textContent),r.className||'']);
+const quadro=()=>$('ajudaExemplo').children.map(r=>[...r.children.map(c=>c.textContent),r.classList.contains('ajudaMarcado')?'ajudaMarcado':'']);
 const linhasQuadro=(marcados,termos=[12,24,36,48,60])=>termos.map(t=>[t+' meses',value(t,'medio'),duracoes.get(t),marcados.includes(t)?'ajudaMarcado':'']);
 [12,24,36,48,60].forEach(t=>same(t,Number(value(t,'taxa').replace(',','.')),+value(t,'ritmo')));
-assert.deepEqual(quadro(),linhasQuadro([36]));
+assert.deepEqual(chosen(),[36]);assert.deepEqual(quadro(),linhasQuadro([36]));
 mark(60);box.onclick({target:{closest:()=>true}});assert.deepEqual(quadro(),linhasQuadro([36,60]));
 
 // Marcar o segundo prazo explica a troca, mostra as parcelas e entrega a comparação.
