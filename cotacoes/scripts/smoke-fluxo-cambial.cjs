@@ -24,7 +24,9 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
       const linha = page.locator('.holiday-linha')
       await linha.waitFor()
       assert.match(await linha.innerText(), /^Feriado 25\/12 · Natal BR\/EUA - em 1 dia$/, onde)
-      // O aviso muda de lugar quando as cotações terminam de carregar: mede sempre o que está na tela, até assentar.
+      // A entrada do Mercado é remontada quando as cotações terminam de carregar: só confere depois disso.
+      await page.locator('.kpi-block[aria-busy="true"]').waitFor({ state: 'detached' })
+      // Mede sempre o aviso que está na tela, até assentar.
       await page.waitForFunction(() => { const f = document.querySelector('.holiday-faltam')?.getBoundingClientRect(), c = document.querySelector('.holiday-notice')?.getBoundingClientRect(); return f && c && f.width > 40 && f.left >= c.left && f.right <= c.right }, null, { timeout: 10000 })
         .catch(() => { throw new Error(`dias que faltam cortados em ${onde}`) })
 
