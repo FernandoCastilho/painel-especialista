@@ -6,8 +6,8 @@ import { CET_EXEMPLOS } from './cetExemplos.js'
 export function cetExplica(id) {
   const { cena, linhas, conta, cet, nota, resultado = 'CET' } = CET_EXEMPLOS[id]
   return <>
-    <p>{resultado === 'CET' ? 'O CET (Custo Efetivo Total)' : 'O custo efetivo'} é a taxa que junta tudo o que o crédito custa, não só os juros. Serve para comparar propostas pelo custo cheio.</p>
-    <p><strong>Como se calcula:</strong> compara o dinheiro que entra no caixa com o dinheiro que sai, cada um na sua data. A taxa que iguala os dois é {resultado === 'CET' ? 'o CET' : 'o custo efetivo'}.</p>
+    <p><strong>O que é:</strong> uma taxa só, que junta tudo o que o crédito custa. Serve para comparar propostas pelo custo cheio, não só pelos juros.</p>
+    <p><strong>Como se calcula:</strong> é a taxa que iguala o dinheiro que entra no caixa ao dinheiro que sai, cada um na sua data.</p>
     <div className="cet-ex">
       <p><strong>Exemplo:</strong> {cena}</p>
       <dl>{linhas.map(([rotulo, valor, total]) => <div key={rotulo} className={total ? 'cet-ex-total' : undefined}><dt>{rotulo}</dt><dd>{valor}</dd></div>)}</dl>
@@ -15,6 +15,6 @@ export function cetExplica(id) {
       <p className="cet-ex-final"><span>{resultado}</span> <b>{cet}</b></p>
     </div>
     {nota && <p>{nota}</p>}
-    {id !== 'tfb' && <p>Com mais parcelas, a ideia é a mesma: cada pagamento volta a valor de hoje pela taxa, e a soma tem que dar o que entrou no caixa.</p>}
+    {id !== 'tfb' && <p>Com mais parcelas a ideia é a mesma, com cada pagamento contado na sua data.</p>}
   </>
 }

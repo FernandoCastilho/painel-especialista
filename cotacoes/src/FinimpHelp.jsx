@@ -38,6 +38,7 @@ export default function FinimpHelp({ title, trigger, children }) {
     if (!open || !dialog.current) return
     const popup = dialog.current
     popup.showModal()
+    popup.scrollTop = 0 // o foco vai para "Fechar", no fim: sem isto, ajuda longa abre pelo final
     const place = () => {
       if (window.innerWidth <= 560) { popup.style.top='auto';popup.style.left='16px';return }
       const anchor = button.current.getBoundingClientRect(), box = popup.getBoundingClientRect()

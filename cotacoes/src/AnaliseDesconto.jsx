@@ -237,7 +237,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         {/* b. Equivalências: taxa efetiva (CET) dos dois caminhos */}
         <div className="dsc-equiv">
           <div><span>CET do desconto<CalculatorHelp title="CET do desconto projetado">{cetExplica('desconto')}<p><strong>Regra desta tela.</strong> {CET_HELP}</p></CalculatorHelp></span><b>{cetText(result.projected.cet)}</b><small>Projeção mensal · art. 6º</small></div>
-          <div><span>CET do parcelado · 12 meses<CalculatorHelp title="CET do parcelado">{cetExplica('parcelado')}<p><strong>Regra desta tela.</strong> Parcelas iguais (tabela Price), IOF e TAC descontados na liberação e taxa anual em dias corridos/365 (Resolução CMN 4.881/2020, art. 4º).</p></CalculatorHelp></span><b>{cetText(first.giro.cet)}</b><small>Price · art. 4º</small></div>
+          <div><span>CET do parcelado · 12x<CalculatorHelp title="CET do parcelado">{cetExplica('parcelado')}<p><strong>Regra desta tela.</strong> Parcelas iguais (tabela Price), IOF e TAC descontados na liberação e taxa anual em dias corridos/365 (Resolução CMN 4.881/2020, art. 4º).</p></CalculatorHelp></span><b>{cetText(first.giro.cet)}</b><small>Price · art. 4º</small></div>
         </div>
         {/* c. Valores em reais, agrupados, terminando no total */}
         <div className="dsc-values" role="group" aria-label="Valores em reais">
