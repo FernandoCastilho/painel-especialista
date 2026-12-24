@@ -107,20 +107,20 @@ test('tela: campo de dinheiro vazio chega vazio à conta, não como zero', () =>
 })
 
 test('saldos do balanço dão o mesmo resultado que os dias equivalentes', () => {
-  const r = necessidadeCiclo({ ...exemplo, emSaldo: true, estoque: 5_250_000, fornecedores: 3_500_000 })
+  const r = necessidadeCiclo({ ...exemplo, estoqueEmSaldo: true, fornecedoresEmSaldo: true, estoque: 5_250_000, fornecedores: 3_500_000 })
   assert.deepEqual([r.estoqueDias, r.fornecedoresDias, r.descasamentoDias], [45, 30, 75])
   assert.deepEqual([r.estoqueValor, r.fornecedoresValor, r.necessidadeTotal], [5_250_000, 3_500_000, 12_750_000])
 })
 
 test('balanço de 9 meses: faturamento e CMV viram ano, saldos não mudam', () => {
-  const r = necessidadeCiclo({ ...exemplo, mesesPeriodo: 9, faturamento: 45_000_000, cmv: 31_500_000, emSaldo: true, estoque: 5_250_000, fornecedores: 3_500_000 })
-  const ano = necessidadeCiclo({ ...exemplo, emSaldo: true, estoque: 5_250_000, fornecedores: 3_500_000 })
+  const r = necessidadeCiclo({ ...exemplo, mesesPeriodo: 9, faturamento: 45_000_000, cmv: 31_500_000, estoqueEmSaldo: true, fornecedoresEmSaldo: true, estoque: 5_250_000, fornecedores: 3_500_000 })
+  const ano = necessidadeCiclo({ ...exemplo, estoqueEmSaldo: true, fornecedoresEmSaldo: true, estoque: 5_250_000, fornecedores: 3_500_000 })
   assert.deepEqual(r, ano)
   for (const mesesPeriodo of [0, 13, 1.5, NaN]) assert.match(necessidadeCiclo({ ...exemplo, mesesPeriodo }).erros[0], /período do balanço/)
 })
 
 test('saldo sem CMV ou fora de proporção vira aviso; tudo zerado continua válido', () => {
-  const saldo = { ...exemplo, emSaldo: true, estoque: 5_250_000, fornecedores: 0 }
+  const saldo = { ...exemplo, estoqueEmSaldo: true, fornecedoresEmSaldo: true, estoque: 5_250_000, fornecedores: 0 }
   assert.match(necessidadeCiclo({ ...saldo, cmv: 0 }).erros[0], /CMV está zerado/)
   assert.match(necessidadeCiclo({ ...saldo, estoque: 500_000_000 }).erros[0], /dez anos de CMV/)
   assert.match(necessidadeCiclo({ ...saldo, estoque: null }).erros[0], /saldo de estoque/)

@@ -4,7 +4,7 @@ import MoneyInput from './MoneyInput.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
-import { necessidadeCiclo } from './necessidadeCliente.js'
+import { diasEmSaldo, necessidadeCiclo, saldoEmDias } from './necessidadeCliente.js'
 import { brl, pct } from './CreditMatrix.jsx'
 import './NecessidadeCiclo.css'
 
@@ -12,13 +12,14 @@ import './NecessidadeCiclo.css'
 // gap já existente → sugestão → gráfico → comparador abaixo, alimentado pelo botão "Usar na demanda".
 const INICIAL = {
   faturamento: '60.000.000,00', cmv: '42.000.000,00', receber: '10.000.000,00',
-  meses: '12', emSaldo: true, estoque: '5.250.000,00', fornecedores: '3.500.000,00',
+  meses: '12', emSaldo: true, estoque: { texto: '5.250.000,00', emSaldo: true }, fornecedores: { texto: '3.500.000,00', emSaldo: true },
   gap: '1.000.000,00', divida: '12.000.000,00', parcelaAtual: '450.000,00', caixaLivre: '',
-  substitui: false, volta: null,
+  substitui: false,
 }
 // Campo vazio é null: a conta avisa, em vez de tratar como zero.
 const dinheiro = texto => { if (!texto.trim()) return null; const p = parseMoneyInput(texto, { optional: true }); return p.ok ? p.value : null }
 const numero = texto => { const n = parseDecimal(texto); return Number.isFinite(n) ? n : null }
+const lerPrazo = campo => (campo.emSaldo ? dinheiro : numero)(campo.texto)
 
 function Ajuda({ titulo, itens }) {
   return <CalculatorHelp title={titulo}><ul>{itens.map(item => <li key={item}>{item}</li>)}</ul></CalculatorHelp>
@@ -39,11 +40,19 @@ const dias = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 // `taxa` e `carencia` são os textos do bloco "Taxa e carência", na demanda do cliente.
 export default function NecessidadeCiclo({ taxa, carencia, onUsarNaDemanda }) {
   const [f, setF] = useState(INICIAL)
-  const set = (chave, valor) => setF(atual => (atual[chave] === valor ? atual : { ...atual, [chave]: valor, volta: null }))
-  const prazo = texto => (f.emSaldo ? dinheiro(texto) : numero(texto))
+  const set = (chave, valor) => setF(atual => ({ ...atual, [chave]: valor }))
+  // Estoque e fornecedores guardam o que foi digitado e em que unidade. Trocar a unidade só muda a exibição: a conta não arredonda.
+  const cmvAnual = dinheiro(f.cmv) * 12 / Number(f.meses)
+  const exibido = ({ texto: digitado, emSaldo }) => {
+    if (emSaldo === f.emSaldo) return digitado
+    const valor = lerPrazo({ texto: digitado, emSaldo })
+    if (valor === null || !(cmvAnual > 0)) return ''
+    return f.emSaldo ? reais(diasEmSaldo(valor, cmvAnual)) : texto(saldoEmDias(valor, cmvAnual))
+  }
+  const digitar = (chave, valor) => { if (valor !== exibido(f[chave])) set(chave, { texto: valor, emSaldo: f.emSaldo }) }
   const r = necessidadeCiclo({
     mesesPeriodo: Number(f.meses), faturamento: dinheiro(f.faturamento), cmv: dinheiro(f.cmv), contasReceber: dinheiro(f.receber),
-    emSaldo: f.emSaldo, estoque: prazo(f.estoque), fornecedores: prazo(f.fornecedores),
+    estoque: lerPrazo(f.estoque), estoqueEmSaldo: f.estoque.emSaldo, fornecedores: lerPrazo(f.fornecedores), fornecedoresEmSaldo: f.fornecedores.emSaldo,
     gap: dinheiro(f.gap), dividaAtual: dinheiro(f.divida), parcelaAtual: dinheiro(f.parcelaAtual),
     caixaLivreMensal: f.caixaLivre.trim() ? (dinheiro(f.caixaLivre) ?? NaN) : null,
     taxaMensalPct: numero(taxa), carenciaMeses: numero(carencia), substitui: f.substitui,
@@ -51,12 +60,6 @@ export default function NecessidadeCiclo({ taxa, carencia, onUsarNaDemanda }) {
   const totalDias = r.ok ? Math.max(r.cicloOperacionalDias, r.fornecedoresDias, 1) : 1
   const largura = d => `${Math.max(0, Math.min(100, d / totalDias * 100))}%`
   const anual = f.meses === '12'
-  // Trocar de reais para dias (ou o contrário) leva junto o valor equivalente; sem conta válida, o campo fica para digitar.
-  // Voltar sem ter mudado nada devolve o texto original, sem diferença de arredondamento.
-  const trocarUnidade = emSaldo => setF(atual => ({ ...atual, emSaldo, volta: { estoque: atual.estoque, fornecedores: atual.fornecedores },
-    ...(atual.volta ?? {
-      estoque: !r.ok ? '' : emSaldo ? reais(r.estoqueValor) : texto(r.estoqueDias),
-      fornecedores: !r.ok ? '' : emSaldo ? reais(r.fornecedoresValor) : texto(r.fornecedoresDias) }) }))
   const vezes = v => `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×`
 
   return <section className="nc" aria-labelledby="nc-title">
@@ -71,7 +74,7 @@ export default function NecessidadeCiclo({ taxa, carencia, onUsarNaDemanda }) {
     </header>
     <p className="nc-exemplo">Valores de exemplo, editáveis. Troque pelos números da empresa.</p>
     <div className="nc-grid">
-      <Campo id="nc-meses" rotulo="Período do balanço" ajuda={['Quantos meses de venda e de CMV estão no balanço ou balancete.', 'Com menos de 12 meses, a tela leva faturamento e CMV para um ano: valor ÷ meses × 12.', 'Em negócio sazonal, prefira os últimos 12 meses fechados: a conta supõe o mesmo ritmo no resto do ano.', 'Contas a receber, estoque e fornecedores são saldos da data do balanço e não mudam.']}>
+      <Campo id="nc-meses" rotulo="Período do balanço" nota={!anual && 'Supõe o mesmo ritmo nos outros meses.'} ajuda={['Quantos meses de venda e de CMV estão no balanço ou balancete.', 'Com menos de 12 meses, a tela leva faturamento e CMV para um ano: valor ÷ meses × 12.', 'Em negócio sazonal, prefira os últimos 12 meses fechados: a conta supõe o mesmo ritmo no resto do ano.', 'Contas a receber, estoque e fornecedores são saldos da data do balanço e não mudam.']}>
         <select id="nc-meses" value={f.meses} onChange={e => set('meses', e.target.value)}>
           {Array.from({ length: 12 }, (_, i) => 12 - i).map(m => <option key={m} value={m}>{m === 12 ? '12 meses (ano fechado)' : m === 1 ? '1 mês' : `${m} meses`}</option>)}
         </select></Campo>
@@ -81,16 +84,16 @@ export default function NecessidadeCiclo({ taxa, carencia, onUsarNaDemanda }) {
         <MoneyInput id="nc-cmv" value={f.cmv} onChange={v => set('cmv', v)} /></Campo>
       <Campo id="nc-receber" rotulo="Contas a receber" nota={r.ok && `${dias(r.recebimentoDias)} dias de recebimento`} ajuda={['Saldo que os clientes ainda devem à empresa hoje, pelas vendas a prazo.', 'A tela calcula os dias: contas a receber ÷ faturamento anual × 360, sobre a venda total.', 'O saldo já é o caixa preso; o prazo não é contado de novo.', 'Duplicatas já descontadas ficam fora: esse caixa já entrou.']}>
         <MoneyInput id="nc-receber" value={f.receber} onChange={v => set('receber', v)} /></Campo>
-      <Campo id="nc-unidade" rotulo="Estoque e fornecedores em" ajuda={['Em reais: os saldos do balanço; a tela calcula os dias.', 'Em dias: quando a empresa informa os prazos médios; a tela calcula os valores.', 'Ao trocar, o valor equivalente vai junto.']}>
-        <select id="nc-unidade" value={f.emSaldo ? 'reais' : 'dias'} onChange={e => trocarUnidade(e.target.value === 'reais')}>
+      <Campo id="nc-unidade" rotulo="Estoque e fornecedores em" ajuda={['Em reais: os saldos do balanço; a tela calcula os dias.', 'Em dias: quando a empresa informa os prazos médios; a tela calcula os valores.', 'Ao trocar, o valor equivalente aparece no campo; a conta segue pelo que foi digitado.']}>
+        <select id="nc-unidade" value={f.emSaldo ? 'reais' : 'dias'} onChange={e => set('emSaldo', e.target.value === 'reais')}>
           <option value="reais">Reais (saldo do balanço)</option><option value="dias">Dias</option>
         </select></Campo>
       <Campo id="nc-estoque" rotulo={f.emSaldo ? 'Estoque' : 'Estoque (dias)'} nota={r.ok && (f.emSaldo ? `${dias(r.estoqueDias)} dias de estoque` : brl(r.estoqueValor))} ajuda={['Mercadoria parada até vender.', 'Dias = saldo ÷ CMV de 12 meses × 360.', 'Valor preso = CMV de 12 meses ÷ 360 × dias.']}>
-        {f.emSaldo ? <MoneyInput id="nc-estoque" value={f.estoque} onChange={v => set('estoque', v)} />
-          : <input id="nc-estoque" inputMode="decimal" value={f.estoque} onChange={e => set('estoque', e.target.value)} onBlur={formatarAoSair(parseDecimal, v => set('estoque', v), { casas: 'livre' })} />}</Campo>
+        {f.emSaldo ? <MoneyInput id="nc-estoque" value={exibido(f.estoque)} onChange={v => digitar('estoque', v)} />
+          : <input id="nc-estoque" inputMode="decimal" value={exibido(f.estoque)} onChange={e => digitar('estoque', e.target.value)} onBlur={formatarAoSair(parseDecimal, v => digitar('estoque', v), { casas: 'livre' })} />}</Campo>
       <Campo id="nc-fornecedores" rotulo={f.emSaldo ? 'Fornecedores' : 'Fornecedores (dias)'} nota={r.ok && (f.emSaldo ? `${dias(r.fornecedoresDias)} dias para pagar` : brl(r.fornecedoresValor))} ajuda={['O que a empresa ainda deve aos fornecedores pelas compras a prazo.', 'Dias = saldo ÷ CMV de 12 meses × 360.', 'Valor financiado pelo fornecedor = CMV de 12 meses ÷ 360 × dias.', 'Descasamento em dias = estoque + recebimento − fornecedores.']}>
-        {f.emSaldo ? <MoneyInput id="nc-fornecedores" value={f.fornecedores} onChange={v => set('fornecedores', v)} />
-          : <input id="nc-fornecedores" inputMode="decimal" value={f.fornecedores} onChange={e => set('fornecedores', e.target.value)} onBlur={formatarAoSair(parseDecimal, v => set('fornecedores', v), { casas: 'livre' })} />}</Campo>
+        {f.emSaldo ? <MoneyInput id="nc-fornecedores" value={exibido(f.fornecedores)} onChange={v => digitar('fornecedores', v)} />
+          : <input id="nc-fornecedores" inputMode="decimal" value={exibido(f.fornecedores)} onChange={e => digitar('fornecedores', e.target.value)} onBlur={formatarAoSair(parseDecimal, v => digitar('fornecedores', v), { casas: 'livre' })} />}</Campo>
       <Campo id="nc-gap" rotulo="Gap de caixa já existente" ajuda={['Buraco de caixa já previsto, informado por você, não calculado aqui.', 'Entra adicional ao ciclo, em parcela separada e visível.', 'Necessidade total = necessidade do ciclo + gap, nunca abaixo de zero.']}>
         <MoneyInput id="nc-gap" value={f.gap} onChange={v => set('gap', v)} /></Campo>
       <Campo id="nc-divida" rotulo="Dívida total atual" ajuda={['Saldo devedor total da empresa hoje.', 'Representação frente ao faturamento: dívida ÷ faturamento anual.', 'Alavancagem oficial é dívida líquida ÷ EBITDA; aqui é só representação para a conversa.']}>
@@ -111,7 +114,7 @@ export default function NecessidadeCiclo({ taxa, carencia, onUsarNaDemanda }) {
           <Ajuda titulo="Descasamento" itens={[`Estoque + recebimento − fornecedores = ${dias(r.estoqueDias)} + ${dias(r.recebimentoDias)} − ${dias(r.fornecedoresDias)} = ${dias(r.descasamentoDias)} dias.`, 'Negativo quer dizer folga em dias: o fornecedor espera mais que o ciclo.', 'Dias e reais têm bases diferentes: recebimento sobre a venda, estoque e fornecedores sobre o CMV. Com margem alta, pode haver folga em dias e necessidade em reais; vale o valor em reais.']} /></span>
           <b>{dias(r.descasamentoDias)} dias</b><small>ciclo operacional de {dias(r.cicloOperacionalDias)} dias</small></div>
         <div className="nc-cartao"><span>Necessidade do ciclo
-          <Ajuda titulo="Necessidade do ciclo" itens={[`Estoque ${brl(r.estoqueValor)} + contas a receber ${brl(r.recebimentoValor)} − fornecedores ${brl(r.fornecedoresValor)}.`, f.emSaldo ? 'Os três são os saldos informados do balanço.' : 'Estoque e fornecedores: CMV de 12 meses ÷ 360 × dias. Contas a receber: o saldo informado.']} /></span>
+          <Ajuda titulo="Necessidade do ciclo" itens={[`Estoque ${brl(r.estoqueValor)} + contas a receber ${brl(r.recebimentoValor)} − fornecedores ${brl(r.fornecedoresValor)}.`, f.estoque.emSaldo && f.fornecedores.emSaldo ? 'Os três são os saldos informados do balanço.' : 'Estoque e fornecedores: CMV de 12 meses ÷ 360 × dias. Contas a receber: o saldo informado.']} /></span>
           <b>{brl(r.necessidadeCicloValor)}</b><small>estoque + contas a receber − fornecedores</small></div>
         <div className="nc-cartao"><span>Gap já existente
           <Ajuda titulo="Gap já existente" itens={['Valor informado, adicional ao ciclo.', 'Não é calculado pela calculadora.']} /></span>
