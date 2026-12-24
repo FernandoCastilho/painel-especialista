@@ -26,14 +26,14 @@ html[data-theme="dark"]{
 }
 [data-theme="dark"] body{background:#0a1323;color:var(--ink)}
 [data-theme="dark"] :is(header,.card,.stats,dialog,#options){background:var(--surface);border-color:var(--line);color:var(--ink)}
-[data-theme="dark"] dialog::backdrop{background:rgba(2,7,16,.74)}
+[data-theme="dark"] dialog::backdrop{background:rgb(0 0 0 / .74)}
 [data-theme="dark"] :is(.themePicker,small,.sub,footer,.stats .row,.modes button,.choice button){color:var(--soft)}
 [data-theme="dark"] :is(input,select,#taxMode,.stats b,.stats .total,#options > table){color:var(--ink)}
 [data-theme="dark"] select option{background:var(--surface);color:var(--ink)}
 [data-theme="dark"] :is(.box,#themeMode){background:var(--inset);border-color:#536b8c;color:var(--soft)}
 [data-theme="dark"] .box:has(#iof[readonly]){background:#1d2e48}
 [data-theme="dark"] #iof[readonly]{color:#c7d8f2}
-[data-theme="dark"] input::placeholder{color:#99afca}
+[data-theme="dark"] input::placeholder{color:var(--cg-sub)}
 [data-theme="dark"] .box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px #244575}
 [data-theme="dark"] :is(.modes,.choice){background:var(--inset)}
 [data-theme="dark"] :is(button:not(.primary),summary,.eyebrow,a,#hint,#options th button){color:var(--accent)}
@@ -53,7 +53,7 @@ html[data-theme="dark"]{
 [data-theme="dark"] #options tr.selected > :first-child{box-shadow:inset 3px 0 var(--accent),1px 0 var(--line)}
 [data-theme="dark"] #flow td:first-child{background:var(--surface);box-shadow:1px 0 var(--line)}
 [data-theme="dark"] :is(#options thead th,#flow th,#flow th:first-child){background:var(--elevated);color:var(--ink)}
-[data-theme="dark"] #flow td button:not(.changed){color:#c2d9ff;text-decoration-color:#7390ba}
+[data-theme="dark"] #flow td button:not(.changed){color:#c2d9ff;text-decoration-color:var(--cg-sub)}
 [data-theme="dark"] :is(#themeMode,#options th button):focus-visible{outline-color:#ffbd5b}
 [data-theme="dark"] .stats .highlight b{color:#c8dfff}
 [data-theme="dark"] .choice button.on,[data-theme="dark"] .modes button.on{color:#c9ddff}

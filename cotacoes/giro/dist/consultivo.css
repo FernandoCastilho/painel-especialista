@@ -39,14 +39,14 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='14
 #budget .pair{align-items:end;gap:12px}
 #budget .pair input{font-size:16px}
 #budget label{margin:14px 0 7px}
-#addException{padding-left:0;margin-top:7px;min-height:41px}
+#addException{padding-left:0;margin-top:7px;min-height:44px}
 #exceptionList>div{color:var(--calm);font-size:14px;border-bottom:1px solid var(--line,#dee7f1);padding-left:2px}
-#exceptionList button{font-size:20px;line-height:20px;min-width:38px}
+#exceptionList button{font-size:20px;line-height:20px;min-width:44px}
 #exceptionList{max-height:156px;overflow:auto}
 #exceptionForm{padding:2px 14px 12px;background:var(--inset,#f1f5fb);border:1px solid var(--line,#dae6f6);border-radius:12px;margin:10px 0}
 #exceptionForm .box{background:var(--surface,#fff);min-width:0}
 #exceptionForm .row{justify-content:end;margin-top:13px}
-#addLimit{background:var(--surface,#fff);border:1px solid var(--line,#c2d6f0);border-radius:8px;min-height:38px}
+#addLimit{background:var(--surface,#fff);border:1px solid var(--line,#c2d6f0);border-radius:8px;min-height:44px}
 #limitError{color:var(--warn)}
 #capAlert,#cashFit{line-height:1.45;border-radius:10px;font-weight:550;font-size:14px;padding:12px 14px;background:var(--pale);color:var(--target)}
 #cashFit{margin:10px 0}
@@ -58,7 +58,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='14
 #alternatives span{display:block;font-size:14px;color:var(--calm);margin-bottom:4px}
 #alternatives b{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #alternatives .noFit{font-weight:500;color:var(--warn);font-size:14px;line-height:1.5}
-#alternatives button{flex:none;background:var(--pale);border-radius:9px;min-height:40px;padding-inline:13px}
+#alternatives button{flex:none;background:var(--pale);border-radius:9px;min-height:44px;padding-inline:13px}
 .reverseTitle{font-weight:650;font-size:16px;margin:18px 0 9px}
 #flow .overRow td{background:var(--warn-bg)}
 #flow td .overNote{color:var(--warn)}

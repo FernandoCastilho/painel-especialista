@@ -11,7 +11,7 @@
 @media(max-width:760px){#payment.rateResult{font-size:clamp(23px,7vw,31px)}#inputPair .box{padding-inline:10px}}
 @media(max-width:360px){#whatToFind button{font-size:13px}#inputPair{grid-template-columns:1fr}}
 
-#terms #method{display:block;width:100%;text-align:left;color:var(--accent,#1746ae);padding:12px 0 4px;min-height:42px;font-weight:500}
+#terms #method{display:block;width:100%;text-align:left;color:var(--accent,#1746ae);padding:12px 0 4px;min-height:44px;font-weight:500}
 #method:hover{text-decoration:underline;background:transparent}
 #calendar :is(.calBar,.localEntry,.calLinks){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
 #calendar .calBar label{margin:0}

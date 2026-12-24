@@ -123,7 +123,7 @@ details#scenarioDialog{
 /* Uma única ação laranja por etapa. A comparação aparece com duas simulações válidas. */
 .scenarioBar #compareScenarios:disabled{display:none}
 html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{
- margin:3px 0 6px auto;min-height:42px;padding:8px clamp(16px,2.2vw,34px);
+ margin:3px 0 6px auto;min-height:44px;padding:8px clamp(16px,2.2vw,34px);
  font-weight:700;color:#071d3b;background:var(--cg-accent);border-radius:9px
 }
 html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario:disabled{background:var(--cg-tint);color:var(--cg-sub)}
@@ -160,6 +160,6 @@ html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenar
   #scenarioDialog .execDelta .execSummary .execReview{margin-top:4px;padding-top:4px}
   #scenarioDialog .execPanel .execFoot{margin-top:5px;line-height:1.32;font-size:.8125rem}
   #scenarioDialog .execPanel summary{
-    min-height:clamp(2rem,4.75dvh,2.75rem);padding-block:clamp(6px,1dvh,10px) 4px;font-size:.9375rem
+    min-height:44px;padding-block:clamp(6px,1dvh,10px) 4px;font-size:.9375rem
   }
 }
