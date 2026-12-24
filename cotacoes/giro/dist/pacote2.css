@@ -171,3 +171,7 @@ html:root[data-theme] main #barraResultado .acoesResultado button.primary{backgr
   html:root[data-theme] main #barraResultado .acoesResultado button{flex:1 1 40%}
   html:root[data-theme] main #barraResultado .acoesResultado button.primary{flex-basis:100%}
 }
+@media(min-width:1000px){
+  html:root:not([data-resultado=lado]) #terms .expenseFields{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+  html:root:not([data-resultado=lado]) #terms .expenseSum{max-width:calc(50% - 16px)}
+}

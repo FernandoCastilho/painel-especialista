@@ -90,9 +90,9 @@ else(()=>{
     $('barraResultado').scrollIntoView({block:'center'});
   if('IntersectionObserver' in window){
     const vistos=new Set(),olho=new IntersectionObserver(es=>{
-      for(const e of es)vistos[e.isIntersecting?'add':'delete'](e.target);
+      for(const e of es)vistos[e.intersectionRatio>.9?'add':'delete'](e.target);
       $('faixaResultado').classList.toggle('naTela',vistos.size>0);
-    },{rootMargin:'-60px 0px 0px'});
+    },{rootMargin:'-60px 0px 0px',threshold:[0,.95,1]});
     for(const el of [document.querySelector('#results27 .rPrimary'),document.querySelector('.barraParcela')])olho.observe(el);
   }
 
