@@ -144,7 +144,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
         onPointerCancel={() => { toque.current = false }}
         onClick={() => { toque.current = false; setDismissed(false); setPinned((p) => !p) }}
         onFocus={() => { if (toque.current) return; setDismissed(false); setHover(true) }}
-        onBlur={() => setHover(false)}
+        onBlur={() => { toque.current = false; setHover(false) }}
       >
         {icone}
       </button>
