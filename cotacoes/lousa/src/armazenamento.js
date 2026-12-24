@@ -1,4 +1,4 @@
-/* global indexedDB, BroadcastChannel */
+/* global indexedDB, BroadcastChannel, localStorage, console */
 // Gravação no navegador (IndexedDB): uma chave para o desenho, com as imagens, e outra para a biblioteca.
 const abrir = () =>
   new Promise((ok, erro) => {
