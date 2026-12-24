@@ -10,7 +10,7 @@ import { discountOperation } from './analiseDesconto.js'
 import { simular, regrasFiname, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_PADRAO, pracaContrato } from './pracaContrato.js'
-import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS, IRRF_OPTIONS } from './emprestimo4131.js'
+import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS } from './emprestimo4131.js'
 import { nextBusinessDay, busDaysIn } from './holidays.js'
 
 export const MAX_COLUMNS = 5
@@ -75,7 +75,7 @@ function baseColumn() {
     // Desconto de duplicata.
     dRate: '1,83', dConv: 'commercial30', dFeeMode: 'total', dFee: '0', dTac: '0', dTitles: '1', dDays: '60',
     // 4131 com NDF: valores de exemplo, como na calculadora 4131 (o cupom aqui é 5,00).
-    xCurrency: 'USD', xFx: '5,40', xRate: '5,80', xFreq: '1', xAmort: 'parcelas', xGross: 'nao', xIrrf: '15', xFlat: '0,00', xGuar: '0,00',
+    xCurrency: 'USD', xFx: '5,40', xRate: '5,80', xFreq: '1', xAmort: 'parcelas', xGross: 'nao', xIrrf: '15,00', xFlat: '0,00', xGuar: '0,00',
     xDi: '12,75', xCupom: '5,00', xNdf: '0,00',
     // Dia em que cada taxa da cotação foi digitada.
     em: {},
@@ -331,9 +331,12 @@ function x4131(col, p) {
   const grace = graceInPayments(col, p, freq)
   if (grace === null) return fail(`A carência do topo (${p.grace} meses) não fecha com pagamentos ${FREQ_PLURAL[freq.months]} do 4131. Digite a carência em pagamentos nesta coluna.`)
   const amort = col.xAmort === 'bullet' ? 'bullet' : 'parcelas'
+  // Alíquota livre (tratado pode ser 10%, 12,5%...): só vale com gross-up; fora dele, o campo nem é lido.
+  const irrf = col.xGross === 'sim' ? percent(col.xIrrf) : 0
+  if (col.xGross === 'sim' && (irrf === null || irrf >= 100)) return fail('Confira a alíquota do IR do 4131, em %: de 0 a menos de 100 (15% regra geral, 25% tributação favorecida, ou a do tratado).')
   const holidays = ['BR']
   const loan = loan4131({
-    currency: col.xCurrency, principal: p.value / spot, rate, spot, start: p.start, months: p.term, freq: freq.months, irrf: Number(col.xIrrf),
+    currency: col.xCurrency, principal: p.value / spot, rate, spot, start: p.start, months: p.term, freq: freq.months, irrf,
     grossUp: col.xGross === 'sim', flat, guarantee, feesAbroad: false, amort, grace: amort === 'parcelas' ? grace : 0, calendar: '30d',
     nextBusDay: d => nextBusinessDay(d, holidays),
   })
@@ -429,4 +432,4 @@ export function highlights(results) {
   }
 }
 
-export { PORTES, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS }
+export { PORTES, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, FREQS, MOEDAS, AMORTS }

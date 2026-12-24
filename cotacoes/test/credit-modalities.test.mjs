@@ -192,3 +192,19 @@ test('revisão final: Comparador igual às telas próprias (TLP sem IPCA no CET,
   const ref = contaGarantidaCet({ limit: 500000, start: '2026-11-10', rate: 2, rateBase: 30, conversion: 'proportional', dayCount: 'calendar', holidays: [], taxProfile: 'pj', eligible: false, operationValue: 500000 })
   assert.ok(Math.abs(long.cet - ref.annual) < 1e-12)
 })
+
+test('4131: alíquota do IR livre com gross-up, regressão 15/25/0 e inválidos', () => {
+  const base = extra => run(col('4131', { xGross: 'sim', ...extra }))
+  const r15 = base({ xIrrf: '15' }), r1500 = base({ xIrrf: '15,00' })
+  assert.equal(r15.ok, true, r15.error); assert.equal(r1500.cost, r15.cost)
+  const r10 = base({ xIrrf: '10' }), r1000 = base({ xIrrf: '10,00' }), r125 = base({ xIrrf: '12,5' })
+  assert.equal(r10.ok, true, r10.error); assert.equal(r1000.cost, r10.cost)
+  assert.ok(r10.cost < r125.cost && r125.cost < r15.cost, 'alíquota de tratado entra na conta, entre 10 e 15')
+  assert.ok(base({ xIrrf: '25' }).cost > r15.cost)
+  assert.equal(base({ xIrrf: '0' }).ok, true)
+  for (const xIrrf of ['-1', '100', '', 'abc']) assert.match(base({ xIrrf }).error, /alíquota do IR/, xIrrf)
+  // Sem gross-up o campo não é lido: inválido não bloqueia e o custo é o de IR já incluído.
+  const semGross = run(col('4131', { xGross: 'nao', xIrrf: 'abc' }))
+  assert.equal(semGross.ok, true, semGross.error)
+  assert.equal(semGross.cost, run(col('4131', { xGross: 'nao', xIrrf: '15,00' })).cost)
+})
