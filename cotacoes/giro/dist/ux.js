@@ -84,7 +84,7 @@
   for(const b of all('[data-undo],[data-redo]'))b.onclick=()=>move(b.hasAttribute('data-redo'));
   document.addEventListener('keydown',e=>{
     if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.defaultPrevented||activeEdit||
-       frame||$('visitConfirm').open||$('presentGiro').open||$('zapGiro').open||$('ajudaPrazo').open||e.target===$('scenarioName')||e.target===$('holiday')||e.target===$('batchHolidays')||e.target.closest?.('#exceptionForm'))return;
+       frame||$('visitConfirm').open||$('presentGiro').open||$('zapGiro').open||$('ajudaPrazo').open||$('ajudaCet').open||e.target===$('scenarioName')||e.target===$('holiday')||e.target===$('batchHolidays')||e.target.closest?.('#exceptionForm'))return;
     const key=e.key.toLowerCase();
     if(key==='z'||key==='y'){e.preventDefault();move(key==='y'||e.shiftKey)}
   });
@@ -109,7 +109,7 @@
         (el.id==='fee'&&panel&&!!plan.feePct!==!!prior.feePct);
       mark(el,changed);
     }
-    for(const id of ['system','guarantee','period','payGrace','registry','insurancePct','firstDue']){
+    for(const id of ['system','period','payGrace','registry','insurancePct','firstDue']){
       const value=p=>p[id]??defaults[id];
       const normalize=p=>id==='registry'||id==='insurancePct'?numeric(value(p)):value(p);
       mark($(id),panel&&normalize(plan)!==normalize(prior));

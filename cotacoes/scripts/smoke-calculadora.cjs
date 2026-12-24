@@ -172,7 +172,7 @@ async function conferirPacoteGiro(b, base, width, out) {
     await p.waitForTimeout(250)
     const grade = await campo('gradePrazos').evaluate(el => ({ largura: el.clientWidth, conteudo: el.scrollWidth, colunas: el.querySelectorAll('thead th[data-term]').length }))
     console.log('comparação', w, JSON.stringify(grade))
-    assert.ok(grade.colunas === 5 && grade.conteudo <= grade.largura + 1, 'os cinco prazos cabem sem rolar em ' + w + ': ' + JSON.stringify(grade))
+    assert.ok(grade.colunas === 4 && grade.conteudo <= grade.largura + 1, 'os quatro prazos cabem sem rolar em ' + w + ': ' + JSON.stringify(grade))
     if (w === 1366) await foto('abertura')
   }
   // Botões só com ícone: sem texto na tela, com nome para leitor de tela e dica do mouse.
@@ -240,6 +240,44 @@ async function prazosProprios(p, giro, campo, caixa, nomes) {
   assert.equal((await colunaGiro(giro, 48))[0], '2,00%')
   await campo('termClear').click()
   assert.deepEqual(await prazosGiro(giro, '.termChosen'), [12])
+  // Meses editáveis: duas cotações de 36 meses, cada uma com a própria taxa.
+  const meses = prazo => giro.locator('#gradePrazos input[name=termMonths][data-prazo="' + prazo + '"]')
+  assert.equal(await campo('guarantee').count(), 0, 'a garantia saiu da tela')
+  await meses(48).fill('36'); await meses(48).press('Enter')
+  assert.deepEqual(await prazosGiro(giro), [12, 24, 36, 36.01])
+  const primeira = await colunaGiro(giro, 36)
+  await taxa('36.01').fill('1,9'); await taxa('36.01').press('Enter')
+  assert.deepEqual(await colunaGiro(giro, 36), primeira, 'a primeira cotação não muda')
+  assert.equal((await colunaGiro(giro, 36.01))[0], '1,90%')
+  await caixa(36).check(); await caixa('36.01').check()
+  assert.deepEqual(await nomes(), ['12 meses', '36 meses a 2,00% a.m.', '36 meses a 1,90% a.m.'])
+  await campo('termClear').click()
+  await meses('36.01').fill('48'); await meses('36.01').press('Tab')
+  assert.deepEqual(await prazosGiro(giro), [12, 24, 36, 48])
+  await campo('termReset').click()
+  // O "?" do CET explica com o valor líquido e o CET da tela.
+  await giro.locator('#gradePrazos .ajudaPick[data-ajuda=cet]').last().click()
+  const cet = campo('ajudaCet')
+  await cet.waitFor()
+  const coluna = await colunaGiro(giro, 12)
+  assert.ok((await campo('cetTaxas').innerText()).includes(coluna[9]))
+  assert.ok((await campo('cetSoma').innerText()).includes(coluna[4]), 'a soma de hoje é o valor líquido')
+  await p.keyboard.press('Escape')
+  await cet.waitFor({ state: 'hidden' })
+  // Parcelas ampliadas: ocupam a tela, seguem editáveis e voltam com Esc.
+  const quadro = campo('flow'), aberto = await quadro.evaluate(el => el.open)
+  if (!aberto) await quadro.locator(':scope > summary').click()
+  await quadro.locator('.editTools .flowAmpliar').click()
+  const caixaCheia = await quadro.evaluate(el => { const r = el.getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom].map(Math.round) })
+  assert.deepEqual(caixaCheia, [0, 0, 0, 0], 'as parcelas ocupam a tela')
+  await quadro.locator('tbody button[data-key=payment]').first().dblclick()
+  await quadro.locator('input.inlineValue').waitFor()
+  await p.keyboard.press('Escape')
+  await quadro.locator('input.inlineValue').waitFor({ state: 'detached' })
+  assert.match(await quadro.getAttribute('class'), /ampliado/, 'o primeiro Esc só cancela a edição')
+  await p.keyboard.press('Escape')
+  assert.doesNotMatch(await quadro.getAttribute('class'), /ampliado/)
+  if (!aberto) await quadro.locator(':scope > summary').click()
 }
 
 async function testarGiro(p, width, out) {

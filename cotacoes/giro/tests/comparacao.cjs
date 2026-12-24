@@ -119,3 +119,16 @@ assert.ok(/\.execBullets\{[^}]*color:inherit/.test(cssExec),'bullets devem herda
 assert.ok(!/\.execBullets\{[^}]*color:#f5f8ff/.test(cssExec),'bullets sem branco fixo');
 assert.ok(cssCen.includes(':is(.execBullets,.execBullets li){color:inherit}'),'cenários: bullets herdam cor do bloco claro');
 console.log('Contraste bullets Efeito no caixa verificado');
+// Duas cotações de 36 meses: a frase fala em cotação e não diz que o prazo mudou.
+{
+  const painel={...init,painel:true,base:'dc',amount:1e6,amountKind:'gross',graceMonths:0,system:'price',period:1,fee:0,tariff:0,other:0,registry:0,insurancePct:0,financed:{},taxMode:'pj',cap:0,exceptions:[]};
+  const cotar=(term,rate,name)=>{const op=giroLayout({...painel,rate},term),v={...op,name,prazo:true,term};v.s=GiroMath.solve(op);return v};
+  const ler=itens=>{const t=new Elem('div');renderExecutive(t,itens);return t.byClass('execSummary').str()};
+  const duas=ler([cotar(36,1.5,'36 meses a 1,50% a.m.'),cotar(36,1.7,'36 meses a 1,70% a.m.')]);
+  assert.match(duas,/A cotação de 36 meses a 1,70% a\.m\. custa R\$\s[\d.,]+ a mais que a cotação de 36 meses a 1,50% a\.m\./);
+  assert.match(duas,/O prazo é o mesmo\. Muda a taxa\./);assert.doesNotMatch(duas,/Além do prazo|a\.m\.\./);
+  const tres=ler([cotar(36,1.5,'36 meses a 1,50% a.m.'),cotar(36,1.7,'36 meses a 1,70% a.m.'),cotar(48,1.5,'48 meses')]);
+  assert.match(tres,/Além do prazo, muda a taxa/);assert.doesNotMatch(tres,/a\.m\.\.|undefined/);
+  assert.match(ler([cotar(36,1.5,'36 meses'),cotar(48,1.5,'48 meses')]),/O prazo de 48 meses/);
+  console.log('Duas cotações do mesmo prazo OK.');
+}

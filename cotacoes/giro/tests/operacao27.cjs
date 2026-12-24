@@ -27,7 +27,6 @@ Object.assign(globalThis,{window:{},innerWidth:1200,location:{search:''},Option:
 const initial=['250.000,00','1,50','0','36','1.234,56','500,00','0,00','pj','Votorantim - SP','2026-12-15','dc',''];
 ['amount','rate','grace','months','fee','tariff','other','taxMode','city','date','base','cap']
   .forEach((id,i)=>el(id).value=el(id).defaultValue=initial[i]);
-el('guarantee').options=[{value:'A definir'},{value:'Aval'},{value:'Recebíveis'}];
 const read=code=>vm.runInThisContext(code);
 for(const name of ['cidades','estados','locais','referencias','calendar','fluxo','motor','painel','regras','orcamento','condicoes','praca','app','editor','operacao27']){
   vm.runInThisContext(fs.readFileSync(name+'.js','utf8'),{filename:name+'.js'});
@@ -42,7 +41,6 @@ const annual=el('annualRate');
 assert.ok(read('current'),el('error').textContent);
 assert.equal(el('rateUnit').value,'am');
 assert.equal(annual.hidden,true);
-assert.equal(el('guarantee').value,'A definir');
 
 // Cenários antigos não têm unidade. Trocas de exibição mantêm
 // a taxa original sem utilizar o resultado arredondado.
@@ -79,10 +77,8 @@ assert.equal(el('yearlyRate').textContent,'17,30% a.a.');
 assert.equal(el('rate').value,'1,34');
 assert.equal(annual.getAttribute('aria-invalid'),null);
 const flow=result();
-choose('guarantee','Aval');
 assert.deepEqual(result(),flow);
 const first=save();
-choose('guarantee','Recebíveis');
 unit('am');
 assert.equal(read('operation.rate'),monthly);
 assert.deepEqual(result(),flow);
@@ -92,7 +88,6 @@ const second=save();
 read('apply')(first);
 assert.equal(el('rateUnit').value,'aa');
 assert.equal(annual.value,'17,30');
-assert.equal(el('guarantee').value,'Aval');
 assert.deepEqual(result(),flow);
 el('solveRate').onclick();
 assert.equal(el('rateBox').hidden,true);
@@ -100,7 +95,6 @@ el('solvePayment').onclick();
 assert.deepEqual(result(),flow);
 assert.equal(annual.value,'17,30');
 read('apply')(second);
-assert.equal(el('guarantee').value,'Recebíveis');
 assert.equal(el('rateUnit').value,'am');
 assert.equal(read('operation.rate'),1.34);
 unit('aa');
@@ -132,12 +126,15 @@ type('annualRate','0,000001');
 assert.ok(read('operation.rate')>0);
 assert.match(el('ratePrecision').textContent,/abaixo de 0,01%/);
 el('reset').onclick();
-assert.equal(el('guarantee').value,'A definir');
 assert.equal(el('rateUnit').value,'am');
 assert.equal(annual.hidden,true);
 assert.equal(read('operation.rate'),1.5);
 assert.ok(result());
-console.log('Operação 27 · unidades, precisão, garantias, cenários, taxa inversa, validação e restauração OK.');
+// Um cenário guardado com garantia abre igual, sem o item e sem mudar a conta.
+const semGarantia=save(),contaAntes=result(),comGarantia=save();comGarantia.plan.guarantee='Aval';
+read('apply')(comGarantia);assert.deepEqual(result(),contaAntes);assert.equal('guarantee' in save().plan,false);assert.deepEqual(save(),semGarantia);
+assert.doesNotMatch(fs.readFileSync('index.html','utf8'),/garantia \(só|id="guarantee"/i);
+console.log('Operação 27 · unidades, precisão, cenário antigo com garantia, cenários, taxa inversa, validação e restauração OK.');
 
 // Valor colado com o símbolo do campo. Unidade trocada continua recusada.
 const strip=read('stripUnit'),number=read('parse');

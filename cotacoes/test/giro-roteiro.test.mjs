@@ -51,7 +51,7 @@ test('Giro no Painel com os dois cartões e as tabelas na ordem da visita (24/12
     ['iof','fee','tariff','registry','insurancePct','other'])
   for (const campo of ['Valor líquido', 'Total pago', 'CET anual', 'Custo total']) assert.ok(html.includes(campo))
   const prazos = await fonte('prazos23.js')
-  assert.match(prazos, /\[12, 24, 36, 48, 60\]/)
+  assert.match(prazos, /main = \[12, 24, 36, 48\];/)
   assert.match(prazos, /classList.toggle\('termChosen', selected\)/)
   // O quadro Resultado saiu da tela a pedido dele. Segue no documento porque o cálculo escreve nele.
   assert.match(await fonte('pacote2.css'), /#results27[^{}]*\{display:none!important\}/)
