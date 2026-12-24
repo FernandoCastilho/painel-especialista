@@ -172,9 +172,10 @@ html:root #mast .acoesResultado{gap:4px;flex:none;flex-wrap:nowrap}
 html:root[data-theme] #mast .acoesResultado button,html:root[data-theme] #mast .acoesResultado #showOperation.primary{flex:none;width:44px;min-width:44px;padding:0;border-color:transparent;background:transparent;color:#fff}
 html:root[data-theme] #mast .acoesResultado #showOperation.primary{color:#FFB000}
 html:root[data-theme] #mast .acoesResultado :is(button,#showOperation.primary):enabled:hover{background:#ffffff1f}
-html:root[data-theme] #mast .acoesResultado :is(button,#showOperation) svg{display:block;width:22px;height:22px}
+html:root[data-theme] #mast .acoesResultado :is(button,#showOperation) svg{display:block;width:24px;height:24px}
 html:root[data-theme] body main .scenarioBar .lineup #newScenario,
 html:root[data-theme] body main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{width:44px;min-width:44px;min-height:44px;height:44px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent}
 html:root[data-theme] body main .scenarioBar .lineup #renameWrap:not([hidden])~.scenarioActions #newScenario{visibility:hidden}
 html:root[data-theme] body main .scenarioBar .lineup #newScenario:enabled:hover{background:var(--panel-head)}
 html:root body main .scenarioBar .lineup #newScenario svg{width:20px;height:20px;margin:0}
+html:root[data-theme] body main .scenarioBar .lineup #compareScenarios:not(:disabled){background:transparent;color:var(--cg-text);border:1px solid var(--cg-fieldline)}
