@@ -137,41 +137,31 @@ html:root[data-theme=dark]{--cg-link:#F5F5F7;--numero:#FFB000}
 html:root[data-theme=dark] #terms .linhaAcao{text-decoration:underline;text-decoration-color:#8E8E93;text-underline-offset:4px}
 html:root[data-theme=dark] #termsBox #compare #options tbody tr.termChosen[data-term]>td:nth-child(3){color:var(--numero)}
 
-/* Resultado em faixa, embaixo dos dados. Acompanha a rolagem no computador. */
-#barraResultado{display:none}
-html:root[data-resultado=faixa] #terms>#results27,html:root[data-resultado=sem] #terms>#results27,html:root[data-resultado=sem] #faixaResultado,
-html:root[data-resultado=sem] #barraResultado .barraNumeros{display:none!important}
-html:root:not([data-resultado=lado]) main #barraResultado{display:flex;align-items:center;gap:12px 22px;margin:clamp(8px,1vw,14px) 0 0;padding:12px 18px;
-  background:var(--cg-panel);border:1px solid var(--cg-line);border-radius:12px;color:var(--cg-text)}
-#barraResultado .barraNumeros{flex:1;display:grid;grid-template-columns:1.25fr 1.15fr .7fr 1fr;gap:10px 18px;align-items:end}
-#barraResultado .barraNumeros>div{display:flex;flex-direction:column;gap:1px;min-width:0}
-#barraResultado span{font-size:.9375rem;color:var(--cg-sub);font-weight:500}
-#barraResultado b{font-size:1.1875rem;line-height:1.25;font-weight:680;letter-spacing:-.025em;white-space:nowrap;font-variant-numeric:tabular-nums}
-#barraResultado .barraTotal b{font-size:1.375rem;font-weight:700}
-#barraResultado .barraParcela b{font-size:1.875rem;line-height:1.1;font-weight:760;color:var(--numero)}
-#barraResultado .acoesResultado{margin:0;flex-wrap:nowrap}
-html:root[data-resultado=sem] #barraResultado .acoesResultado{width:100%}
-html:root[data-theme] main #barraResultado .acoesResultado button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;margin:0;width:auto;
-  border:1px solid var(--cg-fieldline);border-radius:8px;background:transparent;color:var(--cg-text);font-size:.9375rem;font-weight:620;white-space:nowrap}
-html:root[data-theme] main #barraResultado .acoesResultado button.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
-@media(min-width:761px){
-  html:root:not([data-resultado=lado]) body main #terms{grid-template-columns:minmax(0,1fr)}
-  html:root[data-resultado=faixa] main #barraResultado{position:sticky;bottom:0;z-index:5;box-shadow:0 -8px 18px #0004}
-}
+/* O quadro Resultado não aparece. Dados e Encargos ocupam a largura toda. */
+html:root main #terms>#results27{display:none!important}
+@media(min-width:761px){html:root body main #terms{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:1000px){
-  html:root:not([data-resultado=lado]) #terms .tile #inputPair{grid-template-columns:repeat(12,minmax(0,1fr))}
-  html:root:not([data-resultado=lado]) #terms .tile #inputPair>div,html:root:not([data-resultado=lado]) #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 3}
-  html:root:not([data-resultado=lado]) #terms .tile #inputPair>#graceBlock,html:root:not([data-resultado=lado]) #terms .tile #inputPair>div:has(#months),html:root:not([data-resultado=lado]) #terms .tile #inputPair>div:has(#date){grid-column:span 2}
+  #terms .tile #inputPair{grid-template-columns:repeat(12,minmax(0,1fr))}
+  html:root #terms .tile #inputPair>div,html:root #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 3}
+  html:root #terms .tile #inputPair>#graceBlock,html:root #terms .tile #inputPair>div:has(#months),html:root #terms .tile #inputPair>div:has(#date){grid-column:span 2}
 }
-@media(max-width:1180px){html:root:not([data-resultado=lado]) main #barraResultado{flex-wrap:wrap}#barraResultado .barraNumeros{flex-basis:100%}#barraResultado .acoesResultado{width:100%}}
+/* Apresentar, PDF e WhatsApp ficam no topo, sobre a faixa escura dos dois temas. */
+html:root #mast .heading{flex-wrap:wrap;gap:6px 14px}
+#mast .acoesResultado{display:flex;gap:8px;margin:0 0 0 auto;position:relative}
+html:root[data-theme] #mast .acoesResultado button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;height:40px;padding:4px 14px;margin:0;width:auto;
+  border:1px solid #ffffff70;border-radius:8px;background:transparent;color:#fff;font-size:.9375rem;font-weight:620;white-space:nowrap}
+html:root[data-theme] #mast .acoesResultado button.primary{background:var(--cg-accent);border-color:var(--cg-accent);color:#090B10}
+#mast .acoesResultado button svg{display:block;width:18px;height:18px;margin:0}
+html:root[data-theme] #mast .acoesResultado button:enabled:hover{background:#ffffff1f}
+html:root[data-theme] #mast .acoesResultado button.primary:enabled:hover{background:color-mix(in srgb,var(--cg-accent) 78%,white)}
+#mast .acoesResultado button:disabled{opacity:.5}
+#mast #resultadoAviso:not(:empty){position:absolute;right:0;top:calc(100% + 10px);width:max-content;max-width:min(340px,86vw);padding:10px 12px;border-radius:8px;background:var(--cg-panel);color:var(--cg-text);border:1px solid var(--cg-line);z-index:9}
 @media(max-width:760px){
-  #barraResultado .barraNumeros{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #barraResultado :is(.barraParcela,.barraTotal){grid-column:1/-1}
-  #barraResultado .acoesResultado{flex-wrap:wrap}
-  html:root[data-theme] main #barraResultado .acoesResultado button{flex:1 1 40%}
-  html:root[data-theme] main #barraResultado .acoesResultado button.primary{flex-basis:100%}
+  html:root #mast nav{height:auto;min-height:48px;padding-block:6px}
+  #mast .acoesResultado{width:100%;margin:0}
+  html:root[data-theme] #mast .acoesResultado button{flex:1 1 auto;min-height:44px;height:44px;padding-inline:8px}
 }
 @media(min-width:1000px){
-  html:root:not([data-resultado=lado]) #terms .expenseFields{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
-  html:root:not([data-resultado=lado]) #terms .expenseSum{max-width:calc(50% - 16px)}
+  html:root #terms .expenseFields{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+  html:root #terms .expenseSum{max-width:calc(50% - 16px)}
 }
