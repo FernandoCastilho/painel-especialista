@@ -39,7 +39,7 @@ test('os 13 gráficos têm lâmpada e rodapé com data, fonte e a explicação s
 test('números das lâmpadas conferidos à mão', () => {
   const d = dadosJuros(base())
   assert.match(ponto(analiseGrafico('cdi', d), 'Nível'), /13,65% a\.a\. em 23\/12\/2026, 0,10 p\.p\. abaixo da meta da Selic \(13,75%\)/)
-  assert.match(ponto(analiseGrafico('cdi', d), '12 meses'), /caiu 0,25 p\.p\. desde 23\/12\/2025 \(13,90%\), em 1 corte\. A última mudança foi em 17\/09\/2026/)
+  assert.match(ponto(analiseGrafico('cdi', d), '12 meses'), /caiu 0,25 p\.p\. desde 24\/12\/2025 \(13,90%\), em 1 corte\. A última mudança foi em 17\/09\/2026/)
   assert.match(ponto(analiseGrafico('cdif', d), 'O que a curva embute'), /13,49% a\.a\. em 1 ano, 0,16 p\.p\. abaixo do CDI de hoje \(13,65%\)/)
   // 1 a 2 anos: 1,1335² / 1,1349 − 1 = 13,21%
   assert.match(ponto(analiseGrafico('cdif', d), 'Caminho'), /13,21% a\.a\., no trecho de 1 ano a 2 anos/)

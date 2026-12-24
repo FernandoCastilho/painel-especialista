@@ -4,7 +4,6 @@
 // Nenhuma conta financeira nova: o CDI futuro vem de cdiFuturo.js; a desvalorização implícita e o prêmio, de cupom.js.
 import { horizonTable } from './cdiFuturo.js'
 import { interp, leitura as leituraCupom, matchUsDate } from './cupom.js'
-import { prazoEmPortugues } from './curveTable.js'
 import { historicoNtnb, rotuloVenc, vencPadrao } from './ntnb.js'
 
 const DIA = 864e5
@@ -18,6 +17,8 @@ const pct = (v) => `${n2(v)}%`
 const pp = (v) => `${n2(Math.abs(v))} p.p.`
 export const comSinal = (v) => (v == null ? '—' : v === 0 ? 'Estável' : `${v > 0 ? '+' : '−'}${pp(v)}`)
 const dia = (iso) => iso.split('-').reverse().join('/')
+// Dia no fuso de quem usa, como o período dos gráficos (rangeFor, em Macro.jsx).
+const diaLocal = (t) => { const x = new Date(t); return [x.getFullYear(), x.getMonth() + 1, x.getDate()].map((n) => String(n).padStart(2, '0')).join('-') }
 const isoMenos = (iso, dias) => new Date(Date.parse(`${iso}T12:00:00Z`) - dias * DIA).toISOString().slice(0, 10)
 const entre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DIA)
 const mov = (d) => (d > 0 ? `subiu ${pp(d)}` : d < 0 ? `caiu ${pp(d)}` : 'ficou estável')
@@ -44,8 +45,8 @@ const curvaDe = (set, pendente) => {
 
 // `macro`, `curves`, `estr`, `policy`, `euro`: { data, stale } como vêm dos leitores; `ntnb`: ntnbView já conferido (ou null).
 export function dadosJuros({ macro, curves, estr, policy, euro, ntnb, now = Date.now() }) {
-  const hoje = new Date(now).toISOString().slice(0, 10)
-  const comIdade = (x, ref = x?.base) => (x ? { ...x, antigo: entre(ref, hoje) > VELHO } : null)
+  const hoje = diaLocal(now)
+  const comIdade = (x, ref = x?.base) => (x ? { ...x, antigo: entre(ref, hoje) > VELHO, inicio: isoMenos(hoje, 365) } : null)
   const m = macro?.data, c = curves?.data
   const daSerie = (k) => comIdade(serieDe(deMacro(m?.[k]), macro?.stale || m?.stale?.[k]))
   // Juro de política: só há registro no dia da mudança; a idade é a da última conferência da fonte, não a da decisão.
@@ -74,15 +75,18 @@ export function dadosJuros({ macro, curves, estr, policy, euro, ntnb, now = Date
 const em = (s, d) => { const p = s?.pts.findLast((q) => q.d <= d); return p && entre(p.d, d) <= FOLGA ? p : null }
 // Série em degraus (política): o nível vigente na data; antes do primeiro registro, nada.
 const vigente = (s, d) => s?.pts.findLast((q) => q.d <= d) ?? null
-const variacao = (s, dias, ler = em) => { const a = ler(s, isoMenos(s.base, dias)); return a ? { de: a, d: dif(s.pts.at(-1).v, a.v) } : null }
-const variacaoPolitica = (s, dias) => { const a = vigente(s, isoMenos(s.conferido, dias)); return a ? { de: a, d: dif(s.pts.at(-1).v, a.v) } : null }
+// 12 meses começa no primeiro ponto do gráfico, para a lâmpada e o "no período" do gráfico darem o mesmo número.
+const doInicio = (s) => { const p = s?.pts.find((q) => q.d >= s.inicio); return p && entre(s.inicio, p.d) <= FOLGA ? p : null }
+const contra = (s, a) => (a ? { de: a, d: dif(s.pts.at(-1).v, a.v) } : null)
+const emUmMes = (s) => contra(s, em(s, isoMenos(s.base, 30))), emUmAno = (s) => contra(s, doInicio(s))
+const politicaEmUmMes = (s) => contra(s, vigente(s, isoMenos(s.conferido, 30))), politicaEmUmAno = (s) => contra(s, vigente(s, s.inicio))
 // Mudanças de nível depois da data: { altas, quedas, ultima }.
 const mudancas = (pts, desde, minimo = 0.005) => pts.reduce((r, p, i) => {
   const d = i && p.d > desde ? p.v - pts[i - 1].v : 0
   return Math.abs(d) < minimo ? r : { altas: r.altas + (d > 0), quedas: r.quedas + (d < 0), ultima: p.d }
 }, { altas: 0, quedas: 0, ultima: null })
-const extremos = (s, dias) => {
-  const pts = s.pts.filter((p) => p.d >= isoMenos(s.base, dias))
+const extremos = (s) => {
+  const pts = s.pts.filter((p) => p.d >= s.inicio)
   return { min: pts.reduce((a, b) => (b.v < a.v ? b : a)), max: pts.reduce((a, b) => (b.v > a.v ? b : a)) }
 }
 // Correlação de Pearson. Devolve null com poucos pontos ou série sem variação.
@@ -135,7 +139,7 @@ const FONTE = { cdi: 'Banco Central', br: 'B3', cc: 'B3', ntnb: 'Tesouro Transpa
 const GRAFICO = {
   cdi({ cdi, selic }) {
     if (!cdi) return null
-    const u = cdi.pts.at(-1), a = variacao(cdi, 365), meta = vigente(selic, u.d)
+    const u = cdi.pts.at(-1), a = emUmAno(cdi), meta = vigente(selic, u.d)
     const m = a && mudancas(cdi.pts, a.de.d)
     const passos = m && [m.quedas && vezes(m.quedas, 'corte', 'cortes'), m.altas && vezes(m.altas, 'alta', 'altas')].filter(Boolean)
     return {
@@ -198,7 +202,7 @@ const GRAFICO = {
   },
   ntnb({ ntnb }) {
     if (!ntnb) return null
-    const u = ntnb.pts.at(-1), a = variacao(ntnb, 365), m = variacao(ntnb, 30), x = extremos(ntnb, 365)
+    const u = ntnb.pts.at(-1), a = emUmAno(ntnb), m = emUmMes(ntnb), x = extremos(ntnb)
     return {
       base: u.d, titulo: `${ntnb.rotulo} (juro real)`,
       pontos: [
@@ -229,7 +233,7 @@ const GRAFICO = {
   },
   sofr({ sofr, fed }) {
     if (!sofr) return null
-    const u = sofr.pts.at(-1), a = variacao(sofr, 365), x = extremos(sofr, 365), f = vigente(fed, u.d)
+    const u = sofr.pts.at(-1), a = emUmAno(sofr), x = extremos(sofr), f = vigente(fed, u.d)
     const dentro = f && Number.isFinite(f.piso) && (u.v < f.piso ? 'abaixo da' : u.v > f.v ? 'acima da' : 'dentro da')
     const r = correlacaoCom(sofr, fed)
     return {
@@ -245,7 +249,7 @@ const GRAFICO = {
   },
   estr({ estr, ecb }) {
     if (!estr) return null
-    const u = estr.pts.at(-1), a = variacao(estr, 365), x = vigente(ecb, u.d), depois = ecb?.pts.at(-1).d > u.d && ecb.pts.at(-1)
+    const u = estr.pts.at(-1), a = emUmAno(estr), x = vigente(ecb, u.d), depois = ecb?.pts.at(-1).d > u.d && ecb.pts.at(-1)
     const r = correlacaoCom(estr, ecb)
     return {
       base: u.d, titulo: '€STR',
@@ -276,7 +280,7 @@ const GRAFICO = {
 }
 
 const politica = (s, { titulo, nivel, fonte, extra, reage, leia }) => {
-  const u = s.pts.at(-1), a = variacaoPolitica(s, 365), m = a && mudancas(s.pts, isoMenos(s.conferido, 365))
+  const u = s.pts.at(-1), a = politicaEmUmAno(s), m = a && mudancas(s.pts, s.inicio)
   const passos = m && [m.altas && vezes(m.altas, 'alta', 'altas'), m.quedas && vezes(m.quedas, 'corte', 'cortes')].filter(Boolean)
   return {
     base: u.d, titulo,
@@ -312,7 +316,7 @@ const cupomDe = ({ br, cc, us }, d) => (br && cc && d ? leituraCupom({ br: br.se
 // Correlação de níveis entre uma taxa diária e o juro de política vigente em cada dia, nos últimos 12 meses.
 const correlacaoCom = (diaria, politica) => {
   if (!diaria || !politica) return null
-  return correlacao(diaria.pts.filter((p) => p.d >= isoMenos(diaria.base, 365)).map((p) => [p.v, vigente(politica, p.d)?.v]).filter((x) => Number.isFinite(x[1])))
+  return correlacao(diaria.pts.filter((p) => p.d >= diaria.inicio).map((p) => [p.v, vigente(politica, p.d)?.v]).filter((x) => Number.isFinite(x[1])))
 }
 
 function curvaNtnb(ntnb) {
@@ -347,8 +351,8 @@ export function analiseGrafico(kind, dados) {
 const usavel = (x) => (x && !x.antigo ? x : null)
 const card = (nome, naFrase, valor, x) => x && { nome, naFrase, valor: valor(x), mes: x.mes ?? null, ano: x.ano ?? null }
 const taxa = (x) => pct(x.v), acimaDoIpca = (x) => `IPCA + ${pct(x.v)}`
-const doDia = (s) => s && { v: s.pts.at(-1).v, mes: variacao(s, 30)?.d, ano: variacao(s, 365)?.d }
-const daPolitica = (s) => s && { v: s.pts.at(-1).v, mes: variacaoPolitica(s, 30)?.d, ano: variacaoPolitica(s, 365)?.d }
+const doDia = (s) => s && { v: s.pts.at(-1).v, mes: emUmMes(s)?.d, ano: emUmAno(s)?.d }
+const daPolitica = (s) => s && { v: s.pts.at(-1).v, mes: politicaEmUmMes(s)?.d, ano: politicaEmUmAno(s)?.d }
 const ligacao = (titulo, fato, leitura) => fato && { titulo, fato: limpa(fato), leitura }
 
 // "Em 1 mês: em queda, A e B; em alta, C; praticamente parado, D." Só entra quem tem a variação do período.
@@ -419,13 +423,13 @@ function mundo(d) {
   const bcs = [['o Fed', F], ['o BCE', B], ['o Banco do Japão', J]].filter(([, x]) => x?.ano != null)
   const todos = (teste) => bcs.length > 1 && bcs.every(([, x]) => teste(x.ano))
   // BCE no mesmo intervalo do €STR: uma decisão posterior ao último €STR não entra na comparação.
-  const bceAte = estr && ecb && vigente(ecb, estr.base), bceDe = estr && ecb && vigente(ecb, isoMenos(estr.base, 365)), fedAte = sofr && fed && vigente(fed, sofr.base), fedDe = sofr && fed && vigente(fed, isoMenos(sofr.base, 365))
+  const bceAte = estr && ecb && vigente(ecb, estr.base), bceDe = estr && ecb && vigente(ecb, doInicio(estr)?.d ?? ''), fedAte = sofr && fed && vigente(fed, sofr.base), fedDe = sofr && fed && vigente(fed, doInicio(sofr)?.d ?? '')
   const dia1 = [
     S?.ano != null && fedDe && `em 12 meses, a SOFR ${mov(S.ano)} e o teto do Fed ${mov(dif(fedAte.v, fedDe.v))}`,
     E?.ano != null && bceDe && `${S?.ano != null && fedDe ? 'o' : 'em 12 meses, o'} €STR ${mov(E.ano)} e a taxa do BCE, no mesmo intervalo, ${mov(dif(bceAte.v, bceDe.v))}`,
   ].filter(Boolean)
   const incl = us2 && us10 && dif(us10.v, us2.v), ano = us && compara(us, 'y1'), inclAno = incl != null && ano ? dif(lerVenc(us, ano, 10), lerVenc(us, ano, 2)) : null
-  const cdiAno = cdi && fed && em(cdi, isoMenos(cdi.base, 365)), hojeBr = cdi && F && dif(cdi.pts.at(-1).v, vigente(fed, cdi.base)?.v), antesBr = cdiAno && dif(cdiAno.v, vigente(fed, cdiAno.d)?.v)
+  const cdiAno = cdi && fed && doInicio(cdi), hojeBr = cdi && F && dif(cdi.pts.at(-1).v, vigente(fed, cdi.base)?.v), antesBr = cdiAno && dif(cdiAno.v, vigente(fed, cdiAno.d)?.v)
   const juntos = us10?.ano != null && eu10?.ano != null && Math.sign(us10.ano) === Math.sign(eu10.ano)
   return {
     cards, resumo: quemAndou(cards, 'ano', 'Em 12 meses'),

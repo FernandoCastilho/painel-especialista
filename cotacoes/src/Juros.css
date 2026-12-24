@@ -28,6 +28,15 @@
 .juros-grafico { display:flex; flex-direction:column; }
 .juros-grafico > .chart, .juros-grafico > .macro, .juros-grafico > .macro > .chart { display:flex; flex-direction:column; flex:1; margin:0; }
 
+/* "?" e lâmpada lado a lado, na mesma altura e sem folga entre os dois alvos de 44 px. No celular o subtítulo desce para a
+   segunda linha e os dois ficam ao lado dele, em vez de sobrar a lâmpada sozinha numa linha. */
+.juros-grafico h3 .help { align-self:center; }
+.juros-grafico h3 .help.lampada { margin-left:-6px; }
+@media (max-width:699px) {
+  .juros-grafico .chart > header h3 small { flex:1 1 calc(100% - 96px); min-width:0; align-self:center; }
+  .juros-grafico h3 .help { order:1; margin-left:0; }
+}
+
 /* Comentário do gráfico: sempre no pé do quadro, em letra pequena. */
 .grafico-rodape { margin-top:auto; padding-top:10px; }
 .grafico-rodape p { margin:0; color:var(--mut); font-size:.78rem; line-height:1.5; }
