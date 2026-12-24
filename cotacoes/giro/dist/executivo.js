@@ -100,7 +100,7 @@ function giroReport(v){
 const giroGrossName=(...items)=>items.some(v=>(v.amountKind||v.state?.plan?.kind)==='net')?'Valor bruto':'Valor solicitado';
 const giroTotalPaid=s=>(Math.round(s.total*100)+Math.round((s.charges??s.gross-s.net)*100))/100;
 // Quando o dinheiro volta, em meses de 365/12 dias, pelas datas reais.
-// O prazo médio pesa só o principal devolvido em cada vencimento. A duration
+// O prazo médio pesa só o principal devolvido em cada vencimento. O duration
 // (de Macaulay) pesa a parcela inteira, a valor presente pela taxa da operação,
 // com o mesmo desconto que o motor usa para calcular os juros.
 function giroTempoMedio(v){

@@ -110,7 +110,7 @@ const start=(extra={},{term=36,rate='1,50',period=1,plan={},edits={}}={})=>{
   patch=extra;linhas=edits;ctx.plan={...plan,period};$('months').value=term;$('rate').value=rate;ctx.expanded=false;
   return ctx.update();
 };
-const LINHAS=['taxa','ritmo','parcela','juros','liquido','custo','total','iof','cetm','ceta','medio','duration'];
+const duracoes=new Map(),LINHAS=['taxa','ritmo','parcela','juros','liquido','custo','total','iof','cetm','ceta','medio'];
 const cols=()=>box.querySelectorAll('thead th[data-term]').map(th=>Number(th.dataset.term));
 const cell=(t,linha)=>box.querySelector('table').rows[LINHAS.indexOf(linha)+1].cells[cols().indexOf(t)+1];
 const head=t=>box.querySelector('thead th[data-term="'+t+'"]');
@@ -139,7 +139,7 @@ function same(t,taxa,ritmo){
   assert.deepEqual(['juros','liquido','custo','total','iof'].map(l=>value(t,l)),[s.interest,s.net,s.cost,pago,s.tax.total].map(fmt));
   assert.deepEqual([value(t,'cetm'),value(t,'ceta')],[ctx.giroPct(s.monthly,true),ctx.giroPct(s.cet,true)]);
   const tempo=ctx.giroTempoMedio({painel:true,rate:taxa,date:cfg.date,...patch,s});
-  assert.deepEqual([value(t,'medio'),value(t,'duration')],[tempo.medio,tempo.duration].map(giroMeses));
+  assert.equal(value(t,'medio'),giroMeses(tempo.medio));duracoes.set(t,giroMeses(tempo.duration));
   return s;
 }
 const flowIs=(t,s)=>{
@@ -159,7 +159,7 @@ const flowIs=(t,s)=>{
 start();
 assert.deepEqual(cols(),[12,24,36,48,60]);
 assert.deepEqual(box.querySelector('table').rows.map(r=>r.cells[0].textContent),
-  ['Prazo','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio','Duration']);
+  ['Prazo','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio']);
 assert.deepEqual(chosen(),[36]);assert(head(36).classes.has('termCurrent'));assert.match(head(36).textContent,/Atual/);
 assert($('termPreview').hidden);assert.equal(ctx.window.giroMarkedTerms(),null);
 assert($('termMain').querySelector('svg')&&$('expand').querySelector('svg'));
@@ -169,14 +169,14 @@ for(const t of cols())same(t,1.5,1);
 assert.deepEqual(['parcela','liquido','custo','total','ceta','cetm'].map(l=>value(48,l)),['8.871,40','240.230,18','132.368,62','382.368,62','22,15%','1,68%']);
 assert.equal(cents(real(48,1.5,1).total),37259880);
 
-// O "?" fica só no Duration e explica com os prazos marcados. As linhas não levam o nome do método.
+// O "?" fica no Prazo médio e explica com os prazos marcados. O duration só aparece na explicação.
 const ajuda=box.querySelectorAll('.ajudaPick');
-assert.equal(ajuda.length,1);assert.equal(ajuda[0].parent.textContent,'Duration');assert.match(ajuda[0].attrs['aria-label'],/Prazo médio e Duration/);
-assert.deepEqual(box.querySelectorAll('.linhaMenor').map(r=>r.cells[0].textContent),['Prazo médio','Duration']);
+assert.equal(ajuda.length,1);assert.equal(ajuda[0].parent.textContent,'Prazo médio');assert.match(ajuda[0].attrs['aria-label'],/Prazo médio e Duration/);
+assert.deepEqual(box.querySelectorAll('.linhaMenor').map(r=>r.cells[0].textContent),['Prazo médio']);assert.doesNotMatch(box.innerHTML.replace(/(title|aria-label)="[^"]*"/g,''),/duration/i);
 let aberta=0;$('ajudaPrazo').showModal=()=>aberta++;
 box.onclick({target:{closest:s=>s==='.ajudaPick'}});box.onclick({target:{closest:()=>null}});
 assert.equal(aberta,1);assert.deepEqual($('ajudaExemplo').children.map(x=>x.textContent),
-  ['36 meses: prazo médio de '+value(36,'medio')+' e duration de '+value(36,'duration')+'.']);
+  ['36 meses: prazo médio de '+value(36,'medio')+' e duration de '+duracoes.get(36)+'.']);
 mark(60);box.onclick({target:{closest:()=>true}});assert.equal($('ajudaExemplo').children.length,2);
 
 // Marcar o segundo prazo explica a troca, mostra as parcelas e entrega a comparação.

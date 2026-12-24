@@ -256,13 +256,13 @@ select{border:none;background:none;width:100%;font:inherit;color:#112643}#city,#
 <p>Exemplo: o cliente pega R$ 100 e devolve R$ 50 de principal no mês 1 e R$ 50 no mês 3. Ficou com o dinheiro por 2 meses, em média.</p>
 <p>É ele que explica os juros. Quando eles são pagos todo mês, valor do crédito × taxa ao mês × prazo médio chega perto dos juros totais.</p>
 <h3>Duration</h3>
-<p>Mostra <b>em quanto tempo o banco recebe de volta</b>, em média, juros e principal. É a duration de Macaulay, nome do economista que criou a conta.</p>
+<p>Mostra <b>em quanto tempo o banco recebe de volta</b>, em média, juros e principal. É o duration de Macaulay, nome do economista que criou a conta.</p>
 <p>Ela usa o valor presente, que é quanto uma parcela futura vale hoje, descontada pela taxa da operação. São três passos:</p>
 <ol><li>Traga cada parcela, com juros e principal, a valor presente.</li><li>Multiplique cada valor presente pelo prazo daquela parcela, em meses.</li><li>Some os resultados e divida pela soma dos valores presentes.</li></ol>
 <p>Exemplo: os mesmos R$ 100, a 10% ao mês. A parcela do mês 1 vale hoje R$ 55 e a do mês 3 vale R$ 45. A conta é (55 × 1 + 45 × 3) ÷ 100 = 1,9 mês.</p>
 <h3>Como comparar</h3>
-<p>Em geral, a duration fica menor que o prazo médio, porque os juros também voltam a cada parcela, desde a primeira. Com pagamento único ou taxa zero, as duas são iguais.</p>
-<p>Quanto maior a duration, mais o valor da operação sente uma mudança na taxa de juros.</p>
+<p>Em geral, o duration fica menor que o prazo médio, porque os juros também voltam a cada parcela, desde a primeira. Com pagamento único ou taxa zero, os dois são iguais.</p>
+<p>Quanto maior o duration, mais o valor da operação sente uma mudança na taxa de juros.</p>
 <h3>Nesta simulação</h3>
 <ul id="ajudaExemplo"></ul>
 <p class="ajudaNota">A conta usa os dias reais até cada vencimento. Um mês equivale a 365 dias divididos por 12. Encargos à vista não entram. Sem parcelas editadas, o valor do crédito não muda o resultado.</p></dialog>

@@ -42,7 +42,6 @@
     if (valor && Object.keys(valor).length) lista[term] = valor; else delete lista[term];
     plan.prazos = {...plan.prazos, proprios:lista};
   }
-  const TEMPO = ['Prazo médio','Duration'];
   const PERIODOS = {0:'Único', 1:'Mensal', 2:'Bimestral', 3:'Trimestral', 4:'Quadrimestral', 6:'Semestral'};
   const GUARDADO = 'giro.prazos.v2';
   const slide = () => !!document.body?.classList?.contains?.('giro-slide');
@@ -425,7 +424,7 @@
       const x = box.scrollLeft;
       box.innerHTML = '<table style="--n:'+colunas.length+'" aria-label="Comparação dos prazos em reais"><thead><tr><th scope="col">Prazo</th>'+
         novas[0].map((v, k) => '<th scope="col" data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</th>').join('')+'</tr></thead><tbody>'+
-        labels.map((label, i) => '<tr'+(TEMPO.includes(label)?' class="linhaMenor"':'')+'><th scope="row"'+(label==='Duration'?' aria-label="Duration"':'')+'><button type="button" class="linhaPick28" aria-pressed="false" title="Destacar a linha">'+label+'</button>'+(label==='Duration'?'<button type="button" class="ajudaPick" aria-haspopup="dialog" aria-label="'+AJUDA+'" title="'+AJUDA+'"></button>':'')+'</th>'+novas[i+1].map((v, k) => '<td data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+        labels.map((label, i) => '<tr'+(label==='Prazo médio'?' class="linhaMenor"':'')+'><th scope="row"'+(label==='Prazo médio'?' aria-label="Prazo médio"':'')+'><button type="button" class="linhaPick28" aria-pressed="false" title="Destacar a linha">'+label+'</button>'+(label==='Prazo médio'?'<button type="button" class="ajudaPick" aria-haspopup="dialog" aria-label="'+AJUDA+'" title="'+AJUDA+'"></button>':'')+'</th>'+novas[i+1].map((v, k) => '<td data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
       (box.dataset ||= {}).forma = forma;
       box.scrollLeft = x;
     } else novas.forEach((linha, i) => linha.forEach((v, k) => {
@@ -462,7 +461,7 @@
     const terms = withCurrent(allTerms ? Array.from({length:49}, (_,i)=>12+i) : main, p.term, ...marca.outros);
     const title = p.system === 'bullet' ? 'Quitação' : p.painel && p.grace ? '1ª com amortização' : '1ª parcela';
     const unidade = anual() ? 'a.a.' : 'a.m.', map = new Map(), feitas = new Map();
-    const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio','Duration'];
+    const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio'];
     const colunas = terms.map(term => {
       const here = term === p.term, c = condicoes(term, p);
       feitas.set(term, c);
@@ -481,14 +480,14 @@
         const reason = term <= p.graceMonths ? 'Prazo menor ou igual à carência' :
           p.system !== 'bullet' && (term-p.graceMonths)%c.period ? 'Prazo incompatível com esta periodicidade' :
           plan.adapt ? 'Incompatível com os limites' : 'Confira datas, valores e encargos';
-        return {term, here, proprio, invalida:true, celulas:[cabeca.replace('§','').replace('<input ','<input disabled data-fora ').replace('<small>Atual</small>',''), taxa, ritmo, '<small class="termReason">'+reason+'</small>', ...Array(9).fill('—')]};
+        return {term, here, proprio, invalida:true, celulas:[cabeca.replace('§','').replace('<input ','<input disabled data-fora ').replace('<small>Atual</small>',''), taxa, ritmo, '<small class="termReason">'+reason+'</small>', ...Array(8).fill('—')]};
       }
       map.set(term, item);
       const peak = cents(item.peak)-cents(item.payment) > (p.system==='price' && !item.edits ? 2 : 1);
       const max = peak ? '<small class="termPeak">Máx. mensal '+fmt(item.peak)+'</small>' : '';
       return {term, here, proprio, celulas:[cabeca.replace('§', item.edits?' *':''), taxa, ritmo, fmt(item.payment)+max, fmt(item.interest), fmt(item.net),
         fmt(item.cost), fmt(item.total), fmt(item.iof), giroPct(item.monthly,true), giroPct(item.annual,true),
-        giroMeses(item.tempo.medio), giroMeses(item.tempo.duration)]};
+        giroMeses(item.tempo.medio)]};
     });
     const adjusted = [...map.values()].some(item=>item.edits);
     $id('compare').classList.toggle('hasEdits', adjusted);
