@@ -240,7 +240,7 @@ html:root #terms #results27.longMoney .rMetrics>div b{font-size:clamp(.9rem,1.3v
    valores alarga em todas as linhas. Sem espaço, só o nome dele sobe. */
 @media(min-width:1281px){
   #terms .expenseFields:has(.longCost) .expense{
-    grid-template-columns:minmax(0,1.08fr) minmax(calc(var(--body) * 10.3),1fr) minmax(101px,.86fr)
+    grid-template-columns:minmax(0,1.08fr) minmax(calc(var(--body) * 10.9),1fr) minmax(101px,.86fr)
   }
 }
 @media(max-width:1280px){
@@ -248,15 +248,20 @@ html:root #terms #results27.longMoney .rMetrics>div b{font-size:clamp(.9rem,1.3v
   #terms .expense.longCost>label{grid-column:1/-1}
   #terms .expense.longCost .inputIssue{grid-row:3}
 }
+@media(min-width:761px) and (max-width:1170px),(max-width:370px){
+  #terms .expense.longCost{grid-template-columns:minmax(0,1fr) 94px}
+}
 /* Celular muito estreito: o nome de todo encargo sobe, sem partir palavra. */
 @media(max-width:310px){
   #terms .expense,#terms .expense.longCost{grid-template-columns:minmax(0,1fr) 94px}
   #terms .expense>label{grid-column:1/-1}
   #terms .expense .inputIssue{grid-row:3}
+  #terms .expense.longCost .box #fee{font-size:.8rem}
 }
 /* A sobra de altura do cartão se divide entre as linhas do Resultado. */
 @media(min-width:1000px){
-  #terms #results27 .rMetrics{flex:1 1 auto;align-content:space-between}
+  #terms #results27 .rMetrics{flex:1 1 auto;align-content:space-between;margin-bottom:16px}
   #terms #results27 .costBreak{display:flex;flex-direction:column;flex:2 1 auto;margin-top:0}
+  #terms #results27 .costBreak,html:root[data-theme=dark] #terms #results27 .costBreak{padding-top:12px}
   #terms #results27 .costBreak .part{flex:1 1 auto}
 }

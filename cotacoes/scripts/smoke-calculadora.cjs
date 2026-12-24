@@ -124,7 +124,7 @@ async function conferirPacoteGiro(b, base, width, out) {
     return { id: campo.id, valor: campo.value, falta: campo.scrollWidth - campo.clientWidth, partida: palavra,
       sobrepoe: n.direita > c.esquerda && n.base > c.topo + 1 && n.topo < c.base - 1, caixa: Math.round(c.direita - c.esquerda) }
   }))
-  await preencher(giro, 'fee', '1.000.000,00')
+  await preencher(giro, 'fee', '10.000.000,00')
   const larguras = width > 760 ? [[1366, 768], [1100, 768], [1440, 900], [1920, 1080], [820, 1100]] : [[width, 844], [360, 800], [320, 700], [500, 844]]
   for (const [w, h] of larguras) {
     await p.setViewportSize({ width: w, height: h })
@@ -135,18 +135,25 @@ async function conferirPacoteGiro(b, base, width, out) {
   }
   await p.setViewportSize({ width: larguras[0][0], height: larguras[0][1] })
   await foto('encargos-longos')
+  // O fee maior que a operação dá aviso de erro e também aparece inteiro.
+  await preencher(giro, 'amount', '250.000,00')
+  await preencher(giro, 'fee', '1.000.000,00')
+  const comErro = (await encargos()).find(x => x.id === 'fee')
+  console.log('encargos com aviso', JSON.stringify(comErro))
+  assert.ok(comErro.falta <= 1 && !comErro.sobrepoe, 'fee inteiro com aviso: ' + JSON.stringify(comErro))
   await preencher(giro, 'fee', '0,00')
-  if (width > 760) {
-    await preencher(giro, 'amount', '250.000,00')
+  if (width > 760) for (const [w, h] of [[1920, 1080], [1440, 900], [1366, 768]]) {
+    await p.setViewportSize({ width: w, height: h })
+    await p.waitForTimeout(250)
     const vaos = await giro.locator('#results27').evaluate(card => {
       const topo = el => el.getBoundingClientRect().top, base = el => el.getBoundingClientRect().bottom
       const m = [...card.querySelectorAll('.rMetrics>div')], custo = card.querySelector('.costBreak')
       return { entreNumeros: Math.round(topo(m[2]) - base(m[0])), antesDoCusto: Math.round(topo(custo) - base(m[3])),
         linhas: [...custo.querySelectorAll('.part')].map(el => Math.round(el.getBoundingClientRect().height)), fim: Math.round(base(card) - base(card.querySelector('.tileBody').lastElementChild)) }
     })
-    console.log('resultado', JSON.stringify(vaos))
-    assert.ok(vaos.antesDoCusto <= 24 && vaos.entreNumeros <= 45, 'sem vão no meio do Resultado: ' + JSON.stringify(vaos))
-    await foto('abertura')
+    console.log('resultado', w, JSON.stringify(vaos))
+    assert.ok(vaos.antesDoCusto >= 12 && vaos.antesDoCusto <= 24 && vaos.entreNumeros <= 45 && Math.max(...vaos.linhas) <= 56, 'sem vão no Resultado em ' + w + ': ' + JSON.stringify(vaos))
+    if (w === 1366) await foto('abertura')
   }
   assert.equal(await campo('newScenario').evaluate(el => getComputedStyle(el).color), 'rgb(9, 11, 16)', 'Novo cenário sem azul')
   await abrir('simSettings')
