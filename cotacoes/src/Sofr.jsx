@@ -9,6 +9,7 @@ import { Aviso } from './Avisos.jsx'
 import { useMemo, useState } from 'react'
 import Explain from './Explain.jsx'
 import { fmtDate, useWidth } from './HistoryChart.jsx'
+import { LampadaDoGrafico, RodapeDoGrafico } from './GraficoExtras.jsx'
 
 const H = 260
 const M = { t: 14, r: 16, b: 30, l: 52 }
@@ -115,6 +116,7 @@ export default function SofrChart({ macro, range }) {
           <i className="swatch" /> <Flag code="USD" width={18} height={12} />SOFR
           <small>EUA · overnight, taxa do dia</small>
           <Explain id="sofr" grafico />
+          <LampadaDoGrafico />
         </h3>
         <RefreshButton files={['macro.json']} label="SOFR" />
       </header>
@@ -163,6 +165,7 @@ export default function SofrChart({ macro, range }) {
         )}
       </div>
       <p className="chart-access-text" role="status" aria-live="polite">{hp && `${fmtDate(hp.t,true)}: SOFR ${pct(hp.raw)}`}</p>
+      <RodapeDoGrafico />
       <Aviso title="SOFR · EUA"><p className="status">
         {last ? `Último: ${pct(last[1])} em ${fmtDate(last[0], true)} · ` : ''}
         {first ? `Série desde ${fmtDate(first[0], true)} · ` : ''}

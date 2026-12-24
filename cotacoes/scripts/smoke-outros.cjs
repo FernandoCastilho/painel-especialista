@@ -196,10 +196,10 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.equal(await p.locator(`${REF} .chart h3 .flag`).count(), n, 'bandeira em cada gráfico')
       assert.equal(await p.locator(`${REF} .plot svg[role=img]`).count(), n, 'um gráfico por indicador na página')
       // tooltips: todo gráfico tem o "?" e o balão abre inteiro
-      const helps = p.locator(`${REF} .chart h3 .help button`)
+      const helps = p.locator(`${REF} .chart h3 .help:not(.lampada) button`)
       assert.equal(await helps.count(), n, 'tooltip em cada gráfico')
       for (const [rot, rx] of [['Brasil · CDI', /B3 calcula a média/], ['SOFR', /mediana, ponderada pelo volume/], ['Fed', /faixa/], ['€STR', /sem os 25% menores/], ['BCE (depósito)', /piso do juro/], ['Japão', /Banco do Japão/]]) {
-        const btn = p.locator(`${REF} .chart h3`, { hasText: rot }).first().locator('.help button')
+        const btn = p.locator(`${REF} .chart h3`, { hasText: rot }).first().locator('.help:not(.lampada) button')
         await btn.scrollIntoViewIfNeeded()
         // A folha móvel abre por acionamento explícito; hover é o contrato desktop.
         if (width <= 560) await btn.click()

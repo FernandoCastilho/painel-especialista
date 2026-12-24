@@ -8,6 +8,7 @@ import { Plot, useWidth } from './HistoryChart.jsx'
 import { busDaysIn } from './holidays.js'
 import { diasDoHorizonte, forwardBetween, forwardSeries, horizonTable } from './cdiFuturo.js'
 import IndicatorTable from './IndicatorTable.jsx'
+import { LampadaDoGrafico, RodapeDoGrafico, useRodape } from './GraficoExtras.jsx'
 
 const pct = (v) => `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 const dm = (iso) => iso.split('-').reverse().join('/')
@@ -17,6 +18,7 @@ const dm = (iso) => iso.split('-').reverse().join('/')
 // Sem ele, até 12 meses, como antes.
 export default function CdiFuturo({ curves, macro, hol, preview = false, prazoMeses }) {
   const [ref, width] = useWidth()
+  const resumoNoRodape = !!useRodape() && preview // na aba Juros, o comentário fica no pé do gráfico
   const br = curves.data?.br
   const today = br?.compare?.find((c) => c.id === 'hoje')
   const pts = today ? br.curves[today.date] : null
@@ -58,6 +60,7 @@ export default function CdiFuturo({ curves, macro, hol, preview = false, prazoMe
             <h3>
               <Flag code="BRL" width={18} height={12} />CDI a termo implícito
               <Explain id="cdiFuturo" grafico />
+              <LampadaDoGrafico />
               <small>% a.a., taxa a termo do DI no intervalo que você escolher</small>
             </h3>
             <RefreshButton files={['curves.json', 'macro.json']} label="CDI futuro" />
@@ -69,7 +72,7 @@ export default function CdiFuturo({ curves, macro, hol, preview = false, prazoMe
             <DateRangePicker label="Período do CDI futuro" start={rawFrom} end={rawTo} min={base} max={maxIso} onChange={(from, to) => setPick({ from, to })} />
           </div>}
           {adjusted && <p className="status stale">Datas ajustadas: a curva vale de {dm(base)} (data-base) a {dm(maxIso)} (último vértice). Mostrando {dm(from)} a {dm(to)}.</p>}
-          {term != null ? (
+          {term != null && resumoNoRodape ? null : term != null ? (
             <p className="cdif-result">
               CDI a termo de {dm(from)} a {dm(to)}: <b>{pct(term)}</b> a.a.
               {d1 > 0 && avgToEnd != null && <> · CDI médio de hoje até {dm(to)}: <b>{pct(avgToEnd)}</b></>}
@@ -79,6 +82,7 @@ export default function CdiFuturo({ curves, macro, hol, preview = false, prazoMe
             <p className="status stale">Escolha um intervalo dentro da curva (até {dm(maxIso)}), com “Até” depois de “De”.</p>
           )}
           <div ref={ref}>{series && <Plot points={series} width={width} color="var(--chart-teal)" code="cdif" fmt={pct} label="CDI a termo" compare={false} compareReason="a curva a termo projeta taxas por horizonte, sem série histórica anual equivalente nesta visão." scales={false} nice labels light={light} />}</div>
+          <RodapeDoGrafico />
           {!preview && <details className="table" open>
             <summary>Tabela por horizonte</summary>
             <div className="scroll">

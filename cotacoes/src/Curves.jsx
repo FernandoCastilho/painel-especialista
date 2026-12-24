@@ -21,6 +21,7 @@ import { normalizeEuroCurve } from './euroCurve.js'
 import Estado from './Estado.jsx'
 import IndicatorTable from './IndicatorTable.jsx'
 import { curveTable } from './curveTable.js'
+import { LampadaDoGrafico, RodapeDoGrafico, useRodape } from './GraficoExtras.jsx'
 
 const H = 260
 const M = { t: 14, r: 16, b: 30, l: 52 }
@@ -39,6 +40,7 @@ export function CurveChart({ title, subtitle, data, mode, source, help, bare = f
   const [ref, width] = useWidth()
   const [off, setOff] = useState(() => new Set(soUltimo ? (data?.compare ?? []).slice(1).map((c) => c.date) : []))
   const [hover, setHover] = useState(null)
+  const rodape = useRodape()
   const plotRef = useTocarFora(hover != null, setHover)
   const [announcement, setAnnouncement] = useState('')
   const chartId = useId()
@@ -118,12 +120,13 @@ export function CurveChart({ title, subtitle, data, mode, source, help, bare = f
             <Flag code={bandeiraDe(title)} width={18} height={12} />{title}
             <small>{subtitle}</small>
             <Explain id={help} grafico />
+            <LampadaDoGrafico />
           </h3>
           {refresh && <RefreshButton files={refresh} label={title} />}
         </header>
       )}
       {/* uma linha curta só; o detalhe das datas de comparação fica no "?" da legenda */}
-      {!prazo && <p className="chart-comparison-note">Eixo por prazo de vencimento, não por data.{escalaDesde > 0 && ' Vencimentos com menos de 3 meses ficam fora da escala; seguem na tabela.'}</p>}
+      {!prazo && !rodape && <p className="chart-comparison-note">Eixo por prazo de vencimento, não por data.{escalaDesde > 0 && ' Vencimentos com menos de 3 meses ficam fora da escala; seguem na tabela.'}</p>}
       <div className="curve-legend">
         {periodHelp && <span className="curve-legend-title">Curvas de comparação <Explain id={periodHelp} /></span>}
         {compare.map((c, i) => (
@@ -183,6 +186,7 @@ export function CurveChart({ title, subtitle, data, mode, source, help, bare = f
           <div className="placeholder" style={{ height: H }}>Selecione ao menos uma data.</div>
         )}
       </div>
+      <RodapeDoGrafico />
       <Aviso title={title}><p className="status">{source}</p>
       {compare[0]?.date && <p className="status">Referência: {day(data.sourceDate || compare[0].date)}{data.checkedAt ? ` · Conferência dos vértices: ${dataTimestamp(data.checkedAt)}` : ''}.</p>}</Aviso>
       {data.discoveryPending && <p className="status stale" role="status">Catálogo de datas indisponível. Vértices conferidos somente nas datas oficiais já conhecidas; não foi possível confirmar uma referência mais recente.</p>}
