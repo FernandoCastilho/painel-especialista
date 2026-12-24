@@ -27,10 +27,7 @@ const base = process.env.SMOKE_BASE_URL
       } catch (e) { console.log(`ERRO ${nome}-${w}-${t} ${e.message.split('\n')[0]}`) }
       await p.close()
     }
-    await tela('setores', '/#setores/pasta/tic')
-    await tela('estudo', '/#setores/topico/tic/0')
-    await tela('estudo2', '/#setores/topico/varejo/0')
-    await tela('bancos', '/#bancos', async (p) => { await p.locator('.banks-table tbody tr[data-metric] button').first().click() })
+    await tela('bancos', '/#bancos', async (p) => { await p.locator('.banks-table tbody tr[data-metric] button').first().click(); await p.waitForTimeout(1500) })
     await c.close()
   }))
   await b.close()

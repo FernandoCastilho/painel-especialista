@@ -68,6 +68,19 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
       await hist.getByText('Ver tabela mês a mês').click()
       assert.equal(await hist.locator('tbody tr').count(), 25)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `rolagem lateral em ${onde}`)
+
+      // Resumo longo: começa fechado na lâmpada, abre no toque ou no teclado e sai inteiro na impressão.
+      await page.goto(`${base}/#setores/pasta/tic`)
+      const quadro = page.locator('.central-highlight .lampada-quadro'), resumo = quadro.locator('p').first(), titulo = quadro.locator('> summary')
+      await titulo.waitFor()
+      assert.equal(await resumo.isVisible(), false, `resumo começa fechado em ${onde}`)
+      assert.ok((await titulo.boundingBox()).height >= 44, `título do resumo menor que 44 px em ${onde}`)
+      await page.emulateMedia({ media: 'print' })
+      assert.ok(await resumo.isVisible(), `resumo some na impressão em ${onde}`)
+      await page.emulateMedia({ media: 'screen' })
+      if (celular) await titulo.tap()
+      else { await titulo.focus(); await titulo.press('Enter') }
+      assert.ok(await resumo.isVisible(), `resumo não abre em ${onde}`)
       assert.deepEqual(erros, [], onde)
       await context.close()
       console.log(`Fluxo cambial e feriado: ${onde} ok`)
