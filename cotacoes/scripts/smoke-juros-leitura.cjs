@@ -94,6 +94,10 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
         await bloco.screenshot({ path: `${out}/${tag}-${nome.startsWith('Brasil') ? 'brasil' : 'mundo'}.png` })
         await botao.click()
       }
+      // Fechada na tela, a leitura sai inteira na impressão.
+      await p.emulateMedia({ media: 'print' })
+      assert.deepEqual(await p.locator('.juros-leitura').evaluateAll((els) => els.map((el) => [el.querySelector('details').open, el.querySelector('.juros-leitura-nota').checkVisibility()])), [[false, true], [false, true]], `${tag}: leitura some na impressão`)
+      await p.emulateMedia({ media: null })
       await p.screenshot({ path: `${out}/${tag}-pagina.png`, fullPage: true })
 
       // Ampliado: a lâmpada e o rodapé seguem no detalhe; na NTN-B valem só para o vencimento padrão.
