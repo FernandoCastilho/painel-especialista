@@ -1,5 +1,7 @@
 # Como trabalhamos (Fernando + Claude)
 
+@AGENTS.md
+
 Estas regras valem em toda sessão deste projeto.
 
 ## 1. Pedido comum: executar sem perguntar
