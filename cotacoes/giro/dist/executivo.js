@@ -1,5 +1,5 @@
 /* global GiroMath, calendarFor, giroAnnual, giroPct, giroPctCents */
-/* exported giroPeak, giroSpecialKeys, renderExecutive */
+/* exported giroMeses, giroPeak, giroSpecialKeys, giroTempoMedio, renderExecutive */
 // Meses civis completos e dias restantes até o vencimento efetivo.
 function giroDuration(start,end){
   const a=new Date(start), b=new Date(end);
@@ -99,6 +99,22 @@ function giroReport(v){
 // No modo Líquido o bruto é calculado, e não o que o cliente pediu.
 const giroGrossName=(...items)=>items.some(v=>(v.amountKind||v.state?.plan?.kind)==='net')?'Valor bruto':'Valor solicitado';
 const giroTotalPaid=s=>(Math.round(s.total*100)+Math.round((s.charges??s.gross-s.net)*100))/100;
+// Quando o dinheiro volta, em meses de 365/12 dias, pelas datas reais.
+// O prazo médio pesa só o principal devolvido em cada vencimento. O duration
+// (de Macaulay) pesa a parcela inteira, a valor presente pela taxa da operação,
+// com o mesmo desconto que o motor usa para calcular os juros.
+function giroTempoMedio(v){
+  const inicio=Date.parse(v.date),i=v.rate/100;
+  let principal=0,devolvido=0,presente=0,recebido=0,fator=1;
+  for(const r of v.s.rows){
+    const dias=r.days??(Date.parse(r.iso)-inicio)/86400000,meses=dias*12/365;
+    fator=v.painel?Math.exp(-Math.log1p(i)*dias/30):fator/(1+r.rate);
+    const volta=Math.max(0,r.principal),hoje=r.payment*fator;
+    principal+=volta;devolvido+=volta*meses;presente+=hoje;recebido+=hoje*meses;
+  }
+  return {medio:devolvido/principal,duration:recebido/presente};
+}
+const giroMeses=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' meses':'—';
 const giroFeeLabels={fee:'Fee',tariff:'Tarifa de contratação',registry:'Registro e avaliação',insurance:'Seguro prestamista',other:'Outros custos'};
 // Uma única descrição das alterações serve à tela, à síntese e ao documento.
 function giroFacts(v){

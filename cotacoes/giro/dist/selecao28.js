@@ -66,7 +66,7 @@
   const pintarPrazos=()=>{for(const row of options.querySelectorAll?.('tbody tr')||[])acender(row,nomeDa(row)===linhaPrazos)};
   options.addEventListener('click',e=>{
     const row=e.target.closest('tbody tr');
-    if(!row||e.target.closest('input,select,label,.termField')||(!e.target.closest('button')&&draggingText()))return;
+    if(!row||e.target.closest('input,select,label,.termField,.ajudaPick')||(!e.target.closest('button')&&draggingText()))return;
     const nome=nomeDa(row);
     linhaPrazos=nome===linhaPrazos?'':nome;
     pintarPrazos();

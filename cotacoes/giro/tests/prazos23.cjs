@@ -84,7 +84,7 @@ for(const n of ['readRate','fmtRate'])vm.runInContext(orc.match(new RegExp('cons
 const screen=fs.readFileSync(path.join(__dirname,'../dist/prazos23.js'),'utf8');
 const load=()=>vm.runInContext(screen,ctx,{filename:'prazos23.js'});
 load();
-const model=vm.runInContext('GiroMath',ctx),totalPaid=vm.runInContext('giroTotalPaid',ctx);
+const giroMeses=vm.runInContext('giroMeses',ctx),model=vm.runInContext('GiroMath',ctx),totalPaid=vm.runInContext('giroTotalPaid',ctx);
 const cfg={painel:true,base:'dc',amount:250000,amountKind:'gross',graceMonths:6,system:'price',payGrace:false,date:'2026-12-15',
   cal:ctx.calendarFor('Sorocaba - SP',[],[],true),fee:1000,feePct:false,tariff:500,registry:0,other:0,insurancePct:0,financed:{},
   exceptions:[],prefix:[],dates:{},cap:0,adapt:false,taxMode:'pj'};
@@ -110,7 +110,7 @@ const start=(extra={},{term=36,rate='1,50',period=1,plan={},edits={}}={})=>{
   patch=extra;linhas=edits;ctx.plan={...plan,period};$('months').value=term;$('rate').value=rate;ctx.expanded=false;
   return ctx.update();
 };
-const LINHAS=['taxa','ritmo','parcela','juros','liquido','custo','total','iof','cetm','ceta'];
+const duracoes=new Map(),LINHAS=['taxa','ritmo','parcela','juros','liquido','custo','total','iof','cetm','ceta','medio'];
 const cols=()=>box.querySelectorAll('thead th[data-term]').map(th=>Number(th.dataset.term));
 const cell=(t,linha)=>box.querySelector('table').rows[LINHAS.indexOf(linha)+1].cells[cols().indexOf(t)+1];
 const head=t=>box.querySelector('thead th[data-term="'+t+'"]');
@@ -138,6 +138,8 @@ function same(t,taxa,ritmo){
   assert(cell(t,'parcela').textContent.startsWith(fmt(s.payment)));
   assert.deepEqual(['juros','liquido','custo','total','iof'].map(l=>value(t,l)),[s.interest,s.net,s.cost,pago,s.tax.total].map(fmt));
   assert.deepEqual([value(t,'cetm'),value(t,'ceta')],[ctx.giroPct(s.monthly,true),ctx.giroPct(s.cet,true)]);
+  const tempo=ctx.giroTempoMedio({painel:true,rate:taxa,date:cfg.date,...patch,s});
+  assert.equal(value(t,'medio'),giroMeses(tempo.medio));duracoes.set(t,giroMeses(tempo.duration));
   return s;
 }
 const flowIs=(t,s)=>{
@@ -157,15 +159,29 @@ const flowIs=(t,s)=>{
 start();
 assert.deepEqual(cols(),[12,24,36,48,60]);
 assert.deepEqual(box.querySelector('table').rows.map(r=>r.cells[0].textContent),
-  ['Prazo','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.']);
+  ['Prazo','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio']);
 assert.deepEqual(chosen(),[36]);assert(head(36).classes.has('termCurrent'));assert.match(head(36).textContent,/Atual/);
 assert($('termPreview').hidden);assert.equal(ctx.window.giroMarkedTerms(),null);
-assert.equal(text('termMain'),'Principais');assert.equal(text('expand'),'Todos');
+assert($('termMain').querySelector('svg')&&$('expand').querySelector('svg'));
 for(const id of ['termMain','expand'])assert.match($(id).attrs['aria-label'],/12.*60 meses/);
 for(const t of cols())same(t,1.5,1);
 // Total pago inclui os encargos descontados na liberação.
 assert.deepEqual(['parcela','liquido','custo','total','ceta','cetm'].map(l=>value(48,l)),['8.871,40','240.230,18','132.368,62','382.368,62','22,15%','1,68%']);
 assert.equal(cents(real(48,1.5,1).total),37259880);
+
+// O "?" fica no Prazo médio e explica com os prazos da simulação. O duration só aparece na explicação.
+const ajuda=box.querySelectorAll('.ajudaPick');
+assert.equal(ajuda.length,1);assert.equal(ajuda[0].parent.textContent,'Prazo médio');assert.match(ajuda[0].attrs['aria-label'],/Prazo médio e Duration/);
+assert.deepEqual(box.querySelectorAll('.linhaMenor').map(r=>r.cells[0].textContent),['Prazo médio']);assert.doesNotMatch(box.innerHTML.replace(/(title|aria-label)="[^"]*"/g,''),/duration/i);
+let aberta=0;$('ajudaPrazo').showModal=()=>aberta++;
+box.onclick({target:{closest:s=>s==='.ajudaPick'}});box.onclick({target:{closest:()=>null}});
+assert.equal(aberta,1);
+// O quadro traz o duration de cada prazo da simulação, com os marcados em destaque.
+const quadro=()=>$('ajudaExemplo').children.map(r=>[...r.children.map(c=>c.textContent),r.classList.contains('ajudaMarcado')?'ajudaMarcado':'']);
+const linhasQuadro=(marcados,termos=[12,24,36,48,60])=>termos.map(t=>[t+' meses',value(t,'medio'),duracoes.get(t),marcados.includes(t)?'ajudaMarcado':'']);
+[12,24,36,48,60].forEach(t=>same(t,Number(value(t,'taxa').replace(',','.')),+value(t,'ritmo')));
+assert.deepEqual(chosen(),[36]);assert.deepEqual(quadro(),linhasQuadro([36]));
+mark(60);box.onclick({target:{closest:()=>true}});assert.deepEqual(quadro(),linhasQuadro([36,60]));assert.equal($('ajudaDestaque').hidden,false);
 
 // Marcar o segundo prazo explica a troca, mostra as parcelas e entrega a comparação.
 const before=start();

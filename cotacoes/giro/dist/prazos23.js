@@ -1,4 +1,4 @@
-/* global GiroMath, giroTotalPaid, cash, expanded:writable, flowOverrides, fmt, fmtRate, giroAnnual, giroLayout, giroPct, plan:writable, readRate, update, useContractRate */
+/* global GiroMath, giroTotalPaid, cash, expanded:writable, flowOverrides, fmt, fmtRate, giroAnnual, giroLayout, giroMeses, giroPct, giroTempoMedio, plan:writable, readRate, update, useContractRate */
 // Os prazos marcados são comparados entre si, sem modificar o cenário em edição.
 // Dois ou mais marcados alimentam a Comparação de cenários (scenarios.js).
 // Cada prazo é uma coluna, com taxa e periodicidade próprias. No prazo atual os
@@ -16,6 +16,9 @@
     const verb = diff < 0 ? (plural ? ' caem ' : ' cai ') : (plural ? ' sobem ' : ' sobe ');
     return name + verb + cash(Math.abs(diff) / 100);
   };
+  // O nome dos dois botões fica na dica do mouse e no leitor de tela.
+  const icone = colunas => '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><path d="'+colunas+'"></path></svg>';
+  const AJUDA = 'O que são Prazo médio e Duration';
   const $id = id => document.getElementById(id);
   const button = (id, label) => {
     const el = document.createElement('button');
@@ -60,7 +63,7 @@
   function setup() {
     const section = $id('compare'), more = $id('expand');
     const box = $id('gradePrazos');
-    const mainButton = button('termMain', 'Principais');
+    const mainButton = button('termMain', '');
     const group = document.createElement('div');
     group.className = 'termSwitch';
     group.setAttribute('role', 'group');
@@ -68,7 +71,8 @@
     more.before(group); group.append(mainButton, more);
     more.removeAttribute('aria-expanded');
     mainButton.title = 'Ver os prazos principais de 12, 24, 36, 48 e 60 meses';
-    more.textContent = 'Todos';
+    mainButton.innerHTML = icone('M9 4.5v15M15 4.5v15');
+    more.innerHTML = icone('M6.6 4.5v15M10.2 4.5v15M13.8 4.5v15M17.4 4.5v15');
     more.title = 'Ver todos os prazos de 12 a 60 meses';
     for (const b of [mainButton, more]) {
       b.setAttribute('aria-label', b.title);
@@ -94,6 +98,8 @@
       if (name === 'termChoice') marcar(Number(value), checked);
       if (name === 'termPeriod') ajustar(Number(dataset.prazo), {period:Number(value)});
     };
+    box.onclick = event => { if (event.target.closest?.('.ajudaPick')) explicar(); };
+    $id('ajudaFechar').onclick = () => $id('ajudaPrazo').close();
     // A conta acompanha a digitação. O campo em uso nunca é redesenhado.
     box.oninput = event => { if (event.target.name === 'termRate') digitar(event.target); };
     box.addEventListener?.('focusin', event => {
@@ -117,6 +123,26 @@
     aviso.id = 'termAviso'; aviso.setAttribute('role', 'status');
     box.after(aviso);
     return {mainButton, more, box, bar, ver, apply, limpar, igualar, aviso, editor, preview};
+  }
+
+  // O quadro da explicação traz os prazos principais, o atual e os marcados, com a
+  // taxa e a periodicidade de cada coluna. Os marcados ficam em destaque.
+  function explicar() {
+    if (!proposal) return;
+    const escolhidos = marcados(), termos = withCurrent(main, proposal.term, ...marca.outros);
+    $id('ajudaDestaque').hidden = !escolhidos.length;
+    $id('ajudaExemplo').replaceChildren(...termos.map(term => {
+      const tempo = proposal.map.get(term)?.tempo, linha = document.createElement('tr');
+      if (escolhidos.includes(term)) linha.className = 'ajudaMarcado';
+      linha.append(...[period(term), giroMeses(tempo?.medio), giroMeses(tempo?.duration)].map((texto, i) => {
+        const celula = document.createElement(i ? 'td' : 'th');
+        if (!i) celula.scope = 'row';
+        celula.textContent = texto;
+        return celula;
+      }));
+      return linha;
+    }));
+    $id('ajudaPrazo').showModal();
   }
 
   // Taxa digitada, na unidade do cenário, para a taxa mensal do motor.
@@ -387,7 +413,7 @@
       }
     }
     const n = result.rows.filter(r => r.payment > 0).length;
-    return {payment:result.payment, cost:result.cost, total:giroTotalPaid(result), net:result.net,
+    return {tempo:giroTempoMedio({...op, s:result}), payment:result.payment, cost:result.cost, total:giroTotalPaid(result), net:result.net,
       monthly:result.monthly, annual:result.cet, iof:result.tax.total, interest:result.interest,
       rows:result.rows, overRows:result.capacity.over, grace, capitalized:result.capitalizedGrace,
       edits, op, fluxo, solved:result, copia:outroRitmo && view.count > 0,
@@ -406,7 +432,7 @@
       const x = box.scrollLeft;
       box.innerHTML = '<table style="--n:'+colunas.length+'" aria-label="Comparação dos prazos em reais"><thead><tr><th scope="col">Prazo</th>'+
         novas[0].map((v, k) => '<th scope="col" data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</th>').join('')+'</tr></thead><tbody>'+
-        labels.map((label, i) => '<tr><th scope="row"><button type="button" class="linhaPick28" aria-pressed="false" title="Destacar a linha">'+label+'</button></th>'+novas[i+1].map((v, k) => '<td data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+        labels.map((label, i) => '<tr'+(label==='Prazo médio'?' class="linhaMenor"':'')+'><th scope="row"'+(label==='Prazo médio'?' aria-label="Prazo médio"':'')+'><button type="button" class="linhaPick28" aria-pressed="false" title="Destacar a linha">'+label+'</button>'+(label==='Prazo médio'?'<button type="button" class="ajudaPick" aria-haspopup="dialog" aria-label="'+AJUDA+'" title="'+AJUDA+'"></button>':'')+'</th>'+novas[i+1].map((v, k) => '<td data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
       (box.dataset ||= {}).forma = forma;
       box.scrollLeft = x;
     } else novas.forEach((linha, i) => linha.forEach((v, k) => {
@@ -443,7 +469,7 @@
     const terms = withCurrent(allTerms ? Array.from({length:49}, (_,i)=>12+i) : main, p.term, ...marca.outros);
     const title = p.system === 'bullet' ? 'Quitação' : p.painel && p.grace ? '1ª com amortização' : '1ª parcela';
     const unidade = anual() ? 'a.a.' : 'a.m.', map = new Map(), feitas = new Map();
-    const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.'];
+    const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio'];
     const colunas = terms.map(term => {
       const here = term === p.term, c = condicoes(term, p);
       feitas.set(term, c);
@@ -462,18 +488,19 @@
         const reason = term <= p.graceMonths ? 'Prazo menor ou igual à carência' :
           p.system !== 'bullet' && (term-p.graceMonths)%c.period ? 'Prazo incompatível com esta periodicidade' :
           plan.adapt ? 'Incompatível com os limites' : 'Confira datas, valores e encargos';
-        return {term, here, proprio, invalida:true, celulas:[cabeca.replace('§','').replace('<input ','<input disabled data-fora ').replace('<small>Atual</small>',''), taxa, ritmo, '<small class="termReason">'+reason+'</small>', ...Array(7).fill('—')]};
+        return {term, here, proprio, invalida:true, celulas:[cabeca.replace('§','').replace('<input ','<input disabled data-fora ').replace('<small>Atual</small>',''), taxa, ritmo, '<small class="termReason">'+reason+'</small>', ...Array(8).fill('—')]};
       }
       map.set(term, item);
       const peak = cents(item.peak)-cents(item.payment) > (p.system==='price' && !item.edits ? 2 : 1);
       const max = peak ? '<small class="termPeak">Máx. mensal '+fmt(item.peak)+'</small>' : '';
       return {term, here, proprio, celulas:[cabeca.replace('§', item.edits?' *':''), taxa, ritmo, fmt(item.payment)+max, fmt(item.interest), fmt(item.net),
-        fmt(item.cost), fmt(item.total), fmt(item.iof), giroPct(item.monthly,true), giroPct(item.annual,true)]};
+        fmt(item.cost), fmt(item.total), fmt(item.iof), giroPct(item.monthly,true), giroPct(item.annual,true),
+        giroMeses(item.tempo.medio)]};
     });
     const adjusted = [...map.values()].some(item=>item.edits);
     $id('compare').classList.toggle('hasEdits', adjusted);
     $id('basis').textContent = 'Prazo informado · '+period(p.term)+(adjusted?' · * Fluxo editado':'');
-    $id('hint').textContent = 'Valores em R$' + (p.graceMonths?' · A carência está incluída no prazo.':'');
+    $id('hint').textContent = p.graceMonths ? 'A carência está incluída no prazo.' : '';
     const mustCopy = !!(plan.findRate && p.painel && Object.keys(p.dates||{}).length);
     apply.disabled = mustCopy;
     pintar(box, colunas, labels);
