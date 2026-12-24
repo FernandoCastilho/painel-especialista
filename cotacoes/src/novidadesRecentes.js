@@ -5,6 +5,7 @@ export const NOVIDADES_RECENTES = [
     date: '24/12/2026',
     destaques: ['Lousa Especialista: quadro para desenhar fluxos e esquemas', 'BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar', 'Capital de Giro: Parcela máxima corrigida'],
     items: [
+      'Comparador, linha 4131: a alíquota do IR virou campo livre, como na calculadora 4131. Dá para digitar a alíquota do tratado (10%, 12,5%...) quando o IR é somado à taxa; 15% segue a regra geral e 25%, a de tributação favorecida.',
       'Necessidade do Cliente: CMV, contas a receber, estoque e fornecedores entram como estão no balanço, em reais, e a tela calcula os dias. Balanço de menos de 12 meses é levado para o ano. Quem só tem os prazos médios pode informar estoque e fornecedores em dias.',
       'Conta Garantida e TLP/LCD: o feriado da praça continua adiando vencimento, mas não sai mais da contagem de dias úteis dos encargos, que segue os feriados nacionais. Escolher a praça não reduz mais os juros.',
       'O Painel ganhou a Lousa Especialista, no símbolo ao lado da HP 12C (no celular, em Mais): um quadro para desenhar fluxogramas, esquemas e notas. O desenho fica guardado só no navegador de quem desenhou. Salvar arquivo gera um arquivo que pode ser reaberto e editado depois, e a exportação faz imagem PNG ou SVG. O botão Tela cheia, ou Alt+Enter (Option+Enter no Mac), abre a Lousa na tela inteira.',

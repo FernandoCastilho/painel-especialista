@@ -6,7 +6,7 @@ import { parseDecimal } from './emprestimo.js'
 import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
 import { referenciaDoCampo, referencias } from './jornadaCredito.js'
 import { FINIMP_TERMS } from './finimpComparison.js'
-import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, IRRF_OPTIONS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
+import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
 
 // Cartões da Necessidade do Cliente (pedido de Fernando, 23/12/2026; antes, uma tabela com 46 campos à vista): um cartão por linha,
 // com o que vem da cotação do banco, o resultado na hora e o resto em Ajustes finos. Só apresentação: as contas são as de creditModalities.js.
@@ -20,7 +20,7 @@ export const isCdi = c => c.modality === 'giro-cdi' || (c.modality === 'outra' &
 
 // Leitor de cada campo: o mesmo que a conta usa, para o formato ao sair do campo nunca mudar o número.
 const LEITOR = { bIpca: comSinal(parseDecimal), xCupom: comSinal(parseDecimal), fFx: lerNumeroSimples,
-  ...Object.fromEntries(['rate', 'cdiPercent', 'declaredCet', 'bAgent', 'bCost', 'bPart', 'bFgi', 'fFlat', 'fRate', 'cRate', 'dRate', 'dFee', 'xFx', 'xRate', 'xFlat', 'xGuar', 'xDi', 'xNdf'].map(key => [key, parseDecimal])) }
+  ...Object.fromEntries(['rate', 'cdiPercent', 'declaredCet', 'bAgent', 'bCost', 'bPart', 'bFgi', 'fFlat', 'fRate', 'cRate', 'dRate', 'dFee', 'xFx', 'xRate', 'xFlat', 'xGuar', 'xDi', 'xNdf', 'xIrrf'].map(key => [key, parseDecimal])) }
 
 // Parcela que vai para a tela: a fixa, ou a média quando ela varia (pós-CDI, IPCA, SAC, 4131 travado no NDF).
 // Só lê o fluxo que a conta já devolve; nenhuma projeção nova.
@@ -174,7 +174,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
         ['Pagamentos', cell(k.choose('xFreq', 'Pagamentos', FREQS.map(f => [f.id, f.label])))],
         ['Amortização do principal', cell(k.choose('xAmort', 'Amortização do principal', AMORTS.map(a => [a.id, a.label])), col.xAmort === 'parcelas' ? 'parcelas iguais de principal; o Price do topo não vale para o 4131' : 'principal no vencimento')],
         ['IR na fonte sobre os juros', cell(k.choose('xGross', 'IR na fonte sobre os juros', [['nao', 'Já incluído na taxa'], ['sim', 'Somar à taxa (gross-up)']]))],
-        ['Alíquota do IR', cell(k.choose('xIrrf', 'Alíquota do IR', IRRF_OPTIONS.map(o => [o.id, o.label]), { disabled: col.xGross !== 'sim' }), col.xGross === 'sim' ? null : 'vale só quando o IR é somado à taxa')],
+        ['Alíquota do IR', cell(k.input('xIrrf', 'Alíquota do IR', { unit: '%', disabled: col.xGross !== 'sim' }), col.xGross === 'sim' ? '15% regra geral · 25% tributação favorecida · tratado, digite a alíquota' : 'vale só quando o IR é somado à taxa')],
         ['Fiança ou SBLC', cell(k.input('xGuar', 'Fiança ou SBLC', { unit: '% a.a.' }))],
         ['DI pré do prazo', cell(k.input('xDi', 'DI pré do prazo', { unit: '% a.a.' })), 'xDi'],
         [moeda.juro, cell(k.input('xCupom', moeda.juro, { unit: '% a.a.' })), 'xCupom'],
