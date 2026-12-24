@@ -5,8 +5,8 @@
   --accent:#FFB000; --down:#FF9489; --surface-2:#1B1B20; --amber:#FFB000;
 }
 :root[data-theme=light] .cx {
-  --bg:#F4F4F4; --card:#fff; --fg:#1E1E1E; --mut:#5C5B57; --line:#D4D3CE;
-  --accent:#865500; --down:#B42318; --surface-2:#EBEBE8; --amber:#865500;
+  --bg:#EEF1F4; --card:#fff; --fg:#1B2F3F; --mut:#52687A; --line:#D8E0E7;
+  --accent:#865500; --down:#B42318; --surface-2:#E4EAF0; --amber:#865500;
 }
 main.app.app-calculators {
   font-family:var(--sans);

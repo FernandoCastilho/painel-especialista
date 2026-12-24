@@ -8,21 +8,21 @@ O GitHub mostra o código do catálogo. Para interagir, abra `docs/design-system
 
 ## Cores por função
 
-**D9 (decisão de Fernando, 21/12/2026): preto e âmbar no Painel inteiro**, calculadoras incluídas — uma paleta só, sem exceção por aba. A fonte das cores é [Paleta.css](cotacoes/src/Paleta.css). Cada variável representa uma função visual. Use o nome da variável no componente para que ele acompanhe o tema. O tema inicial é escuro. [systemTheme.js](cotacoes/src/systemTheme.js) também oferece claro e automático.
+**D9 (decisão de Fernando, 21/12/2026): preto e âmbar no tema escuro do Painel inteiro**, calculadoras incluídas — uma paleta só, sem exceção por aba. **Tema claro (decisão de Fernando, 24/12/2026): fundo azul-marinho bem claro, cartão branco e texto azul-marinho, com o âmbar seguindo como destaque e aviso; o escuro não mudou e segue sendo o padrão.** A fonte das cores é [Paleta.css](cotacoes/src/Paleta.css). Cada variável representa uma função visual. Use o nome da variável no componente para que ele acompanhe o tema. O tema inicial é escuro. [systemTheme.js](cotacoes/src/systemTheme.js) também oferece claro e automático.
 
 | Uso no Painel inteiro | Variável | Escuro | Claro |
 | --- | --- | --- | --- |
-| Fundo da página | `--p-bg` | `#050505` | `#F4F4F4` |
+| Fundo da página | `--p-bg` | `#050505` | `#EEF1F4` |
 | Cartão | `--p-card` | `#121215` | `#FFFFFF` |
 | Campo de entrada | `--p-field` | `#0D0B09` | `#FFFFFF` |
-| Cabeçalho do quadro | `--p-surface-2` | `#1B1B20` | `#EBEBE8` |
-| Divisória | `--p-line` | `#2E2A22` | `#D4D3CE` |
-| Borda do campo | `--p-line-strong` | `#857A62` | `#5C5B57` |
-| Texto principal | `--p-fg` | `#ECE9E2` | `#1E1E1E` |
-| Texto de apoio | `--p-mut` | `#9A9486` | `#5C5B57` |
-| Superfície de destaque | `--p-strong` | `#1B1B20` | `#1E1E1E` |
+| Cabeçalho do quadro | `--p-surface-2` | `#1B1B20` | `#E4EAF0` |
+| Divisória | `--p-line` | `#2E2A22` | `#D8E0E7` |
+| Borda do campo | `--p-line-strong` | `#857A62` | `#52687A` |
+| Texto principal | `--p-fg` | `#ECE9E2` | `#1B2F3F` |
+| Texto de apoio | `--p-mut` | `#9A9486` | `#52687A` |
+| Superfície de destaque | `--p-strong` | `#1B1B20` | `#21394A` |
 | Texto sobre destaque | `--p-on-strong` | `#ECE9E2` | `#FFFFFF` |
-| Cabeçalho de destaque | `--p-result-head` | `#1B1B20` | `#1E1E1E` |
+| Cabeçalho de destaque | `--p-result-head` | `#1B1B20` | `#21394A` |
 | Ação principal | `--p-orange` | `#FFB000` | `#FFB000` |
 | Texto da ação principal | `--p-on-orange` | `#000000` | `#000000` |
 | Links e destaque de valores | `--p-accent` | `#FFB000` | `#865500` |
@@ -31,18 +31,18 @@ O GitHub mostra o código do catálogo. Para interagir, abra `docs/design-system
 
 No tema claro, o âmbar vivo `#FFB000` é superfície (ação principal, faixas e bordas de aviso) sempre com texto preto; texto, links, foco e aviso escritos usam o âmbar escuro `#865500`, com contraste de 6,34 para 1 sobre branco. Não volte o texto de aviso claro para `#FFB000` (1,83 para 1).
 
-No Giro, o cartão de resultado é preto e âmbar no escuro; no claro, o cabeçalho e a faixa de resumo são pretos, com a parcela em âmbar escuro sobre branco. O simulador tem seu próprio documento e usa os nomes `--cg-*`, com os mesmos papéis. No restante do Painel, use `--p-*` ou os equivalentes `--cx-*` e `--bw-*`. Registre no código o motivo de qualquer cor adicional.
+No Giro, o cartão de resultado é preto e âmbar no escuro; no claro, o cabeçalho e a faixa de resumo são azul-marinho, com a parcela em âmbar escuro sobre branco. O simulador tem seu próprio documento e usa os nomes `--cg-*`, com os mesmos papéis. No restante do Painel, use `--p-*` ou os equivalentes `--cx-*` e `--bw-*`. Registre no código o motivo de qualquer cor adicional.
 
-No tema claro, o quadro de Mercado tem regras locais em `main.app[data-tab="resumo"]` com os mesmos tons neutros e âmbar da paleta única. O cabeçalho e a faixa de cotações têm fundo branco. Use estas variáveis dentro do quadro.
+No tema claro, o quadro de Mercado tem regras locais em `main.app[data-tab="resumo"]` com os mesmos tons do tema claro e âmbar da paleta única. O cabeçalho e a faixa de cotações têm fundo branco. Use estas variáveis dentro do quadro.
 
 | Uso no quadro de Mercado | Variável local | Claro |
 | --- | --- | --- |
-| Fundo | `--bg` | `#F3F3F1` |
-| Texto | `--fg` | `#1C1C1E` |
-| Texto de apoio | `--mut` | `#5C5B57` |
+| Fundo | `--bg` | `#EEF1F4` |
+| Texto | `--fg` | `#1B2F3F` |
+| Texto de apoio | `--mut` | `#52687A` |
 | Destaque | `--accent` | `#865500` |
-| Alta | `--up` | `#087A43` |
-| Baixa | `--down` | `#BB252B` |
+| Alta | `--up` | `#1E6B3A` |
+| Baixa | `--down` | `#B42318` |
 
 Preserve as cores das séries de gráfico e o sentido de alta e baixa: elas distinguem dados, não são a identidade da tela. Identifique cada estado também por sinal, texto ou ícone. Reserve o âmbar de aviso para uma superfície suave com texto escuro no tema claro e texto claro sobre fundo escuro no outro tema. Slides de apresentação e impressão mantêm a paleta clara própria, para legibilidade fora da tela.
 

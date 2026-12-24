@@ -39,16 +39,16 @@ main.app .bn-official-links a {
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f3f1;
+  --bg: #EEF1F4;
   --card: #fff;
-  --surface-2: #ebebe8;
-  --surface-3: #dfdeda;
-  --raised: #ebebe8;
-  --line: #d4d3ce;
-  --fg: #1c1c1e;
-  --mut: #5c5b57;
-  --up: #087a43;
-  --down: #bb252b;
+  --surface-2: #E4EAF0;
+  --surface-3: #D8E0E7;
+  --raised: #E4EAF0;
+  --line: #D8E0E7;
+  --fg: #1B2F3F;
+  --mut: #52687A;
+  --up: #1E6B3A;
+  --down: #B42318;
   --amber: #865500;
   --accent: #865500;
   --warn: #865500;
@@ -64,9 +64,9 @@ main.app .bn-official-links a {
   --chart-gold: #986100;
   --chart-purple: #7944ad;
   --chart-pink: #ad3466;
-  --chart-blue: #2b6da5;
+  --chart-blue: #21394A;
   --chart-lime: #596f20;
-  --chart-neutral: #66625b;
+  --chart-neutral: #52687A;
   --chart-oil: #90601a;
   --chart-estr: #916100;
   --chart-di: #916100;
