@@ -99,7 +99,7 @@ test('cada setor apresenta síntese executiva antes dos subsetores, sem alterar 
   const Component = await getComponent()
   for (const group of CATALOGO_SETORIAL) {
     const html = renderToStaticMarkup(createElement(Component, { view: `pasta/${group.id}` }))
-    assert.match(html, /<details class="lampada-quadro" open=""><summary>[\s\S]*?<h4>Leitura executiva · /)
+    assert.match(html, /<details class="lampada-quadro"><summary>[\s\S]*?<h4>Leitura executiva<\/h4>/)
     assert.match(html, /O que acompanhar/)
     assert.ok(html.indexOf('central-highlight') < html.indexOf('central-topics central-subsectors'))
   }

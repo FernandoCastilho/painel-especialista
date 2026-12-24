@@ -26,9 +26,9 @@ test('lâmpada: botão com nome, fechado ao abrir a tela; sem leitura não há b
   assert.equal(renderToStaticMarkup(h(Lampada, { titulo: 'Fluxo', pontos: [false, null] })), '')
 })
 
-test('lâmpada em quadro: título de verdade, aberta por padrão e recolhível', () => {
-  assert.match(renderToStaticMarkup(h(LampadaQuadro, { titulo: 'Resumo executivo', nivel: 'h4', id: 'r' }, 'texto')), /^<details class="lampada-quadro" open=""><summary><svg.*<h4 id="r">Resumo executivo<\/h4><\/summary>texto<\/details>$/)
-  assert.doesNotMatch(renderToStaticMarkup(h(LampadaQuadro, { titulo: 'x', aberto: false }, 'texto')), /open/)
+test('lâmpada em quadro: título de verdade, fechada por padrão, com o texto na página', () => {
+  assert.match(renderToStaticMarkup(h(LampadaQuadro, { titulo: 'Resumo executivo', nivel: 'h4', id: 'r' }, 'texto')), /^<details class="lampada-quadro"><summary><svg.*<h4 id="r">Resumo executivo<\/h4><\/summary>texto<\/details>$/)
+  assert.match(renderToStaticMarkup(h(LampadaQuadro, { titulo: 'x', aberto: true }, 'texto')), /^<details class="lampada-quadro" open="">/)
 })
 
 test('histórico do fluxo: 24 meses fechados mais o parcial, com valores na tabela', () => {
