@@ -220,7 +220,7 @@ html:root main:not([hidden]){padding-bottom:0}
  html[data-theme] main .scenarioBar .lineup #newScenario{
    grid-column:2;grid-row:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;
    width:auto;min-height:44px;padding:5px 10px;background:var(--cg-accent);border-radius:8px;
-   font-weight:700;white-space:nowrap;color:#071d3b
+   font-weight:700;white-space:nowrap;color:#090B10
  }
  main .scenarioBar .lineup #newScenario svg{display:block;margin:0}
  main .scenarioBar .lineup #scenarioTabs:has(.scenarioTab:nth-child(2))~.scenarioActions .wideScenario{display:none}

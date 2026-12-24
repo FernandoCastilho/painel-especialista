@@ -141,11 +141,11 @@ html[data-theme=dark] details#flow {
   font-weight:650;color:var(--cg-text);background:none;line-height:1.2;
 }
 #flow #dateScope #firstOnly { border:1px solid currentColor }
-#flow #dateScope #allDue { color:#0c1727;border:1px solid transparent;background:var(--cg-accent,#ff6200) }
+#flow #dateScope #allDue { color:#090B10;border:1px solid transparent;background:var(--cg-accent,#ff6200) }
 #flow #dateScope #cancelDue { padding:0;min-width:42px;font-size:26px;font-weight:400 }
 #flow #dateScope #firstOnly:hover,#flow #dateScope #cancelDue:hover { background:var(--flow-page) }
 #flow #dateScope #allDue:hover { background:color-mix(in srgb,var(--cg-accent) 78%,white) }
-#flow #dateScope #allDue:focus-visible { outline-color:#071b3b;outline-offset:-4px }
+#flow #dateScope #allDue:focus-visible { outline-color:#090B10;outline-offset:-4px }
 #flow .flowActions {
   padding:3px 0;margin:0;border:0;gap:3px 10px;justify-content:space-between;
 }
