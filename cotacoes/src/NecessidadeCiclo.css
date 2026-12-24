@@ -5,7 +5,7 @@
 .nc-exemplo{margin:6px 0 14px;opacity:.8;font-size:.9rem}
 .nc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
 .nc-rotulo{display:flex;align-items:center;gap:6px;font-weight:600}
-.nc-campo input{box-sizing:border-box;width:100%;min-height:44px;padding:9px;border:1px solid var(--bw-field-line,#888);border-radius:6px;background:var(--bw-card,#fff);color:inherit;font:inherit}
+.nc-campo :is(input,select){box-sizing:border-box;width:100%;min-height:44px;padding:9px;border:1px solid var(--bw-field-line,#888);border-radius:6px;background:var(--bw-card,#fff);color:inherit;font:inherit}
 .nc-campo .money-wrap input{padding-left:42px}
 .nc-nota{display:block;margin-top:4px;color:var(--bw-mut,inherit);font-size:.8125rem}
 .nc-check{align-self:end;min-height:44px}
