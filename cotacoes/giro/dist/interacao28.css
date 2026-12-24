@@ -236,3 +236,21 @@ html:root #terms #results27.longMoney .rMetrics>div b{font-size:clamp(.9rem,1.3v
 @media(max-width:760px){
   html:root #terms #results27.longMoney .rMetrics>div b{font-size:clamp(.85rem,4vw,1.1rem)}
 }
+/* Encargo de R$ 1 milhão ou mais aparece inteiro. Com espaço, a coluna dos
+   valores alarga em todas as linhas. Sem espaço, só o nome dele sobe. */
+@media(min-width:1281px){
+  #terms .expenseFields:has(.longCost) .expense{
+    grid-template-columns:minmax(0,1.08fr) minmax(calc(var(--body) * 10.3),1fr) minmax(101px,.86fr)
+  }
+}
+@media(max-width:1280px){
+  #terms .expense.longCost{grid-template-columns:minmax(0,1fr) 104px}
+  #terms .expense.longCost>label{grid-column:1/-1}
+  #terms .expense.longCost .inputIssue{grid-row:3}
+}
+/* A sobra de altura do cartão se divide entre as linhas do Resultado. */
+@media(min-width:1000px){
+  #terms #results27 .rMetrics{flex:1 1 auto;align-content:space-between}
+  #terms #results27 .costBreak{display:flex;flex-direction:column;flex:2 1 auto;margin-top:0}
+  #terms #results27 .costBreak .part{flex:1 1 auto}
+}

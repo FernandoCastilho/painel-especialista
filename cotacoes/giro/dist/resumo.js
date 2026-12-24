@@ -66,5 +66,10 @@ window.refreshGiroSummary = function(s,p){
   if(p.cal?.descriptionFor)put('coverage',p.cal.descriptionFor(p.date,last.iso));
   byId('payment').classList.toggle('longMoney',byId('payment').textContent.length>13);
   byId('results27').classList.toggle('longMoney',s.total>=1e7);
+  // Custo longo ganha campo mais largo. O fee divide o campo com a unidade.
+  for(const id of ['iof','fee','tariff','registry','other']){
+    const field=byId(id);
+    field.closest('.expense').classList.toggle('longCost',field.value.length>(id==='fee'?9:11));
+  }
 };
 

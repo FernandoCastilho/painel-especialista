@@ -74,6 +74,8 @@ function sameMonth(point){
  const due=current.rows.filter(r=>r.payment>0&&r.iso.slice(0,7)===point.iso.slice(0,7)).map(r=>r.date.slice(0,5));
  return due.length<2?'.':', quando vencem '+due.length+' parcelas ('+due.slice(0,-1).join(', ')+' e '+due.at(-1)+'). O limite vale para a soma delas.';
 }
+// O "R$" acompanha o número quando o aviso quebra de linha.
+const joinMoney=text=>text.replace(/R\$ /g,'R$\u00a0');
 let budgetStamp='',limitStamp='',budgetTimer;
 function refreshBudget(){
  const net=plan.kind==='net',exc=plan.exceptions;
@@ -109,7 +111,7 @@ function refreshBudget(){
    const hasTarget=current.capacity.limits.some(v=>v!=null);
    const msg=hasTarget?summary:'Nenhum vencimento nos meses indicados';
    fit.className=alert.className=tooMany?'exceeds':'fits';
-   fit.textContent=msg+(plan.adapt?' · Fluxo ajustado':'');alert.textContent=msg+(detail?'. '+detail:'');
+   fit.textContent=msg+(plan.adapt?' · Fluxo ajustado':'');alert.textContent=joinMoney(msg+(detail?'. '+detail:''));
    $('capAlert').title=goalText(c,exc)
  }else{alert.textContent=enabled?$('error').textContent:''}
  if(!$('budget').open){budgetStamp='';clearTimeout(budgetTimer);return}
@@ -131,7 +133,7 @@ function refreshBudget(){
    try{
      const s=GiroMath.solve({...operation,adapt:true});
      const delta=Math.round(s.cost*100)-Math.round(current.cost*100);
-     put('adaptNote',(s.anticipated?'Com antecipação de principal. ':'')+'Maior desembolso mensal de '+cash(s.capacity.monthlyPeak.total)+'. '+(delta?('Custo '+(delta<0?'menor':'maior')+' em '+cash(Math.abs(delta)/100)+'.'):'Mesmo custo total.'));
+     put('adaptNote',joinMoney((s.anticipated?'Com antecipação de principal. ':'')+'Maior desembolso mensal de '+cash(s.capacity.monthlyPeak.total)+'. '+(delta?('Custo '+(delta<0?'menor':'maior')+' em '+cash(Math.abs(delta)/100)+'.'):'Mesmo custo total.')));
      adjust.onclick=()=>{
        const state=structuredClone(values());
        state.plan.adapt=true;

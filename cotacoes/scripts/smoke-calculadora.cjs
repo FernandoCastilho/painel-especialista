@@ -110,6 +110,45 @@ async function conferirPacoteGiro(b, base, width, out) {
     await preencher(giro, 'amount', valor)
     assert.deepEqual(await quebrados(), [], valor + ' em uma linha, sem invadir a coluna ao lado')
   }
+  // IOF de milhões e fee longo aparecem inteiros, sem partir o nome do encargo.
+  const encargos = () => giro.locator('#advCosts .expense').evaluateAll(els => els.map(el => {
+    const campo = el.querySelector('.box input'), nome = el.querySelector('label'), folha = nome.ownerDocument.createRange()
+    folha.selectNodeContents(nome)
+    const lado = r => ({ esquerda: r.left, direita: r.right, topo: r.top, base: r.bottom })
+    const n = lado(folha.getBoundingClientRect()), c = lado(el.querySelector('.box').getBoundingClientRect())
+    const palavra = nome.textContent.trim().split(/\s+/).some(w => {
+      const no = nome.firstChild, i = no.data.indexOf(w); if (i < 0) return false
+      const r = nome.ownerDocument.createRange(); r.setStart(no, i); r.setEnd(no, i + w.length)
+      return r.getClientRects().length > 1
+    })
+    return { id: campo.id, valor: campo.value, falta: campo.scrollWidth - campo.clientWidth, partida: palavra,
+      sobrepoe: n.direita > c.esquerda && n.base > c.topo + 1 && n.topo < c.base - 1, caixa: Math.round(c.direita - c.esquerda) }
+  }))
+  await preencher(giro, 'fee', '1.000.000,00')
+  const larguras = width > 760 ? [[1366, 768], [1100, 768], [1440, 900], [1920, 1080], [820, 1100]] : [[width, 844], [320, 700], [500, 844]]
+  for (const [w, h] of larguras) {
+    await p.setViewportSize({ width: w, height: h })
+    await p.waitForTimeout(250)
+    const lista = await encargos()
+    console.log('encargos', w, JSON.stringify(lista.filter(x => x.valor.length > 9)))
+    assert.deepEqual(lista.filter(x => x.falta > 1 || x.partida || x.sobrepoe), [], 'encargos inteiros em ' + w)
+  }
+  await p.setViewportSize({ width: larguras[0][0], height: larguras[0][1] })
+  await foto('encargos-longos')
+  await preencher(giro, 'fee', '0,00')
+  if (width > 760) {
+    await preencher(giro, 'amount', '250.000,00')
+    const vaos = await giro.locator('#results27').evaluate(card => {
+      const topo = el => el.getBoundingClientRect().top, base = el => el.getBoundingClientRect().bottom
+      const m = [...card.querySelectorAll('.rMetrics>div')], custo = card.querySelector('.costBreak')
+      return { entreNumeros: Math.round(topo(m[2]) - base(m[0])), antesDoCusto: Math.round(topo(custo) - base(m[3])),
+        linhas: [...custo.querySelectorAll('.part')].map(el => Math.round(el.getBoundingClientRect().height)), fim: Math.round(base(card) - base(card.querySelector('.tileBody').lastElementChild)) }
+    })
+    console.log('resultado', JSON.stringify(vaos))
+    assert.ok(vaos.antesDoCusto <= 24 && vaos.entreNumeros <= 45, 'sem vão no meio do Resultado: ' + JSON.stringify(vaos))
+    await foto('abertura')
+  }
+  assert.equal(await campo('newScenario').evaluate(el => getComputedStyle(el).color), 'rgb(9, 11, 16)', 'Novo cenário sem azul')
   await abrir('simSettings')
   await abrir('budget')
   for (const [id, valor] of [['amount', '500.000,00'], ['months', '60'], ['rate', '1,80'], ['cap', 'R$ 18.000,00']]) await preencher(giro, id, valor)
@@ -118,6 +157,7 @@ async function conferirPacoteGiro(b, base, width, out) {
   await giro.locator('#alternatives button').nth(2).waitFor()
   assert.deepEqual((await giro.locator('#alternatives b').allInnerTexts()).map(normalize), ['51 meses', '1,80% a.m.', 'R$ 500.319,24'])
   assert.match(await campo('capAlert').innerText(), /vencem 2 parcelas/)
+  assert.doesNotMatch(await campo('capAlert').textContent(), /R\$ /, 'R$ não se separa do número')
   const pequenos = await giro.locator('button, summary').evaluateAll(els => els.map(el => ({ el, box: el.getBoundingClientRect() }))
     .filter(({ el, box }) => box.width && box.height < 43.5 && getComputedStyle(el).visibility !== 'hidden')
     .map(({ el, box }) => `${el.id || el.className || el.textContent.trim()} ${Math.round(box.height)}`))

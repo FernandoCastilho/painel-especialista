@@ -17,7 +17,7 @@
 .scenarioBar #scenarioTabs button:hover,.scenarioBar #newScenario:hover,.scenarioBar #newVisit:hover{background:color-mix(in srgb,var(--cg-blue) 10%,transparent)}
 .scenarioBar #compareScenarios:enabled,#scenarioDialog #showPair,
 html[data-theme] .scenarioBar #compareScenarios:enabled:hover{
-  color:#071d3b;background:var(--cg-accent);border:0;border-radius:9px;box-shadow:none
+  color:#090B10;background:var(--cg-accent);border:0;border-radius:9px;box-shadow:none
 }
 .scenarioBar #compareScenarios,#scenarioDialog #showPair{
   flex:none;min-height:42px;padding:9px clamp(16px,2.2vw,34px);font-size:clamp(16px,1.3vw,20px);
@@ -37,7 +37,7 @@ html[data-theme] .scenarioBar #compareScenarios:enabled:hover{
 #visitConfirm #visitAccept{background:var(--cg-blue)}
 .scenarioBar #scopeStorage.warnStorage{color:var(--warn);font-weight:700}
 .scenarioBar :focus-visible,#scenarioDialog :focus-visible{outline:3px solid var(--cg-accent);outline-offset:-3px}
-.scenarioBar #compareScenarios:focus-visible,#scenarioDialog #showPair:focus-visible{outline:3px solid #071d3b}
+.scenarioBar #compareScenarios:focus-visible,#scenarioDialog #showPair:focus-visible{outline:3px solid #090B10}
 
 /* Quadro de comparação na página. Apenas tabelas mais largas do que o
    quadro rolam lateralmente. O cabeçalho e o tema pertencem à página. */
@@ -124,7 +124,7 @@ details#scenarioDialog{
 .scenarioBar #compareScenarios:disabled{display:none}
 html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{
  margin:3px 0 6px auto;min-height:44px;padding:8px clamp(16px,2.2vw,34px);
- font-weight:700;color:#071d3b;background:var(--cg-accent);border-radius:9px
+ font-weight:700;color:#090B10;background:var(--cg-accent);border-radius:9px
 }
 html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario:disabled{background:var(--cg-tint);color:var(--cg-sub)}
 html[data-theme] .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario:enabled:hover{filter:brightness(1.08)}
