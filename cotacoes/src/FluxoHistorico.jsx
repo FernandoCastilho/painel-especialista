@@ -25,7 +25,7 @@ export default function FluxoHistorico({ historico }) {
   const passo = (largura - ESQ - DIR) / n
   const x = (k) => ESQ + passo * (k + 0.5)
   const eixoB = marcasRedondas(Math.min(0, ...pts.map((d) => d.total)) / 1000, Math.max(0, ...pts.map((d) => d.total)) / 1000, { min: 3, max: 5 })
-  const eixoL = marcasRedondas(Math.min(...pts.map((d) => d.dolar)), Math.max(...pts.map((d) => d.dolar)), { min: 3, max: 4 })
+  const eixoL = marcasRedondas(Math.min(...pts.map((d) => d.dolar)), Math.max(...pts.map((d) => d.dolar)), { min: 3, max: 5 })
   const yB = (v) => BARRAS[1] - (v / 1000 - eixoB.lo) / (eixoB.hi - eixoB.lo) * (BARRAS[1] - BARRAS[0])
   const yL = (v) => LINHA[1] - (v - eixoL.lo) / (eixoL.hi - eixoL.lo) * (LINHA[1] - LINHA[0])
   const cada = Math.max(1, Math.ceil(46 / passo))
