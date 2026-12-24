@@ -95,8 +95,11 @@
      s.manual=edits;s.dates=due;
      const state=structuredClone(base.state);
      state.inputs[3]=String(operation.painel?m.term:m.op.months);
+     // Taxa e periodicidade próprias da coluna.
+     if(m.op.rate!==operation.rate){state.inputs[1]=fmtRate(m.op.rate);state.plan.exactRate=m.op.rate}
+     state.plan.period=m.op.period;
      const fim=s.rows.at(-1).iso;
-     return {...base,id,name,prazo:true,state,term:m.term,months:m.op.months,grace:m.op.grace,s,
+     return {...base,id,name,prazo:true,state,term:m.term,months:m.op.months,grace:m.op.grace,rate:m.op.rate,period:m.op.period,payGrace:m.op.payGrace,s,
        amount:s.gross,edits,manual:edits,dates:due,locked:edits,prefix:[],inferred:false,
        calendarRecord:operation.cal?.record?.(operation.date,fim),
        calendarNote:operation.cal?.summary?.(operation.date,fim)||$('method').textContent,
@@ -145,6 +148,7 @@
    return 'Cenário '+n
  }
  $('reset').addEventListener('click',()=>{
+   window.giroForgetMarks?.(items[book.active].id);update();
    if(items.length>1)put('scenarioMessage','Só este cenário foi restaurado. Para outro atendimento, use Nova visita.')
  });
  const focusTab=()=>tabs.querySelector('.active button')?.focus({preventScroll:true});
@@ -257,7 +261,7 @@
  }
  add.onclick=()=>duplicate();
  window.cloneGiro=duplicate;
- window.cloneGiroTerm=months=>{
+ window.cloneGiroTerm=(months,cond)=>{
    if(!valid()||!doneName(false))return false;
    const term=Number(months),state=structuredClone(values());
    // Fora do Painel o campo contém o número de parcelas após a carência.
@@ -275,6 +279,13 @@
      delete state.plan.findRate;delete state.plan.previousKind;delete state.plan.paymentOrigin;delete state.plan.installment;
    }
    state.inputs[3]=String(input);
+   // Leva a taxa e a periodicidade ajustadas na coluna da comparação.
+   if(cond&&cond.rate!==operation.rate){
+     state.inputs[1]=fmtRate(cond.rate);delete state.plan.annualDraft;
+     state.plan.exactRate=cond.rate
+   }
+   if(cond&&operation.painel)state.plan.period=cond.period;
+   if(cond?.semAjustes)state.changes={},state.dates={},state.prefixes={};
    try{giroOperationFields(state.plan,state.inputs)}
    catch(e){put('scenarioMessage',e.message);return false}
    return duplicate(state,'Novo prazo de '+term+' meses. Compare com '+items[book.active].name+'.',true)
@@ -310,6 +321,7 @@
    const i=book.active,old=items[i];
    request('Excluir cenário?','O cenário “'+old.name+'” e seu histórico serão removidos desta visita.','Excluir cenário',()=>{
      window.giroHistory.delete(old.id);
+     window.giroForgetMarks?.(old.id);
      items.splice(i,1);
      for(const it of items)it.source=it.source===i?-1:it.source>i?it.source-1:it.source;
      if(book.choice)book.choice=book.choice.filter(id=>id!==old.id);

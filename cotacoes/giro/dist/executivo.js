@@ -200,7 +200,9 @@ function renderExecutive(container,...items){
   const primeira=list.every(x=>x.v.prazo&&!x.report.bullet)&&!variable&&!combined;
   const parcela=x=>primeira?cents(x.first.payment):x.peak;
   const label=primeira?'1ª parcela':variable||list.some(x=>x.facts.rounding)?'Maior parcela':'Valor por parcela';
-  const varyingLabel=combined?'o pico mensal':variable?'a maior parcela':'a parcela';
+  // Com ritmos diferentes, comparar o que sai do caixa no mês, não a parcela.
+  const mista=!same(x=>x.report.period);
+  const varyingLabel=mista?'o maior desembolso mensal':combined?'o pico mensal':variable?'a maior parcela':'a parcela';
   const comparable=!unequal&&!differentDate;
   // Um vencimento reprogramado pode manter 36 amortizações, mas deslocar
   // a quitação em vários meses. Comparar a duração real nas duas colunas.
@@ -270,17 +272,25 @@ function renderExecutive(container,...items){
       const delta=b.cost-a.cost,proximo=range<=Math.max(...list.map(x=>x.net))*.02;
       const quem=porPrazo?'O prazo de '+b.name:/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”';
       if(list.length===2&&proximo&&Math.abs(delta)>range){
-        const saida=x=>primeira?cents(x.first.payment):x.cash,peak=saida(b)-saida(a);
+        const saida=x=>primeira&&!mista?cents(x.first.payment):x.cash,peak=saida(b)-saida(a);
         return [quem+' '+vs(b,a)+
           (peak?' e '+varyingLabel+' '+signed(peak):'')+'.',
           'O valor líquido '+from(b)+' é '+brl(range)+(b.net>a.net?' maior':' menor')+'.'+
           (porPrazo?'':' Para comparar custos em condições equivalentes, use o mesmo valor líquido.')];
       }
       const custos=list.map(x=>x.cost),abre=Math.max(...custos)-Math.min(...custos);
-      const saidas=list.map(x=>primeira?cents(x.first.payment):x.cash),faixa=(a,b)=>porPrazo?' vai de '+a+' em '+list[0].name+' a '+b+' em '+list.at(-1).name:'';
+      const saidas=list.map(x=>primeira&&!mista?cents(x.first.payment):x.cash);
+      // Com a mesma taxa, os extremos são o menor e o maior prazo. Com taxa
+      // própria em algum deles, nomear o prazo em que cada extremo ocorre.
+      const faixa=v=>{
+        const min=v.indexOf(Math.min(...v)),max=v.indexOf(Math.max(...v)),fim=list.length-1;
+        if(v[min]===v[max])return ' é de '+brl(v[0])+' em todos os prazos';
+        const [a,b]=min===fim&&max===0?[max,min]:[min,max];
+        return ' vai de '+brl(v[a])+' em '+list[a].name+' a '+brl(v[b])+' em '+list[b].name;
+      };
       if(porPrazo&&list.length>2&&proximo&&abre>range)return [
-        'O custo total'+faixa(brl(custos[0]),brl(custos.at(-1)))+'.',
-        varyingLabel[0].toUpperCase()+varyingLabel.slice(1)+faixa(brl(saidas[0]),brl(saidas.at(-1)))+'. O valor líquido varia até '+brl(range)+' entre os prazos.'];
+        'O custo total'+faixa(custos)+'.',
+        varyingLabel[0].toUpperCase()+varyingLabel.slice(1)+faixa(saidas)+'. O valor líquido varia até '+brl(range)+' entre os prazos.'];
       if(list.length>2&&proximo&&abre>range)return ['O custo total vai de '+brl(Math.min(...custos))+' a '+brl(Math.max(...custos))+'.',
         'O valor líquido muda até '+brl(range)+'. Para comparar custos em condições equivalentes, use o mesmo valor líquido.'];
       return [list.length===2?quem+' libera '+brl(range)+(b.net>a.net?' a mais':' a menos')+' que '+subject(a)+'.':

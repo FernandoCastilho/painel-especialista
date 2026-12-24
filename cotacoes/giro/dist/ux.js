@@ -47,7 +47,7 @@
   }
   // Uma digitação completa corresponde a um passo, mesmo com cálculo a cada tecla.
   document.addEventListener('input',e=>{
-    if(['annualRate','contractPayment','registry','insurancePct'].includes(e.target.id)||(fields.includes(e.target)&&e.target.type==='text'))typing=e.target;
+    if(['annualRate','contractPayment','registry','insurancePct'].includes(e.target.id)||(fields.includes(e.target)&&e.target.type==='text')||e.target.name==='termRate')typing=e.target;
     else typing=group=null;
   },true);
   document.addEventListener('focusout',()=>{typing=group=null});

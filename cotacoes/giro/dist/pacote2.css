@@ -187,9 +187,9 @@ html:root[data-theme] body main .scenarioBar .lineup #compareScenarios:not(:disa
   html:root body main .scenarioBar .scenarioFeedback #scenarioMessage:not(:empty){order:2;flex:1 0 100%;overflow-wrap:break-word}
 }
 /* Prazos marcados: caixinha com check e comparação de até cinco colunas */
-#compare #options input[type=checkbox]{appearance:none;flex:none;width:18px;height:18px;border-radius:5px;border:2px solid var(--cg-sub);margin:0;padding:0;cursor:pointer;background:transparent center/14px no-repeat}
-#compare #options input[type=checkbox]:checked{border-color:var(--cg-accent);background-color:var(--cg-accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23090B10' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3.2L13 4.8'/%3E%3C/svg%3E")}
-#compare #options input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
+#gradePrazos input[type=checkbox]{appearance:none;flex:none;width:18px;height:18px;border-radius:5px;border:2px solid var(--cg-sub);margin:0;padding:0;cursor:pointer;background:transparent center/14px no-repeat}
+#gradePrazos input[type=checkbox]:checked{border-color:var(--cg-accent);background-color:var(--cg-accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23090B10' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3.2L13 4.8'/%3E%3C/svg%3E")}
+#gradePrazos input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
 #termPreview .termActions{display:flex!important;flex-wrap:wrap;gap:8px}
 html:root[data-theme] body #termPreview .termActions button{width:auto;padding:6px 14px;border:1px solid var(--cg-fieldline);background:transparent;color:var(--cg-text);font-size:.9375rem;font-weight:620}
 html:root[data-theme] body #termPreview .termActions button:not(#termCompare){border-color:transparent;color:var(--cg-link);text-decoration:underline;text-underline-offset:4px}
@@ -216,3 +216,41 @@ html:root[data-theme=light] #termsBox #compare #options tbody tr.termChosen[data
 html:root[data-theme] #termsBox #compare #options tbody tr.termChosen[data-term]:not(.termCurrent)>th{box-shadow:none}
 #scenarioDialog .execDelta .execOver::after{content:" "}
 #scenarioDialog .execDelta .execOver{display:block}
+/* Comparação: cada prazo é uma coluna, com taxa e periodicidade próprias. */
+#gradePrazos{--rot:clamp(130px,17cqi,210px);--col:128px;--lin:clamp(32px,4.7dvh,42px);overflow:auto;max-width:100%;overscroll-behavior-x:contain;scroll-padding-left:var(--rot);border-radius:0 0 11px 11px;scrollbar-color:var(--cg-fieldline) transparent}
+#termsBox #compare{container-type:inline-size}
+#gradePrazos:empty{display:none}
+#gradePrazos table{width:100%;min-width:calc(var(--rot) + var(--col) * var(--n));table-layout:fixed;border-collapse:separate;border-spacing:0;color:var(--cg-text);font-size:clamp(.9rem,1.05vw,1.03rem);line-height:1.2;font-variant-numeric:tabular-nums}
+#gradePrazos :is(th,td){height:var(--lin);padding:3px clamp(8px,1.4cqi,20px);text-align:right;font-weight:480;border-bottom:1px solid var(--panel-line);background:var(--cg-panel);white-space:nowrap}
+#gradePrazos tr>:first-child{position:sticky;left:0;z-index:1;width:var(--rot);padding-left:var(--panel-x);text-align:left;color:var(--cg-sub);font-weight:560;white-space:normal}
+#gradePrazos tr>:last-child{padding-right:var(--panel-x)}
+#gradePrazos tbody tr:last-child>*{border-bottom:0}
+#gradePrazos thead th{height:44px;font-weight:680;background:var(--panel-head)}
+#gradePrazos thead th[data-term]{padding-block:0}
+#gradePrazos thead label{display:inline-flex;align-items:center;justify-content:flex-end;gap:9px;min-height:44px;margin:0;color:inherit;font-size:inherit;font-weight:inherit;cursor:pointer}
+#gradePrazos thead small{display:inline-block;margin-left:8px;color:var(--cg-sub);font-size:.8125rem;font-weight:600}
+#gradePrazos .termCurrent,#gradePrazos .termChosen{background:var(--panel-head)}
+#gradePrazos thead .termCurrent{box-shadow:inset 0 3px var(--cg-accent)}
+#gradePrazos tbody tr:is(:nth-child(3),:nth-child(6),:nth-child(7))>td{font-weight:690}
+#gradePrazos tbody tr:nth-child(3)>td.termCurrent{color:var(--numero)}
+#gradePrazos td.termInvalid{color:var(--cg-sub);font-weight:480!important}
+#gradePrazos .termReason{display:block;white-space:normal;font-size:.8125rem;line-height:1.25}
+#gradePrazos .termPeak{display:block;color:var(--cg-sub);font-size:.75rem;font-weight:500}
+#gradePrazos tbody tr:nth-child(n+3)>td.termDraft{opacity:.4}
+#gradePrazos .termField,html:root[data-theme] #gradePrazos select{display:inline-flex;align-items:center;width:100%;max-width:138px;height:calc(var(--lin) - 6px);min-height:0;margin:0;border:1px solid var(--cg-fieldline);border-radius:7px;background-color:var(--cg-field);color:var(--cg-text);font:inherit;font-weight:560}
+#gradePrazos .termField{padding:0 9px 0 0;gap:3px}
+html:root[data-theme] #gradePrazos .termField input{flex:1;min-width:0;width:100%;height:100%;min-height:0;margin:0;padding:0 0 0 8px;border:0;outline:0;background:transparent;color:inherit;font:inherit;text-align:right;box-shadow:none}
+html:root[data-theme] #gradePrazos select{appearance:none;padding:0 26px 0 9px;text-align:right;text-align-last:right;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;background-size:14px}
+#gradePrazos select option{background:var(--cg-panel);color:var(--cg-text)}
+#gradePrazos .termOwn :is(.termField,select){border-color:var(--cg-accent)!important}
+#gradePrazos :is(.termField:focus-within,select:focus-visible){outline:2px solid var(--cg-focus);outline-offset:1px}
+#gradePrazos .termField:has([aria-invalid=true]){border-color:#FF6961!important;outline-color:#FF6961}
+@media(max-width:760px){
+  #gradePrazos{--rot:104px;--col:118px;--lin:44px}
+  #gradePrazos table{font-size:.875rem}
+  #gradePrazos :is(th,td){padding-inline:8px}
+  #gradePrazos tr>:first-child{padding-left:12px;box-shadow:1px 0 var(--panel-line)}
+  #gradePrazos thead small{display:none}
+  #gradePrazos .termField,html:root[data-theme] #gradePrazos select{height:38px;font-size:.875rem}
+  html:root[data-theme] #gradePrazos .termField input{font-size:1rem}
+}

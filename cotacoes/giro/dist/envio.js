@@ -76,7 +76,7 @@
     // Nomes livres podem identificar a empresa. Use só nomes numéricos ou a ordem de exibição.
     const numericos = items.every(padrao)
     const blocos = items.map((item, i) => descrever(item, numericos ? item.name : 'Opção ' + (i + 1)))
-    const assunto = comparar ? 'Capital de Giro - Comparação de ' + (items.every(item => item.prazo) ? 'prazos' : 'cenários') : 'Capital de Giro - Simulação'
+    const assunto = comparar ? 'Capital de Giro - Comparação' + (items.every(item => item.prazo) ? '' : ' de cenários') : 'Capital de Giro - Simulação'
     const juntar = partes => partes.filter(Boolean).join('\r\n\r\n')
     const resumo = juntar(['Olá,', comparar ? aberturaDe(items) : 'Segue a simulação de capital de giro.',
       numericos && sintese, ...blocos.map(b => b.resumo), aviso + ' ' + giroCalendarNote(items)])

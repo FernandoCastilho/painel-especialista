@@ -3,7 +3,7 @@
 (()=>{
   'use strict';
   const flow=document.getElementById('flow'), view=document.getElementById('executiveView');
-  const options=document.getElementById('options');
+  const options=document.getElementById('gradePrazos');
   const draggingText=()=>window.getSelection()?.isCollapsed===false;
   const flowKey=()=>[window.getScenarioMeta()?.id,options.dataset.foco].join('/');
   let rowKey='',number='',activeRow;

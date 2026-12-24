@@ -275,7 +275,7 @@
       right.append(el('span','','Valor líquido para a empresa'),el('strong','',brl(first.s.net)));
       band.append(right);
     }
-    const heading=showGrace?'Como a carência afeta o caixa':!commonTerm?'Como o prazo afeta o caixa':'Impacto no caixa';
+    const heading=showGrace?'Como a carência afeta o caixa':!commonTerm&&commonRate&&same(d=>d.rep.period)?'Como o prazo afeta o caixa':'Impacto no caixa';
     const cards=el('div','prCards prCards'+ds.length);
     view.append(band,el('h3','prQuestion',heading),cards);
     const varying=d=>d.facts.combined||d.facts.variable;
@@ -295,6 +295,7 @@
       if(showGrace)names.push(graceLabel(d));
       if(!commonGrace)names.push(grace(d)?months(grace(d))+' de carência':'Sem carência');
       if(!commonRate)names.push(rate(item.rate)+' a.m.');
+      if(!same(d=>d.rep.period))names.push(rep.frequency);
       if(!names.length)names.push(rep.system+' · '+rep.frequency.toLowerCase());
       const major=showGrace?rep.priorPaid:peak?facts.monthly.total:start.payment;
       card.append(...(item.prazo&&!commonTerm?[]:[el('span','prName',d.name)]),el('h4','',names.join(' · ')),
@@ -349,7 +350,7 @@
     }
     main.append(el('p','prFoot',disclaimer+giroCalendarNote(items)));
     block.append(el('p','prFoot',precision+' '+contract));
-    return open(items.every(v=>v.prazo)?'Comparação de prazos':'Comparação de cenários',items);
+    return open(items.every(v=>v.prazo)?'Comparação':'Comparação de cenários',items);
   };
 
   // PDF vetorial com anexos conforme as condições, gerado localmente. A fonte padrão
@@ -409,7 +410,7 @@
       const fit=Math.min(1,w/Math.max(actual,1)),xx=x-(right?actual*fit:0);
       ops.push('BT /F'+(bold?2:1)+' '+size+' Tf '+color(c)+' '+decimal(fit*100)+' Tz '+decimal(xx)+' '+decimal(H-y)+' Td <'+hex(s)+'> Tj ET');
     }
-    const pageTitle=multi?(items.every(v=>v.prazo)?'Comparação de prazos':'Comparação de cenários'):ds[0].name;
+    const pageTitle=multi?(items.every(v=>v.prazo)?'Comparação':'Comparação de cenários'):ds[0].name;
     const now=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo'}).format(new Date());
     rect(0,0,W,86,ink);
     rect(L,21,4,12,'75B2FF');
