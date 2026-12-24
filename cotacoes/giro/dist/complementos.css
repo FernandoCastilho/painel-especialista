@@ -35,5 +35,5 @@ html:root main>details.giroPanel#flow.ampliado>.panelHead{border-radius:0}
 #flow.ampliado .scroll table tr>:is(td,th){font-size:1.0625rem}
 #flow.ampliado .scroll table tbody tr>*{height:46px}
 @media(max-width:760px){#flow.ampliado .scroll table tr>:is(td,th){font-size:1rem}}
-#flow .row.bottom:has(>.ajudaPick){justify-content:flex-start;gap:4px}
+#flow .row.bottom:has(>.ajudaPick){justify-content:flex-start;flex-wrap:nowrap;gap:4px}
 #flow .row.bottom:has(>.ajudaPick)>span{flex:0 1 auto}

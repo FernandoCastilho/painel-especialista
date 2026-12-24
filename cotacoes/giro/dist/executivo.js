@@ -237,9 +237,12 @@ function renderExecutive(container,...items){
   const strMonth=giroMonth;
   // Prazos marcados na tabela se chamam pelo próprio prazo.
   const porPrazo=list.every(x=>x.v.prazo);
-  const subject=x=>porPrazo?'o prazo de '+x.name:/^Cenário /i.test(x.name)?'o '+x.name:'“'+x.name+'”';
-  const from=x=>porPrazo?'do prazo de '+x.name:/^Cenário /i.test(x.name)?'do '+x.name:'de “'+x.name+'”';
-  const to=x=>porPrazo?'ao prazo de '+x.name:/^Cenário /i.test(x.name)?'ao '+x.name:'a “'+x.name+'”';
+  // Com duas cotações do mesmo prazo, o nome traz a taxa e a frase fala em cotação.
+  const repete=porPrazo&&list.some(x=>/ a [\d.,]+% a\.[am]\./.test(x.name));
+  const [oPrazo,doPrazo,aoPrazo]=repete?['a cotação de ','da cotação de ','à cotação de ']:['o prazo de ','do prazo de ','ao prazo de '];
+  const subject=x=>porPrazo?oPrazo+x.name:/^Cenário /i.test(x.name)?'o '+x.name:'“'+x.name+'”';
+  const from=x=>porPrazo?doPrazo+x.name:/^Cenário /i.test(x.name)?'do '+x.name:'de “'+x.name+'”';
+  const to=x=>porPrazo?aoPrazo+x.name:/^Cenário /i.test(x.name)?'ao '+x.name:'a “'+x.name+'”';
   const vs=(x,y)=>x.cost===y.cost?'tem o mesmo custo que '+subject(y):
     'custa '+brl(x.cost-y.cost)+(x.cost>y.cost?' a mais':' a menos')+' que '+subject(y);
   function insight(){
@@ -285,7 +288,7 @@ function renderExecutive(container,...items){
       // Quando o líquido quase não muda (até 2%), o custo é a diferença que pesa
       // e vem primeiro. Acima disso, o crédito é outro e o líquido abre a frase.
       const delta=b.cost-a.cost,proximo=range<=Math.max(...list.map(x=>x.net))*.02;
-      const quem=porPrazo?'O prazo de '+b.name:/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”';
+      const quem=porPrazo?oPrazo[0].toUpperCase()+oPrazo.slice(1)+b.name:/^Cenário /i.test(b.name)?'O '+b.name:'“'+b.name+'”';
       if(list.length===2&&proximo&&Math.abs(delta)>range){
         const saida=x=>primeira?cents(x.first.payment):x.cash,peak=saida(b)-saida(a);
         return [quem+' '+vs(b,a)+
@@ -365,9 +368,10 @@ function renderExecutive(container,...items){
   // Com taxa ou periodicidade próprias, o efeito não é só do prazo.
   if(porPrazo){
     const muda=[!same(x=>+x.v.rate)&&'a taxa',mista&&'a periodicidade'].filter(Boolean);
-    if(muda.length)frases.push('Além do prazo, '+(muda.length>1?'mudam ':'muda ')+muda.join(' e ')+'.');
+    const verbo=muda.length>1?'mudam ':'muda ';
+    if(muda.length)frases.push((same(x=>x.v.term)?'O prazo é o mesmo. '+verbo[0].toUpperCase()+verbo.slice(1):'Além do prazo, '+verbo)+muda.join(' e ')+'.');
   }
-  for(const frase of frases)bullets.append(el('li',frase));
+  for(const frase of frases)bullets.append(el('li',frase.replace(/(a\.[am]\.)\./g,'$1')));
   summary.append(bullets);
   const revised=list.filter(x=>x.facts.manual);
   if(revised.length){
