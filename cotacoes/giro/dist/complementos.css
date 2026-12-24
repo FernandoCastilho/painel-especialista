@@ -43,3 +43,5 @@ html:root main>details.giroPanel#flow.ampliado>.panelHead{border-radius:0}
 @media(max-width:760px){#flow.ampliado .scroll table tr>:is(td,th){font-size:1rem}}
 #flow .row.bottom:has(>.ajudaPick){justify-content:flex-start;flex-wrap:nowrap;gap:4px}
 #flow .row.bottom:has(>.ajudaPick)>span{flex:0 1 auto}
+/* celular estreito: a data quebra linha antes de o quadro passar da tela */
+@media(max-width:430px){#ajudaCet table th{white-space:normal;text-wrap:balance}}
