@@ -297,6 +297,9 @@ const out = process.env.SMOKE_OUT || '/tmp'
       const leitura = p.locator('.apz-item').last().locator('.bank-history-analysis p').first()
       await leitura.waitFor()
       assert.match(await leitura.innerText(), /\dT20\d\d|Indicador não disponível/)
+      // recolher durante a apresentação não some com o quadro: ele fica no lugar e abre de novo
+      const recolhido = await leitura.evaluate((el) => { const d = el.closest('details'); d.open = false; const alto = d.getBoundingClientRect().height; d.open = true; return alto })
+      assert.ok(recolhido > 0, 'a leitura recolhida no slide continua à vista')
       // limpar tudo apaga cliente, setor e slides; fica só a capa
       await p.getByRole('button', { name: 'Limpar tudo' }).click()
       assert.equal(await p.locator('.apz-item').count(), 1)
