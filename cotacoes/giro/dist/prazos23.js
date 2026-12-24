@@ -187,7 +187,7 @@
   function mudarAtual({rate, period:ritmo}, term, meses) {
     const p = proposal.p, h = herdadas(p), campo = $id('rate');
     const antes = {taxa:campo.value, prazo:$id('months').value, plano:structuredClone(plan)};
-    const antiga = proposal.condicoes.get(p.term), emUso = document.activeElement, texto = emUso?.name === 'termRate' ? emUso.value : null;
+    const antiga = proposal.condicoes.get(p.term), emUso = document.activeElement, texto = emUso?.name === 'termRate' ? emUso.value : null, entrada = aoEntrar;
     if (meses != null) $id('months').value = meses;
     if (term !== p.term && (antiga.rate !== h.rate || antiga.period !== h.period)) gravar(p.term, antiga);
     gravar(term, null);
@@ -209,6 +209,7 @@
     const novo = texto != null && controls.box.querySelector('input[name=termRate][data-prazo="'+term+'"]');
     if (!novo) return;
     novo.focus();
+    aoEntrar = entrada;
     novo.value = texto; novo.setSelectionRange(texto.length, texto.length);
     novo.setAttribute('aria-invalid', 'true'); novo.dataset.motivo = 'parcelas';
     rascunho(term, true);
