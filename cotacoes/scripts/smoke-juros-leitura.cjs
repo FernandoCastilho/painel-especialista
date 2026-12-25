@@ -57,6 +57,18 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
       const semRolagem = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
       assert.ok(await semRolagem(), `${tag}: rolagem lateral`)
 
+      // Ata do Copom (25/12/2026): um card só, logo acima do CDI, sem corte, com a análise abrindo no botão.
+      const ata = p.getByRole('region', { name: 'Ata do Copom', exact: true })
+      assert.equal(await ata.count(), 1)
+      const vaoAta = await p.evaluate(() => document.querySelector('#juros-ref-brasil').getBoundingClientRect().top - document.querySelector('.ata-card').getBoundingClientRect().bottom)
+      assert.ok(vaoAta >= 8 && vaoAta <= 24, `${tag}: ata fora do lugar, ${vaoAta}px até o CDI`)
+      await ata.getByRole('button', { name: 'Ver análise' }).click()
+      await ata.getByRole('heading', { name: 'Análise executiva' }).waitFor()
+      assert.deepEqual(await ata.evaluate((el) => [el, ...el.querySelectorAll('p, dd, dt, strong, small, h3, h4, h5, .ata-selo')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map((x) => x.textContent.slice(0, 60))), [], `${tag}: texto cortado na ata`)
+      assert.ok(await semRolagem(), `${tag}: rolagem lateral com a análise aberta`)
+      await ata.screenshot({ path: `${out}/${tag}-ata.png` })
+      await ata.getByRole('button', { name: 'Fechar análise' }).click()
+
       // Lâmpada: abre dentro da janela, não abre o detalhe, fecha.
       const cdi = p.locator('.juros-grafico').first(), lamp = cdi.locator('.lampada > button'), balao = p.locator('.pop:has(.lampada-texto)')
       // Abaixo do cabeçalho fixo e, no celular, acima da folha que sobe da base.

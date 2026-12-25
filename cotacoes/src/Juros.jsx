@@ -7,6 +7,7 @@ import RateModal, { Estr, Policy } from './RateModal.jsx'
 import { reduceMotion } from './motion.js'
 import ExpandIcon from './ExpandIcon.jsx'
 import { NtnbCurva, NtnbHistorico } from './Ntnb.jsx'
+import AtaCopom from './AtaCopom.jsx'
 import { ComLeitura, LeituraJuros, useDadosJuros } from './JurosLeitura.jsx'
 import './Juros.css'
 
@@ -73,6 +74,8 @@ export default function Juros({ macro, curves, hol }) {
         <h2 id="juros-brasil">Brasil</h2>
         <MacroStatus macro={macro} region="brasil" />
         <LeituraJuros regiao="brasil" dados={dados} />
+        {/* Ata do Copom acima do CDI (pedido de Fernando, 25/12/2026). */}
+        <AtaCopom />
         <Graficos region="brasil" macro={macro} curves={curves} hol={hol} dados={dados} fechouBalao={fechouBalao} onOpen={abrir} />
       </section>
       <section className="macro" aria-labelledby="juros-exterior">
