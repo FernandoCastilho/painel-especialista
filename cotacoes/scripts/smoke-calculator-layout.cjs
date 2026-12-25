@@ -514,7 +514,7 @@ async function assertGroupedCatalog(browser, report, failures) {
     ['Mais usadas', ['BNDES', 'Necessidade do Cliente', 'Capital de Giro', 'Ciclo financeiro']],
     ['Crédito e capital de giro', ['Da necessidade à proposta', 'CDC', 'CPR', 'Conta Garantida', 'Análise de desconto']],
     ['Crédito internacional', ['FINIMP', 'Empréstimo externo (4131)', 'Câmbio futuro']],
-    ['Planejamento e análise', ['Faturamento', 'Dividendos via empréstimo', 'Reforma tributária · caixa']],
+    ['Planejamento e análise', ['Faturamento', 'Caixa mínimo', 'Dividendos via empréstimo', 'Reforma tributária · caixa']],
     ['Investimentos', ['Investimentos']],
   ]
   for (const width of widths) for (const theme of ['light', 'dark']) {
@@ -572,6 +572,12 @@ async function assertGroupedCatalog(browser, report, failures) {
       await page.evaluate(() => window.scrollTo(0, 0))
       await page.screenshot({ path:screenshot, fullPage:true })
       if (width === 390 || width === 1440) {
+        await catalog.getByRole('button', { name: 'Caixa mínimo: abrir calculadora', exact: true }).click()
+        const caixa = page.getByRole('region', { name: 'Caixa mínimo', exact: true })
+        await caixa.getByRole('heading', { name: 'Caixa mínimo', exact: true }).waitFor()
+        assert.equal(new URL(page.url()).hash, '#calculadora/caixa-minimo', label + ': endereço próprio de Caixa mínimo')
+        assert.equal(await caixa.getByRole('heading', { level: 3 }).count(), 4, label + ': quatro etapas da simulação')
+        await caixa.getByRole('button', { name: 'Voltar para a lista de calculadoras', exact: true }).click()
         await catalog.getByRole('button', { name: 'Investimentos: abrir calculadora', exact: true }).click()
         const investimentos = page.getByRole('region', { name: 'Investimentos', exact: true })
         await investimentos.getByRole('region', { name: 'Ativos em comparação' }).waitFor()

@@ -8,11 +8,11 @@ import React from 'react'
 import { CALCULATOR_CATALOG, CALCULATOR_GROUPS } from '../src/calculatorGroups.js'
 const icons = Object.fromEntries(CALCULATOR_CATALOG.map(calc => [calc.icon, () => null]))
 
-test('catálogo agrupa os 16 destinos uma vez, com BNDES primeiro e sem expor árvore', () => {
+test('catálogo agrupa os 17 destinos uma vez, com BNDES primeiro e sem expor árvore', () => {
   const original = CALCULATOR_CATALOG.map(calc => calc.id)
   const grouped = CALCULATOR_GROUPS.flatMap(g=>g.calculators)
-  assert.equal(grouped.length,16)
-  assert.equal(new Set(grouped).size,16)
+  assert.equal(grouped.length,17)
+  assert.equal(new Set(grouped).size,17)
   assert.deepEqual([...grouped].sort(),original.sort())
   assert.equal(grouped[0],'finame-materiais')
   assert.ok(!grouped.includes('arvore-credito'))
@@ -47,7 +47,7 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   }
   const buttons=all.filter(n=>n.type==='button')
   for(const button of buttons){assert.match(button.props['aria-label'],/: abrir calculadora$/);button.props.onClick()}
-  assert.equal(clicks.length,16)
+  assert.equal(clicks.length,17)
   const marcados = ['cbs-caixa', 'emprestimo-4131', 'finimp']
   for (const [index, button] of buttons.entries()) {
     const id = clicks[index]
@@ -61,10 +61,13 @@ test('grupos têm títulos acessíveis e todos os botões preservam destino ao c
   }
   assert.deepEqual([...clicks].sort(),CALCULATOR_GROUPS.flatMap(g=>g.calculators).sort())
   assert.deepEqual(clicks.slice(0,4),[...MAIS_USADAS])
-  assert.deepEqual(clicks, ['finame-materiais', 'comparador-credito', 'giro', 'ciclo-financeiro','jornada-credito','cdc', 'cpr', 'conta-garantida', 'analise-desconto', 'finimp', 'emprestimo-4131', 'cambio-futuro', 'faturamento', 'dividendos-emprestimo', 'cbs-caixa', 'investimentos'])
+  assert.deepEqual(clicks, ['finame-materiais', 'comparador-credito', 'giro', 'ciclo-financeiro','jornada-credito','cdc', 'cpr', 'conta-garantida', 'analise-desconto', 'finimp', 'emprestimo-4131', 'cambio-futuro', 'faturamento', 'caixa-minimo', 'dividendos-emprestimo', 'cbs-caixa', 'investimentos'])
   const busca = query => expand(CatalogoLista({query,onView(){}})).filter(n=>n.type==='button').map(n=>n.props['aria-label'])
   assert.deepEqual([...busca('4131')],['Empréstimo externo (4131): abrir calculadora'])
   assert.ok(busca('cambio').includes('Câmbio futuro: abrir calculadora'),'busca sem acento')
+  for (const term of ['caixa minimo', 'teste de estresse']) {
+    assert.deepEqual([...busca(term)], ['Caixa mínimo: abrir calculadora'])
+  }
   assert.equal(busca('xyz').length,0)
   assert.deepEqual([...busca('CDI x Dólar')], [])
   assert.equal(all.find(n=>n.type==='a').props.href,'#bndes')
@@ -96,7 +99,7 @@ test('catálogo e endereços diretos carregam somente o formulário escolhido', 
   for (const [view, component] of [
     ['investimentos', 'Investimentos'], ['investimentos?fundos=teste', 'Investimentos'], ['giro', 'CapitalDeGiro'], ['cpr', 'CprCotacao'], ['finame-materiais', 'BndesWorkspace'],
     ['cdc', 'Cdc'], ['comparador-credito', 'CreditComparison'], ['cbs-caixa', 'CbsCaixa'], ['conta-garantida', 'ContaGarantida'],
-    ['faturamento', 'Faturamento'], ['dividendos-emprestimo', 'DividendosEmprestimo'], ['analise-desconto', 'AnaliseDesconto'],
+    ['faturamento', 'Faturamento'], ['caixa-minimo', 'CaixaMinimo'], ['dividendos-emprestimo', 'DividendosEmprestimo'], ['analise-desconto', 'AnaliseDesconto'],
     ['finimp', 'FinimpComparacao'], ['emprestimo-4131', 'Emprestimo4131'], ['bndes-tlp-exigivel', 'BndesWorkspace'],
     ['bndes-credito-tfb', 'BndesWorkspace'], ['bndes-selic-lcd', 'BndesWorkspace'], ['cambio-futuro', 'CambioFuturoFluxo'],
     ['cambio-futuro/euro-yuan', 'CambioFuturoJornada'], ['cambio-futuro/cenarios', 'CambioFuturoCenario'],
@@ -139,4 +142,12 @@ test('terminal não abre mais CDI x Dólar, mas mantém CDI e Câmbio Futuro', a
   for (const command of ['CDIDOLAR', 'CDI x Dólar', 'CDI vs dólar']) assert.equal(parseCommand(command), null, command)
   assert.deepEqual(parseCommand('CDI'), { kind: 'tab', id: 'juros', sub: '' })
   assert.deepEqual(parseCommand('CÂMBIO FUTURO'), { kind: 'tab', id: 'calculadora', sub: 'cambio-futuro' })
+})
+
+test('comandos de caixa mínimo e estresse abrem a calculadora própria', async () => {
+  const { parseCommand } = await import('../src/terminal.js')
+  for (const command of ['Caixa mínimo', 'TESTE DE ESTRESSE']) {
+    assert.deepEqual(parseCommand(command), { kind: 'tab', id: 'calculadora', sub: 'caixa-minimo' })
+  }
+  assert.deepEqual(parseCommand('GIRO'), { kind: 'tab', id: 'calculadora', sub: 'giro' })
 })

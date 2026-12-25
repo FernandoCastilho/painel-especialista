@@ -5,6 +5,7 @@ export const NOVIDADES_RECENTES = [
     date: '24/12/2026',
     destaques: ['Lousa Especialista: quadro para desenhar fluxos e esquemas', 'BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar', 'Capital de Giro: Parcela máxima corrigida', 'Tema claro novo: fundo azul-marinho bem claro, âmbar segue destaque'],
     items: [
+      'Em Calculadoras, abra Planejamento e análise e escolha Caixa mínimo. Projete seis meses de entradas e saídas, ajuste a reserva e compare quanto falta ou sobra se os recebimentos atrasarem.',
       'O tema claro ganhou fundo azul-marinho bem claro, cartões brancos e texto azul-marinho, com o âmbar seguindo como destaque e aviso. O tema escuro continua preto e âmbar, como estava, e segue sendo o padrão.',
       'Comparador, linha 4131: a alíquota do IR virou campo livre, como na calculadora 4131. Dá para digitar a alíquota do tratado (10%, 12,5%...) quando o IR é somado à taxa; 15% segue a regra geral e 25%, a de tributação favorecida.',
       'Necessidade do Cliente: CMV, contas a receber, estoque e fornecedores entram como estão no balanço, em reais, e a tela calcula os dias. Balanço de menos de 12 meses é levado para o ano. Quem só tem os prazos médios pode informar estoque e fornecedores em dias.',
