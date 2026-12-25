@@ -7,6 +7,7 @@ import { FOCUS_MARK, INDICATORS, INSTITUTIONS, compareToFocus, idadeProjecao, sc
 import FocusHistorico from './FocusHistorico.jsx'
 import ChartFullscreen from './ChartFullscreen.jsx'
 import FocusExecutivo from './FocusExecutivo.jsx'
+import { AtaCopomLinha } from './AtaCopom.jsx'
 import Flag from './Flag.jsx'
 
 // Marca de cada linha: bandeira do Brasil no Focus (boletim do Banco Central) e o logotipo oficial de cada banco,
@@ -54,6 +55,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
 
       </div>
       {!semHistorico && <FocusExecutivo focus={focus} backup={macro?.data?.stale?.focus} />}
+      {!semHistorico && <AtaCopomLinha />}
       <article className="chart">
         <div className="seg scenario-year" role="group" aria-label="Ano das projeções">
           {YEARS.map((y) => <button key={y} type="button" aria-pressed={year === y} onClick={() => setYear(y)}>{y}</button>)}

@@ -3,8 +3,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '24/12/2026',
-    destaques: ['Lousa Especialista: quadro para desenhar fluxos e esquemas', 'BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'BNDES: quadro de cenários mais fácil de comparar', 'Capital de Giro: Parcela máxima corrigida', 'Tema claro novo: fundo azul-marinho bem claro, âmbar segue destaque'],
+    destaques: ['Lousa Especialista: quadro para desenhar fluxos e esquemas', 'BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'Capital de Giro: Parcela máxima corrigida', 'Tema claro novo: fundo azul-marinho bem claro, âmbar segue destaque', 'Ata do Copom no Panorama, abaixo do fluxo cambial'],
     items: [
+      'O Panorama ganhou o card Ata do Copom, abaixo do fluxo cambial: decisão da última reunião, leitura executiva curta e análise completa no botão Ver análise, com fonte e data do Banco Central. Em Cenários, junto do Focus, uma linha resume a decisão vigente e a próxima reunião.',
       'Em Calculadoras, abra Planejamento e análise e escolha Caixa mínimo. Projete seis meses de entradas e saídas, ajuste a reserva e compare quanto falta ou sobra se os recebimentos atrasarem.',
       'O tema claro ganhou fundo azul-marinho bem claro, cartões brancos e texto azul-marinho, com o âmbar seguindo como destaque e aviso. O tema escuro continua preto e âmbar, como estava, e segue sendo o padrão.',
       'Comparador, linha 4131: a alíquota do IR virou campo livre, como na calculadora 4131. Dá para digitar a alíquota do tratado (10%, 12,5%...) quando o IR é somado à taxa; 15% segue a regra geral e 25%, a de tributação favorecida.',
