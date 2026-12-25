@@ -1,0 +1,47 @@
+/* Meses editáveis no cabeçalho da Comparação. */
+#gradePrazos thead label:has(+.termMeses){min-width:32px;justify-content:flex-start}
+#gradePrazos thead :is(.termMeses,.termNota){vertical-align:middle}
+#gradePrazos .termMeses{width:62px;max-width:62px;height:34px;padding:0}
+#gradePrazos thead th[data-term] small{margin:0 10px 0 0}
+html:root[data-theme] #gradePrazos .termMeses input{padding:0 9px 0 4px;font-weight:680}
+#gradePrazos thead tr>:first-child .termUnit{font-weight:500}
+@media(max-width:760px){#gradePrazos thead th{height:50px}#gradePrazos .termMeses{height:44px}#gradePrazos thead label:has(+.termMeses){min-width:40px}#gradePrazos thead tr>:first-child .termUnit{font-size:.75rem}}
+
+/* O "?" do CET fica ao lado do nome, em cada lugar onde ele aparece. */
+html:root[data-theme] #gradePrazos .comAjuda .linhaPick28,html:root[data-theme] #executiveView .comAjuda .linhaPick28,html:root[data-theme] #presentGiro :has(>.ajudaPick)>.linhaPick28{display:inline-block;width:auto;vertical-align:middle}
+#gradePrazos tr.comAjuda:not(.linhaMenor)>th{z-index:2}
+html:root[data-theme] #gradePrazos .comAjuda:not(.linhaMenor) .ajudaPick{margin-block:-12px;padding:0}
+html:root[data-theme] body :is(#flow,#executiveView,#presentGiro) .ajudaPick{position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;vertical-align:middle;width:30px;min-width:30px;height:44px;min-height:44px;margin:-14px 0 -14px 2px;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--cg-sub);font-size:.75rem;font-weight:700;line-height:1}
+:is(#flow,#executiveView,#presentGiro) .ajudaPick::before{content:"?";display:grid;place-items:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:50%}
+html:root[data-theme] body :is(#flow,#executiveView,#presentGiro) .ajudaPick:is(:hover,:focus-visible){color:var(--cg-text)}
+html:root[data-theme] body :is(#flow,#executiveView,#presentGiro) .ajudaPick:focus-visible{outline:0}
+:is(#flow,#executiveView,#presentGiro) .ajudaPick:focus-visible::before{outline:2px solid var(--cg-focus);outline-offset:2px}
+#ajudaCet tfoot :is(th,td){border-top:1px solid var(--cg-line);background:var(--panel-head);font-weight:680}
+#flow .ajudaPick::after{content:"";position:absolute;inset:0 -7px}
+#ajudaCet .ajudaFormula{margin-top:10px}
+#ajudaCet .ajudaFormula>summary{min-height:44px;display:flex;align-items:center;color:var(--cg-link);font-weight:620;cursor:pointer}
+#ajudaCet .ajudaFormula>summary::after{content:"+";margin-left:8px;font-weight:700}
+#ajudaCet .ajudaFormula[open]>summary::after{content:"−"}
+#faixaResultado .faixaAjuda{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:2px;border:1.3px solid currentColor;border-radius:50%;font-size:.6875rem;font-style:normal;font-weight:700;line-height:1}
+/* A tela de trás não anda para o lado enquanto uma explicação está aberta. */
+html:has(:is(#ajudaPrazo,#ajudaCet,#zapGiro)[open]){scrollbar-gutter:stable}
+@media print{.ajudaPick,.flowAmpliar{display:none!important}}
+
+/* Parcelas ampliadas: o mesmo quadro ocupa a tela, com a edição ativa. */
+html:root[data-theme] #flow .flowAmpliar{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:7px;background:none;color:var(--cg-text)}
+#flow .flowAmpliar svg{width:21px;height:21px;margin:0}
+#flow:not(.ampliado) .flowAmpliar .fecha,#flow.ampliado .flowAmpliar .abre{display:none}
+@media(hover:hover){html:root[data-theme] #flow .flowAmpliar:hover{background:var(--flow-head)}}
+html.comAmpliado,html.comAmpliado body{overflow:hidden}
+html:root main>details.giroPanel#flow.ampliado{position:fixed;inset:0;z-index:80;display:block;width:auto;max-width:none;height:100dvh;margin:0;border:0;border-radius:0;overflow:hidden;background:var(--flow-page)}
+html:root main>details.giroPanel#flow.ampliado>.panelHead{border-radius:0}
+#flow.ampliado>.flowBody:not([hidden]){display:flex;flex-direction:column;height:calc(100dvh - var(--panel-h) - 2px);overflow:auto;border-radius:0}
+#flow.ampliado>.flowBody>*{flex:none}
+#flow.ampliado[open]>.flowBody>.scroll,#flow.ampliado[open]:has(#dateScope:not([hidden]))>.flowBody>.scroll{flex:1 1 auto;min-height:min(60dvh,340px);max-height:none}
+#flow.ampliado .scroll table tr>:is(td,th){font-size:1.0625rem}
+#flow.ampliado .scroll table tbody tr>*{height:46px}
+@media(max-width:760px){#flow.ampliado .scroll table tr>:is(td,th){font-size:1rem}}
+#flow .row.bottom:has(>.ajudaPick){justify-content:flex-start;flex-wrap:nowrap;gap:4px}
+#flow .row.bottom:has(>.ajudaPick)>span{flex:0 1 auto}
+/* celular estreito: a data quebra linha antes de o quadro passar da tela */
+@media(max-width:430px){#ajudaCet table th{white-space:normal;text-wrap:balance}}

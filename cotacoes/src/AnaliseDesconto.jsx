@@ -5,6 +5,7 @@ import MoneyInput from './MoneyInput.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
 import CalculatorHelp from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 import { DISCOUNT_INITIAL_FORM, DISCOUNT_TERMS, TITLE_FEE_MODES, parseDiscountForm } from './analiseDesconto.js'
 import './AnaliseDesconto.css'
 import './CalcPattern-analise-desconto.css'
@@ -30,7 +31,8 @@ const dateBr = (iso) => iso ? iso.split('-').reverse().join('/') : ''
 const plain = (value) => value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const daysText = (value) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${value === 1 ? 'dia' : 'dias'}`
 const FOOT = 'A data e a praça valem também nas outras calculadoras de empréstimo, até você fechar esta aba. Ficam só neste navegador.'
-const CET_HELP = 'CET (Resolução CMN 4.881/2020, arts. 4º e 6º, texto oficial): nas operações de desconto, o CET usa o prazo de 30 dias e o valor do limite pactuado — aqui, o valor nominal da operação. Líquido = nominal − juros de 30 dias − IOF de 30 dias − TAC − tarifa de títulos; o nominal volta em 30 dias corridos; taxa anual em dias corridos/365. O custo pelo prazo real usa a data de pagamento de cada título e não é o CET da norma.'
+const CET_HELP = 'O CET usa 30 dias e o valor nominal da operação (Resolução CMN 4.881/2020, arts. 4º e 6º). Do valor nominal saem os juros e o IOF de 30 dias, a TAC e a tarifa dos títulos. A conta é em dias corridos, em ano de 365 dias. O custo pelo prazo real usa a data de pagamento de cada título e não é o CET da norma.'
+const ajudaCetDesconto = title => <CalculatorHelp title={title}>{cetExplica('desconto')}<p><strong>Regra desta tela.</strong> {CET_HELP}</p></CalculatorHelp>
 
 // Roteiro da tela (21/11/2026): 1 Demanda, 2 Encargos, 3 Resultado do desconto (a linha do tempo saiu em 21/11/2026); depois, a
 // comparação com o parcelado. Tela limpa (21/11/2026): explicações ficam nos "?".
@@ -165,7 +167,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
           <Respostas items={[
             { question: 'Quanto entra no caixa', value: brl(operation?.net), note: average ? 'Valor líquido estimado · borderô hipotético' : 'Valor líquido da operação' },
             { question: 'Quanto é descontado', value: brl(operation?.cost), note: 'Custo total completo' },
-            { question: 'Quanto custa', value: operation ? cetText(operation.cet) : '—', main: true,
+            { question: 'Quanto custa', help: ajudaCetDesconto('CET da operação'), value: operation ? cetText(operation.cet) : '—', main: true,
               note: `CET do desconto (art. 6º · 30 dias)${operation ? ` · ${cetMonthly(operation.cet)} · prazo real: ${cetText(operation.termCost)}` : ''}` },
           ]} />
           <ComposicaoDoCusto format={brl} parts={[
@@ -176,7 +178,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
           ].map(part => operation?.cost > 0
             ? { ...part, label: `${part.label} · ${pct(part.value / operation.cost)}` }
             : part)} total={{ label: 'Custo total completo', value: operation?.cost }} showRounding={false} />
-          <div className="dsc-result-foot"><span>Como o CET do desconto é calculado</span><CalculatorHelp title="CET do desconto"><p>{CET_HELP}</p><p>O líquido é o valor bruto menos todos os custos.</p></CalculatorHelp></div>
+          <div className="dsc-result-foot"><span>Como o CET do desconto é calculado</span>{ajudaCetDesconto('CET do desconto')}</div>
         </Resultado>
       </div>
     </div>
@@ -235,8 +237,8 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
         </div>
         {/* b. Equivalências: taxa efetiva (CET) dos dois caminhos */}
         <div className="dsc-equiv">
-          <div><span>CET do desconto</span><b>{cetText(result.projected.cet)}</b><small>Projeção mensal · art. 6º</small></div>
-          <div><span>CET do parcelado · 12 meses</span><b>{cetText(first.giro.cet)}</b><small>Price · art. 4º</small></div>
+          <div><span>CET do desconto{ajudaCetDesconto('CET do desconto projetado')}</span><b>{cetText(result.projected.cet)}</b><small>Projeção mensal · art. 6º</small></div>
+          <div><span>CET do parcelado<CalculatorHelp title="CET do parcelado">{cetExplica('parcelado')}<p><strong>Regra desta tela.</strong> Parcelas iguais (tabela Price). O IOF e a TAC saem na liberação. A conta usa dias corridos, em ano de 365 dias (Resolução CMN 4.881/2020, art. 4º).</p></CalculatorHelp></span><b>{cetText(first.giro.cet)}</b><small>12 meses · Price · art. 4º</small></div>
         </div>
         {/* c. Valores em reais, agrupados, terminando no total */}
         <div className="dsc-values" role="group" aria-label="Valores em reais">

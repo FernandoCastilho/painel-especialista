@@ -46,7 +46,7 @@ test('secondary explanations move to help without hiding essential simulation li
   const desconto = await source('AnaliseDesconto.jsx')
   assert.match(desconto, /São fluxos diferentes: compare custos e CET/)
   const conta = await source('ContaGarantida.jsx')
-  assert.match(conta, /<CalculatorHelp title="Como calculamos o CET"><p>Fluxo do CET:/)
+  assert.match(conta, /cetExplica\('garantida'\)[\s\S]*Na sua simulação\.[\s\S]*ajudaCet\('Como calculamos o CET'\)/)
   assert.match(conta, /Alíquotas consultadas em 05\/11\/2026; sem atualização automática/)
 })
 

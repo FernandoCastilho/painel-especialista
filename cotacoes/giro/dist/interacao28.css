@@ -58,7 +58,7 @@ html:root[data-theme=dark]{
 }
 #terms .tile .finLine select,#terms .tile .finLine select.financed{background-position:right 6px center;padding-right:20px}
 #terms .tile .box #rateUnit,#terms .tile .box #feeUnit{padding-right:15px}
-#terms .tile .box :is(#system,#period,#guarantee){min-height:0;height:100%}
+#terms .tile .box :is(#system,#period){min-height:0;height:100%}
 @media(max-width:1170px){
  #terms .tile .finLine select,#terms .tile .finLine select.financed{background-position:right 4px center;padding-inline:4px 16px}
  #terms .tile .box #feeUnit{padding-right:12px;background-size:9px 7px}

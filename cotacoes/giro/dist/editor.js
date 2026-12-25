@@ -19,7 +19,7 @@ function renderFlow(s,g,edits){
  }else notes.push('Juros editados manualmente permanecem fixos. Na carência, os juros são incorporados ao saldo. Na última parcela, o principal quita o saldo restante.');
  put('flowFoot',notes.join(' '));
  put('flowInfo',activeCity+' · '+info+' · '+$('base').selectedOptions[0].textContent);
- put('flowCost','Juros '+cash(s.interest)+' · IOF '+cash(s.tax.total)+' · Custo '+cash(s.cost)+' · CET '+giroPct(s.cet,true)+' a.a.');
+ put('flowCost',('Juros '+cash(s.interest)+' · IOF '+cash(s.tax.total)+' · Custo '+cash(s.cost)+' · CET '+giroPct(s.cet,true)+' a.a.').replaceAll('R$ ','R$\u00a0'));
  $('clearEdits').disabled=!hasLines(activeOverrides.allEdits)&&!hasLines(activeOverrides.allDates);
  ledger?.refresh(s,bullet);
  const byDay=operation.base==='dc';

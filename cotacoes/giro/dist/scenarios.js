@@ -89,8 +89,9 @@
    if(deMarcas===marcados&&porPrazo?.origem===base.name)return porPrazo.itens;
    deMarcas=marcados;
    const itens=marcados.map(m=>{
-     const name=m.term+(m.term===1?' mês':' meses'),id='prazo-'+m.term;
-     if(m.term===operation.term)return {...base,id,name,prazo:true};
+     // Duas cotações do mesmo prazo têm chaves diferentes: 36 e 36.01.
+     const chave=m.chave??m.term,name=m.nome??m.term+(m.term===1?' mês':' meses'),id='prazo-'+String(chave).replace('.','-');
+     if(chave===operation.term)return {...base,id,name,prazo:true};
      const s=structuredClone(m.solved),edits=structuredClone(m.fluxo.edits||{}),due=structuredClone(m.fluxo.due||{});
      s.manual=edits;s.dates=due;
      const state=structuredClone(base.state);
@@ -269,7 +270,7 @@
    if(!Number.isInteger(term)||input<1||input>(operation.painel?600:120)){
      put('scenarioMessage','Confira o prazo e a carência.');return false
    }
-   if(term===operation.term){
+   if(term===operation.term&&(!cond||cond.rate===operation.rate&&cond.period===operation.period)){
      put('scenarioMessage','Esse é o prazo atual. Para mudar outras condições, use o botão + ao lado dos cenários.');return false
    }
    if(state.plan.findRate){

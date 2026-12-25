@@ -292,12 +292,12 @@ async function fillScenario(page, section, route) {
     await conferirGiro(giro, giroOracle('sac'))
     const tabela = giro.locator('#gradePrazos table')
     const prazos = () => prazosGiro(giro)
-    assert.deepEqual(await prazos(), [12, 24, 36, 48, 60])
-    assert.deepEqual((await tabela.locator('tr > :first-child').allTextContents()).slice(0, 5), ['Prazo', 'Taxa a.m.', 'Periodicidade', '1ª parcela', 'Juros totais'])
+    assert.deepEqual(await prazos(), [12, 24, 36, 48])
+    assert.deepEqual((await tabela.locator('tr > :first-child').allTextContents()).slice(0, 5), ['Prazo (meses)', 'Taxa a.m.', 'Periodicidade', '1ª parcela', 'Juros totais'])
     await giro.locator('#expand').click()
     assert.deepEqual(await prazos(), Array.from({length: 49}, (_, i) => i + 12))
     await giro.locator('#termMain').click()
-    assert.deepEqual(await prazos(), [12, 24, 36, 48, 60])
+    assert.deepEqual(await prazos(), [12, 24, 36, 48])
     const coluna = tabela.locator('thead th[data-term="24"]')
     await coluna.hover()
     assert.deepEqual(await prazosGiro(giro, '.termChosen'), [12], 'passar o mouse preserva a seleção')
@@ -512,7 +512,7 @@ async function assertGroupedCatalog(browser, report, failures) {
   const expected = [
     // Desde 25/11/2026 as três mais usadas ficam em destaque no topo e saem dos grupos.
     ['Mais usadas', ['BNDES', 'Necessidade do Cliente', 'Capital de Giro', 'Ciclo financeiro']],
-    ['Crédito e capital de giro', ['Da necessidade à proposta', 'CDC', 'CPR', 'Conta Garantida', 'Análise de desconto']],
+    ['Crédito e capital de giro', ['CDC', 'CPR', 'Conta Garantida', 'Análise de desconto']],
     ['Crédito internacional', ['FINIMP', 'Empréstimo externo (4131)', 'Câmbio futuro']],
     ['Planejamento e análise', ['Faturamento', 'Caixa mínimo', 'Dividendos via empréstimo', 'Reforma tributária · caixa']],
     ['Investimentos', ['Investimentos']],

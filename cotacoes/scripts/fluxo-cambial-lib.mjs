@@ -50,6 +50,35 @@ export function aggregateFluxo(series) {
   return { ate, mes, mesAnterior, total, comercial, financeiro }
 }
 
+// Histórico mensal: saldo do mês (US$ milhões) ao lado da variação do dólar no MESMO período.
+// Dólar: PTAX de venda (SGS 1). Mês fechado: último dia com PTAX do mês contra o do mês anterior.
+// O último mês é sempre tratado como parcial: o dólar para na data do último dado do fluxo.
+export const DOLAR_CODE = 1
+export const HISTORICO_MESES = 60
+const mesAntes = (m) => { const [y, n] = m.split('-').map(Number); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, '0')}` }
+const cent = (v) => Math.round(v * 100) / 100
+
+export function historicoMensal({ total, comercial, financeiro, dolar }, meses = HISTORICO_MESES) {
+  const dates = [...total.keys()].sort()
+  for (const [key, map] of [['comercial', comercial], ['financeiro', financeiro]]) {
+    if (map.size !== dates.length || dates.some((d) => !map.has(d))) throw new Error(`Histórico do fluxo com cobertura diferente (${key})`)
+  }
+  const ate = dates.at(-1), ultimo = ate.slice(0, 7)
+  const ptax = [...dolar.keys()].sort().filter((d) => d <= ate)
+  const fim = (m) => ptax.findLast((d) => d.startsWith(m))
+  const linhas = []
+  for (let m = ultimo, i = 0; i <= meses; i++, m = mesAntes(m)) {
+    const noMes = (d) => d.startsWith(m)
+    if (!dates.some(noMes)) throw new Error(`Histórico do fluxo sem ${m}`)
+    const de = fim(mesAntes(m)), a = fim(m)
+    if (!de || !a || !(dolar.get(de) > 0) || !(dolar.get(a) > 0)) throw new Error(`Histórico do dólar sem ${m}`)
+    const t = sum(total, noMes), c = sum(comercial, noMes), f = sum(financeiro, noMes)
+    near(c + f, t, `histórico de ${m}`)
+    linhas.push({ m, total: cent(t), comercial: cent(c), financeiro: cent(f), dolar: dolar.get(a), dolarEm: a, varDolar: Math.round((dolar.get(a) / dolar.get(de) - 1) * 1e6) / 1e4 })
+  }
+  return { ate, dolarFonte: 'Banco Central do Brasil · PTAX de venda (SGS 1)', meses: linhas.reverse() }
+}
+
 export function fluxoFile(agg, checkedAt, { stale = false, error = null } = {}) {
   return {
     schemaVersion: 1, generatedAt: checkedAt,

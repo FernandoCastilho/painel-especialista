@@ -17,6 +17,7 @@ import { nf, nbr5891 } from './format.js'
 import Estado from './Estado.jsx'
 import { GLOSSARY } from './glossary.js'
 import Help from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 import BndesDetails from './BndesDetails.jsx'
 import ComparaSeries from './BndesCompare.jsx'
 import { step } from './Roteiro.jsx'
@@ -302,7 +303,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // CET estimado do fluxo projetado (Res. CMN 4.881: dias corridos/365 desde a data da liberação informada).
   const cet = escolhidoCalc?.cet ?? null
   const cetTexto = (c, unidade = 'anual') => c ? `${pct(unidade === 'anual' ? c.anual : c.mensal, 2)} ${unidade === 'anual' ? 'a.a.' : 'a.m.'}` : 'Não mensurável'
-  const cetAjuda = 'CET estimado (Resolução CMN 4.881/2020): taxa anual que iguala o valor líquido recebido na liberação (valor liberado menos TAC, ECG do FGI à vista e IOF) às parcelas do cronograma, em dias corridos/365. Usa as datas hipotéticas do fluxo (dia 15 ou próximo dia útil) e não inclui seguros nem outras tarifas: o CET do contrato, informado pelo agente, prevalece.'
+  const cetAjuda = <>{cetExplica('finame')}<p><strong>Regra desta tela.</strong> É um CET estimado, em dias corridos e ano de 365 dias (Resolução CMN 4.881/2020). Do valor liberado saem a TAC, o IOF e o encargo da garantia do FGI (ECG), quando pago à vista. As datas são estimadas: dia 15 ou o próximo dia útil. A conta não inclui seguros nem outras tarifas. Vale o CET do contrato, informado pelo agente.</p></>
   const referenceRetained = !!((emUso.some(id => ['lcd', 'tfbd'].includes(id)) && (moedas.stale || moedas.status === 'error')) || (emUso.includes('tlp') && (bndes.stale || bndes.status === 'error')) || ((emUso.includes('tfc')) && (moedas.stale || moedas.status === 'error' || moedas.data?.stale?.[tfcCodigo])) || ((emUso.includes('tfb')) && (bndes.stale || bndes.status === 'error' || bndes.data?.stale?.[keyOf(faixa, liberacao)])))
 
 

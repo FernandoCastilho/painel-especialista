@@ -25,7 +25,6 @@ const Emprestimo4131 = lazy(() => import('./Emprestimo4131.jsx'))
 const CaixaMinimo = lazy(() => import('./CaixaMinimo.jsx'))
 const Faturamento = lazy(() => import('./Faturamento.jsx'))
 const ArvoreCredito = lazy(() => import('./ArvoreCredito.jsx'))
-const JornadaCredito = lazy(() => import('./JornadaCredito.jsx'))
 const CambioFuturoFluxo = lazy(() => import('./CambioFuturoFluxo.jsx'))
 const CambioFuturoJornada = lazy(() => import('./CambioFuturoJornada.jsx'))
 const CambioFuturo = lazy(() => import('./CambioFuturo.jsx'))
@@ -34,7 +33,7 @@ const DividendosEmprestimo = lazy(() => import('./DividendosEmprestimo.jsx'))
 
 const telas = {
   CapitalDeGiro, CicloFinanceiro, Cdc, CprCotacao, FinimpComparacao, BndesWorkspace, Investimentos, ContaGarantida,
-  AnaliseDesconto, CreditComparison, CbsCaixa, Emprestimo4131, CaixaMinimo, Faturamento, CambioFuturoFluxo, DividendosEmprestimo, JornadaCredito,
+  AnaliseDesconto, CreditComparison, CbsCaixa, Emprestimo4131, CaixaMinimo, Faturamento, CambioFuturoFluxo, DividendosEmprestimo,
 }
 const EM_CONSTRUCAO = new Set(['cbs-caixa', 'emprestimo-4131', 'finimp'])
 export const CALCS = CALCULATOR_CATALOG.map(calc => ({

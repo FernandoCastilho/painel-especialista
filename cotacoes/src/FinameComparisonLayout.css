@@ -20,8 +20,8 @@
 .fm-indexers-callout .expandable-content { overflow:hidden; }
 @media(max-width:480px) { .fm-operation-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .fm-parcel-scroll th,.fm-parcel-scroll td { padding:8px 4px; font-size:.75rem; } }
 
-.bndes-official-logo { display:block; width:240px; max-width:100%; height:auto; padding:10px; border-radius:6px; background:#fff; box-sizing:content-box; margin-bottom:8px; }
-.bw-heading .bndes-official-logo { width:200px; }
+.bndes-official-logo { display:block; width:132px; max-width:100%; height:auto; padding:8px; border-radius:6px; background:#fff; box-sizing:content-box; margin-bottom:8px; }
+.bndes-official-logo:only-child { margin-bottom:0; }
 
 .bndes-page > .bndes-back { display:inline-flex; margin:0 0 12px; min-height:44px; align-items:center; }
 

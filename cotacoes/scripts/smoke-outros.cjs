@@ -196,10 +196,10 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.equal(await p.locator(`${REF} .chart h3 .flag`).count(), n, 'bandeira em cada gráfico')
       assert.equal(await p.locator(`${REF} .plot svg[role=img]`).count(), n, 'um gráfico por indicador na página')
       // tooltips: todo gráfico tem o "?" e o balão abre inteiro
-      const helps = p.locator(`${REF} .chart h3 .help button`)
+      const helps = p.locator(`${REF} .chart h3 .help:not(.lampada) button`)
       assert.equal(await helps.count(), n, 'tooltip em cada gráfico')
       for (const [rot, rx] of [['Brasil · CDI', /B3 calcula a média/], ['SOFR', /mediana, ponderada pelo volume/], ['Fed', /faixa/], ['€STR', /sem os 25% menores/], ['BCE (depósito)', /piso do juro/], ['Japão', /Banco do Japão/]]) {
-        const btn = p.locator(`${REF} .chart h3`, { hasText: rot }).first().locator('.help button')
+        const btn = p.locator(`${REF} .chart h3`, { hasText: rot }).first().locator('.help:not(.lampada) button')
         await btn.scrollIntoViewIfNeeded()
         // A folha móvel abre por acionamento explícito; hover é o contrato desktop.
         if (width <= 560) await btn.click()
@@ -503,8 +503,8 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.match(await cell('Focus', 'IPCA').innerText(), /4,50/)
       assert.match(await cell('Bradesco', 'Selic').innerText(), /—/, 'projeção ausente é travessão, nunca zero')
       assert.match(await sc.locator('caption').innerText(), /▲[\s\S]*acima[\s\S]*▼[\s\S]*abaixo[\s\S]*=[\s\S]*igual/)
-      // só a data da projeção fica na linha do banco, sem contagem de dias nem aviso de desatualizado
-      assert.match(await rowOf('Instituição A').locator('th').innerText(), /20\/10/); assert.doesNotMatch(await sc.innerText(), /há \d+ dias|desatualizad/, 'sem contagem de dias nem aviso de desatualizado'); assert.match(await rowOf('Santander').locator('th').innerText(), /indisponível/, 'Santander sem projeção datada aparece indisponível'); assert.ok(await sc.locator('tbody tr th[scope="row"] img.sc-logo').first().evaluate((img) => img.getBoundingClientRect().width >= 28), 'logo do banco ampliado')
+      // a data da projeção fica na última coluna, sem contagem de dias nem aviso de desatualizado
+      assert.match(await rowOf('Instituição A').locator('td').last().innerText(), /20\/10/); assert.doesNotMatch(await sc.innerText(), /há \d+ dias|desatualizad/, 'sem contagem de dias nem aviso de desatualizado'); assert.equal((await rowOf('Santander').locator('td').last().innerText()).trim(), '—', 'banco sem projeção datada mostra travessão na data'); assert.ok(await sc.locator('tbody tr th[scope="row"] img.sc-logo').first().evaluate((img) => img.getBoundingClientRect().width >= 28), 'logo do banco ampliado')
       assert.equal(await p.locator('.scenarios .scenario-note').count(), 0)
       // computador: 2026 e 2027 lado a lado, sem botão de ano; celular: um ano por vez, tabela inteira na tela
       const anos = p.getByRole('group', { name: 'Ano das projeções' })

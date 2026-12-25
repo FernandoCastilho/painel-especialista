@@ -4,6 +4,8 @@ import CalcBack from './CalcBack.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { formatMoneyText } from './moneyInput.js'
 import { Respostas, Resultado, step } from './Roteiro.jsx'
+import CalculatorHelp from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
 import { entradaCpr, entradaValorCpr, formatarDecimalCpr } from './cprNumeros.js'
 import './CapitalDeGiro.css'
 import { simularCpr, simularFunding } from './cprSimulation.js'
@@ -335,7 +337,7 @@ export default function CprCotacao({ onBack }) {
         <p>Custo efetivo estimado pelas datas, pelo valor líquido recebido e pelas parcelas da simulação. O IOF fica fora. Para CET ou CETCR, consulte a cotação oficial.</p>
         {risco && <p role="alert">{risco}</p>}
         <Respostas items={[
-          { question: 'Quanto custa', value: resultado ? mostrarTaxa(resultado.custoAnual, 'a.a.') : '—', note: 'Custo efetivo estimado ao ano', main: true },
+          { question: 'Quanto custa', help: <CalculatorHelp title="Custo efetivo estimado">{cetExplica('cpr')}</CalculatorHelp>, value: resultado ? mostrarTaxa(resultado.custoAnual, 'a.a.') : '—', note: 'Custo efetivo estimado ao ano', main: true },
           { question: 'Custo efetivo estimado ao mês', value: resultado ? mostrarTaxa(resultado.custoMensal, 'a.m.') : '—' },
           { question: 'Quanto entra no caixa', value: resultado ? reais.format(resultado.liquido) : '—', note: 'Valor líquido' },
           { question: 'Quanto paga no total', value: resultado ? reais.format(resultado.total) : '—', note: 'Total a pagar' },

@@ -171,5 +171,19 @@ marcados=null;
 assert.equal(m.ctx.cloneGiroTerm(48,{rate:1.7,period:3}),true);
 assert.equal(m.ctx.operation.rate,1.7);assert.equal(m.ctx.operation.period,3);assert.equal(m.ctx.operation.term,48);
 assert.equal(m.book.items[0].s.cost,Gm.solve(layout({...opm},36)).cost);
+// Duas cotações do mesmo prazo são duas propostas, com nomes e códigos próprios.
+{
+  const op=m.ctx.operation,segunda={...linhaDe(48,1.9,3),chave:48.01,nome:'48 meses a 1,90% a.m.'};
+  marcados=[{...linhaDe(48,op.rate,op.period),chave:48,nome:'48 meses a 1,70% a.m.'},segunda];
+  m.ctx.update();
+  const pares=m.ctx.giroPickedScenarios();
+  assert.deepEqual(Array.from(pares,v=>[v.id,v.name,v.rate]),[['prazo-48','48 meses a 1,70% a.m.',1.7],['prazo-48-01','48 meses a 1,90% a.m.',1.9]]);
+  assert.equal(pares[1].state.inputs[3],'48');assert.notEqual(pares[0].s.cost,pares[1].s.cost);
+  assert.equal(m.ctx.showGiroPresentation(),true);assert.equal(m.ctx.presentedPair.length,2);
+  marcados=null;m.ctx.update();
+  // Copiar o mesmo prazo só faz sentido com outra taxa ou periodicidade.
+  assert.equal(m.ctx.cloneGiroTerm(48,{rate:1.7,period:3}),false);
+  assert.equal(m.ctx.cloneGiroTerm(48,{rate:1.9,period:3}),true);assert.equal(m.ctx.operation.rate,1.9);
+}
 console.log('Prazos marcados como colunas OK.');
 console.log('Ordem de criação, empate, seleção, abas e reabertura OK.');

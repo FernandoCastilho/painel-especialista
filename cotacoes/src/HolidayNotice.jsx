@@ -10,6 +10,8 @@ const weekdays = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'q
 const weekday = (s) => weekdays[new Date(`${s}T12:00:00Z`).getUTCDay()]
 const diffDays = (d, t) => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${t}T12:00:00Z`)) / 864e5)
 const faltam = (diff) => diff === 0 ? 'hoje' : diff === 1 ? 'amanhã' : `em ${diff} dias`
+// Na linha do aviso, o formato pedido por Fernando em 24/12/2026: "Feriado 25/12 · Natal BR/EUA - em 1 dia".
+const contagem = (diff) => diff === 1 ? 'em 1 dia' : faltam(diff)
 
 // Aviso de feriado: somente o próximo feriado nas praças escolhidas e quantos dias faltam
 // (pedido de Fernando, 14/12/2026). A busca vai além de 30 dias para sempre achar o próximo.
@@ -23,9 +25,9 @@ export default function HolidayNotice({ hol, pracas = hol.pracas }) {
   const pracasResumo = doDia.map((u) => ({ BR: 'BR', NY: 'EUA', JP: 'Japão', CN: 'China' }[u.cal] ?? calLabel(u.cal)))
   return (
     <details className="holiday-notice compact">
-      <summary aria-label={`Próximo feriado em ${dm(first.date)}, ${weekday(first.date)}, ${faltam(diffDays(first.date, t))}. Mostrar detalhes`}>
+      <summary>
         <span className="holiday-icon" aria-hidden="true">▦</span>
-        <span><b>Feriado {dmShort(first.date)}</b> · {nomes.join(' / ')} {pracasResumo.join('/')}</span>
+        <span className="holiday-linha"><b>Feriado {dmShort(first.date)}</b> · {nomes.join(' / ')} {pracasResumo.join('/')} <span className="holiday-faltam">- {contagem(diffDays(first.date, t))}</span></span>
         <span className="holiday-chevron" aria-hidden="true">⌄</span>
       </summary>
       <p role="status">

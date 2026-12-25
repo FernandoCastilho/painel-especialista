@@ -105,9 +105,9 @@ ctx.update=()=>{
   }catch(e){if(process.env.VER)console.error(e);if(e.code==='ERR_ASSERTION')throw e;current=null;ctx.window.giroClearTerms()}
   return current;
 };
-const start=(extra={},{term=36,rate='1,50',period=1,plan={},edits={}}={})=>{
+const start=(extra={},{term=36,rate='1,50',period=1,plan={},edits={},padrao=false}={})=>{
   ctx.window.giroForgetMarks();document.activeElement=null;
-  patch=extra;linhas=edits;ctx.plan={...plan,period};$('months').value=term;$('rate').value=rate;ctx.expanded=false;
+  patch=extra;linhas=edits;ctx.plan={...plan,period};if(!padrao)ctx.plan.prazos={colunas:[12,24,36,48,60],...plan.prazos};$('months').value=term;$('rate').value=rate;ctx.expanded=false;
   return ctx.update();
 };
 const duracoes=new Map(),LINHAS=['taxa','ritmo','parcela','juros','liquido','custo','total','iof','cetm','ceta','medio'];
@@ -145,25 +145,25 @@ function same(t,taxa,ritmo){
 const flowIs=(t,s)=>{
   const view=$('termFlowPreview');
   assert.equal(view.hidden,false);assert.equal(editor.hidden,true);
-  assert(view.textContent.includes('Prazo selecionado · '+t+' meses'));
+  assert.match(view.textContent,new RegExp('(Prazo|Cotação) selecionad[oa] · '+Math.floor(t)+' meses'));
   assert.doesNotMatch(view.innerHTML,/undefined|NaN|Infinity/);
   const got=view.querySelectorAll('tbody tr');assert.equal(got.length,s.rows.length);
   s.rows.forEach((r,i)=>{
     const c=got[i].cells.map(x=>x.children[0].own);
     assert.deepEqual(c.slice(1),[r.date,String(r.dc),fmt(r.payment),fmt(r.interest),fmt(r.principal),fmt(r.balance)]);
   });
-  assert(view.textContent.includes('Juros R$ '+fmt(s.interest)+' · IOF R$ '+fmt(s.tax.total)+' · Custo R$ '+fmt(s.cost)));
+  assert(view.textContent.replaceAll('\u00a0',' ').includes('Juros R$ '+fmt(s.interest)+' · IOF R$ '+fmt(s.tax.total)+' · Custo R$ '+fmt(s.cost)));
 };
 
 // Desenho: um prazo por coluna, uma informação por linha.
 start();
 assert.deepEqual(cols(),[12,24,36,48,60]);
 assert.deepEqual(box.querySelector('table').rows.map(r=>r.cells[0].textContent),
-  ['Prazo','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio']);
+  ['Prazo (meses)','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio']);
 assert.deepEqual(chosen(),[36]);assert(head(36).classes.has('termCurrent'));assert.match(head(36).textContent,/Atual/);
 assert($('termPreview').hidden);assert.equal(ctx.window.giroMarkedTerms(),null);
 assert($('termMain').querySelector('svg')&&$('expand').querySelector('svg'));
-for(const id of ['termMain','expand'])assert.match($(id).attrs['aria-label'],/12.*60 meses/);
+assert.match($('termMain').attrs['aria-label'],/12 a 48 meses/);assert.match($('expand').attrs['aria-label'],/12 a 60 meses/);
 for(const t of cols())same(t,1.5,1);
 // Total pago inclui os encargos descontados na liberação.
 assert.deepEqual(['parcela','liquido','custo','total','ceta','cetm'].map(l=>value(48,l)),['8.871,40','240.230,18','132.368,62','382.368,62','22,15%','1,68%']);
@@ -171,11 +171,12 @@ assert.equal(cents(real(48,1.5,1).total),37259880);
 
 // O "?" fica no Prazo médio e explica com os prazos da simulação. O duration só aparece na explicação.
 const ajuda=box.querySelectorAll('.ajudaPick');
-assert.equal(ajuda.length,1);assert.equal(ajuda[0].parent.textContent,'Prazo médio');assert.match(ajuda[0].attrs['aria-label'],/Prazo médio e Duration/);
+assert.deepEqual(ajuda.map(a=>[a.parent.textContent,a.dataset.ajuda]),[['CET a.m.','cet'],['CET a.a.','cet'],['Prazo médio','prazo']]);assert.match(ajuda[2].attrs['aria-label'],/Prazo médio e Duration/);
 assert.deepEqual(box.querySelectorAll('.linhaMenor').map(r=>r.cells[0].textContent),['Prazo médio']);assert.doesNotMatch(box.innerHTML.replace(/(title|aria-label)="[^"]*"/g,''),/duration/i);
 let aberta=0;$('ajudaPrazo').showModal=()=>aberta++;
 box.onclick({target:{closest:s=>s==='.ajudaPick'}});box.onclick({target:{closest:()=>null}});
 assert.equal(aberta,1);
+let cetAberto=0;ctx.window.giroExplicarCet=()=>cetAberto++;box.onclick({target:{closest:()=>ajuda[1]}});assert.deepEqual([aberta,cetAberto],[1,1]);
 // O quadro traz o duration de cada prazo da simulação, com os marcados em destaque.
 const quadro=()=>$('ajudaExemplo').children.map(r=>[...r.children.map(c=>c.textContent),r.classList.contains('ajudaMarcado')?'ajudaMarcado':'']);
 const linhasQuadro=(marcados,termos=[12,24,36,48,60])=>termos.map(t=>[t+' meses',value(t,'medio'),duracoes.get(t),marcados.includes(t)?'ajudaMarcado':'']);
@@ -259,7 +260,7 @@ let voltou=0;ctx.window.giroGuardarHistorico=()=>()=>voltou++;$('flow').open=tru
 const antesDaRecusa=JSON.stringify([ctx.plan.period,ctx.plan.prazos,$('rate').value,$('months').value]);
 rhythm(36,3);assert.equal(voltou,1);assert.equal($('flow').open,true);
 assert.equal(JSON.stringify([ctx.plan.period,ctx.plan.prazos,$('rate').value,$('months').value]),antesDaRecusa);
-assert.match(text('termAviso'),/não é compatível com as parcelas editadas\. O prazo de 36 meses não foi alterado/);
+assert.match(text('termAviso'),/não é compatível com os limites ou com as parcelas editadas\. O prazo de 36 meses não foi alterado/);
 assert.equal(value(36,'ritmo'),'1');assert.equal(value(36,'taxa'),'1,50');assert.equal(snapshot().find(t=>t.active).payment,11000);
 rate(36,'1,4');assert.equal(voltou,1);assert.equal($('rate').value,'1,40');
 // Desfazer com o cursor na taxa: o campo mostra a taxa da conta, sem perder o cursor.
@@ -322,4 +323,82 @@ assert.equal(snapshot(),null);assert.equal(box.innerHTML,'');assert.equal(ctx.wi
 ctx.update();assert.deepEqual(chosen(),[36,48]);
 // Recarregar a página mantém marcas e ajustes.
 rate(48,'1,7');load();ids.delete('termMain');ctx.update();assert.deepEqual(chosen(),[36,48]);same(48,1.7,1);
+// Meses editáveis na grade. O padrão vai até 48. 60 aparece em Todos.
+const campoMeses=t=>head(t).querySelector('input[name=termMonths]');
+const trocar=(t,v)=>{campoMeses(t).focus();campoMeses(t).value=v;document.activeElement.blur()};
+const novo=(extra,opts={})=>{start(extra,{...opts,padrao:true});return cols()};
+assert.deepEqual(novo(),[12,24,36,48]);assert.equal(ctx.plan.prazos,undefined);
+$('expand').onclick();assert.equal(cols().length,49);assert.equal(campoMeses(60),null);$('termMain').onclick();assert.deepEqual(cols(),[12,24,36,48]);
+// Duas cotações de 36 meses, cada uma com a própria taxa.
+trocar(48,'36');assert.deepEqual(cols(),[12,24,36,36.01]);assert.equal(campoMeses(36.01).value,'36');
+const duas=(t,taxa,ritmo=1)=>{const r=real(36,taxa,ritmo);assert.equal(value(t,'taxa'),ctx.fmtRate(taxa));assert.deepEqual(['juros','custo','iof'].map(l=>value(t,l)),[r.interest,r.cost,r.tax.total].map(fmt));assert.equal(value(t,'ceta'),ctx.giroPct(r.cet,true))};
+duas(36,1.5);duas(36.01,1.5);
+rate(36.01,'1,7');duas(36,1.5);duas(36.01,1.7);assert(head(36).classes.has('termCurrent')&&!head(36.01).classes.has('termCurrent'));
+mark(36.01);assert.equal(text('termHeadline'),'Outra cotação de 36 meses');assert.match(text('termImpact'),/^A primeira parcela .* sobe/);
+given=ctx.window.giroMarkedTerms();assert.deepEqual(Array.from(given,m=>[m.chave,m.term,m.nome]),[[36,36,'36 meses a 1,50% a.m.'],[36.01,36,'36 meses a 1,70% a.m.']]);
+assert.equal(given[1].solved.cost,real(36,1.7,1).cost);assert.equal(given[1].op.term,36);
+rate(36.01,'1,5');assert.deepEqual(Array.from(ctx.window.giroMarkedTerms(),m=>m.nome),['36 meses a 1,50% a.m. (1)','36 meses a 1,50% a.m. (2)']);
+rate(36.01,'1,7');rhythm(36.01,3);assert.equal(ctx.window.giroMarkedTerms()[1].nome,'36 meses a 1,70% a.m., trimestral');rhythm(36.01,1);
+// Uma terceira também cabe, e outra coluna não muda.
+trocar(24,'36');assert.deepEqual(cols(),[12,36,36.01,36.02]);duas(36.01,1.7);duas(36.02,1.5);assert.deepEqual(chosen(),[36,36.01]);
+// Aplicar a segunda troca as duas de lugar.
+$('termApply').onclick();assert.equal($('rate').value,'1,70');assert.equal($('months').value,'36');duas(36,1.7);duas(36.01,1.5);
+// A segunda cotação de outro prazo vira a do cenário, e a primeira continua na tela.
+novo();trocar(24,'48');rate(48.01,'1,2');mark(48.01);$('termApply').onclick();assert.equal($('months').value,'48');assert.equal($('rate').value,'1,20');
+assert.deepEqual(cols(),[12,36,48,48.01]);assert.equal(value(48.01,'taxa'),'1,50');assert.equal(value(36,'taxa'),'1,50');
+// Editar em novo cenário leva o prazo de verdade.
+novo();trocar(48,'36');rate(36.01,'1,9');mark(36.01);cloned=null;ctx.window.cloneGiroTerm=(...a)=>{cloned=a;return true};$('termEdit').onclick();assert.equal(cloned[0],36);assert.equal(cloned[1].rate,1.9);
+// Na coluna do cenário, muda o prazo dele. A taxa e as outras colunas ficam.
+novo();rate(36,'1,2');trocar(36,'40');assert.equal($('months').value,'40');assert.equal($('rate').value,'1,20');assert.deepEqual(cols(),[12,24,40,48]);
+assert(head(40).classes.has('termCurrent'));same(40,1.2,1);for(const t of [12,24,48])same(t,1.5,1);
+trocar(40,'48');assert.deepEqual(cols(),[12,24,48,48.01]);same(48,1.2,1);assert.equal(value(48.01,'taxa'),'1,50');assert.equal($('months').value,'48');
+// Um prazo novo que vira coluna não traz ajuste antigo escondido.
+novo();ctx.plan.prazos={proprios:{60:{rate:3,period:1}}};ctx.update();trocar(48,'60');assert.deepEqual(cols(),[12,24,36,60]);same(60,1.5,1);
+// Valores inválidos não mudam nada.
+novo();for(const bad of ['','0','601','abc','3,5','-4']){trocar(24,bad);assert.deepEqual(cols(),[12,24,36,48],bad);assert.equal(campoMeses(24).value,'24');assert.match(text('termAviso'),/Informe de 1 a 600 meses\. O prazo de 24 meses não foi alterado/)}
+trocar(24,'24');assert.equal(ctx.plan.prazos,undefined);
+// Prazo menor que a carência avisa na própria coluna.
+novo();trocar(12,'5');assert.match(cell(5,'parcela').textContent,/menor ou igual à carência/);trocar(5,'12');assert.deepEqual(cols(),[12,24,36,48]);same(12,1.5,1);
+// Desfazer repõe as colunas, e as marcas acompanham.
+novo();mark(48);const antesTroca=structuredClone(ctx.plan);trocar(48,'42');assert.deepEqual(chosen(),[36,42]);const depoisTroca=structuredClone(ctx.plan);
+ctx.plan=antesTroca;ctx.update();assert.deepEqual(cols(),[12,24,36,48]);assert.deepEqual(chosen(),[36,48]);
+ctx.plan=depoisTroca;ctx.update();assert.deepEqual(cols(),[12,24,36,42]);assert.deepEqual(chosen(),[36,42]);
+// Igualar as taxas mantém os prazos escolhidos. O quadro da explicação mostra os mesmos.
+rate(42,'2');$('termReset').onclick();assert.deepEqual(cols(),[12,24,36,42]);same(42,1.5,1);
+box.onclick({target:{closest:()=>true}});assert.deepEqual($('ajudaExemplo').children.map(r=>r.children[0].textContent),['12 meses','24 meses','36 meses','42 meses']);
+// Coluna trazida de Todos pela marca, trocada e desfeita: volta ao prazo que tinha.
+novo();$('expand').onclick();mark(30);$('termMain').onclick();const antesMarca=structuredClone(ctx.plan);trocar(30,'33');assert.deepEqual(chosen(),[33,36]);
+ctx.plan=antesMarca;ctx.update();assert.deepEqual(chosen(),[30,36]);assert.deepEqual(cols(),[12,24,30,36,48]);
+// Todos mostra também as colunas próprias, mesmo sem marca.
+novo();trocar(48,'36');trocar(24,'72');$('expand').onclick();assert(cols().includes(36.01)&&cols().includes(72));$('termMain').onclick();assert.deepEqual(cols(),[12,36,36.01,72]);
+// Na coluna do cenário, o aviso diz o motivo certo e nada muda.
+novo({graceMonths:6});trocar(36,'5');assert.match(text('termAviso'),/maior que a carência de 6 meses\. O prazo de 36 meses não foi alterado/);assert.equal($('months').value,'36');
+novo({graceMonths:0},{period:3});trocar(36,'40');assert.match(text('termAviso'),/não fecha com a periodicidade do cenário \(trimestral\)/);assert.deepEqual(cols(),[12,24,36,48]);
+// Ao descobrir a taxa, o campo do cenário é o número de parcelas: 24 meses por trimestre são 8.
+{
+  const comum=ctx.update;
+  ctx.update=()=>{const parcelas=$('months').value;$('months').value=String(Number(parcelas)*(ctx.plan.period||1)+(patch.graceMonths||0));try{return comum()}finally{$('months').value=parcelas}};
+  novo({graceMonths:0},{term:12,period:3,plan:{findRate:true}});assert(head(36).classes.has('termCurrent'));
+  trocar(36,'24');assert.equal($('months').value,'8');assert(head(24).classes.has('termCurrent'));
+  novo({graceMonths:6},{term:30,plan:{findRate:true}});assert(head(36).classes.has('termCurrent'));
+  trocar(36,'48');assert.equal($('months').value,'42');assert(head(48).classes.has('termCurrent'));
+  ctx.update=comum;
+}
+// O toque que tira o cursor do campo vale para a coluna certa, e um toque antigo não volta.
+{
+  const espera=[];ctx.setTimeout=f=>espera.push(f);El.prototype.click=function(){this.checked=!this.checked;box.onchange({target:this})};
+  const tocar=t=>box.events.pointerdown({target:{closest:()=>head(t).querySelector('label')}}),solta=()=>{while(espera.length)espera.shift()()};
+  novo();tocar(24);mark(24);trocar(48,'30');solta();assert.deepEqual(chosen(),[24,36]);
+  novo();campoMeses(48).focus();campoMeses(48).value='30';tocar(24);document.activeElement.blur();solta();assert.deepEqual(chosen(),[24,36]);
+  novo();campoMeses(48).focus();campoMeses(48).value='30';const taxa12=cell(12,'taxa').querySelector('input');
+  box.events.focusout({target:campoMeses(48),relatedTarget:taxa12});document.activeElement=null;solta();assert.equal(document.activeElement,cell(12,'taxa').querySelector('input'));document.activeElement.blur();
+}
+// Parcelas editadas que não aceitam o prazo novo: tudo volta.
+{
+  const conta=ctx.update;ctx.update=()=>{if($('months').value==='31'){current=null;ctx.window.giroClearTerms();return null}return conta()};
+  novo({graceMonths:0},{edits:{1:{key:'payment',value:11000}}});mark(48);const estado=()=>JSON.stringify([cols(),chosen(),$('months').value,$('rate').value,ctx.plan]),antes=estado();
+  trocar(36,'31');assert.equal(estado(),antes);assert.match(text('termAviso'),/parcelas editadas\. O prazo de 36 meses não foi alterado/);ctx.update=conta;
+}
+// Recarregar mantém as duas cotações e as marcas.
+novo();trocar(48,'36');rate(36.01,'1,7');mark(36.01);load();ids.delete('termMain');ctx.update();assert.deepEqual(cols(),[12,24,36,36.01]);assert.deepEqual(chosen(),[36,36.01]);duas(36.01,1.7);
 console.log('Comparação de prazos OK. Colunas, marcas, limite de 5, taxa e periodicidade próprias, cenário, desfazer, avisos e recarga.');

@@ -40,7 +40,7 @@ async function setup(t, initial = 'central', state = { unrelatedFeature: { prese
     cancelAnimationFrame(id) { frames.delete(id) },
     scrollTo(options) { calls.push({ scroll: options.top }); window.scrollY = options.top },
   }
-  const deps = { './sectorStyleGuides.js': styleGuides, './ModaSetorial.jsx': () => null, './MaSectorLink.jsx': () => null, './SectorImage.jsx': imageModule.exports, './sectorHighlights.js': highlights, react: { ...React, useId: () => 'search-review' }, './insumos.js': insumos, './centralSetorial.js': catalog, './centralHistory.js': history, './SetoresLegado.jsx': () => null, './SectorStudy.jsx': () => null, './SectorStudyLoader.jsx': () => null, './CentralSetorial.css': {} }
+  const deps = { './sectorStyleGuides.js': styleGuides, './ModaSetorial.jsx': () => null, './MaSectorLink.jsx': () => null, './SectorImage.jsx': imageModule.exports, './sectorHighlights.js': highlights, react: { ...React, useId: () => 'search-review' }, './insumos.js': insumos, './centralSetorial.js': catalog, './centralHistory.js': history, './SetoresLegado.jsx': () => null, './SectorStudy.jsx': () => null, './SectorStudyLoader.jsx': () => null, './CentralSetorial.css': {}, './Lampada.jsx': { LampadaQuadro: ({ titulo, children }) => [titulo, children] } }
   const module = { exports: {} }
   runInNewContext(code, { module, exports: module.exports, window, document, require: name => deps[name] ?? require(name) })
   const render = () => {

@@ -1,10 +1,11 @@
 import './BndesProjecaoGrade.css'
+import CalculatorHelp from './CalculatorHelp.jsx'
 import { formatarAoSair, lerTaxaTexto } from './numeroBr.js'
 
 // Grade de cenários das projeções BNDES (TLP exigível e Selic + LCD), no perfil da grade do giro:
 // colunas editáveis, Detalhes neutro, sem selo nem destaque de vencedor, Total maior que o CET.
 // Só apresentação: os números vêm calculados do motor de cada perfil.
-export default function BndesProjecaoGrade({ rotuloIndice, rotuloCusto, grade, calculados, baseIndice, baseAgente, onMudar, onDetalhes, onAdicionar, onRemover, brl, percent }) {
+export default function BndesProjecaoGrade({ rotuloIndice, rotuloCusto, ajudaCet, grade, calculados, baseIndice, baseAgente, onMudar, onDetalhes, onAdicionar, onRemover, brl, percent }) {
   const classe = i => i === grade.detalhes ? 'is-detalhes' : undefined
   const campo = (cenario, i, chave, rotulo, base) => (
     <span className="bp-cen-unit">
@@ -48,7 +49,7 @@ export default function BndesProjecaoGrade({ rotuloIndice, rotuloCusto, grade, c
             {calculados.map((item, i) => <td key={i} className={classe(i)}>{item.ok ? brl(item.totalCents) : '—'}</td>)}</tr>
           <tr className="bp-cen-custo"><th scope="row">{rotuloCusto}</th>
             {calculados.map((item, i) => <td key={i} className={classe(i)}>{item.ok && item.result.cet.projectedAnnualRate != null ? percent(item.result.cet.projectedAnnualRate) : '—'}</td>)}</tr>
-          <tr className="bp-cen-cet"><th scope="row">CET · parte fixa a.a.</th>
+          <tr className="bp-cen-cet"><th scope="row">CET · parte fixa a.a.<CalculatorHelp title="CET · parte fixa do cenário">{ajudaCet}</CalculatorHelp></th>
             {calculados.map((item, i) => <td key={i} className={classe(i)}>{item.ok && item.result.cet.fixedAnnualRate != null ? percent(item.result.cet.fixedAnnualRate) : '—'}</td>)}</tr>
         </tbody>
       </table>

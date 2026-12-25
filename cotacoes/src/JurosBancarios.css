@@ -25,8 +25,8 @@
 .jb-summary strong { display:block; font-family:var(--mono); font-size:1.15rem; font-variant-numeric:tabular-nums; }
 .jb-summary small { display:block; font-size:.75rem; color:var(--mut); overflow-wrap:anywhere; }
 .jb-who { display:flex !important; align-items:center; gap:6px; margin-top:4px; }
-.jb-logo { flex:none; width:22px; height:22px; border-radius:5px; object-fit:contain; background:#fff; }
-.jb-initials { display:inline-grid; place-items:center; background:var(--surface-2); color:var(--mut); border:1px solid var(--line); font-size:.75rem; font-weight:700; letter-spacing:.02em; }
+.jb-logo { flex:none; width:28px; height:28px; object-fit:contain; }
+.jb-initials { display:inline-grid; border-radius:6px; place-items:center; background:var(--surface-2); color:var(--mut); border:1px solid var(--line); font-size:.75rem; font-weight:700; letter-spacing:.02em; }
 .jb-scroll { max-height:620px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
 .jb-table { width:100%; border-collapse:separate; border-spacing:0; font-size:.85rem; }
 .jb-table caption { text-align:left; color:var(--mut); padding:10px 12px; background:var(--card); }

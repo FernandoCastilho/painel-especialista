@@ -8,7 +8,7 @@ const date = t => new Date(t).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
 const number = v => Number.isFinite(v) ? v.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) : '—'
 const signed = v => v == null ? 'indisponível' : (v > 0 ? '+' : '') + number(v)
 // Complementa SVGs existentes sem substituir tooltips, legendas, barras ou filtros.
-export default function ChartComparison({ children, series = [], history = series, frequency = 'auto', rate = false, compound = false, margin = { l: 56, r: 18, t: 12, b: 28 }, categorical = false, compact = false, html = false, unavailable = '', onRangeChange, resetKey }) {
+export default function ChartComparison({ children, series = [], history = series, frequency = 'auto', rate = false, compound = false, margin = { l: 56, r: 18, t: 12, b: 28 }, categorical = false, compact = false, html = false, unavailable = '', onRangeChange, resetKey, ampliar = true }) {
   const box = useRef(null), gesture = useRef(null), cursor = useRef(0), cursorTime = useRef(null), anchor = useRef(null)
   const rangeRef = useRef(null)
   const [svg, setSvg] = useState(null), [range, setRange] = useState(null)
@@ -76,7 +76,7 @@ export default function ChartComparison({ children, series = [], history = serie
   const change = (r, row) => r ? compound ? `${signed(r.accumulated)}% acumulado composto` : `${signed(r.delta)}${rate || row?.unit?.startsWith('%') ? ' p.p.' : row?.unit ? ' ' + row.unit : ''}${!rate && !row?.unit?.startsWith('%') && r.pct != null ? ` (${signed(r.pct)}%)` : ''}` : 'Indisponível: faltam observações comparáveis'
   const priorRanges = (unavailable ? [] : rows).map(r=>r.prior).filter((r,i,a)=>r && r.t0>=times[0] && r.t1<=times.at(-1) && (!categorical || (times.includes(r.t0) && times.includes(r.t1))) && a.findIndex(p=>p?.t0===r.t0 && p?.t1===r.t1)===i)
   const Tag = compact ? 'span' : 'div'
-  return <ChartFullscreen disabled={compact}><Tag ref={box} className={`chart-comparison${compact ? ' chart-comparison-compact' : ''}`}>
+  return <ChartFullscreen disabled={compact || !ampliar}><Tag ref={box} className={`chart-comparison${compact ? ' chart-comparison-compact' : ''}`}>
     {children}
     <span id={`${id}-hint`} className="chart-access-text">Arraste horizontalmente para selecionar. Shift com setas seleciona pelo teclado; Escape limpa. {unavailable || 'Comparação com o mesmo período do ano anterior quando houver histórico.'}</span>
     {rows.length > 0 && svg && !html && createPortal(<g className="comparison-band" pointerEvents="none">{priorRanges.map(r=><rect key={r.t0} className="comparison-prior-band" x={x(r.t0)} y={margin.t} width={Math.max(0,x(r.t1)-x(r.t0))} height={Math.max(0,h-margin.t-margin.b)} fill="var(--currency-eur)" fillOpacity="0.08" stroke="var(--currency-eur)" strokeDasharray="4 3" />)}<rect x={Math.min(x(range[0]), x(range[1]))} y={margin.t} width={Math.abs(x(range[1]) - x(range[0]))} height={Math.max(0, h - margin.t - margin.b)} fill="var(--accent)" opacity="0.14" /><line x1={x(range[0])} x2={x(range[0])} y1={margin.t} y2={h-margin.b} stroke="var(--accent)" strokeDasharray="4 3" /><line x1={x(range[1])} x2={x(range[1])} y1={margin.t} y2={h-margin.b} stroke="var(--accent)" strokeDasharray="4 3" /></g>, svg)}

@@ -14,8 +14,9 @@ const dmy = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', mon
 
 // Várias séries no mesmo gráfico. series: [{ key, name, color, points: [{ t, v }] }] (v já no modo escolhido).
 // A legenda mostra o valor de cada série na data sob o cursor; com até 8 séries também há um balão no gráfico.
+// ampliar: false tira o botão de ampliar deste gráfico (quando o quadro em volta já amplia o conjunto).
 // destaque: key da série principal, que ganha o degradê e o brilho do gráfico do dólar (as outras ficam lisas).
-export default function MultiLinhas({ series: baseSeries, width, fmt, ariaLabel, history = baseSeries, frequency = 'auto', rate = true, compareUnavailable = '', comparisonSeries = baseSeries, comparisonHistory = history, referencia = null, destaque = null }) {
+export default function MultiLinhas({ series: baseSeries, width, fmt, ariaLabel, history = baseSeries, frequency = 'auto', rate = true, compareUnavailable = '', comparisonSeries = baseSeries, comparisonHistory = history, referencia = null, destaque = null, ampliar = true }) {
   const [hover, setHover] = useState(null)
   const [selection, setSelection] = useState(null)
   const baseTimes=baseSeries.flatMap(s=>s.points.map(p=>p.t))
@@ -55,7 +56,7 @@ export default function MultiLinhas({ series: baseSeries, width, fmt, ariaLabel,
   const hx = hoverAt != null ? x(hoverAt) : 0
   const bx = hx + 12 + bw > width - 4 ? hx - 12 - bw : hx + 12
   return (
-    <ChartComparison resetKey={resetKey} onRangeChange={setSelection} series={comparisonView} history={comparisonHistory} frequency={frequency} rate={rate} unavailable={compareUnavailable}><div className="ml">
+    <ChartComparison resetKey={resetKey} onRangeChange={setSelection} series={comparisonView} history={comparisonHistory} frequency={frequency} rate={rate} unavailable={compareUnavailable} ampliar={ampliar}><div className="ml">
       <svg className="hist-svg ml-svg" viewBox={`0 0 ${width} ${H}`} width="100%" role="img" tabIndex={0} aria-label={referenciaValor != null ? ariaLabel + '. ' + referencia.rotulo + ': ' + fmt(referenciaValor) : ariaLabel} onKeyDown={onKey} onFocus={(e) => { if (focoPorTeclado(e)) setHover(t0) }} onBlur={() => setHover(null)}
         onMouseMove={onMove} onMouseLeave={() => setHover(null)} onTouchMove={(e) => onMove(e.touches[0] && { currentTarget: e.currentTarget, clientX: e.touches[0].clientX })}>
         {ticks.map((v) => (

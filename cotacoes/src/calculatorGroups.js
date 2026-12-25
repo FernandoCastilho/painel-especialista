@@ -1,7 +1,6 @@
 export const CALCULATOR_CATALOG = [
   { id: 'finame-materiais', title: 'BNDES', sub: 'Simular Finame, comparar custos e consultar taxas', icon: 'FinameIcon', component: 'BndesWorkspace', group: 'credito-giro', order: 0, featured: true },
   { id: 'comparador-credito', title: 'Necessidade do Cliente', sub: 'De 1 a 5 operações: cotação, custo, CET e fluxo', icon: 'CreditIcon', component: 'CreditComparison', group: 'credito-giro', order: 1, featured: true },
-  { id: 'jornada-credito', title: 'Da necessidade à proposta', sub: 'Seis telas: necessidade, linhas que cabem, comparação e proposta', icon: 'CreditIcon', component: 'JornadaCredito', group: 'credito-giro', order: 1.5 },
   { id: 'cbs-caixa', title: 'Reforma tributária · caixa', sub: 'CBS, IBS, créditos e necessidade adicional de giro', icon: 'CbsIcon', component: 'CbsCaixa', group: 'planejamento', order: 2 },
   { id: 'conta-garantida', title: 'Conta Garantida', sub: 'Juros e IOF sobre saldos', icon: 'ContaGarantidaIcon', component: 'ContaGarantida', group: 'credito-giro', order: 5 },
   { id: 'dividendos-emprestimo', title: 'Dividendos via empréstimo', sub: 'Lucro real: eficiência de pagar o dividendo com crédito na empresa', icon: 'DividendosEmprestimoIcon', component: 'DividendosEmprestimo', group: 'planejamento', order: 1 },

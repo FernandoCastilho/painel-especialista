@@ -297,7 +297,7 @@
       if(!commonRate&&!item.prazo)names.push(rate(item.rate)+' a.m.');
       if(!names.length)names.push(rep.system+' · '+rep.frequency.toLowerCase());
       const major=showGrace?rep.priorPaid:peak?facts.monthly.total:start.payment;
-      card.append(...(item.prazo&&!commonTerm?[]:[el('span','prName',d.name)]),el('h4','',names.join(' · ')),
+      card.append(...(item.prazo&&!commonTerm&&!/ a [\d.,]+% a\.[am]\./.test(d.name)?[]:[el('span','prName',d.name)]),el('h4','',names.join(' · ')),
         el('span','prLegend',showGrace?'Durante a carência':peak?'Maior saída mensal':'Primeira parcela'),
         el('strong','prAmount',brl(major)),
         el('span','prBeginning','Primeiro pagamento em '+start.date));

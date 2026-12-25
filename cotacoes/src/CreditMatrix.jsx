@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react'
 import { nbr5891 } from './format.js'
 import MoneyInput from './MoneyInput.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
+import { cetExplica } from './CetExemplo.jsx'
+import { exemploDaLinha } from './cetExemplos.js'
 import { parseDecimal } from './emprestimo.js'
 import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
-import { referenciaDoCampo, referencias } from './jornadaCredito.js'
+import { referenciaDoCampo, referencias } from './creditReferencias.js'
 import { FINIMP_TERMS } from './finimpComparison.js'
 import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
 
@@ -227,6 +229,8 @@ const Campo = ({ label, c, children }) => <div className="credit-campo">
 // O custo em partes que somam: no 4131, o ajuste do câmbio travado é a parte que não é juro, IOF nem tarifa.
 const partesDoCusto = r => [['juros', r.interest], ['IOF', r.iof], ['tarifas', r.fees], ['ajuste do câmbio no NDF', r.ndfAdjust]].filter(([, v]) => Math.abs(v ?? 0) > 0.005)
 
+const rotuloCet = r => <dt>{r.cetLabel}<CalculatorHelp title={r.cetLabel}>{cetExplica(exemploDaLinha(r), { nome: r.modality === '4131' ? 'Custo efetivo' : undefined })}</CalculatorHelp></dt>
+
 function ResultadoDoCartao({ r, cdi }) {
   const p = parcela(r, cdi), partes = partesDoCusto(r)
   return <><dl>
@@ -234,7 +238,7 @@ function ResultadoDoCartao({ r, cdi }) {
     <div><dt>{p.label}</dt><dd>{brl(p.value)}<small>{p.note}</small></dd></div>
     <div><dt>Paga no total</dt><dd>{brl(r.total)}</dd></div>
     <div className="credit-custo"><dt>Custo em reais</dt><dd>{brl(r.cost)}{partes.length > 1 && <small>{partes.map(([nome, v]) => `${nome} ${brl(v)}`).join(' + ')}</small>}</dd></div>
-    <div><dt>{r.cetLabel}</dt><dd>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}</dd></div>
+    <div>{rotuloCet(r)}<dd>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}</dd></div>
   </dl>{cetNote(r) && <p className="credit-mx-cap">{cetNote(r)}</p>}</>
 }
 
@@ -299,7 +303,7 @@ export function CustoFinal({ results, numeros, cdi }) {
         {parc(r)}
         <div><dt>Paga no total</dt><dd>{brl(r.total)}</dd></div>
         <div><dt>Entra no caixa</dt><dd>{brl(r.net)}</dd></div>
-        <div><dt>{r.cetLabel}</dt><dd>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}{r.estimated ? <small>estimado</small> : null}</dd></div>
+        <div>{rotuloCet(r)}<dd>{r.cet === null ? 'Não mensurável' : `${pct(r.cet * 100)} a.a.`}{r.estimated ? <small>estimado</small> : null}</dd></div>
       </dl>
     </article>)}
     <p className="credit-final-note">Custo em reais = o que o cliente paga nos vencimentos menos o que entra no caixa (o valor contratado, tirados IOF, tarifas e encargos descontados na liberação). As operações aparecem na ordem dos cartões, sem classificação: prazo, indexador, garantia e risco também entram na decisão.</p>
