@@ -25,7 +25,7 @@
 .scenarios td .fm { position:absolute; right:10px; top:50%; transform:translateY(-50%); width:14px; text-align:center; font-size:.75rem; font-weight:700; line-height:1; }
 /* Acima ou abaixo do Focus não é bom nem ruim: setas sem cor. */
 .scenarios .fm.up, .scenarios .fm.down { color:inherit; }
-.scenarios .fm.same { color:var(--mut); opacity:.7; }
+.scenarios .fm.same { color:var(--mut); }
 .scenarios caption .fm { font-size:.75rem; }
 .scenarios .sc-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .scenarios .scenario-note { margin:6px 0 0; color:var(--mut); font-size:.75rem; line-height:1.5; }
@@ -45,7 +45,6 @@
   .scenarios .scenario-table th, .scenarios .scenario-table td { padding:9px 2px; }
   .scenarios .scenario-table td { padding-right:14px; font-size:.8125rem; }
   .scenarios .scenario-table thead tr:last-child th { padding-right:2px; font-size:.8125rem; }
-  .scenarios .scenario-table small { font-size:.62rem; }
   .scenarios .scenario-table tbody th, .scenarios .scenario-table thead tr:first-child th:first-child { padding-left:8px; }
   .scenarios .scenario-table tbody th { font-size:.875rem; }
   .scenarios .scenario-table .sc-wide, .scenarios .scenario-table .sc-sep { display:none; }

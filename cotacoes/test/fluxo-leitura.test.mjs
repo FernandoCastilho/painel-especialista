@@ -43,7 +43,7 @@ test('leitura sem mês de saída omite a contagem e zero sai sem sinal', () => {
   const l = leituraFluxo(monta(alternado(14, (i) => [i === 13 ? -0.001 : 1000 + i, i % 2 ? 1 : -1])))
   assert.match(texto(l), /fechados\. Com entrada, o dólar caiu em 7 de 13\. /)
   assert.doesNotMatch(texto(l), /[Cc]om saída|[−+]US\$ 0,00|de 0/)
-  assert.match(texto(l), /saldo de US\$ 0,00 bi/)
+  assert.match(texto(l), /saldo de US\$\u00a00,00\u00a0bi/)
   assert.match(l.nota, /Andar junto não é causa/)
 })
 
@@ -65,7 +65,7 @@ test('dados reais do Banco Central até 18/12/2026: leitura conferida à parte',
   assert.ok(Math.abs(medidasFluxo(meses).saldoAno - s.total.saldoAno) < 0.1)
   const t = texto(leituraFluxo(s.historico))
   assert.match(t, /subiu em 14 de 29; com entrada, caiu em 15 de 31\. Correlação fraca: \+0,11/)
-  assert.match(t, /saldo de −US\$ 2,63 bi e dólar \+2,35% no mês, a R\$ 5,6807\. No ano, \+US\$ 22,44 bi e dólar \+3,24%/)
-  assert.match(t, /Dezembro nos 5 anos anteriores: saída em 5 de 5, média de −US\$ 15,30 bi/)
+  assert.match(t, /saldo de −US\$\u00a02,63\u00a0bi e dólar \+2,35% no mês, a R\$\u00a05,6807\. No ano, \+US\$\u00a022,44\u00a0bi e dólar \+3,24%/)
+  assert.match(t, /Dezembro nos 5 anos anteriores: saída em 5 de 5, média de −US\$\u00a015,30\u00a0bi/)
   assert.match(t, /Comercial: correlação moderada com o dólar \(\+0,51\)/)
 })
