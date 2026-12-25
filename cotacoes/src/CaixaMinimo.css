@@ -1,0 +1,151 @@
+/* Escopo local. Os valores monetários são apresentados em milhares de reais. */
+.caixa-minimo .calc-back{min-width:44px;min-height:44px}
+.caixa-minimo :is(#cash-title,h3){scroll-margin-top:110px}
+.caixa-minimo .cash{
+  padding:clamp(14px,2vw,28px);
+  border:1px solid var(--p-line);
+  border-radius:12px;
+  background:var(--p-card);
+  color:var(--p-fg);
+  container:cash / inline-size;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.caixa-minimo .cash :is(h3,p){margin:0}
+.caixa-minimo .cash button{
+  color:var(--p-accent);font:inherit;cursor:pointer;touch-action:manipulation;
+  padding:0;border:none;background:transparent;display:inline-flex;align-items:center;
+  justify-content:center;gap:7px;font-weight:500;
+}
+.caixa-minimo .cash button:focus-visible{outline:3px solid var(--p-focus);outline-offset:2px}
+.caixa-minimo .cash button svg{flex-shrink:0}
+.caixa-minimo .cash p{line-height:1.55;color:var(--p-fg)}
+.caixa-minimo .subhead{font-size:15px;font-weight:600}
+.caixa-minimo .cash .cash-actions button{padding:10px 14px;border-radius:8px;border:1px solid var(--p-line)}
+.caixa-minimo .cash .steps-nav{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;margin:10px -10px 0}
+.caixa-minimo .cash .steps-nav button{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:550;letter-spacing:-.01em;padding:6px 10px;border-radius:11px}
+.caixa-minimo .cash .steps-nav button:hover, .caixa-minimo .cash .cash-actions button:hover{background:var(--p-accent-soft)}
+.caixa-minimo .cash .cash-return{margin-top:20px;min-height:44px;padding:10px 18px;border-radius:8px;color:var(--p-accent);background:var(--p-accent-soft);font-size:15px;font-weight:600}
+.caixa-minimo .cash .cash-return:hover{background:var(--p-orange);color:var(--p-on-orange)}
+.caixa-minimo .cash .cash-header, .caixa-minimo .cash .cash-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.caixa-minimo .cash .cash-actions{gap:6px 16px}
+.caixa-minimo .cash button{min-height:44px}
+.caixa-minimo .cash .cash-actions button{font-size:14px}
+.caixa-minimo .cash .cash-answer{background:var(--p-accent-soft);padding:20px 24px;border-radius:12px;display:flex;align-items:flex-start;gap:14px 36px;flex-wrap:wrap;margin-top:20px}
+.caixa-minimo .cash .cash-answer div{display:grid;gap:5px}
+.caixa-minimo .cash .cash-answer div:first-child{margin-right:auto}
+.caixa-minimo .cash .cash-answer span, .caixa-minimo .cash .cash-equation div span{font-size:14px;color:var(--p-mut)}
+.caixa-minimo .cash .cash-answer strong{font-size:clamp(20px,2.1cqi,27px);letter-spacing:-.03em;font-weight:650}
+.caixa-minimo .cash .cash-answer div:first-child strong{color:var(--p-accent)}
+.caixa-minimo .cash .shortfall, .caixa-minimo .cash .cash-warning, .caixa-minimo .cash #caixa-erro, .caixa-minimo .cash .critical-label{color:var(--p-down)}
+.caixa-minimo .cash .cash-step{padding-top:28px;margin-top:28px;border-top:1px solid var(--p-line)}
+.caixa-minimo .cash .steps-nav+.cash-step{padding-top:0;border:0}
+.caixa-minimo .cash .cash-step h3{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.28}
+.caixa-minimo .cash .cash-step h3>span{display:grid;place-items:center;min-width:30px;height:30px;border-radius:50%;background:var(--p-orange);color:var(--p-on-orange);font-size:16px}
+.caixa-minimo .cash .cash-step p{font-size:15px;max-width:84ch;margin:12px 0}
+.caixa-minimo .cash input, .caixa-minimo .cash select{min-width:0;width:100%;height:44px;line-height:1.25;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;padding:6px 9px;background:var(--p-field);border:1px solid var(--p-line-strong);border-radius:6px;color:var(--p-fg)}
+.caixa-minimo .cash input{text-align:right}
+.caixa-minimo .cash select{cursor:pointer}
+.caixa-minimo .cash input:focus-visible, .caixa-minimo .cash select:focus-visible{outline:2px solid var(--p-focus);outline-offset:1px}
+.caixa-minimo .cash input[aria-invalid=true]{border-color:var(--p-down);background:var(--p-down-soft)}
+.caixa-minimo .cash label{font-size:14px;font-weight:500;color:var(--p-mut)}
+.caixa-minimo .cash fieldset{min-width:0;margin:0;padding:16px 16px 4px;border-radius:14px;border:1px solid var(--p-line)}
+.caixa-minimo .cash legend{font-size:16px;letter-spacing:-.015em;font-weight:600;padding:0 7px}
+.caixa-minimo .cash .projection, .caixa-minimo .cash .cash-comparison{display:grid;grid-auto-flow:column;align-items:stretch;gap:0;font-size:15px;margin-top:14px}
+.caixa-minimo .cash .projection{grid-template-columns:148px repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,auto)}
+.caixa-minimo .cash .month-head, .caixa-minimo .cash .month, .caixa-minimo .cash .comparison-head, .caixa-minimo .cash .comparison-col{display:contents}
+.caixa-minimo .cash .month-head>*, .caixa-minimo .cash .month>*, .caixa-minimo .cash .comparison-head>*, .caixa-minimo .cash .comparison-col>*{display:flex;align-items:center;justify-content:flex-end;min-width:0;min-height:40px;padding:6px 12px;text-align:right;border-bottom:1px solid var(--p-line)}
+.caixa-minimo .cash .month>label{padding:5px}
+.caixa-minimo .cash .month-head>*, .caixa-minimo .cash .comparison-head>*{justify-content:flex-start;text-align:left;font-weight:500}
+.caixa-minimo .cash .month-head>span:first-child, .caixa-minimo .cash .month>strong, .caixa-minimo .cash .comparison-head>b{background:var(--p-surface-2);font-weight:600;color:var(--p-fg)}
+.caixa-minimo .cash .month-head>span:last-child, .caixa-minimo .cash .month-value:last-child{background:var(--p-accent-soft);color:var(--p-accent);border-bottom:none}
+.caixa-minimo .cash .month-value b, .caixa-minimo .cash .comparison-col b{font-weight:550}
+.caixa-minimo .cash .month>label>span, .caixa-minimo .cash .month-value>span, .caixa-minimo .cash .comparison-col>div>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.caixa-minimo .cash .cash-middle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:35px}
+.caixa-minimo .cash .cash-switch{display:flex;padding:4px;gap:3px;border-radius:13px;background:var(--p-surface-2);margin-top:17px}
+.caixa-minimo .cash .cash-switch button{font-size:14px;flex:1;border-radius:10px;color:var(--p-mut)}
+.caixa-minimo .cash .cash-switch button[aria-pressed=true]{font-weight:600;background:var(--p-orange);color:var(--p-on-orange)}
+.caixa-minimo .cash .plot-title{font-size:14px;font-weight:550;margin:16px 0 22px}
+.caixa-minimo .cash .cash-plot, .caixa-minimo .cash .plot-labels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-left:18px;position:relative;text-align:center}
+.caixa-minimo .cash .cash-plot{height:155px}
+.caixa-minimo .cash .cash-zero{position:absolute;top:var(--zero);left:-18px;right:0;display:flex;gap:7px;align-items:center;color:var(--p-mut);font-size:13px;transform:translateY(-50%);z-index:1}
+.caixa-minimo .cash .cash-zero:after{content:"";height:1px;background:var(--p-line-strong);flex:1}
+.caixa-minimo .cash .cash-column{position:relative}
+.caixa-minimo .cash .cash-bar{position:absolute;inset-inline:20%;background:var(--p-mut);border-radius:3px}
+.caixa-minimo .cash .cash-bar.critical{background:var(--p-down)}
+.caixa-minimo .cash .plot-labels{margin-top:14px;font-size:13px;gap:3px}
+.caixa-minimo .cash .plot-labels span, .caixa-minimo .cash .plot-labels b{display:block}
+.caixa-minimo .cash .plot-labels b{margin-top:2px;font-weight:550}
+.caixa-minimo .cash .plot-labels .critical-label{font-weight:650}
+.caixa-minimo .cash .cash-step .cash-caption{font-size:14px;color:var(--p-mut)}
+.caixa-minimo .cash .cash-assumptions, .caixa-minimo .cash .cash-scenarios, .caixa-minimo .cash .cash-delay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:14px}
+.caixa-minimo .cash .cash-assumptions input, .caixa-minimo .cash .cash-delay input, .caixa-minimo .cash .cash-delay select{display:block;margin-top:5px}
+.caixa-minimo .cash .cash-equation{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 14px}
+.caixa-minimo .cash .cash-equation div{display:grid;gap:8px;flex:1;min-width:0}
+.caixa-minimo .cash .cash-equation>span{font-size:20px;color:var(--p-mut)}
+.caixa-minimo .cash .cash-equation strong{font-weight:600;font-size:17px;letter-spacing:-.02em}
+.caixa-minimo .cash .cash-equation div:last-child strong{color:var(--p-accent)}
+.caixa-minimo .cash .cash-step .cash-balance{padding:14px;border-radius:12px;background:var(--p-accent-soft);font-weight:600}
+.caixa-minimo .cash .cash-step .cash-balance.shortfall{background:var(--p-down-soft)}
+.caixa-minimo .cash .cash-scenarios{align-items:stretch;margin:18px 0 20px}
+.caixa-minimo .cash .cash-delay{grid-template-columns:1.25fr .88fr 1fr;gap:9px}
+.caixa-minimo .cash .cash-warning, .caixa-minimo .cash #caixa-erro{font-weight:550;border:1px solid var(--p-down);border-radius:8px;padding:10px;background:var(--p-down-soft)}
+.caixa-minimo .cash .cash-comparison{grid-template-columns:190px repeat(3,minmax(0,1fr));grid-template-rows:repeat(8,auto)}
+.caixa-minimo .cash .comparison-col button{min-height:44px;justify-content:center;border-radius:10px 10px 0 0;background:var(--p-surface-2);font-size:15px;color:var(--p-fg);font-weight:600}
+.caixa-minimo .cash .comparison-col.selected button{background:var(--p-orange);color:var(--p-on-orange)}
+.caixa-minimo .cash .comparison-col.selected div{background:var(--p-accent-soft)}
+.caixa-minimo .cash .comparison-col>div:nth-child(6){font-weight:600;color:var(--p-accent)}
+.caixa-minimo .cash label:has(input[aria-invalid=true])::after{content:"Valor inválido";color:var(--p-down);font-size:13px;font-weight:600}
+.caixa-minimo .cash .month>label:has(input[aria-invalid=true]){flex-direction:column;align-items:stretch;justify-content:center}
+@container cash (max-width:950px) {
+  .caixa-minimo .cash .cash-middle{grid-template-columns:minmax(0,1fr);gap:0}
+  .caixa-minimo .cash .cash-scenarios{grid-template-columns:minmax(0,1fr)}
+  .caixa-minimo .cash .cash-assumptions{max-width:620px}
+  .caixa-minimo .cash .cash-answer{gap:16px 24px}
+}
+@container cash (max-width:835px) {
+  .caixa-minimo .cash .projection{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-flow:row;gap:16px 24px}
+  .caixa-minimo .cash .month-head{display:none}
+  .caixa-minimo .cash .month{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+  .caixa-minimo .cash .month>*{background:none;border:0;min-height:0;padding:0;display:block;text-align:right}
+  .caixa-minimo .cash .month>strong, .caixa-minimo .cash .month>label{padding:0}
+  .caixa-minimo .cash .month>strong{grid-column:1/-1;text-align:left;padding:5px 9px;border-radius:7px;background:var(--p-accent-soft);color:var(--p-accent)}
+  .caixa-minimo .cash .month>label>span, .caixa-minimo .cash .month-value>span{display:block;position:static;clip-path:none;height:auto;width:auto;font-size:13px;font-weight:500;color:var(--p-mut);margin-bottom:4px}
+  .caixa-minimo .cash .month-value:last-child{background:none}
+  .caixa-minimo .cash .month-value b{font-size:16px}
+}
+@container cash (max-width:610px) {
+  .caixa-minimo .cash .cash-header{gap:5px}
+  .caixa-minimo .cash .cash-actions{width:100%;margin-top:8px}
+  .caixa-minimo .cash .cash-answer{display:grid;grid-template-columns:minmax(0,1fr);padding:16px}
+  .caixa-minimo .cash .cash-answer div:first-child strong{font-size:25px}
+  .caixa-minimo .cash .cash-step{padding-top:22px;margin-top:22px}
+  .caixa-minimo .cash .cash-step h3{font-size:19px}
+  .caixa-minimo .cash .projection{grid-template-columns:minmax(0,1fr);gap:18px}
+  .caixa-minimo .cash .month{gap:7px 12px}
+  .caixa-minimo .cash .cash-assumptions{gap:10px}
+  .caixa-minimo .cash .cash-equation{display:block}
+  .caixa-minimo .cash .cash-equation div{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--p-line)}
+  .caixa-minimo .cash .cash-equation strong{text-align:right;font-size:16px}
+  .caixa-minimo .cash .cash-equation>span{display:none}
+  .caixa-minimo .cash .cash-step fieldset{padding:10px 10px 1px}
+  .caixa-minimo .cash .cash-delay{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .caixa-minimo .cash .cash-delay label:first-child{grid-column:1/-1}
+  .caixa-minimo .cash .cash-comparison{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-auto-flow:row;gap:20px}
+  .caixa-minimo .cash .comparison-head{display:none}
+  .caixa-minimo .cash .comparison-col{display:block}
+  .caixa-minimo .cash .comparison-col button{width:100%}
+  .caixa-minimo .cash .comparison-col>div{display:flex;justify-content:space-between;gap:8px;font-size:14px;min-height:35px;padding-inline:7px}
+  .caixa-minimo .cash .comparison-col>div>span{position:static;clip-path:none;width:auto;height:auto;overflow:visible;text-align:left}
+  .caixa-minimo .cash .cash-switch button{font-size:13px}
+  .caixa-minimo .cash .plot-labels{font-size:12px}
+}
+.caixa-minimo .cash .plot-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:6px 16px;margin:10px 0;font-size:14px}
+.caixa-minimo .cash .plot-values>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--p-line);padding:4px}
+.caixa-minimo .cash .plot-values dd{margin:0;font-weight:550}
+.caixa-minimo .cash .steps-nav+.cash-step{margin-top:14px}
+@container cash (max-width:610px) {
+  .caixa-minimo .cash .steps-nav{display:grid;grid-template-columns:1fr 1fr;margin:14px 0 0;gap:6px}
+  .caixa-minimo .cash .steps-nav button{justify-content:flex-start;padding-inline:12px;background:var(--p-surface-2)}
+  .caixa-minimo .cash .steps-nav+.cash-step{margin-top:22px}
+}

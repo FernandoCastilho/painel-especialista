@@ -12,6 +12,7 @@ export const CALCULATOR_CATALOG = [
   { id: 'cpr', title: 'CPR', sub: 'Prévia da cotação de CPR Financeira em reais', icon: 'CreditIcon', component: 'CprCotacao', group: 'credito-giro', order: 4 },
   { id: 'analise-desconto', title: 'Análise de desconto', sub: 'Compare títulos com giro Price', icon: 'DescontoIcon', component: 'AnaliseDesconto', group: 'credito-giro', order: 6 },
   { id: 'investimentos', title: 'Investimentos', sub: 'Compare rentabilidade e risco de ativos', icon: 'InvestimentosIcon', component: 'Investimentos', group: 'investimentos', order: 0 },
+  { id: 'caixa-minimo', title: 'Caixa mínimo', sub: 'Teste de estresse, projeção de fluxo de caixa, reserva e atrasos nos recebimentos', icon: 'CaixaMinimoIcon', component: 'CaixaMinimo', group: 'planejamento', order: 0.5 },
   { id: 'faturamento', title: 'Faturamento', sub: 'Cole o faturamento e o endividamento e compare com o ano anterior', icon: 'FaturamentoIcon', component: 'Faturamento', group: 'planejamento', order: 0 },
 ]
 
