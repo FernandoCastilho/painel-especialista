@@ -31,6 +31,16 @@ const out = process.env.MARKET_LEARNING_QA_OUTPUT || path.join(process.env.SEARC
    await page.screenshot({ path: path.join(out, label + '.png'), fullPage: true })
   }
   await check('normal')
+  // Na página, a lista de notícias não passa da tabela de câmbio, em janela alta, baixa ou rolada: o Fluxo cambial fica logo abaixo.
+  for (const [altura, rolar] of [[900, 0], [900, 700], [600, 0]]) {
+   await page.setViewportSize({ width: 1440, height: altura })
+   await page.evaluate((y) => window.scrollTo(0, y), rolar)
+   await check(`normal-${altura}-${rolar}`)
+   const m = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { noticias: r('.market-news-adaptive').height, tabela: r('.terminal-quotes').height, vao: r('.fluxo-card').top - r('.desk-markets').bottom } })
+   assert.ok(m.noticias >= 100 && m.noticias <= m.tabela + 1 && m.vao >= 0 && m.vao <= 24, `notícias empurram o Fluxo cambial em ${altura}px: ${JSON.stringify(m)}`)
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.evaluate(() => window.scrollTo(0, 0))
   await page.getByRole('button', { name: 'Maximizar Mercado hoje', exact: true }).click()
   await check('maximized')
   await page.getByRole('dialog', { name: 'Mercado hoje', exact: true }).evaluate(el => { el.scrollTop = 100 })
