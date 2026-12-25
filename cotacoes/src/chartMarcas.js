@@ -75,6 +75,7 @@ function linhaCruza(xs, ys, { l, r, t, b }) {
 
 // Onde escrever cada rótulo. Fica no lugar de sempre; só sai dele quando a linha do gráfico passaria por cima do texto:
 // aí começa ou termina no ponto, ou troca de lado, no primeiro lugar livre da linha e dos outros rótulos.
+// Embaixo pode passar 4 px do pé do gráfico, ainda longe das datas.
 export function lugarDosRotulos(marcas, xs, ys, textos, { topo, base, esq, dir, corpo = 12, fixos = false }) {
   const n = xs.length
   const caixa = ({ x, y, ancora }, texto) => {
@@ -89,7 +90,7 @@ export function lugarDosRotulos(marcas, xs, ys, textos, { topo, base, esq, dir, 
     const alturas = lugar.y === acima ? [acima, abaixo] : [abaixo, acima]
     const livre = alturas.flatMap((y) => ['start', 'end', 'middle'].map((ancora) => ({ x: lugar.x, y, ancora }))).find((c) => {
       const q = caixa(c, textos[k])
-      return q.l >= esq && q.r <= dir && q.t >= topo - 2 && q.b <= base && !linhaCruza(xs, ys, q)
+      return q.l >= esq && q.r <= dir && q.t >= topo - 2 && q.b <= base + 4 && !linhaCruza(xs, ys, q)
         && !outras.some((o) => q.l < o.r + 4 && o.l < q.r + 4 && q.t < o.b && o.t < q.b)
     })
     if (livre) Object.assign(lugar, livre)

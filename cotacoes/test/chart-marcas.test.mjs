@@ -59,10 +59,11 @@ test('CDI em degraus: a linha não passa por cima de nenhum rótulo', async () =
   const { lugarDosRotulos } = await import('../src/chartMarcas.js')
   // Um ano de CDI, dia a dia, com cinco cortes; o desenho desce quase na vertical.
   const vals = Array.from({ length: 250 }, (_, i) => 14.9 - 0.25 * [57, 86, 119, 152, 181].filter((d) => i >= d).length)
-  for (const w of [250, 420, 543, 1100]) {
-    const x = xs(250, w).map((v) => v + 58), y = vals.map((v) => 12 + (15.5 - v) / 2.5 * 250)
+  // Larguras de celular a monitor; a menor deixa o último degrau mais curto que o próprio rótulo.
+  for (const w of [220, 240, 280, 420, 536, 1100]) {
+    const x = xs(250, w).map((v) => v + 58), y = vals.map((v) => 12 + (15.5 - v) / 2 * 200)
     const marcas = marcasValor(vals, x), textos = marcas.map(({ i }) => `${vals[i].toFixed(2).replace('.', ',')}% a.a.`)
-    const lugares = lugarDosRotulos(marcas, x, y, textos, { topo: 12, base: 262, esq: 58, dir: 58 + w })
+    const lugares = lugarDosRotulos(marcas, x, y, textos, { topo: 12, base: 212, esq: 58, dir: 58 + w })
     assert.deepEqual(lugares.map((l) => l.i), marcas.map((m) => m.i), 'nenhum rótulo some')
     lugares.forEach((l, k) => {
       assert.equal(l.x, x[l.i], 'o rótulo continua preso ao ponto')
