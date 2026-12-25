@@ -225,7 +225,7 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
   const rotulos = ext.length ? marks.filter(({ i }) => !ext.some((e) => Math.abs(g.x(points[i].t) - g.x(points[e.i].t)) < 96)) : marks
   const textoDoRotulo = vfmt ?? fmt
   // Com máxima e mínima escritas no gráfico (câmbio), o espaço em volta já é disputado: cada rótulo fica no lugar de sempre.
-  const lugares = textoDoRotulo ? lugarDosRotulos(rotulos, points.map((p) => g.x(p.t)), points.map((p) => g.y(p.bid)), rotulos.map(({ i }) => textoDoRotulo(points[i].bid)), { topo: M.t, base: g.base, esq: g.l, dir: width - M.r, fixos: ext.length > 0 }) : []
+  const lugares = textoDoRotulo ? lugarDosRotulos(rotulos, points.map((p) => g.x(p.t)), points.map((p) => g.y(p.bid)), rotulos.map(({ i }) => textoDoRotulo(points[i].bid)), { topo: M.t, base: g.base, esq: g.l, dir: width - M.r, fixos: ext.length > 0, degrau: steppedLine }) : []
   const setas = useMemo(() => (marcos?.length ? marcosQueCabem(marcos, g.x, { de: g.t0, ate: g.t1 }) : []), [marcos, g])
   const altura = H + (setas.length ? FAIXA : 0)
   const valorEm = (t) => points.reduce((b, p) => (Math.abs(p.t - t) < Math.abs(b.t - t) ? p : b), points[0]).bid

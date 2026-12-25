@@ -82,3 +82,18 @@ test('rótulo livre não sai do lugar, nem quando o gráfico pede lugares fixos'
   assert.notDeepEqual(lugarDosRotulos(md, xd, degrau, ['14,65% a.a.'], folga), lugarAntigo(md, xd, degrau))
   assert.deepEqual(lugarDosRotulos(md, xd, degrau, ['14,65% a.a.'], { ...folga, fixos: true }), lugarAntigo(md, xd, degrau))
 })
+
+test('série desenhada em degrau: a conferência segue o degrau, na alta e na queda', async () => {
+  const { lugarDosRotulos } = await import('../src/chartMarcas.js')
+  for (const niveis of [[15, 14.5, 14.25, 13.75], [10.5, 11.25, 12.25, 13.25]]) {
+    const datas = [0, 0.24, 0.52, 0.78, 1], vals = [...niveis, niveis.at(-1)]
+    const lo = Math.min(...vals) - 0.5, hi = Math.max(...vals) + 0.5
+    for (const w of [240, 536, 1100]) {
+      const x = datas.map((d) => 58 + d * w), y = vals.map((v) => 12 + (hi - v) / (hi - lo) * 200)
+      const marcas = marcasValor(vals, x), textos = marcas.map(({ i }) => `${vals[i].toFixed(2).replace('.', ',')}% a.a.`)
+      const lx = x.flatMap((v, k) => k ? [v, v] : [v]), ly = y.flatMap((v, k) => k ? [y[k - 1], v] : [v])
+      lugarDosRotulos(marcas, x, y, textos, { topo: 12, base: 212, esq: 58, dir: 58 + w, degrau: true })
+        .forEach((l, k) => assert.equal(dentro(l, textos[k], lx, ly), false, `linha sobre ${textos[k]} com ${w} px`))
+    }
+  }
+})
