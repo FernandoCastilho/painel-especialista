@@ -44,3 +44,40 @@ test('minigráfico rotula pico e vale; colados ou linha reta, menos rótulos', a
   assert.deepEqual(picoEVale([1, 3, 0, 2], [0, 10, 20, 100], 100), [{ i: 1, vale: false }])
   assert.deepEqual(picoEVale([2, 2, 2], [0, 50, 100], 100), [])
 })
+
+// Caixa do texto e distância até a linha, medidas aqui à parte da função testada.
+const dentro = (lugar, texto, xs, ys) => {
+  const w = texto.length * 6.7, l = lugar.ancora === 'start' ? lugar.x : lugar.ancora === 'end' ? lugar.x - w : lugar.x - w / 2
+  for (let k = 1; k < xs.length; k++) for (let p = 0; p <= 200; p++) {
+    const x = xs[k - 1] + (xs[k] - xs[k - 1]) * p / 200, y = ys[k - 1] + (ys[k] - ys[k - 1]) * p / 200
+    if (x > l && x < l + w && y > lugar.y - 9 && y < lugar.y + 2) return true
+  }
+  return false
+}
+
+test('CDI em degraus: a linha não passa por cima de nenhum rótulo', async () => {
+  const { lugarDosRotulos } = await import('../src/chartMarcas.js')
+  // Um ano de CDI, dia a dia, com cinco cortes; o desenho desce quase na vertical.
+  const vals = Array.from({ length: 250 }, (_, i) => 14.9 - 0.25 * [57, 86, 119, 152, 181].filter((d) => i >= d).length)
+  for (const w of [250, 420, 543, 1100]) {
+    const x = xs(250, w).map((v) => v + 58), y = vals.map((v) => 12 + (15.5 - v) / 2.5 * 250)
+    const marcas = marcasValor(vals, x), textos = marcas.map(({ i }) => `${vals[i].toFixed(2).replace('.', ',')}% a.a.`)
+    const lugares = lugarDosRotulos(marcas, x, y, textos, { topo: 12, base: 262, esq: 58, dir: 58 + w })
+    assert.deepEqual(lugares.map((l) => l.i), marcas.map((m) => m.i), 'nenhum rótulo some')
+    lugares.forEach((l, k) => {
+      assert.equal(l.x, x[l.i], 'o rótulo continua preso ao ponto')
+      assert.equal(dentro(l, textos[k], x, y), false, `linha sobre ${textos[k]} com ${w} px`)
+    })
+  }
+})
+
+test('rótulo livre não sai do lugar, nem quando o gráfico pede lugares fixos', async () => {
+  const { ancoraRotulo, lugarDosRotulos, yRotulo } = await import('../src/chartMarcas.js')
+  const lugarAntigo = (m, x, y) => m.map(({ i, vale }) => ({ i, x: x[i], y: yRotulo(y[i], vale, 12, 262), ancora: ancoraRotulo(i, x.length) }))
+  const folga = { topo: 12, base: 262, esq: 0, dir: 600 }
+  const x = xs(5), y = [200, 60, 200, 60, 200], marcas = [{ i: 1, vale: false }, { i: 3, vale: false }]
+  assert.deepEqual(lugarDosRotulos(marcas, x, y, ['1,00%', '1,00%'], folga), lugarAntigo(marcas, x, y))
+  const degrau = [50, 50, 100, 100, 100], xd = [0, 100, 101, 110, 600], md = [{ i: 3, vale: false }]
+  assert.notDeepEqual(lugarDosRotulos(md, xd, degrau, ['14,65% a.a.'], folga), lugarAntigo(md, xd, degrau))
+  assert.deepEqual(lugarDosRotulos(md, xd, degrau, ['14,65% a.a.'], { ...folga, fixos: true }), lugarAntigo(md, xd, degrau))
+})

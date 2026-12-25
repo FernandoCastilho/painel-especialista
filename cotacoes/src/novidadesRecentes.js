@@ -3,8 +3,16 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '24/12/2026',
-    destaques: ['Lousa Especialista: quadro para desenhar fluxos e esquemas', 'BNDES: envio ao cliente e novo cenário em ícones no título dos cenários', 'Capital de Giro: Parcela máxima corrigida', 'Tema claro novo: fundo azul-marinho bem claro, âmbar segue destaque', 'Ata do Copom no Panorama, abaixo do fluxo cambial'],
+    destaques: ['Mercado: histórico do fluxo cambial com o dólar e Ata do Copom', 'Juros: análise de cada gráfico na lâmpada, no Brasil e no mundo', 'Capital de Giro: Parcela máxima corrigida e "?" do CET com exemplo', 'Tema claro novo e logos dos bancos no mesmo padrão', 'Lousa Especialista: quadro para desenhar fluxos e esquemas'],
     items: [
+      'No Mercado, o Fluxo cambial ganhou o histórico mês a mês ao lado do dólar, em 12 meses, 24 meses ou 5 anos, com a tabela dos valores. A lâmpada abre a leitura dos números, e a fonte foi para o "?". O aviso de feriado agora diz quantos dias faltam.',
+      'Em Juros, cada gráfico tem uma lâmpada com a análise dos números dele, e os comentários foram para o rodapé. Brasil e Mundo ganharam uma leitura executiva cada, que mostra como os gráficos se ligam. É leitura dos dados, não previsão nem recomendação.',
+      'Em Cenários, a tabela de projeções ganhou uma última coluna com a data de cada uma, e entraram as projeções do Santander. Nos gráficos do Focus, o botão de ampliar ficou só no quadro geral.',
+      'Nas calculadoras que mostram o CET, o "?" ao lado dele explica o que é, como se calcula e traz um exemplo. No Capital de Giro, mostra também a conta da simulação aberta.',
+      'Capital de Giro, Comparação: abre com 12, 24, 36 e 48 meses, e 60 aparece em todos os prazos. O prazo de cada coluna pode ser trocado, o que permite comparar duas cotações do mesmo prazo. As parcelas abrem em tela cheia. O campo de garantia saiu; ele não entrava na conta.',
+      'As logos dos bancos agora têm o mesmo tamanho e formato, nítidas nos dois temas. Banco sem logo cadastrada segue com as iniciais.',
+      'Os resumos longos de Setores e de Bancos começam recolhidos, na lâmpada. Toque em Ler para abrir.',
+      'Saiu a calculadora que montava uma proposta a partir da necessidade do cliente. A Necessidade do Cliente continua.',
       'O Panorama ganhou o card Ata do Copom, abaixo do fluxo cambial: decisão da última reunião, leitura executiva curta e análise completa no botão Ver análise, com fonte e data do Banco Central. Em Cenários, junto do Focus, uma linha resume a decisão vigente e a próxima reunião.',
       'Em Calculadoras, abra Planejamento e análise e escolha Caixa mínimo. Projete seis meses de entradas e saídas, ajuste a reserva e compare quanto falta ou sobra se os recebimentos atrasarem.',
       'O tema claro ganhou fundo azul-marinho bem claro, cartões brancos e texto azul-marinho, com o âmbar seguindo como destaque e aviso. O tema escuro continua preto e âmbar, como estava, e segue sendo o padrão.',

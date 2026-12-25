@@ -3,7 +3,8 @@ const num = (v, d) => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigit
 // Valor que arredonda para zero sai sem sinal.
 const prefixo = (v, texto) => /[1-9]/.test(texto) ? v < 0 ? '−' : '+' : ''
 export const sinal = (v, d) => { const t = num(v, d); return prefixo(v, t) + t }
-export const reais = (v) => `R$ ${num(v, 4)}`
+// Espaço que não quebra: o símbolo, o número e a unidade ficam na mesma linha.
+export const reais = (v) => `R$\u00a0${num(v, 4)}`
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const MES_INTEIRO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 export const mesCurto = (m) => `${MES[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}`
@@ -43,7 +44,7 @@ export function medidasFluxo(meses) {
   }
 }
 
-const comSinal = (v) => { const t = num(v / 1000, 2); return `${prefixo(v, t)}US$ ${t} bi` }
+const comSinal = (v) => { const t = num(v / 1000, 2); return `${prefixo(v, t)}US$\u00a0${t}\u00a0bi` }
 
 export function leituraFluxo(historico) {
   const meses = mesesDoHistorico(historico)

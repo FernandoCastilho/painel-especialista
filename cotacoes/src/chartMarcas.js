@@ -61,6 +61,42 @@ export function ancoraRotulo(i, n) {
   return 'middle'
 }
 
+// A linha passa por dentro da caixa do rótulo?
+function linhaCruza(xs, ys, { l, r, t, b }) {
+  for (let k = 1; k < xs.length; k++) {
+    const x1 = xs[k - 1], x2 = xs[k], de = Math.max(l, x1), ate = Math.min(r, x2)
+    if (de > ate) continue
+    const em = (x) => x2 === x1 ? ys[k] : ys[k - 1] + ((x - x1) / (x2 - x1)) * (ys[k] - ys[k - 1])
+    const y1 = x2 === x1 ? ys[k - 1] : em(de), y2 = em(ate)
+    if (Math.max(y1, y2) >= t && Math.min(y1, y2) <= b) return true
+  }
+  return false
+}
+
+// Onde escrever cada rótulo. Fica no lugar de sempre; só sai dele quando a linha do gráfico passaria por cima do texto:
+// aí começa ou termina no ponto, ou troca de lado, no primeiro lugar livre da linha e dos outros rótulos.
+export function lugarDosRotulos(marcas, xs, ys, textos, { topo, base, esq, dir, corpo = 12, fixos = false }) {
+  const n = xs.length
+  const caixa = ({ x, y, ancora }, texto) => {
+    const w = texto.length * corpo * 0.56, l = ancora === 'start' ? x : ancora === 'end' ? x - w : x - w / 2
+    return { l, r: l + w, t: y - corpo * 0.8, b: y + corpo * 0.2 }
+  }
+  const lugares = marcas.map(({ i, vale }) => ({ i, x: xs[i], y: yRotulo(ys[i], vale, topo, base), ancora: ancoraRotulo(i, n) }))
+  if (!fixos) lugares.forEach((lugar, k) => {
+    if (!linhaCruza(xs, ys, caixa(lugar, textos[k]))) return
+    const outras = lugares.filter((o) => o !== lugar).map((o) => caixa(o, textos[lugares.indexOf(o)]))
+    const acima = ys[lugar.i] - 9, abaixo = ys[lugar.i] + 16
+    const alturas = lugar.y === acima ? [acima, abaixo] : [abaixo, acima]
+    const livre = alturas.flatMap((y) => ['start', 'end', 'middle'].map((ancora) => ({ x: lugar.x, y, ancora }))).find((c) => {
+      const q = caixa(c, textos[k])
+      return q.l >= esq && q.r <= dir && q.t >= topo - 2 && q.b <= base && !linhaCruza(xs, ys, q)
+        && !outras.some((o) => q.l < o.r + 4 && o.l < q.r + 4 && q.t < o.b && o.t < q.b)
+    })
+    if (livre) Object.assign(lugar, livre)
+  })
+  return lugares
+}
+
 // Formato de um rótulo copiado do valor já mostrado no quadro: mesmas casas decimais e "%" quando houver ("5,9657", "4,63%", "166.376").
 export function formatoComo(texto) {
   const s = String(texto ?? '')

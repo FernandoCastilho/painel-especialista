@@ -124,7 +124,7 @@ html:root[data-theme="light"] body .config-table .chip.down { background:var(--p
 
 /* Cabeçalho: mesma superfície da paleta nos dois temas (sai o preto puro) e marca legível sobre o acento. */
 html:root[data-theme] body .term-head, html:root[data-theme] body .topbar, html:root[data-theme] body .tape { background:var(--p-card); }
-html:root[data-theme] body .topbar-brand { background:var(--p-brand, var(--p-accent)); color:var(--p-on-accent); }
+html:root[data-theme] body .topbar-brand { background:var(--p-brand); color:var(--p-on-orange); }
 
 /* Largura: até 1440 px, centralizado; no notebook o Painel ocupa a tela toda com margem de 16 px.
    O cabeçalho segue como estava, na largura toda (o menu do topo precisa caber em uma linha). TV e Apresentar seguem em tela cheia (não usam main.app).

@@ -74,8 +74,8 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
       const quadro = page.locator('.central-highlight .lampada-quadro'), resumo = quadro.locator('p').first(), titulo = quadro.locator('> summary')
       await titulo.waitFor()
       assert.equal(await resumo.isVisible(), false, `resumo começa fechado em ${onde}`)
-      // Altura do layout, inteira: a medida na tela oscila em frações de pixel durante a animação de entrada.
-      const altura = await titulo.evaluate((e) => e.offsetHeight)
+      // Altura do layout, sem arredondar: a medida na tela oscila em frações de pixel durante a animação de entrada.
+      const altura = await titulo.evaluate((e) => parseFloat(getComputedStyle(e).height))
       assert.ok(altura >= 44, `título do resumo com ${altura} px, menor que 44, em ${onde}`)
       await page.emulateMedia({ media: 'print' })
       assert.ok(await resumo.isVisible(), `resumo some na impressão em ${onde}`)

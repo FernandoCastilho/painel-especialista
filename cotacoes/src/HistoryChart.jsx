@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { useFilterSlot } from './ChartFilters.jsx'
 import { nextChartIndex } from './chartNavigation.js'
 import { marcasHora, marcasRedondas, rotuloData } from './chartEixo.js'
-import { ancoraRotulo, marcasValor, yRotulo } from './chartMarcas.js'
+import { lugarDosRotulos, marcasValor, yRotulo } from './chartMarcas.js'
 import { focoPorTeclado, limitarBalao, margemEixo, rotuloEixo, saidaDeToque, useBalaoNaTela, useLarguraBalao, useTocarFora } from './chartToque.js'
 import './ChartAccess.css'
 import { useMacro } from './useMacro.js'
@@ -223,6 +223,9 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
     return e ? [{ i: e.hi, tipo: 'max' }, { i: e.lo, tipo: 'min' }] : []
   }, [extremos, points, intraday, history])
   const rotulos = ext.length ? marks.filter(({ i }) => !ext.some((e) => Math.abs(g.x(points[i].t) - g.x(points[e.i].t)) < 96)) : marks
+  const textoDoRotulo = vfmt ?? fmt
+  // Com máxima e mínima escritas no gráfico (câmbio), o espaço em volta já é disputado: cada rótulo fica no lugar de sempre.
+  const lugares = textoDoRotulo ? lugarDosRotulos(rotulos, points.map((p) => g.x(p.t)), points.map((p) => g.y(p.bid)), rotulos.map(({ i }) => textoDoRotulo(points[i].bid)), { topo: M.t, base: g.base, esq: g.l, dir: width - M.r, fixos: ext.length > 0 }) : []
   const setas = useMemo(() => (marcos?.length ? marcosQueCabem(marcos, g.x, { de: g.t0, ate: g.t1 }) : []), [marcos, g])
   const altura = H + (setas.length ? FAIXA : 0)
   const valorEm = (t) => points.reduce((b, p) => (Math.abs(p.t - t) < Math.abs(b.t - t) ? p : b), points[0]).bid
@@ -344,13 +347,12 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.2" strokeLinecap="round" opacity=".65" aria-hidden="true" pointerEvents="none" />}
         {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="0.9" fill={color} pointerEvents="none" />)}
         <circle cx={g.x(last.t)} cy={g.y(last.bid)} r="4" fill={color} className="ring" />
-        {labels && !(cambio && intraday) && (vfmt ?? fmt) && rotulos.map(({ i, vale }) => {
+        {labels && !(cambio && intraday) && lugares.map(({ i, x, y, ancora }) => {
           const p = points[i]
-          const y = g.y(p.bid)
           return (
             <g key={p.t} pointerEvents="none">
-              <circle cx={g.x(p.t)} cy={y} r="2.5" fill={color} />
-              <text x={g.x(p.t)} y={yRotulo(y, vale, M.t, g.base)} textAnchor={ancoraRotulo(i, points.length)} className="vlabel">{(vfmt ?? fmt)(p.bid)}</text>
+              <circle cx={x} cy={g.y(p.bid)} r="2.5" fill={color} />
+              <text x={x} y={y} textAnchor={ancora} className="vlabel">{textoDoRotulo(p.bid)}</text>
             </g>
           )
         })}
