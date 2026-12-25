@@ -43,6 +43,8 @@ const out = process.env.MARKET_LEARNING_QA_OUTPUT || path.join(process.env.SEARC
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.getByRole('button', { name: 'Maximizar Mercado hoje', exact: true }).click()
   await check('maximized')
+  const ampliado = await panel.evaluate(el => ({ altura: el.getBoundingClientRect().height, espaco: parseFloat(el.style.getPropertyValue('--market-news-height')) }))
+  assert.ok(!ampliado.espaco || Math.abs(ampliado.altura - ampliado.espaco) <= 1, `quadro ampliado usa o espaço da janela: ${JSON.stringify(ampliado)}`)
   await page.getByRole('dialog', { name: 'Mercado hoje', exact: true }).evaluate(el => { el.scrollTop = 100 })
   await check('dialog-scroll')
   await page.getByRole('button', { name: 'Restaurar Mercado hoje', exact: true }).click()

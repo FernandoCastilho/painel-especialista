@@ -6,7 +6,7 @@ export const NOVIDADES_RECENTES = [
     destaques: ['Ata do Copom agora fica em Juros', 'Fluxo cambial agora fica abaixo do quadro "Mercado hoje"'],
     items: [
       'O quadro Ata do Copom saiu do Mercado e foi para Juros, em Brasil, logo acima do gráfico do CDI. O conteúdo é o mesmo.',
-      'No Mercado, o quadro Fluxo cambial agora fica abaixo do quadro "Mercado hoje". Assim, as cotações e as notícias vêm primeiro. No computador, a lista de notícias acompanha a altura da tabela de câmbio e rola por dentro. Os números não mudaram.',
+      'No Mercado, o quadro Fluxo cambial agora fica abaixo do quadro "Mercado hoje". Assim, as cotações e as notícias vêm primeiro. No computador, a lista de notícias não passa da altura da tabela de câmbio e rola por dentro. Os números não mudaram.',
     ],
   },
   {
