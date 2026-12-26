@@ -1,5 +1,7 @@
 // EIA Brent spot: HTML público, sem chave e sem converter ausência em zero.
 export const OIL_SOURCE_URL = 'https://www.eia.gov/dnav/pet/hist/RBRTED.htm'
+// Desde 18/12/2026 a EIA recusa (HTTP 403) consulta automática sem identificação. A coleta se identifica como nas outras fontes.
+export const EIA_HEADERS = { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)' }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const clean = (s) => s.replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;/gi, ' ').trim()
 const iso = (year, month, day) => new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10)

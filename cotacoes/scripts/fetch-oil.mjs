@@ -1,11 +1,11 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { loadPrevious } from './prev-lib.mjs'
-import { OIL_SOURCE_URL, parseOilHtml, buildOilData, oilFallback, isValidOilData } from './oil-lib.mjs'
+import { EIA_HEADERS, OIL_SOURCE_URL, parseOilHtml, buildOilData, oilFallback, isValidOilData } from './oil-lib.mjs'
 
 const output = new URL('../public/oil.json', import.meta.url)
 let data
 try {
-  const response = await fetch(OIL_SOURCE_URL, { signal: AbortSignal.timeout(30000) })
+  const response = await fetch(OIL_SOURCE_URL, { headers: EIA_HEADERS, signal: AbortSignal.timeout(30000) })
   if (!response.ok) throw new Error(`EIA: HTTP ${response.status}`)
   data = buildOilData(parseOilHtml(await response.text()))
 } catch (error) {

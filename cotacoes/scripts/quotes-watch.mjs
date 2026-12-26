@@ -37,15 +37,17 @@ export function quotesWatchDecision({ generatedAt, running = false, recent = fal
 // - true: abrir a pendência (se ainda não houver uma aberta);
 // - false: tudo em dia, pode fechar a pendência aberta;
 // - null: não mexer (fora do pregão, feriado da B3, arquivo não lido ou atraso ainda abaixo de 30 min).
-// "Parada" é a coleta sem publicar (generatedAt velho) ou um par em reais retido pela régua de segurança (stale) há 30 min.
+// "Parada" é a coleta sem publicar (generatedAt velho) ou uma cotação da tela (dólar, euro, iene, yuan, euro/dólar) retida pela régua de segurança (stale) há 30 min.
 // O tempo só conta a partir da abertura (9h05): o que ficou parado antes do pregão não gera aviso às 9h06.
 // Euro parado alerta sempre: a tela usa cotação direta (AwesomeAPI ou Yahoo), nunca cruzamento.
 export const ALERTA_MIN = 30
-const PARES_BRL = { USDBRL: 'dólar', EURBRL: 'euro', JPYBRL: 'iene' }
-export function quotesAlertDecision({ generatedAt, quotes, now = Date.now() }) {
+// O yuan da tela (cnh) é uma conta entre dólar em reais e dólar em yuan; entra pelo horário da própria conta.
+const PARES = { USDBRL: 'do dólar', EURBRL: 'do euro', JPYBRL: 'do iene', CNH: 'do yuan', EURUSD: 'da paridade euro/dólar' }
+export function quotesAlertDecision({ generatedAt, quotes: pares, cnh, now = Date.now() }) {
+  const quotes = { ...pares, ...(cnh ? { CNH: { ...cnh, timestamp: Number(cnh.timestamp) / 1000 } } : {}) }
   const idade = Number.isFinite(generatedAt) ? (now - generatedAt) / 60000 : null
-  const retidos = Object.keys(PARES_BRL).filter((par) => {
-    const q = quotes?.[par]
+  const retidos = Object.keys(PARES).filter((par) => {
+    const q = quotes[par]
     if (!q) return false
     return q.stale || (Number.isFinite(Number(q.timestamp)) && now - Number(q.timestamp) * 1000 > 3600000)
   })
@@ -58,7 +60,7 @@ export function quotesAlertDecision({ generatedAt, quotes, now = Date.now() }) {
   if (Math.min(idade, desdeAbertura) >= ALERTA_MIN) return { alert: true, reason: `A coleta de cotações não publica nada novo há ${Math.round(idade)} min, em pleno pregão.` }
   for (const par of retidos) {
     const semValida = (now - Number(quotes[par].timestamp) * 1000) / 60000
-    if (Number.isFinite(semValida) && Math.min(semValida, desdeAbertura) >= ALERTA_MIN) return { alert: true, reason: `A cotação do ${PARES_BRL[par]} está parada há ${Math.round(semValida)} min, em pleno pregão: a fonte parou de atualizar esse par ou a régua de segurança está recusando o dado.` }
+    if (Number.isFinite(semValida) && Math.min(semValida, desdeAbertura) >= ALERTA_MIN) return { alert: true, reason: `A cotação ${PARES[par]} está parada há ${Math.round(semValida)} min, em pleno pregão: a fonte parou de atualizar esse par ou a régua de segurança está recusando o dado.` }
   }
   return { alert: null, reason: `atraso abaixo de ${ALERTA_MIN} min dentro do pregão` }
 }
@@ -71,7 +73,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const running = process.env.RUNNING === 'true'
   const recent = process.env.RECENT === 'true'
   const d = quotesWatchDecision({ generatedAt, running, recent })
-  const a = quotesAlertDecision({ generatedAt, quotes: file?.quotes })
+  const a = quotesAlertDecision({ generatedAt, quotes: file?.quotes, cnh: file?.cnh })
   console.log('Cotações:', d.reason)
   console.log('Aviso ao dono:', a.alert === true ? `ABRIR. ${a.reason}` : a.alert === false ? `em dia (${a.reason})` : `nada a fazer (${a.reason})`)
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `run=${d.run}\nalert=${a.alert ?? ''}\nalert_reason=${a.reason.replace(/[\r\n]+/g, ' ')}\n`)

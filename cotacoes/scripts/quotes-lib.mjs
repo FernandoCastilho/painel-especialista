@@ -134,20 +134,6 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
       delete accepted[pair]
     }
   }
-  // O cruzamento tem seu próprio último valor válido: nunca mistura uma ponta nova com outra rejeitada.
-  let cnh = accepted.USDBRL && accepted.USDCNH ? cnhCross(accepted.USDBRL, accepted.USDCNH, now) : null
-  if (!cnh) {
-    rejected.CNH = cnhTimingError(incoming.USDBRL, incoming.USDCNH) || rejected.USDBRL || rejected.USDCNH || 'CNH: cruzamento inválido'
-    let previousCnh = previous?.cnh
-    if (cnhQuoteError(previousCnh, now) || (!previousCnh?.legTimestamps && cnhTimingError(previous?.quotes?.USDBRL,previous?.quotes?.USDCNH))) {
-      const oldLegRetained = previous?.quotes?.USDBRL?.stale || previous?.quotes?.USDCNH?.stale
-      previousCnh = oldLegRetained ? null : cnhCross(previous?.quotes?.USDBRL, previous?.quotes?.USDCNH, now)
-    }
-    if (previousCnh) cnh = { ...withCnhVariation(previousCnh), stale: true, error: rejected.CNH }
-  } else if (previous?.cnh && cnh.timestamp < previous.cnh.timestamp && !cnhQuoteError(previous.cnh, now)) {
-    rejected.CNH = 'CNH: horário anterior à última referência válida'
-    cnh = { ...withCnhVariation(previous.cnh), stale: true, error: rejected.CNH }
-  }
   // EUR/USD direto (paridade de mercado, usada na Paridade para a Finimp e no cruzamento do euro).
   // Vem no lote; o endpoint individual é reserva (já devolveu cache velho com o lote fresco).
   // Fica o válido mais novo; falha não derruba as moedas em reais e retém o último válido.
@@ -193,7 +179,8 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
     if (accepted[pair]) continue
     const yahoo = await fetchYahooPair(fetchFn, now, pair)
     const currentTs = Number(quotes[pair]?.timestamp) || 0
-    if (yahoo && Number(yahoo.quote.timestamp) > currentTs &&
+    // Mesmo horário do valor guardado = a reserva confirmou que ele continua sendo o mais novo.
+    if (yahoo && Number(yahoo.quote.timestamp) >= currentTs &&
         !pairDefasado(yahoo.quote.timestamp, now, { sessionOpen, newestOtherSec: newestOther(pair) })) {
       quotes[pair] = yahoo.quote
       accepted[pair] = yahoo.quote
@@ -201,6 +188,22 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
       yahooPairs.push(pair)
       delete rejected[pair]
     }
+  }
+  // Yuan: calculado só depois da reserva, com as mesmas pontas que vão para a tela. Antes, com o dólar da AwesomeAPI
+  // parado (noite e feriado), o yuan ficava preso no valor velho mesmo com o dólar já atualizado pelo Yahoo (24 e 25/12/2026).
+  // O cruzamento tem seu próprio último valor válido: nunca mistura uma ponta nova com outra rejeitada.
+  let cnh = accepted.USDBRL && accepted.USDCNH ? cnhCross(accepted.USDBRL, accepted.USDCNH, now) : null
+  if (!cnh) {
+    rejected.CNH = cnhTimingError(quotes.USDBRL, quotes.USDCNH) || rejected.USDBRL || rejected.USDCNH || 'CNH: cruzamento inválido'
+    let previousCnh = previous?.cnh
+    if (cnhQuoteError(previousCnh, now) || (!previousCnh?.legTimestamps && cnhTimingError(previous?.quotes?.USDBRL,previous?.quotes?.USDCNH))) {
+      const oldLegRetained = previous?.quotes?.USDBRL?.stale || previous?.quotes?.USDCNH?.stale
+      previousCnh = oldLegRetained ? null : cnhCross(previous?.quotes?.USDBRL, previous?.quotes?.USDCNH, now)
+    }
+    if (previousCnh) cnh = { ...withCnhVariation(previousCnh), stale: true, error: rejected.CNH }
+  } else if (previous?.cnh && cnh.timestamp < previous.cnh.timestamp && !cnhQuoteError(previous.cnh, now)) {
+    rejected.CNH = 'CNH: horário anterior à última referência válida'
+    cnh = { ...withCnhVariation(previous.cnh), stale: true, error: rejected.CNH }
   }
   await writeFile(join(dir, 'quotes.json'), JSON.stringify({ generatedAt: now, source: yahooPairs.length ? 'AwesomeAPI + Yahoo Finance (reserva: ' + yahooPairs.join(', ') + ')' : 'AwesomeAPI', quotes, cnh, rejected }))
 

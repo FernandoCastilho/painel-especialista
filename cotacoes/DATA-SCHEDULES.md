@@ -118,3 +118,11 @@ A cada build, `scripts/saude-coleta.mjs` (chamado pelo `prebuild` do `package.js
 - **Nunca derruba o deploy:** o que não conseguir ler vira "desconhecido" e o arquivo sai mesmo assim; falha total só registra no log do build.
 
 Alertas (issues + Teams) continuam como estão. A deduplicação de comentários repetidos nas issues de dados desatualizados e de falha de deploy foi feita em 21/12/2026 (`pages.yml` + `scripts/comentario-unico.cjs`, passo no Mac/página do GitHub). Fase 2: avaliar por volta de 19/12/2026 se os alertas de dados desatualizados ainda precisam comentar a cada mudança.
+
+## Brent, yuan e €STR: causas do atraso e novo alerta (26/12/2026)
+
+- **EIA (Brent, WTI, Henry Hub, diesel e gasolina de Nova York):** desde 18/12/2026, por volta das 18h de Brasília, a página recusa (HTTP 403) consulta automática sem identificação. A coleta passou a se identificar (`EIA_HEADERS`), como já fazia com as outras fontes. Testado no GitHub Actions em 26/12: sem identificação 403, com identificação 200. O FRED não serve de reserva automática: os termos dele proíbem robôs e cópia.
+- **Cadência da EIA:** um valor por dia útil, publicado uma vez por semana. "Dado antigo" no Brent só aparece depois da próxima publicação prevista pela própria EIA (`brentAtrasado`).
+- **Yuan:** o cruzamento é calculado depois da reserva do Yahoo, com as mesmas pontas publicadas no arquivo. O limite de 1 h entre as pontas não mudou.
+- **€STR:** o BCE publica às 8h de Frankfurt, em dia TARGET, a taxa do dia TARGET anterior. Falha de leitura só marca atraso na tela se já deveria existir número mais novo (`estrEsperado`). A espera pelo BCE passou de 30 s para 60 s, com uma nova tentativa (`buscarBce`, também na curva do euro).
+- **Alertas:** `check-stale.mjs` passou a olhar `oil.json`, as quatro séries da EIA em `commodities.json` e `estr.json`, com o limiar de dia útil. Também avisa se a EIA passar 2 dias da data marcada sem publicar. O vigia das cotações passou a avisar yuan e euro/dólar parados 30 min no pregão.

@@ -2,6 +2,15 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '26/12/2026',
+    destaques: ['Brent volta a atualizar', 'Yuan acompanha o dólar à noite e em feriado'],
+    items: [
+      'O Brent, o WTI, o gás natural, o diesel e a gasolina de Nova York estavam sem atualizar desde 18/12, porque a fonte americana (EIA) passou a recusar a nossa consulta. A leitura foi corrigida. A EIA publica uma vez por semana, então o aviso de dado antigo agora só aparece se passar da data prevista para a próxima publicação.',
+      'À noite e em feriado, o yuan ficava com o valor antigo mesmo quando o dólar já tinha atualizado. Agora os dois andam juntos. A conta do yuan não mudou.',
+      'O €STR só aparece como atrasado quando já deveria existir um número mais novo do Banco Central Europeu.',
+    ],
+  },
+  {
     date: '25/12/2026',
     destaques: ['Ata do Copom agora fica em Juros', 'Fluxo cambial agora fica abaixo do quadro "Mercado hoje"'],
     items: [
