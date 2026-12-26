@@ -26,5 +26,6 @@
     min-width:min-content;
     white-space:normal;
     overflow-wrap:break-word;
+    text-wrap:balance;
   }
 }

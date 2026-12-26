@@ -3,12 +3,12 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '26/12/2026',
-    destaques: ['No celular, títulos e taxas não quebram mais no lugar errado'],
+    destaques: ['No celular, títulos não se partem mais no meio da palavra', 'Juros: números da NTN-B e da SOFR fora da linha do gráfico'],
     items: [
-      'No celular, títulos como Novidades da semana e Cenários não se partem mais no meio da palavra, e "a.a." fica sempre ao lado da taxa. O botão Ver análise, da Ata do Copom, ficou mais alto e mais fácil de tocar.',
-      'Em Juros, os números dos gráficos da NTN-B e da SOFR saíram de cima da linha. Quando ficam mais afastados, um traço fino liga cada número ao seu ponto.',
-      'No tema claro, o filtro escolhido, como 2026 em Cenários, agora tem letra preta sobre o âmbar.',
-      'No Capital de Giro, os quadros do "?" mostram uma seta enquanto houver mais texto abaixo.',
+      'No celular, títulos como Novidades da semana e Cenários não se partem mais no meio da palavra. Na Ata do Copom, o "a.a." fica sempre ao lado da taxa, e o botão Ver análise ficou mais alto e mais fácil de tocar.',
+      'Em Juros, os números dos gráficos da NTN-B e da SOFR saíram de cima da linha. Quando o número fica mais longe, um traço fino o liga ao ponto dele. Na NTN-B, o "% a.a." saiu dos números porque já aparece abaixo do título. Outros gráficos com linha muito agitada, como o do Brent, seguem a mesma regra. Os valores não mudaram.',
+      'No tema claro, o botão escolhido com fundo âmbar, como 2026 em Cenários, agora tem letra preta.',
+      'No Capital de Giro, os quadros do "?" do CET e do Prazo médio mostram uma seta enquanto houver mais texto abaixo.',
     ],
   },
   {

@@ -40,12 +40,12 @@ export function NtnbHistorico({ range, venc, onVenc }) {
         id="NTNB"
         title={`Brasil · ${rotuloVenc(v)}`}
         help="ntnb"
-        subtitle="juro real (acima do IPCA), % a.a."
+        subtitle={'juro real (acima do IPCA), %\u00a0a.a.'}
         color="var(--chart-gold)"
         points={points}
         history={all}
         fmt={rate}
-        vfmt={(x) => `${n2(x)}%`} // no desenho, só o número: "% a.a." já está no título
+        vfmt={n2} // no desenho, só o número: "% a.a." já está abaixo do título e, curto, ele fica mais perto do ponto
         label={rotuloVenc(v)}
         refresh={null}
         actions={onVenc && (
@@ -66,7 +66,7 @@ export function NtnbCurva() {
   return (
     <>
       <Atraso view={view} />
-      <CurveChart title="Brasil · Curva da NTN-B" subtitle="juro real (acima do IPCA), % a.a. por vencimento" data={view.curve} mode="us" help="curvaNtnb" source={FONTE} refresh={null} />
+      <CurveChart title="Brasil · Curva da NTN-B" subtitle={'juro real (acima do IPCA), %\u00a0a.a. por vencimento'} data={view.curve} mode="us" help="curvaNtnb" source={FONTE} refresh={null} />
     </>
   )
 }

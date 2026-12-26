@@ -111,6 +111,8 @@ test('linha muito agitada: o rótulo se afasta até um vão livre e leva o traç
       assert.equal(dentro(l, textos[k], x, y), false, `linha sobre ${textos[k]} com ${w} px`)
       assert.ok(Number.isFinite(l.guia), 'rótulo afastado tem o traço')
       assert.ok(l.y >= 12 && l.y <= 216, 'fica dentro do gráfico')
+      const largura = textos[k].length * 7.2, esquerda = l.ancora === 'start' ? l.x : l.ancora === 'end' ? l.x - largura : l.x - largura / 2
+      assert.ok(esquerda >= 58 - 1e-6 && esquerda + largura <= 58 + w + 1e-6, 'não passa das laterais')
     })
   }
 })
