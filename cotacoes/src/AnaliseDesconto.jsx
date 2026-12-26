@@ -12,6 +12,7 @@ import './CalcPattern-analise-desconto.css'
 import { IOF_PJ_ALIQUOTAS, IOF_SOURCE } from './iofRules.js'
 import { cgAddDays, cgToday } from './contaGarantida.js'
 import LinhaMestra, { useLinhaMestra } from './LinhaMestra.jsx'
+import PracaContratoBusca from './PracaContratoBusca.jsx'
 import { ComposicaoDoCusto, Respostas, Resultado, step } from './Roteiro.jsx'
 import ReferenciaMercado from './ReferenciaMercado.jsx'
 import { mesesDoPrazoEmDias } from './faixaCurva.js'
@@ -110,7 +111,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
     {/* Roteiro de 21/11/2026: primeiro o custo do desconto (blocos 1 a 4); a comparação com o parcelado vem depois. Só apresentação. */}
     <div className="dsc-flow">
       <div className="dsc-form">
-        <LinhaMestra prefix="ad-lm" title={step(1, 'Demanda do cliente')} values={lm} onChange={changeLm} onClear={clearLm} foot={null} help={{ title: 'Demanda do cliente', children: <p>{FOOT}</p> }}
+        <LinhaMestra prefix="ad-lm" pracaControl={PracaContratoBusca} title={step(1, 'Demanda do cliente')} values={lm} onChange={changeLm} onClear={clearLm} foot={null} help={{ title: 'Demanda do cliente', children: <p>{FOOT}</p> }}
           fields={['start']} labels={{ start: 'Data da operação' }} errors={{ start: errors.date }}
           details={{ fields: ['praca'], open: !!apresentacao, summary: PRACAS_CONTRATO.find(praca => praca.id === lm.praca)?.label }}>
           {demandField('titleMode', 'Informar por', <select id="ad-titleMode" value={form.titleMode} onChange={event => set('titleMode', event.target.value)}><option value="average">Prazo médio</option><option value="titles">Título a título</option></select>,

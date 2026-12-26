@@ -9,7 +9,7 @@ import CalcBack from './CalcBack.jsx'
 
 const num = (v, casas = 0) => (v == null ? '—' : v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }))
 const valor = (v) => (v == null ? '—' : num(v, Number.isInteger(v) ? 0 : 2))
-const pct = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${(v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`)
+const pct = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${(v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`)
 const vezes = (v) => (v == null ? '—' : `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`)
 
 // Gera a imagem PNG do gráfico (2x), em cores claras e com título, para colar em apresentação.
@@ -239,7 +239,7 @@ function Comparacao({ c }) {
   if (!c) return <p className="cx-hint ft-pad">Clique em um mês do gráfico, ou clique e arraste sobre vários meses, para comparar com o mesmo período do ano anterior.</p>
   const f = c.faturamento, d = c.endividamento
   const cr = leituraCrescimento(c)
-  const pp = (v) => `${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`
+  const pp = (v) => `${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} p.p.`
   const conclusao = cr.relacao == null ? null
     : cr.relacao === 'estavel' ? 'Faturamento e endividamento cresceram no mesmo ritmo: a relação dívida/faturamento ficou estável.'
       : cr.relacao === 'piorou' ? `O endividamento cresceu ${pp(cr.diferencaPp)} acima do faturamento: a relação dívida/faturamento piorou no período.`
@@ -301,7 +301,7 @@ function Analise({ a, unidade }) {
             <li><b>Histórico completo:</b> {a.meses} meses informados, de {a.de} a {a.ate}.{h.lacunas > 0 && ` Meses sem faturamento informado: ${h.lacunas}.`}</li>
             <li>Total informado: <b>{valor(h.total)}</b>. Média mensal: {valor(h.media)}.</li>
             <li>Maior faturamento: {h.melhor.rotulo} ({valor(h.melhor.faturamento)}). Menor: {h.pior.rotulo} ({valor(h.pior.faturamento)}).</li>
-            {a.variacao12m != null && <li>Últimos 12 meses contra os 12 anteriores: <b className={sinal(a.variacao12m)}>{p0(a.variacao12m)}</b>.</li>}
+            {a.variacao12m != null && <li>Últimos 12 meses contra os 12 anteriores: <b className={sinal(a.variacao12m)}>{pct(a.variacao12m)}</b>.</li>}
             {tendencia && <li>Tendência nos {janela}{semSaz}: <b>{tendencia}</b>.</li>}
             {a.ritmoRecente != null && <li>Últimos 3 meses: média {p0(a.ritmoRecente)} em relação à média dos {janela}{semSaz}.</li>}
             {estabilidade && <li>Comportamento mês a mês{semSaz}: <b>{estabilidade}</b> (variação típica de {Math.round(a.cv * 100)}% em torno da média).</li>}
@@ -336,7 +336,7 @@ function Analise({ a, unidade }) {
           <h4>Endividamento</h4>
           {!e ? <p className="cx-hint">Sem saldos suficientes de endividamento.</p> : (
             <ul>
-              <li>Último saldo: {valor(e.ultimo)} em {e.ultimoRotulo}{e.variacao12m != null && <>, <b className={sinal(-e.variacao12m)}>{p0(e.variacao12m)}</b> contra {e.anoAntesRotulo}</>}.</li>
+              <li>Último saldo: {valor(e.ultimo)} em {e.ultimoRotulo}{e.variacao12m != null && <>, <b className={sinal(-e.variacao12m)}>{pct(e.variacao12m)}</b> contra {e.anoAntesRotulo}</>}.</li>
               <li>Maior saldo da série: {valor(e.maximo)} em {e.maximoRotulo}.</li>
               {e.alavancagemAtual != null && <li>Alavancagem em {e.ultimoRotulo}: <b>{vezes(e.alavancagemAtual)}</b>{e.alavancagemAnoAntes != null && <> (era {vezes(e.alavancagemAnoAntes)} um ano antes)</>}.</li>}
               {e.alavancagemMax && <li>Maior alavancagem da série: {vezes(e.alavancagemMax.valor)} em {e.alavancagemMax.rotulo}.</li>}
@@ -402,7 +402,7 @@ export default function Faturamento({ onBack }) {
     const cr = comparacao ? leituraCrescimento(comparacao) : null
     const destaque = cr?.relacao ? {
       alerta: cr.relacao === 'piorou',
-      texto: `${comparacao.rotulo} x ${comparacao.rotuloAnterior}: faturamento ${pct(cr.fat)} e endividamento ${pct(cr.div)} — relação dívida/faturamento ${cr.relacao === 'piorou' ? 'piorou' : cr.relacao === 'melhorou' ? 'melhorou' : 'estável'} (${Math.abs(cr.diferencaPp).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p.).`,
+      texto: `${comparacao.rotulo} x ${comparacao.rotuloAnterior}: faturamento ${pct(cr.fat)} e endividamento ${pct(cr.div)} — relação dívida/faturamento ${cr.relacao === 'piorou' ? 'piorou' : cr.relacao === 'melhorou' ? 'melhorou' : 'estável'} (${Math.abs(cr.diferencaPp).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} p.p.).`,
     } : null
     const rodape = `${unidade ? `Valores em ${unidade}` : 'Valores na unidade colada'}${emMil ? ' (gráfico em R$ MM)' : ''}. Leitura automática dos números colados; não substitui a análise de crédito.`
     const kpis = ind ? [

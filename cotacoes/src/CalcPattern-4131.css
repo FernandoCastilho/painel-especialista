@@ -30,7 +30,7 @@
 
 /* Avisos de dado faltando: faixa âmbar no topo do quadro, com "!". */
 :root[data-theme] body .bw.e4 .e4-alerta { grid-column:1/-1; order:-1; display:flex; align-items:flex-start; gap:8px; margin:0 0 4px; padding:8px 10px; border:0; border-left:4px solid #e08a00; border-radius:6px; background:var(--bw-warm-soft); color:var(--bw-warn-ink); font-size:.8rem; line-height:1.4; }
-:root[data-theme] body .bw.e4 .e4-alerta-icone { flex:none; display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#e08a00; color:#fff; font-size:.75rem; font-weight:800; line-height:1; }
+:root[data-theme] body .bw.e4 .e4-alerta-icone { flex:none; display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#e08a00; color:#000; font-size:.75rem; font-weight:800; line-height:1; }
 :root[data-theme] body .bw.e4 #fm-result > .e4-alerta { margin:12px 14px 0; }
 
 /* Dados em cima, linha do tempo e resultado abaixo, na largura toda. */

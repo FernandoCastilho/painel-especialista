@@ -81,7 +81,7 @@ A rotina devolve `{ ok: true, value }` para um valor válido. Use o número na c
 1. **Simular.** Mostre Dados da operação, Encargos e custos e Resultado da simulação, nessa ordem. O resultado reúne parcela, total pago, CET anual, valor líquido e composição do custo.
 2. **Comparar prazos.** A [tabela](../../cotacoes/giro/dist/prazos23.js) começa aberta. A seleção exibe o efeito na parcela e nos juros totais, preservando o prazo digitado.
 3. **Editar parcelas.** O [editor](../../cotacoes/giro/dist/editor.js) abre na própria célula por toque, teclado ou clique duplo. Enter confirma e Esc cancela. A mudança de vencimento pode atingir só a parcela atual ou incluir as seguintes.
-4. **Comparar cenários.** A [comparação](../../cotacoes/giro/dist/scenarios.js) ordena as colunas pelo custo crescente da operação. Os nomes dos cenários permanecem ligados às respectivas simulações. O [destaque das colunas](../../cotacoes/giro/dist/selecao28.js) funciona com ponteiro e teclado.
+4. **Comparar cenários.** A [comparação](../../cotacoes/giro/dist/scenarios.js) mantém as colunas na ordem em que foram criadas, sem reordenar por custo. Os nomes dos cenários permanecem ligados às respectivas simulações. O [destaque das colunas](../../cotacoes/giro/dist/selecao28.js) funciona com ponteiro e teclado.
 
 ## Tipografia e tamanhos
 

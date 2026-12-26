@@ -2,6 +2,15 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '26/12/2026',
+    destaques: ['Praça do contrato: agora dá para digitar a cidade e achar', 'Faturamento: percentuais com duas casas'],
+    items: [
+      'Na Necessidade do Cliente e na Análise de Desconto, a praça do contrato virou campo de busca, como já era no Finame: digite parte do nome da cidade e escolha.',
+      'Em Faturamento, as variações aparecem com duas casas depois da vírgula na tela e na imagem. Nenhuma conta mudou.',
+      'Nas calculadoras, o botão de voltar ficou maior no celular, e os símbolos de ajuda e de aviso ficaram mais fáceis de ler.',
+    ],
+  },
+  {
     date: '25/12/2026',
     destaques: ['Ata do Copom agora fica em Juros', 'Fluxo cambial agora fica abaixo do quadro "Mercado hoje"'],
     items: [

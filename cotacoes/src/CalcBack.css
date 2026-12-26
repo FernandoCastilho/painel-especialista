@@ -4,6 +4,8 @@
 .calc-title-row > .fi-help { flex:none; }
 .calc-title-row > .fi-help > button { min-width:24px; min-height:24px; }
 .calc-back { flex:none; display:inline-grid; place-items:center; width:36px; height:36px; margin:-4px 0 -4px -8px; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; opacity:.7; cursor:pointer; }
+/* No toque, alvo de 44 px; a margem compensa, e o título não sai do lugar. */
+@media (max-width:999px), (pointer:coarse) { .calc-back { width:44px; height:44px; margin:-8px -4px -8px -12px; } }
 .calc-back:hover, .calc-back:focus-visible { opacity:1; background:color-mix(in srgb, currentColor 10%, transparent); }
 @media print { .calc-back { display:none; } }
 .sl-calc .calc-back { display:none; }

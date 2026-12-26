@@ -74,7 +74,7 @@ main #terms>.tile{min-width:0;display:flex;flex-direction:column;position:relati
 #terms .tile #simSettings .adjustModes button{font-size:.85rem;padding:3px;flex:1;min-height:44px}
 #terms .tile #simSettings .toolsRow{margin:0;gap:4px;width:100%;flex-wrap:wrap}
 #terms .tile #simSettings .editTools{width:100%}
-#terms .tile #simSettings .editTools button{margin:0;min-height:44px;white-space:nowrap;font-size:.8rem}
+#terms .tile #simSettings .editTools button{margin:0;min-width:44px;min-height:44px;white-space:nowrap;font-size:.8rem}
 #terms .tile .note,#terms .tile .sub{font-size:var(--tiny);line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 #terms .tile #simSettings .moreTerms>summary small{max-width:47%}
 #terms .tile #simSettings .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px}

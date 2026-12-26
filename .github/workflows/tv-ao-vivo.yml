@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
   # Ao publicar uma mudança da TV, o robô roda na hora: a TV não fica esperando o próximo horário marcado.
   push:
-    branches: [claude/obsidian-plugin-analysis-bagjz3]
+    branches: [main]
     paths:
       - cotacoes/scripts/fetch-tv.mjs
       - cotacoes/src/tvCanais.js
