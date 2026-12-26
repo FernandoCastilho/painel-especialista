@@ -691,9 +691,8 @@ main.app:focus { outline: none; }
 .kpi-clock-icon { font-size: .95rem; line-height: 1; }
 .kpi-clock time { white-space: nowrap; }
 .kpi-label:has(.kpi-clock) { align-items: start; }
-.kpi-stale-badge { max-width: 62%; white-space: normal; text-align: right; justify-content: flex-end; }
 .kpi-help { top: 52px; right: 2px; }
-.kpi-stale-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 4px 8px; border: 1px solid var(--p-warn, var(--amber)); border-radius: 999px; background: var(--p-warn-soft, var(--surface-2)); color: var(--p-warn-ink, var(--fg)); font: 700 .75rem/1 var(--sans); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.kpi-stale-badge { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-left: auto; padding: 4px 8px; border: 1px solid var(--p-warn, var(--amber)); border-radius: 999px; background: var(--p-warn-soft, var(--surface-2)); color: var(--p-warn-ink, var(--fg)); font: 700 .75rem/1 var(--sans); letter-spacing: 0; text-transform: none; }
 .kpi-spark { height: 52px; margin-top: 10px; }
 .kpi-range { display: grid; gap: 5px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--mut); font: .76rem/1.3 var(--mono); }
 .kpi-range-track { position: relative; display: block; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--mut) 48%, var(--card)); }
