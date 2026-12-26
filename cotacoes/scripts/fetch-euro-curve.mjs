@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { loadPrevious } from './prev-lib.mjs'
+import { buscarBce } from './estr-lib.mjs'
 import { euroCurveApi, euroCurveFile, parseEuroCurve } from './euro-curve-lib.mjs'
 const output = new URL('../public/euro-curve.json', import.meta.url), now = new Date().toISOString()
 let local
@@ -9,9 +10,7 @@ const previous = [local, remote].filter((f) => f?.curve?.id === 'euro-curve' && 
 let result
 try {
   const start = new Date(Date.now() - 380 * 864e5).toISOString().slice(0, 10) // cobre a comparação de 1 ano
-  const response = await fetch(euroCurveApi(start), { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-coleta)', accept: 'text/csv' }, signal: AbortSignal.timeout(45000) })
-  if (!response.ok) throw new Error(`BCE HTTP ${response.status}`)
-  const all = parseEuroCurve(await response.text())
+  const all = parseEuroCurve(await buscarBce(euroCurveApi(start)))
   const file = euroCurveFile(all, now)
   if (previous && file.curve.sourceDate < previous.curve.sourceDate) throw new Error('BCE retornou data anterior à preservada')
   result = file
