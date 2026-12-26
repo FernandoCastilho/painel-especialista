@@ -165,6 +165,21 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     await compare()
     assert.equal(await row('Valor contratado').locator('td').count(), 4)
     assert.match(await page.locator('.credit-results thead').first().innerText(), /BNDES[\s\S]*FINIMP[\s\S]*Conta Garantida/)
+    // A coluna BNDES serve a duas linhas (26/12/2026): Finame Materiais sem IOF e BNDES Giro com IOF.
+    const cartaoBndes = page.locator('.credit-card').nth(1)
+    const linhaBndes = page.locator('#credit-c2-bUso')
+    assert.equal(await linhaBndes.inputValue(), 'finame')
+    assert.doesNotMatch(await cartaoBndes.locator('.credit-card-res').innerText(), /IOF R\$/)
+    for (const uso of ['finame', 'giro']) {
+      await linhaBndes.selectOption(uso)
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 1000 })
+        assert.equal(await cartaoBndes.evaluate(el => el.scrollWidth > el.clientWidth + 1), false, `cartão BNDES/${uso}/${width}`)
+        await cartaoBndes.screenshot({ path: path.join(out, `bndes-${uso}-${width}.png`) })
+      }
+    }
+    assert.match(await cartaoBndes.locator('.credit-card-res').innerText(), /IOF R\$/)
+    await linhaBndes.selectOption('finame')
     // Taxa apagada: a linha sai do resultado e volta quando preenchida.
     await page.locator('#credit-c1-rate').fill('')
     assert.equal(await row('Valor contratado').locator('td').count(), 3, 'linha incompleta sai do resultado')

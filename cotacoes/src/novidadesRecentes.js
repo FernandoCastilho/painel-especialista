@@ -8,6 +8,8 @@ export const NOVIDADES_RECENTES = [
       'No tema escuro, os números principais do Mercado ficaram maiores e os quadros se separam pelo tom de fundo. A moeda escolhida na tabela ganhou uma faixa âmbar na lateral. O preto e âmbar continua.',
       'Nas outras telas escuras, os quadros também ficaram um pouco mais claros. O filtro escolhido agora fica claro, menos nas Calculadoras. A tela Capital de Giro e a Lousa não mudaram.',
       'No celular, o aviso "Pendente" do cartão da moeda agora aparece inteiro dentro do contorno, nos dois temas.',
+      'BNDES Giro: a taxa do BNDES já vem com o valor publicado na página do produto, 1,35% ao ano, ou 0,95% no Norte e Nordeste. Antes vinha 1,25% para todos. O campo continua editável.',
+      'Necessidade do Cliente: o cartão do BNDES ganhou o campo Linha do BNDES. Em Finame Materiais, segue sem IOF. Em BNDES Giro, a conta cobra o IOF e usa a taxa dessa linha.',
     ],
   },
   {

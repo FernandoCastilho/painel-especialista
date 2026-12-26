@@ -122,11 +122,12 @@ export const REGRAS_SOBERANO = Object.freeze({
 // TFB, TLP exigível ou Selic + LCD, como nas circulares do programa e na página do agente consultada em
 // 15/12/2026. Não é Finame: não presume recursos FINAME nem IOF zero — vale o IOF de crédito PJ geral
 // (0,38% + 0,0082% ao dia, teto de 365 dias), cobrado na liberação e fora do CET pela parte fixa quando há
-// índice. Taxa do BNDES de referência editável (1,25% a.a. na página do agente consultada); limite, porte e
-// enquadramento vigentes são confirmados na proposta do agente, sem teto presumido nesta tela.
+// índice. Taxa do BNDES da página do produto BNDES Crédito Pequenas e Médias Empresas, relida em 26/12/2026: 1,35% a.a., ou 0,95% a.a.
+// no Norte e Nordeste (antes, 1,25% para todos, da página de um agente). A linha atende receita de até R$ 300 milhões; a taxa segue
+// editável, e limite, porte e enquadramento são confirmados na proposta do agente, sem teto presumido nesta tela.
 export const REGRAS_BNDES_GIRO = Object.freeze({
   ...REGRAS,
-  conferidoEm: '2026-12-15',
+  conferidoEm: '2026-12-26',
   nome: 'BNDES Giro',
   prazoMaxMeses: 60,
   carenciaMaxMeses: 24,
@@ -134,7 +135,7 @@ export const REGRAS_BNDES_GIRO = Object.freeze({
   tetoOperacao: null,
   tetoCliente12m: null,
   reembolsoMeses: null,
-  taxaBndes: Object.freeze({ 'mpme-nne': 1.25, mpme: 1.25, grande: 1.25 }),
+  taxaBndes: Object.freeze({ 'mpme-nne': 0.95, mpme: 1.35, grande: 1.35 }),
   custosMotor: Object.freeze(['tfb', 'tlp', 'lcd']),
   itens: 'capital de giro isolado, sem vinculação a projeto de investimento nem a nota fiscal de bem',
   foraDoProduto: null,
@@ -152,6 +153,7 @@ const PRAZO_MAX_MOTOR = Math.max(REGRAS.prazoMaxMeses, ...Object.values(REGRAS_D
 export const FONTES = [
   { regra: 'FGI Tradicional: custo da garantia (ECG = %G × K × VL × P, com fator K pelo prazo total); o índice de garantia contratada varia de 10% a 80% e o produto atende micro, pequenas e médias empresas', fonte: 'BNDES, Anexo V ao Regulamento do FGI Tradicional (Circular SUP/ADIG nº 65/2026) e páginas do BNDES FGI (ECG, informações a empresas e a instituições financeiras), lidas em 09/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/garantias/bndes-fgi/informacoes-a-instituicoes-financeiras/encargo-concessao-garantia-ecg' },
   { regra: 'Custo financeiro: TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME; taxa do BNDES de 0,95% a.a. (MPME N/NE) ou 1,25% a.a. (MPME nas demais regiões e grandes); taxa do agente negociada; Selic suspensa (Circular SUP/ADIG nº 09/2026, de 22/01/2026)', fonte: 'Página do produto BNDES Finame Materiais Industrializados, lida em 04/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados' },
+  { regra: 'BNDES Giro: taxa do BNDES de 1,35% a.a., ou 0,95% a.a. no Norte e Nordeste; empresas com receita de até R$ 300 milhões', fonte: 'Página do produto BNDES Crédito Pequenas e Médias Empresas, lida em 26/12/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/bndes-credito-pequenas-e-medias-empresas' },
   { regra: 'Prazo total de até 7 anos, com até 2 anos de carência (1 ano com TFB, Taxa Fixa Composta ou Taxa Fixa Composta MPME); participação de até 100% dos itens financiáveis; limite de R$ 150 milhões por cliente a cada 12 meses da homologação; notas emitidas até 12 meses antes do protocolo; garantia livre, FGI admitido', fonte: 'Página do produto, lida em 04/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados' },
   { regra: 'Teto de R$ 20 milhões por operação, além do limite de R$ 150 milhões por cliente a cada 12 meses; itens financiáveis (bens industrializados de fabricação nacional, sem exigência de serem novos) e exclusões (alimentos, bebidas, combustíveis, lubrificantes e itens credenciáveis no CFI)', fonte: 'Circular BNDES nº 14/2022 (BNDES Finame), texto consolidado: item 6.2.2 para o teto por operação, com a redação da Circular SUP/ADIG nº 64/2023, e itens 2.3 e 5.5.1 para os itens; lida em 18/11/2026. A página do produto não repete o teto por operação', url: 'https://www.bndes.gov.br/wps/wcm/connect/site/0992576f-dd8a-46e3-bcd0-b1ca9a007a01/22Cir14+BNDES+Finame.pdf?MOD=AJPERES&CVID=pR0sh1Y' },
   { regra: 'Nacionalização: conteúdo importado até 40% ou PPB, verificado pelo CST ou CSOSN da nota', fonte: 'Página do produto e Circular BNDES nº 14/2022, item 5.5.2', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados' },

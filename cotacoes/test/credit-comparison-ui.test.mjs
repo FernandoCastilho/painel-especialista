@@ -100,7 +100,7 @@ test('à vista só o que vem da cotação; o resto fica em Ajustes finos, sem ca
   const rotulos = html => [...html.matchAll(/<div class="credit-campo">(?:<label[^>]*>|<span>)([^<]+)/g)].map(m => m[1])
   const [giro, bndes, externa] = cartoes()
   assert.deepEqual(rotulos(giro.antes), ['Taxa de juros'])
-  assert.deepEqual(rotulos(bndes.antes), ['Custo financeiro', 'Spread do agente', 'Taxa de juros'])
+  assert.deepEqual(rotulos(bndes.antes), ['Linha do BNDES', 'Custo financeiro', 'Spread do agente', 'Taxa de juros'])
   assert.deepEqual(rotulos(externa.antes), ['Moeda', 'Câmbio de entrada', 'DI pré do prazo', 'Cupom cambial', 'Taxa de juros'])
   assert.deepEqual(rotulos(giro.depois), ['Indexador', 'Prazo', 'Carência', 'TAC e fee na liberação', 'Outros, em cada pagamento', 'IOF', 'Garantia', 'Valor próprio', 'Amortização própria', 'Valor da garantia'])
   assert.doesNotMatch(ui.matrix(), /não se aplica/)

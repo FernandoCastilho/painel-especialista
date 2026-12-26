@@ -8,7 +8,7 @@ import { parseDecimal } from './emprestimo.js'
 import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
 import { referenciaDoCampo, referencias } from './creditReferencias.js'
 import { FINIMP_TERMS } from './finimpComparison.js'
-import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
+import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, USOS_BNDES, usoBndes, taxaBndesDaColuna, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
 
 // Cartões da Necessidade do Cliente (pedido de Fernando, 23/12/2026; antes, uma tabela com 46 campos à vista): um cartão por linha,
 // com o que vem da cotação do banco, o resultado na hora e o resto em Ajustes finos. Só apresentação: as contas são as de creditModalities.js.
@@ -138,18 +138,19 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
     }
   }
   if (m === 'bndes') {
-    const porte = PORTES.find(p => p.id === col.bPorte)
+    const giro = usoBndes(col).id === 'giro'
     return { more, principais,
       common: {
         indexador: cell(k.choose('bLine', 'Indexador', [['tfb', 'TFB (prefixada)'], ['tfc', 'TFC (prefixada)'], ['tlp', 'TLPCAP (IPCA capitalizado)']]), 'linha do BNDES'),
         taxa: calc(ok ? `${pct(r.finalRate)} a.a.` : '—', 'taxa final, das linhas do BNDES'),
         prazo, carencia: carencia('meses', 'juros pagos na carência'), tac: cell(k.amount('bTac', 'TAC')), outros: null,
-        iof: col.bIof === 'zero' ? fixed('Não cobra IOF') : iofPj,
+        iof: giro ? iofPj : fixed('Não cobra IOF', 'recursos da FINAME'),
         garantia,
       },
       extra: [
+        ['Linha do BNDES', cell(k.choose('bUso', 'Linha do BNDES', USOS_BNDES.map(x => [x.id, x.label])), giro ? 'capital de giro, receita de até R$ 300 milhões por ano' : 'compra de materiais, com recursos da FINAME'), 'bUso'],
         ['Custo financeiro', cell(k.input('bCost', 'Custo financeiro', { unit: '% a.a.' })), 'bCost'],
-        ['Porte da empresa', cell(k.choose('bPorte', 'Porte da empresa', PORTES.map(p => [p.id, p.label])), porte && `taxa do BNDES ${pct(porte.taxa)} a.a.`)],
+        ['Porte da empresa', cell(k.choose('bPorte', 'Porte da empresa', PORTES.map(p => [p.id, p.label])), `taxa do BNDES ${pct(taxaBndesDaColuna(col))} a.a.`)],
         ['Spread do agente', cell(k.input('bAgent', 'Spread do agente', { unit: '% a.a.' })), 'bAgent'],
         ['Participação do BNDES', cell(k.input('bPart', 'Participação do BNDES', { unit: '%' }))],
         ['Composição da taxa', cell(k.choose('bComp', 'Composição da taxa', COMPOSICOES.map(c => [c.id, c.label])))],
