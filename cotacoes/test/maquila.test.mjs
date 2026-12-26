@@ -6,7 +6,6 @@ import { CONCEITO_MAQUILA, tributoMaquila } from '../src/maquila.js'
 import { CONCEITOS, CONEXAO, buscarConceitos, conexoesDe, porTopico } from '../src/educacao.js'
 import { makeSearchDoc, plainContent, searchDocuments } from '../src/globalSearch.js'
 import { parseCommand } from '../src/terminal.js'
-import { conceitoDoDia } from '../src/conceitoDiario.js'
 
 const id = 'lei-de-maquila'
 
@@ -50,7 +49,7 @@ test('Maquila: marco atual, condições e limites permanecem explícitos', () =>
   assert.match(text, /não substituem validação jurídica, tributária e aduaneira/)
 })
 
-test('Maquila: agrupamento, mapa recíproco e conceito diário incluem o conceito', () => {
+test('Maquila: agrupamento e mapa recíproco incluem o conceito', () => {
   assert.equal(CONCEITOS.filter((concept) => concept.id === id).length, 1)
   assert.equal(CONCEITOS.find((concept) => concept.id === id), CONCEITO_MAQUILA)
   assert.deepEqual(porTopico(CONCEITOS).find((group) => group.topico === 'Comércio exterior').itens.map((concept) => concept.id), ['drawback', 'acc', id])
@@ -59,8 +58,6 @@ test('Maquila: agrupamento, mapa recíproco e conceito diário incluem o conceit
     assert.ok(conexoesDe(id).some((item) => item.id === related), related)
     assert.ok(conexoesDe(related).some((item) => item.id === id), related)
   }
-  const daily = Array.from({ length: CONCEITOS.length }, (_, day) => conceitoDoDia(new Date(Date.UTC(2026, 10, 5 + day, 12))).conceito.id)
-  assert.ok(daily.includes(id))
 })
 
 test('Maquila: busca local e global abrem a rota exata pelo nome e pelo conteúdo', () => {

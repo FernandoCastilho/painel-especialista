@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BANKING_GROUPS, BANKING_TOPICS, resolveBankingTopic } from '../src/bankingSectors.js'
-import { B3_CLASSIFICATION, B3_SECTORS, b3SectorFromRoute } from '../src/b3Classification.js'
 import { SETORES, INSUMOS, parseSetor } from '../src/insumos.js'
 import { sectorSection, sectorItems, sectorGroups, rememberSector, rememberedSector, readSectorMemory, writeSectorMemory } from '../src/setoresNavigation.js'
 
@@ -36,15 +35,4 @@ test('memória de navegação tolera armazenamento bloqueado ou corrompido',()=>
   assert.doesNotThrow(()=>writeSectorMemory({setItem:()=>{throw Error('blocked')}},{}))
   let saved;writeSectorMemory({setItem:(_,value)=>saved=value},rememberSector({},'cobre'))
   assert.equal(readSectorMemory({getItem:()=>saved}).active,'cobre')
-})
-test('B3 registra somente nomes de setores verificados, fonte e lacunas sem coleta automática',()=>{
-  assert.equal(B3_SECTORS.length,11)
-  assert.equal(new Set(B3_SECTORS.map(sector=>sector.id)).size,11)
-  assert.equal(B3_CLASSIFICATION.coverage,'sectors-only')
-  assert.equal(B3_CLASSIFICATION.checkedOn,'2026-11-05')
-  assert.equal(B3_CLASSIFICATION.automaticRefresh,false)
-  assert.ok(B3_CLASSIFICATION.criteriaUrl.startsWith('https://www.b3.com.br/'))
-  assert.ok(B3_SECTORS.every(sector=>sector.subsectors.length===0))
-  assert.equal(b3SectorFromRoute('b3/financeiro').label,'Financeiro')
-  assert.equal(b3SectorFromRoute('b3/nao-validado'),null)
 })

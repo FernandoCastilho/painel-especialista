@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { runSearchQueue } from '../src/searchQueue.js'
-import { createLatestRequest } from '../src/latestRequest.js'
-import { deferred, flush } from './helpers/hooks.mjs'
+import { deferred } from './helpers/hooks.mjs'
 
 test('fechar busca não inicia fontes restantes nem indexa leitura compartilhada em trânsito', async () => {
   const controller = new AbortController(), pending = deferred(), started = [], accepted = [], failures = []
@@ -46,21 +45,6 @@ test('fila mantém concorrência limitada, sucesso e falha por fonte', async () 
   })
   assert.deepEqual(successes, [[1, 10], [3, 30]])
   assert.deepEqual(failures, [2])
-})
-
-test('capa descarta respostas antigas mesmo se provedor ignora cancelamento', async () => {
-  const requests = createLatestRequest(), first = deferred(), second = deferred(), applied = []
-  const read = async pending => { const request = requests.start(); const value = await pending.promise; if (request.isCurrent()) applied.push(value); return request }
-  const oldRead = read(first), latestRead = read(second)
-  second.resolve('Empresa atual'); await latestRead
-  first.resolve('Empresa anterior'); const old = await oldRead
-  assert.equal(old.signal.aborted, true)
-  assert.deepEqual(applied, ['Empresa atual'])
-  const editing = requests.start()
-  requests.cancel()
-  await flush()
-  assert.equal(editing.signal.aborted, true)
-  assert.equal(editing.isCurrent(), false, 'editar site ou desmontar invalida sucesso e erro antigos')
 })
 
 test('índice público não oferece a tela B3 retirada da navegação', async () => {

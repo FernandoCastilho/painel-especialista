@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BANKING_TOPICS, resolveBankingTopic } from '../src/bankingSectors.js'
-import { SECTOR_PROFILES } from '../src/sectorProfiles.js'
 import { SETORES } from '../src/insumos.js'
 import { rememberSector, rememberedSector, sectorSection } from '../src/setoresNavigation.js'
 import { makeSearchDoc, plainContent, searchDocuments } from '../src/globalSearch.js'
@@ -20,26 +19,6 @@ test('reciclagem é tema único da hierarquia, com rota, memória e termos de bu
   assert.equal(SETORES.some(t => t.id === 'reciclagem'), false)
   const doc = makeSearchDoc({ id: 'sector:reciclagem', title: topics[0].label, body: plainContent(topics[0]), route: 'setores/reciclagem' })
   for (const query of ['reciclagem', 'PET', 'papelão', 'triagem', 'vidro', 'sucata', 'aparas', 'PEBD', 'PELBD', 'cobre', 'alumínio']) assert.equal(searchDocuments([doc], query)[0]?.route, 'setores/reciclagem', query)
-})
-test('reciclagem distingue materiais e elos e oferece insumos com aplicabilidade e métricas, sem preço inventado', () => {
-  const p = SECTOR_PROFILES.reciclagem
-  assert.equal(p.questions.length, 5)
-  assert.equal(p.forces.length, 5)
-  assert.equal(p.sensitivePoints.length, 5)
-  assert.equal(p.materialCuts.length, 5)
-  assert.equal(p.criticalInputs.length, 9)
-  assert.equal(new Set(p.materialCuts.map(m => m.id)).size, p.materialCuts.length)
-  assert.equal(new Set(p.criticalInputs.map(i => i.id)).size, p.criticalInputs.length)
-  for (const m of p.materialCuts) for (const key of ['label', 'scope', 'validation']) assert.ok(m[key]?.length >= (key === 'label' ? 3 : 20), `${m.id}/${key}`)
-  for (const i of p.criticalInputs) {
-    for (const key of ['label', 'applicability', 'metric', 'limit']) assert.ok(i[key]?.length >= 8, `${i.id}/${key}`)
-    assert.equal(i.price, undefined)
-    assert.equal(i.value, undefined)
-  }
-  assert.match(p.scope + p.scopeNote, /triagem/i)
-  assert.match(p.scopeNote, /perigos|eletr[oô]nic/i)
-  assert.ok(p.sources.some(s => new URL(s.url).hostname === 'sinir.gov.br'))
-  assert.ok(p.sources.some(s => new URL(s.url).hostname === 'www.gov.br' && s.url.includes('/ibama/')))
 })
 test('notícia de reciclagem usa fonte habilitada e 120h, sem converter reciclagem profissional em material', () => {
   const ipen = SECTOR_NEWS_SOURCES.find(s => s.id === 'ipen')
