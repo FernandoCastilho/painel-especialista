@@ -97,7 +97,7 @@ test('cada coluna aceita qualquer modalidade e mostra os campos dela na matriz',
 test('à vista só o que vem da cotação; o resto fica em Ajustes finos, sem campo que não se aplica', async t => {
   const ui = await setup(t)
   const cartoes = () => ui.matrix().split('<article ').slice(1).map(c => { const [antes, depois] = c.split('<details class="credit-ajustes">'); return { antes, depois } })
-  const rotulos = html => [...html.matchAll(/<div class="credit-campo">(?:<label[^>]*>|<span>)([^<]+)/g)].map(m => m[1])
+  const rotulos = html => [...html.matchAll(/<div class="credit-campo(?: credit-campo--linha)?">(?:<label[^>]*>|<span>)([^<]+)/g)].map(m => m[1])
   const [giro, bndes, externa] = cartoes()
   assert.deepEqual(rotulos(giro.antes), ['Taxa de juros'])
   assert.deepEqual(rotulos(bndes.antes), ['Linha do BNDES', 'Custo financeiro', 'Spread do agente', 'Taxa de juros'])

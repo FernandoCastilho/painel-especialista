@@ -190,8 +190,17 @@ const out = process.env.CREDIT_QA_OUTPUT || 'workspace-qa/credit'
     assert.doesNotMatch(await cartaoBndes.locator('.credit-card-res').innerText(), /IOF R\$/)
     for (const uso of ['finame', 'giro']) {
       await linhaBndes.selectOption(uso)
-      for (const width of [390, 1440]) {
+      for (const width of [360, 390, 820, 1366, 1440]) {
         await page.setViewportSize({ width, height: 1000 })
+        // O texto da opção cabe inteiro (com folga para a seta) e campos na mesma fileira começam na mesma altura (26/12/2026).
+        const folga = await linhaBndes.evaluate(el => {
+          const css = getComputedStyle(el), ctx = document.createElement('canvas').getContext('2d')
+          ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
+          return el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 16 - ctx.measureText(el.selectedOptions[0].text).width
+        })
+        assert.ok(folga >= 0, `Linha do BNDES cortada: ${uso}/${width} (${folga})`)
+        const [custo, spread] = await Promise.all(['bCost', 'bAgent'].map(campo => page.locator('#credit-c2-' + campo).evaluate(el => ({ campo: el.closest('.credit-campo').getBoundingClientRect().top, caixa: el.getBoundingClientRect().top }))))
+        if (Math.abs(custo.campo - spread.campo) < 1) assert.ok(Math.abs(custo.caixa - spread.caixa) < 1, `Spread do agente desalinhado: ${uso}/${width}`)
         assert.equal(await cartaoBndes.evaluate(el => el.scrollWidth > el.clientWidth + 1), false, `cartão BNDES/${uso}/${width}`)
         await cartaoBndes.screenshot({ path: path.join(out, `bndes-${uso}-${width}.png`) })
       }

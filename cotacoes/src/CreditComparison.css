@@ -107,7 +107,7 @@
 .credit-mx-remove:disabled{opacity:.4;cursor:not-allowed}
 .credit-mx-add{display:block;margin-top:12px;min-height:44px;padding:0 14px;border:1px dashed var(--bw-field-line);border-radius:8px;background:transparent;color:var(--bw-link,var(--accent));font:inherit;font-weight:600;cursor:pointer}
 .credit-campos{display:grid;gap:12px;align-content:start;min-width:0}
-.credit-campo{display:grid;gap:4px;min-width:0;font-size:14px}
+.credit-campo{display:grid;gap:4px;align-content:start;min-width:0;font-size:14px}
 .credit-campo>label:first-child,.credit-campo>span:first-child{font-size:13px;color:var(--bw-mut)}
 .credit-cards .credit-card :is(select,input:not([type=checkbox]),textarea){box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--bw-field-line);border-radius:8px;background:var(--bw-card);color:var(--bw-ink);font:inherit;font-size:1rem}
 .credit-cards .money-wrap>input{padding-left:42px}
@@ -128,7 +128,7 @@
 :root[data-theme] body .credit-workspace .credit-card-res dl>.credit-custo{flex-wrap:wrap;padding:8px 0;border-block:1px solid var(--bw-line)}
 :root[data-theme] body .credit-workspace .credit-card-res .credit-custo dd{flex:1 1 auto;font-size:22px;font-weight:700}
 .credit-cards>.credit-card>.credit-campos{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
-.credit-cards>.credit-card>.credit-campos>.credit-falta{grid-column:1/-1}
+.credit-cards>.credit-card>.credit-campos>:is(.credit-falta,.credit-campo--linha){grid-column:1/-1}
 .credit-ajustes{border-top:1px solid var(--bw-line);min-width:0}
 .credit-comparison .credit-ajustes>summary{min-height:44px;box-sizing:border-box;font-size:14px}
 .credit-proposta{border-top:1px solid var(--bw-line);padding-top:14px}
