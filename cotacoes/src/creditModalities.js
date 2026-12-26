@@ -188,7 +188,7 @@ function bndes(col, p) {
   const info = conditions(col)
   if (info.guaranteeInvalid) return fail('Confira o valor da garantia ou deixe-o vazio quando não mensurável.')
   const uso = usoBndes(col), giro = uso.id === 'giro'
-  if (giro && col.bLine === 'tfc') return fail('O BNDES Giro não aceita TFC. Troque o indexador para TFB ou TLP em Ajustes finos.')
+  if (giro && col.bLine === 'tfc') return fail('O BNDES Giro não aceita TFC. Em Ajustes finos, troque o indexador para TFB ou TLPCAP.')
   const porte = PORTES.find(x => x.id === col.bPorte)
   const part = percent(col.bPart), cost = percent(col.bCost), agent = percent(col.bAgent), tac = money(col.bTac, true), ipca = col.bLine === 'tlp' ? parseSigned(col.bIpca) : 0
   const fgiPct = col.bFgi.trim() ? percent(col.bFgi) : null
