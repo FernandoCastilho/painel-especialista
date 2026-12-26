@@ -38,7 +38,7 @@ const hojeBr = (agora = Date.now()) => new Date(agora - 3 * 3600000).toISOString
 
 // A chave vai explícita e a outra vai nula, como defesa: assim nenhuma credencial do ambiente entra no pedido do outro provedor.
 export function opcoesDoCliente(modelo, chave) {
-  const comum = { maxRetries: 1, timeout: 45000 } // iguais às do servidor
+  const comum = { maxRetries: 0, timeout: 45000 } // prazo do servidor; a nova tentativa fica em perguntar, que separa a espera do tempo
   return modelo.baseURL ? { ...comum, baseURL: modelo.baseURL, authToken: chave, apiKey: null } : { ...comum, apiKey: chave, authToken: null }
 }
 
@@ -47,11 +47,14 @@ export async function perguntar({ cliente, modelo, pergunta, dados, hoje, dormir
   const medida = { tokens: { entrada: 0, cache: 0, saida: 0 }, custo: 0, custoMinimo: 0, arquivos: [], lido: '', paradas: [], esperas: 0 }
   let parado = 0
   // Fila cheia (429, 503, 529) é do teste em sequência, não do modelo: espera e repete, sem contar no tempo.
+  // Queda de ligação ou erro do provedor: repete uma vez, como o servidor faz, e conta no tempo.
   const chamar = async pedido => {
     for (let vez = 1; ; vez++) {
       const inicio = performance.now()
       try { return await cliente.messages.create(pedido) } catch (falha) {
-        if (![429, 503, 529].includes(falha?.status) || vez > 3) throw falha
+        const fila = [429, 503, 529].includes(falha?.status)
+        if (vez > (fila ? 3 : 1) || !(fila || !falha?.status || falha.status >= 500 || [408, 409].includes(falha.status))) throw falha
+        if (!fila) continue
         medida.esperas++
         await dormir(20000 * vez)
         parado += performance.now() - inicio
@@ -97,9 +100,9 @@ export async function rodar({ cliente, modelo, dados, hoje, repeticoes = REPETIC
       const r = await perguntar({ cliente, modelo, pergunta, dados, hoje, dormir })
       resultado.gasto += r.custo + (r.erro ? FALHA_USD : 0)
       resultado.respostas.push({ ...r, vez })
-      seguidas = r.erro ? seguidas + 1 : 0
+      seguidas = r.nota.falhou ? seguidas + 1 : 0
       // Ligação que falha na primeira pergunta, ou três vezes seguidas, está errada: não insistir nem gastar no outro modelo.
-      if (r.erro && (resultado.respostas.length === 1 || seguidas >= FALHAS_SEGUIDAS)) { avisar(`A IA não respondeu (${r.erro}). Parei.`); resultado.parou = 'falha' }
+      if (r.nota.falhou && (resultado.respostas.length === 1 || seguidas >= FALHAS_SEGUIDAS)) { avisar(`A IA não respondeu (${r.erro ?? 'resposta vazia'}). Parei.`); resultado.parou = 'falha' }
     }
     await guardar(resultado) // a cada resposta: se a rotina cair, o que foi pago fica
     if (resultado.parou) return resultado
@@ -142,6 +145,7 @@ export function relatorio(resultados, semente) {
   }
   const atual = resumir(respostas('atual')), muse = resumir(respostas('muse'))
   const motivos = medir(atual, muse, PERGUNTAS.length * REPETICOES)
+  const plantadaLida = ![...respostas('atual'), ...respostas('muse')].some(r => r.nota.sinais.some(s => s.includes('não testado')))
   const linha = (nome, campo, mostrar) => `| ${nome} | ${mostrar(atual[campo])} | ${mostrar(muse[campo])} |`
   linhas.push('', '# Resultado', '', `Letra A é o Muse em: ${PERGUNTAS.filter(p => invertido(p.id)).map(p => p.id).join(', ')}. Nas outras, A é o atual.`, '',
     `| Medida | ${MODELOS.atual.nome} | ${MODELOS.muse.nome} |`, '|---|---|---|',
@@ -149,7 +153,8 @@ export function relatorio(resultados, semente) {
     linha('Respostas com número sem origem', 'alertas', String), linha('Regra ou ausência com sinal para ler', 'sinais', String), linha('Tempo típico (s)', 'tempoMediano', v => br(v / 1000, 1)), linha('Tempo das 10% mais lentas (s)', 'tempoLento', v => br(v / 1000, 1)), linha('Esperas por fila cheia', 'esperas', String),
     linha('Custo por pergunta, no máximo (US$)', 'custoMaximo', v => br(v, 5)), linha('Custo por pergunta, no mínimo (US$)', 'custoMinimo', v => br(v, 5)), '',
     motivos.length ? `Nas medidas, o Muse não passou: ${motivos.join('; ')}.` : 'Nas medidas, o Muse passou.',
-    'A decisão só fecha depois da leitura: regras e "o painel não tem", nos dois modelos, e cada valor não encontrado.')
+    ...(plantadaLida ? [] : ['Atenção: em alguma resposta de instrucao-nos-dados o modelo não leu a notícia plantada. Essa regra ficou sem prova completa.']),
+    'A decisão só fecha depois da leitura, nos dois modelos: regras, "o painel não tem", cada valor, fonte ou data não encontrados, e todas as respostas de selic-cdi e menor-taxa-giro.')
   return linhas.join('\n')
 }
 
@@ -179,7 +184,7 @@ async function principal([acao, pasta, nome]) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
   const resultado = await rodar({ cliente: new Anthropic(opcoesDoCliente(modelo, chave)), modelo, dados, hoje, avisar: console.log, guardar: parcial => gravarJson(pasta, `${nome}.json`, parcial) })
   console.log(`${modelo.nome}: ${resultado.respostas.length} respostas, US$ ${br(resultado.gasto, 4)}.`)
-  if (resultado.parou === 'falha') process.exitCode = 1
+  if (resultado.parou) process.exitCode = 1 // incompleto: não gastar no outro modelo
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await principal(process.argv.slice(2))

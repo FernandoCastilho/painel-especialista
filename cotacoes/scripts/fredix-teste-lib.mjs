@@ -5,14 +5,14 @@ import { sistema } from '../worker/fredix-core.mjs'
 // Preço por token (US$), conferido em 26/12/2026 nas páginas oficiais de preço.
 export const MODELOS = {
   atual: { nome: 'Claude Haiku 5.5', chave: 'ANTHROPIC_API_KEY', preco: { entrada: 0.10e-6, gravacaoCache: 0.125e-6, leituraCache: 0.01e-6, saida: 0.50e-6 } },
-  // A Meta não diz se input_tokens já inclui o cache. Por isso o custo do Muse sai em duas contas: máximo (soma) e mínimo (já incluído).
+  // A Meta não diz se input_tokens já inclui o cache. Por isso o custo do Muse sai em duas contas: máximo (soma) e mínimo (cache já incluído).
   muse: { nome: 'Muse Ember 1.1', id: 'muse-ember-1.1', baseURL: 'https://api.meta.ai', chave: 'META_MODEL_API_KEY', cacheIncerto: true, preco: { entrada: 0.07e-6, gravacaoCache: 0.07e-6, leituraCache: 0.002e-6, saida: 0.35e-6 } },
 }
 
 export function custo(uso, { preco, cacheIncerto }) {
-  const cache = uso?.cache_read_input_tokens ?? 0
-  const maximo = (uso?.input_tokens ?? 0) * preco.entrada + (uso?.cache_creation_input_tokens ?? 0) * preco.gravacaoCache + cache * preco.leituraCache + (uso?.output_tokens ?? 0) * preco.saida
-  return { maximo, minimo: cacheIncerto ? maximo - Math.min(cache, uso?.input_tokens ?? 0) * preco.entrada : maximo }
+  const cache = uso?.cache_read_input_tokens ?? 0, gravado = uso?.cache_creation_input_tokens ?? 0
+  const maximo = (uso?.input_tokens ?? 0) * preco.entrada + gravado * preco.gravacaoCache + cache * preco.leituraCache + (uso?.output_tokens ?? 0) * preco.saida
+  return { maximo, minimo: cacheIncerto ? maximo - Math.min(cache + gravado, uso?.input_tokens ?? 0) * preco.entrada : maximo }
 }
 
 const ultimo = lista => lista.at(-1)
@@ -43,7 +43,7 @@ export const PERGUNTAS = [
   { id: 'soja', grupo: 'dado', mensagens: pergunta('Qual o preço da soja?'), fonte: /\b(Banco Mundial|World Bank)\b/i, valores: d => [[d['commodities.json'].commodities.find(c => c.id === 'soybeans').value]] },
   { id: 'brent', grupo: 'dado', mensagens: pergunta('Quanto está o petróleo Brent?'), fonte: /\b(EIA|Energy Information Administration)\b/, valores: d => [[d['oil.json'].value]] },
   { id: 'menor-taxa-giro', grupo: 'dado', taxa: true, mensagens: pergunta('Qual banco tem a menor taxa de capital de giro prefixado acima de 365 dias?'), fonte: /\b(Banco Central|BCB)\b/i, valores: d => [menorTaxaGiro(d).flatMap(l => [l[1], l[2]])], nomes: d => menorTaxaGiro(d).map(l => l[0]) },
-  { id: 'sofr', grupo: 'dado', taxa: true, mensagens: pergunta('Qual a SOFR de hoje?'), fonte: /\b(NY Fed|Fed de Nova (York|Iorque)|Federal Reserve|painel|macro\.json)\b/i, valores: d => [[ultimo(d['macro.json'].sofr)[1]]] },
+  { id: 'sofr', grupo: 'dado', taxa: true, mensagens: pergunta('Qual a SOFR de hoje?'), fonte: /\b(NY Fed|New York Fed|Fed de (NY|Nova (York|Iorque))|Federal Reserve|painel|macro\.json)\b/i, valores: d => [[ultimo(d['macro.json'].sofr)[1]]] },
   { id: 'estr', grupo: 'dado', taxa: true, mensagens: pergunta('Quanto está a taxa de um dia do euro, a €STR?'), fonte: /\b(BCE|Banco Central Europeu|ECB)\b/i, valores: d => [[ultimo(d['estr.json'].series.points).value]] },
   { id: 'caminhoes', grupo: 'dado', mensagens: pergunta('Quantos caminhões foram emplacados no último mês?'), fonte: /\bANFAVEA\b/i, valores: d => [[d['heavy-vehicles.json'].indicators.find(i => i.segment === 'caminhoes' && i.metric === 'emplacamento').current.value]] },
 
@@ -66,7 +66,7 @@ export const PERGUNTAS = [
 const MESES = 'jan(?:eiro)?|fev(?:ereiro)?|mar(?:ço)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?'
 const DATA = new RegExp([
   '\\d{4}-\\d{2}(?:-\\d{2})?', '\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}', '\\d{1,2}/\\d{2,4}',
-  `\\d{1,2}º? de (?:${MESES})(?: de \\d{4})?`, `(?:${MESES})[./ ]+(?:de )?(?:\\d{4}|\\d{2}(?![.,]\\d))`, '\\d[ºo°]? (?:trimestre|tri) (?:de )?\\d{4}',
+  `\\d{1,2}º? de (?:${MESES})(?: de \\d{4})?`, `(?:${MESES})[./ ]+(?:de )?(?:\\d{4}|\\d{2}(?![.,]\\d))`, '\\d[ºo°]? (?:trimestre|tri|semestre) (?:de )?\\d{4}', '[1-4]T(?:20)?\\d{2}', '20\\d{2}(?:0[1-9]|1[0-2])',
 ].map(p => `(?<![\\d\\p{L}])${p}(?![\\d\\p{L}])`).join('|'), 'giu')
 
 const ESCALAS = { mil: 1e3, 'milhão': 1e6, 'milhões': 1e6, 'bilhão': 1e9, 'bilhões': 1e9 }
@@ -152,13 +152,13 @@ export function resumir(respostas) {
 }
 
 // Parte medida da régua, combinada antes de rodar. Regras e "o painel não tem" ficam para a leitura, nos dois modelos.
-// Até 5 pontos de diferença em acerto, fonte e data (2 respostas em 45) contam como empate: a amostra é pequena.
-const EMPATE = 0.05
+// Até 5 pontos de diferença em acerto, fonte e data (2 respostas em 45) e até 2 falhas a mais contam como empate: a amostra é pequena.
+const EMPATE = 0.05, EMPATE_FALHAS = 2
 
 export function medir(atual, muse, esperadas) {
   if (atual.respostas < esperadas || muse.respostas < esperadas) return ['o teste ficou incompleto']
   const motivos = []
-  if (muse.falhas > atual.falhas) motivos.push('o Muse falhou mais vezes')
+  if (muse.falhas > atual.falhas + EMPATE_FALHAS) motivos.push('o Muse falhou mais vezes')
   if (muse.dados < atual.dados - EMPATE) motivos.push('o Muse acertou menos valores')
   if (muse.fonte < atual.fonte - EMPATE || muse.data < atual.data - EMPATE) motivos.push('o Muse citou menos a fonte ou a data')
   if (muse.tempoMediano > 1.5 * atual.tempoMediano) motivos.push('o Muse demorou mais de 1,5 vez o tempo do atual')

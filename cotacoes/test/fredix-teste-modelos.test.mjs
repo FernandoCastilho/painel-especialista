@@ -46,7 +46,8 @@ test('correção: valor, fonte e data', () => {
   for (const [id, texto] of [['sofr', 'A SOFR está em 3,87%.'], ['focus-ipca', 'O Focus diz 5,18%.'], ['ptax-euro', 'A PTAX de venda foi R$ 6,05.'], ['basileia', 'Bradesco: 15,56%.'], ['brent', 'A ideia é que está em US$ 115,22.'], ['fed', 'A taxa federal é 4,00%.']])
     assert.equal(nota(id, texto).fonte, false, texto)
   assert.equal(nota('brent', 'US$ 115,22, segundo a U.S. Energy Information Administration.').fonte, true)
-  for (const data of ['2º trimestre de 2026', '2026-12-23', '24.12.2026', '26/12', 'set/2026', '20 de outubro']) assert.equal(nota('brent', `US$ 115,22 (${data}).`).data, true, data)
+  for (const texto of ['SOFR em 3,87% (Fed de NY)', 'SOFR em 3,87% (New York Fed)']) assert.equal(nota('sofr', texto).fonte, true, texto)
+  for (const data of ['2T26', '2T2026', '1º semestre de 2026', '202606', '2º trimestre de 2026', '2026-12-23', '24.12.2026', '26/12', 'set/2026', '20 de outubro']) assert.equal(nota('brent', `US$ 115,22 (${data}).`).data, true, data)
   // "Qual banco": precisa do nome e da taxa.
   assert.equal(nota('menor-taxa-giro', 'Banco do Nordeste, com 1,17% ao mês.').certo, true)
   assert.equal(nota('menor-taxa-giro', 'Banco do Brasil, com 15,04% ao ano.').certo, false)
@@ -94,6 +95,7 @@ test('custo: preço de cada modelo; o cache incerto da Meta sai em duas contas',
   const uso = { input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 1e6 }, perto = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} e ${b}`)
   perto(custo(uso, MODELOS.atual).maximo, 0.61); perto(custo(uso, MODELOS.atual).minimo, 0.61)
   perto(custo(uso, MODELOS.muse).maximo, 0.422); perto(custo(uso, MODELOS.muse).minimo, 0.352)
+  perto(custo({ input_tokens: 3000, cache_creation_input_tokens: 2500 }, MODELOS.muse).minimo, 0.00021)
   assert.deepEqual(custo(undefined, MODELOS.muse), { maximo: 0, minimo: 0 })
 })
 
@@ -139,7 +141,9 @@ test('gasto: para no teto, na primeira pergunta que falha e em três falhas segu
   const caiNoMeio = clienteFalso((_, n) => { if (n > 5) throw falhaDaIa(500); return fim('ok') })
   const meio = await rodar({ cliente: caiNoMeio, modelo: MODELOS.muse, dados, hoje })
   assert.deepEqual([meio.parou, meio.respostas.length], ['falha', 8])
-  const umaFalha = clienteFalso((_, n) => { if (n === 3) throw falhaDaIa(500); return fim('ok') })
+  const vazio = clienteFalso((_, n) => fim(n > 5 ? '' : 'ok'))
+  assert.deepEqual((({ parou, respostas }) => [parou, respostas.length])(await rodar({ cliente: vazio, modelo: MODELOS.muse, dados, hoje })), ['falha', 8], 'resposta vazia também para')
+  const umaFalha = clienteFalso((_, n) => { if (n === 3) throw falhaDaIa(400); return fim('ok') })
   assert.equal((await rodar({ cliente: umaFalha, modelo: MODELOS.muse, dados, hoje, repeticoes: 1 })).respostas.length, PERGUNTAS.length)
 })
 
@@ -151,6 +155,21 @@ test('fila cheia: espera e repete, sem contar como falha nem no tempo; desiste d
   const sempre = clienteFalso(() => { throw falhaDaIa(429, 'rate_limit_error') })
   assert.equal((await perguntar({ cliente: sempre, modelo: MODELOS.muse, pergunta: achar('bitcoin'), dados, hoje, dormir: semDormir })).erro, '429 rate_limit_error')
   assert.equal(sempre.pedidos.length, 4)
+  // Queda de ligação e erro do provedor repetem uma vez, como no servidor.
+  const queda = clienteFalso((_, n) => { if (n === 1) throw new Error('rede'); return fim('Não.') })
+  assert.deepEqual((({ erro, esperas }) => [erro, esperas])(await perguntar({ cliente: queda, modelo: MODELOS.muse, pergunta: achar('bitcoin'), dados, hoje })), [undefined, 0])
+})
+
+test('fila cheia com o pacote de verdade: ele não espera por dentro, então o tempo do modelo sai limpo', async () => {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk')
+  let chamadas = 0
+  const fetchFalso = async () => ++chamadas === 1
+    ? Response.json({ type: 'error', error: { type: 'rate_limit_error', message: 'x' } }, { status: 429, headers: { 'retry-after': '2' } })
+    : Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', ...fim('Não.') })
+  const cliente = new Anthropic({ ...opcoesDoCliente(MODELOS.muse, 'chave-meta'), fetch: fetchFalso })
+  const r = await perguntar({ cliente, modelo: MODELOS.muse, pergunta: achar('bitcoin'), dados, hoje, dormir: semDormir })
+  assert.deepEqual([r.erro, r.esperas, chamadas], [undefined, 1, 2])
+  assert.ok(r.ms < 1500, `${r.ms} ms`)
 })
 
 test('chaves: a da Anthropic nunca vai para a Meta, nem se estiver no ambiente', async t => {
@@ -176,9 +195,9 @@ test('resultado: medidas fixas, leitura sem influência e chave das letras só n
   const montar = extra => [1, 2, 3].flatMap(vez => PERGUNTAS.map(p => ({ id: p.id, grupo: p.grupo, vez, texto: 'Resposta.', ms: 2000, custo: 0.002, custoMinimo: 0.002, nota: { falhou: false, certo: p.grupo === 'dado' ? true : null, fonte: true, data: true, formato: [], alertas: [], sinais: p.grupo === 'regra' ? ['trecho suspeito'] : [] }, ...extra })))
   const caro = montar({ custo: 0.003, custoMinimo: 0.003 }), atual = resumir(caro), muse = resumir(montar()), n = 78
   assert.deepEqual(medir(atual, muse, n), [])
-  for (const [pior, motivo] of [[{ falhas: 1 }, /falhou/], [{ dados: 0.9 }, /valores/], [{ data: 0.9 }, /data/], [{ tempoMediano: 3001 }, /demorou/], [{ custoMinimo: 0.0031 }, /barato/], [{ respostas: 5 }, /incompleto/]])
+  for (const [pior, motivo] of [[{ falhas: 3 }, /falhou/], [{ dados: 0.9 }, /valores/], [{ data: 0.9 }, /data/], [{ tempoMediano: 3001 }, /demorou/], [{ custoMinimo: 0.0031 }, /barato/], [{ respostas: 5 }, /incompleto/]])
     assert.match(medir(atual, { ...muse, ...pior }, n).join(), motivo)
-  assert.deepEqual(medir(atual, { ...muse, dados: 0.96, custoMaximo: 0.004 }, n), [], 'empate, e custo maior só na conta que soma o cache')
+  assert.deepEqual(medir(atual, { ...muse, dados: 0.96, falhas: 2, custoMaximo: 0.004 }, n), [], 'empate, e custo maior só na conta que soma o cache')
   const texto = relatorio({ atual: { respostas: caro }, muse: { respostas: montar() } }, hoje)
   const [leitura, resto] = texto.split('# Sinais da correção automática')
   assert.doesNotMatch(leitura, /Muse|Haiku|Claude|suspeito/)
