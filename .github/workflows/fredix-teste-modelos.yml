@@ -1,5 +1,5 @@
 name: Fredix — testar modelos de IA
-# Faz as mesmas perguntas ao modelo atual e ao Muse e compara. GASTA nas duas contas de IA: teto de US$ 0,60 em cada uma.
+# Faz as mesmas perguntas ao modelo atual e ao Muse e compara. GASTA nas duas contas de IA: teto de US$ 0,60 em cada uma, por execução.
 # Só roda quando alguém com acesso envia o código para o ramo teste/fredix-muse. Não publica nada, não troca o modelo e não conta no limite diário do chat.
 # Cada chave entra só na etapa do modelo dela. O repositório é público: o registro mostra perguntas inventadas e respostas sobre dados públicos.
 on:
@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   testar:
+    # "Rodar de novo" gastaria outra vez: para repetir, é preciso novo envio, com novo sim.
+    if: github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -40,7 +42,7 @@ jobs:
         run: |
           node scripts/testar-fredix-modelos.mjs dados "$PASTA"
           node scripts/testar-fredix-modelos.mjs estimar "$PASTA"
-      # O Muse vai primeiro: se a chave nova falhar, o teste para antes de gastar no modelo atual.
+      # O Muse vai primeiro: se a ligação nova falhar, a rotina para antes de gastar no modelo atual.
       - name: Perguntar ao Muse
         env:
           META_MODEL_API_KEY: ${{ secrets.META_MODEL_API_KEY }}
@@ -50,4 +52,5 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node scripts/testar-fredix-modelos.mjs rodar "$PASTA" atual
       - name: Comparar
+        if: always()
         run: node scripts/testar-fredix-modelos.mjs comparar "$PASTA"
