@@ -3,7 +3,7 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '26/12/2026',
-    destaques: ['Mercado no tema escuro: números maiores e quadros mais fáceis de separar', 'Praça do contrato: agora dá para digitar a cidade e achar', 'Faturamento: variações com duas casas', 'Brent volta a atualizar', 'Yuan usa o mesmo dólar que aparece na tela', 'BNDES Giro: taxa atualizada e IOF na comparação'],
+    destaques: ['Mercado no tema escuro: números maiores e quadros mais fáceis de separar', 'Praça do contrato: agora dá para digitar a cidade e achar', 'Faturamento: variações com duas casas', 'Brent volta a atualizar e yuan usa o mesmo dólar que aparece na tela', 'BNDES Giro: taxa atualizada e IOF na comparação'],
     items: [
       'No tema escuro, os números principais do Mercado ficaram maiores e os quadros se separam pelo tom de fundo. A moeda escolhida na tabela ganhou uma faixa âmbar na lateral. O preto e âmbar continua.',
       'Nas outras telas escuras, os quadros também ficaram um pouco mais claros. O filtro escolhido agora fica claro, menos nas Calculadoras. A tela Capital de Giro e a Lousa não mudaram.',
