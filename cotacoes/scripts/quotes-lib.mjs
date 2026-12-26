@@ -190,7 +190,7 @@ export async function collect({ dir, key, fetchFn = fetch, now = Date.now(), tri
     }
   }
   // Yuan: calculado só depois da reserva, com as mesmas pontas que vão para a tela. Antes, com o dólar da AwesomeAPI
-  // parado (noite e feriado), o yuan ficava preso no valor velho mesmo com o dólar já atualizado pelo Yahoo (24 e 25/12/2026).
+  // parado (noite e feriado), o yuan ficava preso no valor velho mesmo com o dólar já atualizado pelo Yahoo (noite de 24/12 e 25/12/2026).
   // O cruzamento tem seu próprio último valor válido: nunca mistura uma ponta nova com outra rejeitada.
   let cnh = accepted.USDBRL && accepted.USDCNH ? cnhCross(accepted.USDBRL, accepted.USDCNH, now) : null
   if (!cnh) {

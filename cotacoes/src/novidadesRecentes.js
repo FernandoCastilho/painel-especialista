@@ -3,10 +3,10 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '26/12/2026',
-    destaques: ['Brent volta a atualizar', 'Yuan acompanha o dólar à noite e em feriado'],
+    destaques: ['Brent volta a atualizar', 'Yuan usa o mesmo dólar que aparece na tela'],
     items: [
-      'O Brent, o WTI, o gás natural, o diesel e a gasolina de Nova York estavam sem atualizar desde 18/12, porque a fonte americana (EIA) passou a recusar a nossa consulta. A leitura foi corrigida. A EIA publica uma vez por semana, então o aviso de dado antigo agora só aparece se passar da data prevista para a próxima publicação.',
-      'À noite e em feriado, o yuan ficava com o valor antigo mesmo quando o dólar já tinha atualizado. Agora os dois andam juntos. A conta do yuan não mudou.',
+      'Desde a noite de 18/12, o Painel não conseguia ler a fonte americana (EIA) do Brent, do WTI, do gás natural, do diesel e da gasolina de Nova York, e os números publicados em 23/12 não entraram. A leitura foi corrigida. A EIA publica uma vez por semana, então o aviso de dado antigo no Brent agora só aparece se passar da data prevista para a próxima publicação.',
+      'À noite e em feriado, o yuan podia ficar com o valor antigo mesmo com o dólar já atualizado. Agora ele usa o mesmo dólar que aparece na tela. Se as duas cotações de origem tiverem mais de 1 hora de diferença, o yuan mantém o último valor, com aviso. A conta não mudou.',
       'O €STR só aparece como atrasado quando já deveria existir um número mais novo do Banco Central Europeu.',
     ],
   },

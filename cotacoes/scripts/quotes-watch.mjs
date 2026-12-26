@@ -51,6 +51,8 @@ export function quotesAlertDecision({ generatedAt, quotes: pares, cnh, now = Dat
     if (!q) return false
     return q.stale || (Number.isFinite(Number(q.timestamp)) && now - Number(q.timestamp) * 1000 > 3600000)
   })
+  // Arquivo sem o yuan: não dá para dizer que está tudo em dia, nem há quanto tempo falta.
+  if (cnh === null && !retidos.length) return { alert: null, reason: 'yuan ausente no arquivo de cotações' }
   if (idade !== null && idade >= 0 && idade <= LIMITE_MIN && !retidos.length) return { alert: false, reason: `cotações em dia (coleta há ${Math.round(idade)} min)` }
   if (b3ClosedDay(now) === true) return { alert: null, reason: 'feriado no calendário da B3' }
   const { min, aberto } = pregao(now)

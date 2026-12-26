@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { loadPrevious } from './prev-lib.mjs'
-import { ESTR_API, buscarBce, estrFile, estrRetido, parseEstr } from './estr-lib.mjs'
+import { ESTR_API, buscarBce, estrEsperado, estrFile, estrRetido, parseEstr } from './estr-lib.mjs'
 const output = new URL('../public/estr.json', import.meta.url), now = new Date().toISOString()
 let local
 try { local = JSON.parse(await readFile(output, 'utf8')) } catch { /* sem arquivo local */ }
@@ -10,7 +10,8 @@ let result
 try {
   const points = parseEstr(await buscarBce(ESTR_API))
   if (previous && points.at(-1).date < previous.series.points.at(-1).date) throw new Error('BCE retornou cobertura anterior à preservada')
-  result = estrFile(points, now)
+  // O BCE pode responder bem e ainda estar com a série velha: também é atraso.
+  result = estrFile(points, now, { stale: points.at(-1).date < estrEsperado(Date.parse(now)) })
 } catch (error) {
   result = previous ? estrRetido(previous, error, Date.parse(now)) : estrFile([], now, { stale: true, error: error.message })
 }

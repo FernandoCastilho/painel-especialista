@@ -133,3 +133,21 @@ test('BCE lento: tenta de novo uma vez e só desiste depois da segunda falha', a
   const pages = readFileSync(new URL('../../.github/workflows/pages.yml', import.meta.url), 'utf8')
   for (const s of ['fetch-estr.mjs', 'fetch-euro-curve.mjs']) assert.match(pages, new RegExp(`${s.replace('.', '\\.')}\\n\\s+timeout-minutes: 5`))
 })
+
+test('€STR: BCE responde bem, mas com série velha: marca atraso e avisa no fim do dia útil', () => {
+  const lido = '2026-12-29T20:00:00Z' // terça, 17h de Brasília: já deveria existir 28/12
+  assert.equal(estrEsperado(t(lido)), '2026-12-28')
+  const velho = estrFile([{ date: '2026-12-23', value: 2.44 }], lido, { stale: true })
+  assert.deepEqual(staleReport({ estr: velho }, t('2026-12-29T13:00:00Z')), []) // 10h: ainda não
+  assert.deepEqual(staleReport({ estr: velho }, t('2026-12-29T20:30:00Z')).map((i) => i.key), ['estr'])
+  assert.match(readFileSync(new URL('../scripts/fetch-estr.mjs', import.meta.url), 'utf8'), /stale: points\.at\(-1\)\.date < estrEsperado/)
+})
+
+test('EIA com próxima data absurda não silencia a tela nem o alerta; vigia não dá "em dia" sem yuan', () => {
+  const erro = { stale: false, releaseDate: '2026-12-02', nextReleaseDate: '2036-12-09', generatedAt: '2026-12-29T15:00:00Z' }
+  assert.equal(brentAtrasado(erro, new Date('2026-12-20T15:00:00Z')), false)
+  assert.equal(brentAtrasado(erro, new Date('2026-12-24T15:00:00Z')), true)
+  assert.deepEqual(Object.keys(staleDosArquivos({ oil: erro }, t('2026-12-29T15:00:00Z')).oil), ['brent'])
+  const now = t('2026-12-23T17:00:00Z')
+  assert.equal(quotesAlertDecision({ generatedAt: now - 60000, now, quotes: { USDBRL: q(5.6, now) }, cnh: null }).alert, null)
+})

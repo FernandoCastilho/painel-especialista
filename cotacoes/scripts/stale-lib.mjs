@@ -8,6 +8,8 @@ import { MOEDAS_CATALOG, SOURCE_STATUS } from './moedas-lib.mjs'
 import { b3ClosedDay, saoPauloParts } from './data-schedules.mjs'
 import { COMMODITIES, EIA_DAILY } from './commodities-lib.mjs'
 import { addDays } from '../src/holidays.js'
+import { proximaEia } from '../src/oilStatus.js'
+import { estrEsperado } from './estr-lib.mjs'
 const LABELS = {
   macro: { cdi: 'CDI', selic: 'Selic', sofr: 'SOFR', sofrAvg: 'médias da SOFR', focus: 'Boletim Focus', ptax: 'PTAX' },
   curves: { br: 'DI x pré', cc: 'cupom cambial', us: 'Treasuries' },
@@ -71,13 +73,15 @@ export function describeStaleItem(item, hours = 6) {
 export function staleDosArquivos(files, now = Date.now()) {
   const { oil, commodities, estr } = files ?? {}
   const hoje = saoPauloParts(now).date
-  const parado = (d) => !!d && (d.stale === true || (!!d.nextReleaseDate && hoje > addDays(d.nextReleaseDate, 2)))
-  const desde = (d, lido) => d.stale === true ? Date.parse(lido) || null : Date.parse(`${d.nextReleaseDate}T12:00:00Z`)
+  const parado = (d) => !!d && (d.stale === true || (!!proximaEia(d) && hoje > addDays(proximaEia(d), 2)))
+  const desde = (d, lido) => d.stale === true ? Date.parse(lido) || null : Date.parse(`${proximaEia(d)}T12:00:00Z`)
   return {
     oil: parado(oil) ? { brent: desde(oil, oil.generatedAt) } : {},
     commodities: Object.fromEntries((commodities?.commodities ?? []).filter((c) => c.id in EIA_DAILY && parado(c)).map((c) => [c.id, desde(c, c.checkedAt)])),
     // Falha de leitura conta mesmo quando o último número ainda é o atual (series.error); some na primeira leitura boa.
-    estr: estr?.series?.error ? { estr: Date.parse(estr.series.checkedAt) || null } : {},
+    // Leitura boa com série velha (stale sem error) conta desde a data do número que falta.
+    estr: estr?.series?.error ? { estr: Date.parse(estr.series.checkedAt) || null }
+      : estr?.series?.stale ? { estr: Date.parse(`${estrEsperado(now)}T12:00:00Z`) } : {},
   }
 }
 
