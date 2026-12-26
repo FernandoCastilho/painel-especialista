@@ -273,7 +273,7 @@ test('entrada: quem não entrou é recusado sem gastar; vale para página aberta
   for (const acesso of [undefined, null, {}, { email: c.email }, { email: c.email, token: '' }, { email: c.email, token: 123 }, { email: 'x', token: c.token }]) {
     const r = await c.perguntar(acesso)
     assert.equal(r.status, 401, JSON.stringify(acesso))
-    assert.match(r.corpo.erro, /Recarregue o Painel/)
+    assert.match(r.corpo.erro, /recarregue o Painel/)
   }
   assert.equal(c.consultas.length, 0, 'sem entrada, o script nem é consultado')
   semGasto(c)

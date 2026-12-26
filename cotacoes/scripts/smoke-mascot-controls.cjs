@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5231'
 const output = process.env.MASCOT_QA_OUTPUT || (process.env.RUNNER_TEMP ? `${process.env.RUNNER_TEMP}/qa-universal/mascot` : '/tmp/owl-qa')
 fs.mkdirSync(output, { recursive: true })
-const AVISO_SEM_ENTRADA = 'Recarregue o Painel para usar o Fredix. Se ele pedir, entre com seu e-mail.'
+const AVISO_SEM_ENTRADA = 'Para usar o Fredix, recarregue o Painel e, se a tela de entrada aparecer, entre com seu e-mail. Copie antes a sua pergunta: ela se apaga ao recarregar.'
 ;(async () => {
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
   try {
@@ -174,7 +174,15 @@ const AVISO_SEM_ENTRADA = 'Recarregue o Painel para usar o Fredix. Se ele pedir,
       assert.ok(botao.height >= 44, `${width}: botão de recarregar com 44 px`)
       assert.ok(botao.x >= caixa.x && botao.x + botao.width <= caixa.x + caixa.width && aviso.y + aviso.height <= botao.y, `${width}: aviso e botão não se cobrem nem saem da janela`)
       assert.equal(await conversa.evaluate(el => el.scrollWidth > el.clientWidth), false, `${width}: conversa sem rolagem lateral`)
-      await page.screenshot({ path: `${output}/fredix-sem-entrada-${width}.png` })
+      assert.equal(await conversa.getByRole('alert').evaluate(el => el === document.activeElement), true, `${width}: foco no aviso, para o teclado do celular não cobrir`)
+      const temaInicial = await page.evaluate(() => document.documentElement.dataset.theme)
+      for (const tema of ['light', 'dark']) {
+        await page.evaluate(t => { document.documentElement.dataset.theme = t }, tema)
+        assert.deepEqual(await recarregar.evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]), ['rgb(0, 0, 0)', 'rgb(255, 176, 0)'], `${width}/${tema}: letra preta no botão âmbar`)
+        assert.notEqual(await conversa.getByRole('button', { name: 'Enviar', exact: true }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 176, 0)', `${width}/${tema}: Enviar em segundo plano`)
+        await page.screenshot({ path: `${output}/fredix-sem-entrada-${width}-${tema}.png` })
+      }
+      await page.evaluate(t => { document.documentElement.dataset.theme = t }, temaInicial)
       await conversa.getByRole('button', { name: 'Fechar conversa com o Fredix' }).click()
       await page.setViewportSize({ width: 320, height: 568 }); await move.scrollIntoViewIfNeeded()
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)

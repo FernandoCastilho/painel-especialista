@@ -108,7 +108,7 @@ test('Fredix: resposta antiga com dado sensível vai omitida ao servidor, mas co
 })
 
 test('Fredix: manda a entrada guardada; sem entrada, preserva a pergunta e oferece recarregar', async t => {
-  const recusa = Object.assign(new Error('Recarregue o Painel para usar o Fredix.'), { semEntrada: true })
+  const recusa = Object.assign(new Error('Para usar o Fredix, recarregue o Painel.'), { semEntrada: true })
   const respostas = [() => { throw recusa }, () => { throw new Error('O Fredix está ocupado.') }, () => 'ok']
   const acesso = { email: 'ana@empresa.com.br', token: 't' }
   const s = await montar(t, { acesso, perguntar: async () => respostas.shift()() })
@@ -116,10 +116,15 @@ test('Fredix: manda a entrada guardada; sem entrada, preserva a pergunta e ofere
   await s.abrir()
   await s.escrever('Selic?'); await s.enviar()
   assert.deepEqual(s.opcoesEnviadas[0].acesso, acesso)
-  assert.match(s.achar(n => n.props?.role === 'alert').props.children, /Recarregue o Painel/)
+  assert.match(s.achar(n => n.props?.role === 'alert').props.children, /recarregue o Painel/)
   assert.equal(s.porId('fredix-pergunta').props.value, 'Selic?')
+  assert.match(s.achar(n => n.type === 'button' && n.props.type === 'submit').props.className, /fredix-reenviar/)
   botao().props.onClick()
   assert.equal(s.recargas.length, 1)
+  await s.escrever('CPF 123.456.789-09'); await s.enviar()
+  assert.match(s.achar(n => n.props?.role === 'alert').props.children, /CPF/)
+  assert.equal(botao(), undefined, 'aviso de dado de cliente não oferece recarregar')
+  await s.escrever('Selic?')
   await s.enviar()
   assert.match(s.achar(n => n.props?.role === 'alert').props.children, /ocupado/)
   assert.equal(botao(), undefined, 'outra falha não oferece recarregar')

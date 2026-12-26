@@ -11,7 +11,7 @@ const ORIGENS_PADRAO = 'https://fernandocastilho.github.io'
 const TAMANHO_MAXIMO = 20000
 const PRAZO_ENTRADA_MS = 10000
 // Serve para quem não entrou, para entrada vencida e para página aberta antes desta versão, que não manda a entrada.
-const AVISO_SEM_ENTRADA = 'Recarregue o Painel para usar o Fredix. Se ele pedir, entre com seu e-mail.'
+const AVISO_SEM_ENTRADA = 'Para usar o Fredix, recarregue o Painel e, se a tela de entrada aparecer, entre com seu e-mail. Copie antes a sua pergunta: ela se apaga ao recarregar.'
 
 function cabecalhos(origem, env) {
   const permitidas = String(env.ORIGENS_PERMITIDAS || ORIGENS_PADRAO).split(',').map(o => o.trim())

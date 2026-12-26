@@ -37,7 +37,7 @@ O painel manda, junto com a pergunta, o e-mail e a chave de entrada que já fica
 | Situação | O que acontece |
 |---|---|
 | Entrou no painel nas últimas 24 horas | Usa o Fredix normalmente, sem entrar de novo |
-| Não entrou, entrada vencida ou e-mail bloqueado | Vê "Recarregue o Painel para usar o Fredix. Se ele pedir, entre com seu e-mail." e o botão Recarregar o Painel. A pergunta não vai para a IA e não gasta |
+| Não entrou, entrada vencida ou e-mail bloqueado | Vê "Para usar o Fredix, recarregue o Painel e, se a tela de entrada aparecer, entre com seu e-mail. Copie antes a sua pergunta: ela se apaga ao recarregar." e o botão Recarregar o Painel. A pergunta não vai para a IA e não gasta |
 | Página aberta desde antes da mudança | Vê o mesmo aviso, sem o botão. Ao recarregar, volta a funcionar |
 | Script do Google fora do ar ou sem resposta em 10 segundos | O Fredix não responde e pede para tentar em instantes |
 
