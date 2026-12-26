@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import config from './fredixConfig.json'
+import { lerAcesso } from './acessoEmail.js'
 import { fredixEndpoint, partesDaResposta, perguntarAoFredix } from './fredix.js'
 import { AVISO_DADO_SENSIVEL, FREDIX_LIMITES, temDadoSensivel } from './fredixSeguranca.js'
 import './FredixChat.css'
@@ -30,6 +31,7 @@ export default function FredixChat({ configuration = config, icone }) {
   const [rascunho, setRascunho] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
+  const [semEntrada, setSemEntrada] = useState(false)
   const dialogo = useRef(null), gatilho = useRef(null), campo = useRef(null), fim = useRef(null)
   const caixaAntiRobo = useRef(null), widget = useRef(null), token = useRef('')
   const controle = useRef(null)
@@ -74,15 +76,15 @@ export default function FredixChat({ configuration = config, icone }) {
       : m)
     const mensagens = [...anteriores, { role: 'user', content: pergunta }].slice(-(FREDIX_LIMITES.mensagens - 1))
     if (mensagens[0].role !== 'user') mensagens.shift()
-    setConversa(atual => [...atual, { role: 'user', content: pergunta }]); setRascunho(''); setErro(''); setEnviando(true)
+    setConversa(atual => [...atual, { role: 'user', content: pergunta }]); setRascunho(''); setErro(''); setSemEntrada(false); setEnviando(true)
     const abortar = new AbortController()
     controle.current = abortar
     const prazo = setTimeout(() => abortar.abort(), 60000)
     try {
-      const resposta = await perguntarAoFredix(configuration, mensagens, { antiRobo: token.current, signal: abortar.signal })
+      const resposta = await perguntarAoFredix(configuration, mensagens, { antiRobo: token.current, acesso: lerAcesso(), signal: abortar.signal })
       setConversa(atual => [...atual, { role: 'assistant', content: resposta }])
     } catch (falha) {
-      setConversa(atual => atual.slice(0, -1)); setRascunho(pergunta)
+      setConversa(atual => atual.slice(0, -1)); setRascunho(pergunta); setSemEntrada(falha.semEntrada === true)
       setErro(falha.name === 'AbortError' ? 'O Fredix demorou a responder. Tente de novo.' : falha.message)
     } finally {
       clearTimeout(prazo); controle.current = null; setEnviando(false)
@@ -98,7 +100,7 @@ export default function FredixChat({ configuration = config, icone }) {
     <button className="feedback-trigger fredix-trigger" type="button" ref={gatilho} aria-haspopup="dialog" aria-expanded={aberto} aria-controls="fredix-dialog" title="Fredix — perguntar sobre o mercado e o painel" onClick={() => setAberto(true)}>💬 Pergunte</button>
     {createPortal(<dialog id="fredix-dialog" className="feedback-dialog fredix-dialog" ref={dialogo} aria-labelledby="fredix-title" aria-describedby="fredix-aviso" onCancel={event => { event.preventDefault(); setAberto(false) }} onClose={() => { if (!dialogo.current?.open) setAberto(false) }}>
       <header className="feedback-heading">{icone}<div><span>PME</span><h2 id="fredix-title">Pergunte ao Fredix</h2></div><button type="button" className="feedback-close" aria-label="Fechar conversa com o Fredix" onClick={() => setAberto(false)}>×</button></header>
-      <p id="fredix-aviso" className="feedback-privacy">Respondo com os dados do painel e digo a fonte. Não faço contas de taxa, CET ou IOF: para isso, use as calculadoras. Não digite dados de clientes, CPF, CNPJ, telefone ou e-mail. A conversa não fica gravada.</p>
+      <p id="fredix-aviso" className="feedback-privacy">Respondo com os dados do painel e digo a fonte. Não faço contas de taxa, CET ou IOF: para isso, use as calculadoras. Não digite dados de clientes, CPF, CNPJ, telefone ou e-mail. A conversa não fica gravada. Seu e-mail de entrada serve só para conferir o acesso e não vai para a IA.</p>
       <div className="fredix-conversa" role="log" aria-live="polite" aria-busy={enviando}>
         {!conversa.length && <div className="fredix-sugestoes">{SUGESTOES.map(s => <button key={s} type="button" disabled={enviando} onClick={() => enviar(s)}>{s}</button>)}</div>}
         {conversa.map((m, i) => m.role === 'user'
@@ -116,6 +118,7 @@ export default function FredixChat({ configuration = config, icone }) {
       </form>
       <div ref={caixaAntiRobo} className="fredix-anti-robo" />
       {erro && <p role="alert" className="feedback-error">{erro}</p>}
+      {erro && semEntrada && <button type="button" className="feedback-submit" onClick={() => window.location.reload()}>Recarregar o Painel</button>}
       {conversa.length > 0 && !enviando && <button type="button" className="fredix-nova" onClick={() => { setConversa([]); setErro('') }}>Nova conversa</button>}
     </dialog>, document.body)}
   </>

@@ -11,10 +11,10 @@ import * as seguranca from '../src/fredixSeguranca.js'
 const require = createRequire(import.meta.url)
 const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node && typeof node === 'object' ? [node, ...nodes(node.props?.children)] : []
 
-async function montar(t, { endpoint = 'https://fredix.exemplo.dev', perguntar = async () => 'Dólar a R$ 5,93.' } = {}) {
-  const ouvintes = new Map(), enviados = []
-  const window = { addEventListener: (tipo, fn) => ouvintes.set(tipo, fn), removeEventListener: tipo => ouvintes.delete(tipo) }
-  const deps = { react: React, 'react-dom': { createPortal: el => el }, './fredixConfig.json': {}, './fredix.js': { ...fredix, perguntarAoFredix: async (config, mensagens, opcoes) => { enviados.push(mensagens); return perguntar(config, mensagens, opcoes) } }, './fredixSeguranca.js': seguranca, './FredixChat.css': {} }
+async function montar(t, { endpoint = 'https://fredix.exemplo.dev', perguntar = async () => 'Dólar a R$ 5,93.', acesso = null } = {}) {
+  const ouvintes = new Map(), enviados = [], opcoesEnviadas = [], recargas = []
+  const window = { addEventListener: (tipo, fn) => ouvintes.set(tipo, fn), removeEventListener: tipo => ouvintes.delete(tipo), location: { reload: () => recargas.push(true) } }
+  const deps = { react: React, 'react-dom': { createPortal: el => el }, './fredixConfig.json': {}, './fredix.js': { ...fredix, perguntarAoFredix: async (config, mensagens, opcoes) => { enviados.push(mensagens); opcoesEnviadas.push(opcoes); return perguntar(config, mensagens, opcoes) } }, './fredixSeguranca.js': seguranca, './acessoEmail.js': { lerAcesso: () => acesso }, './FredixChat.css': {} }
   const { code } = await transform(await readFile(new URL('../src/FredixChat.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   runInNewContext(code, { module, exports: module.exports, window, document: { body: {} }, require: nome => deps[nome] ?? require(nome), AbortController, setTimeout, clearTimeout })
@@ -31,7 +31,7 @@ async function montar(t, { endpoint = 'https://fredix.exemplo.dev', perguntar = 
   const escrever = async texto => { porId('fredix-pergunta').props.onChange({ target: { value: texto } }); await r.settle() }
   const enviar = async () => { await achar(n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await r.settle() }
   const mensagens = () => nodes(r.value).filter(n => n.props?.className?.startsWith?.('fredix-msg'))
-  return { r, achar, porId, abrir, escrever, enviar, mensagens, dialogo, enviados, ouvintes }
+  return { r, achar, porId, abrir, escrever, enviar, mensagens, dialogo, enviados, opcoesEnviadas, recargas, ouvintes }
 }
 
 test('Fredix: abre só no clique, pergunta e mostra a resposta', async t => {
@@ -80,7 +80,7 @@ test('Fredix: clique duplo envia uma vez só', async t => {
 })
 
 test('Fredix: sem servidor configurado, o botão não aparece', async t => {
-  const deps = { react: React, 'react-dom': { createPortal: el => el }, './fredixConfig.json': {}, './fredix.js': fredix, './fredixSeguranca.js': seguranca, './FredixChat.css': {} }
+  const deps = { react: React, 'react-dom': { createPortal: el => el }, './fredixConfig.json': {}, './fredix.js': fredix, './fredixSeguranca.js': seguranca, './acessoEmail.js': { lerAcesso: () => acesso }, './FredixChat.css': {} }
   const { code } = await transform(await readFile(new URL('../src/FredixChat.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   runInNewContext(code, { module, exports: module.exports, window: {}, document: { body: {} }, require: nome => deps[nome] ?? require(nome), AbortController, setTimeout, clearTimeout })
@@ -105,4 +105,24 @@ test('Fredix: resposta antiga com dado sensível vai omitida ao servidor, mas co
   await s.escrever('E o dólar?'); await s.enviar()
   assert.equal(s.enviados[1][1].content, '(resposta anterior omitida)')
   assert.equal(s.mensagens().length, 4)
+})
+
+test('Fredix: manda a entrada guardada; sem entrada, preserva a pergunta e oferece recarregar', async t => {
+  const recusa = Object.assign(new Error('Recarregue o Painel para usar o Fredix.'), { semEntrada: true })
+  const respostas = [() => { throw recusa }, () => { throw new Error('O Fredix está ocupado.') }, () => 'ok']
+  const acesso = { email: 'ana@empresa.com.br', token: 't' }
+  const s = await montar(t, { acesso, perguntar: async () => respostas.shift()() })
+  const botao = () => s.achar(n => n.type === 'button' && n.props.children === 'Recarregar o Painel')
+  await s.abrir()
+  await s.escrever('Selic?'); await s.enviar()
+  assert.deepEqual(s.opcoesEnviadas[0].acesso, acesso)
+  assert.match(s.achar(n => n.props?.role === 'alert').props.children, /Recarregue o Painel/)
+  assert.equal(s.porId('fredix-pergunta').props.value, 'Selic?')
+  botao().props.onClick()
+  assert.equal(s.recargas.length, 1)
+  await s.enviar()
+  assert.match(s.achar(n => n.props?.role === 'alert').props.children, /ocupado/)
+  assert.equal(botao(), undefined, 'outra falha não oferece recarregar')
+  await s.enviar()
+  assert.equal(s.achar(n => n.props?.role === 'alert'), undefined)
 })

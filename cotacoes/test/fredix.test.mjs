@@ -4,6 +4,8 @@ import { temDadoSensivel, validarConversa } from '../src/fredixSeguranca.js'
 import { fredixEndpoint, partesDaResposta, perguntarAoFredix } from '../src/fredix.js'
 import { ARQUIVOS, conferirLimites, conversar, custoDaChamada, filtrarDados, lerDadosDoPainel, lerLimites, resumirDados, sistema, resumoUso, somarUso } from '../worker/fredix-core.mjs'
 import { atender } from '../worker/fredix.mjs'
+import { ACESSO_URL } from '../src/acessoConfig.js'
+import { criarScript } from './helpers/scriptAcesso.mjs'
 
 const agora = Date.parse('2026-11-24T15:00:00Z') // 12h em Brasília
 const limites = lerLimites({})
@@ -122,9 +124,13 @@ function kvFalso(inicial = {}) {
 }
 const env = (extra = {}) => ({ ANTHROPIC_API_KEY: 'teste', TURNSTILE_SECRET_KEY: 'segredo', FREDIX_KV: kvFalso(), ...extra })
 const pedido = (corpo, origem = 'https://fernandocastilho.github.io') => new Request('https://fredix.exemplo.workers.dev/pergunta', { method: 'POST', headers: { origin: origem, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7' }, body: JSON.stringify(corpo) })
-const antiRoboOk = async url => String(url).includes('siteverify') ? Response.json({ success: true }) : Response.json({ quotes: {} })
+const antiRoboOk = async url => {
+  if (String(url).includes('siteverify')) return Response.json({ success: true })
+  if (url === ACESSO_URL) return Response.json({ ok: true })
+  return Response.json({ quotes: {} })
+}
 const respostaFinal = () => clienteFalso([{ stop_reason: 'end_turn', usage: usoBase, content: [{ type: 'text', text: 'Resposta.' }] }])
-const corpoOk = { mensagens: [{ role: 'user', content: 'Como está o dólar?' }], antiRobo: 'tok' }
+const corpoOk = { mensagens: [{ role: 'user', content: 'Como está o dólar?' }], antiRobo: 'tok', acesso: { email: 'ana@empresa.com.br', token: 'entrada-valida' } }
 
 test('servidor: responde, grava só contagens e não guarda a conversa', async () => {
   const e = env()
@@ -133,14 +139,14 @@ test('servidor: responde, grava só contagens e não guarda a conversa', async (
   assert.equal((await r.json()).resposta, 'Resposta.')
   assert.equal(r.headers.get('access-control-allow-origin'), 'https://fernandocastilho.github.io')
   const gravado = [...e.FREDIX_KV.dados.values()].join(' ')
-  assert.doesNotMatch(gravado, /dólar|Resposta|203\.0\.113\.7/)
+  assert.doesNotMatch(gravado, /dólar|Resposta|203\.0\.113\.7|empresa|entrada-valida/)
   assert.equal(JSON.parse(e.FREDIX_KV.dados.get('geral')).perguntasDia, 1)
 })
 
 test('servidor: barra origem de fora, robô, dado de cliente, configuração faltando e limite estourado', async () => {
   const falso = respostaFinal()
   assert.equal((await atender(pedido(corpoOk, 'https://outro.site'), env(), { fetcher: antiRoboOk, cliente: falso, agora })).status, 403)
-  const robo = async () => Response.json({ success: false })
+  const robo = async url => Response.json({ success: false, ok: url === ACESSO_URL })
   assert.equal((await atender(pedido(corpoOk), env(), { fetcher: robo, cliente: falso, agora })).status, 403)
   // Sem a chave do anti-robô configurada, o servidor recusa (fecha por segurança).
   assert.equal((await atender(pedido(corpoOk), env({ TURNSTILE_SECRET_KEY: '' }), { fetcher: antiRoboOk, cliente: falso, agora })).status, 403)
@@ -226,4 +232,99 @@ test('auditoria A4: uma consulta de dados por rodada', async () => {
   const cliente = clienteFalso([{ stop_reason: 'end_turn', usage: usoBase, content: [{ type: 'text', text: 'ok' }] }])
   await conversar({ cliente, mensagens: [{ role: 'user', content: 'x' }], buscarArquivo: async () => ({}), hoje: '' })
   assert.equal(cliente.pedidos[0].tool_choice.disable_parallel_tool_use, true)
+})
+
+// ---- Só pergunta quem entrou no painel ----
+// O script da tela de entrada roda de verdade (peças do Google simuladas): a entrada é emitida e conferida por ele.
+function cenarioEntrada({ exigir } = {}) {
+  const script = criarScript(), email = 'ana@empresa.com.br'
+  script.chamarScript({ acao: 'pedir', email })
+  const { token } = script.chamarScript({ acao: 'confirmar', email, codigo: script.emails.at(-1).body.match(/é (\d{6})\./)[1] })
+  const consultas = []
+  const fetcher = async (url, opcoes) => {
+    if (url !== ACESSO_URL) return antiRoboOk(url)
+    const dados = Object.fromEntries(opcoes.body)
+    consultas.push(dados)
+    return Response.json(script.chamarScript(dados))
+  }
+  const cliente = respostaFinal(), e = env(exigir === undefined ? {} : { EXIGIR_ENTRADA: exigir })
+  const perguntar = async (acesso, opcoes = {}) => {
+    const r = await atender(pedido({ mensagens: corpoOk.mensagens, antiRobo: 'tok', acesso }), e, { fetcher, cliente, agora, ...opcoes })
+    return { status: r.status, corpo: await r.json() }
+  }
+  return { script, email, token, consultas, cliente, e, perguntar }
+}
+const semGasto = c => { assert.equal(c.cliente.pedidos.length, 0, 'nada chegou à IA'); assert.equal(c.e.FREDIX_KV.dados.size, 0, 'nem contou uso') }
+
+test('entrada: quem entrou com e-mail e código pergunta, e o e-mail não vai para a IA', async () => {
+  const c = cenarioEntrada(), acessosAntes = c.script.linhas.length
+  const r = await c.perguntar({ email: c.email, token: c.token })
+  assert.equal(r.status, 200)
+  assert.equal(r.corpo.resposta, 'Resposta.')
+  assert.deepEqual(c.consultas, [{ acao: 'validar', email: c.email, token: c.token }])
+  assert.equal(c.script.linhas.length, acessosAntes, 'a pergunta não vira linha na planilha de acessos')
+  assert.doesNotMatch(JSON.stringify(c.cliente.pedidos), /ana@empresa/)
+  assert.doesNotMatch(JSON.stringify(c.cliente.pedidos), new RegExp(c.token.split('.')[1]))
+})
+
+test('entrada: quem não entrou é recusado sem gastar; vale para página aberta antes da mudança', async () => {
+  const c = cenarioEntrada()
+  // undefined: página antiga ainda aberta, que não manda a entrada.
+  for (const acesso of [undefined, null, {}, { email: c.email }, { email: c.email, token: '' }, { email: c.email, token: 123 }, { email: 'x', token: c.token }]) {
+    const r = await c.perguntar(acesso)
+    assert.equal(r.status, 401, JSON.stringify(acesso))
+    assert.match(r.corpo.erro, /Recarregue o Painel/)
+  }
+  assert.equal(c.consultas.length, 0, 'sem entrada, o script nem é consultado')
+  semGasto(c)
+})
+
+test('entrada: vencida, adulterada, de outra pessoa ou bloqueada é recusada', async () => {
+  const c = cenarioEntrada(), agoraS = Math.floor(Date.now() / 1000)
+  const vencida = c.script.tokenComVencimento(c.email, agoraS - 60)
+  assert.equal(c.script.chamarScript({ acao: 'validar', email: c.email, token: vencida }).erro, 'Sua sessão venceu. Entre de novo.')
+  const adulterada = `${agoraS + 7200}.${c.token.split('.')[1]}`
+  for (const acesso of [{ email: c.email, token: vencida }, { email: c.email, token: adulterada }, { email: 'bia@empresa.com.br', token: c.token }, { email: 'fulano@fora.com', token: c.token }]) {
+    const r = await c.perguntar(acesso)
+    assert.equal(r.status, 401, JSON.stringify(acesso))
+    assert.match(r.corpo.erro, /entre com seu e-mail/)
+  }
+  c.script.bloq.appendRow([c.email])
+  assert.equal((await c.perguntar({ email: c.email, token: c.token })).status, 401, 'Bloqueados vale na hora')
+  semGasto(c)
+})
+
+test('entrada: script fora do ar ou resposta estranha não libera e pede para tentar de novo', async () => {
+  const c = cenarioEntrada(), acesso = { email: c.email, token: c.token }
+  const falhas = [async () => { throw new Error('rede') }, async () => new Response('<html>erro</html>'), async () => new Response('', { status: 500 }), async () => Response.json({ ok: false, erro: 'Erro no servidor. Tente de novo em instantes.' }), async () => Response.json({ ok: 'sim' })]
+  for (const falha of falhas) {
+    const r = await c.perguntar(acesso, { fetcher: async url => url === ACESSO_URL ? falha() : antiRoboOk(url) })
+    assert.equal(r.status, 503)
+    assert.match(r.corpo.erro, /conferir sua entrada/)
+  }
+  semGasto(c)
+})
+
+test('entrada: exigida por padrão; só a opção de emergência "nao" libera', async () => {
+  for (const exigir of [undefined, '', 'sim', 'NAO', 'false']) assert.equal((await cenarioEntrada({ exigir }).perguntar(undefined)).status, 401, String(exigir))
+  const liberado = cenarioEntrada({ exigir: 'nao' })
+  assert.equal((await liberado.perguntar(undefined)).status, 200)
+  assert.equal(liberado.consultas.length, 0)
+})
+
+test('saude: com ?entrada diz se o servidor alcança o script da tela de entrada', async () => {
+  const c = cenarioEntrada()
+  const ler = async fetcher => (await (await atender(new Request('https://fredix.exemplo.workers.dev/saude?entrada=1'), env(), { agora, fetcher })).json()).entrada
+  assert.equal(await ler(async (url, opcoes) => Response.json(c.script.chamarScript(Object.fromEntries(opcoes.body)))), true)
+  assert.equal(await ler(async () => { throw new Error('rede') }), false)
+})
+
+test('painel: manda a entrada com a pergunta e marca a recusa por falta de entrada', async () => {
+  let enviado
+  const acesso = { email: 'ana@empresa.com.br', token: 't' }
+  await perguntarAoFredix({ endpoint: 'https://a.dev' }, corpoOk.mensagens, { acesso, fetcher: async (_url, opcoes) => { enviado = JSON.parse(opcoes.body); return Response.json({ resposta: 'ok' }) } })
+  assert.deepEqual(enviado.acesso, acesso)
+  const falha = status => perguntarAoFredix({ endpoint: 'https://a.dev' }, corpoOk.mensagens, { fetcher: async () => Response.json({ erro: 'x' }, { status }) })
+  await assert.rejects(falha(401), { semEntrada: true })
+  await assert.rejects(falha(503), { semEntrada: false })
 })

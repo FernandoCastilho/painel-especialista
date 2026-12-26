@@ -5,7 +5,7 @@ export function fredixEndpoint(config) {
   return /^https:\/\/[a-z0-9.-]+(\/[\w./-]*)?$/i.test(config?.endpoint ?? '') ? config.endpoint.replace(/\/$/, '') : null
 }
 
-export async function perguntarAoFredix(config, mensagens, { antiRobo, fetcher = fetch, signal } = {}) {
+export async function perguntarAoFredix(config, mensagens, { antiRobo, acesso, fetcher = fetch, signal } = {}) {
   const endpoint = fredixEndpoint(config)
   if (!endpoint) throw new Error('O Fredix ainda está em configuração.')
   const invalida = validarConversa(mensagens)
@@ -13,10 +13,13 @@ export async function perguntarAoFredix(config, mensagens, { antiRobo, fetcher =
   const resposta = await fetcher(`${endpoint}/pergunta`, {
     method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', signal,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ mensagens, antiRobo }),
+    body: JSON.stringify({ mensagens, antiRobo, acesso }),
   })
   const corpo = await resposta.json().catch(() => null)
-  if (!resposta.ok || typeof corpo?.resposta !== 'string') throw new Error(corpo?.erro || 'O Fredix não conseguiu responder agora. Tente de novo.')
+  if (!resposta.ok || typeof corpo?.resposta !== 'string') {
+    // 401: o servidor não reconheceu a entrada no painel. A janela oferece recarregar, que leva à tela de entrada.
+    throw Object.assign(new Error(corpo?.erro || 'O Fredix não conseguiu responder agora. Tente de novo.'), { semEntrada: resposta.status === 401 })
+  }
   return corpo.resposta
 }
 

@@ -4,6 +4,12 @@ name: Fredix — publicar servidor
 # SAL_VISITANTE é sorteado a cada publicação: embaralha o resumo do IP de quem pergunta.
 on:
   workflow_dispatch:
+    inputs:
+      entrada:
+        description: Quem pode perguntar. "liberar" é só para emergência e reabre o chat a quem não entrou no painel.
+        type: choice
+        options: [exigir, liberar]
+        default: exigir
 permissions:
   contents: read
 concurrency:
@@ -40,7 +46,8 @@ jobs:
         working-directory: cotacoes/worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx --yes wrangler@4.167.0 deploy
+          EXIGIR_ENTRADA: ${{ inputs.entrada == 'liberar' && 'nao' || 'sim' }}
+        run: npx --yes wrangler@4.167.0 deploy --var "EXIGIR_ENTRADA:$EXIGIR_ENTRADA"
       - name: Guardar as chaves no servidor
         working-directory: cotacoes/worker
         env:
@@ -57,3 +64,18 @@ jobs:
           endereco=$(node -p 'require("./src/fredixConfig.json").endpoint')
           if [ -z "$endereco" ]; then echo "::warning::Endereço do Fredix ainda não está no painel (src/fredixConfig.json)."; exit 0; fi
           curl -fsS --retry 5 --retry-delay 5 "$endereco/saude"
+      # Pergunta sem entrada: a resposta 401 prova que o bloqueio está ligado. Não chega à IA e não gasta.
+      - name: Conferir o bloqueio de quem não entrou
+        if: inputs.entrada != 'liberar'
+        run: |
+          endereco=$(node -p 'require("./src/fredixConfig.json").endpoint')
+          [ -n "$endereco" ] || exit 0
+          for tentativa in 1 2 3 4 5 6; do
+            codigo=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'origin: https://fernandocastilho.github.io' -H 'content-type: application/json' -d '{"mensagens":[{"role":"user","content":"teste"}]}' "$endereco/pergunta" || true)
+            entrada=$(curl -sS "$endereco/saude?entrada=1" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).entrada === true' || true)
+            echo "sem entrada: $codigo; script da entrada responde: $entrada"
+            if [ "$codigo" = 401 ] && [ "$entrada" = true ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::Esperava recusa 401 e o script da entrada respondendo. Se a equipe ficou sem o chat, rode de novo com a opção liberar."
+          exit 1

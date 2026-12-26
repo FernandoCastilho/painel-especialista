@@ -1,6 +1,7 @@
 // Servidor intermediário do Fredix na Cloudflare.
-// Guarda a chave da IA, confere o anti-robô e os limites de uso e conversa com a IA usando só os dados do painel.
+// Guarda a chave da IA, confere o anti-robô, a entrada no painel e os limites de uso e conversa com a IA usando só os dados do painel.
 import Anthropic from '@anthropic-ai/sdk'
+import { chamar, emailValido, sessaoEncerrada, validarAcesso } from '../src/acessoEmail.js'
 import { validarConversa } from '../src/fredixSeguranca.js'
 import { conferirLimites, conversar, lerLimites, periodos, RESERVA_POR_PERGUNTA, resumoUso, somarUso } from './fredix-core.mjs'
 
@@ -8,6 +9,9 @@ const SITE_PADRAO = 'https://fernandocastilho.github.io/painel-especialista'
 const COTACOES_PADRAO = 'https://raw.githubusercontent.com/fernandocastilho/painel-especialista/data'
 const ORIGENS_PADRAO = 'https://fernandocastilho.github.io'
 const TAMANHO_MAXIMO = 20000
+const PRAZO_ENTRADA_MS = 10000
+// Serve para quem não entrou, para entrada vencida e para página aberta antes desta versão, que não manda a entrada.
+const AVISO_SEM_ENTRADA = 'Recarregue o Painel para usar o Fredix. Se ele pedir, entre com seu e-mail.'
 
 function cabecalhos(origem, env) {
   const permitidas = String(env.ORIGENS_PERMITIDAS || ORIGENS_PADRAO).split(',').map(o => o.trim())
@@ -30,6 +34,17 @@ async function conferirAntiRobo(token, ip, env, fetcher) {
   const resposta = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form })
   const resultado = await resposta.json().catch(() => null)
   return resultado?.success === true
+}
+
+// Só pergunta quem entrou no painel com e-mail e código. Quem decide é o script da tela de entrada, o mesmo
+// que o painel consulta ao abrir: não há cópia do segredo dele aqui, e a aba Bloqueados vale na hora.
+// Devolve null quando a entrada vale, ou o erro a responder. Sem resposta do script, a pergunta não segue.
+async function conferirEntrada(acesso, fetcher) {
+  if (!emailValido(acesso?.email) || typeof acesso.token !== 'string' || !acesso.token) return { erro: AVISO_SEM_ENTRADA, status: 401 }
+  const resultado = await validarAcesso({ email: acesso.email, token: acesso.token }, { fetchFn: fetcher, timeoutMs: PRAZO_ENTRADA_MS })
+  if (resultado.ok === true) return null
+  if (sessaoEncerrada(resultado)) return { erro: AVISO_SEM_ENTRADA, status: 401 }
+  return { erro: 'Não consegui conferir sua entrada no Painel agora. Tente de novo em instantes.', status: 503 }
 }
 
 // Identificador do visitante sem guardar o IP: resumo criptográfico que muda todo dia.
@@ -63,7 +78,9 @@ export async function atender(request, env, { fetcher = fetch, cliente, agora = 
         uso = { ...resumoUso(geral, agora), tetoDiarioUsd: limites.tetoDiarioUsd, tetoMensalUsd: limites.tetoMensalUsd, perguntasDiaMax: limites.perguntasDia }
       }
     } catch { uso = null }
-    return responder({ ok: true, uso }, 200, headers)
+    // /saude?entrada=1 diz também se este servidor alcança o script da tela de entrada. Usado ao publicar.
+    const entrada = url.searchParams.has('entrada') ? (await chamar('capacidade', {}, { fetchFn: fetcher, timeoutMs: PRAZO_ENTRADA_MS })).ok === true : undefined
+    return responder({ ok: true, uso, entrada }, 200, headers)
   }
   if (url.pathname !== '/pergunta' || request.method !== 'POST') return responder({ erro: 'Endereço não encontrado.' }, 404, headers)
   if (!headers['access-control-allow-origin']) return responder({ erro: 'Origem não autorizada.' }, 403, headers)
@@ -75,6 +92,11 @@ export async function atender(request, env, { fetcher = fetch, cliente, agora = 
   try { corpo = JSON.parse(bruto) } catch { return responder({ erro: 'Pedido inválido.' }, 400, headers) }
   const invalida = validarConversa(corpo?.mensagens)
   if (invalida) return responder({ erro: invalida }, 400, headers)
+
+  if (env.EXIGIR_ENTRADA !== 'nao') {
+    const recusa = await conferirEntrada(corpo.acesso, fetcher)
+    if (recusa) return responder({ erro: recusa.erro }, recusa.status, headers)
+  }
 
   const ip = request.headers.get('cf-connecting-ip') || ''
   if (!await conferirAntiRobo(corpo.antiRobo, ip, env, fetcher).catch(() => false)) return responder({ erro: 'Não consegui confirmar que você não é um robô. Tente de novo.' }, 403, headers)

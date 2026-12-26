@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5231'
 const output = process.env.MASCOT_QA_OUTPUT || (process.env.RUNNER_TEMP ? `${process.env.RUNNER_TEMP}/qa-universal/mascot` : '/tmp/owl-qa')
 fs.mkdirSync(output, { recursive: true })
+const AVISO_SEM_ENTRADA = 'Recarregue o Painel para usar o Fredix. Se ele pedir, entre com seu e-mail.'
 ;(async () => {
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
   try {
@@ -13,6 +14,9 @@ fs.mkdirSync(output, { recursive: true })
       page.on('pageerror', error => errors.push(error.message))
       await page.route('**/*', route => {
         const request = route.request(), url = new URL(request.url())
+        // Fredix: anti-robô simulado e servidor que recusa quem não entrou no painel.
+        if (url.host === 'challenges.cloudflare.com') return route.fulfill({ contentType: 'text/javascript', body: 'window.turnstile = { render(_el, o) { o.callback("simulado"); window.antiRoboPronto = true; return 1 }, reset() {}, remove() {} }' })
+        if (url.host.startsWith('fredix.')) return route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: { erro: AVISO_SEM_ENTRADA } })
         if (request.method() === 'POST') { posts.push(url.href); return route.fulfill({ json: { ok: true } }) }
         if (url.origin !== new URL(base).origin) return route.fulfill({ status: 503, body: 'offline' })
         if (url.pathname.endsWith('/calendar.json')) return route.fulfill({ status: 503, body: 'offline' })
@@ -156,6 +160,22 @@ fs.mkdirSync(output, { recursive: true })
       await page.getByText('Mensagem recebida pelo serviço. Obrigado pela contribuição!').waitFor()
       assert.deepEqual(posts, ['https://formspree.io/f/xaeegypp'])
       await page.getByRole('button', { name: 'Fechar caixa de sugestões' }).click()
+      // Conversa com o Fredix sem entrada válida: aviso e botão inteiros dentro da janela, pergunta preservada.
+      await page.getByRole('button', { name: 'Pergunte' }).click()
+      const conversa = page.getByRole('dialog', { name: 'Pergunte ao Fredix' })
+      await page.waitForFunction(() => window.antiRoboPronto)
+      await conversa.getByLabel('Sua pergunta').fill('Como fechou o dólar?')
+      await conversa.getByRole('button', { name: 'Enviar', exact: true }).click()
+      const recarregar = conversa.getByRole('button', { name: 'Recarregar o Painel' })
+      await recarregar.scrollIntoViewIfNeeded()
+      assert.equal(await conversa.getByRole('alert').textContent(), AVISO_SEM_ENTRADA)
+      assert.equal(await conversa.getByLabel('Sua pergunta').inputValue(), 'Como fechou o dólar?')
+      const caixa = await conversa.boundingBox(), botao = await recarregar.boundingBox(), aviso = await conversa.getByRole('alert').boundingBox()
+      assert.ok(botao.height >= 44, `${width}: botão de recarregar com 44 px`)
+      assert.ok(botao.x >= caixa.x && botao.x + botao.width <= caixa.x + caixa.width && aviso.y + aviso.height <= botao.y, `${width}: aviso e botão não se cobrem nem saem da janela`)
+      assert.equal(await conversa.evaluate(el => el.scrollWidth > el.clientWidth), false, `${width}: conversa sem rolagem lateral`)
+      await page.screenshot({ path: `${output}/fredix-sem-entrada-${width}.png` })
+      await conversa.getByRole('button', { name: 'Fechar conversa com o Fredix' }).click()
       await page.setViewportSize({ width: 320, height: 568 }); await move.scrollIntoViewIfNeeded()
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('painel.mascot.ui.v1')))

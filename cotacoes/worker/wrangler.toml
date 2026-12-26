@@ -14,6 +14,8 @@ TETO_DIARIO_USD = "0.27"
 LIMITE_POR_HORA = "10"
 LIMITE_POR_DIA = "30"
 LIMITE_PERGUNTAS_DIA = "300"
+# Só pergunta quem entrou no painel com e-mail e código. Emergência: a rotina de publicar tem a opção "liberar".
+EXIGIR_ENTRADA = "sim"
 
 # Caderno de contagens de uso (sem conversas). Trocar pelo ID criado na Cloudflare.
 [[kv_namespaces]]
