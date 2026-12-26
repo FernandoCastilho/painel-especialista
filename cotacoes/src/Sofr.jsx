@@ -1,6 +1,6 @@
 import { nextChartIndex } from './chartNavigation.js'
 import { marcasRedondas, rotuloData } from './chartEixo.js'
-import { ancoraRotulo, marcasValor, yRotulo } from './chartMarcas.js'
+import { lugarDosRotulos, marcasValor } from './chartMarcas.js'
 import { focoPorTeclado, limitarBalao, rotuloEixo, saidaDeToque, useLarguraBalao, useTocarFora } from './chartToque.js'
 import ChartComparison from './ChartComparison.jsx'
 import Flag from './Flag.jsx'
@@ -104,6 +104,7 @@ export default function SofrChart({ macro, range }) {
   // rótulos de valor na SOFR do dia: último, primeiro, máximo, mínimo e os picos e vales mais marcados
   const brutos = useMemo(() => rows.filter((r) => r.raw != null), [rows])
   const marcas = useMemo(() => (g ? marcasValor(brutos.map((r) => r.raw), brutos.map((r) => g.X(r.t))) : []), [g, brutos])
+  const lugares = g ? lugarDosRotulos(marcas, brutos.map((r) => g.X(r.t)), brutos.map((r) => g.Y(r.raw)), marcas.map(({ i }) => pct(brutos[i].raw)), { topo: M.t, base: H - M.b, esq: M.l, dir: width - M.r }) : []
   const hp = g && hover != null ? rows[hover] : null
   const [tipRef, tipW] = useLarguraBalao(hp)
   const last = macro.sofr[macro.sofr.length - 1]
@@ -143,9 +144,14 @@ export default function SofrChart({ macro, range }) {
               {on.band && g.band && <path d={g.band} fill={SERIES[4].color} opacity="0.16" />}
               {['m180', 'm90', 'm30'].map((k) => on[k] && <path key={k} d={g.path(k)} fill="none" stroke={SERIES.find((s) => s.id === k).color} strokeWidth="1.6" strokeLinejoin="round" />)}
               <path className="linha-destaque" style={{ color: SERIES[0].color }} d={g.path('raw')} fill="none" stroke={SERIES[0].color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-              {marcas.map(({ i, vale }) => {
+              {lugares.map(({ i, x, y, ancora, guia }) => {
                 const r = brutos[i]
-                return <text key={r.t} x={g.X(r.t)} y={yRotulo(g.Y(r.raw), vale, M.t, H - M.b)} textAnchor={ancoraRotulo(i, brutos.length)} className="vlabel" pointerEvents="none">{pct(r.raw)}</text>
+                return (
+                  <g key={r.t} pointerEvents="none">
+                    {guia != null && <><line x1={x} x2={x} y1={g.Y(r.raw)} y2={guia} className="vguia" /><circle cx={x} cy={g.Y(r.raw)} r="2.5" fill={SERIES[0].color} /></>}
+                    <text x={x} y={y} textAnchor={ancora} className="vlabel">{pct(r.raw)}</text>
+                  </g>
+                )
               })}
               {hp && <line x1={g.X(hp.t)} x2={g.X(hp.t)} y1={M.t} y2={H - M.b} className="cross" pointerEvents="none" />}
             </svg></ChartComparison>
