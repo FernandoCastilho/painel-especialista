@@ -25,6 +25,9 @@
 :root[data-theme] body .lm .lm-grid {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:12px 14px; padding:12px 14px 6px;
 }
+/* A lista da busca de praça abre por cima e não pode ser cortada pela moldura; o cabeçalho guarda os cantos. */
+:root[data-theme] body .lm:has(.praca-busca) { overflow:visible; }
+:root[data-theme] body .lm:has(.praca-busca) .lm-head { border-radius:9px 9px 0 0; }
 :root[data-theme] body .lm .lm-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
 :root[data-theme] body .lm .lm-label { display:flex; align-items:center; gap:4px; min-height:24px; }
 :root[data-theme] body .lm .lm-label label { color:var(--bw-mut, var(--mut)); font-size:.8125rem; font-weight:500; line-height:1.25; }
@@ -68,3 +71,7 @@
 .sl-calc .lm .lm-details > summary { display: none; }
 /* No celular, o valor ocupa a linha inteira: em meia linha, R$ 3.000.000,00 aparecia cortado (23/12/2026). */
 @media (max-width:480px) { .lm .lm-field:has(> .money-wrap) { grid-column:1/-1; } }
+/* Com a busca fechada, a ajuda da praça não reserva linhas vazias; aberta, flutua sob o campo, como na Finame. */
+:root[data-theme] body .lm .praca-busca { position:relative; }
+:root[data-theme] body .lm .praca-busca-ajuda { position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:29; min-height:0; padding:4px 8px; border-radius:6px; background:var(--cx-field-bg, var(--bg)); }
+:root[data-theme] body .lm .praca-busca-ajuda:empty { display:none; }

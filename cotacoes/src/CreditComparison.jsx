@@ -5,6 +5,7 @@ import MoneyInput from './MoneyInput.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import { cetExplica } from './CetExemplo.jsx'
 import LinhaMestra from './LinhaMestra.jsx'
+import PracaContratoBusca from './PracaContratoBusca.jsx'
 import { step } from './Roteiro.jsx'
 import ReferenciaMercado from './ReferenciaMercado.jsx'
 import { lmClear, lmDefaults, lmLoad, lmSave } from './linhaMestra.js'
@@ -78,7 +79,7 @@ function SharedFields({ shared, set, onClear, apresentacao, taxa, setTaxa }) {
   const startError = shared.start ? null : 'Informe a data da liberação.'
   const summary = [`liberação em ${shared.start ? day(shared.start) : '—'}`, PRACAS_CONTRATO.find(p => p.id === shared.praca)?.label, regimeLabel(shared.regime),
     shared.regime !== 'simples' && (shared.adicional ? 'com adicional de IRPJ' : 'sem adicional de IRPJ')].filter(Boolean).join(' · ')
-  return <div className="credit-shared-wrap"><LinhaMestra prefix="credit-shared" title={step(1, 'Demanda do cliente')} values={shared} onChange={update} onClear={onClear}
+  return <div className="credit-shared-wrap"><LinhaMestra prefix="credit-shared" pracaControl={PracaContratoBusca} title={step(1, 'Demanda do cliente')} values={shared} onChange={update} onClear={onClear}
     foot={null} help={{ title: 'Demanda do cliente', children: <><p>Cada linha pode ter condições próprias, em Ajustes finos.</p><p>{FOOT}</p></> }} fields={['value', 'term', 'system']} errors={{ start: startError }} labels={{ grace: 'Carência sugerida' }}
     bloco={{ title: 'Taxa e carência', fields: ['grace'], children: <div className="lm-field">
       <span className="lm-label"><label htmlFor="credit-taxa-estimada">Taxa estimada</label><CalculatorHelp title="Taxa estimada"><p>Estima a parcela da necessidade pelo ciclo, no quadro de cima, pela tabela Price. Não entra na conta das linhas: cada uma usa a taxa da proposta do banco.</p></CalculatorHelp></span>

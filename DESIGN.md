@@ -73,7 +73,7 @@ No **Capital de Giro**, mantenha a ordem de leitura mesmo quando os cartões for
 2. **Encargos e custos** separa o IOF da tarifa, do fee e das demais despesas. Mostre o que é pago à vista e o que é financiado.
 3. **Resultado da simulação** destaca a parcela e informa o total pago, o CET anual, o líquido e a composição do custo.
 
-Logo abaixo, abra **Comparação de prazos** por padrão. Mostre a taxa depois do prazo. Ao selecionar outra linha, compare parcela e juros com a entrada original. O quadro **Parcelas** acompanha a seleção. Em **Comparação de cenários**, ordene por custo de operação crescente e preserve a identificação de cada cenário.
+Logo abaixo, abra **Comparação de prazos** por padrão. Mostre a taxa depois do prazo. Ao selecionar outra linha, compare parcela e juros com a entrada original. O quadro **Parcelas** acompanha a seleção. Em **Comparação de cenários**, mantenha a ordem de criação e a identificação de cada cenário; não reordene por custo.
 
 Nas demais calculadoras, mantenha a sequência numerada de definição ou demanda, encargos, cenários e resultado quando esses blocos se aplicarem. Reserve uma ação principal por tela. Em tabelas largas, fixe os rótulos à esquerda, sinalize a rolagem interna e mantenha a ação de adicionar cenário acessível.
 
