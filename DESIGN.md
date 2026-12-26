@@ -13,21 +13,25 @@ O GitHub mostra o código do catálogo. Para interagir, abra `docs/design-system
 | Uso no Painel inteiro | Variável | Escuro | Claro |
 | --- | --- | --- | --- |
 | Fundo da página | `--p-bg` | `#050505` | `#EEF1F4` |
-| Cartão | `--p-card` | `#121215` | `#FFFFFF` |
+| Cartão | `--p-card` | `#18181C` | `#FFFFFF` |
 | Campo de entrada | `--p-field` | `#0D0B09` | `#FFFFFF` |
-| Cabeçalho do quadro | `--p-surface-2` | `#1B1B20` | `#E4EAF0` |
+| Cabeçalho do quadro | `--p-surface-2` | `#222228` | `#E4EAF0` |
 | Divisória | `--p-line` | `#2E2A22` | `#D8E0E7` |
 | Borda do campo | `--p-line-strong` | `#857A62` | `#52687A` |
 | Texto principal | `--p-fg` | `#ECE9E2` | `#1B2F3F` |
 | Texto de apoio | `--p-mut` | `#9A9486` | `#52687A` |
-| Superfície de destaque | `--p-strong` | `#1B1B20` | `#21394A` |
+| Superfície de destaque | `--p-strong` | `#222228` | `#21394A` |
 | Texto sobre destaque | `--p-on-strong` | `#ECE9E2` | `#FFFFFF` |
-| Cabeçalho de destaque | `--p-result-head` | `#1B1B20` | `#21394A` |
+| Cabeçalho de destaque | `--p-result-head` | `#222228` | `#21394A` |
 | Ação principal | `--p-orange` | `#FFB000` | `#FFB000` |
 | Texto da ação principal | `--p-on-orange` | `#000000` | `#000000` |
 | Links e destaque de valores | `--p-accent` | `#FFB000` | `#865500` |
 | Foco do teclado | `--p-focus` | `#FFC240` | `#865500` |
 | Texto de aviso (dado antigo, atenção) | `--p-warn-text` | `#FFB000` | `#865500` |
+
+**Tons do escuro (decisão de Fernando, 26/12/2026):** a página segue preta (`#050505`) e o cartão subiu de `#121215` para `#18181C`, com os cabeçalhos em `#222228`. O motivo é separar os quadros pelo tom de fundo, sem contorno, na tela Mercado. Os tons valem para todas as telas escuras que usam `--p-*`. O texto de apoio e o vermelho de queda seguem acima de 4,5 para 1. O Capital de Giro e a Lousa têm documento próprio e mantêm as cores deles.
+
+No escuro, o que está escolhido usa três variáveis. O filtro escolhido fica claro, `--p-sel` (`#ECE9E2`) com texto `--p-on-sel` (`#14110A`). A linha escolhida da tabela de câmbio usa `--p-row-sel` (`#26262C`), um tom acima do cartão, com filete âmbar à esquerda. Não clareie `--p-row-sel`: ele está perto do limite, e em `#28282E` o vermelho de queda já fica abaixo de 4,5 para 1. Abas e menu continuam em âmbar.
 
 No tema claro, o âmbar vivo `#FFB000` é superfície (ação principal, faixas e bordas de aviso) sempre com texto preto; texto, links, foco e aviso escritos usam o âmbar escuro `#865500`, com contraste de 6,34 para 1 sobre branco. Não volte o texto de aviso claro para `#FFB000` (1,83 para 1).
 
