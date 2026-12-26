@@ -251,6 +251,15 @@ async function prazosProprios(p, giro, campo, caixa, nomes) {
   assert.equal((await colunaGiro(giro, 36.01))[0], '1,90%')
   await caixa(36).check(); await caixa('36.01').check()
   assert.deepEqual(await nomes(), ['12 meses', '36 meses a 2,00% a.m.', '36 meses a 1,90% a.m.'])
+  // No celular, o quadro do Prazo médio cabe com os nomes compridos das duas cotações.
+  const tamanhoDaTela = p.viewportSize()
+  if (tamanhoDaTela.width <= 760) await p.setViewportSize({ width: 320, height: 640 })
+  await giro.locator('#gradePrazos .linhaMenor .ajudaPick').click()
+  await campo('ajudaPrazo').waitFor()
+  assert.equal(await campo('ajudaPrazo').evaluate(el => el.scrollWidth - el.clientWidth), 0, 'o quadro do Prazo médio não passa da largura')
+  await p.keyboard.press('Escape')
+  await campo('ajudaPrazo').waitFor({ state: 'hidden' })
+  await p.setViewportSize(tamanhoDaTela)
   await campo('termClear').click()
   await meses('36.01').fill('48'); await meses('36.01').press('Tab')
   assert.deepEqual(await prazosGiro(giro), [12, 24, 36, 48])
@@ -277,6 +286,12 @@ async function prazosProprios(p, giro, campo, caixa, nomes) {
   assert.match(await quadro.getAttribute('class'), /ampliado/, 'o primeiro Esc só cancela a edição')
   await p.keyboard.press('Escape')
   assert.doesNotMatch(await quadro.getAttribute('class'), /ampliado/)
+  // Ampliado, fica só o ícone de reduzir. O toque no título também reduz, sem recolher.
+  await quadro.locator('.editTools .flowAmpliar').click()
+  assert.equal(await quadro.locator(':scope > summary .fold').isVisible(), false)
+  await quadro.locator(':scope > summary').click()
+  assert.doesNotMatch(await quadro.getAttribute('class'), /ampliado/)
+  assert.equal(await quadro.evaluate(el => el.open), true)
   if (!aberto) await quadro.locator(':scope > summary').click()
 }
 

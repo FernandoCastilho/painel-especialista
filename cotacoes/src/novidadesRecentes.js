@@ -19,6 +19,7 @@ export const NOVIDADES_RECENTES = [
       'Em Juros, os números dos gráficos da NTN-B e da SOFR saíram de cima da linha. Quando o número fica mais longe, um traço fino o liga ao ponto dele. Na NTN-B, o "% a.a." saiu dos números porque já aparece abaixo do título. Outros gráficos com linha muito agitada, como o do Brent, seguem a mesma regra. Os valores não mudaram.',
       'No tema claro, o botão escolhido com fundo âmbar, como 2026 em Cenários, agora tem letra preta.',
       'No Capital de Giro, os quadros do "?" do CET e do Prazo médio mostram uma seta enquanto houver mais texto abaixo.',
+      'Também no Capital de Giro, o quadro do "?" do Prazo médio agora mostra a coluna Duration inteira no celular quando há duas cotações do mesmo prazo. Nas parcelas em tela cheia, ficou um só ícone para voltar ao tamanho normal. No PDF de comparação, os nomes das linhas ganham mais espaço quando as colunas têm folga. Nenhuma conta mudou.',
       'BNDES Giro: a taxa do BNDES já vem com o valor publicado no site do BNDES, 1,35% ao ano, ou 0,95% no Norte e Nordeste. Antes vinha 1,25% para todos. O campo continua editável: se você usa 1,25% de uma proposta, digite de novo.',
       'Necessidade do Cliente: o cartão do BNDES ganhou o campo Linha do BNDES. Em Finame Materiais, segue sem IOF. Em BNDES Giro, a conta cobra o IOF e usa a taxa do BNDES dessa linha.',
     ],
