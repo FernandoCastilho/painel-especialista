@@ -469,6 +469,8 @@ jobs:
         with:
           path: cotacoes/dist
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          # O padrão da ação é 1 dia: depois de um fim de semana não sobrava pacote para o pages-rollback.yml republicar.
+          retention-days: 7
       - name: Confirmar disponibilidade do pacote desta tentativa
         timeout-minutes: 2
         uses: actions/github-script@v7

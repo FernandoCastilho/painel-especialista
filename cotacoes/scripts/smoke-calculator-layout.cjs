@@ -392,6 +392,17 @@ async function fillScenario(page, section, route) {
     await page.locator('#ad-titleFeeMode').selectOption('total')
     assert.equal(await page.locator('#ad-iofAdditional, #ad-iofPaid, #ad-interest').count(), 0)
     await page.locator('#ad-lm-start').fill('2026-11-05')
+    // Praça com busca (26/12/2026): mesma busca da Finame e da CPR, sem cortar a lista na moldura.
+    await page.locator('.lm-details > summary').click()
+    await page.locator('#ad-lm-praca').click()
+    assert.equal(await page.locator('#ad-lm-praca-opcoes').evaluate(lista => {
+      lista.scrollIntoView({ block: 'center' })
+      const { left, bottom, width } = lista.getBoundingClientRect()
+      return lista.contains(document.elementFromPoint(left + width / 2, bottom - 6))
+    }), true, 'lista de praças inteira')
+    await page.screenshot({ path: path.join(out, `praca-desconto-${page.viewportSize().width}.png`) })
+    await page.locator('#ad-lm-praca').press('Escape')
+    await page.locator('.lm-details > summary').click()
     await section.getByLabel('Vencimento contratual', { exact: true }).fill('2026-12-05')
     // The nested MoneyInput adds the currency prefix to the label's text.
     const nominal = section.getByLabel(/^Valor nominal total do grupo/)

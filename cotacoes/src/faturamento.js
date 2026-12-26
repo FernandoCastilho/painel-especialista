@@ -356,7 +356,7 @@ export function analisarSerie(meses) {
 
   // Pontos de atenção, nos limites de LIMITES_ANALISE.
   const atencao = []
-  if (i12?.variacao != null && i12.variacao <= L.quedaForte) atencao.push(`Faturamento dos últimos 12 meses ${Math.round(Math.abs(i12.variacao) * 100)}% menor que nos 12 anteriores.`)
+  if (i12?.variacao != null && i12.variacao <= L.quedaForte) atencao.push(`Faturamento dos últimos 12 meses ${duasCasas(Math.abs(i12.variacao))} menor que nos 12 anteriores.`)
   if (tendenciaAno != null && tendenciaAno <= L.quedaForte) atencao.push(`Tendência de queda do faturamento nos últimos ${ult.length} meses${ajustada ? ', já descontada a sazonalidade' : ''}.`)
   if (cv != null && cv > L.instavel) atencao.push(`Faturamento instável: os meses variam muito em torno da média${ajustada ? ', mesmo descontada a sazonalidade' : ''}.`)
   if (quedas >= 3) atencao.push(`${quedas} quedas seguidas de faturamento até ${fat.at(-1).rotulo}${ajustada ? ', descontada a sazonalidade' : ''}.`)
@@ -371,7 +371,7 @@ export function analisarSerie(meses) {
     if (j1.length === 12 && j0.length === 12) fatMesmaJanela = variacao(soma(j1.map((m) => m.faturamento)), soma(j0.map((m) => m.faturamento)))
     if (endividamento) endividamento.faturamentoMesmaJanela = fatMesmaJanela
   }
-  if (fatMesmaJanela != null && endividamento.variacao12m > fatMesmaJanela + 0.05) atencao.push(`Endividamento evoluiu pior que o faturamento em 12 meses até ${endividamento.ultimoRotulo} (dívida ${Math.round(endividamento.variacao12m * 100)}%, faturamento ${Math.round(fatMesmaJanela * 100)}%).`)
+  if (fatMesmaJanela != null && endividamento.variacao12m > fatMesmaJanela + 0.05) atencao.push(`Endividamento evoluiu pior que o faturamento em 12 meses até ${endividamento.ultimoRotulo} (dívida ${duasCasas(endividamento.variacao12m)}, faturamento ${duasCasas(fatMesmaJanela)}).`)
   if (endividamento?.alavancagemAtual != null && endividamento.alavancagemAnoAntes != null && endividamento.alavancagemAtual > endividamento.alavancagemAnoAntes * 1.1) atencao.push('Alavancagem subiu mais de 10% em 12 meses.')
   if (endividamento?.semSaldoNoFim) atencao.push(`${endividamento.semSaldoNoFim} ${endividamento.semSaldoNoFim === 1 ? 'mês final sem' : 'meses finais sem'} saldo de endividamento (provável mês ainda não fechado).`)
 
@@ -417,6 +417,10 @@ export function prepararAnaliseParaImagem(blocos, medir, { inicio, largura, altu
   return { colunas, colW, gap, entreLinhas, alturaQuadro, altura: Math.max(alturaMinima, Math.ceil(inicio + alturaQuadro + 56)) }
 }
 
+// Variação medida: sempre com duas casas (regra do Painel). Tendência, ritmo e sazonalidade são estimativas e seguem arredondadas.
+const duasCasas = (v) => `${(v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+const comSinal = (v) => `${v > 0 ? '+' : ''}${duasCasas(v)}`
+
 // Texto da análise em blocos simples, para a imagem exportada (mesma leitura do quadro da tela).
 export function blocosAnalise(a, fmt = (v) => v.toLocaleString('pt-BR')) {
   if (!a?.suficiente) return []
@@ -431,7 +435,7 @@ export function blocosAnalise(a, fmt = (v) => v.toLocaleString('pt-BR')) {
     `Total informado: ${fmt(h.total)}. Média mensal: ${fmt(h.media)}.`,
     `Maior faturamento: ${h.melhor.rotulo} (${fmt(h.melhor.faturamento)}); menor: ${h.pior.rotulo} (${fmt(h.pior.faturamento)}).`,
   ]
-  if (a.variacao12m != null) fatur.push(`12 meses contra os 12 anteriores: ${p0(a.variacao12m)}.`)
+  if (a.variacao12m != null) fatur.push(`12 meses contra os 12 anteriores: ${comSinal(a.variacao12m)}.`)
   if (a.tendenciaAno != null) fatur.push(`Tendência nos ${janela}${semSaz}: ${Math.abs(a.tendenciaAno) < 0.05 ? 'estável' : a.tendenciaAno > 0 ? `alta, perto de ${p0(a.tendenciaAno)} ao ano` : `queda, perto de ${p0(a.tendenciaAno)} ao ano`}.`)
   if (a.ritmoRecente != null) fatur.push(`Últimos 3 meses: ${p0(a.ritmoRecente)} sobre a média dos ${janela}.`)
   if (a.cv != null) fatur.push(`Mês a mês: ${a.cv < L.estavel ? 'estável' : a.cv <= L.instavel ? 'oscilação moderada' : 'instável'} (variação típica de ${Math.round(a.cv * 100)}%).`)
@@ -449,7 +453,7 @@ export function blocosAnalise(a, fmt = (v) => v.toLocaleString('pt-BR')) {
   if (a.atipicos?.length) saz.push(`Fora do padrão: ${a.atipicos.map((x) => `${x.rotulo} (${p0(x.desvio)})`).join(', ')}${a.atipicosTotal > a.atipicos.length ? ` e mais ${a.atipicosTotal - a.atipicos.length}` : ''}.`)
   const e = a.endividamento
   const div = !e ? ['Sem saldos suficientes de endividamento.'] : [
-    `Último saldo: ${fmt(e.ultimo)} em ${e.ultimoRotulo}${e.variacao12m != null ? ` (${p0(e.variacao12m)} contra ${e.anoAntesRotulo})` : ''}.`,
+    `Último saldo: ${fmt(e.ultimo)} em ${e.ultimoRotulo}${e.variacao12m != null ? ` (${comSinal(e.variacao12m)} contra ${e.anoAntesRotulo})` : ''}.`,
     `Maior saldo: ${fmt(e.maximo)} em ${e.maximoRotulo}.`,
     ...(e.alavancagemAtual != null ? [`Alavancagem em ${e.ultimoRotulo}: ${vz(e.alavancagemAtual)}${e.alavancagemAnoAntes != null ? ` (era ${vz(e.alavancagemAnoAntes)} um ano antes)` : ''}.`] : []),
     ...(e.alavancagemMax ? [`Maior alavancagem: ${vz(e.alavancagemMax.valor)} em ${e.alavancagemMax.rotulo}.`] : []),

@@ -140,7 +140,7 @@ test('sem ordenar por custo nem recomendar; check verde só destaca menor custo 
   for (const nome of ['scenarios.js', 'executivo.js', 'present.js', 'envio.js']) {
     // O rótulo do check verde, só para leitor de tela e dica, é a única menção aceita.
     const texto = (await dist(nome)).replace(/(?:setAttribute\('aria-label',|\.title=)'menor custo total'/g, '')
-    assert.doesNotMatch(texto, /giroCompareCost|custo crescente|Menor custo|menor custo total|tem o menor custo/, nome)
+    assert.doesNotMatch(texto, /giroCompareCost|custo crescente|Menor custo|Menor parcela|Menor pico|menor custo total|tem o menor custo/, nome)
   }
   const envio = await dist('envio.js')
   assert.match(envio, /na ordem em que foram criados/)
