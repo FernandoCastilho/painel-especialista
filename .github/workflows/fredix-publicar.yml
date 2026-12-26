@@ -64,18 +64,25 @@ jobs:
           endereco=$(node -p 'require("./src/fredixConfig.json").endpoint')
           if [ -z "$endereco" ]; then echo "::warning::Endereço do Fredix ainda não está no painel (src/fredixConfig.json)."; exit 0; fi
           curl -fsS --retry 5 --retry-delay 5 "$endereco/saude"
-      # Pergunta sem entrada: a resposta 401 prova que o bloqueio está ligado. Não chega à IA e não gasta.
-      - name: Conferir o bloqueio de quem não entrou
-        if: inputs.entrada != 'liberar'
+      # Pergunta sem entrada nem anti-robô: 401 prova que o bloqueio está ligado; 403 (anti-robô) prova que está liberado.
+      # Nenhuma das duas chega à IA nem gasta. "script" diz se este servidor consegue conferir entradas no script do Google.
+      - name: Conferir quem pode perguntar
+        env:
+          ENTRADA: ${{ inputs.entrada }}
         run: |
           endereco=$(node -p 'require("./src/fredixConfig.json").endpoint')
           [ -n "$endereco" ] || exit 0
+          esperado=401; [ "$ENTRADA" = liberar ] && esperado=403
           for tentativa in 1 2 3 4 5 6; do
             codigo=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'origin: https://fernandocastilho.github.io' -H 'content-type: application/json' -d '{"mensagens":[{"role":"user","content":"teste"}]}' "$endereco/pergunta" || true)
-            entrada=$(curl -sS "$endereco/saude?entrada=1" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).entrada === true' || true)
-            echo "sem entrada: $codigo; script da entrada responde: $entrada"
-            if [ "$codigo" = 401 ] && [ "$entrada" = true ]; then exit 0; fi
+            script=$(curl -sS "$endereco/saude?entrada=1" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).entrada === true' || true)
+            echo "resposta: $codigo (esperado $esperado); script da entrada confere: $script"
+            if [ "$codigo" = "$esperado" ] && [ "$script" = true ]; then exit 0; fi
             sleep 10
           done
-          echo "::error::Esperava recusa 401 e o script da entrada respondendo. Se a equipe ficou sem o chat, rode de novo com a opção liberar."
+          if [ "$codigo" = 403 ] && [ "$ENTRADA" = liberar ]; then
+            echo "::warning::O chat está aberto, mas este servidor não consegue conferir entradas no script do Google. Não publique com exigir."
+            exit 0
+          fi
+          echo "::error::Resposta $codigo, esperado $esperado; script da entrada confere: $script. Se a equipe ficou sem o chat, rode de novo com a opção liberar."
           exit 1

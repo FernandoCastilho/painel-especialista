@@ -1,7 +1,7 @@
 // Servidor intermediário do Fredix na Cloudflare.
 // Guarda a chave da IA, confere o anti-robô, a entrada no painel e os limites de uso e conversa com a IA usando só os dados do painel.
 import Anthropic from '@anthropic-ai/sdk'
-import { chamar, emailValido, sessaoEncerrada, validarAcesso } from '../src/acessoEmail.js'
+import { emailValido, sessaoEncerrada, validarAcesso } from '../src/acessoEmail.js'
 import { validarConversa } from '../src/fredixSeguranca.js'
 import { conferirLimites, conversar, lerLimites, periodos, RESERVA_POR_PERGUNTA, resumoUso, somarUso } from './fredix-core.mjs'
 
@@ -78,8 +78,8 @@ export async function atender(request, env, { fetcher = fetch, cliente, agora = 
         uso = { ...resumoUso(geral, agora), tetoDiarioUsd: limites.tetoDiarioUsd, tetoMensalUsd: limites.tetoMensalUsd, perguntasDiaMax: limites.perguntasDia }
       }
     } catch { uso = null }
-    // /saude?entrada=1 diz também se este servidor alcança o script da tela de entrada. Usado ao publicar.
-    const entrada = url.searchParams.has('entrada') ? (await chamar('capacidade', {}, { fetchFn: fetcher, timeoutMs: PRAZO_ENTRADA_MS })).ok === true : undefined
+    // /saude?entrada=1: o script da tela de entrada responde a este servidor? Uma entrada inventada tem de ser recusada por ele. Usado ao publicar.
+    const entrada = url.searchParams.has('entrada') ? (await conferirEntrada({ email: 'teste@exemplo.invalid', token: '1.x' }, fetcher))?.status === 401 : undefined
     return responder({ ok: true, uso, entrada }, 200, headers)
   }
   if (url.pathname !== '/pergunta' || request.method !== 'POST') return responder({ erro: 'Endereço não encontrado.' }, 404, headers)

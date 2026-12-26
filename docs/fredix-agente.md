@@ -41,11 +41,22 @@ O painel manda, junto com a pergunta, o e-mail e a chave de entrada que já fica
 | Página aberta desde antes da mudança | Vê o mesmo aviso, sem o botão. Ao recarregar, volta a funcionar |
 | Script do Google fora do ar ou sem resposta em 10 segundos | O Fredix não responde e pede para tentar em instantes |
 
-**Ordem de publicação.** O site e o servidor são publicados separados. Primeiro o site (juntar ao ramo principal), que passa a mandar a entrada; o servidor antigo ignora essa informação e o chat segue funcionando. Depois de conferir o site no ar, rodar a rotina "Fredix — publicar servidor" com a opção `exigir`. Na ordem inversa, a equipe ficaria sem o chat até o site novo entrar.
+Navegador que não deixa o site guardar dados: a pessoa entra no painel, mas o chat pede para recarregar sempre. Ela precisa liberar o armazenamento do site.
 
-**Voltar atrás.** Rodar a mesma rotina com a opção `liberar`. O chat volta a responder sem conferir a entrada, com o anti-robô e os limites de sempre. Não precisa mexer no site. A próxima publicação com `exigir` fecha de novo.
+**Ainda não testado (só dá para saber publicando).** Se o servidor na Cloudflare alcança o script do Google, e quanto tempo isso soma. Cada pergunta passa a esperar uma consulta ao script, de até 10 segundos. Se não alcançar, o chat não responde a ninguém enquanto estiver em `exigir`. Por isso a ordem abaixo testa a ligação com o chat ainda aberto.
 
-**Conferência na publicação.** A rotina faz uma pergunta sem entrada e espera a recusa (401), e consulta `/saude?entrada=1` para saber se o servidor alcança o script do Google. A pergunta com entrada válida precisa de uma pessoa: uma pergunta no site, por quem está dentro.
+**Ordem de publicação.** O site e o servidor são publicados separados. Fazer os quatro passos na mesma sessão:
+
+1. Juntar ao ramo principal e conferir o site no ar. Ele passa a mandar a entrada; o servidor antigo ignora esse dado e o chat segue funcionando.
+2. Rodar a rotina "Fredix — publicar servidor" com `liberar`. O servidor novo entra com o chat ainda aberto, e a rotina mostra "script da entrada confere: true".
+3. Só se deu `true`, rodar de novo com `exigir`. A rotina confere que uma pergunta sem entrada é recusada.
+4. Uma pergunta no site, por quem está dentro.
+
+**Voltar atrás.** Rodar a mesma rotina com `liberar`. Ela confere que o chat reabriu, com o anti-robô e os limites de sempre. Cuidados:
+
+- Se o GitHub estiver com fila, mudar `EXIGIR_ENTRADA` para `nao` direto no painel da Cloudflare, nas variáveis do servidor `fredix`.
+- Antes de voltar o site a uma versão anterior a esta (`pages-rollback.yml`), rodar com `liberar`. O site antigo não manda a entrada, e recarregar não resolveria.
+- Se o chat ficar aberto por mais tempo, retirar o item das Novidades de 26/12/2026.
 
 ## Limites (em `wrangler.toml`, ajustáveis sem mexer no código)
 

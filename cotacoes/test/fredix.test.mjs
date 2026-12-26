@@ -305,6 +305,20 @@ test('entrada: script fora do ar ou resposta estranha não libera e pede para te
   semGasto(c)
 })
 
+test('entrada: script que não responde em 10 segundos não prende a pergunta nem libera', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const c = cenarioEntrada()
+  let consultou = false, terminou = false
+  const resposta = c.perguntar({ email: c.email, token: c.token }, { fetcher: () => { consultou = true; return new Promise(() => {}) } }).finally(() => { terminou = true })
+  const respirar = () => new Promise(resolve => setImmediate(resolve))
+  for (let i = 0; i < 50 && !consultou; i++) await respirar()
+  t.mock.timers.tick(9999); await respirar()
+  assert.equal(terminou, false)
+  t.mock.timers.tick(1)
+  assert.equal((await resposta).status, 503)
+  semGasto(c)
+})
+
 test('entrada: exigida por padrão; só a opção de emergência "nao" libera', async () => {
   for (const exigir of [undefined, '', 'sim', 'NAO', 'false']) assert.equal((await cenarioEntrada({ exigir }).perguntar(undefined)).status, 401, String(exigir))
   const liberado = cenarioEntrada({ exigir: 'nao' })
@@ -317,6 +331,8 @@ test('saude: com ?entrada diz se o servidor alcança o script da tela de entrada
   const ler = async fetcher => (await (await atender(new Request('https://fredix.exemplo.workers.dev/saude?entrada=1'), env(), { agora, fetcher })).json()).entrada
   assert.equal(await ler(async (url, opcoes) => Response.json(c.script.chamarScript(Object.fromEntries(opcoes.body)))), true)
   assert.equal(await ler(async () => { throw new Error('rede') }), false)
+  const semValidar = async (_url, opcoes) => Response.json(opcoes.body.get('acao') === 'validar' ? { ok: false, erro: 'Pedido desconhecido.' } : { ok: true })
+  assert.equal(await ler(semValidar), false, 'script no ar, mas sem conferir entradas')
 })
 
 test('painel: manda a entrada com a pergunta e marca a recusa por falta de entrada', async () => {
