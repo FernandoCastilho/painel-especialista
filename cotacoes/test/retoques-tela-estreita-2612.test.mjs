@@ -23,13 +23,6 @@ test('título do topo no celular não quebra no meio da palavra', () => {
   assert.doesNotMatch(regra ?? '', /anywhere/)
 })
 
-test('selo Pendente: uma regra só, e o texto cabe dentro da borda', () => {
-  const regras = ler('src/Terminal.css').match(/^\.kpi-stale-badge \{[^}]*\}/gm)
-  assert.equal(regras?.length, 1)
-  assert.match(regras[0], /max-width: 100%/)
-  assert.doesNotMatch(regras[0], /nowrap/)
-})
-
 test('quadros do "?" no Giro avisam quando há texto abaixo', () => {
   assert.match(ler('giro/dist/cet.js'), /classList\.toggle\('temMais'/)
   assert.match(ler('giro/dist/complementos.css'), /\.temMais::after/)

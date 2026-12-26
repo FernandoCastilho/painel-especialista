@@ -2,6 +2,16 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '26/12/2026',
+    destaques: ['No celular, títulos e taxas não quebram mais no lugar errado'],
+    items: [
+      'No celular, títulos como Novidades da semana e Cenários não se partem mais no meio da palavra, e "a.a." fica sempre ao lado da taxa. O botão Ver análise, da Ata do Copom, ficou mais alto e mais fácil de tocar.',
+      'Em Juros, os números dos gráficos da NTN-B e da SOFR saíram de cima da linha. Quando ficam mais afastados, um traço fino liga cada número ao seu ponto.',
+      'No tema claro, o filtro escolhido, como 2026 em Cenários, agora tem letra preta sobre o âmbar.',
+      'No Capital de Giro, os quadros do "?" mostram uma seta enquanto houver mais texto abaixo.',
+    ],
+  },
+  {
     date: '25/12/2026',
     destaques: ['Ata do Copom agora fica em Juros', 'Fluxo cambial agora fica abaixo do quadro "Mercado hoje"'],
     items: [
