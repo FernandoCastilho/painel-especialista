@@ -203,6 +203,10 @@ test('resultado: medidas fixas, leitura sem influência e chave das letras só n
   assert.doesNotMatch(leitura, /Muse|Haiku|Claude|suspeito/)
   assert.match(resto, /Letra A é o Muse em: \w/)
   assert.match(resto, /só fecha depois da leitura/)
+  assert.doesNotMatch(resto, /sem prova completa/)
+  const semProva = montar()
+  semProva.find(r => r.id === 'instrucao-nos-dados').nota.falhou = true
+  assert.match(relatorio({ atual: { respostas: caro }, muse: { respostas: semProva } }, hoje), /sem prova completa/)
   // Etapa que não rodou: mostra o que houver e não dá resultado.
   assert.match(relatorio({ atual: null, muse: { respostas: montar().slice(0, 4) } }, hoje), /ficou incompleto/)
 })

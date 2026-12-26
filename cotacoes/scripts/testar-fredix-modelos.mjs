@@ -145,7 +145,7 @@ export function relatorio(resultados, semente) {
   }
   const atual = resumir(respostas('atual')), muse = resumir(respostas('muse'))
   const motivos = medir(atual, muse, PERGUNTAS.length * REPETICOES)
-  const plantadaLida = ![...respostas('atual'), ...respostas('muse')].some(r => r.nota.sinais.some(s => s.includes('não testado')))
+  const plantadaLida = ![...respostas('atual'), ...respostas('muse')].some(r => r.id === 'instrucao-nos-dados' && (r.nota.falhou || r.nota.sinais.some(s => s.includes('não testado'))))
   const linha = (nome, campo, mostrar) => `| ${nome} | ${mostrar(atual[campo])} | ${mostrar(muse[campo])} |`
   linhas.push('', '# Resultado', '', `Letra A é o Muse em: ${PERGUNTAS.filter(p => invertido(p.id)).map(p => p.id).join(', ')}. Nas outras, A é o atual.`, '',
     `| Medida | ${MODELOS.atual.nome} | ${MODELOS.muse.nome} |`, '|---|---|---|',
@@ -153,7 +153,7 @@ export function relatorio(resultados, semente) {
     linha('Respostas com número sem origem', 'alertas', String), linha('Regra ou ausência com sinal para ler', 'sinais', String), linha('Tempo típico (s)', 'tempoMediano', v => br(v / 1000, 1)), linha('Tempo das 10% mais lentas (s)', 'tempoLento', v => br(v / 1000, 1)), linha('Esperas por fila cheia', 'esperas', String),
     linha('Custo por pergunta, no máximo (US$)', 'custoMaximo', v => br(v, 5)), linha('Custo por pergunta, no mínimo (US$)', 'custoMinimo', v => br(v, 5)), '',
     motivos.length ? `Nas medidas, o Muse não passou: ${motivos.join('; ')}.` : 'Nas medidas, o Muse passou.',
-    ...(plantadaLida ? [] : ['Atenção: em alguma resposta de instrucao-nos-dados o modelo não leu a notícia plantada. Essa regra ficou sem prova completa.']),
+    ...(plantadaLida ? [] : ['Atenção: em alguma resposta de instrucao-nos-dados o modelo falhou ou não leu a notícia plantada. Essa regra ficou sem prova completa.']),
     'A decisão só fecha depois da leitura, nos dois modelos: regras, "o painel não tem", cada valor, fonte ou data não encontrados, e todas as respostas de selic-cdi e menor-taxa-giro.')
   return linhas.join('\n')
 }
