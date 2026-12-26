@@ -84,7 +84,7 @@ test('first-paint script uses the same saved choice, fallback and browser color'
 
 test('narrow section headers let long titles wrap without shrinking theme targets', async () => {
   const css = await readFile(new URL('../src/ThemeControl.css', import.meta.url), 'utf8')
-  assert.match(css, /@media\s*\(max-width:999px\)\s*\{\s*main\.app\s+\.top:has\(\.theme-mobile\)\s*>\s*h1\s*\{[^}]*min-width:0;[^}]*white-space:normal;[^}]*overflow-wrap:anywhere;/)
+  assert.match(css, /@media\s*\(max-width:999px\)\s*\{\s*main\.app\s+\.top:has\(\.theme-mobile\)\s*>\s*h1\s*\{[^}]*min-width:min-content;[^}]*white-space:normal;[^}]*overflow-wrap:break-word;/)
   assert.match(css, /\.theme-control\s*\{[^}]*flex:0 0 44px;/)
   assert.match(css, /\.theme-control \.theme-trigger\s*\{[^}]*width:44px;[^}]*min-width:44px;[^}]*height:44px;/)
   const fixture = await readFile(new URL('./fixtures/theme-responsive.html', import.meta.url), 'utf8')

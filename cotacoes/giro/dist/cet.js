@@ -48,6 +48,13 @@ else(()=>{
     janela.scrollTop=0;
   };
   $('ajudaCetFechar').onclick=()=>janela.close();
+  // Enquanto há texto abaixo, o rodapé do quadro mostra uma seta; no fim da leitura, ela some.
+  for(const quadro of [janela,$('ajudaPrazo')]){
+    const conferir=()=>quadro.classList.toggle('temMais',quadro.scrollHeight-quadro.clientHeight-quadro.scrollTop>8);
+    quadro.addEventListener('scroll',conferir,{passive:true});
+    quadro.addEventListener('toggle',conferir,true); // "Ver a fórmula" aberta ou fechada
+    new ResizeObserver(conferir).observe(quadro); // ao abrir e ao girar a tela
+  }
   let mostrados=[];
   $('presentGiro').addEventListener('giro:apresentar',e=>{mostrados=e.detail||[]});
   document.addEventListener('click',e=>{
