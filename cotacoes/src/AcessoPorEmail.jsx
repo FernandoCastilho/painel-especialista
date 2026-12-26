@@ -234,7 +234,7 @@ export default function AcessoPorEmail({ children }) {
           </>
         )}
         <p className="acesso-erro" role="alert">{erro}</p>
-        <p className="acesso-aviso">Usamos seu e-mail apenas para registrar quem acessa o painel. Não enviamos propaganda nem repassamos a terceiros.</p>
+        <p className="acesso-aviso">Usamos seu e-mail apenas para registrar e conferir quem acessa o painel. Não enviamos propaganda nem repassamos a terceiros.</p>
       </form>
     </main>
   )

@@ -4,6 +4,12 @@ name: Fredix — publicar servidor
 # SAL_VISITANTE é sorteado a cada publicação: embaralha o resumo do IP de quem pergunta.
 on:
   workflow_dispatch:
+    inputs:
+      entrada:
+        description: Quem pode perguntar. Use "liberar" para testar a ligação antes de exigir, ou em emergência. Ele deixa o chat aberto a quem não entrou no painel.
+        type: choice
+        options: [exigir, liberar]
+        default: exigir
 permissions:
   contents: read
 concurrency:
@@ -40,7 +46,8 @@ jobs:
         working-directory: cotacoes/worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx --yes wrangler@4.167.0 deploy
+          EXIGIR_ENTRADA: ${{ inputs.entrada == 'liberar' && 'nao' || 'sim' }}
+        run: npx --yes wrangler@4.167.0 deploy --var "EXIGIR_ENTRADA:$EXIGIR_ENTRADA"
       - name: Guardar as chaves no servidor
         working-directory: cotacoes/worker
         env:
@@ -57,3 +64,25 @@ jobs:
           endereco=$(node -p 'require("./src/fredixConfig.json").endpoint')
           if [ -z "$endereco" ]; then echo "::warning::Endereço do Fredix ainda não está no painel (src/fredixConfig.json)."; exit 0; fi
           curl -fsS --retry 5 --retry-delay 5 "$endereco/saude"
+      # Pergunta sem entrada nem anti-robô: 401 prova que o bloqueio está ligado; 403 (anti-robô) prova que está liberado.
+      # Nenhuma das duas chega à IA nem gasta. "script" diz se este servidor consegue conferir entradas no script do Google.
+      - name: Conferir quem pode perguntar
+        env:
+          ENTRADA: ${{ inputs.entrada }}
+        run: |
+          endereco=$(node -p 'require("./src/fredixConfig.json").endpoint')
+          [ -n "$endereco" ] || exit 0
+          esperado=401; [ "$ENTRADA" = liberar ] && esperado=403
+          for tentativa in 1 2 3 4 5 6; do
+            codigo=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'origin: https://fernandocastilho.github.io' -H 'content-type: application/json' -d '{"mensagens":[{"role":"user","content":"teste"}]}' "$endereco/pergunta" || true)
+            script=$(curl -sS "$endereco/saude?entrada=1" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).entrada === true' || true)
+            echo "resposta: $codigo (esperado $esperado); script da entrada confere: $script"
+            if [ "$codigo" = "$esperado" ] && [ "$script" = true ]; then exit 0; fi
+            sleep 10
+          done
+          if [ "$codigo" = 403 ] && [ "$ENTRADA" = liberar ]; then
+            echo "::warning::O chat está aberto, mas este servidor não consegue conferir entradas no script do Google. Não publique com exigir."
+            exit 0
+          fi
+          echo "::error::Resposta $codigo, esperado $esperado; script da entrada confere: $script. Se a equipe ficou sem o chat, rode de novo com a opção liberar."
+          exit 1

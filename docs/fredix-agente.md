@@ -4,7 +4,7 @@ Data: 24/11/2026. Pedido de Fernando: transformar o mascote Fredix (coruja) em u
 
 ## Combinado aprovado
 
-- O chat fica aberto a qualquer visitante, no botão "💬 Pergunte" da coruja.
+- O chat fica no botão "💬 Pergunte" da coruja. Até 26/12/2026 ficava aberto a qualquer visitante; agora só responde a quem entrou no painel. Ver "Só para quem entrou no painel".
 - Fredix responde **só com os dados que o painel publica** e cita a fonte e a data. Ele não pesquisa na internet.
 - Ele não faz contas de taxa, CET, IOF, parcelas ou projeções: indica a calculadora do painel.
 - Ele recusa CPF, CNPJ, telefone e e-mail. A checagem acontece no navegador e outra vez no servidor.
@@ -21,10 +21,42 @@ Navegador (painel)  →  Servidor Fredix (Cloudflare Workers)  →  IA (Anthropi
 
 - O **painel** está em `cotacoes/src/FredixChat.jsx`, `fredix.js` e `fredixSeguranca.js`. O endereço do servidor e a chave pública do anti-robô ficam em `cotacoes/src/fredixConfig.json`. Enquanto o endereço estiver vazio, o botão "Pergunte" nem aparece.
 - O **servidor** está em `cotacoes/worker/`:
-  - `fredix.mjs` cuida de origem permitida, anti-robô, limites e chamada à IA.
+  - `fredix.mjs` cuida de origem permitida, entrada no painel, anti-robô, limites e chamada à IA.
   - `fredix-core.mjs` traz as regras, o laço do agente, a leitura dos dados e as contagens.
   - `wrangler.toml` guarda a configuração da Cloudflare.
 - O **agente** usa uma única ferramenta, `ler_dados_do_painel`, que só aceita os arquivos de `ARQUIVOS`. As séries longas vêm resumidas, com os primeiros e os últimos pontos. Cada pergunta tem no máximo 4 rodadas, com uma consulta por rodada. Se o gasto de uma pergunta passar de US$ 0,03, ele encerra e responde.
+
+## Só para quem entrou no painel (26/12/2026)
+
+O painel manda, junto com a pergunta, o e-mail e a chave de entrada que já ficam guardados no navegador. O servidor pergunta ao script da tela de entrada (ação `validar`, a mesma que o painel usa ao abrir) se essa entrada vale. É assim de propósito:
+
+- O segredo que assina as entradas continua só no script do Google. Não há cópia dele na Cloudflare nem no GitHub.
+- Quem está na aba `Bloqueados` perde o Fredix na hora.
+- A consulta não cria linha na planilha de acessos. O e-mail não é gravado pelo servidor, não aparece nos registros dele e não vai para a IA.
+
+| Situação | O que acontece |
+|---|---|
+| Entrou no painel nas últimas 24 horas | Usa o Fredix normalmente, sem entrar de novo |
+| Não entrou, entrada vencida ou e-mail bloqueado | Vê "Para usar o Fredix, recarregue o Painel e, se a tela de entrada aparecer, entre com seu e-mail. Copie antes a sua pergunta: ela se apaga ao recarregar." e o botão Recarregar o Painel. A pergunta não vai para a IA e não gasta |
+| Página aberta desde antes da mudança | Vê o mesmo aviso, sem o botão. Ao recarregar, volta a funcionar |
+| Script do Google fora do ar ou sem resposta em 10 segundos | O Fredix não responde e pede para tentar em instantes |
+
+Navegador que não deixa o site guardar dados: a pessoa entra no painel, mas o chat pede para recarregar sempre. Ela precisa liberar o armazenamento do site.
+
+**Ainda não testado (só dá para saber publicando).** Se o servidor na Cloudflare alcança o script do Google, e quanto tempo isso soma. Cada pergunta passa a esperar uma consulta ao script, de até 10 segundos. Se não alcançar, o chat não responde a ninguém enquanto estiver em `exigir`. Por isso a ordem abaixo testa a ligação com o chat ainda aberto.
+
+**Ordem de publicação.** O site e o servidor são publicados separados. Fazer os quatro passos na mesma sessão:
+
+1. Juntar ao ramo principal e conferir o site no ar. Ele passa a mandar a entrada; o servidor antigo ignora esse dado e o chat segue funcionando.
+2. Rodar a rotina "Fredix — publicar servidor" com `liberar`. O servidor novo entra com o chat ainda aberto, e a rotina mostra "script da entrada confere: true".
+3. Só se deu `true`, rodar de novo com `exigir`. A rotina confere que uma pergunta sem entrada é recusada. Se deu `false`, a rotina termina verde com um aviso: não rodar com `exigir`, deixar como está e retirar o item das Novidades.
+4. Uma pergunta no site, por quem está dentro. Este passo é obrigatório: é o único que prova que uma entrada válida é aceita. Se falhar, rodar com `liberar`.
+
+**Voltar atrás.** Rodar a mesma rotina com `liberar`. Ela confere que o chat reabriu, com o anti-robô e os limites de sempre. Cuidados:
+
+- Se o GitHub estiver com fila, mudar `EXIGIR_ENTRADA` para `nao` direto no painel da Cloudflare, nas variáveis do servidor `fredix`.
+- Antes de voltar o site a uma versão anterior a esta (`pages-rollback.yml`), rodar com `liberar`. O site antigo não manda a entrada, e recarregar não resolveria.
+- Se o chat ficar aberto por mais tempo, retirar o item das Novidades de 26/12/2026.
 
 ## Limites (em `wrangler.toml`, ajustáveis sem mexer no código)
 
@@ -62,8 +94,9 @@ Para desligar: apagar o endereço em `fredixConfig.json`, ou reduzir `TETO_MENSA
   - limites por visitante, por dia e por mês, inclusive a virada;
   - leitura e filtro dos dados;
   - laço do agente, recusa da IA e fim do laço;
-  - servidor: origem, anti-robô, configuração faltando, limite estourado, 11ª pergunta na hora e nada de conversa gravada.
-- `cotacoes/test/fredix-ui.test.mjs` cobre a janela: envio, bloqueio de CPF, falha que preserva a pergunta, clique duplo e servidor não configurado.
+  - servidor: origem, anti-robô, configuração faltando, limite estourado, 11ª pergunta na hora e nada de conversa gravada;
+  - entrada no painel, com o script de verdade em peças simuladas: válida, ausente, vencida, adulterada, de outra pessoa, bloqueada, script fora do ar e opção de emergência.
+- `cotacoes/test/fredix-ui.test.mjs` cobre a janela: envio, bloqueio de CPF, falha que preserva a pergunta, clique duplo, servidor não configurado e recusa por falta de entrada.
 - Ainda não foi testado com a IA de verdade, porque depende da chave. A primeira pergunta real fica para o passo 5.
 
 ## Auditoria independente (24/11/2026)
