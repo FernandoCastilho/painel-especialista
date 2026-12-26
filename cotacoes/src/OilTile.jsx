@@ -4,7 +4,7 @@ import Expandable from './Expandable.jsx'
 import OilHistory from './OilHistory.jsx'
 import OilLiveQuote from './OilLiveQuote.jsx'
 import { brentReturns } from './oilReference.js'
-import { oilStatus } from './oilStatus.js'
+import { brentAtrasado, oilStatus } from './oilStatus.js'
 import RefreshButton from './RefreshButton.jsx'
 import { onRefresh } from './refreshBus.js'
 
@@ -52,7 +52,7 @@ export default function OilTile({ spark, dates, presets, onDates, onPreset, date
             <td className="market-price">{latest ? usd(latest.value) : '—'}</td>
             <td className={Number.isFinite(delta) ? 'pct ' + tone(delta) : 'muted'}>{Number.isFinite(delta) ? usd(delta, true) : <span aria-label="Variação absoluta indisponível">—</span>}</td>
             {change(day, 'Última observação sobre a anterior')}{change(month?.value, month ? `Base: ${br(month.baseDate)}` : undefined)}{change(year?.value, year ? `Base: ${br(year.baseDate)}` : undefined)}
-            <td className="oil-date">{latest ? <><time dateTime={latest.date}>{br(latest.date)}</time>{Date.now() - Date.parse(latest.date + 'T12:00:00Z') > 4 * 864e5 && <small className="market-state"> · dado antigo</small>}</> : '—'}</td></tr></tbody>
+            <td className="oil-date">{latest ? <><time dateTime={latest.date}>{br(latest.date)}</time>{brentAtrasado(data) && <small className="market-state"> · dado antigo</small>}</> : '—'}</td></tr></tbody>
         </table>
       </div>
       <Aviso title="Brent spot"><p className="chart-basis">Brent spot · divulgação defasada, não é tempo real. Preço de mercado, não fixado pelo governo. {typeof data?.releaseDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.releaseDate) && <>Publicação: {data.releaseDate.split('-').reverse().join('/')}. </>}{typeof data?.nextReleaseDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.nextReleaseDate) && <>Próxima divulgação prevista: {data.nextReleaseDate.split('-').reverse().join('/')}. </>}</p></Aviso>

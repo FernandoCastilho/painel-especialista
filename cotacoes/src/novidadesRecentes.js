@@ -3,7 +3,7 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '26/12/2026',
-    destaques: ['Mercado no tema escuro: números maiores e quadros mais fáceis de separar', 'Praça do contrato: agora dá para digitar a cidade e achar', 'Faturamento: variações com duas casas', 'BNDES Giro: taxa atualizada e IOF na comparação'],
+    destaques: ['Mercado no tema escuro: números maiores e quadros mais fáceis de separar', 'Praça do contrato: agora dá para digitar a cidade e achar', 'Faturamento: variações com duas casas', 'Brent volta a atualizar', 'Yuan usa o mesmo dólar que aparece na tela', 'BNDES Giro: taxa atualizada e IOF na comparação'],
     items: [
       'No tema escuro, os números principais do Mercado ficaram maiores e os quadros se separam pelo tom de fundo. A moeda escolhida na tabela ganhou uma faixa âmbar na lateral. O preto e âmbar continua.',
       'Nas outras telas escuras, os quadros também ficaram um pouco mais claros. O filtro escolhido agora fica claro, menos nas Calculadoras. A tela Capital de Giro e a Lousa não mudaram.',
@@ -11,6 +11,9 @@ export const NOVIDADES_RECENTES = [
       'Na Necessidade do Cliente e na Análise de Desconto, a praça do contrato virou campo de busca, como já era no Finame: digite parte do nome da cidade e escolha.',
       'Em Faturamento, as variações entre períodos aparecem com duas casas depois da vírgula, na tela e na imagem. As estimativas, como tendência, ritmo recente e sazonalidade, seguem arredondadas. Nenhuma conta mudou.',
       'Nas calculadoras, o botão de voltar ficou maior no celular, e os símbolos de ajuda e de aviso ficaram mais fáceis de ler.',
+      'Desde a noite de 18/12, o Painel não conseguia ler a fonte americana (EIA) do Brent, do WTI, do gás natural, do diesel e da gasolina de Nova York, e os números publicados em 23/12 não entraram. A leitura foi corrigida. A EIA publica uma vez por semana, então o aviso de dado antigo no Brent agora só aparece se passar da data prevista para a próxima publicação.',
+      'À noite e em feriado, o yuan podia ficar com o valor antigo mesmo com o dólar já atualizado. Agora ele usa o mesmo dólar que aparece na tela. Se as duas cotações de origem tiverem mais de 1 hora de diferença, o yuan mantém o último valor, com aviso. A conta não mudou.',
+      'O €STR só aparece como atrasado quando já deveria existir um número mais novo do Banco Central Europeu.',
       'BNDES Giro: a taxa do BNDES já vem com o valor publicado no site do BNDES, 1,35% ao ano, ou 0,95% no Norte e Nordeste. Antes vinha 1,25% para todos. O campo continua editável: se você usa 1,25% de uma proposta, digite de novo.',
       'Necessidade do Cliente: o cartão do BNDES ganhou o campo Linha do BNDES. Em Finame Materiais, segue sem IOF. Em BNDES Giro, a conta cobra o IOF e usa a taxa do BNDES dessa linha.',
     ],
