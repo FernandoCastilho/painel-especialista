@@ -1,0 +1,26 @@
+name: Diagnóstico temporário do Brent (não juntar)
+# Roda os coletores corrigidos com as fontes reais e só mostra o resultado. Sem segredo, sem escrita, sem publicação.
+on:
+  push:
+    branches: ['diagnostico/brent-2612']
+permissions:
+  contents: read
+jobs:
+  ler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults: { run: { working-directory: cotacoes } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/fetch-oil.mjs && node -e "const o=JSON.parse(require('fs').readFileSync('public/oil.json'));console.log(o.points.slice(-6),o.releaseDate,o.nextReleaseDate,o.stale)"
+      - run: node scripts/fetch-commodities.mjs | grep -E "WTI|Henry|Nova York|Ouro"
+      - run: node scripts/fetch-estr.mjs
+      - run: node scripts/fetch-euro-curve.mjs
+      - run: |
+          mkdir -p /tmp/data && git fetch -q --depth=1 origin data
+          for f in quotes.json intraday.json history.json; do git show "FETCH_HEAD:$f" > /tmp/data/$f; done
+          m() { node -e "const f=JSON.parse(require('fs').readFileSync('/tmp/data/quotes.json'));const h=t=>new Date(t).toISOString();console.log(process.argv[1],h(f.generatedAt),f.source,'| dólar',f.quotes.USDBRL.bid,h(f.quotes.USDBRL.timestamp*1e3),!!f.quotes.USDBRL.stale,'| usd/cnh',f.quotes.USDCNH.bid,h(f.quotes.USDCNH.timestamp*1e3),!!f.quotes.USDCNH.stale,'| yuan',f.cnh.bid.toFixed(4),h(f.cnh.timestamp),!!f.cnh.stale,JSON.stringify(f.rejected))" "$1"; }
+          m ANTES; DATA_DIR=/tmp/data node scripts/fetch-quotes.mjs; m DEPOIS
+      - run: node scripts/check-stale.mjs
