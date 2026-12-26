@@ -3,8 +3,11 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '26/12/2026',
-    destaques: ['Brent volta a atualizar', 'Yuan usa o mesmo dólar que aparece na tela'],
+    destaques: ['Mercado no tema escuro: números maiores e quadros mais fáceis de separar', 'Brent volta a atualizar', 'Yuan usa o mesmo dólar que aparece na tela'],
     items: [
+      'No tema escuro, os números principais do Mercado ficaram maiores e os quadros se separam pelo tom de fundo. A moeda escolhida na tabela ganhou uma faixa âmbar na lateral. O preto e âmbar continua.',
+      'Nas outras telas escuras, os quadros também ficaram um pouco mais claros. O filtro escolhido agora fica claro, menos nas Calculadoras. A tela Capital de Giro e a Lousa não mudaram.',
+      'No celular, o aviso "Pendente" do cartão da moeda agora aparece inteiro dentro do contorno, nos dois temas.',
       'Desde a noite de 18/12, o Painel não conseguia ler a fonte americana (EIA) do Brent, do WTI, do gás natural, do diesel e da gasolina de Nova York, e os números publicados em 23/12 não entraram. A leitura foi corrigida. A EIA publica uma vez por semana, então o aviso de dado antigo no Brent agora só aparece se passar da data prevista para a próxima publicação.',
       'À noite e em feriado, o yuan podia ficar com o valor antigo mesmo com o dólar já atualizado. Agora ele usa o mesmo dólar que aparece na tela. Se as duas cotações de origem tiverem mais de 1 hora de diferença, o yuan mantém o último valor, com aviso. A conta não mudou.',
       'O €STR só aparece como atrasado quando já deveria existir um número mais novo do Banco Central Europeu.',

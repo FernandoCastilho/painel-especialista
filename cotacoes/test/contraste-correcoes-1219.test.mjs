@@ -40,7 +40,7 @@ test('diagrama dos Setores (TIC): paleta clara fixa, texto legível nos dois tem
 test('traço azul da média do dia: legível no escuro e no claro', () => {
   const css = source('Terminal.css')
   const escuro = css.match(/\.kpi-range-mean \{[^}]*background: (#[0-9a-fA-F]{6})/)[1]
-  assert.ok(contraste(escuro, '#121215') >= 4.5, `escuro ${escuro}: ${contraste(escuro, '#121215').toFixed(2)}:1`)
+  assert.ok(contraste(escuro, '#18181C') >= 4.5, `escuro ${escuro}: ${contraste(escuro, '#18181C').toFixed(2)}:1`)
   const claro = css.match(/html\[data-theme="light"\] \.kpi-range-mean \{ background: (#[0-9a-fA-F]{6})/)[1]
   const textoClaro = css.match(/html\[data-theme="light"\] \.kpi-mean-text \{ color: (#[0-9a-fA-F]{6})/)[1]
   assert.ok(contraste(claro, '#ffffff') >= 4.5, `claro ${claro}: ${contraste(claro, '#ffffff').toFixed(2)}:1`)
