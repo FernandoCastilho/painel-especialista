@@ -12,3 +12,4 @@
 /* BNDES: logo em cima do nome; a seta acompanha o logo. */
 .calc-title-row:has(.bndes-official-logo) { align-items:flex-start; }
 .calc-title-row:has(.bndes-official-logo) > .calc-back { margin-top:4px; }
+@media (max-width:999px), (pointer:coarse) { .calc-title-row:has(.bndes-official-logo) > .calc-back { margin-top:0; } }

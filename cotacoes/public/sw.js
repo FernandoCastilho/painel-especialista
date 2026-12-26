@@ -1,5 +1,5 @@
 // Service worker: abre o app sem rede (último conteúdo) e mantém os dados no cache.
-// Versão do cache: troque ao mudar a estratégia; os arquivos com hash do Vite e os sem hash (fotos, logos) se renovam sozinhos.
+// Versão do cache: troque só se uma cópia guardada puder quebrar o app; os arquivos com hash do Vite e os sem hash (fotos, logos) se renovam sozinhos.
 const CACHE = 'cotacoes-v7'
 const SHELL = ['./', './manifest.webmanifest', './favicon.svg', './icon-192.png', './icon-512.png']
 
