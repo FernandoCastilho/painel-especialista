@@ -224,7 +224,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
 }
 
 const idDe = node => node?.props?.id ?? [node?.props?.children].flat().map(n => (n && typeof n === 'object' ? idDe(n) : null)).find(Boolean)
-const Campo = ({ label, c, children }) => <div className="credit-campo">
+const Campo = ({ label, c, linha, children }) => <div className={linha ? 'credit-campo credit-campo--linha' : 'credit-campo'}>
   {idDe(c.node) ? <label htmlFor={idDe(c.node)}>{label}</label> : <span>{label}</span>}{c.node}{c.cap && <small className="credit-mx-cap">{c.cap}</small>}{children}</div>
 
 // O custo em partes que somam: no 4131, o ajuste do câmbio travado é a parte que não é juro, IOF nem tarifa.
@@ -260,7 +260,7 @@ function Cartao({ col, i, r, shared, set, fixarColuna, cdi, scenario, bndes, quo
   return <article className="credit-card" aria-label={nome}>
     {head}
     <div className="credit-campos">
-      {spec.extra.filter(x => x[2]).map(([label, c, key]) => { const ref = referencia(key); return <Campo key={label} label={label} c={c}>
+      {spec.extra.filter(x => x[2]).map(([label, c, key]) => { const ref = referencia(key); return <Campo key={label} label={label} c={c} linha={key === 'bUso'}>
         {ref && col[key] !== ref.valor && <button type="button" className="credit-link" onClick={() => update(key, ref.valor)}>Usar {ref.valor} ({ref.fonte})</button>}</Campo> })}
       {comuns.filter(x => spec.principais.includes(x[2])).map(([label, c]) => <Campo key={label} label={label} c={c} />)}
       {!falta.length && taxasDe(col) < hoje && <p className="credit-falta">Taxas digitadas em {day(taxasDe(col))}: confira antes de usar.</p>}
