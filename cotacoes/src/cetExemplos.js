@@ -110,9 +110,10 @@ export const CET_EXEMPLOS = {
 }
 
 // Exemplo pela conta de cada linha da Necessidade do Cliente: art. 6º na conta garantida e no desconto, câmbio travado no 4131,
-// taxas do BNDES compostas, juros simples no FINIMP, só o spread no pós-fixado em CDI (art. 5º) e prazo cheio nas demais.
-export function exemploDaLinha({ modality, floating }) {
-  if (modality === 'bndes') return floating ? 'tlp' : 'finame'
+// taxas do BNDES compostas (no BNDES Giro, o exemplo com IOF), juros simples no FINIMP, só o spread no pós-fixado em CDI (art. 5º)
+// e prazo cheio nas demais.
+export function exemploDaLinha({ modality, floating, giro }) {
+  if (modality === 'bndes') return floating ? 'tlp' : giro ? 'parcelado' : 'finame'
   if (floating && ['giro-cdi', 'outra'].includes(modality)) return 'cdi'
   return { 'conta-garantida': 'garantida', desconto: 'desconto', 4131: 'cambioFuturo', finimp: 'finimp' }[modality] ?? 'parcelado'
 }
