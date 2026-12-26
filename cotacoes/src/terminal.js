@@ -2,6 +2,7 @@
 // Só formata o que o app já coleta; não consulta fontes nem calcula taxas novas.
 import { liveCross } from './parity.js'
 import { brentReturns } from './oilReference.js'
+import { brentAtrasado } from './oilStatus.js'
 import { amplitudeText, nf } from './format.js'
 import { sourceHealth } from './dataHealth.js'
 import { quoteAgeLabel } from './quoteFreshness.js'
@@ -156,8 +157,7 @@ export function brentItem(oil) {
   if (oil?.benchmark !== 'Brent' || oil?.kind !== 'spot' || oil?.unit !== 'USD/barril' || !Number.isFinite(oil.value)) return null
   const [, m, d] = String(oil.observationDate ?? '').split('-')
   const day = brentReturns(oil).day
-  const obs = Date.parse(String(oil.observationDate ?? '') + 'T12:00:00Z')
-  const old = Number.isFinite(obs) && Date.now() - obs > 4 * 864e5
+  const old = brentAtrasado(oil)
   return { key: 'BRENT', code: 'BRENT', label: 'Brent EIA', value: nf(oil.value, 2), change: Number.isFinite(day) ? day : null, unit: 'pct', note: d && m ? `${d}/${m}${old ? ' · dado antigo' : ''}` : null }
 }
 
