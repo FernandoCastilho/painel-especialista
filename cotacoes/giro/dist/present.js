@@ -516,7 +516,7 @@
     row('CET mensal',d=>pct(d.s.monthly));
     row('CET anual',d=>pct(d.s.cet),true);
 
-    const left=multi?(ds.length>=4?126:146):238,cell=(B-left)/ds.length;
+    const left=multi?(ds.length>=4?150:162):238,cell=(B-left)/ds.length;
     const names=ds.map(d=>multi?d.name:'Valor ou condição');
     let nameSize=10.5,heads;
     do{heads=names.map(name=>lines(name,cell-14,true,nameSize));if(Math.max(...heads.map(q=>q.length))<=3||nameSize<=8.5)break;nameSize-=.5}while(nameSize>=8);
