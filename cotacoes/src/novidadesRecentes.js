@@ -3,10 +3,10 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '26/12/2026',
-    destaques: ['Praça do contrato: agora dá para digitar a cidade e achar', 'Faturamento: percentuais com duas casas'],
+    destaques: ['Praça do contrato: agora dá para digitar a cidade e achar', 'Faturamento: variações com duas casas'],
     items: [
       'Na Necessidade do Cliente e na Análise de Desconto, a praça do contrato virou campo de busca, como já era no Finame: digite parte do nome da cidade e escolha.',
-      'Em Faturamento, as variações entre períodos aparecem com duas casas depois da vírgula, na tela e na imagem. Tendência e sazonalidade seguem arredondadas. Nenhuma conta mudou.',
+      'Em Faturamento, as variações entre períodos aparecem com duas casas depois da vírgula, na tela e na imagem. As estimativas, como tendência, ritmo recente e sazonalidade, seguem arredondadas. Nenhuma conta mudou.',
       'Nas calculadoras, o botão de voltar ficou maior no celular, e os símbolos de ajuda e de aviso ficaram mais fáceis de ler.',
     ],
   },

@@ -10,7 +10,7 @@ Antes do deploy, o fluxo confirma em duas leituras espaçadas que o pacote recé
 
 Depois do deploy, o workflow busca o marcador público com consulta sem cache e confirma o SHA, a execução e a tentativa que acabaram de publicar. Nos releases de código, em seguida roda a conferência de navegação no endereço publicado. Uma falha nessa etapa **não restaura automaticamente** a versão anterior. A issue distingue falha anterior, falha retornada pelo serviço de publicação e falha posterior ao deploy. Esta última pode deixar a nova versão no ar.
 
-Não há rollback automático. O manual (**Actions > Rollback do PEME**) republica um pacote dos últimos 7 dias, conferindo o SHA. A coleta agendada publica de novo a ponta do ramo principal, então reverta o código logo em seguida. Para recuperar, conferir a execução e a versão publicada, reverter no ramo de publicação para um estado comprovadamente válido e rodar novamente todas as verificações. Reexecutar apenas o job de deploy de uma execução antiga não valida código novo.
+Não há rollback automático. O manual (**Actions > Rollback do PEME**) republica um pacote dos últimos 7 dias (os gerados antes de 26/12/2026 duram 1 dia), com os dados daquele pacote, conferindo o SHA. Depois dele, a agenda (cron) para com erro, porque o SHA no ar difere do `main`. Já a atualização disparada pela coleta de cotações no pregão, o vigia do Focus ou qualquer push publicam de novo a ponta do `main`. Por isso, reverta o código logo em seguida. Para recuperar, conferir a execução e a versão publicada, reverter no ramo de publicação para um estado comprovadamente válido e rodar novamente todas as verificações. Reexecutar apenas o job de deploy de uma execução antiga não valida código novo.
 
 ## Release de código e coleta
 
