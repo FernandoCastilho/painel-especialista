@@ -14,9 +14,13 @@ test('ata do Copom: dado conferido, com fonte, data e próxima reunião', () => 
   assert.equal(ATA_COPOM.analise.length, 3)
 })
 
-test('ata do Copom: card abaixo do fluxo cambial e linha junto do Focus', () => {
+test('ata do Copom: card em Juros, acima do CDI, fora do Mercado; linha junto do Focus', () => {
   const resumo = readFileSync(new URL('../src/Resumo.jsx', import.meta.url), 'utf8')
-  assert.ok(resumo.indexOf('<FluxoCambial />') < resumo.indexOf('<AtaCopom />'))
+  assert.ok(!resumo.includes('AtaCopom'), 'a ata saiu da primeira tela')
+  assert.ok(resumo.includes('<FluxoCambial />') && resumo.indexOf('<MoedasPanel searchTarget') < resumo.indexOf('<FluxoCambial />'), 'fluxo cambial abaixo do Mercado hoje')
+  const juros = readFileSync(new URL('../src/Juros.jsx', import.meta.url), 'utf8')
+  assert.equal(juros.split('<AtaCopom />').length, 2, 'um card só')
+  assert.ok(juros.includes('<AtaCopom />\n        <Graficos region="brasil"'), 'logo acima dos gráficos do Brasil, que começam pelo CDI')
   const projecoes = readFileSync(new URL('../src/Projecoes.jsx', import.meta.url), 'utf8')
   assert.ok(projecoes.indexOf('<FocusExecutivo') < projecoes.indexOf('<AtaCopomLinha />'))
 })

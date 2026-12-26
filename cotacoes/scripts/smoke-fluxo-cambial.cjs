@@ -32,6 +32,10 @@ const FONTE = 'BCB, Movimento de câmbio contratado. Contratos fechados, sem int
 
       const card = page.getByRole('region', { name: 'Fluxo cambial', exact: true })
       await card.scrollIntoViewIfNeeded()
+      // Ordem da tela (25/12/2026): Fluxo cambial logo abaixo do quadro Mercado hoje; a Ata do Copom fica em Juros.
+      const vao = await page.evaluate(() => document.querySelector('.fluxo-card').getBoundingClientRect().top - document.querySelector('.desk-markets').getBoundingClientRect().bottom)
+      assert.ok(vao >= 0 && vao <= 24, `fluxo cambial fora do lugar em ${onde}: ${vao}px`)
+      assert.equal(await page.locator('.ata-card').count(), 0, 'a ata saiu do Mercado')
       assert.equal(await card.getByText(FONTE).count(), 0, 'o texto da fonte sai do corpo do card')
       const ajuda = card.getByRole('button', { name: 'O que é: fluxo cambial' })
       const lampada = card.getByRole('button', { name: 'Leitura executiva: Fluxo cambial e dólar' })

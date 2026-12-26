@@ -1,4 +1,4 @@
-/* Fluxo cambial: card preto e âmbar abaixo das moedas, mesmo padrão dos quadros do Mercado. */
+/* Fluxo cambial: card preto e âmbar abaixo do Mercado hoje, mesmo padrão dos quadros do Mercado. */
 .fluxo-card { margin-top: 8px; padding: 14px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .fluxo-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px; }
 .fluxo-topo h2 { margin: 0; font: 700 .95rem/1.2 var(--sans); }

@@ -3,7 +3,7 @@ import Help from './Help.jsx'
 import { ATA_COPOM as ata } from './ataCopom.js'
 import './AtaCopom.css'
 
-// Card do Panorama, abaixo do fluxo cambial: decisão da última ata do Copom,
+// Card da aba Juros, acima do CDI: decisão da última ata do Copom,
 // leitura executiva curta e análise completa ao tocar em "Ver análise".
 // Dado editorial conferido na fonte oficial (ataCopom.js), com fonte e data na tela.
 export default function AtaCopom() {
@@ -13,7 +13,7 @@ export default function AtaCopom() {
       <header className="ata-topo">
         <div>
           <div className="ata-titulo">
-            <h2>Ata do Copom</h2>
+            <h3>Ata do Copom</h3>
             <Help label="O que é: ata do Copom" wide>Documento oficial do Banco Central com a decisão de juros e a leitura do Comitê sobre inflação, atividade e próximos passos. Sai dias depois da reunião.</Help>
           </div>
           <p>{ata.reuniao}ª reunião · {ata.reuniaoDatas}</p>
@@ -28,7 +28,7 @@ export default function AtaCopom() {
       <div className="ata-leitura">
         {ata.leitura.map((item) => (
           <div key={item.titulo}>
-            <h3>{item.titulo}</h3>
+            <h4>{item.titulo}</h4>
             <p>{item.texto}</p>
           </div>
         ))}
@@ -43,10 +43,10 @@ export default function AtaCopom() {
       </button>
       {aberta && (
         <div className="ata-analise">
-          <h3>Análise executiva</h3>
+          <h4>Análise executiva</h4>
           {ata.analise.map((item) => (
             <div key={item.titulo}>
-              <h4>{item.titulo}</h4>
+              <h5>{item.titulo}</h5>
               <p>{item.texto}</p>
             </div>
           ))}

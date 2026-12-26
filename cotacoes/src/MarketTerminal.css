@@ -166,8 +166,10 @@
 .market-values td.market-ptax { white-space:normal; overflow-wrap:anywhere; }
 .market-ptax small.ptax-kind { display:block; color:var(--mut); font-size:.75rem; font-weight:400; line-height:1.35; white-space:normal; overflow-wrap:anywhere; }
 
-/* Independent viewport budget: news no longer inherits the currency table height. */
+/* Altura das notícias: o espaço livre da janela; na página, com a tabela de câmbio como teto. */
 @media(min-width:1000px){
   .market-terminal .terminal-main > .terminal-news.market-news-adaptive{height:var(--market-news-height,auto);min-height:0;align-self:start;overflow-y:auto}
+  /* Na página, as notícias nunca passam da altura da tabela de câmbio: o Fluxo cambial vem logo abaixo e não pode ser empurrado. No quadro ampliado vale a janela. */
+  .expandable-panel:not(.is-dialog) .market-terminal .terminal-main > .terminal-news.market-news-adaptive{contain:size;height:min(100%,var(--market-news-height,100%))}
   .market-terminal .market-news-adaptive .market-news ul,.market-terminal .market-news-adaptive .reforma-list{max-height:none;overflow-y:visible}
 }

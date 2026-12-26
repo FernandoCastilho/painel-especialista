@@ -2,6 +2,14 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '25/12/2026',
+    destaques: ['Ata do Copom agora fica em Juros', 'Fluxo cambial agora fica abaixo do quadro "Mercado hoje"'],
+    items: [
+      'O quadro Ata do Copom saiu do Mercado e foi para Juros, em Brasil, logo acima do gráfico do CDI. O conteúdo é o mesmo.',
+      'No Mercado, o quadro Fluxo cambial agora fica abaixo do quadro "Mercado hoje". Assim, as cotações e as notícias vêm primeiro. No computador, a lista de notícias não passa da altura da tabela de câmbio e rola por dentro. Os números não mudaram.',
+    ],
+  },
+  {
     date: '24/12/2026',
     destaques: ['Mercado: histórico do fluxo cambial com o dólar e Ata do Copom', 'Juros: análise de cada gráfico na lâmpada, no Brasil e no mundo', 'Capital de Giro: Parcela máxima corrigida e "?" do CET com exemplo', 'Tema claro novo e logos dos bancos no mesmo padrão', 'Lousa Especialista: quadro para desenhar fluxos e esquemas'],
     items: [

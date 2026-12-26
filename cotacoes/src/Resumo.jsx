@@ -43,7 +43,6 @@ import { cdsView } from './cds.js'
 import { reduceMotion } from './motion.js'
 import RadarImpactosBrasil from './RadarImpactosBrasil.jsx'
 import FluxoCambial from './FluxoCambial.jsx'
-import AtaCopom from './AtaCopom.jsx'
 const CuradoriaNoticias = lazy(() => import('./CuradoriaNoticias.jsx'))
 const RateModal = lazy(() => import('./RateModal.jsx'))
 
@@ -685,10 +684,10 @@ export default function Resumo({ quotes, ptax, onOpen, colors, macro, curves, go
   return (
     <div className="terminal-desk">
       <KpiRow quotes={quotes} rates={rates} ipca={ipcaSeries} ibov={indices.data} macro={macro?.data} colors={colors} onOpen={onOpen} onRate={setRateOpen} goto={goto} aviso={aviso} loading={loading} />
-      <FluxoCambial />
-      <AtaCopom />
       {rateOpen && <Suspense fallback={null}><RateModal kind={rateOpen} macro={macro} curves={curves} onClose={() => setRateOpen(null)} /></Suspense>}
       <div className="resumo desk-markets"><MoedasPanel searchTarget={searchTarget} quotes={quotes} ptax={ptax} onOpen={onOpen} colors={colors} panorama={panorama} status={status} radarRoute={radarRoute} /></div>
+      {/* Fluxo cambial abaixo do quadro Mercado hoje (pedido de Fernando, 25/12/2026). */}
+      <FluxoCambial />
     </div>
   )
 }
