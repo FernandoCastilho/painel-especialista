@@ -55,7 +55,7 @@ test('BNDES repete o motor BNDES, com os limites de prazo e carência', () => {
   assert.match(run(c, { ...shared, term: '96' }).error, /máximo/)
   const tac = run(col('bndes', { bTac: '1.000,00' }))
   assert.equal(tac.net, 499000)
-  assert.ok(run(col('bndes', { bIof: 'pj' })).iof > 0)
+  assert.ok(run(col('bndes', { bUso: 'giro' })).iof > 0)
   assert.equal(run(col('bndes', { bFgi: '80' })).ok, true)
   // FGI Tradicional (Circular SUP/ADIG 62/2026): múltiplos de 10, limite de R$ 20 milhões e vedação à TLP capitalizada
   assert.match(run(col('bndes', { bFgi: '75' })).error, /múltiplos de 10/)

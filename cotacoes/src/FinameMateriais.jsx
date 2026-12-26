@@ -70,11 +70,11 @@ const TEXTO_LINHA = {
   'bndes-giro': {
     valor: 'Valor do capital de giro',
     dicaValor: 'Capital de giro isolado com recursos do BNDES, sem vinculação a projeto de investimento nem a nota fiscal de bem.',
-    quemPede: 'empresas atendidas pelo agente financeiro credenciado, que confere porte, limite e enquadramento vigentes na proposta; operação indireta.',
-    limites: 'até 100% do valor solicitado nesta simulação. Limite por operação/cliente e porte elegível não são presumidos aqui: confirme na proposta do agente antes de cotar.',
+    quemPede: 'empresas com receita de até R$ 300 milhões por ano, por agente financeiro credenciado, que confere porte, limite e enquadramento vigentes na proposta; operação indireta.',
+    limites: 'até 100% do valor solicitado nesta simulação. Limite por operação e por cliente não é presumido aqui: confirme na proposta do agente antes de cotar.',
     prazo: 'até 60 meses, com até 24 de carência (12 com TFB). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.',
-    taxa: 'custo financeiro (TFB, TLP exigível ou Selic + LCD) + taxa do BNDES + spread da instituição financeira, negociado. TFB com a taxa do painel; TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Sem TFC, Pré FAT, TFBD nem custo fixo do Brasil Soberano nesta linha.',
-    porte: 'Taxa do BNDES de referência editável, pré-preenchida em 1,25% a.a. para todos os portes: ajuste para a da proposta do agente. O porte não muda a referência nesta linha.',
+    taxa: 'custo financeiro (TFB, TLP exigível ou Selic + LCD) + taxa do BNDES (1,35% a.a., ou 0,95% a.a. no Norte e Nordeste) + spread da instituição financeira, negociado. TFB com a taxa do painel; TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Sem TFC, Pré FAT, TFBD nem custo fixo do Brasil Soberano nesta linha.',
+    porte: '1,35% a.a., ou 0,95% a.a. para MPME no Norte e Nordeste (página do BNDES Crédito Pequenas e Médias Empresas, lida em 26/12/2026). A linha atende empresas com receita de até R$ 300 milhões por ano. Editável: vale a taxa da proposta do agente.',
   },
 }
 // Pré 5 e Pré 3 não têm cotação no painel: a taxa digitada não se perde ao mudar prazo ou porte.
@@ -137,7 +137,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   })
   // "Grande no Norte ou Nordeste" só existe no Finame BK; nas outras linhas vale "Grande empresa", sem perder a escolha.
   const porte = PORTES.some(p => p.id === porteEscolhido) ? porteEscolhido : 'grande'
-  const [bndesText, setBndesText] = useState(() => salvoTexto('bndesText', String(REGRAS.taxaBndes[PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme']).replace('.', ',')))
+  // BNDES Giro salvo antes de 26/12/2026 trazia 1,25% preenchido pelo painel: volta para a taxa da linha.
+  const taxaAntiga = giro && formSalvo.regra !== REGRAS.conferidoEm && formSalvo.bndesText === '1,25'
+  const [bndesText, setBndesText] = useState(() => (taxaAntiga ? (_, padrao) => padrao : salvoTexto)('bndesText', String(REGRAS.taxaBndes[PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme']).replace('.', ',')))
   const [agenteText, setAgenteText] = useState(() => salvoTexto('agenteText', '3,00'))
   const [periodicidade, setPeriodicidade] = useState(() => [1, 3, 6].includes(formSalvo.periodicidade) ? formSalvo.periodicidade : 3)
   // Ao trocar de linha: taxas digitadas à mão não passam de uma linha para outra (só as Pré, sem cotação, ficam), a taxa do
@@ -169,10 +171,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const [formalizacaoText, setFormalizacaoText] = useState(() => salvoTexto('formalizacaoText', ''))
   useEffect(() => {
     try {
-      localStorage.setItem(chaveForm, JSON.stringify({ valorText, partText, porte, bndesText, agenteText,
+      localStorage.setItem(chaveForm, JSON.stringify({ regra: REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText,
         periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText }))
     } catch { /* sem espaço: segue sem salvar */ }
-  }, [chaveForm, valorText, partText, porte, bndesText, agenteText, periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText])
+  }, [chaveForm, REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText, periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText])
   const formalizacao = parseDataContrato(formalizacaoText || liberacaoText)
 
   const money = parseMoneyInput(valorText)
@@ -303,7 +305,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // CET estimado do fluxo projetado (Res. CMN 4.881: dias corridos/365 desde a data da liberação informada).
   const cet = escolhidoCalc?.cet ?? null
   const cetTexto = (c, unidade = 'anual') => c ? `${pct(unidade === 'anual' ? c.anual : c.mensal, 2)} ${unidade === 'anual' ? 'a.a.' : 'a.m.'}` : 'Não mensurável'
-  const cetAjuda = <>{cetExplica('finame')}<p><strong>Regra desta tela.</strong> É um CET estimado, em dias corridos e ano de 365 dias (Resolução CMN 4.881/2020). Do valor liberado saem a TAC, o IOF e o encargo da garantia do FGI (ECG), quando pago à vista. As datas são estimadas: dia 15 ou o próximo dia útil. A conta não inclui seguros nem outras tarifas. Vale o CET do contrato, informado pelo agente.</p></>
+  const cetAjuda = <>{cetExplica(giro ? 'parcelado' : 'finame')}<p><strong>Regra desta tela.</strong> É um CET estimado, em dias corridos e ano de 365 dias (Resolução CMN 4.881/2020). Do valor liberado saem a TAC, o IOF e o encargo da garantia do FGI (ECG), quando pago à vista. As datas são estimadas: dia 15 ou o próximo dia útil. A conta não inclui seguros nem outras tarifas. Vale o CET do contrato, informado pelo agente.</p></>
   const referenceRetained = !!((emUso.some(id => ['lcd', 'tfbd'].includes(id)) && (moedas.stale || moedas.status === 'error')) || (emUso.includes('tlp') && (bndes.stale || bndes.status === 'error')) || ((emUso.includes('tfc')) && (moedas.stale || moedas.status === 'error' || moedas.data?.stale?.[tfcCodigo])) || ((emUso.includes('tfb')) && (bndes.stale || bndes.status === 'error' || bndes.data?.stale?.[keyOf(faixa, liberacao)])))
 
 

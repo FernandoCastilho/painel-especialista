@@ -100,7 +100,7 @@ test('à vista só o que vem da cotação; o resto fica em Ajustes finos, sem ca
   const rotulos = html => [...html.matchAll(/<div class="credit-campo">(?:<label[^>]*>|<span>)([^<]+)/g)].map(m => m[1])
   const [giro, bndes, externa] = cartoes()
   assert.deepEqual(rotulos(giro.antes), ['Taxa de juros'])
-  assert.deepEqual(rotulos(bndes.antes), ['Custo financeiro', 'Spread do agente', 'Taxa de juros'])
+  assert.deepEqual(rotulos(bndes.antes), ['Linha do BNDES', 'Custo financeiro', 'Spread do agente', 'Taxa de juros'])
   assert.deepEqual(rotulos(externa.antes), ['Moeda', 'Câmbio de entrada', 'DI pré do prazo', 'Cupom cambial', 'Taxa de juros'])
   assert.deepEqual(rotulos(giro.depois), ['Indexador', 'Prazo', 'Carência', 'TAC e fee na liberação', 'Outros, em cada pagamento', 'IOF', 'Garantia', 'Valor próprio', 'Amortização própria', 'Valor da garantia'])
   assert.doesNotMatch(ui.matrix(), /não se aplica/)
@@ -260,6 +260,20 @@ test('proposta sai para toda modalidade, com para que serve e cuidado', async t 
     assert.match(html, /<b>Cuidado:<\/b> \S/, id); assert.doesNotMatch(html, /undefined|\bNaN\b|na calculadora|do topo|Compare com/, id)
     ui.find('Previa').props.onClose(); await ui.render.settle()
   }
+})
+test('proposta do BNDES Giro fala do IOF e da receita, não de item financiado', async t => {
+  const ui = await setup(t)
+  const folha = async col => {
+    await ui.count(1); await ui.change(1, col); await ui.confirm()
+    ui.button('Apresentar proposta').props.onClick(); await ui.render.settle()
+    const html = renderToStaticMarkup(ui.find('Previa').props.children)
+    ui.find('Previa').props.onClose(); await ui.render.settle()
+    return html
+  }
+  const giro = await folha({ ...modalities.newColumn('bndes'), bUso: 'giro' })
+  assert.match(giro, /BNDES Giro/); assert.match(giro, /Há IOF, descontado do valor que entra no caixa\. A linha atende empresa com receita/)
+  assert.doesNotMatch(giro, /item financiado/)
+  assert.match(await folha(modalities.newColumn('bndes')), /O item financiado e a empresa precisam se enquadrar/)
 })
 test('gráfico Bullet inclui ponto inicial zero e pagamento final', async t => {
   const ui = await setup(t)

@@ -7,7 +7,7 @@ import { creditOperation, equivalentCredit, creditCet } from './creditComparison
 import { cgDate, cgAddDays, cgInitialForm, parseContaGarantidaForm, contaGarantidaCet } from './contaGarantida.js'
 import { finimpCost, FINIMP_TERMS } from './finimpComparison.js'
 import { discountOperation } from './analiseDesconto.js'
-import { simular, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
+import { simular, regrasFiname, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_PADRAO, pracaContrato } from './pracaContrato.js'
 import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS } from './emprestimo4131.js'
@@ -28,6 +28,14 @@ export const MODALITIES = Object.freeze([
 export const modalityLabel = id => MODALITIES.find(m => m.id === id)?.label ?? 'Modalidade'
 // Ordem das colunas pedida por Fernando (01/12/2026): Capital de Giro como base, BNDES e o 4131 em terceiro.
 export const DEFAULT_MODALITIES = Object.freeze(['giro-pre', 'bndes', '4131', 'giro-cdi', 'finimp'])
+// A coluna BNDES serve a duas linhas, com taxa do BNDES e IOF próprios (26/12/2026): o Finame Materiais, com recursos da FINAME e IOF
+// zero (Decreto 6.306/2007, art. 8º, IX), e o BNDES Giro, capital de giro com o IOF normal de empresa (art. 7º).
+export const USOS_BNDES = Object.freeze([
+  { id: 'finame', label: 'Finame Materiais (sem IOF)', produto: 'materiais' },
+  { id: 'giro', label: 'BNDES Giro (com IOF)', produto: 'bndes-giro' },
+])
+export const usoBndes = col => USOS_BNDES.find(x => x.id === col.bUso) ?? USOS_BNDES[0]
+export const taxaBndesDaColuna = col => regrasFiname(usoBndes(col).produto).taxaBndes[col.bPorte]
 export const SYSTEM_OPTIONS = Object.freeze([['price', 'Price'], ['sac', 'SAC'], ['bullet', 'Bullet capitalizado']])
 export const FINIMP_CURRENCY_LIST = Object.freeze(['USD', 'EUR', 'JPY', 'CNH', 'BRL'])
 
@@ -67,7 +75,7 @@ function baseColumn() {
     name: '', declaredCet: '',
     // BNDES.
     bLine: 'tfb', bCost: '10,00', bPorte: 'mpme', bAgent: '3,00', bComp: 'capitalizada', bPeriod: '1', bIpca: '4,50',
-    bIof: 'zero', bTac: '0', bPart: '100', bFgi: '', bFgiInc: false,
+    bUso: 'finame', bTac: '0', bPart: '100', bFgi: '', bFgiInc: false,
     // FINIMP.
     fCurrency: 'USD', fFx: '5,50', fDays: '180', fRate: '6,00', fFlat: '0,50', fTac: '0',
     // Conta Garantida.
@@ -179,6 +187,8 @@ function bndes(col, p) {
   if (!['price', 'sac'].includes(p.system)) return fail('BNDES aceita Price ou SAC. Troque a amortização desta coluna.')
   const info = conditions(col)
   if (info.guaranteeInvalid) return fail('Confira o valor da garantia ou deixe-o vazio quando não mensurável.')
+  const uso = usoBndes(col), giro = uso.id === 'giro'
+  if (giro && col.bLine === 'tfc') return fail('O BNDES Giro não aceita TFC. Em Ajustes finos, troque o indexador para TFB ou TLPCAP.')
   const porte = PORTES.find(x => x.id === col.bPorte)
   const part = percent(col.bPart), cost = percent(col.bCost), agent = percent(col.bAgent), tac = money(col.bTac, true), ipca = col.bLine === 'tlp' ? parseSigned(col.bIpca) : 0
   const fgiPct = col.bFgi.trim() ? percent(col.bFgi) : null
@@ -187,13 +197,13 @@ function bndes(col, p) {
   // com receita bruta de até R$ 300 milhões. A exceção do inciso II (setores definidos pelo Poder Executivo) não é modelada.
   if (fgiPct !== null && porte.mpme === false) return fail('Retire a garantia do FGI: ela atende micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões no ano anterior).')
   let iof = IOF_ZERO
-  if (col.bIof !== 'zero') {
-    const tax = resolveCreditIof({ date: p.start, profile: col.bIof, operationValue: p.value * part / 100, eligible: col.bIof === 'pj' ? false : col.eligible })
+  if (giro) {
+    const tax = resolveCreditIof({ date: p.start, profile: 'pj', operationValue: p.value * part / 100 })
     if (!tax.ok) return fail(tax.error)
     iof = { fixed: tax.additional, daily: tax.daily, maxDays: tax.maxDays }
   }
   const periods = Number(col.bPeriod)
-  const simParams = { valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: porte.taxa, taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
+  const simParams = { produto: uso.produto, valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: taxaBndesDaColuna(col), taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
   const sim = simular(simParams)
   if (!sim.ok) return fail(sim.erros?.[0] ?? 'Confira as condições do BNDES.')
   const rows = []
@@ -216,14 +226,14 @@ function bndes(col, p) {
     indexed = { cetRegulatory: creditCet(flatNet, flat.parcelas.filter(x => x.parcela > 0).map(x => ({ days: x.dias, payment: x.parcela }))), projectedLabel: 'Custo com IPCA projetado' }
   }
   const result = finish({
-    ...indexed, modality: 'bndes', label: 'BNDES', start: p.start, value: sim.liberado, net, rows, interest: sim.juros + sim.correcao, iof: sim.iof,
+    ...indexed, modality: 'bndes', label: giro ? 'BNDES Giro' : 'BNDES', start: p.start, value: sim.liberado, net, rows, interest: sim.juros + sim.correcao, iof: sim.iof,
     fees: sim.tac + (sim.fgi ? sim.fgi.ecg : 0), guaranteeInfo: info,
     rateLabel: `${CUSTOS.find(x => x.id === col.bLine)?.label ?? col.bLine} · taxa final ${sim.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.a.`,
     systemLabel: `${SYSTEM_OPTIONS.find(([id]) => id === p.system)?.[1] ?? p.system} · ${pagamentos(rows.length)}`,
     graceNote: p.grace > 0 ? `Carência de ${plural(p.grace, 'mês', 'meses')} com juros pagos ${{ 1: 'todo mês', 3: 'a cada 3 meses', 6: 'a cada 6 meses' }[periods] ?? 'no período'} (convenção BNDES)` : '',
-    notes: [...sim.avisos, 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
+    notes: [...sim.avisos, ...(giro && !porte.mpme ? ['O BNDES Giro atende empresa com receita de até R$ 300 milhões por ano. Confirme com o agente se esta empresa se enquadra.'] : []), 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
   })
-  return { ...result, finalRate: sim.taxa }
+  return { ...result, giro, finalRate: sim.taxa }
 }
 function parseSigned(text) {
   const value = String(text).trim(), negative = value.startsWith('-')
