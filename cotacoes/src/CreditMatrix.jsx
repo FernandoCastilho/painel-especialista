@@ -141,7 +141,7 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
     const giro = usoBndes(col).id === 'giro'
     return { more, principais,
       common: {
-        indexador: cell(k.choose('bLine', 'Indexador', [['tfb', 'TFB (prefixada)'], ['tfc', 'TFC (prefixada)'], ['tlp', 'TLPCAP (IPCA capitalizado)']]), 'linha do BNDES'),
+        indexador: cell(k.choose('bLine', 'Indexador', [['tfb', 'TFB (prefixada)'], ['tfc', 'TFC (prefixada)'], ['tlp', 'TLPCAP (IPCA capitalizado)']]), 'custo financeiro do BNDES'),
         taxa: calc(ok ? `${pct(r.finalRate)} a.a.` : '—', 'taxa final, das linhas do BNDES'),
         prazo, carencia: carencia('meses', 'juros pagos na carência'), tac: cell(k.amount('bTac', 'TAC')), outros: null,
         iof: giro ? iofPj : fixed('Não cobra IOF', 'recursos da FINAME'),

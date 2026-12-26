@@ -261,6 +261,8 @@ async function proveLastColumn(region, file) {
         await businessSize.selectOption({ label: 'MPME no Norte ou Nordeste' })
         assert.equal(await page.locator('#fm-bndes').inputValue(), '0,95', 'taxa do BNDES Giro no Norte e Nordeste')
         await businessSize.selectOption({ label: 'MPME nas demais regiões' })
+        // Os dados simulados não trazem a TFB: a taxa entra à mão, como no Finame BK acima.
+        for (const taxa of await grade.locator('input[aria-label^="Taxa de referência do cenário"]').all()) await taxa.fill('11,50')
         await page.locator('.bndes-flow-callout').waitFor()
         await page.screenshot({ path: path.join(out, `${width}-${theme}-giro.png`), fullPage: true })
         await page.locator('#bw-profile').selectOption('bndes-selic-lcd')
