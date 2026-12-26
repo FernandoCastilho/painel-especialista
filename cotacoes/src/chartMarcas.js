@@ -76,6 +76,8 @@ function linhaCruza(xs, ys, { l, r, t, b }) {
 // Onde escrever cada rótulo. Fica no lugar de sempre; só sai dele quando a linha do gráfico passaria por cima do texto:
 // aí começa ou termina no ponto, ou troca de lado, no primeiro lugar livre da linha e dos outros rótulos.
 // Embaixo pode passar 4 px do pé do gráfico, ainda longe das datas.
+// Linha muito agitada (NTN-B, SOFR): sem lugar junto do ponto, o rótulo se afasta até o primeiro vão livre e leva `guia`,
+// a altura em que começa o traço fino que liga o texto ao ponto.
 export function lugarDosRotulos(marcas, xs, ys, textos, { topo, base, esq, dir, corpo = 12, fixos = false, degrau = false }) {
   const n = xs.length
   // Série desenhada em degrau: a linha anda na horizontal até a data seguinte e só então muda de nível.
@@ -90,7 +92,9 @@ export function lugarDosRotulos(marcas, xs, ys, textos, { topo, base, esq, dir, 
     const outras = lugares.filter((o) => o !== lugar).map((o) => caixa(o, textos[lugares.indexOf(o)]))
     const acima = ys[lugar.i] - 9, abaixo = ys[lugar.i] + 16
     const alturas = lugar.y === acima ? [acima, abaixo] : [abaixo, acima]
-    const livre = alturas.flatMap((y) => ['start', 'end', 'middle'].map((ancora) => ({ x: lugar.x, y, ancora }))).find((c) => {
+    const longe = Array.from({ length: Math.ceil((base - topo) / 4) }, (_, p) => [acima - 4 * (p + 1), abaixo + 4 * (p + 1)]).flat()
+    const candidatos = (lista, guia) => lista.flatMap((y) => ['start', 'end', 'middle'].map((ancora) => ({ x: lugar.x, y, ancora, ...(guia && { guia: y < ys[lugar.i] ? y + 4 : y - corpo }) })))
+    const livre = [...candidatos(alturas), ...candidatos(longe, true)].find((c) => {
       const q = caixa(c, textos[k])
       return q.l >= esq && q.r <= dir && q.t >= topo - 2 && q.b <= base + 4 && !linhaCruza(lx, ly, q)
         && !outras.some((o) => q.l < o.r + 4 && o.l < q.r + 4 && q.t < o.b && o.t < q.b)

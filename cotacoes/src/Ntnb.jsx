@@ -45,6 +45,7 @@ export function NtnbHistorico({ range, venc, onVenc }) {
         points={points}
         history={all}
         fmt={rate}
+        vfmt={(x) => `${n2(x)}%`} // no desenho, só o número: "% a.a." já está no título
         label={rotuloVenc(v)}
         refresh={null}
         actions={onVenc && (

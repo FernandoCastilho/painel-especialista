@@ -25,6 +25,8 @@ html:root[data-theme] body :is(#flow,#executiveView,#presentGiro) .ajudaPick:foc
 #faixaResultado .faixaAjuda{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:2px;border:1.3px solid currentColor;border-radius:50%;font-size:.6875rem;font-style:normal;font-weight:700;line-height:1}
 /* A tela de trás não anda para o lado enquanto uma explicação está aberta. */
 html:has(:is(#ajudaPrazo,#ajudaCet,#zapGiro)[open]){scrollbar-gutter:stable}
+/* Quadro do "?" com texto abaixo da borda: a última linha esmaece e uma seta avisa que dá para rolar. */
+:is(#ajudaPrazo,#ajudaCet).temMais::after{content:"↓";content:"↓"/"";position:sticky;bottom:calc(-1*clamp(1rem,3vw,1.4rem));z-index:1;box-sizing:border-box;display:block;height:60px;margin:-60px calc(-1*clamp(1rem,3vw,1.4rem)) 0;padding-top:34px;text-align:center;color:var(--cg-link);font-size:1.125rem;font-weight:700;line-height:1;pointer-events:none;background:linear-gradient(transparent,var(--cg-panel) 56%)}
 @media print{.ajudaPick,.flowAmpliar{display:none!important}}
 
 /* Parcelas ampliadas: o mesmo quadro ocupa a tela, com a edição ativa. */

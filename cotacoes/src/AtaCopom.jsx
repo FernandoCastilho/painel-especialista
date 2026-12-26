@@ -3,6 +3,9 @@ import Help from './Help.jsx'
 import { ATA_COPOM as ata } from './ataCopom.js'
 import './AtaCopom.css'
 
+// O número e a unidade andam juntos na mesma linha ("13,75% a.a.", "R$ 5,70"), também em tela estreita.
+const juntos = (texto) => texto.replaceAll('% a.a.', '%\u00a0a.a.').replaceAll('R$ ', 'R$\u00a0')
+
 // Card da aba Juros, acima do CDI: decisão da última ata do Copom,
 // leitura executiva curta e análise completa ao tocar em "Ver análise".
 // Dado editorial conferido na fonte oficial (ataCopom.js), com fonte e data na tela.
@@ -22,7 +25,7 @@ export default function AtaCopom() {
       </header>
       <div className="ata-decisao">
         <span>Decisão</span>
-        <strong>{ata.decisao}</strong>
+        <strong>{juntos(ata.decisao)}</strong>
         <small>{ata.detalheDecisao} · próxima reunião {ata.proximaReuniao}</small>
       </div>
       <div className="ata-leitura">
@@ -35,7 +38,7 @@ export default function AtaCopom() {
       </div>
       <dl className="ata-projecoes">
         {ata.projecoes.map((item) => (
-          <div key={item.rotulo}><dt>{item.rotulo}</dt><dd>{item.valor}</dd></div>
+          <div key={item.rotulo}><dt>{item.rotulo}</dt><dd>{juntos(item.valor)}</dd></div>
         ))}
       </dl>
       <button type="button" className="ata-botao" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
@@ -47,7 +50,7 @@ export default function AtaCopom() {
           {ata.analise.map((item) => (
             <div key={item.titulo}>
               <h5>{item.titulo}</h5>
-              <p>{item.texto}</p>
+              <p>{juntos(item.texto)}</p>
             </div>
           ))}
         </div>
@@ -61,7 +64,7 @@ export default function AtaCopom() {
 export function AtaCopomLinha() {
   return (
     <p className="ata-linha">
-      <strong>Ata do Copom:</strong> {ata.decisao} ({ata.reuniao}ª reunião, ata de {ata.divulgadaEm}) · próxima reunião {ata.proximaReuniao}. <span>Banco Central do Brasil.</span>
+      <strong>Ata do Copom:</strong> {juntos(ata.decisao)} ({ata.reuniao}ª reunião, ata de {ata.divulgadaEm}) · próxima reunião {ata.proximaReuniao}. <span>Banco Central do Brasil.</span>
     </p>
   )
 }

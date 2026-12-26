@@ -19,7 +19,7 @@ const COLORS = { CDI: 'var(--chart-teal)', SELIC: 'var(--chart-purple)', ESTR: '
 // Meta Selic só tem os dias de mudança: desenha em degraus.
 const stepify = (pts) => pts.flatMap((p, i) => (i ? [{ t: p.t, bid: pts[i - 1].bid }, p] : [p]))
 
-export function RateChart({ id, title, subtitle, color, points, history, step, scales, fmt, label, note, actions, help, refresh = ['macro.json'] }) {
+export function RateChart({ id, title, subtitle, color, points, history, step, scales, fmt, vfmt, label, note, actions, help, refresh = ['macro.json'] }) {
   const [ref, width] = useWidth()
   const ok = points && points.length > 1
   const diff = ok ? points[points.length - 1].bid - points[0].bid : 0
@@ -46,7 +46,7 @@ export function RateChart({ id, title, subtitle, color, points, history, step, s
       {actions && <div className="chart-actions">{actions}</div>}
       <div ref={ref}>
         {ok ? (
-          <Plot points={points} history={history} step={step} scales={scales} width={width} color={color} code={id} fmt={fmt} label={label} nice labels />
+          <Plot points={points} history={history} step={step} scales={scales} width={width} color={color} code={id} fmt={fmt} vfmt={vfmt} label={label} nice labels />
         ) : (
           <div className="placeholder" style={{ height: 120 }}>Sem dados no período.</div>
         )}

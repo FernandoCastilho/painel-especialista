@@ -285,6 +285,7 @@ main.app { max-width: 1200px; margin: 0 auto; padding: 16px 16px 96px; }
 .qb:hover { background:var(--surface-2); }
 .qb .tk { background:var(--surface-3); color:var(--fg); }
 
+.vguia { stroke:var(--mut); stroke-width:1; }
 .vlabel { fill:var(--fg); font-size:12px; font-variant-numeric:tabular-nums; paint-order:stroke; stroke:var(--card); stroke-width:3px; stroke-linejoin:round; }
 .plot.light { background:#fff; border-radius:8px; --fg:#0f172a; --mut:#475569; --line:#cbd5e1; --card:#fff; }
 .plot.light .tip { background:#fff; color:#0f172a; }

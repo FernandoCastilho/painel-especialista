@@ -347,10 +347,11 @@ function PlotView({ points: base, width, color, code, intraday, fmt, vfmt, label
         {g.lacunas && <path className="fx-lacuna-5min" d={g.lacunas} fill="none" stroke={color} strokeWidth="1.2" strokeLinecap="round" opacity=".65" aria-hidden="true" pointerEvents="none" />}
         {escalaCinco && points.map((p) => <circle key={p.t} className="fx-ponto-5min" cx={g.x(p.t)} cy={g.y(p.bid)} r="0.9" fill={color} pointerEvents="none" />)}
         <circle cx={g.x(last.t)} cy={g.y(last.bid)} r="4" fill={color} className="ring" />
-        {labels && !(cambio && intraday) && lugares.map(({ i, x, y, ancora }) => {
+        {labels && !(cambio && intraday) && lugares.map(({ i, x, y, ancora, guia }) => {
           const p = points[i]
           return (
             <g key={p.t} pointerEvents="none">
+              {guia != null && <line x1={x} x2={x} y1={g.y(p.bid)} y2={guia} className="vguia" />}
               <circle cx={x} cy={g.y(p.bid)} r="2.5" fill={color} />
               <text x={x} y={y} textAnchor={ancora} className="vlabel">{textoDoRotulo(p.bid)}</text>
             </g>

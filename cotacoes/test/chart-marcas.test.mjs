@@ -97,3 +97,20 @@ test('série desenhada em degrau: a conferência segue o degrau, na alta e na qu
     }
   }
 })
+
+test('linha muito agitada: o rótulo se afasta até um vão livre e leva o traço que o liga ao ponto', async () => {
+  const { lugarDosRotulos } = await import('../src/chartMarcas.js')
+  // Começo e fim no meio de um vaivém forte, como na NTN-B e na SOFR: junto do ponto não há lugar.
+  const vals = Array.from({ length: 120 }, (_, i) => 7.4 + (i % 2 ? 0.35 : -0.35) * (i > 40 && i < 80 ? 0.2 : 1))
+  vals[0] = vals[119] = 7.4
+  for (const w of [205, 240, 420]) {
+    const x = xs(120, w).map((v) => v + 58), y = vals.map((v) => 12 + (8.5 - v) / 2.5 * 200)
+    const marcas = [{ i: 0, vale: false }, { i: 119, vale: false }], textos = ['7,40%', '7,40%']
+    lugarDosRotulos(marcas, x, y, textos, { topo: 12, base: 212, esq: 58, dir: 58 + w }).forEach((l, k) => {
+      assert.equal(l.x, x[l.i], 'o rótulo continua na data do ponto')
+      assert.equal(dentro(l, textos[k], x, y), false, `linha sobre ${textos[k]} com ${w} px`)
+      assert.ok(Number.isFinite(l.guia), 'rótulo afastado tem o traço')
+      assert.ok(l.y >= 12 && l.y <= 216, 'fica dentro do gráfico')
+    })
+  }
+})

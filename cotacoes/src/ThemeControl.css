@@ -23,8 +23,8 @@
 /* Long section names must yield space to the three 44px mobile controls. */
 @media (max-width:999px) {
   main.app .top:has(.theme-mobile) > h1 {
-    min-width:0;
+    min-width:min-content;
     white-space:normal;
-    overflow-wrap:anywhere;
+    overflow-wrap:break-word;
   }
 }
