@@ -137,9 +137,11 @@ test('BCE lento: tenta de novo uma vez e só desiste depois da segunda falha', a
 test('€STR: BCE responde bem, mas com série velha: marca atraso e avisa no fim do dia útil', () => {
   const lido = '2026-12-29T20:00:00Z' // terça, 17h de Brasília: já deveria existir 28/12
   assert.equal(estrEsperado(t(lido)), '2026-12-28')
-  const velho = estrFile([{ date: '2026-12-23', value: 2.44 }], lido, { stale: true })
+  const velho = estrFile([{ date: '2026-12-24', value: 2.44 }], lido, { stale: true })
   assert.deepEqual(staleReport({ estr: velho }, t('2026-12-29T13:00:00Z')), []) // 10h: ainda não
   assert.deepEqual(staleReport({ estr: velho }, t('2026-12-29T20:30:00Z')).map((i) => i.key), ['estr'])
+  // Depois que avisa, o alerta não apaga e reacende enquanto a série não andar (inclusive na virada do ano).
+  for (let h = t('2026-12-29T20:30:00Z'); h < t('2027-01-05T00:00:00Z'); h += 36e5) assert.equal(staleReport({ estr: velho }, h).length, 1, new Date(h).toISOString())
   // Uma falha de leitura depois da série velha não apaga o alerta.
   const falhou = estrRetido(velho, new Error('tempo esgotado'), t('2026-12-29T20:30:00Z'))
   assert.deepEqual(staleReport({ estr: falhou }, t('2026-12-29T20:30:00Z')).map((i) => i.key), ['estr'])

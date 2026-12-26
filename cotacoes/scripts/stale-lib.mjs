@@ -9,7 +9,7 @@ import { b3ClosedDay, saoPauloParts } from './data-schedules.mjs'
 import { COMMODITIES, EIA_DAILY } from './commodities-lib.mjs'
 import { addDays } from '../src/holidays.js'
 import { proximaEia } from '../src/oilStatus.js'
-import { estrEsperado } from './estr-lib.mjs'
+import { proximoTarget } from './estr-lib.mjs'
 const LABELS = {
   macro: { cdi: 'CDI', selic: 'Selic', sofr: 'SOFR', sofrAvg: 'médias da SOFR', focus: 'Boletim Focus', ptax: 'PTAX' },
   curves: { br: 'DI x pré', cc: 'cupom cambial', us: 'Treasuries' },
@@ -80,9 +80,9 @@ export function staleDosArquivos(files, now = Date.now()) {
     commodities: Object.fromEntries((commodities?.commodities ?? []).filter((c) => c.id in EIA_DAILY && parado(c)).map((c) => [c.id, desde(c, c.checkedAt)])),
     // Falha de leitura conta mesmo quando o último número ainda é o atual (series.error); some na primeira leitura boa.
     // Série velha (stale) conta desde a data do número que falta. Com as duas coisas juntas, vale o instante mais antigo.
-    estr: estr?.series?.error || estr?.series?.stale ? { estr: Math.min(
+    estr: (estr?.series?.error || estr?.series?.stale) && estr.series.points?.length ? { estr: Math.min(
       estr.series.error ? Date.parse(estr.series.checkedAt) || 0 : Infinity,
-      estr.series.stale ? Date.parse(`${estrEsperado(now)}T12:00:00Z`) : Infinity) || null } : {},
+      estr.series.stale ? Date.parse(`${proximoTarget(estr.series.points.at(-1).date)}T12:00:00Z`) : Infinity) || null } : {},
   }
 }
 

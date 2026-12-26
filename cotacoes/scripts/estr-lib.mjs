@@ -27,6 +27,9 @@ export function targetFechado(date) {
 }
 const diaTarget = (date) => { let d = date; while (targetFechado(d)) d = addDays(d, -1); return d }
 
+// Primeiro dia TARGET depois de `date`: o número que falta quando a série para nessa data.
+export const proximoTarget = (date) => { let d = addDays(date, 1); while (targetFechado(d)) d = addDays(d, 1); return d }
+
 // Última data de €STR que já deveria estar publicada: o BCE divulga às 8h de Frankfurt, em dia TARGET, a taxa do dia TARGET anterior.
 // Conta a partir das 9h, hora até a qual o BCE pode corrigir o número.
 export function estrEsperado(now = Date.now()) {
