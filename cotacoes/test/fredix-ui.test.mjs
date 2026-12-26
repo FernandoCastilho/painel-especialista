@@ -80,7 +80,7 @@ test('Fredix: clique duplo envia uma vez só', async t => {
 })
 
 test('Fredix: sem servidor configurado, o botão não aparece', async t => {
-  const deps = { react: React, 'react-dom': { createPortal: el => el }, './fredixConfig.json': {}, './fredix.js': fredix, './fredixSeguranca.js': seguranca, './acessoEmail.js': { lerAcesso: () => acesso }, './FredixChat.css': {} }
+  const deps = { react: React, 'react-dom': { createPortal: el => el }, './fredixConfig.json': {}, './fredix.js': fredix, './fredixSeguranca.js': seguranca, './acessoEmail.js': { lerAcesso: () => null }, './FredixChat.css': {} }
   const { code } = await transform(await readFile(new URL('../src/FredixChat.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   runInNewContext(code, { module, exports: module.exports, window: {}, document: { body: {} }, require: nome => deps[nome] ?? require(nome), AbortController, setTimeout, clearTimeout })
