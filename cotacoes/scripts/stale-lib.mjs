@@ -79,9 +79,10 @@ export function staleDosArquivos(files, now = Date.now()) {
     oil: parado(oil) ? { brent: desde(oil, oil.generatedAt) } : {},
     commodities: Object.fromEntries((commodities?.commodities ?? []).filter((c) => c.id in EIA_DAILY && parado(c)).map((c) => [c.id, desde(c, c.checkedAt)])),
     // Falha de leitura conta mesmo quando o último número ainda é o atual (series.error); some na primeira leitura boa.
-    // Leitura boa com série velha (stale sem error) conta desde a data do número que falta.
-    estr: estr?.series?.error ? { estr: Date.parse(estr.series.checkedAt) || null }
-      : estr?.series?.stale ? { estr: Date.parse(`${estrEsperado(now)}T12:00:00Z`) } : {},
+    // Série velha (stale) conta desde a data do número que falta. Com as duas coisas juntas, vale o instante mais antigo.
+    estr: estr?.series?.error || estr?.series?.stale ? { estr: Math.min(
+      estr.series.error ? Date.parse(estr.series.checkedAt) || 0 : Infinity,
+      estr.series.stale ? Date.parse(`${estrEsperado(now)}T12:00:00Z`) : Infinity) || null } : {},
   }
 }
 

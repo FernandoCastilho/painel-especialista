@@ -140,6 +140,9 @@ test('€STR: BCE responde bem, mas com série velha: marca atraso e avisa no fi
   const velho = estrFile([{ date: '2026-12-23', value: 2.44 }], lido, { stale: true })
   assert.deepEqual(staleReport({ estr: velho }, t('2026-12-29T13:00:00Z')), []) // 10h: ainda não
   assert.deepEqual(staleReport({ estr: velho }, t('2026-12-29T20:30:00Z')).map((i) => i.key), ['estr'])
+  // Uma falha de leitura depois da série velha não apaga o alerta.
+  const falhou = estrRetido(velho, new Error('tempo esgotado'), t('2026-12-29T20:30:00Z'))
+  assert.deepEqual(staleReport({ estr: falhou }, t('2026-12-29T20:30:00Z')).map((i) => i.key), ['estr'])
   assert.match(readFileSync(new URL('../scripts/fetch-estr.mjs', import.meta.url), 'utf8'), /stale: points\.at\(-1\)\.date < estrEsperado/)
 })
 
@@ -150,4 +153,5 @@ test('EIA com próxima data absurda não silencia a tela nem o alerta; vigia nã
   assert.deepEqual(Object.keys(staleDosArquivos({ oil: erro }, t('2026-12-29T15:00:00Z')).oil), ['brent'])
   const now = t('2026-12-23T17:00:00Z')
   assert.equal(quotesAlertDecision({ generatedAt: now - 60000, now, quotes: { USDBRL: q(5.6, now) }, cnh: null }).alert, null)
+  assert.equal(quotesAlertDecision({ generatedAt: now - 45 * 60000, now, quotes: { USDBRL: q(5.6, now - 45 * 60000) }, cnh: null }).alert, true)
 })
