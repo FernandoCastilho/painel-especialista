@@ -1,5 +1,5 @@
 // Service worker: abre o app sem rede (último conteúdo) e mantém os dados no cache.
-// Versão do cache: troque ao mudar a estratégia ou uma imagem que mantém o nome (ex.: bank-logos/); os arquivos com hash do Vite se renovam sozinhos.
+// Versão do cache: troque só se uma cópia guardada puder quebrar o app; os arquivos com hash do Vite e os sem hash (fotos, logos) se renovam sozinhos.
 const CACHE = 'cotacoes-v7'
 const SHELL = ['./', './manifest.webmanifest', './favicon.svg', './icon-192.png', './icon-512.png']
 
@@ -44,6 +44,15 @@ const networkFirst = async (req) => {
 // Cache primeiro (arquivos estáticos com hash no nome).
 const cacheFirst = async (req) => (await match(req)) ?? fetch(req).then((res) => put(req, res))
 
+// Arquivos sem hash (fotos, logos, áudios): mostra a cópia guardada na hora e confere no servidor em segundo plano.
+// Uma imagem trocada com o mesmo nome aparece na abertura seguinte.
+const cacheThenRefresh = async (event, req) => {
+  const cached = await match(req)
+  if (!cached) return cacheFirst(req)
+  event.waitUntil(fetch(req, { cache: 'no-cache' }).then((res) => put(req, res)).catch(() => {}))
+  return cached
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
@@ -60,8 +69,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(req).then((r) => r ?? caches.match('./')))
   } else if (/\.json$/.test(url.pathname)) {
     event.respondWith(networkFirst(req))
-  } else {
+  } else if (url.pathname.includes('/assets/')) {
     event.respondWith(cacheFirst(req))
+  } else {
+    event.respondWith(cacheThenRefresh(event, req))
   }
 })
 

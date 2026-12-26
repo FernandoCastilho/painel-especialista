@@ -24,6 +24,11 @@ test('Mercado mobile aprovado: topo enxuto, feriado em uma linha e cartões sem 
   const desk = read('TerminalDesk.jsx')
   assert.match(desk, /Moedas · hoje/)
   assert.match(desk, /kpi-stale-badge/)
+  // O selo ocupa a largura do cartão: com o teto de 62%, o texto saía do contorno no celular.
+  const selo = read('Terminal.css').match(/\.kpi-stale-badge \{[^}]*\}/g)
+  assert.equal(selo.length, 1)
+  assert.match(selo[0], /max-width: 100%/)
+  assert.doesNotMatch(selo[0], /nowrap/)
   assert.doesNotMatch(desk, /referência anterior/)
   assert.match(desk, /fechamento anterior/)
   assert.match(desk, /kpi-range-track/)

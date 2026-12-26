@@ -11,7 +11,7 @@ const read = async (f) => {
   }
 }
 const hours = Number(process.env.STALE_HOURS ?? 6)
-const items = staleReport({ macro: await read('macro'), curves: await read('curves'), news: await read('news'), indexadores: await read('indexadores'), bndes: await read('bndes'), moedas: await read('moedas') }, Date.now(), hours)
+const items = staleReport({ macro: await read('macro'), curves: await read('curves'), news: await read('news'), indexadores: await read('indexadores'), bndes: await read('bndes'), moedas: await read('moedas'), oil: await read('oil'), commodities: await read('commodities'), estr: await read('estr') }, Date.now(), hours)
 const out = `${process.env.RUNNER_TEMP ?? '/tmp'}/stale.json`
 // calendarioB3: contagem regressiva do calendário de pregão conferido, para o lembrete do deploy (ver data-schedules.mjs)
 const calendarioB3 = b3CalendarReminder()

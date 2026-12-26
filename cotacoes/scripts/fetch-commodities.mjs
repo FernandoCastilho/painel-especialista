@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { collectPulpApi } from './pulp-lib.mjs'
 import { loadPrevious } from './prev-lib.mjs'
+import { EIA_HEADERS } from './oil-lib.mjs'
 import { COMMODITIES, EIA_DAILY, PINK_PAGE_URL, discoverPinkSheetUrl, buildEiaDaily, parsePinkRows, commodityFallback } from './commodities-lib.mjs'
 
 const output = new URL('../public/commodities.json', import.meta.url)
@@ -16,13 +17,13 @@ const previous = async id => {
   const remote = await remotePromise
   return [local, remote].flatMap(data => Array.isArray(data?.commodities) ? data.commodities.filter(c => c.id === id) : [])
 }
-async function get(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30000) })
+async function get(url, headers) {
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(30000) })
   if (!response.ok) throw new Error(`Fonte: HTTP ${response.status}`)
   return response
 }
 async function collectDaily(id) {
-  try { return buildEiaDaily(id, await (await get(COMMODITIES.find(c => c.id === id).sourceUrl)).text(), now) }
+  try { return buildEiaDaily(id, await (await get(COMMODITIES.find(c => c.id === id).sourceUrl, EIA_HEADERS)).text(), now) }
   catch (error) { console.warn(`${id}: ${error.message}`); return commodityFallback(id, await previous(id), error) }
 }
 const monthly = COMMODITIES.filter(c => !(c.id in EIA_DAILY) && c.id !== 'pulp-br')

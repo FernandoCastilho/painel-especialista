@@ -64,6 +64,7 @@ test('Painel: o arquivo do robô fica na branch tv, ao lado da data', () => {
 test('robô agendado publica só fora de pull request e só a branch tv', () => {
   const y = readFileSync(new URL('../../.github/workflows/tv-ao-vivo.yml', import.meta.url), 'utf8')
   assert.match(y, /- cron: '/)
+  assert.match(y, /push:\n\s+branches: \[main\]/, 'mudança de canal publicada roda na hora')
   assert.match(y, /if: github\.event_name != 'pull_request'/)
   assert.match(y, /git push -q -f "\$PUSH_URL" tv\b/)
   assert.doesNotMatch(y, /HEAD:data|\s data\s*$/m)

@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 
 function worker() {
-  const handlers = {}, entries = new Map()
+  const handlers = {}, entries = new Map(), background = []
   let version = 0, mode = 'online', quota = false
   const cache = {
     async put(key, response) { if (quota) throw Error('quota'); entries.set(String(key), response.clone()) },
@@ -21,10 +21,11 @@ function worker() {
   })
   return {
     entries,
+    settled: () => Promise.all(background.splice(0)),
     mode(value) { mode = value }, quota(value) { quota = value },
     async request(path = 'macro.json?t=1', origin = 'https://panel.example') {
       let result
-      handlers.fetch({ request: { method: 'GET', url: `${origin}/${path}` }, respondWith(promise) { result = promise } })
+      handlers.fetch({ request: { method: 'GET', url: `${origin}/${path}` }, respondWith(promise) { result = promise }, waitUntil(promise) { background.push(promise) } })
       return result ? await result : undefined
     },
   }
@@ -64,4 +65,22 @@ test('retired data is unavailable online and offline even when cached', async ()
   assert.equal((await sw.request('movimento-falimentar.json?t=1')).status, 410)
   sw.mode('offline')
   assert.equal((await sw.request('movimento-falimentar.json')).status, 410)
+})
+
+test('foto trocada com o mesmo nome aparece na abertura seguinte; arquivo com hash não volta à rede', async () => {
+  const sw = worker()
+  const versao = async path => (await (await sw.request(path)).json()).version
+  assert.equal(await versao('sector-images/pet.jpg'), 1)
+  assert.equal(await versao('sector-images/pet.jpg'), 1, 'mostra a cópia guardada na hora')
+  await sw.settled()
+  assert.equal(await versao('sector-images/pet.jpg'), 2, 'a conferência em segundo plano trouxe a nova')
+  await sw.settled()
+  sw.mode('offline')
+  assert.equal(await versao('sector-images/pet.jpg'), 3)
+  await sw.settled()
+  sw.mode('online')
+  assert.equal(await versao('assets/index-abc12345.js'), 4)
+  assert.equal(await versao('assets/index-abc12345.js'), 4)
+  await sw.settled()
+  assert.equal(await versao('assets/index-abc12345.js'), 4)
 })
