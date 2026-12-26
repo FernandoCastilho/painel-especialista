@@ -228,8 +228,7 @@
 .bw .cx-finame input[aria-invalid=true] { border-color:#c0392b; background:var(--bw-bad-soft); }
 .bw .cx-finame .fm-unidade { font-size:.75rem; color:var(--bw-mut); white-space:nowrap; }
 .bw .cx-finame .cx-error { margin:0; font-size:.75rem; line-height:1.35; }
-.bw .cx-finame .fi-help > button,.bw #fm-result .cx-matrix .fi-help > button { width:24px; min-width:24px; height:24px; min-height:24px; font-size:9px; color:var(--bw-mut); }
-.bw .cx-finame .fi-help > button::before { width:14px; height:14px; }
+.bw .cx-finame .fi-help > button,.bw #fm-result .cx-matrix .fi-help > button { width:24px; min-width:24px; height:24px; min-height:24px; color:var(--bw-mut); }
 .bw .fm-financed { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0; min-height:36px; padding:6px 10px; border-radius:8px; background:var(--bw-soft); font-size:.8rem; color:var(--bw-mut); }
 .bw .fm-financed b { color:var(--bw-ink); font-size:.875rem; }
 .bw .fm-rates { display:grid; gap:6px; }
@@ -375,7 +374,6 @@
 .bw .cx-finame .cx-field input:not([type=checkbox]),.bw .cx-finame select,.bw .bw-profile select,.bw .fm-rate-row input { height:44px; min-height:44px; }
 .bw .fm-financed { min-height:44px; }
 .bw .cx-finame .fi-help > button,.bw #fm-result .cx-matrix .fi-help > button,.bw #fm-result > header > .fi-help > button,.bw .fm-input-panel > header .fi-help > button { width:44px; min-width:44px; height:44px; min-height:44px; margin:-10px -10px -10px -8px; }
-.bw .cx-finame .fi-help > button::before,.bw #fm-result .fi-help > button::before { width:14px; height:14px; }
 .bw .cx-finame .fm-rotulo { min-height:24px; }
 .bw .cx-finame .fm-rate-row { grid-template-columns:34px 88px minmax(0,1fr) 28px; }
 .bw .fm-rate-row > .fi-help { justify-self:center; }

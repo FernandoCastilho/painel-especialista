@@ -333,7 +333,9 @@ test('crescimento constante não vira mês fora do padrão e o alerta de dívida
     l2.push(`${fat.rotuloMes(k)} ${1000 - i * 5} ${i >= 18 ? '7.500' : '5.000'}`)
   }
   const b = fat.analisarSerie(fat.parseFaturamento(l2.join('\n')).meses)
-  assert.ok(b.atencao.some((t) => /Endividamento evoluiu pior que o faturamento em 12 meses até jun\/26 \(dívida 50%/.test(t)), b.atencao.join(' | '))
+  assert.ok(b.atencao.some((t) => /Endividamento evoluiu pior que o faturamento em 12 meses até jun\/26 \(dívida 50,00%, faturamento -\d+,\d{2}%\)/.test(t)), b.atencao.join(' | '))
+  // A imagem exportada mostra a mesma variação da tela, com duas casas (26/12/2026).
+  assert.ok(fat.blocosAnalise(b).flatMap((x) => x.itens).some((t) => /\(\+50,00% contra /.test(t)))
   // Um saldo só já aparece na análise.
   const c = fat.analisarSerie(fat.parseFaturamento('jan/26 1.000 0\nfev/26 1.000 0\nmar/26 1.000 0\nabr/26 1.000 0\nmai/26 1.000 0\njun/26 1.000 3.000').meses)
   assert.equal(c.endividamento.ultimo, 3000)
