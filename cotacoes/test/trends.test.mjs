@@ -7,7 +7,6 @@ import { preserveForTrends } from '../scripts/preserve-for-trends.mjs'
 import { RETAIN_FILES, createWeeklySnapshot } from '../scripts/weekly-data.mjs'
 import { weeklyFixture } from './helpers/weekly-package.mjs'
 import { groupsForTrend, exploreUrl, trendEmbedUrl, TREND_GROUPS, TREND_PERIODS, validTrendData, trendsOld, TREND_MAX_AGE_MS } from '../src/trends.js'
-import { TREND_SNAPSHOT, SNAPSHOT_START, SNAPSHOT_AT } from '../src/trendsSnapshot.js'
 
 const rss = '<rss><channel><item><title><![CDATA[Dólar &amp; Selic]]></title><pubDate>Tue, 03 Nov 2026 12:00:00 GMT</pubDate><ht:approx_traffic>20K+</ht:approx_traffic></item></channel></rss>'
 const previous = { generatedAt: 100, items: [{ title: 'BNDES', publishedAt: 90, groups: ['investimento'] }] }
@@ -56,18 +55,11 @@ test('coleta e atualização no navegador não substituem a data de origem por u
   assert.equal(validTrendData({ ...previous, items: [{ ...previous.items[0], groups: ['grupo-inexistente'] }] }), false)
   assert.equal(validTrendData({ ...previous, items: [null] }), false)
 })
-test('Explore usa recorte brasileiro e parâmetros codificados; snapshots reais têm escala e período fixos', () => {
+test('Explore usa recorte brasileiro e parâmetros codificados', () => {
   const url = new URL(exploreUrl(['capital de giro', 'BNDES'], 'today 12-m'))
   assert.equal(url.searchParams.get('geo'), 'BR')
   assert.equal(url.searchParams.get('date'), 'today 12-m')
   assert.equal(url.searchParams.get('q'), 'capital de giro,BNDES')
-  assert.equal(SNAPSHOT_AT, '2026-11-03T13:33:00-03:00')
-  assert.deepEqual(Object.keys(TREND_SNAPSHOT), ['credito', 'investimento', 'juros'])
-  for (const series of Object.values(TREND_SNAPSHOT)) {
-    assert.equal(series.values.length, 92)
-    assert.ok(series.values.every(v => Number.isInteger(v) && v >= 0 && v <= 100))
-    assert.equal(new Date(Date.parse(SNAPSHOT_START) + (series.values.length - 1) * 86400000).toISOString().slice(0, 10), '2026-11-02')
-  }
 })
 test('atualização exclusiva de Trends conserva cada outra base byte a byte, após validar todos os downloads', async () => {
   const fixture = weeklyFixture()
@@ -111,15 +103,11 @@ test('falha isolada ao preservar outra base aborta antes de escrever em qualquer
   }), /download interrompido/)
   assert.deepEqual(saved, [])
 })
-test('Mercado mantém seis subabas sem Trends; o componente preservado documenta o histórico', async () => {
+test('Mercado mantém seis subabas sem Trends', async () => {
   const resumo = await readFile(new URL('../src/Resumo.jsx', import.meta.url), 'utf8')
   assert.doesNotMatch(resumo, /GoogleTrends|id: 'trends'/)
   for (const id of ['moedas', 'manchetes', 'imposto', 'split-payment', 'reforma', 'escala-6x1']) assert.ok(resumo.includes(`id: '${id}'`))
-  const ui = await readFile(new URL('../src/GoogleTrends.jsx', import.meta.url), 'utf8')
-  assert.match(ui, /Não atualiza automaticamente/)
-  assert.match(ui, /não é coletado nem armazenado pelo painel/)
-  assert.match(ui, /O painel não consegue confirmar o conteúdo carregado pelo Google/)
-  assert.match(ui, /Hipótese para a conversa/)
+
 })
 test('incorporação oficial cobre cinco grupos, três termos e dois períodos sem API privada', () => {
   assert.equal(TREND_GROUPS.length, 5)

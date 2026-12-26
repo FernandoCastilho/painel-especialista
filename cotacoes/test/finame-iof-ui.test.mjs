@@ -23,11 +23,11 @@ async function setup(t, overrides = {}, props = {}) {
   deps['./useCurves.js'] = { useCurves: () => ({ data: { br: { sourceDate: '2026-11-06', curves: { '2026-11-06': [[21, 11], [1008, 13], [2520, 15]] } } } }) }
   deps['./bndesHistorico.js'] = await import('../src/bndesHistorico.js')
   deps['./Roteiro.jsx'] = { step: (number, text) => `${number} ${text}` }
-  for (const component of ['FluxoPagamentos', 'ReferenciaMercado', 'EmailEnvelope', 'WhatsAppCotacao', 'BndesDetails', 'BndesExecutiveResult', 'PracaContratoBusca']) deps[`./${component}.jsx`] = { __esModule: true, default: () => null }
+  for (const component of ['FluxoPagamentos', 'ReferenciaMercado', 'EmailEnvelope', 'WhatsAppCotacao', 'BndesDetails', 'PracaContratoBusca']) deps[`./${component}.jsx`] = { __esModule: true, default: () => null }
   deps['./EmailEnvelope.jsx'].EmailEnvelopePdf = () => null
   deps['./BndesPecas.css'] = {}
   deps['./bndesFluxo.js'] = await import('../src/bndesFluxo.js')
-  for (const name of ['moneyInput', 'emprestimo', 'bndes', 'finameMateriais', 'finamePosFixado', 'holidays', 'finameFunding', 'finameResumo', 'format', 'pracaContrato', 'multiSeries', 'numeroBr']) deps[`./${name}.js`] = await import(`../src/${name}.js`)
+  for (const name of ['moneyInput', 'emprestimo', 'bndes', 'finameMateriais', 'finamePosFixado', 'holidays', 'finameFunding', 'format', 'pracaContrato', 'multiSeries', 'numeroBr']) deps[`./${name}.js`] = await import(`../src/${name}.js`)
   deps['./finameCenarios.js'] = await import('../src/finameCenarios.js')
   deps['./bndesEml.js'] = await import('../src/bndesEml.js')
   deps['./FinameCenarios.css'] = {}

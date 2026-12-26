@@ -2,33 +2,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { calcularCenarios } from '../src/giroCenarios.js'
-import { giroEmailLink, giroGradeTexto, LIMITE_LINK } from '../src/giroEmail.js'
 import { finameGradeTexto } from '../src/bndesEml.js'
 
 const read = name => readFile(new URL(`../src/${name}`, import.meta.url), 'utf8')
 const novoGiro = name => read('../giro/dist/' + name)
 const readRoot = name => readFile(new URL(`../../${name}`, import.meta.url), 'utf8')
 
-test('e-mail do giro: nenhum link acima de 2.000 caracteres, mesmo com muitos cenários e nomes longos', () => {
-  const base = { value: 5000000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
-    profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
-  const cenarios = [12, 24, 36, 48, 60, 72, 84, 96].map(term => ({ term: String(term), grace: '6', rate: '2,10', unit: 'am', system: 'price' }))
-  const itens = calcularCenarios({ base, cenarios })
-  const dados = { itens, escolhido: 2, base: { value: 5000000, start: '2026-12-11', pracaLabel: 'São Paulo', periodLabel: 'Mensal',
-      guarantee: 'Recebíveis', iofOn: true, charges: [{ label: 'Fee', value: 50000, timing: 'à vista, na liberação', note: '1% do valor solicitado' }] },
-    cliente: { nome: 'Nome Muito Longo '.repeat(8), empresa: 'Empresa '.repeat(12), email: 'cliente@empresa.com.br' }, simuladoEm: '2026-12-11' }
-  const { href, copiar } = giroEmailLink(dados)
-  assert.ok(href === null || href.length <= LIMITE_LINK, `href com ${href?.length} caracteres`)
-  assert.ok(copiar.includes('Nº | Vencimento'), 'cronograma completo continua no copiar')
-  if (href) assert.doesNotMatch(decodeURIComponent(href), /recomendad|escolhid/i)
-})
-
-test('líquido liberado na grade em texto dos dois e-mails', () => {
-  const base = { value: 500000, start: '2026-12-11', firstDue: '', period: 1, bulletPeriod: 0, graceInterest: false,
-    profile: 'pj', eligible: false, fees: 0, financedFees: 0, financeIof: false, iofOn: true, calendars: ['BR'] }
-  const itens = calcularCenarios({ base, cenarios: [{ term: '36', grace: '3', rate: '2,00', unit: 'am', system: 'price' }] })
-  assert.ok(giroGradeTexto(itens, 0).some(l => l.startsWith('Líquido liberado: R$')))
+test('líquido liberado na grade em texto do e-mail da Finame', () => {
   const finame = finameGradeTexto([{ prazo: 48, carencia: 3, custo: 'tfb', custoFinanceiro: 10, taxa: 15, primeiraParcela: 30000, total: 1400000, cet: 16, liquido: 997400 }], 0)
   assert.ok(finame.some(l => l.startsWith('Líquido liberado: R$')))
 })

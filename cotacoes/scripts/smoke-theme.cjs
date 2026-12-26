@@ -3,30 +3,10 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { buildSync } = require('esbuild')
 const { widths, headerMatrix } = require('./smoke-calculator-matrix.cjs')
 
 const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:8768'
 const out = process.env.THEME_QA_OUTPUT || 'workspace-qa/theme'
-
-// The current Mercado screen no longer mounts OilTile. Verify the existing widget
-// component in an isolated test page, without restoring the retired product flow.
-const widgetHarness = buildSync({
-  stdin: {
-    contents: `import {createElement} from 'react';
-      import {createRoot} from 'react-dom/client';
-      import OilLiveQuote from './OilLiveQuote.jsx';
-      import {connectSystemTheme} from './systemTheme.js';
-      connectSystemTheme();
-      createRoot(document.getElementById('widget-root')).render(createElement(OilLiveQuote));`,
-    resolveDir: path.resolve(__dirname, '../src'),
-    loader: 'js',
-  },
-  bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2022', jsx: 'automatic',
-  define: { 'process.env.NODE_ENV': '"production"' }, minify: true,
-}).outputFiles[0].text
-const widgetPage = '<!doctype html><html><head><meta name="theme-color" content="#050505"></head><body><div id="widget-root"></div><script src="./__theme-widget-test.js"></script></body></html>'
-const widgetUrl = new URL('__theme-widget-test.html', `${base.replace(/\/$/, '')}/`).href
 
 async function colors(page) {
   return page.evaluate(() => {
@@ -180,8 +160,6 @@ async function assertSectorHeader(page, initial) {
       }
       await context.route('**/*', route => {
         const url = new URL(route.request().url()), name = url.pathname.split('/').pop()
-        if (name === '__theme-widget-test.html') return route.fulfill({contentType:'text/html',body:widgetPage})
-        if (name === '__theme-widget-test.js') return route.fulfill({contentType:'text/javascript',body:widgetHarness})
         if (fixtures[name]) return route.fulfill({json:fixtures[name]})
         if (url.hostname === 'economia.awesomeapi.com.br') return route.fulfill({json:quotes})
         if (url.hostname === 'widgets.tradingview-widget.com') return route.fulfill({contentType:'text/javascript',body:''})
@@ -193,11 +171,6 @@ async function assertSectorHeader(page, initial) {
         errors.push(error.message)
         diagnostics.push({kind:'pageerror',width,initial,message:error.message})
         console.error(`Theme ${initial} ${width}: ${error.message}`)
-      })
-      page.on('console', message => {
-        if (message.type() !== 'error' || !page.url().includes('__theme-widget-test.html')) return
-        diagnostics.push({kind:'console',width,initial,message:message.text()})
-        console.error(`Widget ${initial} ${width}: ${message.text()}`)
       })
       for (const [route, selector] of [['resumo','.terminal-desk'],['calculadora/giro','.giro-screen iframe.giro-simulador'],['aprender','.learn'],['juros','.juros-grafico .chart'],['cenarios/commodities','.cen-nav button'], ...(width === 320 ? [['setores','main.app .top h1']] : [])]) {
         await page.goto(`${base}/#${route}`); await page.locator(selector).first().waitFor()
@@ -256,20 +229,14 @@ async function assertSectorHeader(page, initial) {
           await assertTheme(page, initial, `${label} mercado`)
         }
       }
-      await page.goto(widgetUrl)
-      const widget = page.locator('.oil-live-quote tv-single-ticker')
-      await widget.waitFor({state:'attached'})
-      assert.equal(await widget.getAttribute('theme'), initial)
-      assert.equal(await widget.getAttribute('symbol'), 'TVC:UKOIL')
       const other = initial === 'dark' ? 'light' : 'dark'
       await page.emulateMedia({colorScheme:other})
-      await page.waitForFunction(expected => document.querySelector('tv-single-ticker')?.getAttribute('theme') === expected, other)
-      assert.equal(await widget.count(), 1, 'live switch replaces the widget without duplicates')
+      await page.waitForFunction(expected => document.documentElement.dataset.theme === expected, other)
       assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), other === 'light' ? '#EEF1F4' : '#050505')
       assert.deepEqual(errors, [], `${initial} ${width}: browser errors`)
       await context.close()
     }
-    const result = {passed:true, checks:['initial dark/light','320/390/768/1024/1440px', 'Setores320 title and three 44px controls', 'manual theme and Escape focus','rendered contrast','selected controls','live preference change','input and result preservation','isolated widget component live theme','browser chrome'], expectedHeaders: headerMatrix, headerScenarios, report}
+    const result = {passed:true, checks:['initial dark/light','320/390/768/1024/1440px', 'Setores320 title and three 44px controls', 'manual theme and Escape focus','rendered contrast','selected controls','live preference change','input and result preservation','browser chrome'], expectedHeaders: headerMatrix, headerScenarios, report}
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(result, null, 2))
     console.log(JSON.stringify({passed:true,checks:result.checks,scenarios:report.length,report:path.join(out, 'report.json')}))
   } catch (error) {

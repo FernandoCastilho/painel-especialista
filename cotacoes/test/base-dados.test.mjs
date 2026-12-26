@@ -49,7 +49,7 @@ test('base de dados: todas as fontes da governança aparecem na Base de dados', 
 test('fontes detalhadas ficam na Base de dados, com exceções contextuais de Atividade e conteúdo setorial', () => {
   // Preserva a conferência contextual C04 e as atribuições editoriais setoriais,
   // inclusive o estudo com fontes e períodos junto aos gráficos.
-  const permitidos = new Set(['Config.jsx', 'BaseDados.jsx', 'Novidades.jsx', 'SectorProfile.jsx', 'SectorStudy.jsx', 'ResearchedSectorStudy.jsx', 'SectorNews.jsx', 'GoogleTrends.jsx'])
+  const permitidos = new Set(['Config.jsx', 'BaseDados.jsx', 'Novidades.jsx', 'SectorStudy.jsx', 'ResearchedSectorStudy.jsx', 'SectorNews.jsx'])
   for (const f of readdirSync(new URL('../src/', import.meta.url)).filter((x) => x.endsWith('.jsx') && !permitidos.has(x))) {
     const raw = src(f)
     // C04 exige fonte e data da conferência perto do indicador. Mantém a regra
@@ -64,14 +64,9 @@ test('fontes detalhadas ficam na Base de dados, com exceções contextuais de At
     if (['BndesCreditoTfb.jsx', 'BndesTlpExigivel.jsx'].includes(f)) t = t.replace(/<details className="bndes-limits">[\s\S]*?<\/details>/, '')
     // Política do processador de sugestões precisa estar junto do ato de envio.
     if (f === 'FeedbackMascot.jsx') t = t.replace(/<p className="feedback-provider">[\s\S]*?<\/p>/, '')
-    // A apresentação para cliente preserva as referências do cálculo apenas
-    // no slide obrigatório de premissas, sem liberar catálogo no restante da UI.
-    if (f === 'BndesPresentation.jsx') t = t.replace(/<section className="bnp-references">[\s\S]*?<\/section>/, '')
     // Os slides da aba Apresentar saem do painel para a visita ao cliente: cada um leva,
     // no rodapé, o nome curto da fonte. Só o rodapé do slide é liberado, não o resto da tela.
     if (f === 'Apresentar.jsx') t = t.replace(/<footer className="sl-rodape">[\s\S]*?<\/footer>/g, '')
-    // O PDF autônomo solicitado precisa levar consigo as referências do cálculo.
-    if (f === 'BndesPrint.jsx') t = t.replace(/<p className="bnprint-sources">[\s\S]*?<\/p>/, '')
     // CDS Brasil 5 anos: fonte gratuita e não oficial, por isso o nome e o horário ficam na própria linha (decisão de Fernando, 27/11/2026).
     if (f === 'Resumo.jsx') t = t.replace(/<td colSpan=\{3\} className="market-cds-source">[\s\S]*?<\/td>/, '')
     // Na CPR, o guia de enquadramento oferece apenas a lei da cédula e a consulta NCM solicitada.
