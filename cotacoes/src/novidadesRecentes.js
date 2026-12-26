@@ -2,6 +2,15 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '26/12/2026',
+    destaques: ['Mercado no tema escuro: números maiores e quadros mais fáceis de separar'],
+    items: [
+      'No tema escuro, os números principais do Mercado ficaram maiores e os quadros se separam pelo tom de fundo. A moeda escolhida na tabela ganhou uma faixa âmbar na lateral. O preto e âmbar continua.',
+      'Nas outras telas escuras, os quadros também ficaram um pouco mais claros. O filtro escolhido agora fica claro, menos nas Calculadoras. A tela Capital de Giro e a Lousa não mudaram.',
+      'No celular, o aviso "Pendente" do cartão da moeda agora aparece inteiro dentro do contorno, nos dois temas.',
+    ],
+  },
+  {
     date: '25/12/2026',
     destaques: ['Ata do Copom agora fica em Juros', 'Fluxo cambial agora fica abaixo do quadro "Mercado hoje"'],
     items: [
