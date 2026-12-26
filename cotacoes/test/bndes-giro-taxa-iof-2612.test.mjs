@@ -44,6 +44,13 @@ test('na comparação, BNDES Giro cobra IOF e usa a taxa da linha', () => {
   assert.equal(exemploDaLinha(r), 'parcelado')
 })
 
+test('grande empresa no BNDES Giro recebe aviso de enquadramento', () => {
+  const aviso = r => r.notes.some(n => /receita de até R\$ 300 milhões/.test(n))
+  assert.equal(aviso(evaluateColumn(linha({ bUso: 'giro', bPorte: 'grande' }), topo)), true)
+  assert.equal(aviso(evaluateColumn(linha({ bUso: 'giro' }), topo)), false)
+  assert.equal(aviso(evaluateColumn(linha({ bPorte: 'grande' }), topo)), false)
+})
+
 test('BNDES Giro segue o prazo e os custos da linha', () => {
   assert.match(evaluateColumn(linha({ bUso: 'giro' }), { ...topo, term: '72' }).error, /60 meses/)
   assert.equal(evaluateColumn(linha(), { ...topo, term: '72' }).ok, true)

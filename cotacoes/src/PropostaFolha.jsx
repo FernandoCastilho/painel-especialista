@@ -19,6 +19,7 @@ const CUIDADO = {
   finame: 'Vale só para máquina ou equipamento novo, nacional e credenciado no BNDES.',
   'finame-materiais': 'Só reembolsa notas dos 12 meses anteriores, de itens da lista do BNDES.',
   bndes: 'O item financiado e a empresa precisam se enquadrar na linha do BNDES.',
+  'bndes-giro': 'Há IOF, descontado do valor que entra no caixa. A linha atende empresa com receita de até R$ 300 milhões por ano.',
   finimp: 'O valor em reais varia com a moeda se o câmbio não for travado. Impostos de importação e despesas locais costumam ficar de fora.',
   'conta-garantida': 'Fica cara quando o saldo fica parado, e a renovação do limite não é garantida.',
   desconto: 'Só vale para venda já faturada.',
@@ -26,7 +27,7 @@ const CUIDADO = {
 }
 const cuidadoDaLinha = op => CUIDADO[op.cuidado ?? op.id] ?? op.avisosPerfil[0] ?? 'Condições a confirmar.'
 
-// Operação da Necessidade do Cliente no formato de linha da folha. O texto vem da Árvore; no BNDES a coluna não diz a linha exata.
+// Operação da Necessidade do Cliente no formato de linha da folha. O texto vem da Árvore; no BNDES, o cuidado segue a linha escolhida na coluna.
 export function itemDaOperacao(r, i, varias, regime) {
   // Prazo da própria linha, pelo último vencimento: o do topo pode ser outro.
   const prazoMeses = Math.round((new Date(r.lastDate) - new Date(r.start)) / 86400000 / 30.4)
@@ -34,7 +35,7 @@ export function itemDaOperacao(r, i, varias, regime) {
   const base = op ? { ...op, avisosPerfil: op.avisos?.({ regime, prazoMeses, garantias: [], usoConta: [], respostas: {} }) ?? [] }
     : { resumo: r.modality === 'bndes' ? 'Financiamento com recurso do BNDES, por meio do banco.' : 'Condições conforme a proposta informada.', fontes: [], avisosPerfil: [] }
   const label = varias ? `${i + 1}. ${r.label}` : r.label
-  return { estado: 'ok', r: { ...r, label }, op: { ...base, id: `op-${i}`, cuidado: r.modality === 'giro-cdi' ? r.modality : id, nome: label } }
+  return { estado: 'ok', r: { ...r, label }, op: { ...base, id: `op-${i}`, cuidado: r.modality === 'giro-cdi' ? r.modality : r.giro ? 'bndes-giro' : id, nome: label } }
 }
 
 export function Tabela({ resultados }) {

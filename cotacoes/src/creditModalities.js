@@ -231,7 +231,7 @@ function bndes(col, p) {
     rateLabel: `${CUSTOS.find(x => x.id === col.bLine)?.label ?? col.bLine} · taxa final ${sim.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.a.`,
     systemLabel: `${SYSTEM_OPTIONS.find(([id]) => id === p.system)?.[1] ?? p.system} · ${pagamentos(rows.length)}`,
     graceNote: p.grace > 0 ? `Carência de ${plural(p.grace, 'mês', 'meses')} com juros pagos ${{ 1: 'todo mês', 3: 'a cada 3 meses', 6: 'a cada 6 meses' }[periods] ?? 'no período'} (convenção BNDES)` : '',
-    notes: [...sim.avisos, 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
+    notes: [...sim.avisos, ...(giro && !porte.mpme ? ['O BNDES Giro atende empresa com receita de até R$ 300 milhões por ano. Confirme com o agente se esta empresa se enquadra.'] : []), 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
   })
   return { ...result, giro, finalRate: sim.taxa }
 }
