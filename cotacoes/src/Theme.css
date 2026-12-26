@@ -133,7 +133,7 @@ main.app .bn-official-links a {
 :root[data-theme="light"] body .currency-comparison .seg button[aria-pressed=true],
 :root[data-theme="light"] body .chips button[aria-pressed=true], :root[data-theme="light"] body .drp-cell.is-edge,
 :root[data-theme="light"] body .update-notice button {
-  background:var(--brand-fill); border-color:var(--brand-fill); color:var(--on-brand);
+  background:var(--brand-fill); border-color:var(--brand-fill); color:var(--p-on-orange, #000); /* preto no âmbar vivo: 11,46:1; branco dava 1,83:1 */
 }
 /* Section tabs remain underlined, rather than looking like data filters. */
 :root[data-theme="light"] body .seg.bn-fam button[aria-pressed=true], :root[data-theme="light"] body .cen-nav button.on {
