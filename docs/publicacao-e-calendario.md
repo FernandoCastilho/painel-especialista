@@ -21,6 +21,19 @@ Não há rollback automático. O manual (**Actions > Rollback do PEME**) republi
 - O snapshot IBGE CBS validado acompanha o release como dados públicos agregados e é preservado no próximo build; mudança explícita do arquivo versionado pode substituí-lo. No primeiro rollout, sem marcador anterior (HTTP 404), usa o snapshot versionado. Depois disso, arquivo ausente ou incompatível não é substituído silenciosamente. Antes do primeiro rollout, compare o snapshot versionado com o dado efetivo exibido.
 - Para voltar ao código anterior, faça uma reversão no ramo atual e passe pelo CI. Não publique um SHA antigo por uma reexecução; a proteção de SHA recusa código obsoleto.
 
+## Trava da main (26/12/2026)
+
+Claude, ChatGPT, Codex e Muse usam o mesmo usuário do GitHub. A trava da `main` impede que uma proposta entre sem testes ou desfaça outra sem ninguém ver.
+
+- **O que ela exige:** o teste `pode-juntar` aprovado e a proposta atualizada com a `main`. Ele reúne `smoke`, `bndes-workspace`, `sector-graph`, `intraday-state` e, em proposta, o nome da plataforma no ramo. Também não deixa apagar a `main` nem reescrever o histórico dela.
+- **Onde fica:** no GitHub, em Settings > Rules > Rulesets, com o nome `main-so-com-testes`. A configuração exata está em [`trava-main.json`](trava-main.json); esse arquivo é a cópia de referência e não liga nada sozinho. Para ligar pela primeira vez: New ruleset > Import a ruleset.
+- **Ordem para ligar:** primeiro, o `pode-juntar` precisa estar na `main`; depois, liga-se a trava. Ao contrário, nenhuma proposta entra. Em seguida, prove o botão: Actions > Travar painel > `destravar`, com o painel já aberto. Ele só muda a data do arquivo e publica de novo. Se o GitHub recusar o envio, ponha a trava em Disabled até corrigir o botão.
+- **Ordem para desfazer:** primeiro ponha a trava em Disabled ou apague-a; depois reverta o código. Ao contrário, a própria reversão fica presa esperando o `pode-juntar`.
+- **O que segue igual:** coletas, notícias, TV e comércio exterior gravam em outros ramos. O rollback republica um pacote pronto e não grava na `main`. A única exceção é o botão Travar painel: ele libera só o próprio commit, que muda apenas `manutencao.json`, e os testes do Pages rodam antes de publicar. Com a trava ligada, o funcionamento do botão está a confirmar na prova acima. A carga inicial das manchetes de câmbio, feita à mão, não grava mais direto na `main`: escolha um ramo e abra proposta.
+- **Emergência:** abra a trava no GitHub, troque Enforcement status para Disabled e salve. Religue em Active no fim. Só com o Sim de Fernando.
+- **Custo:** proposta que ficou atrás da `main` repete os testes, e reverter código também passa por eles. Se for urgente, o rollback não espera.
+- **Limite:** ela evita acidente, não má-fé. Quem usa a conta de Fernando com acesso de administrador consegue desligá-la.
+
 ## Fundos de investimento
 
 O pacote de Pages inclui os valores diários de cota divulgados no [Informe Diário da CVM](https://dados.cvm.gov.br/dataset/fi-doc-inf_diario), com nomes do [cadastro de fundos, classes e subclasses](https://dados.cvm.gov.br/dataset/fi-cad). A adaptação em \`cvm/manifest.json\` e nos arquivos compactados que ele lista é distribuída sob a [licença ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). O coletor \`cotacoes/scripts/coletar-fundos-cvm.py\` reproduz esse pacote a partir das fontes oficiais.

@@ -4,10 +4,11 @@ As orientações de `CLAUDE.md` valem também para quem desenvolve via Hermes, C
 
 ## Caminho de publicação
 
-1. Abra um ramo de trabalho a partir do ramo padrão atual. Entregue por pull request. Não envie direto ao ramo de publicação para apressar o fluxo.
-2. Rode lint, testes e build em `cotacoes/`. Aguarde os checks da revisão candidata no GitHub e a auditoria independente antes de publicar. Se a revisão mudar, reconfira a aprovação e os checks.
-3. Integre só com autorização válida. O GitHub Actions conduz a publicação e a conferência no site. Não trate o merge como entrega: confirme a execução e que a versão certa está no ar.
-4. Não use coleta agendada, reexecução de versão antiga ou novo pacote para contornar um bloqueio. Veja [Publicação e calendário de coleta](docs/publicacao-e-calendario.md).
+1. Antes de mexer, veja as propostas abertas no GitHub e siga a seção do Painel na nota `Fila entre plataformas` (Obsidian). Sem acesso à nota, abra a proposta em rascunho logo no começo: ela serve de registro.
+2. Abra o ramo a partir da `main` atual, com o nome da plataforma na frente: `claude/`, `chatgpt/`, `codex/`, `muse/`, `hermes/` ou `fernando/`. Outro nome reprova nos testes. Entregue por pull request; o GitHub recusa envio à `main` sem o teste `pode-juntar` aprovado.
+3. Rode lint, testes e build em `cotacoes/`. Aguarde os checks da revisão candidata no GitHub e a auditoria independente antes de publicar. Se a revisão mudar, reconfira a aprovação e os checks. Se a `main` andou, atualize o ramo e espere os testes de novo; em conflito no `novidadesRecentes.js`, ficam os itens dos dois lados.
+4. Integre só com autorização válida. O GitHub Actions conduz a publicação e a conferência no site. Não trate o merge como entrega: confirme a execução e que a versão certa está no ar. Depois, encerre seu registro na fila.
+5. Não use coleta agendada, reexecução de versão antiga ou novo pacote para contornar um bloqueio, nem desligue a trava da `main`: isso só com o Sim de Fernando. Veja [Publicação e calendário de coleta](docs/publicacao-e-calendario.md).
 
 Ao entregar mudanças que a equipe vê no aplicativo, registre-as sob a data da entrega em `cotacoes/src/novidadesRecentes.js`. Inclua as correções em `items`. O `resumo` opcional abastece o aviso de entrada.
 

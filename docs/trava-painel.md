@@ -31,7 +31,8 @@ o controle real de acesso continua sendo o portão por e-mail.
 1. **Botão no GitHub (recomendado):** repositório → aba Actions →
    workflow "Travar painel" → Run workflow → escolher `travar` ou `destravar`.
    O site atualiza em cerca de 15 minutos: o push dispara o deploy, que roda
-   a suíte de testes antes de publicar.
+   a suíte de testes antes de publicar. Esta trava fecha o painel; a que protege o
+   código é outra: veja "Trava da main" em `publicacao-e-calendario.md`.
 2. **Pedindo ao Nexo:** "trava o painel" / "destrava o painel".
 
 ## Quem fica de fora

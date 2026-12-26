@@ -8,6 +8,23 @@ on:
 permissions:
   contents: read
 jobs:
+  # O nome do ramo diz qual plataforma fez a proposta. Vale só em proposta: na publicação este trabalho é pulado.
+  identificacao:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir a plataforma no nome do ramo
+        env:
+          RAMO: ${{ github.head_ref }}
+        run: |
+          # revert-N- e FernandoCastilho-patch- são os nomes que o próprio site do GitHub cria.
+          if [[ "$RAMO" =~ ^((claude|chatgpt|codex|muse|hermes|fernando)/.|revert-[0-9]+-|FernandoCastilho-patch-) ]]; then
+            echo "Ramo identificado: $RAMO"
+          else
+            echo "::error::O ramo '$RAMO' não diz qual plataforma fez a proposta. Envie o mesmo código em um ramo que comece com claude/, chatgpt/, codex/, muse/, hermes/ ou fernando/ e abra a proposta por ele."
+            exit 1
+          fi
   test-build:
     runs-on: ubuntu-latest
     defaults:
@@ -877,3 +894,27 @@ jobs:
           path: ${{ runner.temp }}/qa-trava
           if-no-files-found: ignore
           retention-days: 7
+  # Único teste exigido pela trava da main (docs/trava-main.json). Não mude o nome sem mudar a trava.
+  pode-juntar:
+    runs-on: ubuntu-latest
+    needs: [identificacao, detectar-trava, smoke, bndes-workspace, sector-graph, intraday-state]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Exigir todos os testes aprovados
+        env:
+          EVENTO: ${{ github.event_name }}
+          CI_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node --input-type=module - <<'JS'
+          const results = JSON.parse(process.env.CI_RESULTS)
+          const expected = ['detectar-trava', 'smoke']
+          // Com o painel travado, estes três são pulados e o smoke confere a tela de trava.
+          if (results['detectar-trava']?.outputs?.travado !== 'true') expected.push('bndes-workspace', 'sector-graph', 'intraday-state')
+          if (process.env.EVENTO === 'pull_request') expected.push('identificacao')
+          const failed = expected.filter(id => results[id]?.result !== 'success')
+          if (failed.length) {
+            console.error('Ainda não pode juntar. Sem aprovação: ' + failed.join(', '))
+            process.exitCode = 1
+          }
+          JS
