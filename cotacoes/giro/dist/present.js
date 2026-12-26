@@ -516,7 +516,10 @@
     row('CET mensal',d=>pct(d.s.monthly));
     row('CET anual',d=>pct(d.s.cet),true);
 
-    const left=multi?(ds.length>=4?150:162):238,cell=(B-left)/ds.length;
+    // A coluna de nomes só cresce com a folga das outras: nenhum valor fica mais apertado.
+    const [menor,maior,corpo]=ds.length>=4?[126,150,10]:[146,162,10.5];
+    const valor=multi?Math.max(...rows.flatMap(r=>r.fn?ds.map(d=>length(plain(r.fn(d)),r.strong,corpo)):[0])):0;
+    const left=multi?Math.max(menor,Math.min(maior,B-ds.length*(valor+14))):238,cell=(B-left)/ds.length;
     const names=ds.map(d=>multi?d.name:'Valor ou condição');
     let nameSize=10.5,heads;
     do{heads=names.map(name=>lines(name,cell-14,true,nameSize));if(Math.max(...heads.map(q=>q.length))<=3||nameSize<=8.5)break;nameSize-=.5}while(nameSize>=8);

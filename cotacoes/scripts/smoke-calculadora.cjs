@@ -286,6 +286,12 @@ async function prazosProprios(p, giro, campo, caixa, nomes) {
   assert.match(await quadro.getAttribute('class'), /ampliado/, 'o primeiro Esc só cancela a edição')
   await p.keyboard.press('Escape')
   assert.doesNotMatch(await quadro.getAttribute('class'), /ampliado/)
+  // Ampliado, fica só o ícone de reduzir. O toque no título também reduz, sem recolher.
+  await quadro.locator('.editTools .flowAmpliar').click()
+  assert.equal(await quadro.locator(':scope > summary .fold').isVisible(), false)
+  await quadro.locator(':scope > summary').click()
+  assert.doesNotMatch(await quadro.getAttribute('class'), /ampliado/)
+  assert.equal(await quadro.evaluate(el => el.open), true)
   if (!aberto) await quadro.locator(':scope > summary').click()
 }
 

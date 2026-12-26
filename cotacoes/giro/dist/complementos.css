@@ -40,8 +40,9 @@ html:root[data-theme] #flow .flowAmpliar{flex:none;display:inline-flex;align-ite
 html.comAmpliado,html.comAmpliado body{overflow:hidden}
 html:root main>details.giroPanel#flow.ampliado{position:fixed;inset:0;z-index:80;display:block;width:auto;max-width:none;height:100dvh;margin:0;border:0;border-radius:0;overflow:hidden;background:var(--flow-page)}
 html:root main>details.giroPanel#flow.ampliado>.panelHead{border-radius:0}
-/* Ampliado, o traço de recolher faria o mesmo que o ícone de reduzir: fica só um. */
-#flow.ampliado>.panelHead .fold{display:none}
+/* Ampliado, o traço de recolher faria o mesmo que o ícone de reduzir: fica só um.
+   Com o celular deitado o ícone pode rolar para fora, e o traço continua. */
+@media(min-height:500px){#flow.ampliado>.panelHead .fold{display:none}}
 #flow.ampliado>.flowBody:not([hidden]){display:flex;flex-direction:column;height:calc(100dvh - var(--panel-h) - 2px);overflow:auto;border-radius:0}
 #flow.ampliado>.flowBody>*{flex:none}
 #flow.ampliado[open]>.flowBody>.scroll,#flow.ampliado[open]:has(#dateScope:not([hidden]))>.flowBody>.scroll{flex:1 1 auto;min-height:min(60dvh,340px);max-height:none}
