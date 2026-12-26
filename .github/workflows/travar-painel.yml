@@ -57,13 +57,13 @@ jobs:
           fi
           git commit -m "Painel ${ACAO} via Actions"
           # A main só aceita commit com o teste pode-juntar aprovado. Este commit muda apenas a chave da trava,
-          # então é liberado aqui, e os testes completos rodam no pages.yml antes de publicar, como sempre.
+          # então é liberado aqui, e os testes do pages.yml rodam antes de publicar, como sempre.
           sha=$(git rev-parse HEAD)
           test "$(git show --format= --name-only "$sha")" = cotacoes/public/manutencao.json
           git push origin "$sha:refs/heads/$RAMO"
           trap 'git push -q origin --delete "refs/heads/$RAMO" || true' EXIT
           gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state=success -f context=pode-juntar \
-            -f description='Só a chave da trava do painel; testes completos antes de publicar'
+            -f description='Só a chave da trava do painel; testes do Pages antes de publicar'
           git push origin "$sha:refs/heads/main"
           echo "mudou=true" >> "$GITHUB_OUTPUT"
       # O push feito pelo Actions com GITHUB_TOKEN não dispara outros workflows

@@ -27,9 +27,11 @@ Claude, ChatGPT, Codex e Muse usam o mesmo usuário do GitHub. A trava da `main`
 
 - **O que ela exige:** o teste `pode-juntar` aprovado e a proposta atualizada com a `main`. Ele reúne `smoke`, `bndes-workspace`, `sector-graph`, `intraday-state` e, em proposta, o nome da plataforma no ramo. Também não deixa apagar a `main` nem reescrever o histórico dela.
 - **Onde fica:** no GitHub, em Settings > Rules > Rulesets, com o nome `main-so-com-testes`. A configuração exata está em [`trava-main.json`](trava-main.json); esse arquivo é a cópia de referência e não liga nada sozinho. Para ligar pela primeira vez: New ruleset > Import a ruleset.
-- **Ordem para ligar:** primeiro, o `pode-juntar` precisa estar na `main`; depois, liga-se a trava. Ao contrário, nenhuma proposta entra.
-- **O que segue igual:** coletas, notícias, TV e comércio exterior gravam em outros ramos. O rollback republica um pacote pronto e não grava na `main`. O botão Travar painel libera só o próprio commit, que muda apenas `manutencao.json`; os testes completos continuam antes da publicação. A carga inicial das manchetes de câmbio, feita à mão, não grava mais direto na `main`: escolha um ramo e abra proposta.
+- **Ordem para ligar:** primeiro, o `pode-juntar` precisa estar na `main`; depois, liga-se a trava. Ao contrário, nenhuma proposta entra. Em seguida, prove o botão: Actions > Travar painel > `destravar`, com o painel já aberto. Ele só muda a data do arquivo e publica de novo. Se o GitHub recusar o envio, ponha a trava em Disabled até corrigir o botão.
+- **Ordem para desfazer:** primeiro ponha a trava em Disabled ou apague-a; depois reverta o código. Ao contrário, a própria reversão fica presa esperando o `pode-juntar`.
+- **O que segue igual:** coletas, notícias, TV e comércio exterior gravam em outros ramos. O rollback republica um pacote pronto e não grava na `main`. A única exceção é o botão Travar painel: ele libera só o próprio commit, que muda apenas `manutencao.json`, e os testes do Pages rodam antes de publicar. Com a trava ligada, o funcionamento do botão está a confirmar na prova acima. A carga inicial das manchetes de câmbio, feita à mão, não grava mais direto na `main`: escolha um ramo e abra proposta.
 - **Emergência:** abra a trava no GitHub, troque Enforcement status para Disabled e salve. Religue em Active no fim. Só com o Sim de Fernando.
+- **Custo:** proposta que ficou atrás da `main` repete os testes, e reverter código também passa por eles. Se for urgente, o rollback não espera.
 - **Limite:** ela evita acidente, não má-fé. Quem usa a conta de Fernando com acesso de administrador consegue desligá-la.
 
 ## Fundos de investimento
