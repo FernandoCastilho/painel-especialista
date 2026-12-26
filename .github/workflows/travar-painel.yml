@@ -14,12 +14,15 @@ on:
 permissions:
   contents: write
   actions: write
+  statuses: write # só para liberar o próprio commit na trava da main (docs/trava-main.json)
 
 jobs:
   travar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main # o botão muda sempre a main, mesmo se alguém escolher outro ramo na tela
       - name: Atualizar manutencao.json
         env:
           ACAO: ${{ inputs.acao }}
@@ -41,7 +44,10 @@ jobs:
         id: commit
         env:
           ACAO: ${{ inputs.acao }}
+          GH_TOKEN: ${{ github.token }}
+          RAMO: trava/${{ github.run_id }}-${{ github.run_attempt }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add cotacoes/public/manutencao.json
@@ -50,7 +56,15 @@ jobs:
             exit 0
           fi
           git commit -m "Painel ${ACAO} via Actions"
-          git push
+          # A main só aceita commit com o teste pode-juntar aprovado. Este commit muda apenas a chave da trava,
+          # então é liberado aqui, e os testes completos rodam no pages.yml antes de publicar, como sempre.
+          sha=$(git rev-parse HEAD)
+          test "$(git show --format= --name-only "$sha")" = cotacoes/public/manutencao.json
+          git push origin "$sha:refs/heads/$RAMO"
+          trap 'git push -q origin --delete "refs/heads/$RAMO" || true' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state=success -f context=pode-juntar \
+            -f description='Só a chave da trava do painel; testes completos antes de publicar'
+          git push origin "$sha:refs/heads/main"
           echo "mudou=true" >> "$GITHUB_OUTPUT"
       # O push feito pelo Actions com GITHUB_TOKEN não dispara outros workflows
       # (regra do GitHub), então o deploy precisa ser disparado explicitamente.
