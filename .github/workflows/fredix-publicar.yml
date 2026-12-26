@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       entrada:
-        description: Quem pode perguntar. "liberar" é só para emergência e reabre o chat a quem não entrou no painel.
+        description: Quem pode perguntar. Use "liberar" para testar a ligação antes de exigir, ou em emergência. Ele deixa o chat aberto a quem não entrou no painel.
         type: choice
         options: [exigir, liberar]
         default: exigir

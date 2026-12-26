@@ -49,8 +49,8 @@ Navegador que não deixa o site guardar dados: a pessoa entra no painel, mas o c
 
 1. Juntar ao ramo principal e conferir o site no ar. Ele passa a mandar a entrada; o servidor antigo ignora esse dado e o chat segue funcionando.
 2. Rodar a rotina "Fredix — publicar servidor" com `liberar`. O servidor novo entra com o chat ainda aberto, e a rotina mostra "script da entrada confere: true".
-3. Só se deu `true`, rodar de novo com `exigir`. A rotina confere que uma pergunta sem entrada é recusada.
-4. Uma pergunta no site, por quem está dentro.
+3. Só se deu `true`, rodar de novo com `exigir`. A rotina confere que uma pergunta sem entrada é recusada. Se deu `false`, a rotina termina verde com um aviso: não rodar com `exigir`, deixar como está e retirar o item das Novidades.
+4. Uma pergunta no site, por quem está dentro. Este passo é obrigatório: é o único que prova que uma entrada válida é aceita. Se falhar, rodar com `liberar`.
 
 **Voltar atrás.** Rodar a mesma rotina com `liberar`. Ela confere que o chat reabriu, com o anti-robô e os limites de sempre. Cuidados:
 
