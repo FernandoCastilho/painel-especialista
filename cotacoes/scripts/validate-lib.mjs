@@ -191,9 +191,22 @@ export function validateBndes({ bndes, moedas }, now = Date.now()) {
   return out
 }
 
+// Fluxo cambial (BCB, preliminar): fonte oficial única. O aviso automático aponta arquivo ausente,
+// coleta retida (stale/erro) e último dado velho demais — o coletor já marca stale acima de 7 dias.
+export function validateFluxoCambial(file, now = Date.now()) {
+  const serie = file?.series
+  if (!serie?.ate) return [{ area: 'fluxo-cambial', message: 'fluxo-cambial.json ausente ou sem último dado' }]
+  const out = []
+  if (serie.stale || serie.error) out.push({ area: 'fluxo-cambial', message: `fluxo cambial retido no último dado de ${brDay(serie.ate)}${serie.error ? ` (${serie.error})` : ''}` })
+  const idadeDias = Math.floor((Date.parse(`${todaySP(now)}T12:00:00Z`) - Date.parse(`${serie.ate}T12:00:00Z`)) / 864e5)
+  if (idadeDias > 7) out.push({ area: 'fluxo-cambial', message: `fluxo cambial: último dado de ${brDay(serie.ate)}, há ${idadeDias} dias (limite 7)` })
+  return out
+}
+
 export function validateAll(input, now = Date.now()) {
   const { quotes, history, intraday, macro } = input
   const base = [...validateQuotes(quotes, now), ...validateAgainstPtax(quotes, macro), ...validateHistory(history, now), ...validateIntraday(intraday, now)]
   // BNDES e moedas só entram quando quem chama passa os arquivos (null = não coletado, vira achado)
-  return 'bndes' in input || 'moedas' in input ? [...base, ...validateBndes({ bndes: input.bndes, moedas: input.moedas }, now)] : base
+  const comBndes = 'bndes' in input || 'moedas' in input ? [...base, ...validateBndes({ bndes: input.bndes, moedas: input.moedas }, now)] : base
+  return 'fluxoCambial' in input ? [...comBndes, ...validateFluxoCambial(input.fluxoCambial, now)] : comBndes
 }
