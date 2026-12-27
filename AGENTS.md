@@ -2,12 +2,21 @@
 
 As orientações de `CLAUDE.md` valem também para quem desenvolve via Hermes, Codex ou outro ambiente. As permissões da sessão e do GitHub continuam valendo.
 
+## Quem cuida do quê
+
+- **Claude:** recebe os pedidos, faz telas e contas, mostra a prévia e publica com o Sim de Fernando. Não aprova o próprio trabalho.
+- **ChatGPT:** imagens, textos, e-mails, revisão do código e opinião sobre o design. Não publica.
+- **Muse:** coletas de dados, avisos automáticos, auditoria diária e conferência no ar. Não mexe em tela.
+- **Se o Claude parar:** o ChatGPT assume, inclusive a publicação com o Sim, só quando Fernando escrever "assumir a fila".
+
+A regra completa fica na nota `Divisão de trabalho — Nexo, Claude e ChatGPT no Painel do Especialista` (Obsidian). Se este arquivo divergir dela, pare e avise o Claude.
+
 ## Caminho de publicação
 
 1. Antes de mexer, veja as propostas abertas no GitHub e siga a seção do Painel na nota `Fila entre plataformas` (Obsidian). Sem acesso à nota, abra a proposta em rascunho logo no começo: ela serve de registro.
 2. Abra o ramo a partir da `main` atual, com o nome da plataforma na frente: `claude/`, `chatgpt/`, `codex/`, `muse/`, `hermes/` ou `fernando/`. Outro nome reprova nos testes. Entregue por pull request; o GitHub recusa envio à `main` sem o teste `pode-juntar` aprovado.
-3. Rode lint, testes e build em `cotacoes/`. Aguarde os checks da revisão candidata no GitHub e a auditoria independente antes de publicar. Se a revisão mudar, reconfira a aprovação e os checks. Se a `main` andou, atualize o ramo e espere os testes de novo; em conflito no `novidadesRecentes.js`, ficam os itens dos dois lados.
-4. Integre só com autorização válida. O GitHub Actions conduz a publicação e a conferência no site. Não trate o merge como entrega: confirme a execução e que a versão certa está no ar. Depois, encerre seu registro na fila.
+3. Rode lint, testes e build em `cotacoes/`. Aguarde os checks da revisão candidata no GitHub e a auditoria independente antes de publicar. Se a revisão mudar, reconfira a aprovação e os checks. Se a `main` andou, atualize o ramo e espere os testes de novo; em conflito no `novidadesRecentes.js`, ficam os itens dos dois lados. Se mudou o código ou a regra de uma conta, ou uma taxa, imposto, prazo ou fórmula escrita à mão, o Auditor Independente do Claude, do ChatGPT e do Muse refaz a conta do zero, sem ver o resultado dos outros. Se discordarem, a publicação para. Se faltar uma plataforma, Fernando decide se espera.
+4. Integre só com o Sim de Fernando para aquela publicação, mesmo com todos os testes aprovados. Dado novo trazido pela coleta já aprovada não conta como publicação; mudar a coleta conta. O GitHub Actions conduz a publicação e a conferência no site. Não trate o merge como entrega: confirme a execução e que a versão certa está no ar. Depois, encerre seu registro na fila.
 5. Não use coleta agendada, reexecução de versão antiga ou novo pacote para contornar um bloqueio, nem desligue a trava da `main`: isso só com o Sim de Fernando. Veja [Publicação e calendário de coleta](docs/publicacao-e-calendario.md).
 
 Ao entregar mudanças que a equipe vê no aplicativo, registre-as sob a data da entrega em `cotacoes/src/novidadesRecentes.js`. Inclua as correções em `items`. Os `destaques` (de 1 a 5, até 80 letras cada) são o que a tela Novidades da semana mostra aberto.

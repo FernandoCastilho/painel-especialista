@@ -3,7 +3,7 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '27/12/2026',
-    destaques: ['Estudos setoriais: mapa de conexões sempre no final da página', 'Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: quadros com a mesma cor e tabela sem a linha "Máx. mensal"', 'Capital de Giro: CET em uma linha e visto verde nos menores valores', 'O Painel abre direto, sem a janela inicial'],
+    destaques: ['Estudos setoriais: mapa de conexões sempre no final da página', 'Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: quadros iguais, CET em uma linha e visto verde', 'O Painel abre direto, sem a janela inicial'],
     items: [
       'Nos estudos setoriais, o mapa de conexões foi para o final da página, como último bloco. No Aprender ele já fechava a página. Conteúdo e comportamento do mapa não mudaram.',
       'Aviso automático mais justo: o dado do yuan não abre mais alarme só porque é feriado ou fim de semana; o limite de idade desconta os dias sem pregão. Parada de verdade continua apontada.',
