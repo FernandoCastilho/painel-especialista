@@ -113,6 +113,8 @@ async function verifyAudioPlayback(page, article, audio, study, key) {
     for (const width of [1440, 390]) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, serviceWorkers: 'block', reducedMotion: 'no-preference', hasTouch: width <= 600 })
       await context.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort())
+      // Sem a coleta, a tela mostra o estudo como foi escrito, que é o que este teste confere. A coleta tem teste próprio (smoke-idade-setores).
+      await context.route('**/setores.json*', route => route.fulfill({ status: 404 }))
       await context.route('**/recado.json*', route => route.fulfill({ json: { ativo: false } }))
       const page = await context.newPage()
       activePage = page
