@@ -4,7 +4,7 @@ import { MOEDAS_CATALOG } from './moedas-lib.mjs'
 import { BNDES_SERIES } from './bndes-lib.mjs'
 import { isJump } from '../src/jumps.js'
 import { CNH_MAX_LEG_GAP_MS, PAIR_DEFASADO_MS } from '../src/quoteSafety.js'
-import { fxSessionOpen, FX_ABERTURA } from './data-schedules.mjs'
+import { fxSessionOpen, FX_ABERTURA, b3ClosedDay, saoPauloParts } from './data-schedules.mjs'
 const PAIRS = { USD: 'USDBRL', EUR: 'EURBRL', JPY: 'JPYBRL' }
 const CODES = ['USD', 'EUR', 'JPY', 'CNH']
 const pos = (v) => Number.isFinite(Number(v)) && Number(v) > 0
@@ -138,9 +138,26 @@ export function validateHistory(file, now = Date.now()) {
   return CODES.flatMap((code) => checkSeries('history', code, file.series[code]?.points, JUMP.daily, now, 5 * 24, 250, (p) => p?.t, (p) => p?.bid))
 }
 
+// Limite de idade do intraday pelo calendário da B3, como nas séries diárias (stale-lib):
+// tempo desde as 17h do último dia de pregão (Brasília) mais 12 h de margem. Limite fixo de
+// 72 h abria alarme todo Natal/virada de ano, sem fonte quebrada (issue #928, 27/12/2026).
+export function intradayLimitHours(now = Date.now()) {
+  const p = saoPauloParts(now)
+  const todayMin = Number(p.hour) * 60 + Number(p.minute)
+  const today = Date.parse(`${p.date}T12:00:00Z`)
+  if (!Number.isFinite(today)) return 72
+  if (b3ClosedDay(now) === false && todayMin >= 17 * 60) return (todayMin - 17 * 60) / 60 + 12
+  for (let i = 1; i <= 10; i++) {
+    const closed = b3ClosedDay(today - i * 864e5)
+    if (closed === null) return 72
+    if (closed === false) return i * 24 + (todayMin - 17 * 60) / 60 + 12
+  }
+  return 72
+}
+
 export function validateIntraday(file, now = Date.now()) {
   if (!file?.series) return [{ area: 'intraday', message: 'intraday.json ausente ou inválido' }]
-  return CODES.flatMap((code) => checkSeries('intraday', code, file.series[code]?.points, JUMP.intraday, now, 72, 20, (p) => p?.[0], (p) => p?.[1]))
+  return CODES.flatMap((code) => checkSeries('intraday', code, file.series[code]?.points, JUMP.intraday, now, intradayLimitHours(now), 20, (p) => p?.[0], (p) => p?.[1]))
 }
 
 // TFB, TFC e moedas contratuais do BNDES: série ausente, sem dado novo, valor implausível ou salto recente (últimas observações).
