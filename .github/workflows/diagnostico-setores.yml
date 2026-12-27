@@ -1,0 +1,16 @@
+name: Diagnóstico das fontes setoriais (temporário)
+on:
+  push:
+    branches: ['claude/idade-dados-setores-2712']
+permissions:
+  contents: read
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install pypdf==6.4.1 || pip install pypdf
+      - run: node cotacoes/scripts/diagnostico-setores.mjs
