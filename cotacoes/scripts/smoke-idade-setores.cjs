@@ -19,6 +19,8 @@ const out = process.env.IDADE_QA_OUTPUT || 'workspace-qa/idade-setores'
         // Coleta fixa: o teste não pode mudar de resultado quando a fonte divulga.
         return url.pathname.endsWith('/setores.json') ? r.fulfill({ path: `${__dirname}/../test/fixtures/setores-2712.json` }) : r.continue()
       })
+      // Data fixa: o selo depende do dia, e o teste não pode vencer com o calendário.
+      await ctx.clock.setFixedTime(new Date('2026-12-27T15:00:00Z'))
       const foto = async (alvo, nome) => { await alvo.scrollIntoViewIfNeeded(); await alvo.screenshot({ path: `${out}/${nome}-${width}-${theme}.png` }) }
       const semEstouro = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false, 'a página estourou a largura')
 
@@ -29,7 +31,7 @@ const out = process.env.IDADE_QA_OUTPUT || 'workspace-qa/idade-setores'
       assert.match(await grafico.innerText(), /Dado de 2025[\s\S]*2025\s*-0,2/)
       const aviso = page.locator('.idade-aviso')
       await aviso.locator('summary').click()
-      assert.match(await aviso.innerText(), /1 dado antigo e 1 a atualizar[\s\S]*Custo da construção[\s\S]*ainda comenta 2024/)
+      assert.match(await aviso.innerText(), /2 dados antigos[\s\S]*Custo da construção[\s\S]*ainda comenta 2024/)
       await semEstouro(); await foto(aviso, 'cimento-aviso'); await foto(grafico, 'cimento-grafico')
 
       const fontes = page.locator('details').filter({ has: page.getByText('Quando cada fonte deste setor publica', { exact: true }) }).last()
