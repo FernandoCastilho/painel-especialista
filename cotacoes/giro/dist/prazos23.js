@@ -548,7 +548,7 @@
       monthly:result.monthly, annual:result.cet, iof:result.tax.total, interest:result.interest,
       rows:result.rows, overRows:result.capacity.over, grace, capitalized:result.capitalizedGrace,
       edits, op, fluxo, solved:result, copia:outroRitmo && view.count > 0,
-      taxa:proposta(c.rate)+(anual()?' a.a.':' a.m.'), peak:result.capacity.monthlyPeak.total, over:result.capacity.over.length, early:result.earlyEnd,
+      taxa:proposta(c.rate)+(anual()?' a.a.':' a.m.'), over:result.capacity.over.length, early:result.earlyEnd,
       count:n + (n === 1 ? ' pagamento' : ' pagamentos')};
   }
 
@@ -628,9 +628,7 @@
         return {term, here, proprio, invalida:true, celulas:[cabeca.replace('§','').replace('<input type="checkbox" ','<input type="checkbox" disabled data-fora ').replace('<small>Atual</small>',''), taxa, ritmo, '<small class="termReason">'+reason+'</small>', ...Array(8).fill('—')]};
       }
       map.set(term, item);
-      const peak = cents(item.peak)-cents(item.payment) > (p.system==='price' && !item.edits ? 2 : 1);
-      const max = peak ? '<small class="termPeak">Máx. mensal '+fmt(item.peak)+'</small>' : '';
-      return {term, here, proprio, celulas:[cabeca.replace('§', item.edits?' *':''), taxa, ritmo, fmt(item.payment)+max, fmt(item.interest), fmt(item.net),
+      return {term, here, proprio, celulas:[cabeca.replace('§', item.edits?' *':''), taxa, ritmo, fmt(item.payment), fmt(item.interest), fmt(item.net),
         fmt(item.cost), fmt(item.total), fmt(item.iof), giroPct(item.monthly,true), giroPct(item.annual,true),
         giroMeses(item.tempo.medio)]};
     });

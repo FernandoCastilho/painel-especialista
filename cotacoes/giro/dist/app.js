@@ -324,7 +324,7 @@ function recalculate(){
  const box=$('options'),x=box.scrollLeft,y=box.scrollTop;
  box.innerHTML='<table aria-label="Prazos e custos em reais"><thead><tr>'+labels.map(l=>'<th scope="col">'+l+'</th>').join('')+'</tr></thead><tbody>'+terms.map(n=>{
  let c;try{c=n===m?s:calc(n)}catch{return '<tr><td>'+n+'×</td><td colspan="6">'+(plan.adapt?'Incompatível com os limites':'Confira datas e edições')+'</td></tr>'}
- return '<tr data-term="'+n+'" class="'+(n===m?'selected':'')+'"><th scope="row"><button aria-label="Simular '+n+' parcelas" aria-pressed="'+(n===m)+'">'+n+'×'+(count(n)?' *':'')+'</button>'+(g?'<small class="termPeak">'+(n+g)+' meses</small>':'')+'</th>'+[fmt(c.payment)+(Math.round(c.capacity.monthlyPeak.total*100)>Math.round(c.payment*100)+1?'<small class="termPeak">Máx. mensal '+fmt(c.capacity.monthlyPeak.total)+'</small>':''),fmt(c.cost),fmt(c.tax.total),fmt(c.total),giroPct(c.monthly,true),giroPct(c.cet,true)].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+ return '<tr data-term="'+n+'" class="'+(n===m?'selected':'')+'"><th scope="row"><button aria-label="Simular '+n+' parcelas" aria-pressed="'+(n===m)+'">'+n+'×'+(count(n)?' *':'')+'</button>'+(g?'<small class="termPeak">'+(n+g)+' meses</small>':'')+'</th>'+[fmt(c.payment),fmt(c.cost),fmt(c.tax.total),fmt(c.total),giroPct(c.monthly,true),giroPct(c.cet,true)].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
  }).join('')+'</tbody></table>';
  box.scrollLeft=x;box.scrollTop=y;
  }

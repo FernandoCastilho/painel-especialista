@@ -235,10 +235,8 @@ function drawPanelTable(s,p,view){
     }
     const n=c.earlyEnd?c.rows.length:op.months;
     const count=bullet?(op.grace?op.grace+' de juros + final':'Única'):n+(n===1?' parcela':' parcelas');
-    const high=c.capacity.monthlyPeak.total;
-    const tolerance=op.system==='price'&&!v.count?2:1;
     return '<tr data-term="'+term+'" class="'+(here?'selected':'')+'"><th scope="row"><button aria-label="Simular '+term+' meses" aria-pressed="'+here+'">'+term+' meses'+(v.count?' *':'')+'</button><small class="termPeak">'+count+'</small></th>'+
-       [fmt(c.payment)+(Math.round(high*100)>Math.round(c.payment*100)+tolerance?'<small class="termPeak">Máx. mensal '+fmt(high)+'</small>':''),fmt(c.cost),fmt(c.tax.total),fmt(c.total),giroPct(c.monthly,true),giroPct(c.cet,true)].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+       [fmt(c.payment),fmt(c.cost),fmt(c.tax.total),fmt(c.total),giroPct(c.monthly,true),giroPct(c.cet,true)].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
   });
   box.innerHTML='<table aria-label="Prazos e custos em reais"><thead><tr>'+labels.map(l=>'<th scope="col">'+l+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
   box.scrollLeft=x;box.scrollTop=y;

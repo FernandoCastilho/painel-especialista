@@ -135,7 +135,7 @@ function real(t,taxa,ritmo){
 function same(t,taxa,ritmo){
   const s=real(t,taxa,ritmo),pago=totalPaid(s);
   assert.equal(value(t,'taxa'),ctx.fmtRate(taxa));assert.equal(value(t,'ritmo'),String(ritmo));
-  assert(cell(t,'parcela').textContent.startsWith(fmt(s.payment)));
+  assert.equal(value(t,'parcela'),fmt(s.payment));
   assert.deepEqual(['juros','liquido','custo','total','iof'].map(l=>value(t,l)),[s.interest,s.net,s.cost,pago,s.tax.total].map(fmt));
   assert.deepEqual([value(t,'cetm'),value(t,'ceta')],[ctx.giroPct(s.monthly,true),ctx.giroPct(s.cet,true)]);
   const tempo=ctx.giroTempoMedio({painel:true,rate:taxa,date:cfg.date,...patch,s});
@@ -168,6 +168,10 @@ for(const t of cols())same(t,1.5,1);
 // Total pago inclui os encargos descontados na liberação.
 assert.deepEqual(['parcela','liquido','custo','total','ceta','cetm'].map(l=>value(48,l)),['8.871,40','240.230,18','132.368,62','382.368,62','22,15%','1,68%']);
 assert.equal(cents(real(48,1.5,1).total),37259880);
+// Com duas parcelas no mesmo mês, a coluna segue mostrando só o valor da 1ª parcela.
+start({date:'2026-12-26',graceMonths:0});
+assert(real(36,1.5,1).capacity.monthlyPeak.total>real(36,1.5,1).payment*1.9);same(36,1.5,1);
+start();
 
 // O "?" fica no Prazo médio e explica com os prazos da simulação. O duration só aparece na explicação.
 const ajuda=box.querySelectorAll('.ajudaPick');
