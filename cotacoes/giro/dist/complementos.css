@@ -59,7 +59,7 @@ main #terms{row-gap:var(--panel-gap)}
 .panelHead .panelResumo{flex:1 1 0;min-width:0;color:var(--cg-sub);font-size:clamp(.875rem,1.05vw,1rem);font-weight:480;line-height:1.35;letter-spacing:0;font-variant-numeric:tabular-nums}
 .giroPanel[open]>.panelHead .panelResumo,.panelResumo:empty{display:none}
 html:root body main .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empty)){gap:4px 10px}
-html:root body main .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empty)) .panelName{flex:0 0 auto}
+html:root :is(main,#terms) .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empty)) .panelName{flex:0 0 auto}
 @media(max-width:999px){
   html:root body main .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empty)){display:flex;flex-wrap:wrap;padding-block:8px}
   .panelHead .panelResumo{flex-basis:100%;order:3}
@@ -67,7 +67,8 @@ html:root body main .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empt
 /* CET ao ano e ao mês em uma linha: o do ano pesa mais. */
 :is(#gradePrazos,#executiveView) .cetAno{font-weight:690}
 :is(#gradePrazos,#executiveView) .cetMes{font-size:.8em;font-weight:480;color:var(--cg-sub);white-space:nowrap}
-#executiveView .execCet td{white-space:nowrap}
+#executiveView .execCet td,#gradePrazos .comAjuda>th{white-space:nowrap}
+@media(max-width:999px){#gradePrazos th .cetMes{display:block;line-height:1.15}}
 #gradePrazos .execCheck{font-size:.95em;line-height:1}
 html:root[data-theme=light] :is(.execPanel,#gradePrazos) .execCheck{color:#15803d}
 html:root[data-theme=dark] :is(.execPanel,#gradePrazos) .execCheck{color:#30d158}
