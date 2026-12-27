@@ -3,7 +3,7 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '27/12/2026',
-    destaques: ['Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: quadros com a mesma cor e tabela sem a linha "Máx. mensal"'],
+    destaques: ['Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: quadros com a mesma cor e tabela sem a linha "Máx. mensal"', 'Capital de Giro: CET em uma linha e visto verde nos menores valores'],
     items: [
       'No Mercado, quando a paridade EUR/USD é calculada a partir do euro e do dólar, o quadro mostra EUR/USD (cruzado). Quando a cotação é direta de mercado, o leitor de tela ouve direto. O EUR/BRL continua só com cotação direta.',
       'O cabeçalho das moedas mostra a referência mais antiga entre dólar, euro e EUR/USD direto. Se ela não for de hoje, como em feriado e fim de semana, a data aparece junto do horário.',
@@ -11,6 +11,8 @@ export const NOVIDADES_RECENTES = [
       'Finame: conferido em sessão limpa que o padrão segue com IOF zero nos recursos FINAME elegíveis. Só a linha BNDES Giro cobra o IOF da regra geral de PJ, como a tela já declara.',
       'Na Comparação do Capital de Giro, saiu a linha "Máx. mensal", que aparecia embaixo do valor da 1ª parcela. Quando duas parcelas caem no mesmo mês, a soma continua em Parcelas, como "Maior desembolso mensal". Nenhuma conta mudou.',
       'Também no Capital de Giro, os cinco quadros agora seguem a mesma cor: Dados da operação e Encargos e custos ficam como os outros quando fechados e, quando abertos, o título ganha o fundo destacado e a barra âmbar. Saiu o aviso "Recalcula ao alterar" do topo: a conta continua sendo feita na hora. Nenhuma conta mudou.',
+      'No Capital de Giro, os quadros fechados mostram o resumo no título: valor, prazo, taxa, 1ª parcela, CET e total pago. Os nomes agora são Comparação de prazos e Cenários lado a lado, e os cinco títulos têm ícone e o mesmo espaço entre si.',
+      'Ainda no Capital de Giro, o CET ao ano e o CET ao mês ficam na mesma linha, e um visto verde marca o menor CET e o menor total pago. Quando os dois caem em opções diferentes, Cenários lado a lado explica o motivo. O "?" do CET ganhou o link da regra do Banco Central. Nenhuma conta mudou.',
     ],
   },
   {
