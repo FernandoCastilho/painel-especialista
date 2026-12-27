@@ -27,7 +27,8 @@ const progress=[]
       progress.push(`${width}-${theme}: start`); await page.goto(`${base}/#setores/topico/transporte-logistica/1`)
       const map=page.locator('.knowledge-map')
       await map.getByRole('heading',{name:'Conexões · Transporte de madeira',exact:true}).waitFor()
-      assert.equal(await page.evaluate(()=>document.querySelector('.study-canvas-details').nextElementSibling.classList.contains('knowledge-map')),true)
+      // Mapa de conexões sempre no final da página (regra de Fernando, 27/12/2026): último bloco do estudo.
+      assert.equal(await page.evaluate(()=>document.querySelector('.sector-study').lastElementChild.classList.contains('knowledge-map')),true)
       assert.ok(await map.locator('.km-node').count()>=3)
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
       await page.waitForFunction(()=>document.querySelector('.km-stage')?.dataset.cameraFitting !== 'true')
@@ -63,8 +64,10 @@ const progress=[]
       await page.goto(`${base}/#setores/topico/tic/0`)
       await map.getByRole('heading',{name:/Conexões ·/}).waitFor()
       assert.notEqual(await map.getByRole('heading',{level:2}).textContent(),'Conexões · Transporte de madeira')
+      assert.equal(await page.evaluate(()=>document.querySelector('.sector-study').lastElementChild.classList.contains('knowledge-map')),true)
       await page.goto(`${base}/#aprender/mapa`)
       await map.getByRole('heading',{name:'Mapa do conhecimento',exact:true}).waitFor()
+      assert.equal(await page.evaluate(()=>document.querySelector('.learn').lastElementChild.classList.contains('knowledge-map')),true)
       // no celular o mapa completo abre na Lista; o grafo continua a um toque
       if(width<700){ assert.equal(await map.getByRole('button',{name:'Lista',exact:true}).getAttribute('aria-pressed'),'true'); await map.getByRole('button',{name:'Grafo',exact:true}).click() }
       assert.ok(await map.locator('.km-node').count()>130)

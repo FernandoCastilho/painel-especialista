@@ -50,13 +50,14 @@ export default function ResearchedSectorStudy({ study, goto }) {
       <p className="study-canvas-intro">Roteiro inspirado no Business Model Canvas. Peça números e um contrato real para sustentar as respostas.</p>
       <ol className="study-canvas-questions">{study.canvasQuestions.map(item => <li key={item.dimension}><strong>{item.dimension}</strong><p>{item.question}</p></li>)}</ol>
     </details>
-    <KnowledgeMap compact key={`${study.group}-${study.topicIndex}`} goto={goto} sectorContext={{ group: study.group, topicIndex: study.topicIndex, study }} />
     <ResearchAudio study={study} />
     {study.diagram?.nodes?.length > 0 && <SectorValueChain diagram={study.diagram} title={study.title} />}
     {study.sections.map(section => <details className="study-section" id={`${prefix}-${section.id}`} key={section.id} open={section.id === 'negocio' || section.id === 'indicadores' || undefined}><summary>{readableSectionTitle(section.title)}</summary>{sectionParagraphs(section, summary).map(text => <p key={text}>{text}</p>)}<StudyTable section={section} />{section.bullets && <ul>{section.bullets.map(text => <li key={text}>{text}</li>)}</ul>}{publicAgencySources(section.sources).length > 0 && <p className="central-note">Fontes: {publicAgencySources(section.sources).map((source, index) => <span key={source.url}>{index > 0 ? ' · ' : ''}{link(source)}</span>)}</p>}</details>)}
     {study.charts.length > 0 && <section aria-label="Indicadores e séries históricas">{graficos.map(({ chart, item, idade }) => <ResearchChart key={chart.id} chart={chart} item={item} idade={idade} />)}</section>}
     <FontesDoSetor group={study.group} />
     <StudyMethod study={study} />
+    {/* Mapa de conexões sempre no final da página (regra de Fernando, 27/12/2026). */}
+    <KnowledgeMap compact key={`${study.group}-${study.topicIndex}`} goto={goto} sectorContext={{ group: study.group, topicIndex: study.topicIndex, study }} />
   </article>
 }
 
