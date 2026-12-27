@@ -50,8 +50,6 @@ const localTime = value => new Date(value).toLocaleString('pt-BR', { timeZone: '
         page.on('pageerror', error => errors.push(error.message))
         for (const id of ['agricultura', 'petroleo']) {
           await page.goto(`${base}/#setores/${id}`, { waitUntil: 'domcontentloaded' })
-          const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-          if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
           const panel = page.locator('.sector-news')
           await panel.waitFor()
           await panel.getByRole('heading', { name: `Notícias da semana · ${expected.topics[id].label}`, exact: true }).waitFor()

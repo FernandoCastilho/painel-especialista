@@ -92,8 +92,6 @@ async function tela() {
       const p = await ctx.newPage(), errors = []
       p.on('pageerror', (e) => errors.push(e.message))
       await p.goto(base + '/#resumo')
-      const aviso = p.locator('dialog.aviso-inicial[open]:not(.recado)')
-      if (await aviso.isVisible({ timeout: 3000 }).catch(() => false)) await aviso.getByRole('button', { name: 'Entendi' }).click()
       const table = p.getByRole('table', { name: 'Câmbio em reais · últimas referências disponíveis' })
       const row = table.locator('tbody.market-cds')
       await row.waitFor()

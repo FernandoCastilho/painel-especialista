@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { novidadesDaSemana, organizarNovidades } from '../src/novidadesSemana.js'
+import { organizarNovidades } from '../src/novidadesSemana.js'
 
 test('a tela reúne todos os itens por dia civil de Brasília, inclusive na virada do ano', () => {
   const entradas = [
@@ -19,8 +19,7 @@ test('a tela reúne todos os itens por dia civil de Brasília, inclusive na vira
     ],
     anteriores: [{ date: '26/12/2026', destaques: [], items: ['Anterior'] }],
   })
-  assert.deepEqual(novidadesDaSemana(entradas, agora), [])
-  assert.deepEqual(novidadesDaSemana(entradas, agora + 1000), ['Amanhã'])
+  assert.deepEqual(organizarNovidades(entradas, agora + 1000).recentes[0], { date: '03/01/2027', destaques: ['Amanhã'], items: ['Futura'] })
   assert.deepEqual(organizarNovidades(entradas, Date.parse('2027-01-10T03:00:00Z')).recentes, [])
 })
 
@@ -30,9 +29,11 @@ test('novidades da semana: todos os destaques dos últimos 7 dias, mais recente 
     { date: '31/10/2026', resumo: 'D' }, { date: '28/10/2026', destaques: ['E'] }, { date: '20/10/2026', resumo: 'F' },
   ]
   const now = Date.parse('2026-11-03T15:00:00Z')
-  assert.deepEqual(novidadesDaSemana(e, now), ['A1', 'A2', 'B', 'C', 'D', 'E'])
-  assert.deepEqual(organizarNovidades(e, now).recentes[0], { date: '03/11/2026', destaques: ['A1', 'A2'], items: [] })
-  assert.deepEqual(novidadesDaSemana(e, Date.parse('2026-11-20T15:00:00Z')), [])
+  const { recentes, anteriores } = organizarNovidades(e, now)
+  assert.deepEqual(recentes.flatMap(dia => dia.destaques), ['A1', 'A2', 'B', 'C', 'D', 'E'])
+  assert.deepEqual(recentes[0], { date: '03/11/2026', destaques: ['A1', 'A2'], items: [] })
+  assert.deepEqual(anteriores.map(dia => dia.date), ['20/10/2026'])
+  assert.deepEqual(organizarNovidades(e, Date.parse('2026-11-20T15:00:00Z')).recentes, [])
 })
 
 test('destaques das entregas recentes são curtos', async () => {
@@ -46,7 +47,7 @@ test('destaques das entregas recentes são curtos', async () => {
 test('resumo Finame distingue os fluxos TFC/TFB e TLP exigível e condiciona IOF zero', () => {
   const source = readFileSync(new URL('../src/Novidades.jsx', import.meta.url), 'utf8')
   const resumo = source.match(/resumo: '([^']*Calculadora BNDES Finame Materiais[^']*)'/)?.[1]
-  assert.ok(resumo, 'resumo Finame deve existir no aviso inicial')
+  assert.ok(resumo, 'resumo Finame deve existir nas Novidades')
   assert.match(resumo, /projeção com TFC ou TFB/)
   assert.match(resumo, /TLP exigível em fluxo próprio/)
   assert.match(resumo, /IOF zero somente após confirmação de recursos FINAME elegíveis/)

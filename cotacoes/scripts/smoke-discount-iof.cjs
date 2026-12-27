@@ -10,7 +10,6 @@ const fs = require('node:fs')
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(base+'/#calculadora/analise-desconto')
   await page.locator('#ad-titleFeeMode').waitFor()
-  const notice=page.getByRole('dialog',{name:'Aviso',exact:true});if(await notice.isVisible())await notice.getByRole('button',{name:'Entendi',exact:true}).click()
   // Abre sem vermelho; o erro de um campo só aparece depois de a pessoa passar por ele e sair.
   assert.equal(await page.locator('.cx-desconto [aria-invalid=true], .cx-desconto [role=alert]').count(),0)
   assert.match(await page.locator('.desconto-result-status').innerText(),/Escolha como a tarifa dos títulos é cobrada para ver a comparação/)

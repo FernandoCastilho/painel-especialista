@@ -20,8 +20,6 @@ const out = process.env.BANKS_QA_OUTPUT || 'workspace-qa/bancos'
         await page.goto(base + '/?qa=bancos#bancos', { waitUntil: 'domcontentloaded' })
         const panel = page.locator(selector)
         await panel.waitFor()
-        const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-        if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
         await page.waitForFunction(s => document.querySelectorAll(s).length === 7, rows)
         assert.equal(await page.locator(rows).count(), 7)
         assert.equal(await panel.getByText(/ABC Brasil|Daycoval/).count(), 0)

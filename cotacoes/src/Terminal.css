@@ -607,8 +607,6 @@ main.app .idx-table .idx-rel small { display: block; color: var(--muted, #8a8a8a
 /* O Panorama mantém o nome escrito também no celular: o desenho sozinho não diz o que o botão abre. */
 .compare-trigger.panorama-trigger span { display: inline; white-space: nowrap; }
 .compare-trigger.panorama-trigger .sinal-novo { margin-left: 0; }
-/* Link para rever o aviso de entrada, dentro da janela do "i". */
-.aviso-rever { min-height: 44px; }
 
 
 /* Notícias do Mercado: bandeiras antes do título na linha do tempo */

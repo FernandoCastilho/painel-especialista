@@ -1,0 +1,8 @@
+.recado { max-width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 12px; }
+.recado::backdrop { background: rgba(0, 0, 0, .65); }
+.recado.recado-urgente { border-top-color: var(--down); }
+.recado h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.recado p { margin: 0 0 16px; line-height: 1.5; }
+.recado .recado-tag { margin: 0 0 4px; color: var(--mut); font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
+.recado #recado-text { white-space: pre-line; }
+.recado .btn { min-height: 44px; padding-inline: 20px; border-color: var(--accent); }

@@ -10,8 +10,6 @@ const fs = require('node:fs')
     for (const width of [390, 820, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'no-preference', hasTouch: width <= 600 })
       await page.goto(base + '/#setores/topico/tic/0')
-      const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
       await page.locator('#tic-negocio').evaluate(el => { el.open = true })
       const canvas = page.locator('.study-canvas-details')
       await canvas.waitFor()

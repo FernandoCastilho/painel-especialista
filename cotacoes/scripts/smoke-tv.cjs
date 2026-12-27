@@ -48,8 +48,6 @@ const VIDEO_FALSO = '<body style="margin:0;display:grid;place-items:center;heigh
         return route.abort()
       })
       await page.goto(`${base}/#resumo`)
-      const aviso = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await aviso.isVisible().catch(() => false)) await page.keyboard.press('Escape')
       await page.evaluate(() => document.fonts.ready)
 
       // Computador: botão TV logo depois de Mais. Celular e tablet: o menu de baixo não tem espaço para mais um

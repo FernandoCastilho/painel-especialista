@@ -15,8 +15,6 @@ async function check(page) {
   await page.route('**/macro.json*', route => route.fulfill({ json: { generatedAt: Date.now(), cdi: [[Date.UTC(2026, 10, 5), 14.9], [Date.UTC(2026, 10, 25), 14.9]], selic: [[Date.UTC(2026, 10, 5), 15]], focus: null, ptax: {} } }))
   await page.route('**/recado.json*', route => route.fulfill({ json: { ativo: false } }))
   await page.goto(base + '/#calculadora')
-  const btn = page.locator('dialog.aviso-inicial:not(.recado)').getByRole('button', { name: 'Entendi' })
-  if (await btn.isVisible()) await btn.click()
   await page.getByRole('button', { name: 'BNDES: abrir calculadora', exact: true }).click()
   const native = page.getByRole('button', { name: 'Baixar e-mail da cotação para o Outlook', exact: true })
   const pdf = page.getByRole('button', { name: 'Baixar e-mail com PDF em anexo para o Outlook', exact: true })

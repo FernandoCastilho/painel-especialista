@@ -1,6 +1,6 @@
 import EconomiaContexto from './EconomiaContexto.jsx'
 import GlobalSearch, { SearchDestination } from './GlobalSearch.jsx'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { dataTimestamp } from './dataTimestamp.js'
 import ThemeControl from './ThemeControl.jsx'
 import FeedbackMascot from './FeedbackMascot.jsx'
@@ -28,10 +28,8 @@ import { CURRENCIES, REFRESH_DAILY_MAX, useQuotes } from './useQuotes.js'
 import HistoryChart from './HistoryChart.jsx'
 const Juros = lazy(() => import('./Juros.jsx'))
 import HolidayNotice from './HolidayNotice.jsx'
-import AvisoInicial from './AvisoInicial.jsx'
 import MarketPopup from './MarketPopup.jsx'
 import { usePanorama } from './usePanorama.js'
-import { avisoPendente } from './avisoInicial.js'
 import Recado from './Recado.jsx'
 import AlertaVariacao from './AlertaVariacao.jsx'
 import Laser from './Laser.jsx'
@@ -250,9 +248,6 @@ export default function App() {
   const [open, setOpen] = useState(null) // código da moeda (ou 'PAR') com o detalhe aberto
   const sairDoPodcast = modoCliente && tab === 'podcast'
   useEffect(() => { if (sairDoPodcast) goto('resumo') }, [sairDoPodcast]) // eslint-disable-line react-hooks/exhaustive-deps -- goto muda a cada render; o gatilho é sairDoPodcast // modo cliente esconde o Podcast, inclusive pelo endereço
-  // Aviso de entrada: sozinho, na primeira entrada de cada dia em Brasília; navegador automatizado (smokes) não o recebe.
-  const [avisoModo, setAvisoModo] = useState(() => !navigator.webdriver && avisoPendente() ? 'automatico' : null)
-  const fecharAviso = useCallback(() => setAvisoModo(null), [])
   const panorama = usePanorama()
   const cenSub = CEN_OLD[sub] ?? sub
   const cenView = CEN_VIEWS.some((v) => v.id === cenSub.split('/')[0]) ? cenSub.split('/')[0] : 'projecoes'
@@ -322,14 +317,13 @@ export default function App() {
   return (
     <AvisosProvider general={<>
         <p><strong>Aviso:</strong> Conteúdo meramente informativo e ilustrativo, baseado em fontes públicas. As simulações são hipotéticas e não constituem recomendação, oferta ou garantia de resultado. Os dados podem apresentar defasagens ou imprecisões e devem ser conferidos nas fontes oficiais antes de qualquer decisão. O uso é de responsabilidade do usuário, observadas as responsabilidades previstas na legislação aplicável.</p>
+        <p><strong>Atualização dos dados:</strong> câmbio, a cada poucos minutos em dias úteis (9h05 às 18h), sem garantia de tempo real; curvas de juros da B3, uma referência por dia útil; Focus, às segundas; projeções dos bancos, conferidas à mão, cada uma com a sua data.</p>
         <p>Yuan: CNH (offshore), por cruzamento USD/BRL ÷ USD/CNH. Origem, API e frequência de cada dado: Configurações › Base de dados.</p>
         <p><i>{DISCLAIMER}</i></p>
-        <p><button type="button" className="linklike aviso-rever" aria-haspopup="dialog" onClick={() => setAvisoModo('manual')}>Ver o aviso de entrada</button></p>
       </>}>
     <a className="skip-link" href="#conteudo" onClick={(e) => { e.preventDefault(); mainRef.current?.focus() }}>Pular para o conteúdo</a>
-    <AvisoInicial modo={avisoModo} onClose={fecharAviso} />
     <MarketPopup open={panorama.aberto} slot={panorama.momento} onClose={panorama.fechar} quotes={quotes} curves={curves.data} />
-    <Recado aguardarAviso={avisoModo !== null} />
+    <Recado />
     <Laser />
     <GlobalSearch request={mascotSearch} onNavigate={(doc, query) => { const [id,...rest]=doc.route.split('/'); goto(id,rest.join('/')); setSearchSelection({doc,query}) }} />
     <div className="panel-header">

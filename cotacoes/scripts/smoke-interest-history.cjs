@@ -30,8 +30,6 @@ const normalized = text => text.replace(/\s+/g, ' ').trim()
       }
       await page.goto(`${base}/?qa=${Date.now()}#aprender/conceitos`, { waitUntil: 'domcontentloaded' })
       await page.locator('.learn-list').waitFor()
-      const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
       await page.evaluate(() => document.fonts.ready)
       const localSearch = page.getByRole('searchbox', { name: 'Buscar conceito', exact: true })
       for (const term of ['Turquia', 'Japao', 'repressao financeira', '1942', 'Austrália', 'Reino Unido', 'Copom 2012', 'controle forçado']) {
