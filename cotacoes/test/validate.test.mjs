@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateQuotes, validateAgainstPtax, validateHistory, validateIntraday, validateFluxoCambial } from '../scripts/validate-lib.mjs'
+import { validateQuotes, validateAgainstPtax, validateHistory, validateIntraday, validateFluxoCambial, intradayLimitHours } from '../scripts/validate-lib.mjs'
 const now = Date.parse('2026-10-28T14:00:00Z'), s = String(now / 1000)
 const r = (bid, extra = {}) => ({ bid: String(bid), ask: String(bid + 0.001), high: String(bid + 0.05), low: String(bid - 0.05), pctChange: '-0.39', timestamp: s, ...extra })
 const good = () => ({ generatedAt: now - 300000, quotes: { USDBRL: r(5.33, { varBid: '-0.021', pctChange: '-0.392' }), EURBRL: r(5.93), JPYBRL: r(0.0337, { high: '0.0340', low: '0.0335' }), USDCNH: r(6.66, { pctChange: '-0.02' }) } })
@@ -79,4 +79,14 @@ test('fluxo cambial: aviso automático aponta ausente, retido e último dado vel
   assert.match(retido[0].message, /retido no último dado de 18\/12\/2026 \(HTTP 502\)/)
   const velho = validateFluxoCambial({ series: { ate: '2026-12-10', stale: false, error: null } }, agora)
   assert.match(velho[0].message, /há 15 dias \(limite 7\)/)
+})
+
+test('intraday: feriado e fim de semana não abrem alarme; parada de verdade aponta', () => {
+  // Natal 2026: último ponto qua 23/12 19h06, conferência dom 27/12 12h (88,9 h) — sem alarme.
+  const domingo = Date.parse('2026-12-27T12:00:00-03:00')
+  const mk = (ultimo) => ({ series: Object.fromEntries(['USD', 'EUR', 'JPY', 'CNH'].map((c) => [c, { points: Array.from({ length: 25 }, (_, i) => [ultimo - (24 - i) * 300000, c === 'JPY' ? 0.034 : c === 'CNH' ? 0.8 : 5.0]) }])) })
+  assert.ok(intradayLimitHours(domingo) > 88.9)
+  assert.deepEqual(validateIntraday(mk(Date.parse('2026-12-23T19:06:00-03:00')), domingo), [])
+  // Último ponto seg 21/12: passou do limite do calendário, aponta.
+  assert.ok(validateIntraday(mk(Date.parse('2026-12-21T19:06:00-03:00')), domingo).some((i) => /último ponto/.test(i.message)))
 })

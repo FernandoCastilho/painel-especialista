@@ -163,3 +163,9 @@ test('a fila vale só para a publicação: agenda não cancela publicação de c
     assert.equal(outputs.pular, pular, JSON.stringify(runs))
   }
 })
+
+test('aviso de deploy: versão substituída não abre aviso e publicação boa fecha o aberto', () => {
+  assert.match(pages, /Versão substituída durante a rodada/)
+  assert.match(pages, /Fechar aviso de deploy quando a publicação dá certo\n {8}if: success\(\)/)
+  assert.match(pages, /Normalizado: publicação concluída com sucesso/)
+})
