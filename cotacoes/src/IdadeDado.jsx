@@ -28,12 +28,13 @@ export function useIdadeDoEstudo(study) {
     return { ...r, idade: idadeDe(r.item, id) }
   })
   const textos = itens.filter((i) => !i.grafico).map((item) => ({ item, idade: idadeDe(item, item.serie) }))
-  // O gráfico andou sozinho e ninguém releu a frase que o comenta: a frase fica "A atualizar".
+  // O gráfico andou sozinho e ninguém releu a frase que o comenta: a frase leva a idade do número que ela cita.
   for (const { item } of graficos) {
     const andou = item?.periodoDoTexto && item.periodo > item.periodoDoTexto
-    if (!andou && !item?.corrigido) continue
+    const texto = andou ? idadeDe({ ...item, periodo: item.periodoDoTexto }, item.vivo.serie).faixa : 'em-dia'
+    if (texto === 'em-dia' && !item?.corrigido) continue
     const motivo = andou ? `O gráfico já está em ${periodoLegivel(item.periodo)}, mas o texto ainda comenta ${periodoLegivel(item.periodoDoTexto)}.` : 'A fonte corrigiu números deste gráfico. O texto pode citar o valor antigo.'
-    textos.push({ item: { oQue: `Texto do gráfico “${item.oQue}”`, periodo: item.periodoDoTexto }, idade: { faixa: 'atualizar', motivo } })
+    textos.push({ item: { oQue: `Texto do gráfico “${item.oQue}”`, periodo: item.periodoDoTexto }, idade: { faixa: texto === 'em-dia' ? 'atualizar' : texto, motivo } })
   }
   return { graficos, avisos: [...textos, ...graficos].filter((x) => x.idade && x.idade.faixa !== 'em-dia').sort((a, b) => (b.idade.faixa === 'antigo') - (a.idade.faixa === 'antigo')) }
 }
@@ -49,7 +50,7 @@ export function AvisoIdade({ avisos }) {
 }
 
 const COLUNAS = ['Histórico desde', 'Frequência', 'Último', 'Próxima divulgação', 'Atualização']
-const COLETA = { testada: 'Sozinho', 'a-testar': 'Dá para testar', leitura: 'Com leitura', link: 'Só link' }
+const COLETA = { testada: 'Automática', 'a-testar': 'Manual, mas pode virar automática', leitura: 'Manual', link: 'Só link' }
 export function FontesDoSetor({ group }) {
   const [aberto, setAberto] = useState(false), [base, setBase] = useState(null)
   const coleta = useDataFile('setores.json').data?.series ?? {}

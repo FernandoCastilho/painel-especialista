@@ -96,7 +96,7 @@ test('"Em dia" vence: 45 dias sem conferência, ou 7 dias sem a fonte responder'
   assert.match(idadeDoItem(item, { conferidoEm: '2026-12-27', hoje: '2027-02-11' }).motivo, /conferida pela última vez em 27\/12\/2026/)
   const serie = { ultimo: '2026-10', visto: {}, conferidoEm: '2026-12-27T12:00:00Z' }
   assert.equal(idadeDoItem(item, { serie, conferidoEm: '2026-01-01', hoje: '2027-01-03' }).faixa, 'em-dia')
-  assert.match(idadeDoItem(item, { serie, hoje: '2027-01-04' }).motivo, /não consegue ler a fonte desde 27\/12\/2026/)
+  assert.match(idadeDoItem(item, { serie, hoje: '2027-01-04' }).motivo, /não consegue atualizar este número desde 27\/12\/2026/)
 })
 test('nenhum gráfico continua "Em dia" se ninguém conferir nem coletar', () => {
   for (const { item, id } of comColeta()) assert.notEqual(idadeDoItem(item, { serie: coleta[id], agenda: registro.series[id]?.agenda, conferidoEm: registro.conferidoEm, hoje: '2027-06-30' }).faixa, 'em-dia', item.oQue)
@@ -112,5 +112,6 @@ test('próxima divulgação: agenda da série, data da ficha ou "a conferir" qua
   assert.equal(proximaDivulgacao({ proxima: '2027-01-07' }, agenda, '2027-01-08'), '03/02/2027')
   assert.equal(proximaDivulgacao({ proxima: '2026-12-30' }, undefined, '2026-12-30'), '30/12/2026')
   assert.equal(proximaDivulgacao({ proxima: '2026-12-30' }, undefined, '2026-12-31'), 'prevista para 30/12/2026, a conferir')
+  assert.equal(proximaDivulgacao({ proxima: '2027-01-07' }, agenda, '2027-02-04'), 'a conferir', 'agenda esgotada não volta para data velha')
   assert.equal(proximaDivulgacao({}, undefined, HOJE), 'sem data')
 })

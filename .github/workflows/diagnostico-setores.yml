@@ -19,6 +19,6 @@ jobs:
           nohup python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > /tmp/s.log 2>&1 & sleep 3
           set +e
           IDADE_QA_OUTPUT=/tmp/q node scripts/smoke-idade-setores.cjs; rc=$?
-          for s in smoke-researched-sectors smoke-apresentar; do timeout 900 node scripts/$s.cjs > /tmp/$s.log 2>&1; echo "RESULTADO $s $?"; tail -12 /tmp/$s.log; done
+          for s in smoke-researched-sectors smoke-apresentar smoke-sector-graph; do timeout 900 node scripts/$s.cjs > /tmp/$s.log 2>&1; echo "RESULTADO $s $?"; tail -12 /tmp/$s.log; done
           for f in /tmp/q/*fontes-390-light.png /tmp/q/*aviso-390*.png /tmp/q/*grafico-390-light.png; do cp "$f" "${f%.png}.jpg"; echo "IMG $(basename ${f%.png})"; base64 -w 2000 ${f%.png}.jpg | while read -r l; do printf 'B64 %s\n' "$l"; sleep 0.002; done; done
           exit $rc

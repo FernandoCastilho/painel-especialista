@@ -85,8 +85,11 @@ export async function atualizarSerie(spec, anterior, getJson, agora, agenda = []
     const encolheu = Object.entries(anterior?.valores ?? {}).some(([c, v]) => Object.keys(v).some((p) => fixo(p) && p >= spec.desde && novo.valores[c]?.[p] === undefined))
     if (encolheu) throw new Error('a fonte deixou de trazer períodos já publicados')
     const visto = { ...anterior?.visto }, hoje = agoraIso.slice(0, 10)
-    // Vale a data marcada pela fonte; sem ela, o dia em que o Painel viu o número.
-    if (anterior && ultimo !== anterior.ultimo) visto[ultimo] = agenda.find(([dia, p]) => p === ultimo && dia <= hoje)?.[0] ?? hoje
+    // Vale a data marcada pela fonte, também para o período que saiu e foi superado entre duas leituras; sem ela, o dia em que o Painel viu o número.
+    if (anterior && ultimo !== anterior.ultimo) {
+      visto[ultimo] = hoje
+      for (const [dia, p] of agenda) if (p > anterior.ultimo && p <= ultimo && dia <= hoje) visto[p] = dia
+    }
     return { ...novo, visto, lidoEm: agoraIso, conferidoEm: agoraIso, erro: null }
   } catch (e) {
     // Falha: fica o último valor, com a data dele. Sem base anterior, a série fica fora do arquivo.

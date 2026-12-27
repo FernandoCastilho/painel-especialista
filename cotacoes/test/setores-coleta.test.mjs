@@ -61,6 +61,8 @@ test('uma fonte fora do ar não derruba as outras, e a hora do arquivo mostra o 
 test('data marcada pela fonte vale mais que o dia em que o Painel viu o número', async () => {
   const r = await atualizarSerie(spec, base, async () => [cab, l('202610', '1'), l('202611', '7')], Date.parse('2027-01-20T13:00:00Z'), [['2027-01-07', '2026-11']])
   assert.deepEqual(r.visto, { '2026-11': '2027-01-07' })
+  const dois = await atualizarSerie(spec, base, async () => [cab, l('202610', '1'), l('202611', '7'), l('202612', '8')], Date.parse('2027-02-20T13:00:00Z'), [['2027-01-07', '2026-11'], ['2027-02-03', '2026-12']])
+  assert.deepEqual(dois.visto, { '2026-11': '2027-01-07', '2026-12': '2027-02-03' }, 'período superado entre duas leituras também ganha data')
 })
 test('entre a base do código e a que está no ar, vale a mais nova de cada série; empate fica com a que está no ar', () => {
   const s = (conferidoEm, de) => ({ conferidoEm, de })
@@ -72,9 +74,10 @@ test('passou do prazo da rodada: para de consultar e mantém o que havia', async
   const r = await coletarSetores({ anterior: { series: { x: base } }, agora, series: { x: spec }, prazo: 0, getJson: () => assert.fail('não consultar') })
   assert.equal(r.series.x, base)
 })
-test('a semente publicada cobre todas as séries e as categorias que os gráficos usam', () => {
+// Lê a cópia fixa: na publicação, public/setores.json é o arquivo do site, que pode ter uma série a mais ou a menos que o código.
+test('a base de estreia cobre todas as séries e as categorias que os gráficos usam', () => {
   const ler = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))
-  const semente = ler('public/setores.json'), registro = ler('src/idadeSetores.json')
+  const semente = ler('test/fixtures/setores-2712.json'), registro = ler('src/idadeSetores.json')
   assert.deepEqual(Object.keys(semente.series).sort(), Object.keys(SERIES).sort())
   assert.deepEqual(Object.keys(registro.series).sort(), Object.keys(SERIES).sort())
   for (const i of Object.values(registro.estudos).flat()) {

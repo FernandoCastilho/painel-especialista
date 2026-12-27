@@ -40,7 +40,8 @@ export const dataLegivel = (d) => d.length === 7 ? `${d.slice(5)}/${d.slice(0, 4
 
 // Próxima data marcada pela fonte. Se já passou, a tabela diz que falta conferir, em vez de mostrar data vencida como futura.
 export function proximaDivulgacao({ proxima, padrao }, agenda, hoje = hojeBrasil()) {
-  const dia = agenda?.map(([d]) => d).find((d) => d >= hoje) ?? proxima
+  const dia = agenda ? agenda.map(([d]) => d).find((d) => d >= hoje) : proxima
+  if (agenda && !dia) return 'a conferir'
   if (!dia) return padrao ? `sem data; ${padrao}` : 'sem data'
   return dia >= hoje ? dataLegivel(dia) : `prevista para ${dataLegivel(dia)}, a conferir`
 }
@@ -63,7 +64,7 @@ function atrasoDaColeta(item, serie, agenda, hoje) {
 function conferenciaVencida(serie, conferidoEm, hoje) {
   const dia = serie ? serie.conferidoEm?.slice(0, 10) : conferidoEm
   if (!dia || ms(hoje) - ms(dia) <= (serie ? DIAS_SEM_COLETA : DIAS_CONFERENCIA) * DIA) return null
-  return serie ? `O Painel não consegue ler a fonte desde ${dataLegivel(dia)}. Pode haver número novo.` : `A fonte foi conferida pela última vez em ${dataLegivel(dia)}. Pode haver número novo.`
+  return serie ? `O Painel não consegue atualizar este número desde ${dataLegivel(dia)}. Pode haver número novo.` : `A fonte foi conferida pela última vez em ${dataLegivel(dia)}. Pode haver número novo.`
 }
 
 // `desde` é o dia em que o número do estudo foi superado; `novo` é o período mais recente que a fonte já tem.

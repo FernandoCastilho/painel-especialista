@@ -37,7 +37,7 @@ function Estudo({ grupoId, topico, parte }) {
     <div className="sl-estudo sl-estudo-resumo">
       {pendente}
       {study.summary.map((texto, i) => <p key={texto} className={i === 0 ? 'sl-estudo-destaque' : undefined}>{texto}</p>)}
-      <p className="sl-estudo-nota">Pesquisa pública de {data(study.reviewedAt)}. Os dados têm períodos próprios; a atualização não é automática.</p>
+      <p className="sl-estudo-nota">Pesquisa pública de {data(study.reviewedAt)}. A idade de cada número está nos gráficos do estudo.</p>
     </div>
   )
 }
