@@ -69,9 +69,16 @@ html:root :is(main,#terms) .giroPanel:not([open])>.panelHead:has(.panelResumo:no
 :is(#gradePrazos,#executiveView) .cetMes{font-size:.8em;font-weight:480;color:var(--cg-sub);white-space:nowrap}
 #executiveView .execCet td,#gradePrazos .comAjuda>th{white-space:nowrap}
 @media(max-width:999px){#gradePrazos th .cetMes{display:block;line-height:1.15}}
-#gradePrazos .execCheck{font-size:.95em;line-height:1}
+#gradePrazos .execCheck{line-height:1}
 html:root[data-theme=light] :is(.execPanel,#gradePrazos) .execCheck{color:#15803d}
 html:root[data-theme=dark] :is(.execPanel,#gradePrazos) .execCheck{color:#30d158}
 #scenarioDialog #executiveView .execPorque{margin:12px 0 0;line-height:1.48;text-wrap:pretty}
 /* Aberto no celular, o nome não passa por baixo dos dois ícones. */
 @media(max-width:430px){html:root main #termsBox[open]>.panelHead .panelName{flex:0 1 auto;max-width:calc(100% - 124px);line-height:1.15}}
+/* No celular, o visto e o par do CET cabem inteiros na coluna. */
+html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.95em;margin-right:-.1em}
+@media(max-width:760px){
+  html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.85em;margin-right:-.16em}
+  #scenarioDialog #executiveView .execN2 .execScroll table{min-width:calc(var(--label) + 2 * 108px)}
+  #scenarioDialog #executiveView :is(.execN3,.execN4) .execScroll{--column:120px}
+}
