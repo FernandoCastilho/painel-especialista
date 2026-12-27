@@ -3,8 +3,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '27/12/2026',
-    destaques: ['Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: a simulação continua lá quando você volta', 'Capital de Giro: CET em uma linha e visto verde nos menores valores', 'O Painel abre direto, sem a janela inicial'],
+    destaques: ['Estudos setoriais: mapa de conexões sempre no final da página', 'Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: a simulação continua lá quando você volta', 'O Painel abre direto, sem a janela inicial'],
     items: [
+      'Nos estudos setoriais, o mapa de conexões foi para o final da página, como último bloco. No Aprender ele já fechava a página. Conteúdo e comportamento do mapa não mudaram.',
       'Aviso automático mais justo: o dado do yuan não abre mais alarme só porque é feriado ou fim de semana; o limite de idade desconta os dias sem pregão. Parada de verdade continua apontada.',
       'No Mercado, quando a paridade EUR/USD é calculada a partir do euro e do dólar, o quadro mostra EUR/USD (cruzado). Quando a cotação é direta de mercado, o leitor de tela ouve direto. O EUR/BRL continua só com cotação direta.',
       'O cabeçalho das moedas mostra a referência mais antiga entre dólar, euro e EUR/USD direto. Se ela não for de hoje, como em feriado e fim de semana, a data aparece junto do horário.',
