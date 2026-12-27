@@ -38,13 +38,13 @@ const resultado=t=>{const s=t.ctx.current;return JSON.stringify([s.payment,s.tot
  n.novaAba();n.dia('2027-01-04');
  const b=n.create();
  assert.equal(b.$('amount').value,'700.000,00');assert.equal(b.$('date').value,'2027-01-04');
- assert.equal(msg(b),'Dados de 26/12/2026. Liberação atualizada para hoje.');assert.equal(b.$('usarHoje').hidden,true);
+ assert.equal(msg(b),'Simulação de 26/12/2026. Liberação atualizada para hoje.');assert.equal(b.$('usarHoje').hidden,true);
  // As contas são as mesmas de quem digita tudo de novo com a data de hoje.
  const limpo=navegador('2027-01-04').create();
  limpo.val('date','2027-01-04');limpo.val('amount','700.000,00');
  assert.equal(resultado(b),resultado(limpo));
  // Até a primeira alteração, a tela diz de quando são os dados.
- assert.equal(msg(n.create()),'Dados de 26/12/2026.');
+ assert.equal(msg(n.create()),'Simulação de 26/12/2026.');
  b.val('amount','710.000,00');assert.equal(msg(n.create()),'');
 }
 // 3. Data escolhida que já passou: fica como estava, avisa e oferece hoje.
@@ -54,9 +54,9 @@ const resultado=t=>{const s=t.ctx.current;return JSON.stringify([s.payment,s.tot
  n.novaAba();n.dia('2027-01-04');
  const b=n.create();
  assert.equal(b.$('date').value,'2026-12-30');
- assert.equal(msg(b),'Dados de 26/12/2026. A data da liberação já passou.');assert.equal(b.$('usarHoje').hidden,false);
+ assert.equal(msg(b),'Simulação de 26/12/2026. A data da liberação já passou.');assert.equal(b.$('usarHoje').hidden,false);
  n.novaAba();const c=n.create(); // ainda avisa ao abrir de novo no mesmo dia
- assert.equal(msg(c),'Dados de 26/12/2026. A data da liberação já passou.');assert.equal(c.$('usarHoje').hidden,false);
+ assert.equal(msg(c),'Simulação de 26/12/2026. A data da liberação já passou.');assert.equal(c.$('usarHoje').hidden,false);
  c.click('usarHoje');
  assert.equal(c.$('date').value,'2027-01-04');assert.equal(c.$('usarHoje').hidden,true);
  assert.equal(msg(c),'Liberação atualizada para hoje.');
@@ -66,7 +66,7 @@ const resultado=t=>{const s=t.ctx.current;return JSON.stringify([s.payment,s.tot
 {
  const n=navegador(),a=n.create();a.val('date','2027-02-10');
  n.novaAba();n.dia('2027-01-04');const b=n.create();
- assert.equal(b.$('date').value,'2027-02-10');assert.equal(msg(b),'Dados de 26/12/2026.');assert.equal(b.$('usarHoje').hidden,true);
+ assert.equal(b.$('date').value,'2027-02-10');assert.equal(msg(b),'Simulação de 26/12/2026.');assert.equal(b.$('usarHoje').hidden,true);
 }
 // 4. Com primeira amortização ou parcela ajustada, a data não muda sozinha.
 for(const ajuste of [t=>{t.ctx.plan.firstDue='2027-02-15'},t=>{t.ctx.changes={k:{2:{key:'payment',value:50000}}}}]){
@@ -121,7 +121,7 @@ for(const ruim of ['{',JSON.stringify({items:[],active:0}),JSON.stringify({dia:2
 {
  const n=navegador(),a=n.create();a.val('date','2026-12-26');a.val('amount','');
  n.novaAba();n.dia('2027-01-04');
- assert.equal(msg(n.create()),'Rascunho incompleto. Dados de 26/12/2026. Liberação atualizada para hoje.');
+ assert.equal(msg(n.create()),'Rascunho incompleto. Simulação de 26/12/2026. Liberação atualizada para hoje.');
 }
 // 13. Mexer em outro campo ou copiar o cenário não esconde a data vencida; trocar a data, sim.
 {
@@ -138,7 +138,7 @@ for(const [muda,confere] of [
  [t=>{t.ctx.plan.excluded={'Votorantim - SP':['2027-12-08']}},t=>!!t.ctx.plan.excluded]]){
  const n=navegador(),a=n.create();a.val('date','2026-12-26');muda(a);a.ctx.update();
  n.novaAba();n.dia('2027-01-04');const b=n.create();
- assert.ok(confere(b));assert.match(msg(b),/^Dados de 26/);
+ assert.ok(confere(b));assert.match(msg(b),/^Simulação de 26/);
 }
 // 15. Texto livre em qualquer campo não vai para o aparelho, nem um número longo no nome.
 {
@@ -149,10 +149,10 @@ for(const [muda,confere] of [
  assert.equal(/João|12345678000195/.test(JSON.stringify(n.aparelho())),false);
  assert.equal(JSON.stringify(n.aba()).includes('Padaria do João'),true);
 }
-// 16. "Dados de" é o dia da última alteração, mesmo com a aba aberta de um dia para o outro.
+// 16. "Simulação de" é o dia da última alteração, mesmo com a aba aberta de um dia para o outro.
 {
  const n=navegador(),a=n.create();a.val('amount','300.000,00');n.dia('2026-12-28');a.val('amount','310.000,00');
- n.novaAba();n.dia('2027-01-04');assert.match(msg(n.create()),/^Dados de 28\/12\/2026/);
+ n.novaAba();n.dia('2027-01-04');assert.match(msg(n.create()),/^Simulação de 28\/12\/2026/);
 }
 // 17. Sem espaço para gravar, a simulação antiga não volta como se fosse a última.
 {
@@ -164,5 +164,24 @@ for(const [muda,confere] of [
  const n=navegador(),a=n.create();a.val('amount','300.000,00');const antes=JSON.stringify(n.aparelho());
  n.novaAba();n.slide(true);const b=n.create();
  assert.equal(b.$('amount').value,'250.000,00');b.val('amount','111,00');assert.equal(JSON.stringify(n.aparelho()),antes);assert.deepEqual(Object.keys(n.aba()),[]);
+}
+// 19. O slide aberto noutro dia mostra os mesmos números da calculadora que ficou aberta.
+{
+ const n=navegador(),a=n.create();a.val('date','2026-12-26');a.val('amount','300.000,00');
+ n.dia('2026-12-28');n.slide(true);const b=n.create();
+ assert.equal(b.$('date').value,'2026-12-26');assert.equal(resultado(b),resultado(a));
+}
+// 20. Uma alteração feita por botão também encerra o aviso, e ele não volta depois de "Usar hoje".
+{
+ const n=navegador(),a=n.create();a.val('date','2026-12-20');
+ n.novaAba();n.dia('2027-01-04');const b=n.create();b.click('usarHoje');b.ctx.update();assert.equal(msg(b),'');
+ const c=navegador(),d=c.create();d.val('amount','300.000,00');c.novaAba();c.dia('2027-01-04');
+ const e=c.create();assert.match(msg(e),/^Simulação de/);e.ctx.plan.system='sac';e.ctx.update();assert.equal(msg(e),'');
+}
+// 21. Recuperar o último valor válido traz a data antiga já com "Usar hoje".
+{
+ const n=navegador(),a=n.create();a.val('date','2026-12-28');a.$('date').value='';a.val('amount','');
+ n.novaAba();n.dia('2027-01-04');const b=n.create();b.click('recoverScenario');
+ assert.equal(b.$('date').value,'2026-12-28');assert.equal(b.$('usarHoje').hidden,false);
 }
 console.log('Memória entre visitas OK. Contas, datas, nomes, abas, limpeza e dado estragado.');

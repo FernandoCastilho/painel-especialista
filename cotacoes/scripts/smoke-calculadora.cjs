@@ -343,7 +343,7 @@ async function conferirMemoriaGiro(b, base, width, out) {
 
     tela = await abrir()
     const hoje = await tela.p.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date()))
-    assert.equal(await tela.campo('scenarioMessage').innerText(), 'Dados de 20/11/2026. A data da liberação já passou.')
+    assert.equal(await tela.campo('scenarioMessage').innerText(), 'Simulação de 20/11/2026. A data da liberação já passou.')
     assert.equal(await tela.campo('date').inputValue(), '2026-11-10', 'data escolhida não muda sozinha')
     const alvo = await tela.campo('usarHoje').boundingBox()
     assert.ok(alvo.height >= 44, 'Usar hoje com alvo de toque de 44 px')

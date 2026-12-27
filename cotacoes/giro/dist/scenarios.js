@@ -76,20 +76,22 @@
  const intocado=it=>seguiaDia(it)&&it.state.inputs.every((v,i)=>i===DATA||v===initial.inputs[i])&&
    ![it.state.days,it.state.changes,it.state.dates].some(cheio)&&ordenado(it.state.plan)===ordenado(initial.plan);
  function retomar(data){
+   // O slide mostra os mesmos números da calculadora aberta: nele a data não muda.
+   const slide=document.body.classList.contains?.('giro-slide');
    const hoje=memoria.hoje(),antes=/^\d{4}-\d{2}-\d{2}$/.test(data.dia)?data.dia:'';
    data.dia=antes||hoje;
    for(const it of data.items)if(typeof it.name!=='string')delete it.name;
    if(antes&&antes!==hoje){
      if(data.items.length===1&&intocado(data.items[0]))return {items:[first()],active:0,source:-1,dia:hoje};
-     lembrado='Dados de '+antes.split('-').reverse().join('/')+'.';
+     lembrado='Simulação de '+antes.split('-').reverse().join('/')+'.';
    }
    for(const it of data.items){
      const {state,fallback}=it,data0=state.inputs[DATA];
-     if(data0<hoje&&seguiaDia(it)&&!state.plan?.firstDue&&!cheio(state.changes)&&!cheio(state.dates)){
+     if(!slide&&data0<hoje&&seguiaDia(it)&&!state.plan?.firstDue&&!cheio(state.changes)&&!cheio(state.dates)){
        state.inputs[DATA]=it.definida=hoje;
        if(simpleState(fallback)&&fallback.inputs[DATA]===data0)fallback.inputs[DATA]=hoje;
        rolaram.add(it.id)
-     }else if(antes)guardadas.set(it.id,data0)
+     }else if(antes)guardadas.set(it.id,data0||fallback?.inputs?.[DATA])
    }
    return data
  }
@@ -148,9 +150,9 @@
    if(document.body.classList.contains?.('giro-slide'))return;
    // Guardam-se apenas os dados de entrada. Todos os fluxos são recalculados ao reabrir.
    const states=items.map(({id,name,source,state,fallback,definida})=>({id,name,source,state,fallback,definida}));
-   // "Dados de" é o dia da última alteração, não o da última abertura.
+   // "Simulação de" é o dia da última alteração, não o da última abertura.
    const agora=JSON.stringify(states.map(it=>it.state));
-   if(ultimos&&ultimos!==agora)book.dia=memoria.hoje();
+   if(ultimos&&ultimos!==agora){book.dia=memoria.hoje();esquecerAviso()}
    ultimos=agora;
    const onde=memoria.gravar({items:states,active:book.active,next:book.next,choice:book.choice,dia:book.dia},v=>lookup.has(normalizeCity(v)));
    book.volatile=!onde;
@@ -360,7 +362,7 @@
    if(expanded)expanded=false;
    window.resetGiroPanels?.();
  }
- newVisit.onclick=()=>request('Iniciar nova visita?','As simulações desta aba e o histórico serão apagados deste aparelho. A nova visita começa com os valores iniciais.','Iniciar nova visita',()=>{
+ newVisit.onclick=()=>request('Iniciar nova visita?','As simulações desta tela serão apagadas, inclusive a cópia salva neste aparelho. Não dá para desfazer. A tela volta aos valores iniciais.','Iniciar nova visita',()=>{
    clearTransient();window.giroHistory.clear();window.giroForgetMarks?.();
    if(!document.body.classList.contains?.('giro-slide'))memoria.apagar();
    esquecerAviso();guardadas.clear();ultimos='';book.dia=memoria.hoje();

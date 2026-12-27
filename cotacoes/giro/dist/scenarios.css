@@ -54,6 +54,7 @@
 #newVisit{min-height:36px;padding-inline:7px;flex:none}
 #newVisit:hover,#recoverScenario:hover,#usarHoje:hover{background:var(--pale,#edf3ff)}
 #recoverScenario,#usarHoje{background:var(--pale,#edf3ff)}
+.scenarioBar #usarHoje:focus-visible{outline-color:var(--cg-focus)}
 #removeScenario{color:var(--warn,#934009)}
 #subsetControls button[aria-pressed=true]{border-color:var(--focus,#174db2)}
 #subsetControls button[aria-pressed=true]::before{content:"";display:inline-block;width:6px;height:11px;margin:0 9px 1px 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -74,6 +75,6 @@
  .scenarioBar .scenarioFeedback #scopeStorage{margin-left:0;font-size:13px}
  .scenarioBar #scenarioMessage:not(:empty){order:2;width:100%;font-size:13px}
  .scenarioBar :is(#recoverScenario,#usarHoje){order:3}
- .scenarioBar #newVisit{min-height:36px;padding:6px}
+ .scenarioBar #newVisit{min-height:36px;padding:6px;order:4;margin-left:auto}
  .scenarioBar #renameWrap{max-width:none}
 }

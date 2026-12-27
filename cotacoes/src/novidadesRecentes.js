@@ -3,7 +3,7 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '27/12/2026',
-    destaques: ['Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: quadros com a mesma cor e tabela sem a linha "Máx. mensal"', 'Capital de Giro: CET em uma linha e visto verde nos menores valores', 'O Painel abre direto, sem a janela inicial'],
+    destaques: ['Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: a simulação continua lá quando você volta', 'Capital de Giro: CET em uma linha e visto verde nos menores valores', 'O Painel abre direto, sem a janela inicial'],
     items: [
       'Aviso automático mais justo: o dado do yuan não abre mais alarme só porque é feriado ou fim de semana; o limite de idade desconta os dias sem pregão. Parada de verdade continua apontada.',
       'No Mercado, quando a paridade EUR/USD é calculada a partir do euro e do dólar, o quadro mostra EUR/USD (cruzado). Quando a cotação é direta de mercado, o leitor de tela ouve direto. O EUR/BRL continua só com cotação direta.',
@@ -15,8 +15,8 @@ export const NOVIDADES_RECENTES = [
       'No Capital de Giro, os quadros fechados mostram o resumo no título: valor, prazo, taxa, IOF, 1ª parcela, CET e total pago. Os nomes agora são Comparação de prazos e Cenários lado a lado, e os cinco títulos têm ícone e o mesmo espaço entre si.',
       'Ainda no Capital de Giro, o CET ao ano e o CET ao mês ficam na mesma linha, e um visto verde marca o menor CET e o menor total pago. Quando os dois caem em opções diferentes, uma frase em Cenários lado a lado ajuda a ler os dois números. O "?" do CET ganhou o link da regra do Banco Central. Nenhuma conta mudou.',
       'O Painel agora abre direto, sem a janela que aparecia na primeira entrada do dia, com as novidades e o aviso de aplicativo educacional. As novidades continuam no menu Mais, em Novidades da semana. A frequência de atualização dos dados fica em Informações, no "i".',
-      'O Capital de Giro agora lembra a simulação: feche a tela e, na volta, valor, prazo, taxa, encargos, cenários e prazos marcados estão lá. A tela diz de que dia são os dados. Se a liberação era a data do dia, ela passa para hoje, com aviso. Se era uma data escolhida que já passou, ou se há 1ª amortização ou parcela ajustada, ela fica como estava e aparece o botão "Usar hoje". Tudo fica só neste aparelho, e o nome dado a um cenário vale só até fechar a aba. Para apagar, use "Nova visita". Nenhuma conta mudou.',
-      'No Panorama do dia, o título na faixa azul agora aparece em branco também no tema escuro.',
+      'O Capital de Giro agora lembra a simulação quando você fecha a tela e volta depois, e mostra de que dia ela é. Se a liberação era no próprio dia, a data passa para hoje, com aviso. Se você escolheu outra data, ajustou uma parcela ou definiu a 1ª amortização, a data não muda; se já passou, aparece o botão "Usar hoje". Tudo fica só neste aparelho. O nome dado ao cenário some ao fechar a aba. Para apagar, use "Nova visita". Nenhuma conta mudou.',
+      'No Panorama do dia, a letra da faixa azul agora aparece em branco também no tema escuro.',
     ],
   },
   {
