@@ -29,7 +29,8 @@ main #terms>.tile{min-width:0;display:flex;flex-direction:column;position:relati
  color:var(--cg-text);border-radius:11px;border:0}
 #terms>.tile[open]>.panelHead{background:var(--panel-head);border-bottom:1px solid var(--panel-line);border-radius:11px 11px 0 0}
 #terms>.tile[open]>.panelHead::before{content:"";position:absolute;inset:22% auto 22% 0;width:4px;border-radius:0 3px 3px 0;background:var(--cg-accent)}
-#terms>.tile>.panelHead:hover{color:var(--cg-link)}
+#terms>.tile>.panelHead:hover{background:var(--panel-head)}
+#terms>.tile>.panelHead:active{background:color-mix(in srgb,var(--cg-link) 14%,var(--panel-head))}
 #terms>.tile>.panelHead::after,#terms>.tile>.panelHead::-webkit-details-marker{display:none}
 #terms .tile .panelName,main>details.giroPanel>.panelHead .panelName{font-size:clamp(1rem,1.25vw,1.225rem);letter-spacing:-.018em;flex:1 1 auto;font-weight:650;gap:10px;line-height:1.25}
 #terms .cardNumber{font-size:.82rem;font-weight:730;letter-spacing:.025em;padding:4px 6px;border-radius:6px;line-height:1.15;background:var(--cg-link);color:var(--cg-panel)}
