@@ -110,12 +110,15 @@ const start=(extra={},{term=36,rate='1,50',period=1,plan={},edits={},padrao=fals
   patch=extra;linhas=edits;ctx.plan={...plan,period};if(!padrao)ctx.plan.prazos={colunas:[12,24,36,48,60],...plan.prazos};$('months').value=term;$('rate').value=rate;ctx.expanded=false;
   return ctx.update();
 };
-const duracoes=new Map(),LINHAS=['taxa','ritmo','parcela','juros','liquido','custo','total','iof','cetm','ceta','medio'];
+const duracoes=new Map(),LINHAS=['taxa','ritmo','parcela','juros','liquido','custo','total','iof','cet','medio'];
 const cols=()=>box.querySelectorAll('thead th[data-term]').map(th=>Number(th.dataset.term));
 const cell=(t,linha)=>box.querySelector('table').rows[LINHAS.indexOf(linha)+1].cells[cols().indexOf(t)+1];
 const head=t=>box.querySelector('thead th[data-term="'+t+'"]');
 const check=t=>head(t).querySelector('input');
-const value=(t,linha)=>cell(t,linha).querySelector('input')?.value??cell(t,linha).querySelector('select')?.value??cell(t,linha).textContent;
+const value=(t,linha)=>cell(t,linha).querySelector('input')?.value??cell(t,linha).querySelector('select')?.value??cell(t,linha).textContent.replace(/^✓\s*/,'');
+// Prazos com o visto verde em uma linha da tabela.
+const vistos=linha=>cols().filter(t=>cell(t,linha).textContent.includes('✓'));
+const cetDe=s=>ctx.giroPct(s.cet,true)+' ('+ctx.giroPct(s.monthly,true)+')';
 const mark=(t,on=true)=>{check(t).checked=on;box.onchange({target:check(t)})};
 const type=(t,...texts)=>{
   cell(t,'taxa').querySelector('input').focus();
@@ -137,7 +140,7 @@ function same(t,taxa,ritmo){
   assert.equal(value(t,'taxa'),ctx.fmtRate(taxa));assert.equal(value(t,'ritmo'),String(ritmo));
   assert.equal(value(t,'parcela'),fmt(s.payment));
   assert.deepEqual(['juros','liquido','custo','total','iof'].map(l=>value(t,l)),[s.interest,s.net,s.cost,pago,s.tax.total].map(fmt));
-  assert.deepEqual([value(t,'cetm'),value(t,'ceta')],[ctx.giroPct(s.monthly,true),ctx.giroPct(s.cet,true)]);
+  assert.equal(value(t,'cet'),cetDe(s));
   const tempo=ctx.giroTempoMedio({painel:true,rate:taxa,date:cfg.date,...patch,s});
   assert.equal(value(t,'medio'),giroMeses(tempo.medio));duracoes.set(t,giroMeses(tempo.duration));
   return s;
@@ -159,14 +162,18 @@ const flowIs=(t,s)=>{
 start();
 assert.deepEqual(cols(),[12,24,36,48,60]);
 assert.deepEqual(box.querySelector('table').rows.map(r=>r.cells[0].textContent),
-  ['Prazo (meses)','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio']);
+  ['Prazo (meses)','Taxa a.m.','Periodicidade','1ª parcela','Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.a. (a.m.)','Prazo médio']);
 assert.deepEqual(chosen(),[36]);assert(head(36).classes.has('termCurrent'));assert.match(head(36).textContent,/Atual/);
 assert($('termPreview').hidden);assert.equal(ctx.window.giroMarkedTerms(),null);
 assert($('termMain').querySelector('svg')&&$('expand').querySelector('svg'));
 assert.match($('termMain').attrs['aria-label'],/12 a 48 meses/);assert.match($('expand').attrs['aria-label'],/12 a 60 meses/);
 for(const t of cols())same(t,1.5,1);
 // Total pago inclui os encargos descontados na liberação.
-assert.deepEqual(['parcela','liquido','custo','total','ceta','cetm'].map(l=>value(48,l)),['8.871,40','240.230,18','132.368,62','382.368,62','22,15%','1,68%']);
+assert.deepEqual(['parcela','liquido','custo','total','cet'].map(l=>value(48,l)),['8.871,40','240.230,18','132.368,62','382.368,62','22,15% (1,68%)']);
+// Visto verde no menor total pago e no menor CET, que podem cair em prazos diferentes. Só nessas duas linhas.
+assert.deepEqual([vistos('total'),vistos('cet')],[[12],[60]]);
+assert.deepEqual(LINHAS.filter(l=>vistos(l).length),['total','cet']);
+assert.deepEqual(box.querySelectorAll('.execCheck').map(c=>[c.attrs.role,c.attrs['aria-label']]),[['img','menor total pago'],['img','menor CET']]);
 assert.equal(cents(real(48,1.5,1).total),37259880);
 // Com duas parcelas no mesmo mês, a coluna segue mostrando só o valor da 1ª parcela.
 start({date:'2026-12-26',graceMonths:0});
@@ -175,12 +182,12 @@ start();
 
 // O "?" fica no Prazo médio e explica com os prazos da simulação. O duration só aparece na explicação.
 const ajuda=box.querySelectorAll('.ajudaPick');
-assert.deepEqual(ajuda.map(a=>[a.parent.textContent,a.dataset.ajuda]),[['CET a.m.','cet'],['CET a.a.','cet'],['Prazo médio','prazo']]);assert.match(ajuda[2].attrs['aria-label'],/Prazo médio e Duration/);
+assert.deepEqual(ajuda.map(a=>[a.parent.textContent,a.dataset.ajuda]),[['CET a.a. (a.m.)','cet'],['Prazo médio','prazo']]);assert.match(ajuda[1].attrs['aria-label'],/Prazo médio e Duration/);
 assert.deepEqual(box.querySelectorAll('.linhaMenor').map(r=>r.cells[0].textContent),['Prazo médio']);assert.doesNotMatch(box.innerHTML.replace(/(title|aria-label)="[^"]*"/g,''),/duration/i);
 let aberta=0;$('ajudaPrazo').showModal=()=>aberta++;
 box.onclick({target:{closest:s=>s==='.ajudaPick'}});box.onclick({target:{closest:()=>null}});
 assert.equal(aberta,1);
-let cetAberto=0;ctx.window.giroExplicarCet=()=>cetAberto++;box.onclick({target:{closest:()=>ajuda[1]}});assert.deepEqual([aberta,cetAberto],[1,1]);
+let cetAberto=0;ctx.window.giroExplicarCet=()=>cetAberto++;box.onclick({target:{closest:()=>ajuda[0]}});assert.deepEqual([aberta,cetAberto],[1,1]);
 // O quadro traz o duration de cada prazo da simulação, com os marcados em destaque.
 const quadro=()=>$('ajudaExemplo').children.map(r=>[...r.children.map(c=>c.textContent),r.classList.contains('ajudaMarcado')?'ajudaMarcado':'']);
 const linhasQuadro=(marcados,termos=[12,24,36,48,60])=>termos.map(t=>[t+' meses',value(t,'medio'),duracoes.get(t),marcados.includes(t)?'ajudaMarcado':'']);
@@ -335,8 +342,10 @@ assert.deepEqual(novo(),[12,24,36,48]);assert.equal(ctx.plan.prazos,undefined);
 $('expand').onclick();assert.equal(cols().length,49);assert.equal(campoMeses(60),null);$('termMain').onclick();assert.deepEqual(cols(),[12,24,36,48]);
 // Duas cotações de 36 meses, cada uma com a própria taxa.
 trocar(48,'36');assert.deepEqual(cols(),[12,24,36,36.01]);assert.equal(campoMeses(36.01).value,'36');
-const duas=(t,taxa,ritmo=1)=>{const r=real(36,taxa,ritmo);assert.equal(value(t,'taxa'),ctx.fmtRate(taxa));assert.deepEqual(['juros','custo','iof'].map(l=>value(t,l)),[r.interest,r.cost,r.tax.total].map(fmt));assert.equal(value(t,'ceta'),ctx.giroPct(r.cet,true))};
+const duas=(t,taxa,ritmo=1)=>{const r=real(36,taxa,ritmo);assert.equal(value(t,'taxa'),ctx.fmtRate(taxa));assert.deepEqual(['juros','custo','iof'].map(l=>value(t,l)),[r.interest,r.cost,r.tax.total].map(fmt));assert.equal(value(t,'cet'),cetDe(r))};
 duas(36,1.5);duas(36.01,1.5);
+// Valores iguais na tela: as duas cotações recebem o visto.
+assert.deepEqual(vistos('cet'),[36,36.01]);
 rate(36.01,'1,7');duas(36,1.5);duas(36.01,1.7);assert(head(36).classes.has('termCurrent')&&!head(36.01).classes.has('termCurrent'));
 mark(36.01);assert.equal(text('termHeadline'),'Outra cotação de 36 meses');assert.match(text('termImpact'),/^A primeira parcela .* sobe/);
 given=ctx.window.giroMarkedTerms();assert.deepEqual(Array.from(given,m=>[m.chave,m.term,m.nome]),[[36,36,'36 meses a 1,50% a.m.'],[36.01,36,'36 meses a 1,70% a.m.']]);

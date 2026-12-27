@@ -146,10 +146,10 @@ test('grafite e âmbar no escuro do giro, sem azul de destaque (24/12/2026)', as
   assert.doesNotMatch(interacao, /#17325F|#1C4070|#305786/)
 })
 
-test('sem ordenar por custo nem recomendar; check verde só destaca menor custo (21/12/2026)', async () => {
+test('sem ordenar por custo nem recomendar; check verde só no menor custo, total pago e CET (27/12/2026)', async () => {
   for (const nome of ['scenarios.js', 'executivo.js', 'present.js', 'envio.js']) {
     // O rótulo do check verde, só para leitor de tela e dica, é a única menção aceita.
-    const texto = (await dist(nome)).replace(/(?:setAttribute\('aria-label',|\.title=)'menor custo total'/g, '')
+    const texto = (await dist(nome)).replace(/x=>visto\(x,y=>y\.cost,'menor custo total'/g, '')
     assert.doesNotMatch(texto, /giroCompareCost|custo crescente|Menor custo|Menor parcela|Menor pico|menor custo total|tem o menor custo/, nome)
   }
   const envio = await dist('envio.js')

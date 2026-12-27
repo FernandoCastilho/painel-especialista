@@ -101,5 +101,5 @@
 .execPanel .execBullets{margin:5px 0 0;padding-left:20px;color:inherit;font-size:16px;line-height:1.48}
 .execPanel .execBullets li{margin:4px 0;text-wrap:pretty}
 .execPanel .execBullets li:first-child{font-weight:650;font-size:clamp(17px,2.4cqi,21px);line-height:1.3}
-.execPanel .execCheck{color:#16a34a;font-weight:800;font-size:17px}
+:is(.execPanel,#gradePrazos) .execCheck{color:#16a34a;font-weight:800;font-size:17px}
 @media screen{@container (max-width:645px){.execPanel .execBullets{font-size:15px}}}

@@ -73,7 +73,8 @@
    const ready=available(),picked=ready.filter(i=>!book.choice||book.choice.includes(items[i].id));
    if(pendingChoice&&ready.length>=2)return ready.filter(i=>pendingChoice.includes(items[i].id));
    // Ordem de criação, sem ordenar por custo (19/12/2026): nenhum cenário
-   // aparece como vencedor, recomendado ou de menor custo/CET.
+   // aparece como vencedor ou recomendado. Desde 27/12/2026, a pedido, a tabela
+   // marca com visto verde os menores valores de custo, total pago e CET.
    return (picked.length>=2?picked:ready).slice(0,4)
  };
  // Apresentar e Comparar respeitam a mesma seleção, inclusive ao consultar
@@ -215,6 +216,7 @@
    const text=!valid()?(count>=2?'Rascunho incompleto. A comparação usa só os cenários válidos.':'Rascunho incompleto.'):!termos&&picked.length>=2&&!picked.includes(book.active)?'Este cenário está fora da apresentação. Ajuste a seleção em Comparar cenários.':status;
    if($('scenarioMessage').textContent!==text)put('scenarioMessage',text);
    status='';
+   put('resumoCenarios',(termos||(picked.length>1?picked.map(i=>items[i]):[])).map(x=>x.name).join(' · '));
    if(panel.open)draw();
    else window.refreshGiroOverview?.()
  }

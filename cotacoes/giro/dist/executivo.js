@@ -163,6 +163,30 @@ function giroFacts(v){
     variable:different>tolerance,rounding:different>0&&different<=tolerance,combined:periods.some(p=>p.count>1),manual,flags,full};
 }
 
+// Quando uma coluna tem o menor CET e outra o menor total pago, os dois números
+// parecem se contradizer. O motivo só é dito quando os dados do caso o provam.
+function giroPorQueCet(list,porPrazo){
+  const cents=n=>Math.round(100*n),cet=x=>giroPctCents(x.s.cet),total=x=>cents(giroTotalPaid(x.s));
+  const menor=ler=>list.reduce((m,x)=>ler(x)<ler(m)?x:m);
+  const caro=menor(cet),leve=menor(total);
+  if(!(cet(caro)<cet(leve)&&total(caro)>total(leve)))return null;
+  const em=x=>porPrazo?'Em '+x.name:/^Cenário /i.test(x.name)?'No '+x.name:'Em “'+x.name+'”';
+  const pergunta='Por que o CET é menor se o total pago é maior?';
+  const [longo,curto]=[caro,leve].map(x=>giroTempoMedio(x.v).medio);
+  // O motivo é o tempo só com crédito do mesmo tamanho e taxa igual ou menor.
+  const juros=x=>cents(x.s.interest),taxa=x=>+x.v.rate;
+  const mesmoValor=Math.abs(caro.gross-leve.gross)<=leve.gross*.01;
+  if(!mesmoValor||taxa(caro)>taxa(leve)||juros(caro)<=juros(leve)||Math.round(longo*10)<=Math.round(curto*10))
+    return [pergunta,'O total pago mostra quantos reais saem do caixa. O CET mostra quanto custa, por ano, o dinheiro que ainda está com o cliente.'];
+  let texto=em(caro)+', o cliente fica mais tempo com o dinheiro: em média '+giroMeses(longo)+', contra '+giroMeses(curto)+'. Por isso paga mais juros em reais.';
+  // Encargos cobrados uma vez pesam menos por mês quando o prazo médio cresce.
+  const iof=x=>cents(x.s.tax.total),extras=x=>x.cost-juros(x)-iof(x);
+  if(taxa(caro)<taxa(leve))texto+=' A taxa de juros também é menor.';
+  else if(extras(caro)<extras(leve))texto+=' Os custos também são menores.';
+  else if(iof(caro)>0&&(iof(caro)+extras(caro))/longo<(iof(leve)+extras(leve))/curto)
+    texto+=extras(caro)?' Já o IOF e os custos, cobrados uma vez, se dividem por mais tempo e pesam menos no CET.':' Já o IOF, cobrado uma vez, se divide por mais tempo e pesa menos no CET.';
+  return [pergunta,texto];
+}
 function renderExecutive(container,...items){
   const el=(tag,txt,cls)=>{
     const e=document.createElement(tag);
@@ -203,6 +227,9 @@ function renderExecutive(container,...items){
   }); // ordem de criação, sem ordenar por custo
   if(list.length<2){container.replaceChildren(el('p','Crie um novo cenário para comparar.'));return}
   const [a,b]=list;
+  // A tela junta o CET em uma linha, marca os menores valores e explica quando
+  // CET e total apontam para lados diferentes. Apresentação e PDF não mudam.
+  const naTela=container.id==='executiveView';
   const grossName=giroGrossName(...list.map(x=>x.v));
   const same=fn=>list.every(v=>fn(v)===fn(a));
   const combined=list.some(x=>x.facts.combined);
@@ -388,6 +415,11 @@ function renderExecutive(container,...items){
     if(same(x=>x.term))common.push(a.term);
     if(same(x=>x.report.graceMonths)&&a.report.graceMonths)common.push(months(a.report.graceMonths)+' de carência');
   }
+  const porque=naTela&&giroPorQueCet(list,porPrazo);
+  if(porque){
+    const nota=el('p',null,'execPorque');
+    nota.append(el('b',porque[0]),' '+porque[1]);summary.append(nota);
+  }
   if(common.length)panel.append(el('p',common.join('  ·  '),'execCommon'));
   focus.append(el('div','Efeito no caixa','execOver'),summary);
   panel.append(focus);
@@ -464,20 +496,24 @@ function renderExecutive(container,...items){
       ['1ª parcela com amortização',x=>num(x.report.firstAmort.payment)]
     );
   }
+  // Visto verde no menor valor mostrado. Em empate, todos os iguais recebem.
+  function visto(x,ler,nome,...texto){
+    const cell=el('span');
+    if(ler(x)===Math.min(...list.map(ler))){
+      const check=el('span','✓','execCheck');
+      check.setAttribute('role','img');
+      check.setAttribute('aria-label',nome);
+      check.title=nome;
+      cell.append(check,' ');
+    }
+    cell.append(...texto);
+    return cell;
+  }
   main.push(['Juros totais',x=>num(x.s.interest)],
-    ['Custo total',x=>{
-      const cell=el('span');
-      if(x.cost===Math.min(...list.map(y=>y.cost))){
-        const check=el('span','✓','execCheck');
-        check.setAttribute('role','img');
-        check.setAttribute('aria-label','menor custo total');
-        check.title='menor custo total';
-        cell.append(check,' ');
-      }
-      cell.append(num(x.cost/100));
-      return cell;
-    },'execKey'],
-    ['Total pago',x=>num(giroTotalPaid(x.s)),'execKey'],['CET anual',x=>pct(x.s.cet)]);
+    ['Custo total',x=>visto(x,y=>y.cost,'menor custo total',num(x.cost/100)),'execKey']);
+  if(naTela)main.push(['Total pago',x=>visto(x,y=>cents(giroTotalPaid(y.s)),'menor total pago',num(giroTotalPaid(x.s))),'execKey'],
+    ['CET a.a. (a.m.)',x=>visto(x,y=>giroPctCents(y.s.cet),'menor CET',el('span',pct(x.s.cet),'cetAno'),' ',el('small','('+pct(x.s.monthly)+')','cetMes')),'execCet']);
+  else main.push(['Total pago',x=>num(giroTotalPaid(x.s)),'execKey'],['CET anual',x=>pct(x.s.cet)]);
   if(list.length>2)panel.append(el('p','Deslize para ver '+(repete?'as ':'os ')+list.length+(porPrazo?varios+'.':' cenários, na ordem de criação.'),'execHint'));
   panel.append(table('Comparação de cenários',main));
   function aboveDates(x){
@@ -526,7 +562,7 @@ function renderExecutive(container,...items){
     if(list.some(x=>x.report.fees[key]>0))details.push([title,x=>tag(num(x.report.fees[key]),hasFunding&&x.report.fees[key]?x.report.timing(key):'')]);
   }
   if(hasFunding)details.push(['Saldo financiado',x=>num(x.report.opening)],['Retido na liberação',x=>num(x.report.withheld)]);
-  details.push(['IOF',x=>tag(num(x.s.tax.total),hasFunding&&x.s.tax.total?x.report.timing('iof'):'')],['Regra de IOF',()=>'PJ geral · adicional de 0,38% e diária com teto de 365 dias'],['Soma das parcelas',x=>num(x.s.total)],['CET mensal',x=>pct(x.s.monthly)]);
+  details.push(['IOF',x=>tag(num(x.s.tax.total),hasFunding&&x.s.tax.total?x.report.timing('iof'):'')],['Regra de IOF',()=>'PJ geral · adicional de 0,38% e diária com teto de 365 dias'],['Soma das parcelas',x=>num(x.s.total)],...(naTela?[]:[['CET mensal',x=>pct(x.s.monthly)]]));
   if(list.some(x=>x.facts.flags.length))details.push(['Ajustes detalhados',x=>x.facts.full.join(' · ')||'—']);
   if(list.some(x=>x.v.excludedDays?.length))details.push(['Datas locais retiradas',x=>x.v.excludedDays?.map(d=>d.split('-').reverse().join('/')).join(', ')||'—']);
   if(list.some(x=>x.v.extraDays?.length))details.push(['Datas adicionais',x=>x.v.extraDays?.map(d=>d.split('-').reverse().join('/')).join(', ')||'—']);

@@ -1,4 +1,4 @@
-/* global GiroMath, giroTotalPaid, cash, expanded:writable, flowOverrides, fmt, fmtRate, giroAnnual, giroLayout, giroMeses, giroPct, giroTempoMedio, plan:writable, readRate, update, useContractRate */
+/* global GiroMath, giroTotalPaid, cash, expanded:writable, flowOverrides, fmt, fmtRate, giroAnnual, giroLayout, giroMeses, giroPct, giroPctCents, giroTempoMedio, plan:writable, readRate, update, useContractRate */
 // Os prazos marcados são comparados entre si, sem modificar o cenário em edição.
 // Dois ou mais marcados alimentam a Comparação de cenários (scenarios.js).
 // Cada prazo é uma coluna, com taxa e periodicidade próprias. No prazo atual os
@@ -519,6 +519,7 @@
     $id('termWarning').textContent = warnings.join(' ');
   }
 
+  const CET = 'CET a.a. (a.m.)';
   const anual = () => plan.rateUnit === 'aa' && !plan.findRate;
   const proposta = rate => giroPct(anual() ? giroAnnual(rate) : rate);
 
@@ -565,7 +566,7 @@
         novas[0].map((v, k) => '<th scope="col" data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</th>').join('')+'</tr></thead><tbody>'+
         labels.map((label, i) => {
           const cet = label.startsWith('CET'), medio = label === 'Prazo médio', nota = cet ? 'O que é e como se calcula o CET' : AJUDA;
-          return '<tr'+(cet||medio?' class="'+(medio?'linhaMenor ':'')+'comAjuda"':'')+'><th scope="row"'+(cet||medio?' aria-label="'+label+'"':'')+'><button type="button" class="linhaPick28" aria-pressed="false" title="Destacar a linha">'+label+'</button>'+
+          return '<tr'+(cet||medio?' class="'+(medio?'linhaMenor ':'')+'comAjuda"':'')+'><th scope="row"'+(cet||medio?' aria-label="'+label+'"':'')+'><button type="button" class="linhaPick28" aria-pressed="false" title="Destacar a linha">'+(cet?label.replace(/(\(.+\))/,'<small class="cetMes">$1</small>'):label)+'</button>'+
             (cet||medio?'<button type="button" class="ajudaPick" data-ajuda="'+(cet?'cet':'prazo')+'" aria-haspopup="dialog" aria-label="'+nota+'" title="'+nota+'"></button>':'')+'</th>'+novas[i+1].map((v, k) => '<td data-term="'+colunas[k].term+'" class="'+v.classe+'">'+v.html+'</td>').join('')+'</tr>';
         }).join('')+'</tbody></table>';
       (box.dataset ||= {}).forma = forma;
@@ -605,7 +606,7 @@
     const terms = withCurrent(allTerms ? [...Array.from({length:49}, (_,i)=>12+i), ...colunasDe()] : colunasDe(), p.term, ...marca.outros);
     const title = p.system === 'bullet' ? 'Quitação' : p.painel && p.grace ? '1ª com amortização' : '1ª parcela';
     const unidade = anual() ? 'a.a.' : 'a.m.', map = new Map(), feitas = new Map();
-    const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','IOF','CET a.m.','CET a.a.','Prazo médio'];
+    const labels = ['Taxa '+unidade,'Periodicidade',title,'Juros totais','Valor líquido','Custo total','Total pago','IOF',CET,'Prazo médio'];
     const colunas = terms.map(term => {
       const here = term === p.term, c = condicoes(term, p);
       feitas.set(term, c);
@@ -625,13 +626,20 @@
         const reason = meses(term) <= p.graceMonths ? 'Prazo menor ou igual à carência' :
           p.system !== 'bullet' && (meses(term)-p.graceMonths)%c.period ? 'Prazo incompatível com esta periodicidade' :
           plan.adapt ? 'Incompatível com os limites' : 'Confira datas, valores e encargos';
-        return {term, here, proprio, invalida:true, celulas:[cabeca.replace('§','').replace('<input type="checkbox" ','<input type="checkbox" disabled data-fora ').replace('<small>Atual</small>',''), taxa, ritmo, '<small class="termReason">'+reason+'</small>', ...Array(8).fill('—')]};
+        return {term, here, proprio, invalida:true, celulas:[cabeca.replace('§','').replace('<input type="checkbox" ','<input type="checkbox" disabled data-fora ').replace('<small>Atual</small>',''), taxa, ritmo, '<small class="termReason">'+reason+'</small>', ...Array(7).fill('—')]};
       }
       map.set(term, item);
       return {term, here, proprio, celulas:[cabeca.replace('§', item.edits?' *':''), taxa, ritmo, fmt(item.payment), fmt(item.interest), fmt(item.net),
-        fmt(item.cost), fmt(item.total), fmt(item.iof), giroPct(item.monthly,true), giroPct(item.annual,true),
+        fmt(item.cost), fmt(item.total), fmt(item.iof), '<span class="cetAno">'+giroPct(item.annual,true)+'</span> <small class="cetMes">('+giroPct(item.monthly,true)+')</small>',
         giroMeses(item.tempo.medio)]};
     });
+    // Visto verde no menor total pago e no menor CET entre os prazos da tela.
+    // Compara o valor mostrado. Em empate, todos os iguais recebem o visto.
+    for (const [linha, nome, ler] of [['Total pago', 'menor total pago', x => Math.round(x.total * 100)], [CET, 'menor CET', x => giroPctCents(x.annual)]]) {
+      const i = labels.indexOf(linha) + 1, menor = Math.min(...[...map.values()].map(ler));
+      for (const c of colunas) if (map.has(c.term) && ler(map.get(c.term)) === menor)
+        c.celulas[i] = '<span class="execCheck" role="img" aria-label="'+nome+'" title="'+nome+'">✓</span> ' + c.celulas[i];
+    }
     const adjusted = [...map.values()].some(item=>item.edits);
     $id('compare').classList.toggle('hasEdits', adjusted);
     $id('basis').textContent = 'Prazo informado · '+period(p.term)+(adjusted?' · * Fluxo editado':'');

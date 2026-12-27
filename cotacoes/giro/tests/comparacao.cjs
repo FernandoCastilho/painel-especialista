@@ -1,4 +1,4 @@
-/* global GiroMath, calendarFor, giroAnnual, giroLayout, giroPct, renderExecutive */
+/* global GiroMath, calendarFor, giroAnnual, giroLayout, giroPct, giroTempoMedio, renderExecutive */
 process.chdir(require('node:path').join(__dirname,'../dist'));
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert');
 class Elem{
@@ -131,4 +131,56 @@ console.log('Contraste bullets Efeito no caixa verificado');
   assert.match(tres,/Além do prazo, muda a taxa/);assert.doesNotMatch(tres,/a\.m\.\.|undefined/);
   assert.match(ler([cotar(36,1.5,'36 meses'),cotar(48,1.5,'48 meses')]),/O prazo de 48 meses/);
   console.log('Duas cotações do mesmo prazo OK.');
+}
+// Na tela (27/12/2026): CET em uma linha, três vistos e a frase quando CET e total discordam.
+{
+  const painel={...init,painel:true,base:'dc',city:'Sorocaba - SP',cal:calendarFor('Sorocaba - SP',[],[],true),amount:1e6,amountKind:'gross',graceMonths:0,system:'price',fee:0,tariff:0,other:0,registry:0,insurancePct:0,financed:{},taxMode:'pj',cap:0,exceptions:[]};
+  const criar=(name,o={})=>{const op=giroLayout({...painel,period:1,rate:1.5,...o},o.term||36),v={...op,name,term:o.term||36};v.s=GiroMath.solve(op);return v};
+  const tela=(...itens)=>{const t=new Elem('div');t.id='executiveView';renderExecutive(t,...itens);return t};
+  const linhas=t=>{const tb=t.byClass('execScroll').children[0];return Object.fromEntries(tb.children[1].children.map(r=>[r.children[0].textContent,r.children.slice(1).map(c=>c.str().replace(/\s+/g,' ').trim())]))};
+  const mensal=criar('Mensal'),tri=criar('Trimestral',{period:3}),t=tela(mensal,tri),l=linhas(t);
+  assert.deepEqual(Object.keys(l).slice(-3),['Custo total','Total pago','CET a.a. (a.m.)']);assert.ok(!('CET anual' in l));
+  const cet=x=>giroPct(x.s.cet,true)+' ('+giroPct(x.s.monthly,true)+')';
+  assert.deepEqual(l['CET a.a. (a.m.)'],[cet(mensal),'✓ '+cet(tri)]);
+  assert.deepEqual(l['Total pago'].map(v=>v.startsWith('✓ ')),[true,false]);
+  assert.deepEqual(l['Custo total'].map(v=>v.startsWith('✓ ')),[true,false]);
+  const nomes=[],ver=n=>{if(n?.className==='execCheck')nomes.push([n.role,n['aria-label']]);for(const c of n?.children||[])ver(c)};ver(t);
+  assert.deepEqual(nomes,[['img','menor custo total'],['img','menor total pago'],['img','menor CET']]);
+  assert.ok(!t.str().includes('CET mensal'),'o CET ao mês não se repete nos detalhes');
+  // A frase usa o prazo médio do caso e só culpa o IOF quando a taxa é a mesma.
+  const frase=x=>x.byClass('execPorque')?.str().replace(/ +/g,' ')||'';
+  assert.match(frase(t),/Por que o CET é menor se o total pago é maior\? Em “Trimestral”, o cliente fica mais tempo com o dinheiro: em média 2\d,\d meses, contra 2\d,\d meses\. Por isso paga mais juros em reais\. Já o IOF, cobrado uma vez, se divide por mais tempo e pesa menos no CET\./);
+  assert.match(frase(tela(criar('Cenário 1',{tariff:3000}),criar('Cenário 2',{tariff:3000,term:48}))),/No Cenário 2, .*Já o IOF e os custos, cobrados uma vez/);
+  assert.match(frase(tela(mensal,criar('Longo',{term:48,rate:1.4}))),/A taxa de juros também é menor\./);
+  // Sem prova do motivo, a frase só explica o que cada número mede.
+  const outro=frase(tela(mensal,criar('Maior',{amount:2e6,rate:1.4})));
+  assert.match(outro,/O total pago mostra quantos reais saem do caixa/);assert.doesNotMatch(outro,/mais tempo|IOF/);
+  // Taxa maior ou custo menor na opção de CET menor: a frase não culpa só o tempo nem divide custo que não existe.
+  const taxaMaior=frase(tela(criar('A',{rate:2}),criar('B',{fee:80000})));
+  assert.match(taxaMaior,/O total pago mostra/);assert.doesNotMatch(taxaMaior,/Por isso|se divide/);
+  const semCusto=frase(tela(criar('A'),criar('B',{term:35,fee:5000})));
+  assert.match(semCusto,/Por isso paga mais juros em reais\. Os custos também são menores\.$/);
+  // Varredura: sempre que a frase dá um motivo, os dados do caso o sustentam.
+  let motivos=0;
+  const lote=[];for(const rate of [1.2,1.5,2])for(const term of [12,24,36,48])for(const period of [1,3])for(const o of [{},{fee:20000},{tariff:3000,financed:{iof:true}},{system:'sac'},{system:'bullet',period:0},{graceMonths:6,payGrace:true},{graceMonths:6}])lote.push(criar(['x',rate,term,period,JSON.stringify(o)].join(' '),{rate,term,period,...o}));
+  for(let i=0;i<lote.length;i++)for(let k=1;k<lote.length;k+=11){
+    const y=lote[(i+k)%lote.length],x=lote[i],f=frase(tela(x,y));if(!f)continue;
+    const [m,n]=x.s.cet<y.s.cet?[x,y]:[y,x],pago=v=>v.s.total+(v.s.gross-v.s.net);
+    assert(m.s.cet<n.s.cet&&pago(m)>pago(n),'só quando CET e total discordam');
+    if(!f.includes('Por isso'))continue;
+    motivos++;assert(m.rate<=n.rate&&m.s.interest>n.s.interest&&giroTempoMedio(m).medio>giroTempoMedio(n).medio);
+    if(f.includes('se divid'))assert(m.rate===n.rate&&m.s.cost-m.s.interest>0&&(m.s.cost-m.s.interest)/giroTempoMedio(m).medio<(n.s.cost-n.s.interest)/giroTempoMedio(n).medio);
+    if(f.includes('custos também'))assert(m.s.cost-m.s.interest-m.s.tax.total<n.s.cost-n.s.interest-n.s.tax.total);
+  }
+  assert(motivos>50,'casos com motivo: '+motivos);
+  // Quando os dois números apontam para a mesma opção, ou empatam, não há frase.
+  assert.equal(frase(tela(mensal,criar('Caro',{rate:1.9}))),'');
+  const igual=tela(mensal,criar('Igual'));assert.equal(frase(igual),'');
+  assert.deepEqual(linhas(igual)['CET a.a. (a.m.)'].map(v=>v.startsWith('✓ ')),[true,true],'empate marca os dois');
+  // Apresentação e PDF usam a mesma função fora da tela e continuam como estavam.
+  const fora=new Elem('div');renderExecutive(fora,mensal,tri);const f=linhas(fora);
+  assert.deepEqual(f['CET anual'],[mensal,tri].map(x=>giroPct(x.s.cet,true)));assert.ok(!f['Total pago'].join().includes('✓'));
+  assert.equal(frase(fora),'');assert.ok(fora.str().includes('CET mensal'));
+  assert.doesNotMatch(t.str(),/vencedor|recomend|melhor|mais barat/i);
+  console.log('CET em uma linha, vistos e frase do CET OK.');
 }
