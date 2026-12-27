@@ -43,7 +43,8 @@ function DiagnosticoFontes({ quotesAt, quotesVia, quotes, quotesHealth }) {
   const ipcaGroups = useDataFile('ipca-groups.json')
   const freightJp = useDataFile('freight-jp.json')
   const fluxoCambial = useDataFile('fluxo-cambial.json')
-  const resources = { trends, 'heavy-vehicles':heavy, macro, curves, news, 'reforma-tributaria': reforma, temas, 'insumos-precos': insumosPrecos, indices, policy, oil, indexadores, commodities, 'commodities-brl': commoditiesBrl, fuels, freight, bndes, moedas, ipca, estr, 'euro-curve': euroCurve, divida, calendar, 'ipca-groups': ipcaGroups, 'freight-jp': freightJp, 'fluxo-cambial': fluxoCambial }
+  const setores = useDataFile('setores.json')
+  const resources = { trends, 'heavy-vehicles':heavy, macro, curves, news, 'reforma-tributaria': reforma, temas, 'insumos-precos': insumosPrecos, indices, policy, oil, indexadores, commodities, 'commodities-brl': commoditiesBrl, fuels, freight, bndes, moedas, ipca, estr, 'euro-curve': euroCurve, divida, calendar, 'ipca-groups': ipcaGroups, 'freight-jp': freightJp, 'fluxo-cambial': fluxoCambial, setores }
   const rows = dataStatus(
     [
       { key: 'quotes', label: `Câmbio${quotesVia ? ` · ${quotesVia === 'central' ? 'coleta central' : quotesVia === 'direto' ? 'consulta direta' : 'fonte reserva'}` : ''}`, at: quotesAt ? new Date(quotesAt).getTime() : null, maxAge: centralMaxAge(), weekdays: false },
@@ -73,6 +74,7 @@ function DiagnosticoFontes({ quotesAt, quotesVia, quotes, quotesHealth }) {
       { key: 'ipca-groups', label: 'IPCA por grupos (IBGE)', at: ipcaGroups.data?.generatedAt, maxAge: ATRASO_H['ipca-groups'] * H, weekdays: true },
       { key: 'calendar', label: 'Calendário econômico', at: calendar.data?.generatedAt, maxAge: ATRASO_H.calendar * H, weekdays: true },
       { key: 'fluxo-cambial', label: 'Fluxo cambial (Banco Central, preliminar)', at: fluxoCambial.data?.generatedAt, maxAge: ATRASO_H['fluxo-cambial'] * H, weekdays: true },
+      { key: 'setores', label: 'Estudos de setor (IBGE e Banco Central)', at: setores.data?.generatedAt, maxAge: ATRASO_H.setores * H, weekdays: true },
     ].map(entry => ({ ...entry, resource: resources[entry.key], ...(entry.key === 'quotes' ? { health: quotesHealth } : {}) })),
     Date.now(),
   )
@@ -118,7 +120,7 @@ export default function Config({ quotesAt, quotesVia, quotes, quotesHealth, fx, 
   return (
     <div className="config-desk">
       <AcessosPanel />
-      <Panel title="Governança dos dados" note="estado, origem e frequência de cada fonte" className="config-wide" refresh={fontesAbertas && ['trends.json', 'macro.json', 'curves.json', 'news.json', 'reforma-tributaria.json', 'temas.json', 'insumos-precos.json', 'indices.json', 'policy-rates.json', 'estr.json', 'euro-curve.json', 'indexadores.json', 'bndes.json', 'moedas.json', 'oil.json', 'commodities.json', 'commodities-brl.json', 'fuels.json', 'freight.json', 'freight-jp.json', 'ipca.json', 'divida.json', 'ipca-groups.json', 'calendar.json', 'fluxo-cambial.json']}>
+      <Panel title="Governança dos dados" note="estado, origem e frequência de cada fonte" className="config-wide" refresh={fontesAbertas && ['trends.json', 'macro.json', 'curves.json', 'news.json', 'reforma-tributaria.json', 'temas.json', 'insumos-precos.json', 'indices.json', 'policy-rates.json', 'estr.json', 'euro-curve.json', 'indexadores.json', 'bndes.json', 'moedas.json', 'oil.json', 'commodities.json', 'commodities-brl.json', 'fuels.json', 'freight.json', 'freight-jp.json', 'ipca.json', 'divida.json', 'ipca-groups.json', 'calendar.json', 'fluxo-cambial.json', 'setores.json']}>
         <h3 className="config-sub">Em resumo</h3>
         <ul className="config-list config-resumo">{RESUMO.map((t) => <li key={t}>{t}</li>)}</ul>
         <h3 className="config-sub"><button type="button" className="fx-toggle" aria-expanded={fontesAbertas} aria-controls="config-fontes" onClick={() => setFontesAbertas(aberta => !aberta)}>Consultar estado das fontes</button></h3>

@@ -1,13 +1,14 @@
 name: Comércio exterior (Comex Stat, mensal)
 
 # Cenários > Comércio exterior: frete da importação e FOB da exportação por produto (SH4), porto/aduana (URF) e país.
-# O Comex Stat (MDIC) atualiza uma vez por mês, na primeira quinzena. Rodadas nos dias 8 e 15, às 08h17 de Brasília:
-# se o mês novo ainda não saiu, a rodada só confere a data de atualização e mantém a base (sem as consultas pesadas).
+# O Comex Stat (MDIC) atualiza uma vez por mês, em data marcada pela Secex. Uma rodada por dia útil, às 16h17 de Brasília: se o mês
+# novo ainda não saiu, só confere a data de atualização e mantém a base (sem as consultas pesadas). Se o ramo `comex-data` sumir
+# (foi apagado em 22/12/2026), a rodada seguinte refaz a base sozinha.
 # Publica comex.json na branch `comex-data` (mesmo padrão do swap-bcb), sem passar pela publicação do painel.
 # Em falha, a última base fica publicada e marcada como não confirmada.
 on:
   schedule:
-    - cron: '17 11 8,15 * *'
+    - cron: '17 19 * * 1-5'
   workflow_dispatch:
 
 permissions:

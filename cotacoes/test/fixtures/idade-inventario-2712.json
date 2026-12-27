@@ -1,0 +1,507 @@
+[
+[
+"alimentos-agroindustria-2",
+"Lista de moinhos do Ministério da Agricultura",
+"fora"
+],
+[
+"automotivo-0",
+"historico-producao",
+"fora"
+],
+[
+"automotivo-1",
+"historico-producao",
+"fora"
+],
+[
+"base-florestal-0",
+"floresta-volume",
+"fora"
+],
+[
+"construcao-0",
+"Custo da construção (SINAPI)",
+"fora"
+],
+[
+"construcao-1",
+"Custo da construção (SINAPI)",
+"fora"
+],
+[
+"construcao-2",
+"Custo da construção (SINAPI)",
+"fora"
+],
+[
+"construcao-3",
+"historico-producao",
+"fora"
+],
+[
+"construcao-3",
+"Custo da construção (SINAPI)",
+"fora"
+],
+[
+"construcao-4",
+"historico-producao",
+"fora"
+],
+[
+"construcao-4",
+"Custo da construção (SINAPI)",
+"fora"
+],
+[
+"construcao-5",
+"historico-producao",
+"fora"
+],
+[
+"construcao-5",
+"Custo da construção (SINAPI)",
+"fora"
+],
+[
+"construcao-6",
+"historico-producao",
+"fora"
+],
+[
+"construcao-6",
+"Custo da construção (SINAPI)",
+"fora"
+],
+[
+"metalmecanico-0",
+"historico-producao",
+"fora"
+],
+[
+"metalmecanico-1",
+"historico-producao",
+"fora"
+],
+[
+"metalmecanico-2",
+"historico-producao",
+"fora"
+],
+[
+"metalmecanico-3",
+"historico-producao",
+"fora"
+],
+[
+"metalmecanico-4",
+"historico-producao",
+"fora"
+],
+[
+"metalmecanico-5",
+"historico-producao",
+"fora"
+],
+[
+"pet-0",
+"pet-mercado-historico",
+"fora"
+],
+[
+"pet-1",
+"pet-mercado-historico",
+"fora"
+],
+[
+"pet-2",
+"pet-mercado-historico",
+"fora"
+],
+[
+"quimicos-5",
+"Preço da borracha importada",
+"fora"
+],
+[
+"textil-0",
+"historico-producao",
+"fora"
+],
+[
+"textil-0",
+"Preço na saída da fábrica (IPP)",
+"fora"
+],
+[
+"textil-1",
+"historico-producao",
+"fora"
+],
+[
+"textil-1",
+"Preço na saída da fábrica (IPP)",
+"fora"
+],
+[
+"textil-2",
+"historico-producao",
+"fora"
+],
+[
+"textil-2",
+"Preço na saída da fábrica (IPP)",
+"fora"
+],
+[
+"textil-3",
+"historico-producao",
+"fora"
+],
+[
+"textil-3",
+"Preço na saída da fábrica (IPP)",
+"fora"
+],
+[
+"textil-4",
+"historico-producao",
+"fora"
+],
+[
+"textil-4",
+"Preço na saída da fábrica (IPP)",
+"fora"
+],
+[
+"textil-5",
+"historico-producao",
+"fora"
+],
+[
+"textil-5",
+"Preço na saída da fábrica (IPP)",
+"fora"
+],
+[
+"tic-5",
+"Serviços de TI em 12 meses e no mês",
+"fora"
+],
+[
+"tic-6",
+"Pedidos de acesso à rede elétrica",
+"fora"
+],
+[
+"tic-7",
+"Telecom no ano",
+"fora"
+],
+[
+"transporte-logistica-5",
+"capacidade-agricola",
+"fora"
+],
+[
+"transporte-logistica-0",
+"Transporte rodoviário no ano",
+"fora"
+],
+[
+"turismo-0",
+"Gasto de estrangeiros no ano",
+"fora"
+],
+[
+"turismo-1",
+"Gasto de estrangeiros no ano",
+"fora"
+],
+[
+"turismo-2",
+"Gasto de estrangeiros no ano",
+"fora"
+],
+[
+"turismo-3",
+"Gasto de estrangeiros no ano",
+"fora"
+],
+[
+"varejo-0",
+"pmc-volume-a-a",
+"fora"
+],
+[
+"varejo-1",
+"pmc-volume-a-a",
+"fora"
+],
+[
+"varejo-2",
+"pmc-volume-a-a",
+"fora"
+],
+[
+"alimentos-agroindustria-0",
+"Abate do trimestre",
+"a atualizar"
+],
+[
+"alimentos-agroindustria-1",
+"Leite do trimestre",
+"a atualizar"
+],
+[
+"atacado-5",
+"Produção de petróleo",
+"a atualizar"
+],
+[
+"atacado-5",
+"Consulta pública do PDE 2036",
+"a atualizar"
+],
+[
+"automotivo-0",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"automotivo-1",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"automotivo-2",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"automotivo-3",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"metalmecanico-0",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"metalmecanico-1",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"metalmecanico-2",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"metalmecanico-3",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"metalmecanico-4",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"metalmecanico-5",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"saude-0",
+"ans-vinculos",
+"a atualizar"
+],
+[
+"saude-1",
+"ans-vinculos",
+"a atualizar"
+],
+[
+"saude-2",
+"ans-vinculos",
+"a atualizar"
+],
+[
+"saude-0",
+"Beneficiários de planos",
+"a atualizar"
+],
+[
+"saude-1",
+"Beneficiários de planos",
+"a atualizar"
+],
+[
+"saude-2",
+"Beneficiários de planos",
+"a atualizar"
+],
+[
+"textil-0",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"textil-1",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"textil-2",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"textil-3",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"textil-4",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"textil-5",
+"Indústria geral no mês",
+"a atualizar"
+],
+[
+"tic-2",
+"acessos-fixos",
+"a atualizar"
+],
+[
+"tic-6",
+"data-centers-mercados",
+"a atualizar"
+],
+[
+"tic-7",
+"acessos-fixos",
+"a atualizar"
+],
+[
+"tic-6",
+"Redata",
+"a atualizar"
+],
+[
+"turismo-0",
+"pms-turismo-a-a",
+"a atualizar"
+],
+[
+"turismo-1",
+"pms-turismo-a-a",
+"a atualizar"
+],
+[
+"turismo-2",
+"pms-turismo-a-a",
+"a atualizar"
+],
+[
+"turismo-3",
+"pms-turismo-a-a",
+"a atualizar"
+],
+[
+"alimentos-agroindustria-0",
+"sidra-anual-1092",
+"em dia"
+],
+[
+"alimentos-agroindustria-1",
+"sidra-anual-1086",
+"em dia"
+],
+[
+"atacado-1",
+"industria-farmaceutica-contexto",
+"em dia"
+],
+[
+"atacado-5",
+"valvulas-contexto-producao",
+"em dia"
+],
+[
+"base-florestal-1",
+"serrados-exportacao",
+"em dia"
+],
+[
+"base-florestal-2",
+"laminas-exportacao",
+"em dia"
+],
+[
+"base-florestal-3",
+"compensados-exportacao",
+"em dia"
+],
+[
+"base-florestal-4",
+"paineis-exportacao",
+"em dia"
+],
+[
+"base-florestal-5",
+"moveis-exportacao",
+"em dia"
+],
+[
+"papel-celulose-0",
+"celulose-producao",
+"em dia"
+],
+[
+"papel-celulose-1",
+"papel-producao",
+"em dia"
+],
+[
+"quimicos-1",
+"plasticos-producao",
+"em dia"
+],
+[
+"tic-1",
+"cyber-gasto",
+"em dia"
+],
+[
+"tic-5",
+"ti-volume-anual",
+"em dia"
+],
+[
+"tic-7",
+"acessos-moveis",
+"em dia"
+],
+[
+"tic-7",
+"telecom-volume-anual",
+"em dia"
+],
+[
+"transporte-logistica-0",
+"rodoviario-pms",
+"em dia"
+],
+[
+"transporte-logistica-6",
+"movimentacao-portuaria",
+"em dia"
+]
+]

@@ -163,3 +163,17 @@ test('verificação pública aguarda propagação e exige nova execução/tentat
   await assert.rejects(verifyPublishedMarker({ ...opts, sha: blob, fetchImpl: () => assert.fail('marcador local errado') }), /Marcador local/)
   await assert.rejects(verifyPublishedMarker({ ...opts, pageUrl: 'http://example.test/painel', fetchImpl: () => assert.fail('URL insegura') }), /Endereço público/)
 })
+
+test('estreia dos estudos de setor: a base do código só entra no lugar de um arquivo que ainda não existe no site', async () => {
+  const seed = await readFile(new URL('../public/setores.json', import.meta.url), 'utf8')
+  const rodar = async status => {
+    const salvos = new Map()
+    await snapshotRelease(async file => {
+      if (file === 'setores.json') throw Object.assign(new Error('HTTP ' + status), { status })
+      return text(file)
+    }, (file, body) => salvos.set(file, body), async file => file === 'setores.json' ? seed : assert.fail(file))
+    return salvos.get('setores.json')
+  }
+  assert.equal(await rodar(404), seed)
+  await assert.rejects(rodar(503), /HTTP 503/)
+})

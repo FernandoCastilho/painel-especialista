@@ -4,6 +4,8 @@ import { uniqueParagraphs, sectionParagraphs, readableSectionTitle, chartConsult
 import ChartFullscreen from './ChartFullscreen.jsx'
 import { StudyTable, StudyMethod } from './StudyParts.jsx'
 import { useRef, useState } from 'react'
+import { AvisoIdade, explicaIdade, FontesDoSetor, SeloIdade, useIdadeDoEstudo } from './IdadeDado.jsx'
+import { periodoLegivel } from './idadeDado.js'
 import './SectorStudy.css'
 import KnowledgeMap from './KnowledgeMap.jsx'
 import SectorValueChain from './SectorValueChain.jsx'
@@ -13,12 +15,13 @@ import { chartScale, barPosition, transcriptParagraphs, durationLabel } from './
 
 const link = source => <a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a>
 
-export function ResearchChart({ chart }) {
+export function ResearchChart({ chart, item, idade }) {
   const [seriesIndex, setSeriesIndex] = useState(0)
   const series = chart.series[seriesIndex]
   const scale = chartScale(chart)
   return <section className="study-chart" aria-labelledby={`chart-${chart.id}`}>
     <h4 id={`chart-${chart.id}`}>{chart.title}</h4>
+    {idade && <p className="idade-linha"><SeloIdade idade={idade} /><span>Dado de {periodoLegivel(item.periodo)}. {explicaIdade(idade)}</span></p>}
     {chart.series.length > 1 && <label>Série<select value={seriesIndex} onChange={event => setSeriesIndex(Number(event.target.value))}>{chart.series.map((item, index) => <option key={item.label} value={index}>{item.label}</option>)}</select></label>}
     <p>{series.label} · {chart.unit}. {chart.scope}</p>
     {scale.negative && <p className="central-note">Eixo bipolar: valores negativos à esquerda do zero; positivos à direita.</p>}
@@ -32,11 +35,13 @@ export function ResearchChart({ chart }) {
 export default function ResearchedSectorStudy({ study, goto }) {
   const summary = uniqueParagraphs(study.summary)
   const glossary = studyGlossary(study)
+  const { graficos, avisos } = useIdadeDoEstudo(study)
   const prefix = `sector-${study.group}-${study.topicIndex}`
   return <article className="sector-study" aria-labelledby={`${prefix}-title`}>
     <p className="central-kicker">ESTUDO SETORIAL · PESQUISA DE MERCADO</p><h3 id={`${prefix}-title`}>{study.title}</h3>
-    <p className="central-note">Pesquisa pública realizada em {study.reviewedAt ? <time dateTime={study.reviewedAt}>{study.reviewedAt.split('-').reverse().join('/')}</time> : 'data não informada'}. Dados têm períodos próprios; atualização não é automática.</p>
+    <p className="central-note">Pesquisa pública realizada em {study.reviewedAt ? <time dateTime={study.reviewedAt}>{study.reviewedAt.split('-').reverse().join('/')}</time> : 'data não informada'}. Cada gráfico mostra a idade do próprio dado.</p>
     {study.reviewStatus !== 'approved' && <p role="status" className="study-warning"><strong>NÃO CONFERIDO · revisão independente pendente. Versão de trabalho, não usar como estudo final.</strong></p>}
+    <AvisoIdade avisos={avisos} />
     <section className="study-summary" aria-labelledby={`${prefix}-summary`}><LampadaQuadro titulo="Resumo executivo" id={`${prefix}-summary`} nivel="h4">{summary.map((text, index) => <p key={text} className={index === 0 ? 'study-summary-lead' : undefined}>{text}</p>)}</LampadaQuadro></section>
     <SectorCreditReading group={study.group} />
     {glossary.length > 0 && <details className="study-section"><summary>Termos em linguagem simples</summary><dl>{glossary.map(item => <div key={item.term}><dt>{item.term}</dt><dd>{item.meaning}</dd></div>)}</dl></details>}
@@ -49,7 +54,8 @@ export default function ResearchedSectorStudy({ study, goto }) {
     <ResearchAudio study={study} />
     {study.diagram?.nodes?.length > 0 && <SectorValueChain diagram={study.diagram} title={study.title} />}
     {study.sections.map(section => <details className="study-section" id={`${prefix}-${section.id}`} key={section.id} open={section.id === 'negocio' || section.id === 'indicadores' || undefined}><summary>{readableSectionTitle(section.title)}</summary>{sectionParagraphs(section, summary).map(text => <p key={text}>{text}</p>)}<StudyTable section={section} />{section.bullets && <ul>{section.bullets.map(text => <li key={text}>{text}</li>)}</ul>}{publicAgencySources(section.sources).length > 0 && <p className="central-note">Fontes: {publicAgencySources(section.sources).map((source, index) => <span key={source.url}>{index > 0 ? ' · ' : ''}{link(source)}</span>)}</p>}</details>)}
-    {study.charts.length > 0 && <section aria-label="Indicadores e séries históricas">{study.charts.map(chart => <ResearchChart key={chart.id} chart={chart} />)}</section>}
+    {study.charts.length > 0 && <section aria-label="Indicadores e séries históricas">{graficos.map(({ chart, item, idade }) => <ResearchChart key={chart.id} chart={chart} item={item} idade={idade} />)}</section>}
+    <FontesDoSetor group={study.group} />
     <StudyMethod study={study} />
   </article>
 }

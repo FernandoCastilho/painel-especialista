@@ -1,0 +1,2025 @@
+{
+"lidoEm": "2026-12-27",
+"linhas": [
+{
+"orgao": "IBGE",
+"serie": "PIM-PF: produção física industrial, por seções e atividades",
+"desde": "jan/2002",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2027-01-07",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/8888",
+"grupos": [
+"base-florestal",
+"papel-celulose",
+"alimentos-agroindustria",
+"metalmecanico",
+"automotivo",
+"construcao",
+"textil",
+"quimicos"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "PMS: receita e volume de serviços, por atividades e subdivisões",
+"desde": "jan/2011",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2027-01-13",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/8688",
+"grupos": [
+"transporte-logistica",
+"tic",
+"turismo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "PMS: receita e volume das atividades turísticas",
+"desde": "jan/2011",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2027-01-13",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/8694",
+"grupos": [
+"turismo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "PMC: comércio varejista, por atividades",
+"desde": "jan/2000",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2027-01-15",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/8882",
+"grupos": [
+"varejo",
+"textil",
+"saude"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "PMC: comércio varejista ampliado, por atividades",
+"desde": "jan/2000",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2027-01-15",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/8883",
+"grupos": [
+"atacado",
+"varejo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "IPP: índice de preços ao produtor, por atividades",
+"desde": "dez/2009",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2027-01-06",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/6903",
+"grupos": [
+"base-florestal",
+"textil",
+"quimicos",
+"papel-celulose"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "SINAPI: custo médio do m² da construção",
+"desde": "mar/1986",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"proxima": "2027-01-12",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/2296",
+"grupos": [
+"construcao"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "Pesquisa Trimestral do Abate: bovinos",
+"desde": "1º tri/1997",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"proxima": "2027-03-23",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/1092",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "Pesquisa Trimestral do Abate: suínos",
+"desde": "1º tri/1997",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"proxima": "2027-03-23",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/1093",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "Pesquisa Trimestral do Abate: frangos",
+"desde": "1º tri/1997",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"proxima": "2027-03-23",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/1094",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "Pesquisa Trimestral do Leite: leite cru adquirido e industrializado",
+"desde": "1º tri/1997",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"proxima": "2027-03-23",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/1086",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "PEVS: silvicultura, quantidade e valor da produção",
+"desde": "1986",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/291",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "IBGE",
+"serie": "IPCA por grupos, subgrupos, itens e subitens (ração, veterinário etc.)",
+"desde": "jan/2020",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"proxima": "2027-01-12",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/7060",
+"grupos": [
+"pet"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBGE",
+"serie": "PAC: dados gerais do comércio por UF e divisão/grupo",
+"desde": "2024, série nova",
+"frequencia": "anual",
+"ultimo": "2024",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/10653",
+"grupos": [
+"varejo",
+"atacado"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "IBGE",
+"serie": "PIA-Produto: produção e vendas por produto industrial",
+"desde": "2024, série nova",
+"frequencia": "anual",
+"ultimo": "2024",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/10476",
+"grupos": [
+"base-florestal",
+"papel-celulose",
+"metalmecanico",
+"quimicos"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "IBGE",
+"serie": "Pesquisa de Estoques: estoque no fim do semestre, por produto, tipo de propriedade e de atividade",
+"desde": "2º sem/2007",
+"frequencia": "semestral",
+"ultimo": "1º sem/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/254",
+"grupos": [
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "IBGE",
+"serie": "Pesquisa de Estoques: estoque no fim do semestre, por produto, com número de municípios",
+"desde": "2º sem/2007",
+"frequencia": "semestral",
+"ultimo": "1º sem/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://sidra.ibge.gov.br/tabela/255",
+"grupos": [
+"transporte-logistica",
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Banco Central",
+"serie": "Viagens internacionais: receita mensal (US$ milhões)",
+"desde": "jan/1995",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "últimas: 26/11 e 18/12",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.22741/dados?formato=json&dataInicial=01/01/1994&dataFinal=31/12/1996",
+"grupos": [
+"turismo"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "MDIC/Secex",
+"serie": "Comex Stat: exportação e importação, dados mensais consolidados",
+"desde": "jan/1997",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"proxima": "2027-01-08",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://balanca.mdic.gov.br/balanca/cronograma/pg_cronograma.html",
+"grupos": [
+"*"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "MDIC/Secex",
+"serie": "Balança comercial: parciais semanais (preliminares)",
+"frequencia": "semanal",
+"ultimo": "dez/2026, 3ª semana",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://balanca.mdic.gov.br/balanca/cronograma/pg_cronograma.html",
+"grupos": [
+"*"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "MTE",
+"serie": "Novo Caged: admissões, desligamentos e saldo de empregos formais",
+"desde": "jan/2020",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2026-12-30",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/o-pdet/calendario-de-divulgacao-do-novo-caged",
+"grupos": [
+"*"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "ANS",
+"serie": "Beneficiários de planos de saúde (SIB)",
+"desde": "mai/2021",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"padrao": "entre os dias 3 e 7, cerca de 5 semanas depois do mês",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dadosabertos.ans.gov.br/FTP/PDA/informacoes_consolidadas_de_beneficiarios-024/",
+"grupos": [
+"saude"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "ANS",
+"serie": "Demonstrações contábeis das operadoras (DIOPS)",
+"desde": "2001",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dadosabertos.ans.gov.br/FTP/PDA/demonstracoes_contabeis/",
+"grupos": [
+"saude"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Anvisa",
+"serie": "Registros de produtos (saúde, medicamentos, cannabis, saneantes)",
+"frequencia": "não declarada",
+"ultimo": "dez/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.anvisa.gov.br/dados/",
+"grupos": [
+"saude"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Anvisa / CMED",
+"serie": "Anuário Estatístico do Mercado Farmacêutico",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/cmed-divulga-9deg-edicao-do-anuario-estatistico-do-mercado-farmaceutico",
+"grupos": [
+"atacado",
+"saude"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Ministério da Saúde / DATASUS",
+"serie": "Hospitais e leitos (CNES)",
+"frequencia": "mensal",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/saude/pt-br/acesso-a-informacao/dados-abertos/pda/plano-de-dados-abertos-ms-2024-2026.pdf/@@download/file",
+"grupos": [
+"saude"
+],
+"conferencia": "nao"
+},
+{
+"orgao": "Ministério do Turismo",
+"serie": "Chegadas de turistas internacionais",
+"desde": "1989",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.turismo.gov.br/dataset/chegada-de-turistas-internacionais",
+"grupos": [
+"turismo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Ministério do Turismo",
+"serie": "Cadastur: meios de hospedagem",
+"desde": "2006",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.turismo.gov.br/dataset/meios-de-hospedagem",
+"grupos": [
+"turismo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Ministério do Turismo",
+"serie": "Cadastur: agências de turismo",
+"desde": "2006",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.turismo.gov.br/dataset/agencia-de-turismo",
+"grupos": [
+"turismo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Anac",
+"serie": "Demanda e oferta do transporte aéreo",
+"desde": "jan/2000",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.anac.gov.br/acesso-a-informacao/dados-abertos/areas-de-atuacao/voos-e-operacoes-aereas/dados-estatisticos-do-transporte-aereo/48-dados-estatisticos-do-transporte-aereo",
+"grupos": [
+"turismo",
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ANTAQ",
+"serie": "Movimentação portuária (Estatístico Aquaviário)",
+"desde": "2023",
+"frequencia": "não declarada",
+"ultimo": "fev/2026",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.gov.br/antaq/pt-br/central-de-conteudos/paineis/documentos_paineis/estatistico_aquaviario/documentacao_ea_2026_v1-1.pdf/@@download/file",
+"grupos": [
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ANTT",
+"serie": "Transportadores no RNTRC",
+"frequencia": "mensal",
+"ultimo": "fev/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.antt.gov.br/en/dataset/rntrc/resource/9b5f79f7-084b-4c55-94fa-d23f7da1b24b",
+"grupos": [
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ANTT",
+"serie": "Piso mínimo do frete rodoviário",
+"desde": "2018",
+"frequencia": "semestral",
+"ultimo": "Portaria SUROC 22/2026",
+"padrao": "prazo legal: até 20/01/2027",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www2.camara.leg.br/legin/fed/lei/2026/lei-15485-5-agosto-2026-799699-publicacaooriginal-180707-pl.html",
+"grupos": [
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Anatel",
+"serie": "Acessos de banda larga fixa",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://teletime.com.br/02/12/2026/banda-larga-outubro-claro-starlink/",
+"grupos": [
+"tic"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Anatel",
+"serie": "Acessos de telefonia móvel",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://teletime.com.br/02/12/2026/base-movel-outubro/",
+"grupos": [
+"tic"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ANP",
+"serie": "Produção de petróleo e gás natural (por estado)",
+"desde": "1997",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"padrao": "até o último dia do mês seguinte",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-petroleo-e-gas-natural-por-estado-e-localizacao",
+"grupos": [
+"atacado",
+"transporte-logistica"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "ANP",
+"serie": "Boletim Mensal da Produção de Petróleo e Gás Natural",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/publicacoes/boletins-anp/arquivos-bmppgn/2026/outubro.pdf",
+"grupos": [
+"atacado",
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ANP",
+"serie": "Vendas de combustíveis",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2026-12-30",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-estatisticos/de/vdpb/calendario-divulgacao-vendas-2026.pdf",
+"grupos": [
+"atacado",
+"transporte-logistica"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "ANP",
+"serie": "Importações e exportações de petróleo e derivados",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"proxima": "2026-12-30",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-estatisticos/de/ie/calendario-divulgacao-importacoes-2026.pdf",
+"grupos": [
+"atacado",
+"transporte-logistica"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "ANP",
+"serie": "Preços de combustíveis: levantamento semanal",
+"frequencia": "semanal",
+"ultimo": "semana de 29/11 a 05/12/2026",
+"proxima": "2026-12-29",
+"coleta": "testada",
+"uso": "oficial",
+"link": "https://www.gov.br/anp/pt-br/canais_atendimento/imprensa/noticias-comunicados/levantamento-de-precos-de-combustiveis-20-a-26-12-sera-publicado-na-terca-feira-29-11",
+"grupos": [
+"atacado",
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ANP",
+"serie": "Preços de combustíveis: dados abertos por posto",
+"desde": "2004",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis",
+"grupos": [
+"atacado",
+"transporte-logistica"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Conab",
+"serie": "Safra de grãos",
+"frequencia": "mensal",
+"ultimo": "3º levantamento da safra 2026/27",
+"proxima": "2027-01-14",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/conab/pt-br/assuntos/imagens/calendario-de-safras-e-prohort-2026-novo",
+"grupos": [
+"transporte-logistica",
+"alimentos-agroindustria"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Conab",
+"serie": "Safra de café",
+"frequencia": "4 por safra",
+"ultimo": "3º levantamento da safra 2026",
+"proxima": "2027-01-07",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/conab/pt-br/assuntos/imagens/calendario-de-safras-e-prohort-2026-novo",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Conab",
+"serie": "Safra de cana-de-açúcar",
+"frequencia": "4 por safra",
+"ultimo": "3º levantamento da safra 2026/27",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/conab/pt-br/assuntos/imagens/calendario-de-safras-e-prohort-2026-novo",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Conab",
+"serie": "Capacidade estática de armazenagem",
+"desde": "2010",
+"frequencia": "anual",
+"ultimo": "2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/conab/pt-br/atuacao/logistica/anuario-agrologistico/anuario-agrologistico-2026",
+"grupos": [
+"transporte-logistica",
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Ministério da Agricultura",
+"serie": "Balança comercial do agronegócio (AgroStat)",
+"desde": "1997",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.gov.br/agricultura/pt-br/assuntos/relacoes-internacionais/estatisticas-de-comercio-exterior",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Serviço Florestal Brasileiro (SNIF)",
+"serie": "Extração vegetal e silvicultura (origem PEVS/IBGE)",
+"desde": "1994",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.florestal.gov.br/dataset/producao-da-extracao-vegetal-e-silvicultura",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Serviço Florestal Brasileiro (SNIF)",
+"serie": "Produtos madeireiros (origem PIA-Produto/IBGE)",
+"desde": "2005",
+"frequencia": "anual",
+"ultimo": "2024",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.florestal.gov.br/dataset/produtos-madeireiros",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Serviço Florestal Brasileiro (SNIF)",
+"serie": "Exportação de produtos florestais (origem MDIC)",
+"desde": "2022",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.florestal.gov.br/dataset/exportacao-produtos-florestais",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Senatran",
+"serie": "Frota de veículos",
+"desde": "mai/2013",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026",
+"grupos": [
+"automotivo",
+"transporte-logistica"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "EPE",
+"serie": "Consumo mensal de energia elétrica por classe",
+"desde": "2004",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "prevista para jan/2027, sem dia",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://www.epe.gov.br/pt/publicacoes-dados-abertos/calendario-de-publicacoes",
+"grupos": [
+"tic",
+"atacado"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "EPE",
+"serie": "Resenha Mensal do Mercado de Energia Elétrica",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "prevista para jan/2027, sem dia",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.epe.gov.br/pt/publicacoes-dados-abertos/calendario-de-publicacoes",
+"grupos": [
+"tic",
+"atacado"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "EPE",
+"serie": "Boletim Trimestral de Consumo de Eletricidade",
+"frequencia": "trimestral",
+"ultimo": "1º tri/2026",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.epe.gov.br/pt/publicacoes-dados-abertos/calendario-de-publicacoes",
+"grupos": [
+"tic",
+"atacado"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "EPE / MME",
+"serie": "Plano Decenal de Expansão de Energia (PDE)",
+"frequencia": "anual",
+"ultimo": "PDE 2035",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.gov.br/mme/pt-br/acesso-a-informacao/legislacao/portarias/2026/portaria-mme-n-923-2026.pdf",
+"grupos": [
+"tic",
+"atacado"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "ONS",
+"serie": "Carga de energia diária por subsistema",
+"desde": "2000",
+"frequencia": "diária",
+"ultimo": "dez/2026",
+"coleta": "a-testar",
+"uso": "oficial",
+"link": "https://dados.ons.org.br/dataset/carga-energia",
+"grupos": [
+"tic"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "ONS / MME / EPE",
+"serie": "Pedidos de acesso à rede (data centers e outras cargas)",
+"desde": "2026",
+"frequencia": "por temporada",
+"ultimo": "1ª Temporada de 2026",
+"proxima": "2027-02-02",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.ons.org.br/AcervoDigitalDocumentosEPublicacoes/Cronograma_TA%2001-2027.pdf",
+"grupos": [
+"tic",
+"atacado"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Epagri/Cepa (SC)",
+"serie": "Síntese Anual da Agricultura de Santa Catarina",
+"desde": "1976",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://cepa.epagri.sc.gov.br/index.php/sintese-anual-da-agricultura/",
+"grupos": [
+"base-florestal",
+"papel-celulose"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IEA / Governo de SP",
+"serie": "Preço de referência de importação da borracha natural (TSR 20)",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://iea.agricultura.sp.gov.br/out/termoborracha.php",
+"grupos": [
+"quimicos"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Banco do Nordeste / ETENE",
+"serie": "Caderno Setorial ETENE",
+"desde": "2016",
+"frequencia": "mensal",
+"ultimo": "n. 456, dezembro/2026",
+"coleta": "leitura",
+"uso": "oficial",
+"link": "https://www.bnb.gov.br/revista/cse",
+"grupos": [
+"quimicos"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Ibá",
+"serie": "Mosaico (painéis, celulose, papel, madeira)",
+"desde": "1º tri/2024",
+"frequencia": "trimestral",
+"ultimo": "set/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://iba.org/publicacoes/mosaico/",
+"grupos": [
+"base-florestal",
+"papel-celulose"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Ibá",
+"serie": "Dados Papel",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://iba.org/publicacoes/dados-papel/",
+"grupos": [
+"base-florestal",
+"papel-celulose"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Ibá",
+"serie": "Painel de Celulose",
+"desde": "1º tri/2020",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://iba.org/painel-de-celulose/",
+"grupos": [
+"base-florestal",
+"papel-celulose"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Ibá",
+"serie": "Relatório Anual",
+"desde": "2014",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "autoriza",
+"link": "https://iba.org/publicacoes",
+"grupos": [
+"base-florestal",
+"papel-celulose"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abimóvel",
+"serie": "Conjuntura de Móveis",
+"desde": "set/2020",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://abimovel.com/acervo-digital/",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abimóvel",
+"serie": "Dados do Setor (página)",
+"desde": "2017",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abimovel.com/capa/dados-do-setor/",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abimci",
+"serie": "Estudo Setorial",
+"desde": "2004",
+"frequencia": "irregular",
+"ultimo": "2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abimci.com.br/publicacoes/estudo-setorial/",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "APRE Florestas (PR)",
+"serie": "Estudo Setorial APRE",
+"desde": "2017/2018",
+"frequencia": "bienal",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://apreflorestas.com.br/publicacoes/",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "NTC&Logística",
+"serie": "INCT: INCTF (fracionada), INCTL (lotação), INCTF-OU, INCT-FR",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "últimas: 09/10, 11/11 e 15/12",
+"coleta": "a-testar",
+"uso": "autoriza",
+"link": "https://www.portalntc.org.br/post-economico/inct/",
+"grupos": [
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "CNT",
+"serie": "Boletim de Conjuntura Econômica",
+"desde": "jan/2025",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://data.cnt.org.br/en/boletins/ptboletimconjunturaeconomicajan26/",
+"grupos": [
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "CNT",
+"serie": "Boletins Técnicos CNT",
+"desde": "mar/2025",
+"frequencia": "mensal, com falhas",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://data.cnt.org.br/en/boletins/ptboletimconjunturaeconomicajan26/",
+"grupos": [
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abol",
+"serie": "Perfil dos Operadores Logísticos",
+"desde": "2018",
+"frequencia": "bienal",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abolbrasil.org.br/publicacoes/perfil-dos-operadores-logisticos",
+"grupos": [
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ANEC",
+"serie": "Shipment Flow / Estatísticas (embarques de soja, milho, farelo)",
+"frequencia": "semanal",
+"ultimo": "2026 semana 49",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://anec.com.br/estatisticas/",
+"grupos": [
+"transporte-logistica",
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Anfir",
+"serie": "Desempenho do Setor (emplacamentos de implementos)",
+"desde": "2004",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://anfir.org.br/dados-do-setor.php",
+"grupos": [
+"automotivo",
+"transporte-logistica"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Empapel",
+"serie": "Boletim Estatístico / IBPO (papelão ondulado)",
+"desde": "jan/2005",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://empapel.org.br/publicacoes/boletim-estatistico/",
+"grupos": [
+"papel-celulose"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abre",
+"serie": "Estudo Macroeconômico da Embalagem",
+"desde": "2015",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.abre.org.br/dados-do-setor/",
+"grupos": [
+"papel-celulose",
+"quimicos"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ABIA",
+"serie": "Principais Números (faturamento, produção, emprego)",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abia.org.br/principais-numeros/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ABPA",
+"serie": "Exportações mensais (frango, suínos, ovos)",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abpa-br.org/estatisticas-setoriais/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ABPA",
+"serie": "Relatório Anual",
+"desde": "2015",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abpa-br.org/abpa-relatorio-anual/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abiec",
+"serie": "Exportações mensais de carne bovina",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "últimas: 07/10, 09/11 e 07/12",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abiec.com.br/noticias/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abiec",
+"serie": "Beef Report",
+"desde": "2019",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abiec.com.br/impressos/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abrafrigo",
+"serie": "Exportação de carnes e derivados bovinos",
+"desde": "jan/1997",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.abrafrigo.com.br/index.php/estatisticas/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abitrigo",
+"serie": "Importação e exportação de trigo e farinha",
+"desde": "2019",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abitrigo.com.br/estatisticas/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abitrigo",
+"serie": "Preços do trigo e da farinha",
+"desde": "2010",
+"frequencia": "mensal",
+"ultimo": "2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abitrigo.com.br/estatisticas/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abitrigo",
+"serie": "Pesquisa / estimativa de moagem",
+"desde": "2005",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abitrigo.com.br/estatisticas/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abiove",
+"serie": "Cadeia da soja, estatística mensal (processamento, estoques, preços)",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abiove.org.br/estatisticas/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abiove",
+"serie": "Exportação do complexo soja e milho (XLSX)",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "a-testar",
+"uso": "sem-regra",
+"link": "https://abiove.org.br/estatisticas/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abiove",
+"serie": "Biodiesel",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "a-testar",
+"uso": "sem-regra",
+"link": "https://abiove.org.br/estatisticas/",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "CBIC",
+"serie": "Indicadores Imobiliários Nacionais (lançamentos, vendas, oferta)",
+"desde": "mar/2019",
+"frequencia": "trimestral",
+"ultimo": "3º tri/2026",
+"padrao": "últimas: 25/05, 24/08 e 23/11",
+"coleta": "leitura",
+"uso": "autoriza",
+"link": "https://cbic.org.br/hubdedados/",
+"grupos": [
+"construcao"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abramat",
+"serie": "Índice Abramat (faturamento da indústria de materiais)",
+"desde": "jan/2023",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abramat.org.br/indicadores-publicos/",
+"grupos": [
+"construcao",
+"atacado"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abramat",
+"serie": "Termômetro Abramat (sondagem)",
+"desde": "jan/2023",
+"frequencia": "mensal",
+"ultimo": "jun/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abramat.org.br/indicadores-publicos/",
+"grupos": [
+"construcao",
+"atacado"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abramat",
+"serie": "Perfil da Cadeia Produtiva da Construção",
+"desde": "2022",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abramat.org.br/indicadores-publicos/",
+"grupos": [
+"construcao",
+"atacado"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "SNIC",
+"serie": "Resultados Preliminares (vendas de cimento)",
+"desde": "abr/2026",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "últimas: 07/10, 12/11 e 07/12",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://snic.org.br/numeros-resultados-preliminares.php",
+"grupos": [
+"construcao"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "SNIC",
+"serie": "Produção e despacho mensal (tabelas em PDF)",
+"desde": "jan/2019",
+"frequencia": "mensal",
+"ultimo": "mai/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://snic.org.br/numeros-da-industria.php",
+"grupos": [
+"construcao"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "SNIC",
+"serie": "Relatório Anual",
+"desde": "2001",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://snic.org.br/numeros-relatorio-anual.php",
+"grupos": [
+"construcao"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abal",
+"serie": "Anuário Estatístico do Alumínio",
+"desde": "1951",
+"frequencia": "anual",
+"ultimo": "2024",
+"coleta": "leitura",
+"uso": "autoriza",
+"link": "https://abal.org.br/wp-content/uploads/2026/05/anuario-estatistico-abal-2024.pdf",
+"grupos": [
+"metalmecanico",
+"construcao"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Anamaco",
+"serie": "Termômetro Anamaco",
+"desde": "jun/2020",
+"frequencia": "mensal, com falhas",
+"ultimo": "nov/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://anamaco.com.br/termometro-anamaco/",
+"grupos": [
+"atacado",
+"construcao"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abrainc-Fipe",
+"serie": "Indicador Abrainc-Fipe (lançamentos, vendas, oferta)",
+"desde": "mar/2014",
+"frequencia": "mensal, com falhas",
+"ultimo": "out/2026",
+"coleta": "a-testar",
+"uso": "sem-regra",
+"link": "https://www.abrainc.org.br/dados-de-mercado/indicadores-publicacoes/indicadores",
+"grupos": [
+"construcao"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ACR (SC)",
+"serie": "Anuário Estatístico de Base Florestal",
+"frequencia": "irregular",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://acr.org.br/portfolio/anuario-2025/",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Florestar (SP)",
+"serie": "Panorama da Indústria Florestal Paulista",
+"desde": "2024",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://florestar.org.br/conteudos/panorama-da-silvicultura-paulista-2025/",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Ageflor (RS)",
+"serie": "O Setor de Base Florestal no RS / Dados e Fatos",
+"desde": "2015",
+"frequencia": "irregular",
+"ultimo": "2023",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://ageflor.com.br/dados-e-fatos/",
+"grupos": [
+"base-florestal"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Viva Lácteos",
+"serie": "Estatísticas Leite (parada)",
+"desde": "2015",
+"frequencia": "parada desde 2018",
+"ultimo": "nov/2018",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.vivalacteos.org.br/estatisticas/?tipo=balanca",
+"grupos": [
+"alimentos-agroindustria"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Anicer",
+"serie": "Dados do Setor (cerâmica vermelha)",
+"frequencia": "não declarada",
+"ultimo": "2022",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.anicer.com.br/anicer/setor/",
+"grupos": [
+"construcao"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Anahp",
+"serie": "Observatório Anahp (anual)",
+"desde": "2009",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://www.anahp.com.br/publicacoes/",
+"grupos": [
+"saude"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Anahp",
+"serie": "Balanço Observatório Anahp",
+"frequencia": "trimestral",
+"ultimo": "11ª edição",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://www.anahp.com.br/publicacoes/",
+"grupos": [
+"saude"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abramed",
+"serie": "Painel Abramed, O DNA do Diagnóstico",
+"desde": "2018",
+"frequencia": "anual, com falhas",
+"ultimo": "8ª edição, 2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abramed.org.br/publicacoes/",
+"grupos": [
+"saude"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ABIIS",
+"serie": "Boletim Econômico",
+"desde": "2013",
+"frequencia": "trimestral",
+"ultimo": "jan-set/2026",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://abiis.org.br/dados-economicos-dados-economicos/",
+"grupos": [
+"saude"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abimo",
+"serie": "Comércio exterior de dispositivos médicos",
+"frequencia": "mensal",
+"ultimo": "ago/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abimo.org.br/dados-do-setor/dados-de-comercio-exterior/",
+"grupos": [
+"saude"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "FenaSaúde",
+"serie": "Dashboard Executivo FenaSaúde",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://dashfs-novo.web.app/",
+"grupos": [
+"saude"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "FOHB",
+"serie": "InFOHB: ocupação, diária média e RevPAR",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://fohb.com.br/estudos_e_pesquisas",
+"grupos": [
+"turismo"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "ABIH-SP",
+"serie": "Pesquisa de Desempenho da Hotelaria Paulista",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abihsp.com.br/",
+"grupos": [
+"turismo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abracorp",
+"serie": "Vendas das agências corporativas",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.abracorp.org.br/inteligencia",
+"grupos": [
+"turismo"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Braztoa",
+"serie": "Anuário Braztoa (e Boletins)",
+"desde": "2011",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.braztoa.com.br/dados-e-inteligencia",
+"grupos": [
+"turismo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abrape",
+"serie": "Radar Econômico (base IBGE e MTE)",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.mercadoeeventos.com.br/?p=737130",
+"grupos": [
+"turismo"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abempet",
+"serie": "Faturamento do setor pet",
+"frequencia": "trimestral",
+"ultimo": "2025",
+"coleta": "link",
+"uso": "associados",
+"link": "https://abempet.org.br/dados-de-mercado/",
+"grupos": [
+"pet"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "IDV",
+"serie": "IAV-IDV, Índice Antecedente de Vendas",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://www.idv.org.br/indice-antecedente-de-vendas",
+"grupos": [
+"varejo"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abras",
+"serie": "Consumo nos Lares Brasileiros",
+"desde": "2001",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "últimas: 29/10, 27/11 e 17/12",
+"coleta": "a-testar",
+"uso": "sem-regra",
+"link": "https://www.abras.com.br/economia-e-pesquisa/consumo-nos-lares/indice-do-mes/",
+"grupos": [
+"varejo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abrasce",
+"serie": "Números do Setor (shoppings)",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abrasce.com.br/en/numbers/sector-numbers/",
+"grupos": [
+"varejo"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Anfavea",
+"serie": "Produção, emplacamento e exportação de autoveículos, com caminhões e ônibus",
+"desde": "jan/1957",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "últimas: 07/10, 11/11 e 09/12",
+"coleta": "a-testar",
+"uso": "autoriza",
+"link": "https://anfavea.com.br/site/central-de-dados/",
+"grupos": [
+"automotivo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Anfavea",
+"serie": "Carta da Anfavea (PDF mensal)",
+"desde": "2021",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "últimas: 07/10, 11/11 e 09/12",
+"coleta": "testada",
+"uso": "autoriza",
+"link": "https://www.anfavea.com.br/cartas/carta487.pdf",
+"grupos": [
+"automotivo"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Fenabrave",
+"serie": "Informativo de Emplacamentos",
+"desde": "2003",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "últimas: 06/10, 03/11 e 03/12",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.fenabrave.org.br/Portal/conteudo/emplacamentos",
+"grupos": [
+"automotivo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Sindipeças",
+"serie": "Relatório da Pesquisa Conjuntural e da Reposição",
+"frequencia": "mensal",
+"ultimo": "jul/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.sindipecas.org.br/uploads/documentos/1793983608_RPCNOV2026.pdf",
+"grupos": [
+"automotivo"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Instituto Aço Brasil",
+"serie": "Estatística Mensal",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"padrao": "última: 17/12",
+"coleta": "a-testar",
+"uso": "autoriza",
+"link": "https://www.acobrasil.org.br/site/estatistica-mensal/",
+"grupos": [
+"metalmecanico"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abimaq",
+"serie": "Indicadores Conjunturais",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abimaq.org.br//wp-content/uploads/2026/08/2026080946283001785839927.pdf",
+"grupos": [
+"metalmecanico"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abinee",
+"serie": "Base de Dados Setoriais (13 planilhas)",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "a-testar",
+"uso": "sem-regra",
+"link": "https://www.abinee.org.br/organizacao/decon/dados/setoriais/",
+"grupos": [
+"metalmecanico",
+"tic"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "CNI",
+"serie": "Sondagem Industrial",
+"desde": "1998",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "a-testar",
+"uso": "autoriza",
+"link": "https://www.portaldaindustria.com.br/estatisticas/sondagem-industrial/",
+"grupos": [
+"metalmecanico",
+"automotivo",
+"textil",
+"quimicos"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "CNI",
+"serie": "ICEI e ICEI Setorial",
+"desde": "1999",
+"frequencia": "mensal",
+"ultimo": "dez/2026",
+"coleta": "a-testar",
+"uso": "autoriza",
+"link": "https://www.portaldaindustria.com.br/estatisticas/icei-indice-de-confianca-do-empresario-industrial/",
+"grupos": [
+"metalmecanico",
+"automotivo",
+"textil",
+"quimicos"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "CNI",
+"serie": "Indicadores Industriais",
+"desde": "1992",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "a-testar",
+"uso": "autoriza",
+"link": "https://www.portaldaindustria.com.br/estatisticas/indicadores-industriais/",
+"grupos": [
+"metalmecanico",
+"automotivo",
+"textil",
+"quimicos"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abit",
+"serie": "Perfil do Setor (fonte IEMI)",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.abit.org.br/cont/perfil-do-setor",
+"grupos": [
+"textil"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abrafas",
+"serie": "Estatísticas anuais de fibras",
+"desde": "2003",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "a-testar",
+"uso": "sem-regra",
+"link": "https://www.abrafas.org.br/estatisticas-anuais",
+"grupos": [
+"textil"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abiquim",
+"serie": "RAC e indicadores da indústria química",
+"frequencia": "mensal",
+"ultimo": "1º tri/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abiquim.org.br/industria/",
+"grupos": [
+"quimicos"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abiplast",
+"serie": "Perfil anual; Econoplast e Comexplast mensais",
+"frequencia": "anual",
+"ultimo": "2026",
+"coleta": "link",
+"uso": "associados",
+"link": "https://www.abiplast.org.br/boletins-economicos/",
+"grupos": [
+"quimicos"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abrafati",
+"serie": "Dados do Setor (volume de tintas)",
+"desde": "2019",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abrafati.com.br/dados-do-setor/",
+"grupos": [
+"quimicos"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "ANIP",
+"serie": "Infográfico mensal de pneus",
+"desde": "4º tri/2015",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://www.anip.org.br/anip-em-numeros/publicacoes/",
+"grupos": [
+"quimicos",
+"automotivo"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abipla",
+"serie": "Anuário Abipla",
+"frequencia": "anual",
+"ultimo": "2026",
+"coleta": "leitura",
+"uso": "autoriza",
+"link": "https://abipla.org.br/anuario/2026",
+"grupos": [
+"quimicos"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abad",
+"serie": "Termômetro Abad (NielsenIQ/Mtrix)",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abad.com.br/indicadores/setor-acumula-crescimento-de-46-em-2026/",
+"grupos": [
+"atacado"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Abad",
+"serie": "Ranking Abad/NielsenIQ",
+"desde": "2022",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "leitura",
+"uso": "sem-regra",
+"link": "https://abad.com.br/ranking-abad/",
+"grupos": [
+"atacado"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Inda",
+"serie": "Indicadores do mês, distribuição de aço",
+"frequencia": "mensal",
+"ultimo": "nov/2026",
+"coleta": "link",
+"uso": "associados",
+"link": "https://www.inda.org.br/estatisticas/",
+"grupos": [
+"atacado",
+"metalmecanico"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "IBP",
+"serie": "Boletins Ciclo Otto, Ciclo Diesel e Importação",
+"desde": "jul/2022",
+"frequencia": "mensal",
+"ultimo": "set/2026",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://www.ibp.org.br/hub-de-conhecimento/observatorio-do-setor/boletins/",
+"grupos": [
+"atacado"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Brasscom",
+"serie": "Relatório Setorial de TIC; Monitor de Empregos e Salários",
+"desde": "2017",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "link",
+"uso": "associados",
+"link": "https://brasscom.org.br/publicacoes/",
+"grupos": [
+"tic"
+],
+"conferencia": "sim"
+},
+{
+"orgao": "Conexis",
+"serie": "Boletim Estatístico Mensal; Desempenho; Relatório trimestral",
+"desde": "últimos 20 anos",
+"frequencia": "mensal",
+"ultimo": "out/2026",
+"coleta": "leitura",
+"uso": "autoriza",
+"link": "https://conexis.org.br/numeros/estatisticas/",
+"grupos": [
+"tic"
+],
+"conferencia": "parte"
+},
+{
+"orgao": "Abes",
+"serie": "Mercado Brasileiro de Software (IDC)",
+"desde": "2004",
+"frequencia": "anual",
+"ultimo": "2025",
+"coleta": "link",
+"uso": "proibe",
+"link": "https://abes.org.br/wp-content/uploads/anterior/Arquivos/Dados%202011/Mercado_BR2010.pdf",
+"grupos": [
+"tic"
+],
+"conferencia": "parte"
+}
+]
+}

@@ -4,21 +4,20 @@ const SIDRA = 'https://apisidra.ibge.gov.br/values/t/'
 // `consulta`: só o último período (barata), para saber se saiu dado novo. `serie`: a base inteira, relida quando sai período novo ou quando
 // a última leitura completa tem mais de 7 dias (o IBGE corrige meses antigos).
 const sidra = (tabela, resto) => ({
-  pagina: `https://sidra.ibge.gov.br/tabela/${tabela}`,
   consulta: `${SIDRA}${tabela}/n1/all/${resto.replace('{p}', 'last 1')}`,
   serie: `${SIDRA}${tabela}/n1/all/${resto.replace('{p}', 'all')}`,
 })
 export const SERIES = {
-  'ibge-8888': { nome: 'IBGE, produção industrial (PIM-PF)', tipo: 'mes', desde: '2016-01', ...sidra(8888, 'v/11603/p/{p}/c544/129320,129321,129332,129333,129334,129337,129338'), chave: 'D4C', dezembro: true },
-  'ibge-8688': { nome: 'IBGE, volume de serviços (PMS)', tipo: 'mes', desde: '2016-01', ...sidra(8688, 'v/11625/p/{p}/c12355/39321,39322,56696/c11046/56726'), chave: 'D4C', dezembro: true },
-  'ibge-8694': { nome: 'IBGE, atividades turísticas (PMS)', tipo: 'mes', desde: '2025-01', ...sidra(8694, 'v/11624/p/{p}/c11046/56728'), chave: 'D4C' },
-  'ibge-8882': { nome: 'IBGE, vendas do varejo (PMC)', tipo: 'mes', desde: '2025-01', ...sidra(8882, 'v/11709/p/{p}/c11046/56734/c85/90672,90673'), chave: 'D5C' },
-  'ibge-6903': { nome: 'IBGE, preços na saída da fábrica (IPP)', tipo: 'mes', desde: '2025-01', ...sidra(6903, 'v/1396/p/{p}/c842/46608'), chave: 'D4C' },
-  'ibge-2296': { nome: 'IBGE, custo da construção (SINAPI)', tipo: 'mes', desde: '2025-01', ...sidra(2296, 'v/48/p/{p}'), chave: null },
-  'ibge-291': { nome: 'IBGE, silvicultura (PEVS)', tipo: 'ano', desde: '2015', ...sidra(291, 'v/142/p/{p}/c194/3459'), chave: 'D4C' },
-  'ibge-1092': { nome: 'IBGE, abate de bovinos', tipo: 'tri', desde: '2015-T1', ...sidra(1092, 'v/284/p/{p}'), chave: null },
-  'ibge-1086': { nome: 'IBGE, leite cru adquirido', tipo: 'tri', desde: '2015-T1', ...sidra(1086, 'v/282/p/{p}'), chave: null },
-  'bcb-22741': { nome: 'Banco Central, receita de viagens internacionais', tipo: 'mes', desde: '2025-01', formato: 'sgs', pagina: 'https://dadosabertos.bcb.gov.br/dataset/22741-viagens---mensal---receita', consulta: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.22741/dados/ultimos/1?formato=json', serie: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.22741/dados?formato=json&dataInicial=01/01/2025', chave: null },
+  'ibge-8888': { tipo: 'mes', desde: '2016-01', ...sidra(8888, 'v/11603/p/{p}/c544/129320,129321,129332,129333,129334,129337,129338'), chave: 'D4C', dezembro: true },
+  'ibge-8688': { tipo: 'mes', desde: '2016-01', ...sidra(8688, 'v/11625/p/{p}/c12355/39321,39322,56696/c11046/56726'), chave: 'D4C', dezembro: true },
+  'ibge-8694': { tipo: 'mes', desde: '2025-01', ...sidra(8694, 'v/11624/p/{p}/c11046/56728'), chave: 'D4C' },
+  'ibge-8882': { tipo: 'mes', desde: '2025-01', ...sidra(8882, 'v/11709/p/{p}/c11046/56734/c85/90672,90673'), chave: 'D5C' },
+  'ibge-6903': { tipo: 'mes', desde: '2025-01', ...sidra(6903, 'v/1396/p/{p}/c842/46608'), chave: 'D4C' },
+  'ibge-2296': { tipo: 'mes', desde: '2025-01', ...sidra(2296, 'v/48/p/{p}'), chave: null },
+  'ibge-291': { tipo: 'ano', desde: '2015', ...sidra(291, 'v/142/p/{p}/c194/3459'), chave: 'D4C' },
+  'ibge-1092': { tipo: 'tri', desde: '2015-T1', ...sidra(1092, 'v/284/p/{p}'), chave: null },
+  'ibge-1086': { tipo: 'tri', desde: '2015-T1', ...sidra(1086, 'v/282/p/{p}'), chave: null },
+  'bcb-22741': { tipo: 'mes', desde: '2025-01', formato: 'sgs', consulta: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.22741/dados/ultimos/1?formato=json', serie: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.22741/dados?formato=json&dataInicial=01/01/2025', chave: null },
 }
 const DIA = 864e5
 export const RELER_TUDO_MS = 7 * DIA
@@ -100,5 +99,7 @@ export async function coletarSetores({ anterior, getJson, agora = Date.now(), se
     const r = await atualizarSerie(spec, anterior?.series?.[id], getJson, agora)
     if (r) saida[id] = r
   }
-  return { schemaVersion: 1, generatedAt: agora, series: saida }
+  // A hora do arquivo é a da série conferida há mais tempo: se uma fonte para de responder, o atraso aparece em Configurações.
+  const horas = Object.values(saida).map((s) => Date.parse(s.conferidoEm))
+  return { schemaVersion: 1, generatedAt: horas.length ? Math.min(...horas) : agora, series: saida }
 }

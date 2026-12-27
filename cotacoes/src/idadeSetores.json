@@ -1,0 +1,1045 @@
+{
+"conferidoEm": "2026-12-27",
+"series": {
+"ibge-8888": {
+"label": "IBGE, produção industrial (PIM-PF, tabela 8888)",
+"url": "https://sidra.ibge.gov.br/tabela/8888",
+"agenda": [
+[
+"2027-01-07",
+"2026-11"
+],
+[
+"2027-02-03",
+"2026-12"
+]
+]
+},
+"ibge-8688": {
+"label": "IBGE, volume de serviços (PMS, tabela 8688)",
+"url": "https://sidra.ibge.gov.br/tabela/8688",
+"agenda": [
+[
+"2027-01-13",
+"2026-11"
+],
+[
+"2027-02-16",
+"2026-12"
+]
+]
+},
+"ibge-8694": {
+"label": "IBGE, atividades turísticas (PMS, tabela 8694)",
+"url": "https://sidra.ibge.gov.br/tabela/8694",
+"agenda": [
+[
+"2027-01-13",
+"2026-11"
+],
+[
+"2027-02-16",
+"2026-12"
+]
+]
+},
+"ibge-8882": {
+"label": "IBGE, vendas do varejo (PMC, tabela 8882)",
+"url": "https://sidra.ibge.gov.br/tabela/8882",
+"agenda": [
+[
+"2027-01-15",
+"2026-11"
+],
+[
+"2027-02-17",
+"2026-12"
+]
+]
+},
+"ibge-6903": {
+"label": "IBGE, preços na saída da fábrica (IPP, tabela 6903)",
+"url": "https://sidra.ibge.gov.br/tabela/6903",
+"agenda": [
+[
+"2027-01-06",
+"2026-11"
+],
+[
+"2027-01-28",
+"2026-12"
+]
+]
+},
+"ibge-2296": {
+"label": "IBGE, custo da construção (SINAPI, tabela 2296)",
+"url": "https://sidra.ibge.gov.br/tabela/2296",
+"agenda": [
+[
+"2027-01-12",
+"2026-12"
+]
+]
+},
+"ibge-291": {
+"label": "IBGE, silvicultura (PEVS, tabela 291)",
+"url": "https://sidra.ibge.gov.br/tabela/291",
+"agenda": []
+},
+"ibge-1092": {
+"label": "IBGE, abate de bovinos (tabela 1092)",
+"url": "https://sidra.ibge.gov.br/tabela/1092",
+"agenda": [
+[
+"2027-03-23",
+"2026-T4"
+]
+]
+},
+"ibge-1086": {
+"label": "IBGE, leite cru adquirido (tabela 1086)",
+"url": "https://sidra.ibge.gov.br/tabela/1086",
+"agenda": [
+[
+"2027-03-23",
+"2026-T4"
+]
+]
+},
+"bcb-22741": {
+"label": "Banco Central, receita de viagens internacionais (série 22741)",
+"url": "https://dadosabertos.bcb.gov.br/dataset/22741-viagens---mensal---receita",
+"agenda": []
+}
+},
+"estudos": {
+"alimentos-agroindustria-0": [
+{
+"oQue": "Abate do trimestre",
+"periodo": "2026-T2",
+"novo": "2026-T3",
+"desde": "2026-12-15",
+"serie": "ibge-1092"
+},
+{
+"oQue": "Abate bovino sob inspeção",
+"grafico": "sidra-anual-1092",
+"periodo": "2025",
+"vivo": {
+"serie": "ibge-1092",
+"cat": "total",
+"modo": "trimestres"
+}
+}
+],
+"alimentos-agroindustria-1": [
+{
+"oQue": "Leite do trimestre",
+"periodo": "2026-T2",
+"novo": "2026-T3",
+"desde": "2026-12-15",
+"serie": "ibge-1086"
+},
+{
+"oQue": "Aquisição de leite cru sob inspeção",
+"grafico": "sidra-anual-1086",
+"periodo": "2025",
+"vivo": {
+"serie": "ibge-1086",
+"cat": "total",
+"modo": "trimestres"
+}
+}
+],
+"alimentos-agroindustria-2": [
+{
+"oQue": "Lista de moinhos do Ministério da Agricultura",
+"periodo": "2023-06-07",
+"novo": "2026-05-22",
+"desde": "2026-05-22"
+}
+],
+"atacado-1": [
+{
+"oQue": "Indústria farmacêutica: contexto a montante",
+"grafico": "industria-farmaceutica-contexto",
+"periodo": "2025"
+}
+],
+"atacado-5": [
+{
+"oQue": "Produção de petróleo",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-01"
+},
+{
+"oQue": "Consulta pública do PDE 2036",
+"periodo": "2026-10",
+"motivo": "A consulta terminou em 06/11/2026; o texto ainda diz que está aberta."
+},
+{
+"oQue": "Contexto do comprador: produção nacional de petróleo",
+"grafico": "valvulas-contexto-producao",
+"periodo": "2025"
+}
+],
+"automotivo-0": [
+{
+"oQue": "Produção: Veículos automotores, reboques e carrocerias",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129338",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"automotivo-1": [
+{
+"oQue": "Produção: Veículos automotores, reboques e carrocerias",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129338",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"automotivo-2": [
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"automotivo-3": [
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"base-florestal-0": [
+{
+"oQue": "Madeira plantada para usos não papeleiros no Brasil",
+"grafico": "floresta-volume",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-09-24",
+"vivo": {
+"serie": "ibge-291",
+"cat": "3459",
+"modo": "ano",
+"divide": 1000
+}
+}
+],
+"base-florestal-1": [
+{
+"oQue": "Madeira serrada: exportações catarinenses",
+"grafico": "serrados-exportacao",
+"periodo": "2025"
+}
+],
+"base-florestal-2": [
+{
+"oQue": "Madeira laminada: exportações catarinenses",
+"grafico": "laminas-exportacao",
+"periodo": "2025"
+}
+],
+"base-florestal-3": [
+{
+"oQue": "Madeira compensada: exportações catarinenses",
+"grafico": "compensados-exportacao",
+"periodo": "2025"
+}
+],
+"base-florestal-4": [
+{
+"oQue": "Painéis de fibras e partículas: exportações catarinenses",
+"grafico": "paineis-exportacao",
+"periodo": "2025"
+}
+],
+"base-florestal-5": [
+{
+"oQue": "Móveis de madeira: exportações catarinenses",
+"grafico": "moveis-exportacao",
+"periodo": "2025"
+}
+],
+"construcao-0": [
+{
+"oQue": "Custo da construção (SINAPI)",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-12",
+"serie": "ibge-2296"
+}
+],
+"construcao-1": [
+{
+"oQue": "Custo da construção (SINAPI)",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-12",
+"serie": "ibge-2296"
+}
+],
+"construcao-2": [
+{
+"oQue": "Custo da construção (SINAPI)",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-12",
+"serie": "ibge-2296"
+}
+],
+"construcao-3": [
+{
+"oQue": "Produção: Produtos de minerais não metálicos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129332",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Custo da construção (SINAPI)",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-12",
+"serie": "ibge-2296"
+}
+],
+"construcao-4": [
+{
+"oQue": "Produção: Produtos de minerais não metálicos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129332",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Custo da construção (SINAPI)",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-12",
+"serie": "ibge-2296"
+}
+],
+"construcao-5": [
+{
+"oQue": "Produção: Produtos de minerais não metálicos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129332",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Custo da construção (SINAPI)",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-12",
+"serie": "ibge-2296"
+}
+],
+"construcao-6": [
+{
+"oQue": "Produção: Produtos de metal, exceto máquinas e equipamentos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129334",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Custo da construção (SINAPI)",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-12",
+"serie": "ibge-2296"
+}
+],
+"metalmecanico-0": [
+{
+"oQue": "Produção: Metalurgia",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129333",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"metalmecanico-1": [
+{
+"oQue": "Produção: Produtos de metal, exceto máquinas e equipamentos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129334",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"metalmecanico-2": [
+{
+"oQue": "Produção: Produtos de metal, exceto máquinas e equipamentos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129334",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"metalmecanico-3": [
+{
+"oQue": "Produção: Máquinas e equipamentos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129337",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"metalmecanico-4": [
+{
+"oQue": "Produção: Máquinas e equipamentos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129337",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"metalmecanico-5": [
+{
+"oQue": "Produção: Máquinas e equipamentos",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129337",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"papel-celulose-0": [
+{
+"oQue": "Celulose: produção brasileira",
+"grafico": "celulose-producao",
+"periodo": "2025"
+}
+],
+"papel-celulose-1": [
+{
+"oQue": "Papel e embalagens: produção brasileira",
+"grafico": "papel-producao",
+"periodo": "2025"
+}
+],
+"pet-0": [
+{
+"oQue": "Faturamento do mercado pet",
+"grafico": "pet-mercado-historico",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02"
+}
+],
+"pet-1": [
+{
+"oQue": "Faturamento do mercado pet",
+"grafico": "pet-mercado-historico",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02"
+}
+],
+"pet-2": [
+{
+"oQue": "Faturamento do mercado pet",
+"grafico": "pet-mercado-historico",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02"
+}
+],
+"quimicos-1": [
+{
+"oQue": "Produção de transformados plásticos: série reproduzida pelo BNB",
+"grafico": "plasticos-producao",
+"periodo": "2025"
+}
+],
+"quimicos-5": [
+{
+"oQue": "Preço da borracha importada",
+"periodo": "2026-08",
+"novo": "2026-11",
+"desde": "2026-10"
+}
+],
+"saude-0": [
+{
+"oQue": "Vínculos de planos de saúde em dezembro",
+"grafico": "ans-vinculos",
+"periodo": "2025",
+"motivo": "A ANS corrigiu números já mostrados no gráfico."
+},
+{
+"oQue": "Beneficiários de planos",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-07"
+}
+],
+"saude-1": [
+{
+"oQue": "Vínculos de planos de saúde em dezembro",
+"grafico": "ans-vinculos",
+"periodo": "2025",
+"motivo": "A ANS corrigiu números já mostrados no gráfico."
+},
+{
+"oQue": "Beneficiários de planos",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-07"
+}
+],
+"saude-2": [
+{
+"oQue": "Vínculos de planos de saúde em dezembro",
+"grafico": "ans-vinculos",
+"periodo": "2025",
+"motivo": "A ANS corrigiu números já mostrados no gráfico."
+},
+{
+"oQue": "Beneficiários de planos",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-07"
+}
+],
+"textil-0": [
+{
+"oQue": "Produção: Produtos têxteis",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129320",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Preço na saída da fábrica (IPP)",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-11-26",
+"serie": "ibge-6903"
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"textil-1": [
+{
+"oQue": "Produção: Produtos têxteis",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129320",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Preço na saída da fábrica (IPP)",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-11-26",
+"serie": "ibge-6903"
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"textil-2": [
+{
+"oQue": "Produção: Produtos têxteis",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129320",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Preço na saída da fábrica (IPP)",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-11-26",
+"serie": "ibge-6903"
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"textil-3": [
+{
+"oQue": "Produção: Produtos têxteis",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129320",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Preço na saída da fábrica (IPP)",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-11-26",
+"serie": "ibge-6903"
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"textil-4": [
+{
+"oQue": "Produção: Confecção de artigos do vestuário e acessórios",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129321",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Preço na saída da fábrica (IPP)",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-11-26",
+"serie": "ibge-6903"
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"textil-5": [
+{
+"oQue": "Produção: Produtos têxteis",
+"grafico": "historico-producao",
+"periodo": "2024",
+"novo": "2025",
+"desde": "2026-02-03",
+"vivo": {
+"serie": "ibge-8888",
+"cat": "129320",
+"modo": "dezembro"
+}
+},
+{
+"oQue": "Preço na saída da fábrica (IPP)",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-11-26",
+"serie": "ibge-6903"
+},
+{
+"oQue": "Indústria geral no mês",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-03",
+"serie": "ibge-8888"
+}
+],
+"tic-1": [
+{
+"oQue": "Gastos em cibersegurança no Brasil",
+"grafico": "cyber-gasto",
+"periodo": "2025"
+}
+],
+"tic-2": [
+{
+"oQue": "Banda larga fixa: acessos no Brasil",
+"grafico": "acessos-fixos",
+"periodo": "2025",
+"motivo": "A Anatel refez a série; os números do gráfico são da versão antiga."
+}
+],
+"tic-5": [
+{
+"oQue": "Serviços de TI em 12 meses e no mês",
+"periodo": "2026-08",
+"novo": "2026-10",
+"desde": "2026-11-11",
+"serie": "ibge-8688"
+},
+{
+"oQue": "Volume de serviços de TI no Brasil",
+"grafico": "ti-volume-anual",
+"periodo": "2025",
+"vivo": {
+"serie": "ibge-8688",
+"cat": "39322",
+"modo": "dezembro"
+}
+}
+],
+"tic-6": [
+{
+"oQue": "Pedidos de acesso à rede elétrica",
+"periodo": "2025-06",
+"novo": "2026",
+"desde": "2026-06"
+},
+{
+"oQue": "Capacidade de mercados selecionados de data centers",
+"grafico": "data-centers-mercados",
+"periodo": "2025",
+"motivo": "Estudo com mais de 12 meses, sem edição nova localizada."
+},
+{
+"oQue": "Redata",
+"periodo": "2026-09",
+"motivo": "O benefício vence em 31/12/2026 e o decreto não tinha saído até 13/12. Precisa de nova leitura."
+}
+],
+"tic-7": [
+{
+"oQue": "Telecom no ano",
+"periodo": "2026-08",
+"novo": "2026-10",
+"desde": "2026-11-11",
+"serie": "ibge-8688"
+},
+{
+"oQue": "Banda larga fixa: acessos no Brasil",
+"grafico": "acessos-fixos",
+"periodo": "2025",
+"motivo": "A Anatel refez a série; os números do gráfico são da versão antiga."
+},
+{
+"oQue": "Telefonia móvel: acessos no Brasil",
+"grafico": "acessos-moveis",
+"periodo": "2025"
+},
+{
+"oQue": "Volume de telecomunicações no Brasil",
+"grafico": "telecom-volume-anual",
+"periodo": "2025",
+"vivo": {
+"serie": "ibge-8688",
+"cat": "39321",
+"modo": "dezembro"
+}
+}
+],
+"transporte-logistica-0": [
+{
+"oQue": "Transporte rodoviário no ano",
+"periodo": "2026-08",
+"novo": "2026-10",
+"desde": "2026-11-11",
+"serie": "ibge-8688"
+},
+{
+"oQue": "Volume de serviços rodoviários de cargas",
+"grafico": "rodoviario-pms",
+"periodo": "2025",
+"vivo": {
+"serie": "ibge-8688",
+"cat": "56696",
+"modo": "dezembro"
+}
+}
+],
+"transporte-logistica-5": [
+{
+"oQue": "Capacidade de armazenagem agrícola",
+"grafico": "capacidade-agricola",
+"periodo": "2025-S2",
+"novo": "2026-S1",
+"desde": "2026-11-13"
+}
+],
+"transporte-logistica-6": [
+{
+"oQue": "Movimentação portuária anual",
+"grafico": "movimentacao-portuaria",
+"periodo": "2025"
+}
+],
+"turismo-0": [
+{
+"oQue": "Gasto de estrangeiros no ano",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-26",
+"serie": "bcb-22741"
+},
+{
+"oQue": "Volume das atividades turísticas",
+"grafico": "pms-turismo-a-a",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-10",
+"vivo": {
+"serie": "ibge-8694",
+"cat": "56728",
+"modo": "mes"
+}
+}
+],
+"turismo-1": [
+{
+"oQue": "Gasto de estrangeiros no ano",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-26",
+"serie": "bcb-22741"
+},
+{
+"oQue": "Volume das atividades turísticas",
+"grafico": "pms-turismo-a-a",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-10",
+"vivo": {
+"serie": "ibge-8694",
+"cat": "56728",
+"modo": "mes"
+}
+}
+],
+"turismo-2": [
+{
+"oQue": "Gasto de estrangeiros no ano",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-26",
+"serie": "bcb-22741"
+},
+{
+"oQue": "Volume das atividades turísticas",
+"grafico": "pms-turismo-a-a",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-10",
+"vivo": {
+"serie": "ibge-8694",
+"cat": "56728",
+"modo": "mes"
+}
+}
+],
+"turismo-3": [
+{
+"oQue": "Gasto de estrangeiros no ano",
+"periodo": "2026-09",
+"novo": "2026-11",
+"desde": "2026-11-26",
+"serie": "bcb-22741"
+},
+{
+"oQue": "Volume das atividades turísticas",
+"grafico": "pms-turismo-a-a",
+"periodo": "2026-09",
+"novo": "2026-10",
+"desde": "2026-12-10",
+"vivo": {
+"serie": "ibge-8694",
+"cat": "56728",
+"modo": "mes"
+}
+}
+],
+"varejo-0": [
+{
+"oQue": "Vendas do varejo: Hiper/supermercados, alimentos, bebidas e fumo",
+"grafico": "pmc-volume-a-a",
+"periodo": "2026-08",
+"novo": "2026-10",
+"desde": "2026-11-13",
+"vivo": {
+"serie": "ibge-8882",
+"cat": "90672",
+"modo": "mes"
+}
+}
+],
+"varejo-1": [
+{
+"oQue": "Vendas do varejo: Hiper/supermercados, alimentos, bebidas e fumo",
+"grafico": "pmc-volume-a-a",
+"periodo": "2026-08",
+"novo": "2026-10",
+"desde": "2026-11-13",
+"vivo": {
+"serie": "ibge-8882",
+"cat": "90672",
+"modo": "mes"
+}
+}
+],
+"varejo-2": [
+{
+"oQue": "Vendas do varejo: Tecidos, vestuário e calçados",
+"grafico": "pmc-volume-a-a",
+"periodo": "2026-08",
+"novo": "2026-10",
+"desde": "2026-11-13",
+"vivo": {
+"serie": "ibge-8882",
+"cat": "90673",
+"modo": "mes"
+}
+}
+]
+}
+}

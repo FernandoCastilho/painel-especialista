@@ -83,8 +83,11 @@ async function readInitialBankRates(load, readSeed) {
   return body
 }
 
+// Estreia dos estudos de setor: enquanto o site publicado ainda não tem o arquivo (404), vale a base que acompanha o código.
+const setoresFile = 'setores.json'
+
 export async function snapshotRelease(load = downloadPublished, save = savePublic,
-  readSeed = () => readFile(resolve(publicDir, bankRatesFile), 'utf8')) {
+  readSeed = (file = bankRatesFile) => readFile(resolve(publicDir, file), 'utf8')) {
   const files = {}
   // Lotes limitados; não se grava nada se uma única base falhar.
   for (let i = 0; i < RELEASE_FILES.length; i += 6) {
@@ -92,8 +95,8 @@ export async function snapshotRelease(load = downloadPublished, save = savePubli
       let text
       try { text = await load(file) }
       catch (error) {
-        if (file !== bankRatesFile || error.status !== 404) throw error
-        text = await readInitialBankRates(load, readSeed)
+        if (error.status !== 404 || ![bankRatesFile, setoresFile].includes(file)) throw error
+        text = file === setoresFile ? await readSeed(file) : await readInitialBankRates(load, readSeed)
         if (text === null) throw error
       }
       validatePublishedFile(file, text)
