@@ -173,15 +173,18 @@ function giroPorQueCet(list,porPrazo){
   const em=x=>porPrazo?'Em '+x.name:/^Cenário /i.test(x.name)?'No '+x.name:'Em “'+x.name+'”';
   const pergunta='Por que o CET é menor se o total pago é maior?';
   const [longo,curto]=[caro,leve].map(x=>giroTempoMedio(x.v).medio);
-  const mesmoValor=caro.gross===leve.gross||caro.net===leve.net;
-  if(!mesmoValor||!(Math.round(longo*10)>Math.round(curto*10)))
+  // O motivo é o tempo só com crédito do mesmo tamanho e taxa igual ou menor.
+  const juros=x=>cents(x.s.interest),taxa=x=>+x.v.rate;
+  const mesmoValor=Math.abs(caro.gross-leve.gross)<=leve.gross*.01;
+  if(!mesmoValor||taxa(caro)>taxa(leve)||juros(caro)<=juros(leve)||Math.round(longo*10)<=Math.round(curto*10))
     return [pergunta,'O total pago mostra quantos reais saem do caixa. O CET mostra quanto custa, por ano, o dinheiro que ainda está com o cliente.'];
-  let texto=em(caro)+', o cliente fica mais tempo com o dinheiro: em média '+giroMeses(longo)+', contra '+giroMeses(curto)+'. Por isso paga mais em reais.';
+  let texto=em(caro)+', o cliente fica mais tempo com o dinheiro: em média '+giroMeses(longo)+', contra '+giroMeses(curto)+'. Por isso paga mais juros em reais.';
   // Encargos cobrados uma vez pesam menos por mês quando o prazo médio cresce.
-  const encargo=x=>x.cost-cents(x.s.interest),extras=x=>encargo(x)-cents(x.s.tax.total);
-  if(+caro.v.rate===+leve.v.rate&&encargo(caro)/longo<encargo(leve)/curto)
-    texto+=extras(caro)||extras(leve)?' Já o IOF e os custos, cobrados uma vez, se dividem por mais tempo.':' Já o IOF, cobrado uma vez, se divide por mais tempo.';
-  else if(+caro.v.rate<+leve.v.rate)texto+=' A taxa de juros também é menor.';
+  const iof=x=>cents(x.s.tax.total),extras=x=>x.cost-juros(x)-iof(x);
+  if(taxa(caro)<taxa(leve))texto+=' A taxa de juros também é menor.';
+  else if(extras(caro)<extras(leve))texto+=' Os custos também são menores.';
+  else if(iof(caro)>0&&(iof(caro)+extras(caro))/longo<(iof(leve)+extras(leve))/curto)
+    texto+=extras(caro)?' Já o IOF e os custos, cobrados uma vez, se dividem por mais tempo.':' Já o IOF, cobrado uma vez, se divide por mais tempo.';
   return [pergunta,texto];
 }
 function renderExecutive(container,...items){

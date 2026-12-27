@@ -1,4 +1,4 @@
-/* global GiroMath, calendarFor, giroAnnual, giroLayout, giroPct, renderExecutive */
+/* global GiroMath, calendarFor, giroAnnual, giroLayout, giroPct, giroTempoMedio, renderExecutive */
 process.chdir(require('node:path').join(__dirname,'../dist'));
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert');
 class Elem{
@@ -149,12 +149,30 @@ console.log('Contraste bullets Efeito no caixa verificado');
   assert.ok(!t.str().includes('CET mensal'),'o CET ao mês não se repete nos detalhes');
   // A frase usa o prazo médio do caso e só culpa o IOF quando a taxa é a mesma.
   const frase=x=>x.byClass('execPorque')?.str().replace(/ +/g,' ')||'';
-  assert.match(frase(t),/Por que o CET é menor se o total pago é maior\? Em “Trimestral”, o cliente fica mais tempo com o dinheiro: em média 2\d,\d meses, contra 2\d,\d meses\. Por isso paga mais em reais\. Já o IOF, cobrado uma vez, se divide por mais tempo\./);
+  assert.match(frase(t),/Por que o CET é menor se o total pago é maior\? Em “Trimestral”, o cliente fica mais tempo com o dinheiro: em média 2\d,\d meses, contra 2\d,\d meses\. Por isso paga mais juros em reais\. Já o IOF, cobrado uma vez, se divide por mais tempo\./);
   assert.match(frase(tela(criar('Cenário 1',{tariff:3000}),criar('Cenário 2',{tariff:3000,term:48}))),/No Cenário 2, .*Já o IOF e os custos, cobrados uma vez/);
   assert.match(frase(tela(mensal,criar('Longo',{term:48,rate:1.4}))),/A taxa de juros também é menor\./);
   // Sem prova do motivo, a frase só explica o que cada número mede.
   const outro=frase(tela(mensal,criar('Maior',{amount:2e6,rate:1.4})));
   assert.match(outro,/O total pago mostra quantos reais saem do caixa/);assert.doesNotMatch(outro,/mais tempo|IOF/);
+  // Taxa maior ou custo menor na opção de CET menor: a frase não culpa só o tempo nem divide custo que não existe.
+  const taxaMaior=frase(tela(criar('A',{rate:2}),criar('B',{fee:80000})));
+  assert.match(taxaMaior,/O total pago mostra/);assert.doesNotMatch(taxaMaior,/Por isso|se divide/);
+  const semCusto=frase(tela(criar('A'),criar('B',{term:35,fee:5000})));
+  assert.match(semCusto,/Por isso paga mais juros em reais\. Os custos também são menores\.$/);
+  // Varredura: sempre que a frase dá um motivo, os dados do caso o sustentam.
+  let motivos=0;
+  const lote=[];for(const rate of [1.2,1.5,2])for(const term of [12,24,36,48])for(const period of [1,3])for(const o of [{},{fee:20000},{tariff:3000,financed:{iof:true}},{system:'sac'},{system:'bullet',period:0},{graceMonths:6,payGrace:true},{graceMonths:6}])lote.push(criar(['x',rate,term,period,JSON.stringify(o)].join(' '),{rate,term,period,...o}));
+  for(let i=0;i<lote.length;i++)for(let k=1;k<lote.length;k+=11){
+    const y=lote[(i+k)%lote.length],x=lote[i],f=frase(tela(x,y));if(!f)continue;
+    const [m,n]=x.s.cet<y.s.cet?[x,y]:[y,x],pago=v=>v.s.total+(v.s.gross-v.s.net);
+    assert(m.s.cet<n.s.cet&&pago(m)>pago(n),'só quando CET e total discordam');
+    if(!f.includes('Por isso'))continue;
+    motivos++;assert(m.rate<=n.rate&&m.s.interest>n.s.interest&&giroTempoMedio(m).medio>giroTempoMedio(n).medio);
+    if(f.includes('se divid'))assert(m.rate===n.rate&&m.s.cost-m.s.interest>0&&(m.s.cost-m.s.interest)/giroTempoMedio(m).medio<(n.s.cost-n.s.interest)/giroTempoMedio(n).medio);
+    if(f.includes('custos também'))assert(m.s.cost-m.s.interest-m.s.tax.total<n.s.cost-n.s.interest-n.s.tax.total);
+  }
+  assert(motivos>50,'casos com motivo: '+motivos);
   // Quando os dois números apontam para a mesma opção, ou empatam, não há frase.
   assert.equal(frase(tela(mensal,criar('Caro',{rate:1.9}))),'');
   const igual=tela(mensal,criar('Igual'));assert.equal(frase(igual),'');
