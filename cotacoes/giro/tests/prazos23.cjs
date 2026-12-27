@@ -82,7 +82,9 @@ for(const f of ['estados','locais','referencias','calendar','fluxo','motor','pai
 const orc=fs.readFileSync(path.join(__dirname,'../dist/orcamento.js'),'utf8');
 for(const n of ['readRate','fmtRate'])vm.runInContext(orc.match(new RegExp('const '+n+'=.*'))[0].replace('const ','var '),ctx);
 const screen=fs.readFileSync(path.join(__dirname,'../dist/prazos23.js'),'utf8');
-const load=()=>vm.runInContext(screen,ctx,{filename:'prazos23.js'});
+const memoria=fs.readFileSync(path.join(__dirname,'../dist/memoria.js'),'utf8');
+ctx.window.sessionStorage=ctx.sessionStorage;
+const load=()=>{vm.runInContext(memoria,ctx,{filename:'memoria.js'});vm.runInContext(screen,ctx,{filename:'prazos23.js'})};
 load();
 const giroMeses=vm.runInContext('giroMeses',ctx),model=vm.runInContext('GiroMath',ctx),totalPaid=vm.runInContext('giroTotalPaid',ctx);
 const cfg={painel:true,base:'dc',amount:250000,amountKind:'gross',graceMonths:6,system:'price',payGrace:false,date:'2026-12-15',
@@ -224,6 +226,19 @@ assert.deepEqual(chosen(),[42,48,60]);
 scenario=2;$('months').value=36;ctx.update();assert.deepEqual(chosen(),[36]);
 scenario=1;$('months').value=42;ctx.update();assert.deepEqual(chosen(),[42,48,60]);
 assert.deepEqual(JSON.parse(storage['giro.prazos.v2'])[0],[1,true,[48,60]]);
+// Fechar e abrir de novo, duas vezes, com recarga no meio: as marcas voltam sempre (27/12/2026).
+{
+  const local={};
+  ctx.window.localStorage={getItem:k=>local[k],setItem:(k,v)=>{local[k]=v},removeItem:k=>{delete local[k]}};
+  const sessao=ctx.sessionStorage;sessao.removeItem=k=>{delete storage[k]};
+  const grava=()=>ctx.window.giroMemoria.gravar({items:[{id:1,name:'Cenário 1',state:{inputs:[]}}],active:0},()=>true);
+  load();ctx.update();grava();
+  for(const aba of ['nova','recarga','nova']){
+    if(aba==='nova')for(const k of Object.keys(storage))delete storage[k];
+    load();document.activeElement=null;ctx.update();grava();assert.deepEqual(chosen(),[42,48,60],aba);
+  }
+  delete ctx.window.localStorage;
+}
 
 // Taxa e periodicidade próprias: só a coluna mexida muda.
 start();

@@ -1,7 +1,7 @@
-/* global $, activeCity, all, apply, changes, closeLimits, current, dates, days, embedded, expanded:writable, fields, fmtRate, giroOperationFields, goalText, operation, plan, put, q, renderExecutive, selected, suggest, update, values */
+/* global $, activeCity, all, apply, changes, closeLimits, current, dates, days, embedded, expanded:writable, fields, fmtRate, giroOperationFields, goalText, lookup, normalizeCity, operation, plan, put, q, renderExecutive, selected, suggest, update, values */
 (()=>{
  'use strict';
- const STORE='giro.book.v3',oldKeys=['giro.book.v2','giro.current.v1','giro.scenarios.v1','giro.drafts.v1'];
+ const STORE='giro.book.v3',memoria=window.giroMemoria;
  const tabs=$('scenarioTabs'),rename=$('scenarioName'),editor=$('renameWrap');
  const compare=$('compareScenarios'),add=$('newScenario'),panel=$('scenarioDialog'),subset=$('scenarioSubset');
  const choices=$('subsetControls'),feedback=q('.scenarioFeedback');
@@ -12,6 +12,8 @@
  erase.setAttribute('aria-label','Excluir cenário');
  const recover=newButton('recoverScenario','Recuperar último valor válido',feedback);
  recover.hidden=true;
+ const usarHoje=newButton('usarHoje','Usar hoje',feedback);
+ usarHoje.hidden=true;usarHoje.title='Trocar a data da liberação deste cenário para hoje';
  const newVisit=newButton('newVisit','Nova visita',feedback);
  compare.setAttribute('aria-controls','scenarioDialog');
  const back=$('backSimulation');
@@ -32,16 +34,17 @@
    confirm.onclick=()=>{confirmBox.close();action()};
    confirmBox.showModal();cancel.focus({preventScroll:true})
  }
- const read=key=>{try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch{return null}};
+ const read=memoria.ler;
  const valid=()=>!!current&&!$('open').disabled;
  const simpleState=v=>Array.isArray(v?.inputs)&&[11,12].includes(v.inputs.length);
  // Aplicar os padrões do Painel somente a novas visitas. Em particular, uma
  // simulação antiga em dias corridos ainda usava carência adicional à parcela.
  const initial={inputs:fields.map(el=>el.id==='base'?'dc':el.defaultValue),
    days:{},changes:{},dates:{},prefixes:{},plan:window.giroDefaultPlan()};
+ const DATA=8;
  const fresh=()=>{
    const state=structuredClone(initial);
-   state.inputs[8]=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+   state.inputs[DATA]=memoria.hoje();
    return state
  };
  const first=()=>({name:'Cenário 1',id:1,source:-1,state:fresh()});
@@ -62,7 +65,37 @@
    if(!items.length)items.push(first());
    return {items,active:Math.max(0,active),source:-1}
  }
- const book=window.giroBook=shared||load(),items=book.items;
+ // Ao voltar em outro dia, a liberação que era a data do dia acompanha o dia. Cada
+ // cenário guarda em "definida" o dia em que a data dele foi escrita: só é "hoje" a data
+ // igual a esse dia. Data escolhida, ou com primeira amortização ou parcelas ajustadas,
+ // fica como estava.
+ let lembrado='';
+ const rolaram=new Set(),guardadas=new Map(),cheio=obj=>Object.keys(obj||{}).length>0;
+ const ordenado=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+ const seguiaDia=({state,definida})=>definida===state.inputs[DATA];
+ const intocado=it=>seguiaDia(it)&&it.state.inputs.every((v,i)=>i===DATA||v===initial.inputs[i])&&
+   ![it.state.days,it.state.changes,it.state.dates].some(cheio)&&ordenado(it.state.plan)===ordenado(initial.plan);
+ function retomar(data){
+   // O slide mostra os mesmos números da calculadora aberta: nele a data não muda.
+   const slide=document.body.classList.contains?.('giro-slide');
+   const hoje=memoria.hoje(),antes=/^\d{4}-\d{2}-\d{2}$/.test(data.dia)?data.dia:'';
+   data.dia=antes||hoje;
+   for(const it of data.items)if(typeof it.name!=='string')delete it.name;
+   if(antes&&antes!==hoje){
+     if(data.items.length===1&&intocado(data.items[0]))return {items:[first()],active:0,source:-1,dia:hoje};
+     lembrado='Simulação de '+antes.split('-').reverse().join('/')+'.';
+   }
+   for(const it of data.items){
+     const {state,fallback}=it,data0=state.inputs[DATA];
+     if(!slide&&data0<hoje&&seguiaDia(it)&&!state.plan?.firstDue&&!cheio(state.changes)&&!cheio(state.dates)){
+       state.inputs[DATA]=it.definida=hoje;
+       if(simpleState(fallback)&&fallback.inputs[DATA]===data0)fallback.inputs[DATA]=hoje;
+       rolaram.add(it.id)
+     }else if(antes)guardadas.set(it.id,data0||fallback?.inputs?.[DATA])
+   }
+   return data
+ }
+ const book=window.giroBook=shared||retomar(load()),items=book.items;
  let pair=[],tabStamp='',status='',loading=false;
  // Enquanto o grupo tem menos de dois cenários, respeitar a seleção em
  // andamento sem substituir a última comparação salva nesta visita.
@@ -112,20 +145,23 @@
  }
  const forPresentation=()=>prazos()||selection().map(i=>items[i]);
  window.giroPickedScenarios=forPresentation;
+ let ultimos='';
  function persist(){
    if(document.body.classList.contains?.('giro-slide'))return;
    // Guardam-se apenas os dados de entrada. Todos os fluxos são recalculados ao reabrir.
-   const states=items.map(({id,name,source,state,fallback})=>({id,name,source,state,fallback}));
-   try{
-     sessionStorage.setItem(STORE,JSON.stringify({items:states,active:book.active,next:book.next,choice:book.choice}));
-     for(const key of oldKeys)sessionStorage.removeItem(key);
-     book.volatile=false;
-   }catch{book.volatile=true}
-   put('scopeStorage',book.volatile?'Só na memória. Não recarregue.':'Salvo até fechar a aba.');
+   const states=items.map(({id,name,source,state,fallback,definida})=>({id,name,source,state,fallback,definida}));
+   // "Simulação de" é o dia da última alteração, não o da última abertura.
+   const agora=JSON.stringify(states.map(it=>it.state));
+   if(ultimos&&ultimos!==agora){book.dia=memoria.hoje();esquecerAviso()}
+   ultimos=agora;
+   const onde=memoria.gravar({items:states,active:book.active,next:book.next,choice:book.choice,dia:book.dia},v=>lookup.has(normalizeCity(v)));
+   book.volatile=!onde;
+   put('scopeStorage',onde==='aparelho'?'Salvo neste aparelho.':onde?'Salvo até fechar a aba.':'Só na memória. Não recarregue.');
    $('scopeStorage').classList.toggle('warnStorage',book.volatile)
  }
  function capture(){
    const old=items[book.active],item={id:old.id,name:old.name,source:book.source,state:structuredClone(values())};
+   item.definida=old.state?.inputs[DATA]===item.state.inputs[DATA]&&old.definida||memoria.hoje();
    if(!valid()){
      item.fallback=old.s?old.state:old.fallback;
      return item
@@ -200,6 +236,18 @@
  }
  rename.onkeydown=e=>{if(['Escape','Enter'].includes(e.key)){e.preventDefault();doneName(e.key==='Escape',true)}};
  $('doneName').onclick=()=>doneName(false,true);
+ // Quem volta vê de que dia são os dados e se a liberação mudou. Isso sai na primeira
+ // alteração. O aviso de data vencida fica até a data daquele cenário ser trocada.
+ const passou=()=>{const id=items[book.active].id,data=$('date').value;return !!data&&guardadas.get(id)===data&&data<memoria.hoje()};
+ const aviso=()=>[lembrado,rolaram.has(items[book.active].id)?'Liberação atualizada para hoje.':passou()?'A data da liberação já passou.':''].filter(Boolean).join(' ');
+ const esquecerAviso=()=>{lembrado='';rolaram.clear()};
+ document.addEventListener('input',esquecerAviso,true);
+ usarHoje.onclick=()=>{
+   const state=structuredClone(values());
+   state.inputs[DATA]=memoria.hoje();
+   status='Liberação atualizada para hoje.';
+   apply(state);suggest();focusTab()
+ };
  function refresh(){
    items[book.active]=capture();
    if(loading)return;
@@ -212,8 +260,10 @@
    compare.setAttribute('aria-expanded',String(panel.open));
    $('showOperation').title=termos?'Apresentar '+termos.map(x=>x.name).join(' · '):valid()&&count>1?(picked.length<2?compare.title:'Apresentar '+names):'Apresentar o cenário atual';
    recover.hidden=valid()||!items[book.active].fallback;
+   usarHoje.hidden=!passou();
    drawTabs();persist();
-   const text=!valid()?(count>=2?'Rascunho incompleto. A comparação usa só os cenários válidos.':'Rascunho incompleto.'):!termos&&picked.length>=2&&!picked.includes(book.active)?'Este cenário está fora da apresentação. Ajuste a seleção em Comparar cenários.':status;
+   const pendencia=!valid()?(count>=2?'Rascunho incompleto. A comparação usa só os cenários válidos.':'Rascunho incompleto.'):!termos&&picked.length>=2&&!picked.includes(book.active)?'Este cenário está fora da apresentação. Ajuste a seleção em Comparar cenários.':status;
+   const text=[pendencia,pendencia&&pendencia===status?'':aviso()].filter(Boolean).join(' ');
    if($('scenarioMessage').textContent!==text)put('scenarioMessage',text);
    status='';
    put('resumoCenarios',(termos||(picked.length>1?picked.map(i=>items[i]):[])).map(x=>x.name).join(' · '));
@@ -235,7 +285,8 @@
    if(!valid()||!doneName(false))return false;
    const source=book.active,id=book.next++;
    const priorChoice=book.choice,priorPending=pendingChoice;
-   items.push({id,name:nextName(),state:structuredClone(state||values()),source});
+   items.push({id,name:nextName(),state:structuredClone(state||values()),source,definida:items[source].definida});
+   if(guardadas.has(items[source].id))guardadas.set(id,guardadas.get(items[source].id));
    if(byTerm){book.choice=[items[source].id,id];pendingChoice=null}
    status=notice||'Condições copiadas. Edite o que muda.';
    if(byTerm){
@@ -311,9 +362,10 @@
    if(expanded)expanded=false;
    window.resetGiroPanels?.();
  }
- newVisit.onclick=()=>request('Iniciar nova visita?','As simulações desta aba e o histórico atual serão descartados. A nova visita começa com os valores iniciais.','Iniciar nova visita',()=>{
+ newVisit.onclick=()=>request('Iniciar nova visita?','As simulações desta tela serão apagadas, inclusive a cópia salva neste aparelho. Não dá para desfazer. A tela volta aos valores iniciais.','Iniciar nova visita',()=>{
    clearTransient();window.giroHistory.clear();window.giroForgetMarks?.();
-   try{if(!document.body.classList.contains?.('giro-slide'))for(const k of [STORE,...oldKeys])sessionStorage.removeItem(k)}catch{ /* recurso opcional indisponível */ }
+   if(!document.body.classList.contains?.('giro-slide'))memoria.apagar();
+   esquecerAviso();guardadas.clear();ultimos='';book.dia=memoria.hoje();
    items.splice(0,items.length,first());
    book.next=2;book.choice=null;
    status='Nova visita iniciada.';
@@ -457,6 +509,7 @@
  if(!shared){
    // Recriar a prévia e o PDF pelas regras atuais inclusive ao migrar de uma versão anterior.
    const active=book.active;
+   try{
    book.next=Math.max(items.length+1,...items.map(it=>(it.id||0)+1),Number(book.next)||1);
    book.choice=Array.isArray(book.choice)?book.choice:null;
    loading=true;
@@ -466,5 +519,12 @@
      if(i!==active)openItem(i)
    });
    loading=false;openItem(active)
+   }catch{
+     // Um dado guardado que não abre mais não pode impedir a calculadora de abrir.
+     esquecerAviso();guardadas.clear();window.giroForgetMarks?.();
+     items.splice(0,items.length,first());
+     book.next=2;book.choice=null;book.source=-1;
+     loading=false;openItem(0)
+   }
  }
 })();

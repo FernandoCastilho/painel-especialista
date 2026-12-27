@@ -91,7 +91,8 @@
     catch { /* sem armazenamento neste navegador */ }
   }
   try {
-    for (const [id, atual, outros] of JSON.parse(sessionStorage.getItem(GUARDADO) || '[]')) marcas.set(id, {atual:!!atual, outros:new Set(outros)});
+    for (const [id, atual, outros] of window.giroMemoria.marcas()) marcas.set(id, {atual:!!atual, outros:new Set(outros)});
+    if (marcas.size) guardar(); // o que veio do aparelho passa a valer nesta aba
   } catch { /* começa sem marcas */ }
   // Na tela, duas cotações do mesmo prazo se distinguem pela taxa.
   const rotulo = chave => proposal ? nomeCotacao(chave, [...proposal.condicoes.keys()]) : nomeDe(chave);
