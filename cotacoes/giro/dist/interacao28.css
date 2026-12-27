@@ -211,11 +211,6 @@ html:root #terms .tile .dateWrap .datePick{min-width:44px;min-height:44px}
 html:root #terms .tile #firstGroup .dateWrap #clearFirst{min-width:44px;min-height:44px}
 html:root #terms .tile #inputPair .dateWrap:has(#clearFirst:not([hidden])) .datePick{min-width:44px}
 html:root #themeMode{min-height:44px}
-html:root .recalcNote{
-  display:inline-flex;align-items:center;gap:6px;padding:2px 0;border:0;
-  background:transparent;box-shadow:none;cursor:default;
-  color:var(--cg-sub);font-size:13px;font-weight:500;white-space:nowrap;
-}
 html:root #terms #results27 .rMetrics .rTotal b{
   font-size:clamp(1.15rem,1.75vw,1.9rem);font-weight:800;color:var(--cg-link);
 }

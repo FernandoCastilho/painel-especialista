@@ -270,8 +270,6 @@ main footer{font-size:.8125rem;line-height:1.25;color:var(--cg-sub);margin:0;pad
   main>.giroPanel>.panelHead{padding-block:9px}
   #simulationBox .panelHead #monthPeak:not([hidden]){grid-column:1/-1;max-width:none;flex:1}
   #simulationBox .panelHead #duration{font-size:.875rem}
-  #simulationBox:not([open]) .panelHead{background:var(--panel-head)}
-  #simulationBox:not([open]) .panelHead:before{background:var(--cg-accent)}
   #simPreview{color:var(--cg-text);font-weight:550}
 }
 @media(max-width:760px){

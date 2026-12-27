@@ -1,7 +1,6 @@
 // Correções do Capital de Giro de 19/12/2026 (frente A): IOF PJ geral fixo sem
 // enquadramento, alvos de toque de 44px, Total com peso maior que o CET,
-// aviso "Recalcula ao alterar" sem cara de botão, preto e âmbar no escuro e
-// e-mail HTML no perfil do BNDES sem ordenar por custo nem recomendação.
+// preto e âmbar no escuro e e-mail HTML no perfil do BNDES sem ordenar por custo nem recomendação.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -109,20 +108,31 @@ test('sem enquadramento de IOF na tela nem no motor do giro', async () => {
   assert.match(html, /IOF PJ geral fixo: 0,38% \+ 0,0082% ao dia, teto de 365 dias/)
 })
 
-test('alvos de toque de 44px, aviso sem cara de botão e Total com peso maior que o CET', async () => {
+// Pedido de Fernando em 27/12/2026: os cinco quadros têm a mesma cor, fechados e abertos.
+test('Dados da operação e Encargos seguem a cor dos outros quadros, com a barra só quando abertos', async () => {
+  const cartoes = await dist('cartoes27.css'), quadros = await dist('quadros.css')
+  const regra = (css, seletor) => css.slice(css.indexOf('\n' + seletor + '{')).match(/\{([^}]*)\}/)[1]
+  for (const [css, quadro] of [[cartoes, '#terms>.tile'], [quadros, 'main>.giroPanel']]) {
+    assert.match(regra(css, quadro + '>.panelHead'), /background:var\(--cg-panel\)/, quadro)
+    assert.match(regra(css, quadro + '[open]>.panelHead'), /background:var\(--panel-head\)/, quadro)
+  }
+  assert.match(regra(cartoes, '#terms>.tile[open]>.panelHead::before'), /width:4px.*background:var\(--cg-accent\)/)
+  assert.doesNotMatch(cartoes, /#terms>\.tile>\.panelHead::before/)
+})
+
+test('alvos de toque de 44px e Total com peso maior que o CET', async () => {
   const css = await dist('interacao28.css')
   assert.match(css, /html:root button\{min-height:44px\}/)
   assert.match(css, /#scenarioTabs \.scenarioTab button/)
   assert.match(css, /#calendar button\{min-height:44px\}/)
   assert.match(css, /\.datePick\{min-width:44px;min-height:44px\}/)
-  assert.match(css, /\.recalcNote\{[^}]*background:transparent[^}]*cursor:default/)
   const total = css.match(/\.rTotal b\{([^}]*)\}/)[1]
   const cet = css.match(/\.rCet b\{([^}]*)\}/)[1]
   assert.match(total, /font-weight:800/)
   assert.match(cet, /font-weight:600/)
   const html = await dist('index.html')
-  assert.match(html, /<span class="recalcNote" role="status">Recalcula ao alterar<\/span>/)
-  assert.doesNotMatch(html, /<button[^>]*>[^<]*Recalcula ao alterar/)
+  // Pedido de Fernando em 27/12/2026: o aviso "Recalcula ao alterar" saiu da tela.
+  assert.doesNotMatch(html + css, /Recalcula ao alterar|recalcNote/)
   assert.doesNotMatch(html, /type="range"/, 'sem sliders')
 })
 
