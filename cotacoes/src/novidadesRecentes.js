@@ -2,6 +2,13 @@
 // na tela Novidades da semana e no aviso de entrada. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '27/12/2026',
+    destaques: ['Capital de Giro: a linha "Máx. mensal" saiu da tabela'],
+    items: [
+      'Na tabela de Comparação do Capital de Giro, a linha "Máx. mensal" saiu de baixo da 1ª parcela. Nenhuma conta mudou.',
+    ],
+  },
+  {
     date: '26/12/2026',
     destaques: ['Mercado no tema escuro: números maiores e quadros mais fáceis de separar', 'Praça do contrato: agora dá para digitar a cidade e achar', 'Faturamento: variações com duas casas', 'Brent volta a atualizar e yuan usa o mesmo dólar que aparece na tela', 'BNDES Giro: taxa atualizada e IOF na comparação'],
     items: [

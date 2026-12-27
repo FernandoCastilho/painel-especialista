@@ -237,7 +237,6 @@ html:root[data-theme] #termsBox #compare #options tbody tr.termChosen[data-term]
 #gradePrazos tbody tr:nth-child(3)>td.termCurrent{color:var(--numero)}
 #gradePrazos td.termInvalid{color:var(--cg-sub);font-weight:480!important}
 #gradePrazos .termReason{display:block;white-space:normal;font-size:.8125rem;line-height:1.25}
-#gradePrazos .termPeak{display:block;color:var(--cg-sub);font-size:.75rem;font-weight:500}
 #gradePrazos tbody tr:nth-child(n+3)>td.termDraft{opacity:.4}
 #gradePrazos .termField,html:root[data-theme] #gradePrazos select{display:inline-flex;align-items:center;width:100%;max-width:146px;height:calc(var(--lin) - 6px);min-height:0;margin:0;border:1px solid var(--cg-fieldline);border-radius:7px;background-color:var(--cg-field);color:var(--cg-text);font:inherit;font-weight:560}
 #gradePrazos .termField{padding:0 9px 0 0;gap:3px}
