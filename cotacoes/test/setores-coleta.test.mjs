@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { atualizarSerie, coletarSetores, lerSerie, periodoIso, recortar, SERIES } from '../scripts/setores-lib.mjs'
+import { atualizarSerie, coletarSetores, juntarBases, lerSerie, periodoIso, recortar, SERIES } from '../scripts/setores-lib.mjs'
 
 const cab = { V: 'Valor', D3C: 'Mês (Código)', D4C: 'Atividade (Código)' }
 const l = (p, V, D4C = 'a') => ({ D3C: p, V, D4C })
@@ -16,7 +16,7 @@ test('período do SIDRA vira ano, mês ou trimestre, e formato estranho é recus
   for (const [c, t] of [['202613', 'mes'], ['202605', 'tri'], ['202601', 'ano']]) assert.throws(() => periodoIso(c, t))
 })
 test('ausência é omitida e nunca vira zero; valor estranho, cabeçalho trocado e repetição param a leitura', () => {
-  assert.deepEqual(lerSerie([cab, l('202609', '-0.4'), l('202610', '...')], spec), { ultimo: '2026-09', valores: { a: { '2026-09': -0.4 } } })
+  assert.deepEqual(lerSerie([cab, l('202609', '-0.4'), l('202610', '...'), l('202608', '-')], spec), { ultimo: '2026-09', valores: { a: { '2026-09': -0.4 } } })
   assert.throws(() => lerSerie([cab, l('202609', '1,5')], spec), /valor inesperado/)
   assert.throws(() => lerSerie([{ ...cab, D3C: 'Variável (Código)' }, l('202609', '1')], spec), /formato/)
   assert.throws(() => lerSerie([cab, l('202609', '1'), l('202609', '1')], spec), /repetido/)
@@ -44,7 +44,7 @@ test('conferência recente não consulta de novo; base com mais de 7 dias é rel
   assert.equal(tudo, 1)
 })
 test('falha, período que volta atrás e série que some preservam o último valor e registram o erro', async () => {
-  for (const f of [async () => { throw new Error('HTTP 503') }, async () => [cab, l('202609', '1')], async (u) => u === 'ultimo' ? [cab, l('202611', '1')] : [cab, l('202611', '1', 'b')]]) {
+  for (const f of [async () => { throw new Error('HTTP 503') }, async () => [cab, l('202609', '1')], async (u) => u === 'ultimo' ? [cab, l('202611', '1')] : [cab, l('202611', '1', 'b')], async () => [cab, l('202611', '1')]]) {
     const r = await atualizarSerie(spec, base, f, agora)
     assert.deepEqual(r.valores, base.valores)
     assert.equal(r.conferidoEm, base.conferidoEm)
@@ -57,6 +57,20 @@ test('uma fonte fora do ar não derruba as outras, e a hora do arquivo mostra o 
   assert.ok(r.series.x.erro)
   assert.equal(r.series.y.erro, null)
   assert.equal(r.generatedAt, Date.parse(base.conferidoEm))
+})
+test('data marcada pela fonte vale mais que o dia em que o Painel viu o número', async () => {
+  const r = await atualizarSerie(spec, base, async () => [cab, l('202610', '1'), l('202611', '7')], Date.parse('2027-01-20T13:00:00Z'), [['2027-01-07', '2026-11']])
+  assert.deepEqual(r.visto, { '2026-11': '2027-01-07' })
+})
+test('entre a base do código e a que está no ar, vale a mais nova de cada série; empate fica com a que está no ar', () => {
+  const s = (conferidoEm, de) => ({ conferidoEm, de })
+  const r = juntarBases({ series: { a: s('2', 'ar'), b: s('1', 'ar'), c: s('1', 'ar') } }, { series: { a: s('1', 'cod'), b: s('2', 'cod'), c: s('1', 'cod'), d: s('1', 'cod') } })
+  assert.deepEqual(Object.fromEntries(Object.entries(r.series).map(([k, v]) => [k, v.de])), { a: 'ar', b: 'cod', c: 'ar', d: 'cod' })
+  assert.deepEqual(juntarBases(null, null), { series: {} })
+})
+test('passou do prazo da rodada: para de consultar e mantém o que havia', async () => {
+  const r = await coletarSetores({ anterior: { series: { x: base } }, agora, series: { x: spec }, prazo: 0, getJson: () => assert.fail('não consultar') })
+  assert.equal(r.series.x, base)
 })
 test('a semente publicada cobre todas as séries e as categorias que os gráficos usam', () => {
   const ler = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))

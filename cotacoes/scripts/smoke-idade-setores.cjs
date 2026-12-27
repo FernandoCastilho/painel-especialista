@@ -13,7 +13,12 @@ const out = process.env.IDADE_QA_OUTPUT || 'workspace-qa/idade-setores'
       const erros = [], page = await ctx.newPage()
       page.on('pageerror', (e) => erros.push(e.message))
       await page.clock.setFixedTime(new Date('2026-12-27T15:00:00Z'))
-      await ctx.route('**/*', (r) => new URL(r.request().url()).origin === new URL(base).origin ? r.continue() : r.abort())
+      await ctx.route('**/*', (r) => {
+        const url = new URL(r.request().url())
+        if (url.origin !== new URL(base).origin) return r.abort()
+        // Coleta fixa: o teste não pode mudar de resultado quando a fonte divulga.
+        return url.pathname.endsWith('/setores.json') ? r.fulfill({ path: `${__dirname}/../test/fixtures/setores-2712.json` }) : r.continue()
+      })
       const foto = async (alvo, nome) => { await alvo.scrollIntoViewIfNeeded(); await alvo.screenshot({ path: `${out}/${nome}-${width}-${theme}.png` }) }
       const semEstouro = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false, 'a página estourou a largura')
 

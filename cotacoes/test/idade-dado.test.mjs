@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { faixa, graficoComColeta, idadeDoItem, periodoLegivel } from '../src/idadeDado.js'
+import { faixa, graficoComColeta, idadeDoItem, periodoLegivel, proximaDivulgacao } from '../src/idadeDado.js'
 
 const ler = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))
-const registro = ler('src/idadeSetores.json'), estudos = ler('src/sectorStudies/studies.json'), coleta = ler('public/setores.json').series
+const registro = ler('src/idadeSetores.json'), estudos = ler('src/sectorStudies/studies.json')
+// Cópia fixa da coleta de 27/12/2026. Nunca ler public/setores.json aqui: na publicação ele é o arquivo do site, que muda com a fonte.
+const coleta = ler('test/fixtures/setores-2712.json').series
 const HOJE = '2026-12-27'
 
 test('faixas: até 3 dias úteis em dia, até 30 corridos a atualizar, depois antigo', () => {
@@ -82,4 +84,33 @@ test('dado novo visto pela coleta conta para o texto; data marcada que passou se
 })
 test('períodos legíveis', () => {
   assert.deepEqual(['2025', '2026-10', '2026-T3', '2026-S1', '2023-06-07'].map(periodoLegivel), ['2025', 'out/2026', '3º tri/2026', '1º sem/2026', '07/06/2023'])
+})
+test('o aviso traz o período mais novo e o dia em que o número do estudo foi superado, sem misturar os dois', () => {
+  const sinapi = registro.estudos['construcao-0'].find((i) => i.serie === 'ibge-2296')
+  const r = idadeDoItem(sinapi, { serie: coleta['ibge-2296'], hoje: HOJE })
+  assert.deepEqual(r, { faixa: 'antigo', novo: '2026-11', desde: '2026-11-12' })
+})
+test('"Em dia" vence: 45 dias sem conferência, ou 7 dias sem a fonte responder', () => {
+  const item = { oQue: 'x', periodo: '2025' }
+  assert.equal(idadeDoItem(item, { conferidoEm: '2026-12-27', hoje: '2027-02-10' }).faixa, 'em-dia')
+  assert.match(idadeDoItem(item, { conferidoEm: '2026-12-27', hoje: '2027-02-11' }).motivo, /conferida pela última vez em 27\/12\/2026/)
+  const serie = { ultimo: '2026-10', visto: {}, conferidoEm: '2026-12-27T12:00:00Z' }
+  assert.equal(idadeDoItem(item, { serie, conferidoEm: '2026-01-01', hoje: '2027-01-03' }).faixa, 'em-dia')
+  assert.match(idadeDoItem(item, { serie, hoje: '2027-01-04' }).motivo, /não consegue ler a fonte desde 27\/12\/2026/)
+})
+test('nenhum gráfico continua "Em dia" se ninguém conferir nem coletar', () => {
+  for (const { item, id } of comColeta()) assert.notEqual(idadeDoItem(item, { serie: coleta[id], agenda: registro.series[id]?.agenda, conferidoEm: registro.conferidoEm, hoje: '2027-06-30' }).faixa, 'em-dia', item.oQue)
+})
+test('correção da fonte em número já mostrado é percebida', () => {
+  const item = { oQue: 'x', periodo: '2025', vivo: { serie: 's', cat: 'a', modo: 'ano' } }, chart = { years: [2024, 2025], series: [{ label: 'x', values: [1, 2] }], method: '' }
+  const serie = (v) => ({ conferidoEm: '2027-01-01T00:00:00Z', valores: { a: { 2024: 1, 2025: v } } })
+  assert.equal(graficoComColeta(chart, item, serie(2)).item.corrigido, false)
+  assert.equal(graficoComColeta(chart, item, serie(2.1)).item.corrigido, true)
+})
+test('próxima divulgação: agenda da série, data da ficha ou "a conferir" quando já passou', () => {
+  const agenda = [['2027-01-07', '2026-11'], ['2027-02-03', '2026-12']]
+  assert.equal(proximaDivulgacao({ proxima: '2027-01-07' }, agenda, '2027-01-08'), '03/02/2027')
+  assert.equal(proximaDivulgacao({ proxima: '2026-12-30' }, undefined, '2026-12-30'), '30/12/2026')
+  assert.equal(proximaDivulgacao({ proxima: '2026-12-30' }, undefined, '2026-12-31'), 'prevista para 30/12/2026, a conferir')
+  assert.equal(proximaDivulgacao({}, undefined, HOJE), 'sem data')
 })
