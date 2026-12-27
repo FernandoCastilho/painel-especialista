@@ -1,0 +1,11 @@
+name: Prévia temporária
+on: { push: { branches: ['claude/tmp-previa-2712'] } }
+permissions: { contents: read }
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd tmpprev; npm init -y >/dev/null; npm i playwright@1.63.0 >/dev/null; npx playwright install --with-deps chromium >/dev/null 2>&1; node t.cjs
+          for f in /tmp/i-*.jpg; do echo "IMG $(basename ${f%.jpg})"; base64 -w 2000 $f | while read -r l; do printf 'B64 %s\n' "$l"; sleep 0.002; done; done
