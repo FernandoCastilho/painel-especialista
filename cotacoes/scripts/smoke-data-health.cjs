@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
    if(u.origin===base)return route.continue();return route.abort()
   })
   try{
-   await p.goto(base+'/#config');const notice=p.getByRole('button',{name:'Entendi',exact:true});if(await notice.count())await notice.click()
+   await p.goto(base+'/#config');
    const feed=p.locator('.topbar-feed');await feed.filter({hasText:'Dado antigo'}).waitFor({state:'attached'});assert.match(await feed.textContent(),/10:00/);assert.doesNotMatch(await feed.textContent(),/14:00/)
    const toggle=p.getByRole('button',{name:'Consultar estado das fontes'});await toggle.waitFor();assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(freightReads,0);await Promise.all([p.waitForRequest(r=>new URL(r.url()).pathname.endsWith('/freight-jp.json')),toggle.click()]);assert.equal(await toggle.getAttribute('aria-expanded'),'true')
    const rows=p.locator('#config-fontes tbody tr'),fx=rows.filter({hasText:'Câmbio (USD, EUR, JPY, CNH e EUR/USD)'});await fx.waitFor();assert.equal(await fx.count(),1)

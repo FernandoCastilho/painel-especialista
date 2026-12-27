@@ -21,8 +21,6 @@ async function dadosBndes(page) {
 async function abrirBndes(page) {
   await dadosBndes(page)
   await page.goto(base + '/#calculadora')
-  const ok = page.locator('dialog.aviso-inicial:not(.recado)').getByRole('button', { name: 'Entendi' })
-  if (await ok.isVisible()) await ok.click()
   await page.getByRole('button', { name: 'BNDES: abrir calculadora', exact: true }).click()
 }
 

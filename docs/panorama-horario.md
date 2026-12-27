@@ -6,12 +6,12 @@
 - Fecha com Escape ou botão de 46px, devolve o foco ao botão que abriu e não muda o endereço.
 - Edição já aberta fica guardada por hora em localStorage, com memória da visita se o armazenamento estiver indisponível.
 
-## Pop-ups de entrada (10/11/2026)
+## Pop-ups de entrada (27/12/2026)
 
-- Aviso de entrada: aparece na primeira vez neste aparelho e só volta quando o texto do aviso mudar. O app guarda em localStorage (`aviso-inicial-visto`) uma marca tirada do próprio texto (`avisoInicial.js`); as "Novidades da semana" não entram na marca. Sem armazenamento, o aviso aparece a cada entrada. Para reler: janela do "i" (Informações e avisos gerais) › "Ver o aviso de entrada".
+- A janela inicial (aviso e novidades da semana) saiu em 27/12/2026, a pedido de Fernando: o Painel abre direto. As novidades ficam na tela Novidades da semana, o aviso geral e a frequência dos dados ficam na janela do "i".
 - Conceito do dia: não abre mais sozinho. Abre pelo botão "Conceito do dia" da faixa Aprender, no Mercado; um ponto indica que o de hoje ainda não foi aberto.
 - Não mudaram: alerta de variação cambial, recado da administração, aviso de feriado, notificações do navegador e mascote.
-- Navegador automatizado (`navigator.webdriver`) continua sem receber o aviso de entrada nem o recado; os smokes que testam esses diálogos desligam a exceção.
+- Navegador automatizado (`navigator.webdriver`) continua sem receber o recado; o smoke que testa esse diálogo desliga a exceção.
 - Branco, azul-marinho e laranja em ambos os temas. Cartões 3+2 no desktop e empilhamento responsivo.
 
 ## Dados
@@ -30,7 +30,7 @@ O que mudou resume somente câmbio fresco do mesmo dia; variações retidas, ant
 
 ## Testes
 
-market-popup.test.mjs cobre horário/fuso, feriados, edição já aberta, ponto de edição nova, abertura manual fora do horário, ausência de abertura automática, armazenamento bloqueado, dados inválidos, última hora, DI e Brent. aviso-inicial.test.mjs cobre a marca do texto e a regra "devo mostrar o aviso?".
+market-popup.test.mjs cobre horário/fuso, feriados, edição já aberta, ponto de edição nova, abertura manual fora do horário, ausência de abertura automática, armazenamento bloqueado, dados inválidos, última hora, DI e Brent. entrada-direta.test.mjs garante que o Painel abre sem janela inicial.
 
 smoke-market-popup.cjs cobre 390/820/1280 px em claro/escuro, com fontes sintéticas apenas nas interceptações de teste. Confere que nada abre sozinho (entrada, virada da hora, 18h, fim de semana, feriado, outro diálogo aberto), o botão e o ponto de edição nova, teclado, foco, fechamento e recarga. Integra Cotações CI; capturas e relatório em smoke-capturas/qa-universal/market-popup.
 

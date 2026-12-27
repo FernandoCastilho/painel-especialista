@@ -10,7 +10,7 @@ As orientações de `CLAUDE.md` valem também para quem desenvolve via Hermes, C
 4. Integre só com autorização válida. O GitHub Actions conduz a publicação e a conferência no site. Não trate o merge como entrega: confirme a execução e que a versão certa está no ar. Depois, encerre seu registro na fila.
 5. Não use coleta agendada, reexecução de versão antiga ou novo pacote para contornar um bloqueio, nem desligue a trava da `main`: isso só com o Sim de Fernando. Veja [Publicação e calendário de coleta](docs/publicacao-e-calendario.md).
 
-Ao entregar mudanças que a equipe vê no aplicativo, registre-as sob a data da entrega em `cotacoes/src/novidadesRecentes.js`. Inclua as correções em `items`. O `resumo` opcional abastece o aviso de entrada.
+Ao entregar mudanças que a equipe vê no aplicativo, registre-as sob a data da entrega em `cotacoes/src/novidadesRecentes.js`. Inclua as correções em `items`. Os `destaques` (de 1 a 5, até 80 letras cada) são o que a tela Novidades da semana mostra aberto.
 
 ## Grafo do código (Graphify enxuta)
 

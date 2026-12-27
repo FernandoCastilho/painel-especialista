@@ -1,5 +1,5 @@
-// Recado da administração: pop-up quando recado.json está ligado, espera o aviso inicial, aparece uma vez por recado e volta quando o texto muda.
-// O aviso inicial só aparece na primeira visita (ou quando o texto dele muda); conceito do dia e panorama não abrem mais sozinhos.
+// Recado da administração: pop-up quando recado.json está ligado, espera outra janela fechar, aparece uma vez por recado e volta quando o texto muda.
+// É a única janela que abre sozinha na entrada; conceito do dia e panorama só abrem por clique.
 const { chromium } = require('playwright'), assert = require('node:assert/strict')
 ;(async () => {
   const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5216'
@@ -12,22 +12,23 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     for (const width of [390, 1280]) {
       const ctx = await b.newContext({ viewport: { width, height: 800 }, serviceWorkers: 'block' }), p = await ctx.newPage(), errors = []
       p.on('pageerror', (e) => errors.push(e.message))
-      await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })) // o aviso inicial e o recado não aparecem para navegador automatizado
+      await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })) // o recado não aparece para navegador automatizado
       await p.clock.install({ time: instant })
       await ctx.route('**/*', (r) => r.request().url().startsWith(base) ? r.continue() : r.abort())
       let file = { ativo: true, nivel: 'urgente', titulo: 'Manutenção hoje', texto: 'O painel fica fora do ar das 18h às 19h.\nObrigado.' }
       await ctx.route('**/recado.json*', (r) => r.fulfill({ json: file }))
       await p.goto(base + '/#resumo')
-      // primeiro o aviso inicial; o recado espera ele fechar
-      const aviso = p.locator('dialog.aviso-inicial:not(.recado)'); await aviso.waitFor()
-      await p.waitForTimeout(1500)
-      assert.equal(await p.locator('dialog.recado').count(), 0, 'recado não se sobrepõe ao aviso inicial')
-      await aviso.getByRole('button', { name: 'Entendi' }).click()
       const d = p.getByRole('dialog', { name: 'Manutenção hoje' }); await d.waitFor()
+      assert.equal(await p.locator('dialog:modal').count(), 1, 'na entrada, só o recado abre')
+      const caixa = await d.boundingBox()
+      assert.ok(caixa.x >= 0 && caixa.x + caixa.width <= width && caixa.y >= 0 && caixa.y + caixa.height <= 800, 'recado cabe na tela')
+      const borda = () => p.locator('dialog.recado').evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopColor, s.borderTopWidth, s.borderRadius, s.backgroundColor] })
+      const urgente = await borda()
+      assert.deepEqual(urgente.slice(1, 3), ['3px', '12px'], 'recado mantém a moldura'); assert.notEqual(urgente[3], 'rgba(0, 0, 0, 0)')
       assert.match(await d.innerText(), /urgente da administração[\s\S]*18h às 19h\.\nObrigado\./i)
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       await d.getByRole('button', { name: 'Entendi' }).click(); await d.waitFor({ state: 'detached' })
-      // mesmo recado: não volta ao reabrir; o aviso inicial, já lido, também não
+      // mesmo recado: não volta ao reabrir
       await p.reload(); await p.locator('.market-table').waitFor()
       await p.waitForTimeout(1500)
       assert.equal(await p.locator('dialog.recado').count(), 0, 'recado já visto não volta')
@@ -38,17 +39,33 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
       await p.evaluate(() => window.dispatchEvent(new Event('focus')))
       const n = p.getByRole('dialog', { name: 'Novo indicador' }); await n.waitFor({ timeout: 10000 })
       assert.match(await n.innerText(), /^Recado da administração/i)
+      assert.notEqual((await borda())[0], urgente[0], 'recado comum e urgente têm cores diferentes')
       await p.keyboard.press('Escape'); await n.waitFor({ state: 'detached' })
-      // desligado: nada aparece (armazenamento limpo equivale a aparelho novo: o aviso inicial volta uma vez)
+      // chega com o Panorama aberto: espera a pessoa fechar, sem se sobrepor
+      await p.locator('.panorama-trigger').click()
+      const panorama = p.locator('dialog.market-popup'); await p.waitForFunction(() => document.querySelector('dialog.market-popup')?.open)
+      file = { ...file, titulo: 'Recado em espera', texto: 'Só depois do Panorama.' }
+      const lido = p.waitForResponse('**/recado.json*')
+      await p.clock.fastForward('01:05')
+      await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await lido
+      await p.clock.runFor(3000); await p.waitForTimeout(300)
+      assert.equal(await p.locator('dialog.recado').count(), 0, 'recado não se sobrepõe ao Panorama')
+      await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('dialog.market-popup')?.open)
+      assert.equal(await panorama.evaluate((el) => el.open), false)
+      await p.clock.runFor(1500)
+      const e = p.getByRole('dialog', { name: 'Recado em espera' }); await e.waitFor()
+      await e.getByRole('button', { name: 'Entendi' }).click(); await e.waitFor({ state: 'detached' })
+      // desligado: nada aparece, nem com armazenamento limpo (equivale a aparelho novo)
       file = { ativo: false, titulo: 'x', texto: 'y' }
-      await p.evaluate(() => localStorage.clear()); await p.reload(); await p.locator('dialog.aviso-inicial:not(.recado)').getByRole('button', { name: 'Entendi' }).click()
+      await p.evaluate(() => localStorage.clear()); await p.reload(); await p.locator('.market-table').waitFor()
       await p.waitForTimeout(1500)
       assert.equal(await p.locator('dialog.recado').count(), 0, 'recado desligado não aparece')
+      assert.equal(await p.locator('dialog:modal').count(), 0, 'aparelho novo entra sem nenhuma janela')
       assert.deepEqual(errors, [])
       await ctx.close()
-      console.log(width + ' PASS recado da administração: espera o aviso, aparece uma vez, recado novo sem recarregar, desligado não aparece')
+      console.log(width + ' PASS recado da administração: aparece uma vez, recado novo sem recarregar, espera o Panorama fechar, desligado não aparece')
 
-      // Entrada nova em dia útil, em horário de edição do panorama: só aviso e recado aparecem, um de cada vez.
+      // Entrada nova em dia útil, em horário de edição do panorama: só o recado aparece.
       const queue = await b.newContext({ viewport: { width, height: 800 }, timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' })
       await queue.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
       await queue.route('**/*', (r) => r.request().url().startsWith(base) ? r.continue() : r.abort())
@@ -57,11 +74,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
       page.on('pageerror', (e) => queueErrors.push(e.message))
       await page.clock.install({ time: instant })
       await page.goto(base + '/#resumo')
-      const initial = page.locator('dialog.aviso-inicial:not(.recado)')
-      await initial.waitFor(); await page.clock.runFor(1500)
-      assert.equal(await page.locator('dialog:modal').count(), 1, 'somente o aviso inicial está aberto')
-      await initial.getByRole('button', { name: 'Entendi' }).click()
-      // Depois do aviso, só o recado: conceito do dia e panorama ficam nos botões do Mercado e não entram na fila.
+      // Conceito do dia e panorama ficam nos botões do Mercado e não entram na fila.
       await page.clock.runFor(1500)
       const only = page.getByRole('dialog', { name: 'Recado na fila' }); await only.waitFor()
       assert.equal(await page.locator('dialog:modal').count(), 1, 'não há sobreposição')
@@ -72,10 +85,10 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
       assert.equal(await page.locator('dialog.market-popup').evaluate((el) => el.open), false, 'panorama não abre sozinho')
       await page.reload(); await page.locator('.market-table').waitFor()
       await page.clock.runFor(5000)
-      assert.equal(await page.locator('dialog:modal').count(), 0, 'a recarga não repete aviso nem recado')
+      assert.equal(await page.locator('dialog:modal').count(), 0, 'a recarga não repete o recado')
       assert.deepEqual(queueErrors, [])
       await queue.close()
-      console.log(width + ' PASS entrada em dia útil: aviso e recado sem sobreposição; conceito e panorama não abrem sozinhos; nada se repete')
+      console.log(width + ' PASS entrada em dia útil: só o recado; conceito e panorama não abrem sozinhos; nada se repete')
     }
   } finally { await b.close() }
 })().catch((e) => { console.error(e); process.exit(1) })

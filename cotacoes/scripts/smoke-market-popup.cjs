@@ -42,17 +42,13 @@ const intraday={generatedAt:instant.getTime(),series:Object.fromEntries(['USD','
   await p.clock.install({time:instant})
   await p.goto(base+'/#resumo')
   const modal=p.locator('dialog.market-popup')
-  const aviso=p.locator('dialog.aviso-inicial:not(.recado)')
   const button=p.locator('.panorama-trigger')
   const idle=async(message)=>{await p.clock.runFor(3000);await p.waitForTimeout(150);assert.equal(await p.locator('dialog:modal').count(),0,message)}
-  // Primeira visita em horário de edição: só o aviso de entrada. O Panorama espera o clique.
-  await aviso.waitFor()
-  assert.equal(await modal.evaluate(e=>e.open),false,'não abre junto com o aviso')
+  // Primeira visita em horário de edição: nada abre sozinho. O Panorama espera o clique.
+  await button.waitFor()
+  await idle('primeira visita sem pop-up')
   assert.equal(await p.locator('#market-popup-title').count(),1,'título existe antes da abertura')
   assert.equal(await p.locator('#market-popup-note').count(),1,'descrição existe antes da abertura')
-  await aviso.getByRole('button',{name:'Entendi'}).click()
-  await idle('depois do aviso, nada abre sozinho')
-  await button.waitFor()
   assert.match(await button.innerText(),/Panorama do dia/,'botão com o nome escrito em todas as larguras')
   assert.equal(await button.getAttribute('aria-label'),'Panorama do dia (edição nova)')
   assert.equal(await button.locator('.sinal-novo').count(),1,'ponto discreto de edição nova')
@@ -193,10 +189,9 @@ const intraday={generatedAt:instant.getTime(),series:Object.fromEntries(['USD','
   assert.equal(await button.evaluate(e=>e===document.activeElement),true,'foco volta ao botão que abriu')
   assert.equal(await button.locator('.sinal-novo').count(),0,'ponto apaga depois de abrir')
   assert.equal(await button.getAttribute('aria-label'),'Panorama do dia')
-  // Segunda visita: nem aviso, nem panorama; a edição já aberta não reacende o ponto.
+  // Segunda visita: nada abre; a edição já aberta não reacende o ponto.
   await p.reload();await button.waitFor()
   await idle('segunda visita sem pop-up')
-  assert.equal(await aviso.count(),0,'aviso não volta com o mesmo texto')
   assert.equal(await button.locator('.sinal-novo').count(),0)
   if(width===1280&&theme==='light'&&!real){
    const open=async()=>{await button.click();await p.waitForFunction(()=>document.querySelector('.market-popup').open)}

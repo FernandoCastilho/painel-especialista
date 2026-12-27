@@ -40,8 +40,6 @@ function planilha() {
       const p = await ctx.newPage(), errors = []
       p.on('pageerror', (e) => errors.push(e.message))
       await p.goto(base + '/#juros')
-      const aviso = p.locator('dialog.aviso-inicial[open]:not(.recado)')
-      if (await aviso.isVisible({ timeout: 3000 }).catch(() => false)) await aviso.getByRole('button', { name: 'Entendi' }).click()
 
       // Página: histórico da NTN-B 2035 e curva, dentro do Brasil, com atalho no topo.
       const hist = p.locator('#juros-ntnb'), curva = p.locator('#juros-ntnb-curva')

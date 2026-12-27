@@ -25,8 +25,6 @@ const progress=[]
         return route.continue()
       })
       progress.push(`${width}-${theme}: start`); await page.goto(`${base}/#setores/topico/transporte-logistica/1`)
-      const notice=page.getByRole('dialog',{name:'Aviso',exact:true})
-      if(await notice.isVisible()) await notice.getByRole('button',{name:'Entendi',exact:true}).click()
       const map=page.locator('.knowledge-map')
       await map.getByRole('heading',{name:'Conexões · Transporte de madeira',exact:true}).waitFor()
       assert.equal(await page.evaluate(()=>document.querySelector('.study-canvas-details').nextElementSibling.classList.contains('knowledge-map')),true)

@@ -22,8 +22,6 @@ const out = process.env.JUROS_LEITURA_QA_OUTPUT || 'juros-leitura-qa'
       p.on('pageerror', (e) => errors.push(e.message))
       await p.clock.setFixedTime(new Date(NOW))
       await p.goto(base + '/#juros')
-      const aviso = p.locator('dialog.aviso-inicial[open]:not(.recado)')
-      if (await aviso.isVisible({ timeout: 3000 }).catch(() => false)) await aviso.getByRole('button', { name: 'Entendi' }).click()
       const tag = `${width}-${tema}`
       assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), tema)
 

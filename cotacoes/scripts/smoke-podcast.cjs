@@ -50,8 +50,6 @@ const report = { fixture: 'RSS + 90-second silent WAV, actual HTMLAudioElement; 
       page = await context.newPage()
       await page.goto(base + '/#podcast', { waitUntil: 'domcontentloaded' })
       await page.locator('.podcast-program').nth(1).waitFor()
-      const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
       await page.locator('audio').waitFor({ state: 'attached' })
       await page.waitForFunction(expected => document.documentElement.dataset.theme === expected, theme)
       await page.getByRole('heading', {name:'Teste morning',exact:true}).waitFor()
@@ -127,8 +125,6 @@ const report = { fixture: 'RSS + 90-second silent WAV, actual HTMLAudioElement; 
       page = await live.newPage()
       await page.goto(base + '/#podcast', {waitUntil:'domcontentloaded'})
       await page.locator('.podcast-program').filter({has:page.getByText(liveProgram,{exact:true})}).waitFor({timeout:15000})
-      const notice = page.getByRole('dialog',{name:'Aviso',exact:true})
-      if (await notice.isVisible()) await notice.getByRole('button',{name:'Entendi',exact:true}).click()
       await page.locator('.podcast-program').filter({has:page.getByText(liveProgram,{exact:true})}).click()
       await page.waitForFunction(() => {
         const audio=document.querySelector('audio')

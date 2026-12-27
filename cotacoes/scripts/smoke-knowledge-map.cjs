@@ -56,8 +56,6 @@ const localFits = stage => stage.evaluate(element => {
         return route.continue()
       })
       await page.goto(`${base}/#aprender/mapa`)
-      const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
       const map = page.locator('.knowledge-map'), stage = map.locator('.km-stage')
       await map.getByRole('heading', { name: 'Mapa do conhecimento', exact: true }).waitFor()
       await page.waitForFunction(expected => document.documentElement.dataset.theme === expected, theme)

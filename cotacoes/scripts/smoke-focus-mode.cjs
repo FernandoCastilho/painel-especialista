@@ -19,8 +19,6 @@ const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:8787/'
       }
       await page.goto(base + '#calculadora')
       await page.locator('.calc-catalog').waitFor()
-      const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
 
       const nav = page.locator(width >= 1000 ? '.topbar nav' : '.nav-top nav')
       const toggle = page.getByRole('button', { name: 'Ativar tela cheia', exact: true })

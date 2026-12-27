@@ -51,8 +51,7 @@ const id = '2026-11-05:USD:alta'
     await p.clock.setFixedTime(now)
     const enter = async (reload = false) => {
       if (reload) await p.reload(); else await p.goto(base + '/#resumo')
-      // O aviso de entrada só aparece na primeira visita; o panorama não abre mais sozinho, nem em dia útil às 15h.
-      if (!reload) await p.locator('dialog.aviso-inicial:not(.recado)').getByRole('button', { name: 'Entendi' }).click()
+      // Nenhum pop-up abre sozinho na entrada, nem o panorama em dia útil às 15h.
       await p.locator('.alerta-variacao').waitFor()
       assert.equal(await p.locator('dialog:modal').count(), 0, 'nenhum pop-up cobre a faixa de alerta')
     }

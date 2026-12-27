@@ -40,7 +40,6 @@ async function proveLastColumn(region, file) {
         await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
         await page.route('**/recado.json*', route => route.fulfill({ json: { ativo: false } }))
         await page.goto(base + '/#calculadora')
-        await page.locator('dialog.aviso-inicial:not(.recado)').getByRole('button', { name: 'Entendi' }).click()
         await page.getByRole('button', { name: 'BNDES: abrir calculadora', exact: true }).waitFor()
         assert.equal(await page.getByRole('button', { name: /^BNDES.*abrir calculadora$/ }).count(), 1, 'entrada única BNDES')
         await page.getByRole('button', { name: 'BNDES: abrir calculadora', exact: true }).click()

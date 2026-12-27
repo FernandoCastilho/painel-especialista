@@ -39,8 +39,6 @@ async function createSuite(browser, variant) {
     if (first) {
       await page.goto(new URL('#rpn', base).href)
       await keypad.waitFor()
-      const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
       await page.waitForFunction(expected=>document.documentElement.dataset.theme===expected, theme)
     } else {
       // A navegação interna mantém a sessão; um recarregamento isola o próximo vetor.
@@ -161,8 +159,6 @@ async function verifyHistory(browser) {
       await page.goto(new URL('#rpn', base).href)
       const panel = page.getByRole('region', { name: 'Calculadora RPN', exact: true })
       await panel.waitFor()
-      const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
       await panel.focus()
       for (const key of ['2', 'Enter', '3', '+']) await panel.press(key)
       const display = panel.getByLabel('Resultado da calculadora', { exact: true })

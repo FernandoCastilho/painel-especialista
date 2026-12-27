@@ -70,8 +70,6 @@ const MENSAGEM_TRAVA = 'Fredix está fora do ar'
       const visit = async (route, selector) => {
         await page.goto(base + '/?qa=' + Date.now() + '#' + route, { waitUntil: 'domcontentloaded' })
         await page.locator(selector).first().waitFor()
-        const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-        if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
         await page.evaluate(async () => { await document.fonts.ready; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))) })
       }
       const contained = async label => {
@@ -239,8 +237,6 @@ const MENSAGEM_TRAVA = 'Fredix está fora do ar'
       const errors = []
       page.on('pageerror', error => errors.push(error.message))
       await page.goto(base + '/?qa=' + Date.now() + '#aprender/cet', { waitUntil: 'domcontentloaded' })
-      const notice = page.getByRole('dialog', { name: 'Aviso', exact: true })
-      if (await notice.isVisible()) await notice.getByRole('button', { name: 'Entendi', exact: true }).click()
       const card = page.locator('.learn-card.is-focus')
       await card.getByRole('heading', { name: 'CET (Custo Efetivo Total)', exact: true }).waitFor()
       await page.waitForFunction(theme => document.documentElement.dataset.theme === theme, colorScheme)

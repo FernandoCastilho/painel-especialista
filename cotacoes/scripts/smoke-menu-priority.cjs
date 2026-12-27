@@ -31,8 +31,6 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
    const page=await context.newPage()
    await page.goto(base+'/#calculadora')
    await page.locator('.calc-catalog').waitFor()
-   const notice=page.getByRole('dialog',{name:'Aviso',exact:true})
-   if(await notice.isVisible()) await notice.getByRole('button',{name:'Entendi',exact:true}).click()
    await page.waitForFunction(expected=>document.documentElement.dataset.theme===expected,theme)
    const nav=page.getByRole('navigation',{name:width>=1000?'Navegação principal':'Seções',exact:true})
    const expected=width>=1000?['','','Mercado','Cenários','Juros','Calculadoras','Setores','M&A','Notícias','Podcast','Mais','TV']

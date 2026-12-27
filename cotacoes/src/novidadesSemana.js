@@ -34,8 +34,3 @@ export function organizarNovidades(entries, now = Date.now()) {
   const { recentes, anteriores } = separarSemana(entries, now)
   return { recentes: agruparPorDia(recentes), anteriores: agruparPorDia(anteriores) }
 }
-
-// O aviso de entrada lista todos os destaques dos últimos sete dias, o mais recente primeiro.
-export function novidadesDaSemana(entries, now = Date.now()) {
-  return separarSemana(entries, now).recentes.flatMap(destaquesDe)
-}
