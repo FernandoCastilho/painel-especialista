@@ -112,7 +112,8 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       if (out) await p.screenshot({ path: path.join(out, `entrada-${width}-${theme}.png`) })
       await p.clock.setFixedTime(new Date('2026-11-25T03:00:00Z'))
       await p.reload(); await nadaAberto('entrada do dia seguinte sem janela')
-      // O aviso geral continua no "i", sem o botão que reabria a janela.
+      // O aviso geral continua no "i", sem o botão que reabria a janela. No Mercado do celular, o "i" fica dentro do "•••".
+      if (width < 1000) await p.locator('.clocks-tools > summary').click()
       await p.getByRole('button', { name: 'Informações e avisos gerais' }).filter({ visible: true }).first().click()
       const info = p.getByRole('dialog', { name: 'Informações e avisos gerais' }); await info.waitFor()
       assert.match(await info.innerText(), /meramente informativo e ilustrativo[\s\S]*não constituem recomendação[\s\S]*Atualização dos dados: câmbio[\s\S]*Focus, às segundas/)

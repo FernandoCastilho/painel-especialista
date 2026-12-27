@@ -317,7 +317,7 @@ export default function App() {
   return (
     <AvisosProvider general={<>
         <p><strong>Aviso:</strong> Conteúdo meramente informativo e ilustrativo, baseado em fontes públicas. As simulações são hipotéticas e não constituem recomendação, oferta ou garantia de resultado. Os dados podem apresentar defasagens ou imprecisões e devem ser conferidos nas fontes oficiais antes de qualquer decisão. O uso é de responsabilidade do usuário, observadas as responsabilidades previstas na legislação aplicável.</p>
-        <p>Atualização dos dados: câmbio, a cada poucos minutos em dias úteis (9h05 às 18h), sem garantia de tempo real; curvas de juros da B3, uma referência por dia útil; Focus, às segundas; projeções dos bancos, conferidas à mão, cada uma com a sua data.</p>
+        <p><strong>Atualização dos dados:</strong> câmbio, a cada poucos minutos em dias úteis (9h05 às 18h), sem garantia de tempo real; curvas de juros da B3, uma referência por dia útil; Focus, às segundas; projeções dos bancos, conferidas à mão, cada uma com a sua data.</p>
         <p>Yuan: CNH (offshore), por cruzamento USD/BRL ÷ USD/CNH. Origem, API e frequência de cada dado: Configurações › Base de dados.</p>
         <p><i>{DISCLAIMER}</i></p>
       </>}>

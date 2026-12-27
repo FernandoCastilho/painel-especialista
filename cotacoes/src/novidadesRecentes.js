@@ -13,7 +13,7 @@ export const NOVIDADES_RECENTES = [
       'Também no Capital de Giro, os cinco quadros agora seguem a mesma cor: Dados da operação e Encargos e custos ficam como os outros quando fechados e, quando abertos, o título ganha o fundo destacado e a barra âmbar. Saiu o aviso "Recalcula ao alterar" do topo: a conta continua sendo feita na hora. Nenhuma conta mudou.',
       'No Capital de Giro, os quadros fechados mostram o resumo no título: valor, prazo, taxa, IOF, 1ª parcela, CET e total pago. Os nomes agora são Comparação de prazos e Cenários lado a lado, e os cinco títulos têm ícone e o mesmo espaço entre si.',
       'Ainda no Capital de Giro, o CET ao ano e o CET ao mês ficam na mesma linha, e um visto verde marca o menor CET e o menor total pago. Quando os dois caem em opções diferentes, uma frase em Cenários lado a lado ajuda a ler os dois números. O "?" do CET ganhou o link da regra do Banco Central. Nenhuma conta mudou.',
-      'O Painel abre direto na tela. Saiu a janela que aparecia na primeira entrada do dia, com as novidades e o aviso de aplicativo educacional. As novidades continuam em Mais, Novidades da semana, e a frequência de atualização dos dados fica no "i".',
+      'O Painel agora abre direto, sem a janela que aparecia na primeira entrada do dia, com as novidades e o aviso de aplicativo educacional. As novidades continuam no menu Mais, em Novidades da semana. A frequência de atualização dos dados fica em Informações, no "i".',
     ],
   },
   {
