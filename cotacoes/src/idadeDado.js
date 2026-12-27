@@ -5,6 +5,9 @@ import { isBusinessDay } from './holidays.js'
 
 export const DIAS_UTEIS_EM_DIA = 3
 export const DIAS_A_ATUALIZAR = 30
+// "Em dia" também vence: sem coleta, vale só enquanto alguém conferiu a fonte há pouco; com coleta, só enquanto ela responde.
+export const DIAS_CONFERENCIA = 45
+export const DIAS_SEM_COLETA = 7
 export const ROTULO = { 'em-dia': 'Em dia', atualizar: 'A atualizar', antigo: 'Dado antigo' }
 
 const DIA = 864e5
@@ -35,6 +38,13 @@ export function periodoLegivel(p) {
 }
 export const dataLegivel = (d) => d.length === 7 ? `${d.slice(5)}/${d.slice(0, 4)}` : d.split('-').reverse().join('/')
 
+// Próxima data marcada pela fonte. Se já passou, a tabela diz que falta conferir, em vez de mostrar data vencida como futura.
+export function proximaDivulgacao({ proxima, padrao }, agenda, hoje = hojeBrasil()) {
+  const dia = agenda?.map(([d]) => d).find((d) => d >= hoje) ?? proxima
+  if (!dia) return padrao ? `sem data; ${padrao}` : 'sem data'
+  return dia >= hoje ? dataLegivel(dia) : `prevista para ${dataLegivel(dia)}, a conferir`
+}
+
 // Período da série coletada, no tipo que o item usa. Item anual lido de série mensal só considera anos fechados em dezembro.
 const noTipoDo = (periodo, exemplo) => exemplo.length === 4 && /-12$/.test(periodo) ? periodo.slice(0, 4)
   : exemplo.length === 4 && /-T4$/.test(periodo) ? periodo.slice(0, 4)
@@ -50,7 +60,14 @@ function atrasoDaColeta(item, serie, agenda, hoje) {
   return (agenda ?? []).map(([dia, p]) => [dia, p, noTipoDo(p, item.periodo)]).find(([dia, p, meu]) => meu && meu > item.periodo && p > serie.ultimo && faixa(dia, hoje) !== 'em-dia') ?? null
 }
 
-export function idadeDoItem(item, { serie, agenda, hoje = hojeBrasil() } = {}) {
+function conferenciaVencida(serie, conferidoEm, hoje) {
+  const dia = serie ? serie.conferidoEm?.slice(0, 10) : conferidoEm
+  if (!dia || ms(hoje) - ms(dia) <= (serie ? DIAS_SEM_COLETA : DIAS_CONFERENCIA) * DIA) return null
+  return serie ? `O Painel não consegue ler a fonte desde ${dataLegivel(dia)}. Pode haver número novo.` : `A fonte foi conferida pela última vez em ${dataLegivel(dia)}. Pode haver número novo.`
+}
+
+// `desde` é o dia em que o número do estudo foi superado; `novo` é o período mais recente que a fonte já tem.
+export function idadeDoItem(item, { serie, agenda, conferidoEm, hoje = hojeBrasil() } = {}) {
   if (item.motivo) return { faixa: 'atualizar', motivo: item.motivo }
   const novos = maisNovos(item, serie)
   const desde = [item.novo > item.periodo ? item.desde : null, novos[0]?.[1]].filter(Boolean).sort()[0] ?? null
@@ -60,7 +77,8 @@ export function idadeDoItem(item, { serie, agenda, hoje = hojeBrasil() } = {}) {
   }
   const atraso = atrasoDaColeta(item, serie, agenda, hoje)
   if (atraso) return { faixa: faixa(atraso[0], hoje), novo: atraso[2], desde: atraso[0], coletaAtrasada: true }
-  return { faixa: 'em-dia' }
+  const motivo = conferenciaVencida(serie, conferidoEm, hoje)
+  return motivo ? { faixa: 'atualizar', motivo } : { faixa: 'em-dia' }
 }
 
 const fechados = { dezembro: /-12$/, ano: /^\d{4}$/, mes: /^\d{4}-\d{2}$/ }
@@ -83,11 +101,13 @@ export function graficoComColeta(chart, item, serie, fonte) {
   if (modo === 'mes') lista = lista.slice(-MESES_NO_GRAFICO)
   const ultimo = lista.at(-1)?.[0]
   if (!ultimo || ultimo < item.periodo || (modo !== 'mes' && lista.length < chart.years.length)) return { chart, item }
-  const rotulos = lista.map(([p]) => modo === 'mes' ? periodoLegivel(p) : Number(p))
+  const rotulos = lista.map(([p]) => modo === 'mes' ? periodoLegivel(p) : Number(p)), values = lista.map(([, v]) => divide === 1 ? v : Math.round(v / divide))
+  // A fonte mudou um número que o estudo já mostrava: o gráfico fica certo, mas o texto pode citar o valor antigo.
+  const corrigido = chart.years.some((ano, i) => rotulos.includes(ano) && values[rotulos.indexOf(ano)] !== chart.series[0].values[i])
   return {
-    item: { ...item, periodo: ultimo, periodoDoTexto: item.periodo },
+    item: { ...item, periodo: ultimo, periodoDoTexto: item.periodo, corrigido },
     chart: {
-      ...chart, years: rotulos, series: [{ ...chart.series[0], values: lista.map(([, v]) => divide === 1 ? v : Math.round(v / divide)) }],
+      ...chart, years: rotulos, series: [{ ...chart.series[0], values }],
       period: modo === 'mes' ? `${rotulos[0]} a ${rotulos.at(-1)}` : `${rotulos[0]}–${rotulos.at(-1)}`,
       source: fonte, consultedAt: serie.conferidoEm.slice(0, 10), method: `Série lida direto na fonte. No estudo original: ${chart.method}`,
     },

@@ -17,7 +17,7 @@ Nova sub-aba logo depois de Commodities (`#cenarios/comercio-exterior`), aprovad
 
 ## Coleta e publicação
 
-- `.github/workflows/comex.yml`: dias 8 e 15 de cada mês, 08h17 de Brasília, e disparo manual. Sem mês novo, só confere a data e mantém a base.
+- `.github/workflows/comex.yml`: todo dia útil, 16h17 de Brasília, e disparo manual. Sem mês novo, só confere a data e mantém a base.
 - Publica `comex.json` na branch `comex-data` (mesmo padrão do `swap-data`); a tela lê pelo endereço da coleta central (`VITE_DATA_BASE`, trocando `/data` por `/comex-data`).
 - Em falha: a última base continua publicada, marcada como não confirmada; sem base anterior, nada é publicado e a rodada falha.
 

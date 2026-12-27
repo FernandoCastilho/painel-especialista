@@ -5,6 +5,7 @@ import { CATALOGO_SETORIAL } from './centralSetorial.js'
 import { INSUMOS } from './insumos.js'
 import { SECTOR_HIGHLIGHTS } from './sectorHighlights.js'
 import { ResearchChart } from './ResearchedSectorStudy.jsx'
+import { useIdadeDoEstudo } from './IdadeDado.jsx'
 import SectorValueChain from './SectorValueChain.jsx'
 import disponiveis from './sectorStudies/catalog.generated.json'
 import { alternar } from './apresentar.js'
@@ -20,13 +21,17 @@ const PARTES = [
 const ESTUDOS = CATALOGO_SETORIAL.flatMap((g) => g.topics.map((nome, i) => ({ grupo: g, i, nome, chave: `${g.id}-${i}` }))).filter((e) => disponiveis.includes(e.chave))
 const data = (iso) => (iso ? iso.split('-').reverse().join('/') : 'data não informada')
 
+function Graficos({ study }) {
+  return useIdadeDoEstudo(study).graficos.map(({ chart, item, idade }) => <ResearchChart key={chart.id} chart={chart} item={item} idade={idade} />)
+}
+
 function Estudo({ grupoId, topico, parte }) {
   const f = useDataFile(`sector-studies/${grupoId}-${topico}.json`)
   const study = f.data
   if (!validSectorStudy(study, grupoId, topico)) return <p className="sl-aviso" role="status">{f.status === 'loading' ? 'Carregando estudo…' : 'Não foi possível carregar este estudo agora.'}</p>
   const pendente = study.reviewStatus !== 'approved' && <p role="status" className="study-warning"><strong>NÃO CONFERIDO · revisão independente pendente. Versão de trabalho, não usar como estudo final.</strong></p>
   if (parte === 'cadeia') return study.diagram?.nodes?.length ? <div className="sl-estudo">{pendente}<SectorValueChain diagram={study.diagram} title={study.title} /></div> : <p className="sl-aviso">Este estudo não tem cadeia de valor desenhada.</p>
-  if (parte === 'indicadores') return study.charts?.length ? <div className="sl-estudo sl-estudo-graficos">{pendente}{study.charts.map((chart) => <ResearchChart key={chart.id} chart={chart} />)}</div> : <p className="sl-aviso">Este estudo não tem séries históricas publicadas.</p>
+  if (parte === 'indicadores') return study.charts?.length ? <div className="sl-estudo sl-estudo-graficos">{pendente}<Graficos study={study} /></div> : <p className="sl-aviso">Este estudo não tem séries históricas publicadas.</p>
   if (parte === 'perguntas') return <div className="sl-estudo">{pendente}<ol className="sl-estudo-perguntas">{study.canvasQuestions.map((item) => <li key={item.dimension}><strong>{item.dimension}</strong><span>{item.question}</span></li>)}</ol></div>
   return (
     <div className="sl-estudo sl-estudo-resumo">

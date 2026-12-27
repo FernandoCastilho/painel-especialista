@@ -31,10 +31,10 @@ export function periodoIso(codigo, tipo) {
   throw new Error(`período inesperado: ${codigo}`)
 }
 
-// Símbolos do SIDRA: "-" é zero absoluto; "..", "..." e "X" são ausência.
+// Símbolos do SIDRA que não são número. "-" é o zero absoluto da tabela, mas nas séries daqui ele marca período sem dado
+// (transporte rodoviário de cargas, 2016 a 2022): também fica de fora.
 function valorSidra(v) {
-  if (['..', '...', 'X', 'x'].includes(v)) return null
-  if (v === '-') return 0
+  if (['-', '..', '...', 'X', 'x'].includes(v)) return null
   const n = typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : NaN
   if (!Number.isFinite(n)) throw new Error(`valor inesperado: ${String(v).slice(0, 20)}`)
   return n
@@ -72,7 +72,7 @@ export function recortar({ ultimo, valores }, spec) {
 }
 
 // `anterior`: a mesma série no arquivo publicado. `visto` guarda o dia em que o Painel viu cada período novo pela primeira vez.
-export async function atualizarSerie(spec, anterior, getJson, agora) {
+export async function atualizarSerie(spec, anterior, getJson, agora, agenda = []) {
   const agoraIso = new Date(agora).toISOString()
   if (anterior && !anterior.erro && agora - Date.parse(anterior.conferidoEm) < CONFERIR_MS) return anterior
   try {
@@ -81,10 +81,12 @@ export async function atualizarSerie(spec, anterior, getJson, agora) {
     if (anterior && ultimo === anterior.ultimo && agora - Date.parse(anterior.lidoEm) < RELER_TUDO_MS) return { ...anterior, conferidoEm: agoraIso, erro: null }
     const novo = recortar(lerSerie(await getJson(spec.serie), spec), spec)
     if (novo.ultimo !== ultimo) throw new Error('a base completa não traz o último período')
-    const perdidas = Object.keys(anterior?.valores ?? {}).filter((c) => !novo.valores[c])
-    if (perdidas.length) throw new Error('a fonte deixou de trazer uma das séries')
-    const visto = { ...anterior?.visto }
-    if (anterior && ultimo !== anterior.ultimo) visto[ultimo] = agoraIso.slice(0, 10)
+    const fixo = (p) => !spec.dezembro || p.endsWith('-12')
+    const encolheu = Object.entries(anterior?.valores ?? {}).some(([c, v]) => Object.keys(v).some((p) => fixo(p) && p >= spec.desde && novo.valores[c]?.[p] === undefined))
+    if (encolheu) throw new Error('a fonte deixou de trazer períodos já publicados')
+    const visto = { ...anterior?.visto }, hoje = agoraIso.slice(0, 10)
+    // Vale a data marcada pela fonte; sem ela, o dia em que o Painel viu o número.
+    if (anterior && ultimo !== anterior.ultimo) visto[ultimo] = agenda.find(([dia, p]) => p === ultimo && dia <= hoje)?.[0] ?? hoje
     return { ...novo, visto, lidoEm: agoraIso, conferidoEm: agoraIso, erro: null }
   } catch (e) {
     // Falha: fica o último valor, com a data dele. Sem base anterior, a série fica fora do arquivo.
@@ -92,11 +94,20 @@ export async function atualizarSerie(spec, anterior, getJson, agora) {
   }
 }
 
-export async function coletarSetores({ anterior, getJson, agora = Date.now(), series = SERIES }) {
+// Entre a base que veio com o código e a que está no ar, vale a mais nova de cada série; no empate, a que está no ar.
+export function juntarBases(noAr, doCodigo) {
+  const series = { ...noAr?.series }
+  for (const [id, s] of Object.entries(doCodigo?.series ?? {})) if (!series[id] || s.conferidoEm > series[id].conferidoEm) series[id] = s
+  return { series }
+}
+
+// `prazo`: hora de parar de consultar. As séries que não deu tempo de ver ficam como estavam e entram na próxima rodada.
+export async function coletarSetores({ anterior, getJson, agora = Date.now(), series = SERIES, agendas = {}, prazo = Infinity }) {
   const saida = {}
   // Uma fonte por vez, para não sobrecarregar os serviços públicos.
   for (const [id, spec] of Object.entries(series)) {
-    const r = await atualizarSerie(spec, anterior?.series?.[id], getJson, agora)
+    const antes = anterior?.series?.[id]
+    const r = Date.now() > prazo ? antes : await atualizarSerie(spec, antes, getJson, agora, agendas[id])
     if (r) saida[id] = r
   }
   // A hora do arquivo é a da série conferida há mais tempo: se uma fonte para de responder, o atraso aparece em Configurações.

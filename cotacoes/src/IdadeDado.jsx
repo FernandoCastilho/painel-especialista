@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import registro from './idadeSetores.json'
-import { dataLegivel, graficoComColeta, idadeDoItem, periodoLegivel, ROTULO } from './idadeDado.js'
+import { dataLegivel, graficoComColeta, idadeDoItem, periodoLegivel, proximaDivulgacao, ROTULO } from './idadeDado.js'
 import { useDataFile } from './useDataFile.js'
 import './IdadeDado.css'
 
@@ -11,7 +11,7 @@ export function SeloIdade({ idade }) {
 export function explicaIdade(idade) {
   if (idade.motivo) return idade.motivo
   if (idade.coletaAtrasada) return `A fonte marcou ${periodoLegivel(idade.novo)} para ${dataLegivel(idade.desde)}, e o Painel ainda não recebeu.`
-  if (idade.novo) return `A fonte já publicou ${periodoLegivel(idade.novo)}${idade.desde ? `, em ${dataLegivel(idade.desde)}` : ''}.`
+  if (idade.novo) return `A fonte já publicou ${periodoLegivel(idade.novo)}. Este número foi superado em ${dataLegivel(idade.desde)}.`
   return null
 }
 
@@ -19,7 +19,7 @@ export function explicaIdade(idade) {
 export function useIdadeDoEstudo(study) {
   const coleta = useDataFile('setores.json').data?.series ?? {}
   const itens = registro.estudos[`${study.group}-${study.topicIndex}`] ?? []
-  const idadeDe = (item, id) => idadeDoItem(item, { serie: coleta[id], agenda: registro.series[id]?.agenda })
+  const idadeDe = (item, id) => idadeDoItem(item, { serie: coleta[id], agenda: registro.series[id]?.agenda, conferidoEm: registro.conferidoEm })
   const graficos = study.charts.map((chart) => {
     const item = itens.find((i) => i.grafico === chart.id)
     if (!item) return { chart }
@@ -29,8 +29,11 @@ export function useIdadeDoEstudo(study) {
   })
   const textos = itens.filter((i) => !i.grafico).map((item) => ({ item, idade: idadeDe(item, item.serie) }))
   // O gráfico andou sozinho e ninguém releu a frase que o comenta: a frase fica "A atualizar".
-  for (const { item } of graficos) if (item?.periodoDoTexto && item.periodo > item.periodoDoTexto) {
-    textos.push({ item: { oQue: `Texto do gráfico “${item.oQue}”`, periodo: item.periodoDoTexto }, idade: { faixa: 'atualizar', motivo: `O gráfico já está em ${periodoLegivel(item.periodo)}, mas o texto ainda comenta ${periodoLegivel(item.periodoDoTexto)}.` } })
+  for (const { item } of graficos) {
+    const andou = item?.periodoDoTexto && item.periodo > item.periodoDoTexto
+    if (!andou && !item?.corrigido) continue
+    const motivo = andou ? `O gráfico já está em ${periodoLegivel(item.periodo)}, mas o texto ainda comenta ${periodoLegivel(item.periodoDoTexto)}.` : 'A fonte corrigiu números deste gráfico. O texto pode citar o valor antigo.'
+    textos.push({ item: { oQue: `Texto do gráfico “${item.oQue}”`, periodo: item.periodoDoTexto }, idade: { faixa: 'atualizar', motivo } })
   }
   return { graficos, avisos: [...textos, ...graficos].filter((x) => x.idade && x.idade.faixa !== 'em-dia').sort((a, b) => (b.idade.faixa === 'antigo') - (a.idade.faixa === 'antigo')) }
 }
@@ -49,15 +52,16 @@ const COLUNAS = ['Histórico desde', 'Frequência', 'Último', 'Próxima divulga
 const COLETA = { testada: 'Sozinho', 'a-testar': 'Dá para testar', leitura: 'Com leitura', link: 'Só link' }
 export function FontesDoSetor({ group }) {
   const [aberto, setAberto] = useState(false), [base, setBase] = useState(null)
+  const coleta = useDataFile('setores.json').data?.series ?? {}
   useEffect(() => { if (aberto && !base) import('./fontesSetoriais.json').then((m) => setBase(m.default)) }, [aberto, base])
   const linhas = base?.linhas.filter((l) => l.grupos.includes(group) || l.grupos.includes('*')) ?? []
   return <details className="study-section" onToggle={(e) => setAberto(e.currentTarget.open)}><summary>Quando cada fonte deste setor publica</summary>
     {base ? <>
-      <p>Calendário lido em {dataLegivel(base.lidoEm)}. “Só link”: a entidade proíbe reproduzir ou restringe a associados.</p>
+      <p>Calendário lido em {dataLegivel(base.lidoEm)}. “Só link”: a entidade proíbe reproduzir ou restringe a associados. Asterisco (*): ficha conferida só em parte.</p>
       <div className="study-table-wrap"><table className="idade-fontes"><thead><tr>{['Fonte', ...COLUNAS].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.orgao + l.serie}>
-          <th scope="row"><a href={l.link} target="_blank" rel="noopener noreferrer">{l.orgao}</a><small>{l.serie}</small></th>
-          {[l.desde ?? 'não confirmado', l.frequencia, l.ultimo ?? 'não confirmado', l.proxima ? dataLegivel(l.proxima) : `sem data${l.padrao ? `; ${l.padrao}` : ''}`, COLETA[l.coleta]].map((v, i) => <td key={COLUNAS[i]} data-coluna={COLUNAS[i]}>{v}</td>)}
+          <th scope="row"><a href={l.link} target="_blank" rel="noopener noreferrer">{l.orgao}</a>{l.conferencia !== 'sim' && '*'}<small>{l.serie}</small></th>
+          {[l.desde ?? 'não confirmado', l.frequencia, coleta[l.coletaId] ? periodoLegivel(coleta[l.coletaId].ultimo) : l.ultimo ?? 'não confirmado', proximaDivulgacao(l, registro.series[l.coletaId]?.agenda), COLETA[l.coleta]].map((v, i) => <td key={COLUNAS[i]} data-coluna={COLUNAS[i]}>{v}</td>)}
         </tr>)}</tbody></table></div>
     </> : <p role="status">Carregando…</p>}
   </details>

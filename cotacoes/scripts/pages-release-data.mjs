@@ -96,6 +96,7 @@ export async function snapshotRelease(load = downloadPublished, save = savePubli
       try { text = await load(file) }
       catch (error) {
         if (error.status !== 404 || ![bankRatesFile, setoresFile].includes(file)) throw error
+        if (file === setoresFile) console.warn(`::warning::${file} não está no site; vale a base do código até a próxima coleta.`)
         text = file === setoresFile ? await readSeed(file) : await readInitialBankRates(load, readSeed)
         if (text === null) throw error
       }

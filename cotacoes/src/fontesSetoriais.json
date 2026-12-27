@@ -21,7 +21,8 @@
 "textil",
 "quimicos"
 ],
-"conferencia": "sim"
+"conferencia": "sim",
+"coletaId": "ibge-8888"
 },
 {
 "orgao": "IBGE",
@@ -38,7 +39,8 @@
 "tic",
 "turismo"
 ],
-"conferencia": "sim"
+"conferencia": "sim",
+"coletaId": "ibge-8688"
 },
 {
 "orgao": "IBGE",
@@ -53,7 +55,8 @@
 "grupos": [
 "turismo"
 ],
-"conferencia": "sim"
+"conferencia": "sim",
+"coletaId": "ibge-8694"
 },
 {
 "orgao": "IBGE",
@@ -70,7 +73,8 @@
 "textil",
 "saude"
 ],
-"conferencia": "sim"
+"conferencia": "sim",
+"coletaId": "ibge-8882"
 },
 {
 "orgao": "IBGE",
@@ -104,7 +108,8 @@
 "quimicos",
 "papel-celulose"
 ],
-"conferencia": "sim"
+"conferencia": "sim",
+"coletaId": "ibge-6903"
 },
 {
 "orgao": "IBGE",
@@ -119,7 +124,8 @@
 "grupos": [
 "construcao"
 ],
-"conferencia": "sim"
+"conferencia": "sim",
+"coletaId": "ibge-2296"
 },
 {
 "orgao": "IBGE",
@@ -134,7 +140,8 @@
 "grupos": [
 "alimentos-agroindustria"
 ],
-"conferencia": "sim"
+"conferencia": "sim",
+"coletaId": "ibge-1092"
 },
 {
 "orgao": "IBGE",
@@ -179,7 +186,8 @@
 "grupos": [
 "alimentos-agroindustria"
 ],
-"conferencia": "sim"
+"conferencia": "sim",
+"coletaId": "ibge-1086"
 },
 {
 "orgao": "IBGE",
@@ -193,7 +201,8 @@
 "grupos": [
 "base-florestal"
 ],
-"conferencia": "parte"
+"conferencia": "parte",
+"coletaId": "ibge-291"
 },
 {
 "orgao": "IBGE",
@@ -284,7 +293,8 @@
 "grupos": [
 "turismo"
 ],
-"conferencia": "parte"
+"conferencia": "parte",
+"coletaId": "bcb-22741"
 },
 {
 "orgao": "MDIC/Secex",
@@ -295,11 +305,11 @@
 "proxima": "2027-01-08",
 "coleta": "testada",
 "uso": "oficial",
-"link": "https://balanca.mdic.gov.br/balanca/cronograma/pg_cronograma.html",
+"link": "https://www.gov.br/mdic/pt-br/assuntos/comercio-exterior/estatisticas/informativos/informativo-2026-057",
 "grupos": [
 "*"
 ],
-"conferencia": "sim"
+"conferencia": "parte"
 },
 {
 "orgao": "MDIC/Secex",
@@ -327,7 +337,7 @@
 "grupos": [
 "*"
 ],
-"conferencia": "sim"
+"conferencia": "parte"
 },
 {
 "orgao": "ANS",
@@ -503,7 +513,7 @@
 "ultimo": "out/2026",
 "coleta": "a-testar",
 "uso": "oficial",
-"link": "https://teletime.com.br/02/12/2026/banda-larga-outubro-claro-starlink/",
+"link": "https://www.gov.br/anatel/pt-br/dados/paineis",
 "grupos": [
 "tic"
 ],
@@ -516,7 +526,7 @@
 "ultimo": "out/2026",
 "coleta": "a-testar",
 "uso": "oficial",
-"link": "https://teletime.com.br/02/12/2026/base-movel-outubro/",
+"link": "https://www.gov.br/anatel/pt-br/dados/paineis",
 "grupos": [
 "tic"
 ],
@@ -1276,14 +1286,14 @@
 "grupos": [
 "construcao"
 ],
-"conferencia": "sim"
+"conferencia": "parte"
 },
 {
 "orgao": "Abramat",
 "serie": "Índice Abramat (faturamento da indústria de materiais)",
 "desde": "jan/2023",
 "frequencia": "mensal",
-"ultimo": "nov/2026",
+"ultimo": "jun/2026",
 "coleta": "leitura",
 "uso": "sem-regra",
 "link": "https://abramat.org.br/indicadores-publicos/",
