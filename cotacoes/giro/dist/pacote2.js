@@ -1,4 +1,4 @@
-/* global $, activeCity, cash, current, days, giroFacts, giroFeeLabels, giroGrossName, giroPct, giroReport, giroTotalPaid, operation, plan, put, module */
+/* global $, activeCity, cash, current, days, giroAnnual, giroFacts, giroFeeLabels, giroGrossName, giroPct, giroReport, giroTotalPaid, operation, plan, put, module */
 // Segundo pacote (24/12/2026): linhas de resumo, faixa do celular e mensagem
 // para o WhatsApp. Tudo é lido do cálculo pronto. Aqui não existe conta nova.
 const giroMensagemZap=v=>{
@@ -56,6 +56,16 @@ else(()=>{
       $('base').value!=='dc'&&$('base').selectedOptions[0].textContent,ajustes&&'Feriados ajustados'];
     put('opcoesTexto',juntar(itens)||'Parcela máxima, taxa, líquido e calendário');
   }
+  // Com o quadro fechado, o título mostra o que está valendo dentro dele.
+  function resumos(){
+    const s=current,p=operation,ok=!!s&&!!p,r=ok&&giroReport({...p,s});
+    const unidade=plan.rateUnit==='aa'&&!plan.findRate,n=ok&&r.paid.filter(x=>x.payment>0).length;
+    put('resumoDados',!ok?'Revise os dados para calcular.':juntar([cash(plan.kind==='net'?s.net:s.gross)+(plan.kind==='net'?' líquidos':''),
+      $('totalTerm').textContent,r.graceMonths&&$('graceTerm').textContent+' de carência',
+      giroPct(unidade?giroAnnual(p.rate):p.rate)+(unidade?' a.a.':' a.m.')]));
+    put('resumoPrazos',!ok?'':juntar([(p.system==='bullet'?'Quitação ':p.painel&&p.grace?'1ª com amortização ':'1ª parcela ')+cash(s.payment),'CET '+giroPct(s.cet,true)+' a.a.']));
+    put('resumoParcelas',!ok?'':juntar([n+(n===1?' pagamento':' pagamentos'),'total pago '+cash(giroTotalPaid(s))]));
+  }
   function faixa(){
     put('faixaParcelaNome',$('payLabel').textContent);
     for(const [a,b] of [['faixaParcela','payment'],['faixaTotal','totalPaid27'],['faixaCet','annualCet27']])put(a,$(b).textContent||'—');
@@ -63,7 +73,7 @@ else(()=>{
   }
   function atualizar(){
     if($('payGrace').disabled)$('payBlock').hidden=true;
-    condicoes();encargos();opcoes();faixa();
+    condicoes();encargos();opcoes();faixa();resumos();
     put('grossName',plan.kind==='net'?'Valor bruto':'Valor solicitado');
     $('resultadoPDF').disabled=$('resultadoZap').disabled=!current;
   }

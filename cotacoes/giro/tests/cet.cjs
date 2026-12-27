@@ -37,4 +37,6 @@ for(const o of [{},{term:1},{term:3},{term:12},{term:48,system:'sac'},{system:'b
 assert.equal((110000/98000).toFixed(4),'1.1224');
 const tela=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
 assert.match(tela,/110\.000 ÷ 98\.000 = 1,1224\. O CET é <b>12,24% ao ano<\/b>/);
+assert.match(tela,/art\. 4º da <a target="_blank" rel="noopener noreferrer" href="https:\/\/www\.bcb\.gov\.br\/estabilidadefinanceira\/exibenormativo\?tipo=Resolu%C3%A7%C3%A3o%20CMN&amp;numero=4881">Resolução CMN 4\.881<\/a>/);
+assert.match(tela,/pessoas físicas, empresários individuais, microempresas e empresas de pequeno porte\. Para as demais empresas/);
 console.log('Explicação do CET OK · '+casos+' fluxos fecham com o valor líquido.');

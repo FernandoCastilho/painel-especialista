@@ -132,3 +132,37 @@ console.log('Contraste bullets Efeito no caixa verificado');
   assert.match(ler([cotar(36,1.5,'36 meses'),cotar(48,1.5,'48 meses')]),/O prazo de 48 meses/);
   console.log('Duas cotações do mesmo prazo OK.');
 }
+// Na tela (27/12/2026): CET em uma linha, três vistos e a frase quando CET e total discordam.
+{
+  const painel={...init,painel:true,base:'dc',city:'Sorocaba - SP',cal:calendarFor('Sorocaba - SP',[],[],true),amount:1e6,amountKind:'gross',graceMonths:0,system:'price',fee:0,tariff:0,other:0,registry:0,insurancePct:0,financed:{},taxMode:'pj',cap:0,exceptions:[]};
+  const criar=(name,o={})=>{const op=giroLayout({...painel,period:1,rate:1.5,...o},o.term||36),v={...op,name,term:o.term||36};v.s=GiroMath.solve(op);return v};
+  const tela=(...itens)=>{const t=new Elem('div');t.id='executiveView';renderExecutive(t,...itens);return t};
+  const linhas=t=>{const tb=t.byClass('execScroll').children[0];return Object.fromEntries(tb.children[1].children.map(r=>[r.children[0].textContent,r.children.slice(1).map(c=>c.str().replace(/\s+/g,' ').trim())]))};
+  const mensal=criar('Mensal'),tri=criar('Trimestral',{period:3}),t=tela(mensal,tri),l=linhas(t);
+  assert.deepEqual(Object.keys(l).slice(-3),['Custo total','Total pago','CET a.a. (a.m.)']);assert.ok(!('CET anual' in l));
+  const cet=x=>giroPct(x.s.cet,true)+' ('+giroPct(x.s.monthly,true)+')';
+  assert.deepEqual(l['CET a.a. (a.m.)'],[cet(mensal),'✓ '+cet(tri)]);
+  assert.deepEqual(l['Total pago'].map(v=>v.startsWith('✓ ')),[true,false]);
+  assert.deepEqual(l['Custo total'].map(v=>v.startsWith('✓ ')),[true,false]);
+  const nomes=[],ver=n=>{if(n?.className==='execCheck')nomes.push([n.role,n['aria-label']]);for(const c of n?.children||[])ver(c)};ver(t);
+  assert.deepEqual(nomes,[['img','menor custo total'],['img','menor total pago'],['img','menor CET']]);
+  assert.ok(!t.str().includes('CET mensal'),'o CET ao mês não se repete nos detalhes');
+  // A frase usa o prazo médio do caso e só culpa o IOF quando a taxa é a mesma.
+  const frase=x=>x.byClass('execPorque')?.str().replace(/ +/g,' ')||'';
+  assert.match(frase(t),/Por que o CET é menor se o total pago é maior\? Em “Trimestral”, o cliente fica mais tempo com o dinheiro: em média 2\d,\d meses, contra 2\d,\d meses\. Por isso paga mais em reais\. Já o IOF, cobrado uma vez, se divide por mais tempo\./);
+  assert.match(frase(tela(criar('Cenário 1',{tariff:3000}),criar('Cenário 2',{tariff:3000,term:48}))),/No Cenário 2, .*Já o IOF e os custos, cobrados uma vez/);
+  assert.match(frase(tela(mensal,criar('Longo',{term:48,rate:1.4}))),/A taxa de juros também é menor\./);
+  // Sem prova do motivo, a frase só explica o que cada número mede.
+  const outro=frase(tela(mensal,criar('Maior',{amount:2e6,rate:1.4})));
+  assert.match(outro,/O total pago mostra quantos reais saem do caixa/);assert.doesNotMatch(outro,/mais tempo|IOF/);
+  // Quando os dois números apontam para a mesma opção, ou empatam, não há frase.
+  assert.equal(frase(tela(mensal,criar('Caro',{rate:1.9}))),'');
+  const igual=tela(mensal,criar('Igual'));assert.equal(frase(igual),'');
+  assert.deepEqual(linhas(igual)['CET a.a. (a.m.)'].map(v=>v.startsWith('✓ ')),[true,true],'empate marca os dois');
+  // Apresentação e PDF usam a mesma função fora da tela e continuam como estavam.
+  const fora=new Elem('div');renderExecutive(fora,mensal,tri);const f=linhas(fora);
+  assert.deepEqual(f['CET anual'],[mensal,tri].map(x=>giroPct(x.s.cet,true)));assert.ok(!f['Total pago'].join().includes('✓'));
+  assert.equal(frase(fora),'');assert.ok(fora.str().includes('CET mensal'));
+  assert.doesNotMatch(t.str(),/vencedor|recomend|melhor|mais barat/i);
+  console.log('CET em uma linha, vistos e frase do CET OK.');
+}

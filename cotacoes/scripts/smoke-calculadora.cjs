@@ -63,7 +63,7 @@ const colunaGiro = (giro, prazo) => giro.locator('#gradePrazos table').evaluate(
   const i = [...tabela.rows[0].cells].findIndex(c => c.dataset.term === String(t))
   return [...tabela.rows].slice(1).map(l => {
     const c = l.cells[i], campo = c.querySelector('input'), lista = c.querySelector('select')
-    return (campo ? campo.value + '%' : lista ? lista.selectedOptions[0].textContent : c.textContent).replace(/\s+/g, ' ').trim()
+    return (campo ? campo.value + '%' : lista ? lista.selectedOptions[0].textContent : c.textContent).replace('✓', '').replace(/\s+/g, ' ').trim()
   })
 }, prazo)
 const prazosGiro = (giro, filtro = '') => giro.locator('#gradePrazos thead th[data-term]' + filtro).evaluateAll(ths => ths.map(th => Number(th.dataset.term)))
@@ -94,8 +94,8 @@ async function conferirGiro(giro, esperado) {
   assert.match(await giro.locator('#paymentNote27').innerText(), /07\/12\/2026/)
   const [atual] = await prazosGiro(giro, '.termCurrent')
   const linhas = await colunaGiro(giro, atual)
-  // O CET mensal aparece entre o IOF e o anual. Os valores saem do recálculo independente.
-  assert.deepEqual([...linhas.slice(0, 8), linhas[9]], ['2,00%', 'Mensal', semMoeda(first), semMoeda(interest), semMoeda(net),
+  // O CET ao ano e ao mês dividem uma linha. Os valores saem do recálculo independente.
+  assert.deepEqual([...linhas.slice(0, 8), linhas[8].split(' (')[0]], ['2,00%', 'Mensal', semMoeda(first), semMoeda(interest), semMoeda(net),
     semMoeda(interest + iof), semMoeda(total), semMoeda(iof), annual])
 }
 
@@ -126,7 +126,9 @@ async function conferirPacoteGiro(b, base, width, out) {
   const quebrados = () => giro.locator('#gradePrazos tbody td, #faixaResultado b').evaluateAll(els => els.filter(el => el.getClientRects().length && !el.querySelector('input, select')).filter(el => {
     const range = document.createRange(); range.selectNodeContents(el)
     const r = range.getBoundingClientRect(), caixa = el.getBoundingClientRect()
-    return new Set([...range.getClientRects()].map(x => Math.round(x.top))).size > 1 || r.left < caixa.left - 1 || r.right > caixa.right + 1
+    // O CET ao mês e o visto têm letra menor na mesma linha: quebra é começar abaixo da primeira.
+    const partes = [...range.getClientRects()]
+    return partes.some(x => x.top >= partes[0].bottom - 2) || r.left < caixa.left - 1 || r.right > caixa.right + 1
   }).map(el => (el.id || el.parentElement.cells[0].textContent) + ': ' + el.textContent))
   assert.deepEqual(await quebrados(), [], 'valores de milhão em uma linha')
   await foto('milhao')
@@ -269,7 +271,7 @@ async function prazosProprios(p, giro, campo, caixa, nomes) {
   const cet = campo('ajudaCet')
   await cet.waitFor()
   const coluna = await colunaGiro(giro, 12)
-  assert.ok((await campo('cetTaxas').innerText()).includes(coluna[9]))
+  assert.ok((await campo('cetTaxas').innerText()).includes(coluna[8].split(' (')[0]))
   assert.ok((await campo('cetSoma').innerText()).includes(coluna[4]), 'a soma de hoje é o valor líquido')
   await p.keyboard.press('Escape')
   await cet.waitFor({ state: 'hidden' })

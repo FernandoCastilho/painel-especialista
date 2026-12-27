@@ -95,10 +95,10 @@ test('dica da grade cabe no limite de explicação visível do smoke de layout (
   assert.ok(dica.length <= 180, `dica do giro com ${dica.length} caracteres`)
 })
 
-test('Giro com cartões numerados, sem controle deslizante e com seleção do prazo', async () => {
+test('Giro com os cinco títulos em ícone, sem controle deslizante e com seleção do prazo', async () => {
   const giro = await novoGiro('index.html')
   const css = await novoGiro('cartoes27.css')
-  for (const titulo of ['Dados da operação', 'Encargos e custos', '</svg>Comparação</span>', 'id="gradePrazos"'])
+  for (const titulo of ['Dados da operação', 'Encargos e custos', 'Comparação de prazos', 'Parcelas', 'Cenários lado a lado'].map(n => '</svg>' + n + '</span>').concat('id="gradePrazos"'))
     assert.ok(giro.includes(titulo), titulo)
   for (const id of ['months', 'grace', 'rate', 'system']) assert.ok(giro.includes('id="' + id + '"'))
   assert.doesNotMatch(giro, /type="range"|50 mil|100 mil|150 mil/)
