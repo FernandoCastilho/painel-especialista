@@ -5,7 +5,7 @@ import { marketDate } from './marketReturns.js'
 import { marketPreviews } from './marketPreviews.js'
 import { upcoming } from './agenda.js'
 import Sparkline from './Sparkline.jsx'
-import { FINIMP_MARGEM, FINIMP_MODOS, SPARK_NOTE, finimpConverte, finimpParidade, ibovSpark, kpiItems, kpiSparks, rangeText, tapeItems, timeWeightedMean } from './terminal.js'
+import { FINIMP_MARGEM, FINIMP_MODOS, SPARK_NOTE, finimpConverte, finimpParidade, ibovSpark, kpiItems, kpiSparks, moedasCabecalho, paridadeSufixoAria, paridadeSufixoVisivel, rangeText, tapeItems, timeWeightedMean } from './terminal.js'
 import HelpDialog from './HelpDialog.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { parseMoneyInput } from './moneyInput.js'
@@ -99,7 +99,7 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
       {aviso}
       <div className="kpi-head">
         <h2 ref={titulo} id="kpi-title" className="kpi-title" tabIndex={-1}>Moedas · hoje</h2>
-        {quotes?.USD?.timestamp && <span className="kpi-updated">Atualizado {new Date(quotes.USD.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' })}</span>}
+        {moedasCabecalho(quotes) && <span className="kpi-updated">{moedasCabecalho(quotes)}</span>}
       </div>
     <div className="kpis" role="group" aria-label="Indicadores principais">
       {items.map((i, ordem) => {
@@ -133,10 +133,10 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
           ? (meanInfo.value - i.range.lowValue) / (i.range.highValue - i.range.lowValue) * 100 : null
         const meanText = meanInfo && meanPos !== null ? (i.key === 'IPCA' ? `${meanInfo.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : i.key === 'IBOV' ? Math.round(meanInfo.value).toLocaleString('pt-BR') : meanInfo.value.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })) : null
         const amplitudePct = i.range?.amplitude?.match(/\(([^)]+)\)/)?.[1]
-        const chartLabel = preview ? `gráfico do dia ${preview.day.split('-').reverse().join('/')}${i.code === 'PAR' ? ', cruzado' : ''}` : note ? `gráfico: ${note}` : null
+        const chartLabel = preview ? `gráfico do dia ${preview.day.split('-').reverse().join('/')}${paridadeSufixoAria(i)}` : note ? `gráfico: ${note}` : null
         const card = (
-          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${i.rate ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label} ${i.value}${i.text ? `, ${i.text}` : ''}${stale ? `, ${age.text}` : freshTime ? `, atualizado às ${freshLabel}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${meanText ? `, ${meanInfo.label} ${meanText}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
-            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className="kpi-stale-badge"><span aria-hidden="true">◷</span> {staleLabel}</span> : <>{freshTime && <span className="kpi-clock" aria-hidden="true"><span className="kpi-clock-icon">◷</span><time dateTime={new Date(quote.timestamp).toISOString()}>{freshLabel}</time></span>}{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
+          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${i.rate ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label}${paridadeSufixoAria(i)} ${i.value}${i.text ? `, ${i.text}` : ''}${stale ? `, ${age.text}` : freshTime ? `, atualizado às ${freshLabel}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${meanText ? `, ${meanInfo.label} ${meanText}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
+            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}{paridadeSufixoVisivel(i)}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className="kpi-stale-badge"><span aria-hidden="true">◷</span> {staleLabel}</span> : <>{freshTime && <span className="kpi-clock" aria-hidden="true"><span className="kpi-clock-icon">◷</span><time dateTime={new Date(quote.timestamp).toISOString()}>{freshLabel}</time></span>}{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
             <RollingNumber className="kpi-value" value={i.value} />
             <span className={`kpi-change ${i.tone}`} title={i.key === 'IPCA' ? 'Variação em pontos percentuais contra o mês anterior' : i.rate ? 'Variação contra o valor anterior da taxa' : 'Variação da última cotação contra o fechamento anterior'}>
               <span>{i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}</span>

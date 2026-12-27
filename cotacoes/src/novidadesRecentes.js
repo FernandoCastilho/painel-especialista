@@ -3,8 +3,12 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '27/12/2026',
-    destaques: ['Capital de Giro: a linha "Máx. mensal" saiu da tabela'],
+    destaques: ['Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: a linha "Máx. mensal" saiu da tabela'],
     items: [
+      'No Mercado, quando a paridade EUR/USD é calculada a partir do euro e do dólar, o quadro mostra EUR/USD (cruzado). Quando a cotação é direta de mercado, o leitor de tela ouve direto. O EUR/BRL continua só com cotação direta.',
+      'O cabeçalho das moedas mostra a referência mais antiga entre dólar, euro e EUR/USD direto. Se ela não for de hoje, como em feriado e fim de semana, a data aparece junto do horário.',
+      'O fluxo cambial entrou na governança dos dados em Configurações, com origem, coleta e prazo de atraso. É dado preliminar do Banco Central, fonte oficial única: se a coleta falhar, o último dado fica com a data visível e o aviso automático aponta o problema.',
+      'Finame: conferido em sessão limpa que o padrão segue com IOF zero nos recursos FINAME elegíveis. Só a linha BNDES Giro cobra o IOF da regra geral de PJ, como a tela já declara.',
       'Na Comparação do Capital de Giro, saiu a linha "Máx. mensal", que aparecia embaixo do valor da 1ª parcela. Quando duas parcelas caem no mesmo mês, a soma continua em Parcelas, como "Maior desembolso mensal". Nenhuma conta mudou.',
     ],
   },

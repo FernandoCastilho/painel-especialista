@@ -48,3 +48,14 @@ test('resumo: o câmbio é o único de 5 em 5 minutos e coletar não é o dado m
 test('Configurações mantém limites dos alertas visíveis mesmo após autorizar notificações', () => {
   assert.match(NAVEGADOR.join(' '), /Alertas de câmbio: mais de ±0,30%.*9h de Brasília.*exige autorização.*Não há monitoramento contínuo em segundo plano nem com o app fechado.*consulta já iniciada pode terminar/)
 })
+
+test('fluxo cambial tem linha própria: BCB preliminar, fonte oficial única declarada', () => {
+  const linha = FONTES.find((f) => f.id === 'fluxo-cambial')
+  assert.ok(linha)
+  assert.deepEqual(linha.chaves, ['fluxo-cambial'])
+  assert.match(linha.origem, /Banco Central.*fonte oficial única, sem fonte reserva/)
+  assert.match(linha.coleta, /no máximo a cada 6 h/)
+  assert.match(linha.coleta, /último dado/)
+  assert.match(linha.muda, /preliminar/)
+  assert.equal(linha.atraso, `${ATRASO_H['fluxo-cambial']} h`)
+})

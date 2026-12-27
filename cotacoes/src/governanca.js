@@ -14,7 +14,7 @@ export const CRONS = {
 }
 
 // Idade máxima, em horas, antes de o app marcar a fonte como "Atrasado" (a pausa semanal não apaga atrasos anteriores).
-export const ATRASO_H = { trends: 25, macro: 6, curves: 6, news: 6, 'reforma-tributaria': 6, temas: 6, 'insumos-precos': 24, indices: 24, policy: 36, estr: 6, 'euro-curve': 6, indexadores: 6, bndes: 6, moedas: 6, oil: 72, commodities: 72, 'commodities-brl': 72, fuels: 72, freight: 72, 'freight-jp': 72, ipca: 72, 'ipca-groups': 72, divida: 72, calendar: 12, 'heavy-vehicles': 1080 }
+export const ATRASO_H = { trends: 25, macro: 6, curves: 6, news: 6, 'reforma-tributaria': 6, temas: 6, 'insumos-precos': 24, indices: 24, policy: 36, estr: 6, 'euro-curve': 6, indexadores: 6, bndes: 6, moedas: 6, oil: 72, commodities: 72, 'commodities-brl': 72, fuels: 72, freight: 72, 'freight-jp': 72, ipca: 72, 'ipca-groups': 72, divida: 72, calendar: 12, 'heavy-vehicles': 1080, 'fluxo-cambial': 72 }
 
 const HORA = 'De hora em hora nos dias úteis (4h17 às 19h17); sem coleta das 20h às 4h'
 
@@ -41,6 +41,7 @@ export const FONTES = [
   { id: 'ipca', chaves: ['ipca', 'ipca-groups'], nome: 'IPCA e IPCA por grupos', origem: 'IBGE (SIDRA)', coleta: 'No máximo 1 consulta a cada 6 h', muda: 'Uma vez por mês, na divulgação do IBGE', atraso: `${ATRASO_H.ipca} h` },
   { id: 'divida', chaves: ['divida'], nome: 'Dívida bruta do governo geral', origem: 'Banco Central (SGS)', coleta: 'No máximo 1 consulta a cada 6 h', muda: 'Uma vez por mês, na divulgação do Banco Central', atraso: `${ATRASO_H.divida} h` },
   { id: 'freight', chaves: ['freight', 'freight-jp'], nome: 'Transporte marítimo (EUA e Japão)', origem: 'BLS, Banco do Japão', coleta: 'No máximo 1 consulta por dia', muda: 'Uma vez por mês', atraso: `${ATRASO_H.freight} h` },
+  { id: 'fluxo-cambial', chaves: ['fluxo-cambial'], nome: 'Fluxo cambial (saldo total, comercial e financeiro)', origem: 'Banco Central (SGS, Movimento de câmbio contratado) — fonte oficial única, sem fonte reserva', coleta: 'De hora em hora nos dias úteis (4h17 às 19h17), com consulta ao BCB no máximo a cada 6 h; sem coleta das 20h às 4h. Falha mantém o último dado, com selo preliminar · último dado e a data', muda: 'Diário e preliminar, com defasagem de dias; o mês parcial é revisado até fechar', atraso: `${ATRASO_H['fluxo-cambial']} h` },
   { id: 'calendar', chaves: ['calendar'], nome: 'Calendário econômico', origem: 'Forex Factory, BLS, BEA, Fed', coleta: HORA, muda: 'Conforme os órgãos publicam as agendas', atraso: `${ATRASO_H.calendar} h` },
 ]
 
