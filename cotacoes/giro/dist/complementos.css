@@ -58,13 +58,12 @@ html:root main>details.giroPanel#flow.ampliado>.panelHead{border-radius:0}
 main #terms{row-gap:var(--panel-gap)}
 .panelHead .panelResumo{flex:1 1 0;min-width:0;color:var(--cg-sub);font-size:clamp(.875rem,1.05vw,1rem);font-weight:480;line-height:1.35;letter-spacing:0;font-variant-numeric:tabular-nums}
 .giroPanel[open]>.panelHead .panelResumo,.panelResumo:empty{display:none}
-html:root main .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empty)) .panelName{flex:0 0 auto}
-html:root main .giroPanel:not([open])>.panelHead{gap:4px 10px}
+html:root body main .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empty)){gap:4px 10px}
+html:root body main .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empty)) .panelName{flex:0 0 auto}
 @media(max-width:999px){
-  html:root main #terms #simulationBox:not([open])>.panelHead{flex-wrap:wrap;padding-block:8px}
-  #terms #simulationBox .panelResumo{flex-basis:100%;order:3}
+  html:root body main .giroPanel:not([open])>.panelHead:has(.panelResumo:not(:empty)){display:flex;flex-wrap:wrap;padding-block:8px}
+  .panelHead .panelResumo{flex-basis:100%;order:3}
 }
-@media(max-width:760px){main>.giroPanel>.panelHead .panelResumo{grid-column:1/-1}}
 /* CET ao ano e ao mês em uma linha: o do ano pesa mais. */
 :is(#gradePrazos,#executiveView) .cetAno{font-weight:690}
 :is(#gradePrazos,#executiveView) .cetMes{font-size:.8em;font-weight:480;color:var(--cg-sub);white-space:nowrap}

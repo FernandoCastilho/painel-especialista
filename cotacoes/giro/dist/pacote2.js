@@ -31,7 +31,7 @@ const giroMensagemZap=v=>{
 if(typeof document==='undefined')module.exports={giroMensagemZap};
 else(()=>{
   const nomes={fee:'Fee',tariff:'TAC',registry:'Registro',insurance:'Seguro',other:'Outros'};
-  const juntar=xs=>xs.filter(Boolean).join(' · ');
+  const juntar=xs=>xs.filter(Boolean).join(' · ').replaceAll('R$ ','R$\u00a0');
   function condicoes(){
     const texto=id=>$(id).selectedOptions[0]?.textContent;
     const cidade=$('city').value.trim()||'Praça a informar';
