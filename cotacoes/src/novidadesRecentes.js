@@ -5,7 +5,7 @@ export const NOVIDADES_RECENTES = [
     date: '27/12/2026',
     destaques: ['Capital de Giro: a linha "Máx. mensal" saiu da tabela'],
     items: [
-      'Na tabela de Comparação do Capital de Giro, a linha "Máx. mensal" saiu de baixo da 1ª parcela. Nenhuma conta mudou.',
+      'Na Comparação do Capital de Giro, saiu a linha "Máx. mensal", que aparecia embaixo do valor da 1ª parcela. Quando duas parcelas caem no mesmo mês, a soma continua em Parcelas, como "Maior desembolso mensal". Nenhuma conta mudou.',
     ],
   },
   {

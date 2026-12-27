@@ -169,7 +169,6 @@ h1{font-size:36px;letter-spacing:-1.2px}
 @media(max-height:600px){.hero,.right{position:relative;top:auto}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
-#options td small.termPeak{display:block;font-size:12px;color:var(--target);font-weight:600}
 #flow #editError{font-size:13px;max-width:180px;padding-block:5px;line-height:1.45}
 #flow #editError button{display:block;min-height:42px;white-space:normal;text-align:center;font-size:14px;font-weight:600;padding:7px 8px;margin:6px 0;border-radius:7px;background:var(--pale);color:var(--target)}
 #flow #editError button:hover{box-shadow:inset 0 0 0 1px currentColor}
@@ -182,7 +181,6 @@ html[data-theme=dark] .stats .row.highlight, html[data-theme=dark] .stats .row.h
 @media(min-width:761px){#peakInline{display:none}}
 @media(max-width:760px){
  #options > table,#options thead th{font-size:13px}
- #options td small.termPeak{max-width:130px;white-space:normal}
  #flow:has(#dateScope:not([hidden])) .scroll:has(#editError button){max-height:46dvh}
  #terms #advCosts .pair{align-items:start}
  #terms #budget .pair{align-items:start}
