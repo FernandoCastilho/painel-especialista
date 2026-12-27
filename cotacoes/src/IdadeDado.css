@@ -11,4 +11,13 @@
 .idade-aviso .idade-selo, .idade-linha .idade-selo { flex:none; }
 .idade-fontes small { display:block; color:var(--mut); font-weight:400; }
 .idade-fontes tbody th { min-width:180px; }
-@media (max-width:600px) { .idade-aviso li { flex-direction:column; gap:4px; } }
+@media (max-width:600px) {
+  .idade-aviso li { flex-direction:column; gap:4px; }
+  /* no celular, cada fonte vira um cartão com o nome da coluna ao lado do valor */
+  .idade-fontes thead { display:none; }
+  .idade-fontes, .idade-fontes tbody, .idade-fontes tr, .idade-fontes tbody th, .idade-fontes td { display:block; }
+  .idade-fontes tr { padding:12px 0; border-bottom:1px solid var(--line); }
+  .sector-study .idade-fontes :is(th, td) { padding:2px 0; border:0; }
+  .idade-fontes td { display:grid; grid-template-columns:132px 1fr; gap:8px; }
+  .idade-fontes td::before { content:attr(data-coluna); color:var(--mut); }
+}

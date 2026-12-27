@@ -806,6 +806,7 @@ jobs:
           python3 -m http.server 8768 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sector-graph-server.log" 2>&1 &
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8768/ > /dev/null && break; sleep 1; done
           SECTOR_GRAPH_QA_OUTPUT="$RUNNER_TEMP/sector-graph" node scripts/smoke-sector-graph.cjs
+          IDADE_QA_OUTPUT="$RUNNER_TEMP/sector-graph/idade" node scripts/smoke-idade-setores.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

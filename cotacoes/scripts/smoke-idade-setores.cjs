@@ -31,6 +31,8 @@ const out = process.env.IDADE_QA_OUTPUT || 'workspace-qa/idade-setores'
       await fontes.locator('summary').click()
       await fontes.getByRole('row').nth(5).waitFor()
       assert.match(await fontes.innerText(), /IBGE[\s\S]*jan\/2002[\s\S]*07\/01\/2027/)
+      // nenhuma palavra partida no meio: a coluna mais estreita ainda cabe "trimestral"
+      assert.ok(await fontes.locator('td').evaluateAll((l) => Math.min(...l.map((td) => td.clientWidth))) >= 70)
       await semEstouro(); await foto(fontes, 'cimento-fontes')
 
       // Pet: associação sem coleta, o gráfico segue em 2024 e a tela diz que é antigo.
