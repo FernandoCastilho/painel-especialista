@@ -184,7 +184,7 @@ function giroPorQueCet(list,porPrazo){
   if(taxa(caro)<taxa(leve))texto+=' A taxa de juros também é menor.';
   else if(extras(caro)<extras(leve))texto+=' Os custos também são menores.';
   else if(iof(caro)>0&&(iof(caro)+extras(caro))/longo<(iof(leve)+extras(leve))/curto)
-    texto+=extras(caro)?' Já o IOF e os custos, cobrados uma vez, se dividem por mais tempo.':' Já o IOF, cobrado uma vez, se divide por mais tempo.';
+    texto+=extras(caro)?' Já o IOF e os custos, cobrados uma vez, se dividem por mais tempo e pesam menos no CET.':' Já o IOF, cobrado uma vez, se divide por mais tempo e pesa menos no CET.';
   return [pergunta,texto];
 }
 function renderExecutive(container,...items){

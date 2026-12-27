@@ -149,7 +149,7 @@ console.log('Contraste bullets Efeito no caixa verificado');
   assert.ok(!t.str().includes('CET mensal'),'o CET ao mês não se repete nos detalhes');
   // A frase usa o prazo médio do caso e só culpa o IOF quando a taxa é a mesma.
   const frase=x=>x.byClass('execPorque')?.str().replace(/ +/g,' ')||'';
-  assert.match(frase(t),/Por que o CET é menor se o total pago é maior\? Em “Trimestral”, o cliente fica mais tempo com o dinheiro: em média 2\d,\d meses, contra 2\d,\d meses\. Por isso paga mais juros em reais\. Já o IOF, cobrado uma vez, se divide por mais tempo\./);
+  assert.match(frase(t),/Por que o CET é menor se o total pago é maior\? Em “Trimestral”, o cliente fica mais tempo com o dinheiro: em média 2\d,\d meses, contra 2\d,\d meses\. Por isso paga mais juros em reais\. Já o IOF, cobrado uma vez, se divide por mais tempo e pesa menos no CET\./);
   assert.match(frase(tela(criar('Cenário 1',{tariff:3000}),criar('Cenário 2',{tariff:3000,term:48}))),/No Cenário 2, .*Já o IOF e os custos, cobrados uma vez/);
   assert.match(frase(tela(mensal,criar('Longo',{term:48,rate:1.4}))),/A taxa de juros também é menor\./);
   // Sem prova do motivo, a frase só explica o que cada número mede.
