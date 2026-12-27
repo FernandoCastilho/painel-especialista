@@ -7,10 +7,13 @@ permissions:
 jobs:
   ver:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env: { GITHUB_REPOSITORY_NADA: '1' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: pip install pypdf==6.4.1 || pip install pypdf
-      - run: node cotacoes/scripts/diagnostico-setores.mjs
+      - run: node cotacoes/scripts/fetch-setores.mjs && echo "SETORES $(cat cotacoes/public/setores.json)"
+      - run: HEAVY_FORCE=1 node cotacoes/scripts/fetch-heavy-vehicles.mjs && echo "PESADOS $(cat cotacoes/public/heavy-vehicles.json)"
+      - run: node cotacoes/scripts/fetch-comex.mjs /tmp/comex.json && ls -la /tmp/comex.json

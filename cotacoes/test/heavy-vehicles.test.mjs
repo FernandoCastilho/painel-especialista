@@ -17,3 +17,18 @@ test('ANFAVEA: TTL, mesmo PDF e nova extração têm relógios separados',async(
 test('Pesados: setor, filtro econômico e busca cobrem o novo assunto',()=>{assert.equal(parseSetor('veiculos-pesados'),'veiculos-pesados');assert.equal(SETORES.find(s=>s.id==='veiculos-pesados').grupo,'Produção e consumo');const tema=TEMAS.find(t=>t.id==='veiculos-pesados');assert.ok(relevanteTema(tema,'Anfavea: produção de caminhões cresce'));assert.ok(!relevanteTema(tema,'Acidente com ônibus em rodovia deixa feridos'));assert.ok(!relevanteTema(tema,'Produção de automóveis cresce'));const docs=indexSearchData('heavy-vehicles.json',parsed(),'setores/veiculos-pesados','Veículos pesados ANFAVEA').docs;assert.ok(searchDocuments(docs,'CAMINHOES').length);assert.ok(docs.every(d=>d.route==='setores/veiculos-pesados'))})
 
 test('ANFAVEA: precisão de milhares e edição são explícitas',()=>{const fine=parseHeavyOverview(text.replace('10,2mil','10,20mil'),{sourceUrl,now});assert.equal(fine.indicators[0].current.rounding,10);assert.throws(()=>parseHeavyOverview(text.replace('OUT 2026','XYZ 2026'),{sourceUrl,now}),/Edição/);assert.throws(()=>parseHeavyOverview(text.replace('354','3.54'),{sourceUrl,now}),/inteira/)})
+
+test('ANFAVEA: edições 486 e 487, com contagens de ônibus soltas no fim da página, voltam ao lugar certo',async()=>{
+ const ler=async n=>parseHeavyOverview(await readFile(new URL(`./fixtures/heavy-overview-${n}.txt`,import.meta.url),'utf8'),{sourceUrl:`https://www.anfavea.com.br/cartas/carta${n}.pdf`,now:Date.parse('2026-12-27T12:00:00Z')})
+ const de=(d,s,m)=>{const i=d.indicators.find(x=>x.segment===s&&x.metric===m);return [i.current,i.previousMonth,i.previousYear,i.yearToDate,i.previousYearToDate].map(x=>x.value)}
+ const out=await ler(486),nov=await ler(487)
+ assert.equal(out.period,'2026-10');assert.equal(nov.period,'2026-11')
+ assert.deepEqual(de(out,'onibus','exportacao'),[321,354,434,3800,5700]);assert.deepEqual(de(out,'onibus','producao'),[1400,1400,2100,22800,26200])
+ assert.deepEqual(de(nov,'onibus','exportacao'),[311,321,398,4200,6100]);assert.deepEqual(de(nov,'onibus','producao'),[1400,1400,1300,24200,27500])
+ // o mês anterior de novembro é o outubro da edição passada
+ for(const s of ['caminhoes','onibus'])for(const m of ['emplacamento','exportacao','producao'])assert.equal(de(nov,s,m)[1],de(out,s,m)[0],s+' '+m)
+})
+test('ANFAVEA: contagem solta que não bate com a variação não é adivinhada',async()=>{
+ const t=await readFile(new URL('./fixtures/heavy-overview-487.txt',import.meta.url),'utf8')
+ assert.throws(()=>parseHeavyOverview(t.replace('3 1 1','4 1 1'),{sourceUrl,now:Date.parse('2026-12-27T12:00:00Z')}),/incompatível/)
+})
