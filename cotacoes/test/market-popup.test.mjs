@@ -156,3 +156,10 @@ test('síntese omite câmbio retido, antigo, diário ou de sexta-feira na segund
  assert.match(marketSummary([fresh],marketCds(null,monday)),/Dólar: \+1,00% frente ao real no dia/)
  assert.match(marketSummary([],marketCds(cds,monday)),/CDS Brasil 5 anos/)
 })
+
+test('a faixa azul do Panorama tem letra branca fixa, sem depender do tema',()=>{
+ const css=readFileSync(new URL('../src/MarketPopup.css',import.meta.url),'utf8')
+ const faixa=css.match(/\.market-popup \.mp-ribbon\{[^}]*\}/)[0]
+ assert.match(faixa,/[;{]color:#fff[;}]/)
+ assert.doesNotMatch(faixa,/var\(--on-brand/)
+})

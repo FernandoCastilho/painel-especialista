@@ -297,6 +297,76 @@ async function prazosProprios(p, giro, campo, caixa, nomes) {
   if (!aberto) await quadro.locator(':scope > summary').click()
 }
 
+// Fechar a aba e abrir de novo (27/12/2026): os dados voltam, a conta é a mesma, a data
+// que era "hoje" acompanha o dia, o nome digitado não fica no aparelho e Nova visita limpa tudo.
+async function conferirMemoriaGiro(b, base, width, out) {
+  const contexto = await b.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block' })
+  const abrir = async () => {
+    const p = await contexto.newPage()
+    await p.goto(base + '/#calculadora/giro')
+    const giro = p.frameLocator('section.giro-screen iframe.giro-simulador[title="Capital de Giro"]')
+    await giro.locator('#voltarPainel').waitFor()
+    return { p, giro, campo: id => giro.locator('#' + id) }
+  }
+  const contas = tela => Promise.all(['payment', 'totalPaid27', 'annualCet27', 'costTax27'].map(id => tela.campo(id).textContent()))
+  try {
+    let tela = await abrir()
+    await preencher(tela.giro, 'amount', '2.345.678,00')
+    await preencher(tela.giro, 'months', '48')
+    await tela.campo('newScenario').click()
+    await tela.giro.locator('.editScenario').click()
+    await tela.campo('scenarioName').fill('Nome digitado')
+    await tela.campo('doneName').click()
+    assert.equal(await tela.campo('scopeStorage').textContent(), 'Salvo neste aparelho.')
+    const antes = await contas(tela)
+    await tela.p.close()
+
+    tela = await abrir()
+    assert.equal(await tela.campo('amount').inputValue(), '2.345.678,00', 'o valor volta em outra aba')
+    assert.equal(await tela.campo('months').inputValue(), '48')
+    assert.deepEqual(await contas(tela), antes, 'as contas são as mesmas ao reabrir')
+    assert.equal(await tela.p.evaluate(() => localStorage.getItem('giro.book.v3').includes('Nome digitado')), false, 'nome só na aba')
+    // Como se a última visita tivesse sido em 20/11: um cenário na data do dia, outro com data escolhida.
+    await tela.p.evaluate(() => {
+      const livro = JSON.parse(localStorage.getItem('giro.book.v3'))
+      livro.dia = '2026-11-20'
+      livro.items[0].state.inputs[8] = '2026-11-20'
+      livro.items[1].state.inputs[8] = '2026-11-10'
+      window.livroAntigo = JSON.stringify(livro)
+    })
+    const antigo = await tela.p.evaluate(() => window.livroAntigo)
+    await tela.p.close()
+    const vazia = await contexto.newPage()
+    await vazia.goto(base + '/#resumo')
+    await vazia.evaluate(livro => localStorage.setItem('giro.book.v3', livro), antigo)
+    await vazia.close()
+
+    tela = await abrir()
+    const hoje = await tela.p.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date()))
+    assert.equal(await tela.campo('scenarioMessage').innerText(), 'Dados de 20/11/2026. A data da liberação já passou.')
+    assert.equal(await tela.campo('date').inputValue(), '2026-11-10', 'data escolhida não muda sozinha')
+    const alvo = await tela.campo('usarHoje').boundingBox()
+    assert.ok(alvo.height >= 44, 'Usar hoje com alvo de toque de 44 px')
+    assert.equal(await tela.p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+    const barra = await tela.giro.locator('.scenarioBar').evaluate(el => ({ larga: el.scrollWidth > el.clientWidth + 1,
+      fora: [...el.querySelectorAll('.scenarioFeedback > *')].filter(x => x.getClientRects().length && x.getBoundingClientRect().right > innerWidth).map(x => x.id) }))
+    assert.deepEqual(barra, { larga: false, fora: [] }, 'aviso e botões cabem na largura')
+    await tela.p.screenshot({ path: path.join(out, `giro-memoria-${width}.png`) })
+    await tela.campo('usarHoje').click()
+    assert.equal(await tela.campo('date').inputValue(), hoje)
+    assert.equal(await tela.campo('usarHoje').isVisible(), false)
+    await tela.giro.locator('#scenarioTabs button').first().click()
+    assert.equal(await tela.campo('date').inputValue(), hoje, 'a data que era do dia acompanha')
+
+    await tela.campo('newVisit').click()
+    await tela.campo('visitAccept').click()
+    assert.equal(await tela.p.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes('2.345.678')), false, 'Nova visita apaga do aparelho')
+    await tela.p.close()
+    tela = await abrir()
+    assert.equal(await tela.campo('amount').inputValue(), '1.000.000,00')
+  } finally { await contexto.close() }
+}
+
 async function testarGiro(p, width, out) {
   const giro = p.frameLocator('section.giro-screen iframe.giro-simulador[title="Capital de Giro"]')
   const campo = id => giro.locator('#' + id)
@@ -551,6 +621,7 @@ if (require.main === module) (async () => {
       await p.waitForURL('**/#calculadora/giro')
       await testarGiro(p, width, out)
       await conferirPacoteGiro(b, base, width, out)
+      await conferirMemoriaGiro(b, base, width, out)
       const help = async (title, content, scope = p) => {
         await scope.getByRole('button', { name: `Ajuda: ${title}`, exact: true }).click()
         const dialog = p.getByRole('dialog', { name: title, exact: true }); await dialog.waitFor()

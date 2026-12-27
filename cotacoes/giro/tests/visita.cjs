@@ -1,7 +1,7 @@
 process.chdir(require('node:path').join(__dirname,'../dist'));
 const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs');
 const seed=process.cwd()+'/';
-let storage={};
+let storage={},local=null;
 function create(parent){
  const nodes={};
  class Elem{
@@ -41,8 +41,10 @@ function create(parent){
  undo.setAttribute('data-undo',true);redo.setAttribute('data-redo',true);
  const all=s=>s==='[data-undo]'?[undo]:s==='[data-redo]'?[redo]:s==='[data-undo],[data-redo]'?[undo,redo]:[];
  const sessionStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]};
+ // A cópia do aparelho só entra nos testes de memória (memoria.cjs).
+ const localStorage=local&&{getItem:k=>local[k],setItem:(k,v)=>local[k]=v,removeItem:k=>delete local[k]};
  const parse=s=>+String(s).replaceAll('.','').replace(',','.');
- const ctx={all,$,q,fields,document,structuredClone,sessionStorage,parent,embedded:!!parent,expanded:false,frame:null,activeEdit:null,Intl,Date,console,innerWidth:390,closeLimits(){},suggest(){},put:(k,t)=>$(k).textContent=t,matchMedia(){return {matches:false}},goalText:()=>'',readRate:parse,parse,fmtRate:x=>x.toFixed(2),cash:x=>x+' R$',selected:'k',changes:{},dates:{},prefixes:{},plan:{kind:'net',exceptions:[],adapt:false},days:{},activeCity:'Votorantim - SP'};
+ const ctx={all,$,q,fields,document,structuredClone,sessionStorage,localStorage,parent,embedded:!!parent,expanded:false,frame:null,activeEdit:null,Intl,Date,console,innerWidth:390,closeLimits(){},suggest(){},put:(k,t)=>$(k).textContent=t,matchMedia(){return {matches:false}},goalText:()=>'',readRate:parse,parse,fmtRate:x=>x.toFixed(2),cash:x=>x+' R$',selected:'k',changes:{},dates:{},prefixes:{},plan:{kind:'net',exceptions:[],adapt:false},days:{},activeCity:'Votorantim - SP'};
  ctx.window=ctx;
  ctx.values=()=>({inputs:fields.map(f=>f.value),dates:ctx.dates,changes:ctx.changes,prefixes:ctx.prefixes,plan:ctx.plan,days:ctx.days});
  ctx.apply=v=>{fields.forEach((f,i)=>f.value=v.inputs[i]??'');ctx.dates=v.dates||{};ctx.days=v.days||{};ctx.changes=v.changes||{};ctx.plan=v.plan||{kind:'net',exceptions:[],adapt:false};ctx.prefixes=v.prefixes||{};ctx.normalizeRateInput();ctx.update()};
@@ -69,7 +71,7 @@ function create(parent){
  for(const k of ['estados','locais','referencias','calendar','fluxo','motor','painel','regras','orcamento','condicoes','executivo'])vm.runInContext(fs.readFileSync(seed+k+'.js','utf8'),ctx,{filename:k+'.js'});
  ctx.plan=ctx.giroDefaultPlan();
  ctx.update();
- for(const k of ['scenarios','ux'])vm.runInContext(fs.readFileSync(seed+k+'.js','utf8'),ctx,{filename:k+'.js'});
+ for(const k of ['memoria','scenarios','ux'])vm.runInContext(fs.readFileSync(seed+k+'.js','utf8'),ctx,{filename:k+'.js'});
  const click=k=>$(k).click(), val=(k,v)=>{$(k).value=String(v);ctx.update()},tab=i=>$('scenarioTabs').children[i].children[0].click(),sel=i=>$('subsetControls').children[i].click(),edit=()=>{const t=$('scenarioTabs').querySelector('.active');t.children[1].click()},pair=()=>ctx.getComparisonPair()?.map(v=>v.name).join('/');
  return {ctx,click,val,tab,sel,edit,pair,book:ctx.giroBook,$,document};
 }

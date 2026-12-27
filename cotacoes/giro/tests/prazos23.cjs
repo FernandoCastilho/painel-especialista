@@ -82,7 +82,9 @@ for(const f of ['estados','locais','referencias','calendar','fluxo','motor','pai
 const orc=fs.readFileSync(path.join(__dirname,'../dist/orcamento.js'),'utf8');
 for(const n of ['readRate','fmtRate'])vm.runInContext(orc.match(new RegExp('const '+n+'=.*'))[0].replace('const ','var '),ctx);
 const screen=fs.readFileSync(path.join(__dirname,'../dist/prazos23.js'),'utf8');
-const load=()=>vm.runInContext(screen,ctx,{filename:'prazos23.js'});
+const memoria=fs.readFileSync(path.join(__dirname,'../dist/memoria.js'),'utf8');
+ctx.window.sessionStorage=ctx.sessionStorage;
+const load=()=>{vm.runInContext(memoria,ctx,{filename:'memoria.js'});vm.runInContext(screen,ctx,{filename:'prazos23.js'})};
 load();
 const giroMeses=vm.runInContext('giroMeses',ctx),model=vm.runInContext('GiroMath',ctx),totalPaid=vm.runInContext('giroTotalPaid',ctx);
 const cfg={painel:true,base:'dc',amount:250000,amountKind:'gross',graceMonths:6,system:'price',payGrace:false,date:'2026-12-15',

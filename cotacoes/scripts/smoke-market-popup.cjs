@@ -69,6 +69,8 @@ const intraday={generatedAt:instant.getTime(),series:Object.fromEntries(['USD','
   colors.push({width,theme,...style})
   assert.equal(style.background,'rgb(255, 255, 255)')
   assert.equal(style.color,'rgb(8, 13, 53)')
+  // A faixa é azul-marinho nos dois temas: o título dela é branco (antes saía preto no escuro).
+  assert.equal(await modal.locator('.mp-ribbon > span').evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)')
   assert.equal(await modal.evaluate(e=>e.scrollWidth>e.clientWidth+1),false,'sem overflow horizontal no modal')
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
   await modal.screenshot({path:out+'/'+width+'-'+theme+'.png'})
