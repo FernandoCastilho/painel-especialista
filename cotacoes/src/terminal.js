@@ -145,6 +145,24 @@ function parityItem(quotes) {
   return { key: 'EURUSD', code: 'PAR', label: 'EUR/USD', raw: p.main, direct: false, comparable: p.comparable !== false, at: { EUR: Number(quotes.EUR.timestamp), USD: Number(quotes.USD.timestamp) }, value: nf(p.main, 4), change: p.comparable === false ? null : p.pct, unit: 'pct', reason: p.comparable === false ? 'cotações de horários distintos' : null }
 }
 
+// Rótulo da paridade EUR/USD: visível só quando cruzada; leitor de tela ouve direto × cruzado nos dois casos.
+export const paridadeSufixoVisivel = (item) => item?.code === 'PAR' && !item.direct ? ' (cruzado)' : ''
+export const paridadeSufixoAria = (item) => item?.code === 'PAR' ? (item.direct ? ', direto' : ', cruzado') : ''
+
+// Cabeçalho das moedas: referência mais antiga entre USD, EUR e EUR/USD direto. Outro dia leva a data,
+// para o horário sozinho não parecer de hoje (feriado/fim de semana).
+export function moedasCabecalho(quotes, now = Date.now()) {
+  const stamps = [quotes?.USD?.timestamp, quotes?.EUR?.timestamp, directParity(quotes)?.timestamp]
+    .filter((t) => Number.isFinite(t) && t > 0)
+  if (!stamps.length) return null
+  const oldest = Math.min(...stamps)
+  const fmt = (opts) => new Date(oldest).toLocaleString('pt-BR', { ...opts, timeZone: 'America/Sao_Paulo' })
+  const hora = fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const dia = fmt({ day: '2-digit', month: '2-digit' })
+  const hoje = new Date(now).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+  return dia === hoje ? `Atualizado ${hora}` : `Referência mais antiga ${dia} ${hora}`
+}
+
 function rateItems(rates) {
   return (rates ?? []).map((r) => ({ key: r.key, label: r.label, value: `${nf(r.value, 2)}%`, change: r.delta, unit: 'bps', rate: true }))
 }

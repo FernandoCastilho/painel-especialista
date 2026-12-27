@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateQuotes, validateAgainstPtax, validateHistory, validateIntraday } from '../scripts/validate-lib.mjs'
+import { validateQuotes, validateAgainstPtax, validateHistory, validateIntraday, validateFluxoCambial } from '../scripts/validate-lib.mjs'
 const now = Date.parse('2026-10-28T14:00:00Z'), s = String(now / 1000)
 const r = (bid, extra = {}) => ({ bid: String(bid), ask: String(bid + 0.001), high: String(bid + 0.05), low: String(bid - 0.05), pctChange: '-0.39', timestamp: s, ...extra })
 const good = () => ({ generatedAt: now - 300000, quotes: { USDBRL: r(5.33, { varBid: '-0.021', pctChange: '-0.392' }), EURBRL: r(5.93), JPYBRL: r(0.0337, { high: '0.0340', low: '0.0335' }), USDCNH: r(6.66, { pctChange: '-0.02' }) } })
@@ -69,4 +69,14 @@ test('CNH rejeitado ou retido não é reportado como cruzamento novo distorcido'
  assert.ok(!validateQuotes(f,now).some(i=>/pontas do CNH/.test(i.message)))
  f.cnh={stale:true};assert.ok(!validateQuotes(f,now).some(i=>/pontas do CNH/.test(i.message)))
  f.cnh.stale=false;assert.ok(validateQuotes(f,now).some(i=>/pontas do CNH/.test(i.message)))
+})
+
+test('fluxo cambial: aviso automático aponta ausente, retido e último dado velho', () => {
+  const agora = Date.parse('2026-12-25T15:00:00-03:00')
+  assert.match(validateFluxoCambial(null, agora)[0].message, /ausente/)
+  assert.deepEqual(validateFluxoCambial({ series: { ate: '2026-12-18', stale: false, error: null } }, agora), [])
+  const retido = validateFluxoCambial({ series: { ate: '2026-12-18', stale: true, error: 'HTTP 502' } }, agora)
+  assert.match(retido[0].message, /retido no último dado de 18\/12\/2026 \(HTTP 502\)/)
+  const velho = validateFluxoCambial({ series: { ate: '2026-12-10', stale: false, error: null } }, agora)
+  assert.match(velho[0].message, /há 15 dias \(limite 7\)/)
 })

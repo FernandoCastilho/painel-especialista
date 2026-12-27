@@ -299,3 +299,24 @@ test('FINIMP: ajuste absoluto de dois centavos, aplicado uma vez e sem alterar a
   assert.equal(finimpConverte(100, 'usd-eur', finimpParidade(0.02)), null, 'não divide por zero')
   assert.equal(finimpConverte(100, 'usd-eur', finimpParidade(0.01)), null, 'não usa denominador negativo')
 })
+
+test('EUR/USD: (cruzado) visível só no cruzado; aria diz direto × cruzado', async () => {
+  const { paridadeSufixoAria, paridadeSufixoVisivel } = await import('../src/terminal.js')
+  assert.equal(paridadeSufixoVisivel({ code: 'PAR', direct: false }), ' (cruzado)')
+  assert.equal(paridadeSufixoVisivel({ code: 'PAR', direct: true }), '')
+  assert.equal(paridadeSufixoVisivel({ code: 'USD' }), '')
+  assert.equal(paridadeSufixoAria({ code: 'PAR', direct: false }), ', cruzado')
+  assert.equal(paridadeSufixoAria({ code: 'PAR', direct: true }), ', direto')
+  assert.equal(paridadeSufixoAria({ code: 'EUR' }), '')
+})
+
+test('cabeçalho das moedas: referência mais antiga, com data quando não é hoje', async () => {
+  const { moedasCabecalho } = await import('../src/terminal.js')
+  const agora = Date.parse('2026-12-25T15:00:00-03:00') // feriado
+  const ontem = Date.parse('2026-12-24T19:05:00-03:00')
+  assert.equal(moedasCabecalho({ USD: { timestamp: ontem }, EUR: { timestamp: ontem + 3600e3 } }, agora), 'Referência mais antiga 24/12 19:05')
+  const hoje = Date.parse('2026-12-25T14:30:00-03:00')
+  assert.equal(moedasCabecalho({ USD: { timestamp: hoje }, EUR: { timestamp: hoje - 600e3 } }, agora), 'Atualizado 14:20')
+  assert.equal(moedasCabecalho({}, agora), null)
+  assert.equal(moedasCabecalho(null, agora), null)
+})

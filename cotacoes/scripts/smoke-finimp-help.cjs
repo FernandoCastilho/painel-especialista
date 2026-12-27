@@ -20,7 +20,7 @@ async function smokeConverter(browser, width, base, out) {
     await trigger.waitFor()
     const { flagSvg } = await import('../src/flags.js')
     for (const [label, codes] of [['USD/BRL', ['USD', 'BRL']], ['EUR/BRL', ['EUR', 'BRL']], ['EUR/USD', ['EUR', 'USD']]]) {
-      const card = p.getByRole('button', { name: new RegExp('^' + label + ' .*abrir gráfico$') })
+      const card = p.getByRole('button', { name: new RegExp('^' + label + '(, (direto|cruzado))? .*abrir gráfico$') })
       const name = card.locator('.kpi-name')
       await name.waitFor()
       assert.equal((await name.textContent()).trim(), label, label + ': código do par visível, bandeira como apoio')

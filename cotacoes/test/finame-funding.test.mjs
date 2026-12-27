@@ -84,3 +84,14 @@ test('comparação usa taxas adotadas e preserva cotações, datas e os bloqueio
   assert.equal(compareFinameFunding(fixed, { ...quotes, tfb: { ...quotes.tfb, data: '2026-11-05' } }, { tfc: '10', tfb: '11' }).ok, false)
   assert.equal(compareFinameFunding({ ...fixed, liberacao: 30 }, quotes).ok, false)
 })
+
+test('IOF zero no padrão limpo de todo Finame; só BNDES Giro cobra IOF PJ geral (auditoria 25/12/2026)', () => {
+  for (const produto of [undefined, 'materiais', 'veiculos-onibus', 'bk-maquinas', 'brasil-soberano-bk']) {
+    const fixed = finameSimulationParams({ ...params, produto, iof: { fixed: 0.38, daily: 0.0082 } })
+    assert.deepEqual(fixed.iof, { fixed: 0, daily: 0 }, String(produto))
+  }
+  assert.equal(simular(finameSimulationParams(params)).iof, 0)
+  const giro = finameSimulationParams({ ...params, produto: 'bndes-giro', custo: 'tfb' })
+  assert.deepEqual(giro.iof, { fixed: 0.38, daily: 0.0082, maxDays: 365 })
+  assert.ok(simular(giro).iof > 0)
+})
