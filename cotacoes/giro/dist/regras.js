@@ -67,7 +67,7 @@ function giroOperationFields(settings,inputs){
 }
 if(typeof window!=='undefined')Object.assign(window,{giroDefaultPlan,giroOperationFields,giroLayout});
 
-// Acessórios de interface. Nenhuma simulação é persistida fora desta aba.
+// Acessórios de interface. Quem guarda a simulação é memoria.js.
 const panelCosts=['fee','tariff','other','iof','insurance','registry'];
 const panelPeriods={0:'Pagamento único',1:'Mensal',2:'Bimestral',3:'Trimestral',4:'Quadrimestral',6:'Semestral'};
 const panelNames={price:'Price',sac:'SAC',bullet:'Bullet'};

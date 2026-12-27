@@ -330,8 +330,8 @@ async function conferirMemoriaGiro(b, base, width, out) {
     await tela.p.evaluate(() => {
       const livro = JSON.parse(localStorage.getItem('giro.book.v3'))
       livro.dia = '2026-11-20'
-      livro.items[0].state.inputs[8] = '2026-11-20'
-      livro.items[1].state.inputs[8] = '2026-11-10'
+      Object.assign(livro.items[0], { definida: '2026-11-20' }).state.inputs[8] = '2026-11-20'
+      Object.assign(livro.items[1], { definida: '2026-11-05' }).state.inputs[8] = '2026-11-10'
       window.livroAntigo = JSON.stringify(livro)
     })
     const antigo = await tela.p.evaluate(() => window.livroAntigo)

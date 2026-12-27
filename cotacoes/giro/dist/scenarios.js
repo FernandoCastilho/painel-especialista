@@ -1,4 +1,4 @@
-/* global $, activeCity, all, apply, changes, closeLimits, current, dates, days, embedded, expanded:writable, fields, fmtRate, giroOperationFields, goalText, operation, plan, put, q, renderExecutive, selected, suggest, update, values */
+/* global $, activeCity, all, apply, changes, closeLimits, current, dates, days, embedded, expanded:writable, fields, fmtRate, giroOperationFields, goalText, lookup, normalizeCity, operation, plan, put, q, renderExecutive, selected, suggest, update, values */
 (()=>{
  'use strict';
  const STORE='giro.book.v3',memoria=window.giroMemoria;
@@ -65,26 +65,31 @@
    if(!items.length)items.push(first());
    return {items,active:Math.max(0,active),source:-1}
  }
- // Ao voltar em outro dia, a liberação que era "hoje" acompanha o dia. Uma data
- // escolhida, ou com primeira amortização ou parcelas ajustadas, fica como estava.
- let lembrado='',voltou=false;
- const rolaram=new Set(),cheio=obj=>Object.keys(obj||{}).length>0;
- const intocado=(state,dia)=>state.inputs.every((v,i)=>v===(i===DATA?dia:initial.inputs[i]))&&!state.plan?.prazos&&
-   ![state.days,state.changes,state.dates].some(cheio)&&
-   Object.entries(initial.plan).every(([k,v])=>JSON.stringify(state.plan?.[k])===JSON.stringify(v));
+ // Ao voltar em outro dia, a liberação que era a data do dia acompanha o dia. Cada
+ // cenário guarda em "definida" o dia em que a data dele foi escrita: só é "hoje" a data
+ // igual a esse dia. Data escolhida, ou com primeira amortização ou parcelas ajustadas,
+ // fica como estava.
+ let lembrado='';
+ const rolaram=new Set(),guardadas=new Map(),cheio=obj=>Object.keys(obj||{}).length>0;
+ const ordenado=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+ const seguiaDia=({state,definida})=>definida===state.inputs[DATA];
+ const intocado=it=>seguiaDia(it)&&it.state.inputs.every((v,i)=>i===DATA||v===initial.inputs[i])&&
+   ![it.state.days,it.state.changes,it.state.dates].some(cheio)&&ordenado(it.state.plan)===ordenado(initial.plan);
  function retomar(data){
-   const antes=data.dia,hoje=memoria.hoje();
-   data.dia=hoje;
-   if(!antes)return data;
-   voltou=true;
-   if(antes===hoje)return data;
-   if(data.items.length===1&&intocado(data.items[0].state,antes))
-     {voltou=false;return {items:[first()],active:0,source:-1,dia:hoje}}
-   lembrado='Dados de '+antes.split('-').reverse().join('/')+'.';
-   for(const it of data.items)for(const [state,aberto] of [[it.state,true],[it.fallback,false]]){
-     if(!simpleState(state)||state.inputs[DATA]!==antes||state.plan?.firstDue||cheio(state.changes)||cheio(state.dates))continue;
-     state.inputs[DATA]=hoje;
-     if(aberto)rolaram.add(it.id)
+   const hoje=memoria.hoje(),antes=/^\d{4}-\d{2}-\d{2}$/.test(data.dia)?data.dia:'';
+   data.dia=antes||hoje;
+   for(const it of data.items)if(typeof it.name!=='string')delete it.name;
+   if(antes&&antes!==hoje){
+     if(data.items.length===1&&intocado(data.items[0]))return {items:[first()],active:0,source:-1,dia:hoje};
+     lembrado='Dados de '+antes.split('-').reverse().join('/')+'.';
+   }
+   for(const it of data.items){
+     const {state,fallback}=it,data0=state.inputs[DATA];
+     if(data0<hoje&&seguiaDia(it)&&!state.plan?.firstDue&&!cheio(state.changes)&&!cheio(state.dates)){
+       state.inputs[DATA]=it.definida=hoje;
+       if(simpleState(fallback)&&fallback.inputs[DATA]===data0)fallback.inputs[DATA]=hoje;
+       rolaram.add(it.id)
+     }else if(antes)guardadas.set(it.id,data0)
    }
    return data
  }
@@ -138,17 +143,23 @@
  }
  const forPresentation=()=>prazos()||selection().map(i=>items[i]);
  window.giroPickedScenarios=forPresentation;
+ let ultimos='';
  function persist(){
    if(document.body.classList.contains?.('giro-slide'))return;
    // Guardam-se apenas os dados de entrada. Todos os fluxos são recalculados ao reabrir.
-   const states=items.map(({id,name,source,state,fallback})=>({id,name,source,state,fallback}));
-   const onde=memoria.gravar({items:states,active:book.active,next:book.next,choice:book.choice,dia:book.dia});
+   const states=items.map(({id,name,source,state,fallback,definida})=>({id,name,source,state,fallback,definida}));
+   // "Dados de" é o dia da última alteração, não o da última abertura.
+   const agora=JSON.stringify(states.map(it=>it.state));
+   if(ultimos&&ultimos!==agora)book.dia=memoria.hoje();
+   ultimos=agora;
+   const onde=memoria.gravar({items:states,active:book.active,next:book.next,choice:book.choice,dia:book.dia},v=>lookup.has(normalizeCity(v)));
    book.volatile=!onde;
    put('scopeStorage',onde==='aparelho'?'Salvo neste aparelho.':onde?'Salvo até fechar a aba.':'Só na memória. Não recarregue.');
    $('scopeStorage').classList.toggle('warnStorage',book.volatile)
  }
  function capture(){
    const old=items[book.active],item={id:old.id,name:old.name,source:book.source,state:structuredClone(values())};
+   item.definida=old.state?.inputs[DATA]===item.state.inputs[DATA]&&old.definida||memoria.hoje();
    if(!valid()){
      item.fallback=old.s?old.state:old.fallback;
      return item
@@ -223,16 +234,16 @@
  }
  rename.onkeydown=e=>{if(['Escape','Enter'].includes(e.key)){e.preventDefault();doneName(e.key==='Escape',true)}};
  $('doneName').onclick=()=>doneName(false,true);
- // Quem volta vê de que dia são os dados e se a liberação mudou ou já passou.
- // O aviso sai na primeira alteração.
- const passou=()=>voltou&&!!$('date').value&&$('date').value<memoria.hoje();
- const aviso=()=>[lembrado,voltou&&rolaram.has(items[book.active].id)?'Liberação atualizada para hoje.':passou()?'A data da liberação já passou.':''].filter(Boolean).join(' ');
- const esquecerAviso=()=>{lembrado='';voltou=false};
+ // Quem volta vê de que dia são os dados e se a liberação mudou. Isso sai na primeira
+ // alteração. O aviso de data vencida fica até a data daquele cenário ser trocada.
+ const passou=()=>{const id=items[book.active].id,data=$('date').value;return !!data&&guardadas.get(id)===data&&data<memoria.hoje()};
+ const aviso=()=>[lembrado,rolaram.has(items[book.active].id)?'Liberação atualizada para hoje.':passou()?'A data da liberação já passou.':''].filter(Boolean).join(' ');
+ const esquecerAviso=()=>{lembrado='';rolaram.clear()};
  document.addEventListener('input',esquecerAviso,true);
  usarHoje.onclick=()=>{
    const state=structuredClone(values());
    state.inputs[DATA]=memoria.hoje();
-   rolaram.add(items[book.active].id);
+   status='Liberação atualizada para hoje.';
    apply(state);suggest();focusTab()
  };
  function refresh(){
@@ -249,7 +260,8 @@
    recover.hidden=valid()||!items[book.active].fallback;
    usarHoje.hidden=!passou();
    drawTabs();persist();
-   const text=!valid()?(count>=2?'Rascunho incompleto. A comparação usa só os cenários válidos.':'Rascunho incompleto.'):!termos&&picked.length>=2&&!picked.includes(book.active)?'Este cenário está fora da apresentação. Ajuste a seleção em Comparar cenários.':status||aviso();
+   const pendencia=!valid()?(count>=2?'Rascunho incompleto. A comparação usa só os cenários válidos.':'Rascunho incompleto.'):!termos&&picked.length>=2&&!picked.includes(book.active)?'Este cenário está fora da apresentação. Ajuste a seleção em Comparar cenários.':status;
+   const text=[pendencia,pendencia&&pendencia===status?'':aviso()].filter(Boolean).join(' ');
    if($('scenarioMessage').textContent!==text)put('scenarioMessage',text);
    status='';
    put('resumoCenarios',(termos||(picked.length>1?picked.map(i=>items[i]):[])).map(x=>x.name).join(' · '));
@@ -271,7 +283,8 @@
    if(!valid()||!doneName(false))return false;
    const source=book.active,id=book.next++;
    const priorChoice=book.choice,priorPending=pendingChoice;
-   items.push({id,name:nextName(),state:structuredClone(state||values()),source});
+   items.push({id,name:nextName(),state:structuredClone(state||values()),source,definida:items[source].definida});
+   if(guardadas.has(items[source].id))guardadas.set(id,guardadas.get(items[source].id));
    if(byTerm){book.choice=[items[source].id,id];pendingChoice=null}
    status=notice||'Condições copiadas. Edite o que muda.';
    if(byTerm){
@@ -347,10 +360,10 @@
    if(expanded)expanded=false;
    window.resetGiroPanels?.();
  }
- newVisit.onclick=()=>request('Iniciar nova visita?','As simulações e o histórico serão apagados deste aparelho. A nova visita começa com os valores iniciais.','Iniciar nova visita',()=>{
+ newVisit.onclick=()=>request('Iniciar nova visita?','As simulações desta aba e o histórico serão apagados deste aparelho. A nova visita começa com os valores iniciais.','Iniciar nova visita',()=>{
    clearTransient();window.giroHistory.clear();window.giroForgetMarks?.();
    if(!document.body.classList.contains?.('giro-slide'))memoria.apagar();
-   esquecerAviso();book.dia=memoria.hoje();
+   esquecerAviso();guardadas.clear();ultimos='';book.dia=memoria.hoje();
    items.splice(0,items.length,first());
    book.next=2;book.choice=null;
    status='Nova visita iniciada.';
@@ -506,7 +519,7 @@
    loading=false;openItem(active)
    }catch{
      // Um dado guardado que não abre mais não pode impedir a calculadora de abrir.
-     esquecerAviso();window.giroForgetMarks?.();
+     esquecerAviso();guardadas.clear();window.giroForgetMarks?.();
      items.splice(0,items.length,first());
      book.next=2;book.choice=null;book.source=-1;
      loading=false;openItem(0)

@@ -8,7 +8,7 @@ function navegador(dia='2026-12-26'){
  let agora=dia;
  class Dia extends Date{constructor(...a){if(a.length)super(...a);else super(agora+'T15:00:00Z')}}
  const n=vm.runInNewContext(source.slice(0,end)+`
- local={};({create,novaAba(){storage={}},aba:()=>storage,aparelho:()=>local,semAparelho(){local=null},porAba(v){storage=v},porAparelho(v){local=v}})`,
+ local={};({create,novaAba(){storage={}},aba:()=>storage,aparelho:()=>local,semAparelho(){local=null},encher(){cheio=true},slide(v){noSlide=v},porAba(v){storage=v},porAparelho(v){local=v}})`,
  {require,__dirname,process,structuredClone,Intl,Date:Dia,console});
  return {...n,dia(d){agora=d}}
 }
@@ -43,8 +43,9 @@ const resultado=t=>{const s=t.ctx.current;return JSON.stringify([s.payment,s.tot
  const limpo=navegador('2027-01-04').create();
  limpo.val('date','2027-01-04');limpo.val('amount','700.000,00');
  assert.equal(resultado(b),resultado(limpo));
- // Recarregar no mesmo dia não repete o aviso.
- assert.equal(msg(n.create()),'');
+ // Até a primeira alteração, a tela diz de quando são os dados.
+ assert.equal(msg(n.create()),'Dados de 26/12/2026.');
+ b.val('amount','710.000,00');assert.equal(msg(n.create()),'');
 }
 // 3. Data escolhida que já passou: fica como estava, avisa e oferece hoje.
 {
@@ -55,7 +56,7 @@ const resultado=t=>{const s=t.ctx.current;return JSON.stringify([s.payment,s.tot
  assert.equal(b.$('date').value,'2026-12-30');
  assert.equal(msg(b),'Dados de 26/12/2026. A data da liberação já passou.');assert.equal(b.$('usarHoje').hidden,false);
  n.novaAba();const c=n.create(); // ainda avisa ao abrir de novo no mesmo dia
- assert.equal(msg(c),'A data da liberação já passou.');assert.equal(c.$('usarHoje').hidden,false);
+ assert.equal(msg(c),'Dados de 26/12/2026. A data da liberação já passou.');assert.equal(c.$('usarHoje').hidden,false);
  c.click('usarHoje');
  assert.equal(c.$('date').value,'2027-01-04');assert.equal(c.$('usarHoje').hidden,true);
  assert.equal(msg(c),'Liberação atualizada para hoje.');
@@ -100,7 +101,7 @@ for(const ajuste of [t=>{t.ctx.plan.firstDue='2027-02-15'},t=>{t.ctx.changes={k:
  n.porAba(abaA);assert.equal(n.create().$('amount').value,'100.000,00');
 }
 // 9. Dado estragado não impede a calculadora de abrir.
-for(const ruim of ['{',JSON.stringify({items:[],active:0}),JSON.stringify({dia:'2026-12-20',active:0,items:[{id:1,name:'x',state:{inputs:Array(11).fill(null),plan:{exceptions:1,financed:3,prazos:7}}}]}),
+for(const ruim of ['{',JSON.stringify({items:[],active:0}),JSON.stringify({dia:20261220,active:0,items:[{id:1,name:7,state:{inputs:Array(11).fill('1'),plan:{}}}]}),JSON.stringify({dia:{},items:'x'}),JSON.stringify({dia:'2026-12-20',active:0,items:[{id:1,name:'x',state:{inputs:Array(11).fill(null),plan:{exceptions:1,financed:3,prazos:7}}}]}),
  JSON.stringify({dia:'2026-12-20',active:0,items:[{id:1,name:'x',state:{inputs:Array(11).fill({}),plan:null}}]})]){
  const n=navegador();n.porAparelho({[LIVRO]:ruim});const a=n.create();
  a.click('newVisit');a.click('visitAccept');assert.ok(a.ctx.current,'abre e calcula');
@@ -109,5 +110,59 @@ for(const ruim of ['{',JSON.stringify({items:[],active:0}),JSON.stringify({dia:'
 {
  const n=navegador();n.semAparelho();const a=n.create();a.val('amount','300.000,00');
  assert.equal(a.$('scopeStorage').textContent,'Salvo até fechar a aba.');assert.equal(n.create().$('amount').value,'300.000,00');
+}
+// 11. Data escolhida continua escolhida mesmo que a tela seja aberta justo naquele dia.
+{
+ const n=navegador(),a=n.create();a.val('date','2026-12-30');
+ n.novaAba();n.dia('2026-12-30');n.create();n.novaAba();n.dia('2027-01-04');
+ const b=n.create();assert.equal(b.$('date').value,'2026-12-30');assert.equal(b.$('usarHoje').hidden,false);
+}
+// 12. A mudança da data é dita também quando a tela já tem outra pendência.
+{
+ const n=navegador(),a=n.create();a.val('date','2026-12-26');a.val('amount','');
+ n.novaAba();n.dia('2027-01-04');
+ assert.equal(msg(n.create()),'Rascunho incompleto. Dados de 26/12/2026. Liberação atualizada para hoje.');
+}
+// 13. Mexer em outro campo ou copiar o cenário não esconde a data vencida; trocar a data, sim.
+{
+ const n=navegador(),a=n.create();a.val('date','2026-12-28');
+ n.novaAba();n.dia('2027-01-04');const b=n.create();
+ b.digitou();b.val('amount','800.000,00');assert.equal(b.$('usarHoje').hidden,false);assert.equal(msg(b),'A data da liberação já passou.');
+ b.click('newScenario');assert.equal(b.$('usarHoje').hidden,false);
+ b.val('date','2027-01-10');assert.equal(b.$('usarHoje').hidden,true);
+}
+// 14. Só a taxa exata, a parcela informada ou um feriado retirado já contam como simulação feita.
+for(const [muda,confere] of [
+ [t=>{t.ctx.plan.findRate=true;t.ctx.plan.installment='12.000,00'},t=>t.ctx.plan.installment==='12.000,00'],
+ [t=>{t.ctx.plan.exactRate=1.504},t=>t.ctx.plan.exactRate===1.504],
+ [t=>{t.ctx.plan.excluded={'Votorantim - SP':['2027-12-08']}},t=>!!t.ctx.plan.excluded]]){
+ const n=navegador(),a=n.create();a.val('date','2026-12-26');muda(a);a.ctx.update();
+ n.novaAba();n.dia('2027-01-04');const b=n.create();
+ assert.ok(confere(b));assert.match(msg(b),/^Dados de 26/);
+}
+// 15. Texto livre em qualquer campo não vai para o aparelho, nem um número longo no nome.
+{
+ const n=navegador(),a=n.create();
+ // Valor vazio: a tela real mostra o erro no campo; aqui o motor nem é chamado.
+ a.$('city').value='Padaria do João Ltda';a.$('fee').value='cliente João';Object.assign(a.ctx.plan,{findRate:true,installment:'João'});a.val('amount','');
+ a.edit();a.$('scenarioName').value='Cenário 12345678000195';a.click('doneName');
+ assert.equal(/João|12345678000195/.test(JSON.stringify(n.aparelho())),false);
+ assert.equal(JSON.stringify(n.aba()).includes('Padaria do João'),true);
+}
+// 16. "Dados de" é o dia da última alteração, mesmo com a aba aberta de um dia para o outro.
+{
+ const n=navegador(),a=n.create();a.val('amount','300.000,00');n.dia('2026-12-28');a.val('amount','310.000,00');
+ n.novaAba();n.dia('2027-01-04');assert.match(msg(n.create()),/^Dados de 28\/12\/2026/);
+}
+// 17. Sem espaço para gravar, a simulação antiga não volta como se fosse a última.
+{
+ const n=navegador(),a=n.create();a.val('amount','300.000,00');n.encher();a.val('amount','400.000,00');
+ assert.equal(a.$('scopeStorage').textContent,'Salvo até fechar a aba.');assert.equal(n.aparelho()[LIVRO],undefined);
+}
+// 18. O slide de apresentação não lê nem grava a cópia do aparelho.
+{
+ const n=navegador(),a=n.create();a.val('amount','300.000,00');const antes=JSON.stringify(n.aparelho());
+ n.novaAba();n.slide(true);const b=n.create();
+ assert.equal(b.$('amount').value,'250.000,00');b.val('amount','111,00');assert.equal(JSON.stringify(n.aparelho()),antes);assert.deepEqual(Object.keys(n.aba()),[]);
 }
 console.log('Memória entre visitas OK. Contas, datas, nomes, abas, limpeza e dado estragado.');
