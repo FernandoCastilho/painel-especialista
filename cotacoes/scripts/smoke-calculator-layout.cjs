@@ -497,7 +497,7 @@ async function fillScenario(page, section, route) {
     assert.match(await eligibilityWarning.innerText(), /IOF: zero.*FINAME/)
     for (const label of ['Taxa final a.a.', '1ª parcela', 'Líquido liberado', 'Total', 'CET estimado a.a.']) assert.equal(await section.locator('.fm-cen-grade th[scope=row]').filter({ hasText: label }).first().isVisible(), true, label)
     assert.equal(await section.locator('.fm-hero').count(), 0, 'sem comparação não há faixa vazia')
-    await section.locator('summary').filter({ hasText: /^Memória completa do fluxo$/ }).click()
+    await section.locator('#bq-parcelas > summary').click()
     assert.equal(await section.locator('.fm-tabela tbody tr:not(.fm-liberacao)').count(), 48) // prazo padrão de 48 meses (18/11/2026)
     assert.match(await section.locator('.fm-tabela tbody tr').last().locator('td').last().innerText(), /^R\$\s*0,00$/)
   }
@@ -716,24 +716,14 @@ async function assertComparatorFamily(browser) {
           assert.ok(geometry.select >= 160 && geometry.value >= 120, details + ': campos da meta têm largura de leitura')
         }
         if (width === 1440 && route === 'finame-materiais') {
-          const geometry = await page.locator('.cx-finame .fm-input-panel > .cx-form').evaluate(form => {
-            const { paddingLeft, paddingRight } = getComputedStyle(form)
-            const operation = form.querySelector('.fm-operation').getBoundingClientRect()
-            const costs = form.querySelector('.fm-costs').getBoundingClientRect()
-            const results = form.querySelector('.fm-cenarios') ?? form.parentElement.querySelector('.fm-cenarios')
-            const { width: resultWidth, top: resultsTop, left: resultsLeft } = results.getBoundingClientRect()
-            return {
-              available:form.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
-              used:costs.right - operation.left,
-              topGap:Math.abs(costs.top - operation.top),
-              formBottom:form.getBoundingClientRect().bottom,
-              formLeft:form.getBoundingClientRect().left,
-              resultWidth, resultsTop, resultsLeft,
-            }
+          // Desenho aprovado em 28/12/2026: 01, 02 e 03 lado a lado e a comparação abaixo, em largura total.
+          const geometry = await page.locator('.cx-finame .bq-tela').evaluate(tela => {
+            const box = selector => { const { left, right, top, bottom, width } = tela.querySelector(selector).getBoundingClientRect(); return { left, right, top, bottom, width } }
+            return { largura: tela.getBoundingClientRect().width, colunas: box('.bq-colunas'), dados: box('.fm-operation'), encargos: box('.fm-costs'), resultado: box('#bq-resultado'), cenarios: box('.fm-cenarios') }
           })
           const details = `${description} ${JSON.stringify(geometry)}`
-          assert.ok(Math.abs(geometry.used - geometry.available) <= 2 && geometry.topGap > 2, details + ': Operação e Custos empilhados em largura total, perfil do giro (14/12/2026)')
-          assert.ok(geometry.resultsTop >= geometry.formBottom - 1 && Math.abs(geometry.resultsLeft - geometry.formLeft) <= 2 && Math.abs(geometry.resultWidth - geometry.available) <= 2, details + ': cenários abaixo e em largura total')
+          assert.ok(geometry.encargos.left >= geometry.dados.right && geometry.resultado.left >= geometry.encargos.right && Math.abs(geometry.resultado.top - geometry.dados.top) <= 1, details + ': três quadros lado a lado')
+          assert.ok(geometry.cenarios.top >= geometry.colunas.bottom - 1 && Math.abs(geometry.cenarios.width - geometry.largura) <= 2, details + ': comparação abaixo e em largura total')
         }
       }
       console.log(`PASS família visual do Comparador · ${width}px · ${theme}`)

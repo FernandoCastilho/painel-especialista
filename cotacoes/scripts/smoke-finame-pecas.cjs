@@ -34,13 +34,15 @@ async function check(page) {
       if (process.env.BNDES_QA_EML) await file.saveAs(process.env.BNDES_QA_EML)
     }
   }
-  const history = page.locator('.cx-finame > details.fm-indexers-callout')
+  const history = page.locator('#bq-regras details.fm-indexers-callout')
   const flow = page.locator('.cx-finame > details.bndes-flow-callout')
-  // O fluxo de pagamentos fecha a página: as premissas saíram (pedido de 24/12/2026).
-  await page.locator('.cx-finame > details.bndes-flow-callout:last-child').waitFor({ state: 'attached' })
+  // Regras e fontes fecham a página, com o histórico dentro (28/12/2026); as premissas saíram em 24/12/2026.
+  await page.locator('.cx-finame > #bq-regras:last-child').waitFor({ state: 'attached' })
   assert.equal(await page.locator('.fm-premises-callout').count(), 0)
   assert.equal(await history.evaluate(el => el.open), false)
   assert.equal(await flow.evaluate(el => el.open), false)
+  await page.locator('#bq-regras > summary').click()
+  await page.getByRole('heading', { name: 'Regras do produto e fontes', exact: true }).waitFor()
   await history.locator('summary').click()
   await history.getByText(/DI no prazo de 48 meses/).waitFor()
   const curva = history.locator('svg.ml-svg')
@@ -60,7 +62,7 @@ async function check(page) {
   if (qa) await history.screenshot({ path: `${qa}/historico-di-indexador-${qaNome(page)}.png` })
   assert.match(await history.innerText(), /TFC:[\s\S]*diferença de −1,50 p.p. frente ao DI/)
   // Grade de cenários (11/12/2026): a comparação A/B virou coluna na grade; incluir um cenário TFB na grade.
-  await page.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
+  await page.getByRole('button', { name: 'Novo cenário', exact: true }).click()
   await page.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
   assert.match(await history.innerText(), /TFB:[\s\S]*diferença de −0,50 p.p. frente ao DI/)
   await flow.locator('summary').click()
