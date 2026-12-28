@@ -11,6 +11,8 @@ test('cada série tem uma tentativa antes de nova consulta; até três simultân
   const calls = []
   let running = 0, peak = 0
   const data = await fetchMoedas({
+    // Relógio fixo fora da janela da LD1 (13/11/2026): com o relógio real, o teste falhava dentro da janela de cada trimestre.
+    now: () => Date.UTC(2026, 10, 13, 15),
     fetchImpl: async url => {
       const id = codeOf(url)
       calls.push(id)

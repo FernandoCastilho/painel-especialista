@@ -150,8 +150,8 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(.money-wrap, .cx-rate) input {
   flex: 1 1 auto; height: 44px; min-height: 44px; padding: 0 2px; border: 0; background: transparent;
 }
-/* Taxa fixada pela regra do programa: sem o fundo de campo, para não parecer editável. */
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields .cx-rate:has(input[readonly]) { background: transparent; }
+/* Taxa fixada pela regra do programa: fundo suave, como os campos só de leitura do giro. */
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields .cx-rate:has(input[readonly]) { background: var(--bw-soft); }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields .cx-rate input[readonly] { cursor: default; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(.money-wrap, .cx-rate):has(input:focus-visible) { outline: 3px solid var(--bw-link); outline-offset: 2px; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(.money-wrap, .cx-rate) input:focus-visible { outline: none; }
