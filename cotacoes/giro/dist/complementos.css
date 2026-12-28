@@ -88,16 +88,18 @@ html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.95em;margin-rig
    ou mais (1.152 px aqui dentro). Entre 761 px e isso, dados à esquerda e resultado à vista à direita.
    O slide de apresentação e o celular seguem como estavam. */
 @media screen and (min-width:761px){
-  html:root body:not(.giro-slide) main #terms .tile #inputPair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
-  html:root body:not(.giro-slide) main #terms .tile #inputPair>div:not(:first-child){grid-column:auto}
-  html:root body:not(.giro-slide) main #terms .tile #inputPair>:is(div:first-child,.linhaResumo,#payBlock){grid-column:1/-1}
+  html:root body:not(.giro-slide) main #terms .tile #inputPair{gap:12px 14px}
+  html:root body:not(.giro-slide) main #terms .tile #inputPair.bullet>#rateBox{grid-column:auto}
   html:root body:not(.giro-slide) main #terms .tile #inputPair.bullet>div:has(#date){grid-column:1/-1}
-  html:root body:not(.giro-slide) main #terms .expenseFields{grid-template-columns:minmax(0,1fr)}
-  html:root body:not(.giro-slide) main #terms .expenseSum{max-width:none}
-  html:root body:not(.giro-slide) main #terms .linhaTexto b{display:block}
+  html:root body:not(.giro-slide) main #terms #advCosts .tileBody{padding-top:16px}
+  html:root body:not(.giro-slide) main #terms :is(#condicoes,#simSettings) .linhaTexto b{display:block}
+  html:root body:not(.giro-slide) main #terms :is(#condicoes,#simSettings)>summary{padding-block:8px}
   html:root body:not(.giro-slide) main #terms>.tile:not([open])>.panelHead{flex-wrap:wrap;gap:4px 10px;padding-block:8px}
   html:root body:not(.giro-slide) main #terms>.tile:not([open])>.panelHead>:is(.panelResumo,.linhaTexto){flex:1 0 100%;order:3}
   html:root[data-theme=dark] body:not(.giro-slide) main #terms #results27{border-color:#3A3A3C}
+  html:root main #terms #results27 .part:first-child{border:0}
+  html:root main #terms #results27 .part:nth-child(2){border-top:1px solid var(--panel-line)}
+  html:root main #terms #results27:has(#composicao[open]) .tileBody{padding-bottom:12px}
 }
 @media screen and (min-width:1152px){
   html:root body:not(.giro-slide) main #terms{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}
