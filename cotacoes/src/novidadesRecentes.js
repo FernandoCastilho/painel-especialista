@@ -3,8 +3,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '28/12/2026',
-    destaques: ['BNDES com o visual do Capital de Giro e o resultado à vista ao preencher', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
+    destaques: ['BNDES com o visual do Capital de Giro e o resultado à vista ao preencher', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior', 'Bancos: receita do BTG e lucro do Santander corrigidos no balanço histórico'],
     items: [
+      'Em Bancos, no Balanço histórico, a receita do BTG agora usa uma conta que não muda de conteúdo entre um balanço e outro. Em 2024, passa de R$ 34,66 bi para R$ 24,65 bi. O lucro do Santander foi corrigido no 2T2023 (R$ 1,60 bi) e no 2T2026 (R$ 2,96 bi), que o banco entregou à CVM com o imposto errado; a tela mostra os dois números. A receita ganhou um aviso: ela não serve para comparar um banco com outro. Os demais números não mudaram.',
       'O BNDES ganhou o visual do Capital de Giro no Finame Materiais, Veículos e BK, no Brasil Soberano e no BNDES Giro. São três quadros numerados: Dados da operação, Encargos e custos e Resultado da simulação. Abaixo ficam a Comparação de cenários, o Fluxo de pagamentos, as Parcelas e as Regras e fontes. Cada quadro abre e fecha e, fechado, mostra o resumo no título. No celular, a 1ª parcela, o total pago e o CET acompanham o preenchimento.',
       'Ainda no BNDES, prazo, carência e custo financeiro também podem ser mudados nos primeiros quadros e valem para o cenário aberto. A data da formalização e a praça do contrato ficam em Condições. Os botões de e-mail, PDF e WhatsApp ficam no fim do Resultado, agora com o nome de cada um. A comparação ganhou a linha de juros. As regras, que ficavam no "?", agora têm quadro próprio. Nenhuma conta, taxa ou regra mudou.',
       'No BNDES, com o custo Brasil Soberano, o campo Taxa BNDES agora mostra 1,50% a.a., a taxa do programa. A conta já usava essa taxa, mas o campo mostrava a da linha, como 1,25% no Finame Materiais. Nesse custo, a taxa não pode ser alterada. Ao trocar de custo, volta a taxa que estava no campo. Nenhuma conta mudou.',
