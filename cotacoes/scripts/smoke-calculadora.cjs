@@ -87,8 +87,9 @@ async function conferirGiro(giro, esperado) {
     payment: brl(first), costInterest27: brl(interest), costTax27: brl(iof),
     totalPaid27: brl(total), net: brl(net), cost: brl(interest + iof), annualCet27: annual,
   }
+  // Na tela média a composição do custo entra recolhida: o valor é lido mesmo sem estar à vista.
   for (const [id, valor] of Object.entries(valores)) {
-    assert.equal(normalize(await giro.locator('#' + id).innerText()), valor, id)
+    assert.equal(normalize(await giro.locator('#' + id).textContent()), valor, id)
   }
   assert.equal(await giro.locator('#iof').inputValue(), semMoeda(iof))
   assert.match(await giro.locator('#paymentNote27').innerText(), /07\/12\/2026/)
