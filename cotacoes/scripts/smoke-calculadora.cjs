@@ -193,6 +193,7 @@ async function conferirPacoteGiro(b, base, width, out) {
     await p.waitForTimeout(250)
     const resultado = await campo('results27').evaluate(el => ({ escondido: el.scrollHeight - el.clientHeight, rolagem: getComputedStyle(el).overflowY, teto: getComputedStyle(el).maxHeight }))
     assert.ok(resultado.escondido <= 1 && resultado.rolagem === 'visible' && resultado.teto === 'none', 'Resultado sem parte escondida em 1366 x 640: ' + JSON.stringify(resultado))
+    await campo('clearFirst').click()
     await p.setViewportSize({ width: 1366, height: 768 })
   }
   // Botões só com ícone: sem texto na tela, com nome para leitor de tela e dica do mouse.
