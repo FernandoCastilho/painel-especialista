@@ -56,7 +56,7 @@ async function conferirMemoria(browser, width, theme) {
     await p.locator('#bw-profile').selectOption('finame-veiculos')
     await p.locator('#fm-valor').fill('2.345.678,00')
     await prazo(p, 1).fill('120')
-    await p.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
+    await p.getByRole('button', { name: 'Novo cenário', exact: true }).click()
     await prazo(p, 2).fill('60')
     await p.getByLabel('Carência do cenário 2 em meses', { exact: true }).fill('6')
     await p.getByLabel('Custo financeiro do cenário 2', { exact: true }).selectOption('tfb')
@@ -131,15 +131,16 @@ async function conferirMemoria(browser, width, theme) {
         await page.locator('.fm-cen-grade').waitFor()
         // Regressão visual aprovada em 13/11: resumo de câmbio fora da calculadora.
         assert.equal(await page.locator('.alerta-variacao').count(), 0)
-        // Roteiro com a grade (11/12/2026): 1 Demanda do cliente, 2 Encargos, 3 Cenários.
-        assert.deepEqual((await page.locator('.cx-finame :is(.fm-group > h3, .fm-cen-topo > h3, .rt-timeline > h3)').allInnerTexts()).map(text => text.replace(/\s+/g, ' ').trim()),
-          ['1 Demanda do cliente', '2 Encargos', '3 Cenários'])
+        // Visual do Capital de Giro (28/12/2026): quadros que abrem e fecham, os três primeiros numerados.
+        assert.deepEqual(await page.locator('.cx-finame .bq-quadro > summary > h3').allTextContents(),
+          ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Fluxo de pagamentos', 'Parcelas', 'Regras e fontes'])
+        assert.deepEqual(await page.locator('.cx-finame .bq-num').allTextContents(), ['01', '02', '03'])
+        assert.deepEqual(await page.locator('.cx-finame .bq-quadro').evaluateAll(all => all.map(el => el.open)), [true, true, true, true, false, false, false])
         assert.equal(await page.locator('.fm-timeline, .rt-timeline').count(), 0, 'sem linha do tempo')
         const flow = page.locator('.cx-finame > details.bndes-flow-callout')
-        await page.locator('.cx-finame > details.bndes-flow-callout:last-child').waitFor({ state: 'attached' })
-        await flow.locator('summary', { hasText: 'Fluxo de pagamentos da cotação' }).waitFor()
+        await page.locator('.cx-finame > #bq-regras:last-child').waitFor({ state: 'attached' })
         assert.equal(await flow.evaluate(el => el.open), false)
-        const history = page.locator('.cx-finame > details.fm-indexers-callout')
+        const history = page.locator('#bq-regras details.fm-indexers-callout')
         assert.equal(await history.evaluate(el => el.open), false)
         // Data da liberação e praça ficam na Demanda (passo 1), sem gaveta: com erro na data o resultado some.
         const releaseDate = await page.locator('#fm-data-lib').inputValue()
@@ -148,13 +149,47 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await page.locator('.bndes-flow-callout').count(), 0, 'sem resultado com a data em erro')
         await page.locator('#fm-data-lib').fill(releaseDate)
         await page.locator('.bndes-flow-callout').waitFor()
-        const singleLayout = await page.locator('.fm-quote-layout').evaluate(layout => {
-          const rect = sel => layout.querySelector(sel).getBoundingClientRect()
-          const operation = rect('.fm-operation'), costs = rect('.fm-costs')
-          return { operationLeft: operation.left, operationBottom: operation.bottom, costsLeft: costs.left, costsTop: costs.top }
-        })
-        // Perfil do Capital de Giro (14/12/2026): Demanda e Encargos empilhados em largura total em todas as larguras.
-        assert.ok(singleLayout.costsTop >= singleLayout.operationBottom && Math.abs(singleLayout.costsLeft - singleLayout.operationLeft) <= 1, 'Operação e Custos empilhados')
+        // Desenho aprovado em 28/12/2026: três quadros lado a lado no computador largo, resultado à direita no médio, um embaixo do outro no celular.
+        const caixas = () => page.locator('.bq-colunas').evaluate(area => Object.fromEntries(['.fm-operation', '.fm-costs', '#bq-resultado', '.bq-faixa'].map(sel => { const { left, right, top, bottom, height } = area.querySelector(sel).getBoundingClientRect(); return [sel, { left, right, top, bottom, height }] })))
+        const quadros = await caixas(), dados01 = quadros['.fm-operation'], encargos02 = quadros['.fm-costs'], resultado03 = quadros['#bq-resultado']
+        if (width >= 1200) assert.ok(encargos02.left >= dados01.right && resultado03.left >= encargos02.right && Math.abs(resultado03.top - dados01.top) <= 1, '01, 02 e 03 lado a lado: ' + JSON.stringify(quadros))
+        else if (width > 760) assert.ok(encargos02.top >= dados01.bottom && resultado03.left >= dados01.right && Math.abs(resultado03.top - dados01.top) <= 1, 'dados à esquerda e resultado à direita: ' + JSON.stringify(quadros))
+        else assert.ok(encargos02.top >= dados01.bottom && resultado03.top >= encargos02.bottom, 'um quadro embaixo do outro: ' + JSON.stringify(quadros))
+        // No celular a resposta fica no alto enquanto a pessoa preenche e leva ao quadro 03.
+        const faixa = page.locator('.bq-faixa')
+        assert.equal(await faixa.isVisible(), width <= 760, 'faixa do resultado só no celular')
+        const linhaDaGrade = nome => page.locator('.fm-cen-grade tbody tr', { has: page.getByRole('rowheader', { name: nome, exact: true }) }).locator('td').first().innerText()
+        assert.equal(await page.locator('#bq-resultado .is-total dd').innerText(), await linhaDaGrade('Total'), 'quadro 03 e comparação mostram o mesmo total')
+        if (width <= 760) {
+          await page.locator('#fm-tac').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+          const presa = await faixa.evaluate(el => { const box = el.getBoundingClientRect(); return { cabecalho: Math.max(0, document.querySelector('.term-head')?.getBoundingClientRect().bottom ?? 0), altura: box.height, top: box.top, bottom: box.bottom, solta: document.elementFromPoint(box.left + box.width / 2, box.bottom - 8)?.closest('.bq-faixa') === el } })
+          assert.ok(presa.top >= 0 && Math.abs(presa.top - presa.cabecalho) <= 4 && presa.altura <= 64 && presa.solta, 'faixa à vista durante o preenchimento: ' + JSON.stringify(presa))
+          await page.screenshot({ path: path.join(out, `${width}-${theme}-faixa.png`) })
+          await faixa.click()
+          await page.waitForFunction(() => { const top = document.querySelector('#bq-resultado').getBoundingClientRect().top; return top >= 40 && top < 300 })
+          await page.evaluate(() => window.scrollTo(0, 0))
+        }
+        // Rótulos, resumos e botões de envio inteiros, sem corte.
+        await page.evaluate(() => document.querySelectorAll('#bq-dados, #bq-encargos, #bq-resultado, #bq-comparacao').forEach(el => { el.open = false }))
+        const cortados = () => page.locator('.cx-finame :is(.bq-resumo, .fm-group .fm-rotulo label, .fm-group .cx-label, .bq-enviar button, .bq-numeros dd)').evaluateAll(all => all.filter(el => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1).map(el => `${el.textContent} ${el.scrollWidth}>${el.clientWidth}`))
+        assert.deepEqual(await cortados(), [], 'resumos dos quadros fechados inteiros')
+        await page.screenshot({ path: path.join(out, `${width}-${theme}-fechados.png`) })
+        await page.evaluate(() => document.querySelectorAll('#bq-dados, #bq-encargos, #bq-resultado, #bq-comparacao').forEach(el => { el.open = true }))
+        assert.deepEqual(await cortados(), [], 'rótulos e números inteiros')
+        // Fechar um quadro mostra o que está valendo; reabrir devolve os campos.
+        await page.locator('#bq-dados > summary').click()
+        assert.match(await page.locator('#bq-dados .bq-resumo').innerText(), /R\$ 1 mi · 48 m/)
+        assert.equal(await page.locator('#fm-valor').isVisible(), false)
+        await page.locator('#bq-dados > summary').click()
+        assert.equal(await page.locator('#fm-valor').isVisible(), true)
+        // Formalização e praça ficam em Condições.
+        await page.locator('.bq-condicoes > summary').click()
+        for (const id of ['#fm-data-form', '#fm-praca']) assert.equal(await page.locator(id).isVisible(), true, id)
+        await page.locator('.bq-condicoes > summary').click()
+        // Campos do cenário aberto: 01 e 02 mudam a mesma coluna da comparação.
+        await page.locator('#fm-prazo').fill('60')
+        assert.equal(await page.getByLabel('Prazo do cenário 1 em meses', { exact: true }).inputValue(), '60')
+        await page.locator('#fm-prazo').fill('48')
         assert.equal(await page.locator('.bw-heading .bndes-official-logo').count(), 1, 'logo permanece no cabeçalho principal')
         assert.doesNotMatch(await page.locator('#bw-title').innerText(), /Finame Materiais/i, 'não repete a linha padrão no título')
         assert.equal(await page.locator('#bw-profile').inputValue(), 'finame-materiais', 'linha padrão permanece disponível')
@@ -205,7 +240,7 @@ async function conferirMemoria(browser, width, theme) {
         // Decisão de 13/11/2026: a tela acompanha o tema (campo branco no claro, fundo escuro das calculadoras no escuro).
         // A grade tirou o seletor #fm-custo da definição; o campo de valor segue a mesma paleta.
         // O R$ fica dentro do campo (perfil do giro): a cor é a da moldura do campo, não a do input interno, que é transparente.
-        assert.equal(await page.locator('#fm-valor').evaluate(element => getComputedStyle(element.closest('.money-wrap') ?? element).backgroundColor), theme === 'dark' ? 'rgb(13, 11, 9)' : 'rgb(255, 255, 255)', 'campos acompanham a paleta de Capital de Giro')
+        assert.equal(await page.locator('#fm-valor').evaluate(element => getComputedStyle(element.closest('.money-wrap') ?? element).backgroundColor), theme === 'dark' ? 'rgb(17, 17, 19)' : 'rgb(255, 255, 255)', 'campos acompanham a paleta de Capital de Giro')
         assert.equal(await page.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
         assert.equal(await page.locator('.fm-summary').count(), 0, 'resumo duplicado removido')
         assert.equal(await page.locator('.fm-comparison').count(), 0)
@@ -220,8 +255,8 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await grade.locator('.is-melhor').count(), 0, 'sem coluna verde de menor CET')
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').inputValue(), '12,00')
         assert.match(await grade.locator('.fm-cen-data').innerText(), /Painel · 06\/11\/2026/)
-        await page.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
-        assert.equal(await grade.locator('.fm-cen-titulo').count(), 2, 'o "+" inclui um cenário novo copiando o último')
+        await page.getByRole('button', { name: 'Novo cenário', exact: true }).click()
+        assert.equal(await grade.locator('.fm-cen-titulo').count(), 2, 'o botão inclui um cenário novo copiando o último')
         await grade.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 2 em % a.a."]').inputValue(), '13,00')
         if (width <= 390) await proveLastColumn(page.locator('.fm-cen-scroll'), path.join(out, `${width}-${theme}-grade-last-column.png`))
@@ -249,14 +284,8 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await grade.locator('tbody tr', { has: page.getByRole('rowheader', { name: 'Total', exact: true }) }).innerText(), gradeTotalAntes, 'resultado preservado ao consultar taxas')
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'sem rolagem lateral da página')
         if (width === 1440) {
-          const positions = await page.locator('.fm-group').evaluateAll(groups => groups.map(group => ({ x: group.getBoundingClientRect().x, y: group.getBoundingClientRect().y })))
-          // Disposição de 11/11/2026 (Operação e Custos lado a lado) substituída em 14/12/2026 pela ordem de Fernando:
-          // "a tela do BNDES Finame no mesmo perfil de tela e design do Capital de Giro". Demanda e Encargos empilhados
-          // em largura total, como Definição e Encargos do giro; a grade continua abaixo, em largura total.
-          assert.equal(positions.length, 3, 'Operação, Encargos e Cenários como blocos de entrada')
-          assert.ok(Math.abs(positions[1].x - positions[0].x) < 1 && positions[1].y > positions[0].y, 'Operação e Encargos empilhados no desktop, como no giro')
-          assert.ok(positions[2].y > positions[0].y, 'Cenários abaixo de Operação e Encargos no desktop')
-          assert.deepEqual(await page.locator('.fm-costs').evaluate(group => ['#fm-compare', '#fm-fgi', '#fm-per-l, .fm-field-per', '.fm-pills'].map(selector => !!group.querySelector(selector))), [false, true, false, true], 'sem comparação na definição; FGI e condições fixas dentro de Encargos (juros na carência ficam na Demanda)')
+          assert.ok((await page.locator('.fm-cenarios').boundingBox()).y >= (await page.locator('.bq-colunas').boundingBox()).y + (await page.locator('.bq-colunas').boundingBox()).height, 'comparação abaixo dos três quadros')
+          assert.deepEqual(await page.locator('.fm-costs').evaluate(group => ['#fm-compare', '#fm-fgi', '#fm-per-l, .fm-field-per', '#fm-custo'].map(selector => !!group.querySelector(selector))), [false, true, false, true], 'FGI e custo financeiro em Encargos; juros na carência em Dados')
         }
         await page.screenshot({ path: path.join(out, `${width}-${theme}-grade.png`), fullPage: true })
         // FGI Tradicional: o ECG à vista entra no total da grade e do resultado, sem mudar juros, parcelas nem principal.

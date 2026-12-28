@@ -22,8 +22,8 @@ async function setup(t, overrides = {}, props = {}) {
   const deps = { './CetExemplo.jsx': { cetExplica: () => null }, './ExpandablePanel.jsx': { __esModule: true, default: () => null }, './BndesCompare.jsx': { __esModule: true, default: () => null }, './FinameComparisonLayout.css': {}, './CalculatorIcons.jsx': { FinameIcon: () => null }, react: React, './MoneyInput.jsx': { __esModule: true, default: () => null }, './Estado.jsx': { __esModule: true, default: () => null }, './useHolidays.js': { useHolidays: () => ({ ctx: {} }) }, './glossary.js': await import('../src/glossary.js'), './CalculatorHelp.jsx': { __esModule: true, default: () => null }, './useDataFile.js': { useDataFile: () => ({ status: 'ready', data: { series } }) }, './useMacro.js': { useMacro: () => ({ data: {} }) } }
   deps['./useCurves.js'] = { useCurves: () => ({ data: { br: { sourceDate: '2026-11-06', curves: { '2026-11-06': [[21, 11], [1008, 13], [2520, 15]] } } } }) }
   deps['./bndesHistorico.js'] = await import('../src/bndesHistorico.js')
-  deps['./Roteiro.jsx'] = { step: (number, text) => `${number} ${text}` }
-  for (const component of ['FluxoPagamentos', 'ReferenciaMercado', 'EmailEnvelope', 'WhatsAppCotacao', 'BndesDetails', 'PracaContratoBusca']) deps[`./${component}.jsx`] = { __esModule: true, default: () => null }
+  deps['./Roteiro.jsx'] = { ComposicaoDoCusto: () => null }
+  for (const component of ['FluxoPagamentos', 'ReferenciaMercado', 'EmailEnvelope', 'WhatsAppCotacao', 'BndesDetails', 'BndesQuadro', 'PracaContratoBusca']) deps[`./${component}.jsx`] = { __esModule: true, default: () => null }
   deps['./EmailEnvelope.jsx'].EmailEnvelopePdf = () => null
   deps['./BndesPecas.css'] = {}
   deps['./bndesFluxo.js'] = await import('../src/bndesFluxo.js')
@@ -67,7 +67,7 @@ async function setup(t, overrides = {}, props = {}) {
   await render.settle()
   const field = id => nodes(render.value).find(node => node.props?.id === id)
   const byLabel = label => nodes(render.value).find(node => node.props?.['aria-label'] === label)
-  const hasResult = () => nodes(render.value).some(node => node.props?.title === 'Fluxo de pagamentos da cotação')
+  const hasResult = () => nodes(render.value).some(node => node.props?.titulo === 'Fluxo de pagamentos')
   const change = async (id, value) => { field(id).props.onChange({ target: { value, checked: value } }); await render.settle() }
   const changeLabel = async (label, value) => { byLabel(label).props.onChange({ target: { value } }); await render.settle() }
   const click = async pred => { nodes(render.value).find(pred).props.onClick(); await render.settle() }
@@ -196,6 +196,32 @@ test('taxas manuais não liberam comparação entre datas nem faixas incompatív
   assert.match(semFaixa.error, /mesma faixa/)
 })
 
+// Visual do Giro (28/12/2026): prazo, carência e custo também se editam nos quadros 01 e 02, sempre no cenário aberto.
+test('quadros 01 e 02 editam só o cenário aberto e mostram os mesmos números da comparação', async t => {
+  const { render, field, byLabel, change, changeLabel, addCenario, result, rateValue, click } = await setup(t)
+  await addCenario()
+  await changeLabel('Prazo do cenário 2 em meses', '60')
+  const abrir = async n => click(node => node.type === 'button' && node.props?.['aria-pressed'] !== undefined && !node.props.className && norm(text(node)) === `Cenário ${n}`)
+  await abrir(2)
+  assert.equal(field('fm-prazo').props.value, '60')
+  await change('fm-prazo', '36'); await change('fm-carencia', '6'); await change('fm-custo', 'tfb'); await change('fm-taxa', '9,5')
+  assert.deepEqual([1, 2].map(n => byLabel(`Prazo do cenário ${n} em meses`).props.value), ['48', '36'])
+  assert.deepEqual([1, 2].map(n => byLabel(`Carência do cenário ${n} em meses`).props.value), ['3', '6'])
+  assert.deepEqual([1, 2].map(n => byLabel(`Custo financeiro do cenário ${n}`).props.value), ['tfc', 'tfb'])
+  assert.deepEqual([rateValue(0), rateValue(1)], ['10,00', '9,5'])
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  const quadro = () => text(nodes(render.value).find(node => node.props?.id === 'bq-resultado'))
+  assert.ok(quadro().includes(brl(result(1).total)) && quadro().includes(brl(result(1).primeiraParcela)))
+  const composicao = nodes(render.value).find(node => node.props?.title === 'Composição do custo').props
+  assert.ok(Math.abs(composicao.parts.reduce((soma, parte) => soma + parte.value, 0) - composicao.total.value) < 0.005, 'as partes somam o custo total')
+  await abrir(1)
+  assert.equal(field('fm-prazo').props.value, '48')
+  assert.ok(quadro().includes(brl(result(0).total)))
+  await change('fm-prazo', '500')
+  assert.match(quadro(), /Confira os campos marcados/)
+  assert.equal(nodes(render.value).find(node => node.props?.id === 'bq-dados').props.resumo, 'Revise os dados')
+})
+
 test('pós-fixados sem cotação nem Focus não calculam e a troca preserva as condições', async t => {
   const { field, byLabel, hasResult, changeLabel, navigation } = await setup(t)
   field('fm-valor').props.onChange('600.000,00')
@@ -279,7 +305,7 @@ test('grade mostra taxa final e CET de cada cenário, reutilizando resultados', 
   assert.ok(text(gradeRow('CET estimado a.a.')).includes(pct(second.cet.anual, 2)))
 })
 
-test('histórico junta o DI e os indexadores escolhidos num gráfico; o fluxo de pagamentos fecha a página', async t => {
+test('histórico junta o DI e os indexadores escolhidos num gráfico; regras e fontes fecham a página', async t => {
   const { render, changeLabel, addCenario } = await setup(t)
   const ids = () => nodes(render.value).find(node => node.props?.compactHelp)?.props.items.map(item => item.id).join(',')
   assert.equal(ids(), 'di,tfc')
@@ -289,7 +315,8 @@ test('histórico junta o DI e os indexadores escolhidos num gráfico; o fluxo de
   await changeLabel('Custo financeiro do cenário 2', 'tfb')
   assert.equal(ids(), 'di,tfc,tfb')
   assert.match(text(render.value).replace(/\s+/g, ' '), /DI no prazo de 48 meses.*TFC\s*:.*TFB\s*:/)
-  assert.equal(render.value.props.children.filter(Boolean).at(-1).props.title, 'Fluxo de pagamentos da cotação')
+  assert.deepEqual(nodes(render.value).filter(node => node.props?.titulo).map(node => node.props.titulo),
+    ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Fluxo de pagamentos', 'Parcelas', 'Regras e fontes'])
 })
 
 // Observação 2 do parecer do Auditor (12/12/2026): a taxa digitada numa coluna não vaza para outra;

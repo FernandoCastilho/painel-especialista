@@ -34,7 +34,7 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
       // Quadro 4, Parcelas da operação, Copiar tabela e Premissas saíram (Fernando, 24/12/2026).
       assert.equal(await page.locator('.be-grid, .fm-result-workspace, #fm-parcelas, .fm-cen-copiar, .fm-premises-callout, .fm-cen-intro').count(),0)
       // Grade de cenários: sem selo "Menor CET" (14/12/2026); total e CET visíveis sem destaque enganoso.
-      await page.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
+      await page.getByRole('button', { name: 'Novo cenário', exact: true }).click()
       await page.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
       await page.locator('.fm-cen-grade').waitFor()
       assert.equal(await page.locator('.fm-cen-selo').count(), 0, 'sem selo de menor CET na grade')

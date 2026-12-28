@@ -67,27 +67,29 @@ test('exemplo de abertura da tela: R$ 1 milhão, 48 meses, 3 de carência, TFC d
   assert.deepEqual(r.parcelas.slice(0, 3).map(p => p.parcela > 0), [false, false, true])
 })
 
-test('a tela segue a ordem do roteiro e termina no fluxo de pagamentos', async () => {
+test('a tela segue a ordem dos quadros e termina em regras e fontes', async () => {
   const source = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
   // Roteiro com a grade (11/12/2026): 1 Demanda, 2 Encargos, 3 Cenários; o quadro 4 saiu em 24/12/2026.
-  const order = ["step(1, 'Demanda do cliente')", "step(2, 'Encargos')", "step(3, 'Cenários')",
-    'title="Memória completa do fluxo"', 'title="Histórico dos indexadores"', 'title="Fluxo de pagamentos da cotação"'].map(text => source.indexOf(text))
-  assert.ok(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1])), `blocos na ordem do roteiro: ${order}`)
+  const order = ['titulo="Dados da operação"', 'titulo="Encargos e custos"', 'titulo="Resultado da simulação"', 'titulo="Comparação de cenários"',
+    'titulo="Fluxo de pagamentos"', 'titulo="Parcelas"', 'titulo="Regras e fontes"', 'title="Histórico dos indexadores"'].map(text => source.indexOf(text))
+  assert.ok(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1])), `quadros na ordem: ${order}`)
   // A linha do tempo saiu em 21/11/2026.
   assert.doesNotMatch(source, /LinhaDoTempo/)
   // Demanda: a gaveta "Detalhes do contrato" saiu (proposta, item 6) — liberação, formalização e praça ficam na definição.
   assert.doesNotMatch(source, /fm-contrato/)
   assert.doesNotMatch(source, /Detalhes do contrato/)
-  for (const campo of ["field('data-lib'", "field('data-form'", "field('praca'", "seg('porte'", "seg('per'"]) {
-    assert.ok(source.indexOf(campo) > source.indexOf("step(1, 'Demanda do cliente')") && source.indexOf(campo) < source.indexOf("step(2, 'Encargos')"), campo)
+  // Formalização e praça moram em Condições, dentro do quadro 01.
+  assert.match(source, /const condicoes = <>\s*\{field\('data-form'[\s\S]*?\{field\('praca'/)
+  for (const campo of ["field('data-lib'", '{condicoes}', "seg('porte'", "seg('per'"]) {
+    assert.ok(source.indexOf(campo) > order[0] && source.indexOf(campo) < order[1], campo)
   }
   // Encargos mantêm os nomes do produto; o custo financeiro agora varia por coluna na grade (passo 3).
   for (const nome of ["field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC (R$)'", '/>FGI Tradicional</label>']) {
-    assert.ok(source.indexOf(nome) > source.indexOf("step(2, 'Encargos')") && source.indexOf(nome) < source.indexOf("step(3, 'Cenários')"), nome)
+    assert.ok(source.indexOf(nome) > order[1] && source.indexOf(nome) < order[2], nome)
   }
   assert.doesNotMatch(source, /Comparar com outro custo/)
   assert.match(source, /<th scope="row">Custo financeiro\{/)
   // A curva de mercado usa o prazo digitado dentro do mesmo callout do histórico.
-  assert.match(source.slice(order.at(-2), order.at(-1)), /<ReferenciaMercado .*prazoMeses=\{prazo \?\? undefined\}/)
-  assert.match(source.slice(order.at(-1)), /<\/BndesDetails>\}\s*<\/section>\s*\)\s*\}\s*$/)
+  assert.match(source.slice(order.at(-1)), /<ReferenciaMercado .*prazoMeses=\{prazo \?\? undefined\}/)
+  assert.match(source.slice(order.at(-1)), /\{regrasAjuda\}\s*<\/BndesQuadro>\s*<\/section>\s*\)\s*\}\s*$/)
 })
