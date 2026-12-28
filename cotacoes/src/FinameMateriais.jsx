@@ -110,7 +110,13 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // Grade de cenários (11/12/2026): prazo, carência e custo variam por coluna; a primeira coluna é o comportamento atual.
   const chaveGrade = chaveCenariosDoProduto(produto)
   const gradeInicial = () => giro ? estadoInicialBndesGiro() : estadoInicialCenarios(cenarioDaDemanda({ prazo: '48', carencia: '3', custo: FINAME_FUNDING_OPTIONS[0].id }))
-  const [grade, setGrade] = useState(() => (slide && !salva ? null : carregarCenarios(chaveGrade)) ?? gradeInicial())
+  // Taxa digitada em outra linha não vale nesta (só as Pré, sem cotação, ficam), como na troca de linha.
+  const semTaxaDigitada = g => ({ ...g, cenarios: g.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) })
+  const [grade, setGrade] = useState(() => {
+    const guardada = carregarCenarios(chaveGrade)
+    if (!guardada) return gradeInicial()
+    return mesmaLinha || chaveCenariosDoProduto(salva.produto) !== chaveGrade ? guardada : semTaxaDigitada(guardada)
+  })
   const guardaGrade = proxima => { setGrade(proxima); if (!slide) salvarCenarios(proxima, chaveGrade) }
   const [taxaManualRemovida, setTaxaManualRemovida] = useState(null) // { indice, taxaManual } para Desfazer
   const [cenarioRemovido, setCenarioRemovido] = useState(null) // grade anterior, para Desfazer ao tirar cenário
@@ -157,7 +163,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       if (!slide) salvarCenarios(grade, chaveAnterior)
       setGrade(carregarCenarios(chaveGrade) ?? gradeInicial())
     } else {
-      guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) })
+      guardaGrade(semTaxaDigitada(grade))
     }
     setBndesText(String(REGRAS.taxaBndes[porte]).replace('.', ','))
     if (REGRAS.periodicidadesCarencia && !REGRAS.periodicidadesCarencia.includes(periodicidade)) setPeriodicidade(REGRAS.periodicidadesCarencia[0])

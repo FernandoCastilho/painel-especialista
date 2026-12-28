@@ -47,7 +47,7 @@ test('os cenários do Finame e os do BNDES Giro voltam, qualquer que seja a últ
   assert.deepEqual([carregarCenarios(), carregarCenarios(BNDES_GIRO_CENARIOS_KEY)], [finame, giro])
 })
 
-test('o slide só mostra a simulação do Finame Materiais que está na aba e não traz a de outra visita', t => {
+test('o slide só mostra a simulação que está na aba e não traz a de outra visita', t => {
   const n = navegador(t), materiais = visita({ produto: 'materiais' })
   salvarCenarios(finame)
   guardarVisita(materiais)
@@ -55,8 +55,22 @@ test('o slide só mostra a simulação do Finame Materiais que está na aba e n�
   n.novaAba()
   assert.equal(lerVisita({ slide: true }), null)
   assert.deepEqual(Object.keys(globalThis.sessionStorage), [], 'o slide não escreve na aba')
+})
+
+test('com duas abas, mexer no BNDES Giro em uma não devolve cenários velhos do Finame mudados na outra', t => {
+  const n = navegador(t)
+  salvarCenarios(finame)
   guardarVisita(visita())
-  assert.equal(lerVisita({ slide: true }), null, 'simulação de Veículos não entra no slide de Materiais')
+  const abaB = globalThis.sessionStorage
+  n.novaAba(); lerVisita()
+  const novo = { cenarios: [cenario({ prazo: '72' })], escolhido: 0 }
+  salvarCenarios(novo)
+  guardarVisita(visita())
+  globalThis.sessionStorage = abaB
+  salvarCenarios(giro, BNDES_GIRO_CENARIOS_KEY)
+  guardarVisita(visita({ produto: 'bndes-giro' }))
+  n.novaAba(); lerVisita()
+  assert.deepEqual([carregarCenarios(), carregarCenarios(BNDES_GIRO_CENARIOS_KEY)], [novo, giro])
 })
 
 test('cada aba recarrega a própria simulação, e abrir uma aba não regrava o aparelho', t => {

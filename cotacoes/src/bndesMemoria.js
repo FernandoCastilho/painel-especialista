@@ -2,7 +2,7 @@
 // A aba guarda a própria cópia, e assim duas abas abertas não se misturam. A cópia do aparelho traz a
 // última simulação e só é lida quando a aba começa vazia. Nada sai do navegador.
 import { cgToday } from './contaGarantida.js'
-import { FINAME_CENARIOS_KEY, BNDES_GIRO_CENARIOS_KEY } from './finameCenarios.js'
+import { FINAME_CENARIOS_KEY, BNDES_GIRO_CENARIOS_KEY, chaveCenariosDoProduto } from './finameCenarios.js'
 import { TLP_CENARIOS_KEY, LCD_CENARIOS_KEY } from './bndesProjecaoCenarios.js'
 import { PRACAS_CONTRATO } from './pracaContrato.js'
 
@@ -35,8 +35,7 @@ export function lerVisita({ slide = false } = {}) {
     const antiga = visita ? null : objeto(ler(aparelho, `${ANTIGA}materiais`))
     if (antiga) visita = { produto: 'materiais', form: antiga }
   }
-  // O slide é o do Finame Materiais: a simulação de outra linha não entra nele.
-  if (!visita || (slide && visita.produto !== 'materiais')) return null
+  if (!visita) return null
   const form = { ...objeto(visita.form) }
   if (!PRACAS_CONTRATO.some(p => p.id === form.praca)) delete form.praca
   return { produto: typeof visita.produto === 'string' ? visita.produto : '', form, dia: dia(visita.dia), definida: dia(visita.definida) }
@@ -60,9 +59,11 @@ export const guardarNaAba = visita => gravar(abrir('sessionStorage'), BNDES_VISI
 // Devolve onde ficou: 'aparelho', 'aba' ou '' (só na memória da tela).
 export function guardarVisita(visita) {
   const naAba = guardarNaAba(visita), aba = abrir('sessionStorage'), aparelho = abrir('localStorage')
-  const form = { ...visita.form }, grades = {}
+  // A grade da linha em uso é a desta aba; a da outra linha pode ter mudado em outra aba e fica como está no aparelho.
+  const form = { ...visita.form }, grades = { ...objeto(objeto(ler(aparelho, BNDES_VISITA_KEY))?.grades) }, emUso = chaveCenariosDoProduto(visita.produto)
   for (const chave of NUMEROS) form[chave] = numero(form[chave])
   for (const chave of GRADES) {
+    if (chave !== emUso && grades[chave]) continue
     const grade = ler(aba, chave)
     if (Array.isArray(grade?.cenarios)) grades[chave] = { ...grade, cenarios: grade.cenarios.map(c => ({ ...c, taxaManual: numero(c.taxaManual) })) }
   }
