@@ -3,9 +3,10 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { fromInput, useIntraday } from './useHistory.js'
 import { marketDate } from './marketReturns.js'
 import { marketPreviews } from './marketPreviews.js'
+import { linhaDoCartao } from './linhaDoDia.js'
 import { upcoming } from './agenda.js'
 import Sparkline from './Sparkline.jsx'
-import { FINIMP_MARGEM, FINIMP_MODOS, SPARK_NOTE, finimpConverte, finimpParidade, ibovSpark, kpiItems, kpiSparks, moedasCabecalho, paridadeSufixoAria, paridadeSufixoVisivel, rangeText, tapeItems, timeWeightedMean } from './terminal.js'
+import { FINIMP_MARGEM, FINIMP_MODOS, finimpConverte, finimpParidade, ibovSpark, kpiItems, kpiSparks, moedasCabecalho, paridadeSufixoAria, paridadeSufixoVisivel, rangeText, tapeItems, timeWeightedMean } from './terminal.js'
 import HelpDialog from './HelpDialog.jsx'
 import MoneyInput from './MoneyInput.jsx'
 import { parseMoneyInput } from './moneyInput.js'
@@ -69,7 +70,10 @@ function useDaySeries() {
   const usd = useIntraday('USD', today)
   const eur = useIntraday('EUR', today)
   const eurusd = useIntraday('EURUSD', today)
-  return marketPreviews(usd.retainedPoints, eur.retainedPoints, marketDate(Date.now()), eurusd.retainedPoints)
+  return {
+    series: marketPreviews(usd.retainedPoints, eur.retainedPoints, marketDate(Date.now()), eurusd.retainedPoints),
+    amostras: { USD: usd.retainedPoints, EUR: eur.retainedPoints, EURUSD: eurusd.retainedPoints },
+  }
 }
 
 // Indicadores do topo do Mercado: a linha "Aprender" (com o Conceito do dia), os avisos (`aviso`: feriados)
@@ -77,7 +81,7 @@ function useDaySeries() {
 // fica abaixo da tabela do Mercado hoje; aqui só aparece se for passada. Clique num quadro abre o gráfico da moeda ou a aba de juros.
 // Enquanto as cotações não chegam (`loading`), os quadros aparecem como formas vazias no lugar de um texto de espera.
 export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading }) {
-  const series = useDaySeries()
+  const { series, amostras } = useDaySeries()
   const titulo = useRef(null)
   const referenceId = useId()
   const items = kpiItems(quotes, rates, ipca, ibov)
@@ -105,8 +109,7 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
       {items.map((i, ordem) => {
         const pair = KPI_CURRENCY_PAIRS[i.code]
         const preview = series[i.code]
-        const points = preview?.points ?? sparks[i.key]
-        const note = !series[i.code] && sparks[i.key]?.length && SPARK_NOTE[i.key] ? `${i.label.replace(/ 12m$/, '')}: ${SPARK_NOTE[i.key]}` : null
+        const linha = linhaDoCartao(i, { quotes, ibov, amostras, preview, spark: sparks[i.key] })
         const quote = i.code === 'USD' || i.code === 'EUR' ? quotes?.[i.code] : i.direct ? quotes?.EURUSD : null
         const stamp = quoteTimestampShort(quote)
         const age = quote ? quoteAgeLabel(quote) : null
@@ -133,7 +136,7 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
           ? (meanInfo.value - i.range.lowValue) / (i.range.highValue - i.range.lowValue) * 100 : null
         const meanText = meanInfo && meanPos !== null ? (i.key === 'IPCA' ? `${meanInfo.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : i.key === 'IBOV' ? Math.round(meanInfo.value).toLocaleString('pt-BR') : meanInfo.value.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })) : null
         const amplitudePct = i.range?.amplitude?.match(/\(([^)]+)\)/)?.[1]
-        const chartLabel = preview ? `gráfico do dia ${preview.day.split('-').reverse().join('/')}${paridadeSufixoAria(i)}` : note ? `gráfico: ${note}` : null
+        const chartLabel = linha?.note ? `${linha.note}${paridadeSufixoAria(i)}` : null
         const card = (
           <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${i.rate ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label}${paridadeSufixoAria(i)} ${i.value}${i.text ? `, ${i.text}` : ''}${stale ? `, ${age.text}` : freshTime ? `, atualizado às ${freshLabel}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${meanText ? `, ${meanInfo.label} ${meanText}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
             <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}{paridadeSufixoVisivel(i)}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className="kpi-stale-badge"><span aria-hidden="true">◷</span> {staleLabel}</span> : <>{freshTime && <span className="kpi-clock" aria-hidden="true"><span className="kpi-clock-icon">◷</span><time dateTime={new Date(quote.timestamp).toISOString()}>{freshLabel}</time></span>}{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
@@ -141,7 +144,7 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
             <span className={`kpi-change ${i.tone}`} title={i.key === 'IPCA' ? 'Variação em pontos percentuais contra o mês anterior' : i.rate ? 'Variação contra o valor anterior da taxa' : 'Variação da última cotação contra o fechamento anterior'}>
               <span>{i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}</span>
             </span>
-            {points?.length > 1 && <span className="kpi-spark" {...(note ? { role: 'img', 'aria-label': note, title: note } : { 'aria-hidden': true })}><Sparkline points={points} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={i.tone} height={44} /></span>}
+            {linha && <span className="kpi-spark" {...(pair || !linha.note ? { 'aria-hidden': true } : { role: 'img', 'aria-label': linha.note, title: linha.note })}><Sparkline points={linha.points} base={linha.base} label={i.label} rate={!!i.rate || i.key==='IPCA'} tone={linha.tone} height={44} /></span>}
             {faixa && posicaoFaixa !== null && (
               <span className="kpi-range" title={i.key === 'IPCA' ? 'Mínima e máxima do IPCA acumulado em 12 meses nos últimos 12 meses divulgados; amplitude em pontos percentuais' : 'Máxima e mínima do dia informadas pela fonte; amplitude é a máxima menos a mínima, em % sobre a mínima'}>
                 <span className="kpi-range-track" aria-hidden="true"><span className="kpi-range-fill" style={{ width: `${posicaoFaixa}%` }} /><span className="kpi-range-dot" style={{ left: `${posicaoFaixa}%` }} />{meanPos !== null && <span className="kpi-range-mean" style={{ left: `${meanPos}%` }} />}</span>
