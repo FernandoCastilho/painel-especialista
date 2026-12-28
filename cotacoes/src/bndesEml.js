@@ -16,6 +16,9 @@ const sigla = custo => SIGLAS[custo] ?? String(custo || '').toUpperCase()
 const rotuloCusto = custo => custo === 'cf' ? 'Brasil Soberano' : sigla(custo)
 const cetAnual = item => typeof item.cet === 'number' ? item.cet : item.cet?.anual ?? null
 const liquidoTexto = item => Number.isFinite(item.liquido) ? brl(item.liquido) : '—'
+// Juros da tela: com custo pós-fixado, a linha soma a correção do saldo e muda de nome.
+const jurosRotulo = itens => itens.some(item => item.correcao) ? 'Juros e correção' : 'Juros totais'
+const jurosTexto = item => Number.isFinite(item.juros) ? brl(item.juros + (item.correcao || 0)) : '—'
 // Diferença do total para o cenário 1, igual à linha da tela. Sem o cenário 1 no e-mail, ou com um cenário só, não há linha.
 const diferencaPara = itens => {
   const base = itens.length > 1 ? itens.find(item => item.numero === 1) : null
@@ -51,6 +54,7 @@ export function finameGradeTexto(itens, escolhido) {
     `1ª parcela: ${col(item => brl(item.primeiraParcela))}`,
     ...(comEcg ? [`ECG à vista: ${col(item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')}`] : []),
     `Líquido liberado: ${col(liquidoTexto)}`,
+    `${jurosRotulo(itens)}: ${col(jurosTexto)}`,
     `Total: ${col(item => brl(item.total))}`,
     ...(diferenca ? [`Diferença para o cenário 1: ${col(diferenca)}`] : []),
     `CET estimado a.a.: ${col(item => taxa(cetAnual(item)))}`,
@@ -103,6 +107,7 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
     linhaDe('1ª parcela', item => brl(item.primeiraParcela)),
     ...(lista.some(item => item.fgi?.ecg > 0) ? [linhaDe('ECG à vista', item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')] : []),
     linhaDe('Líquido liberado', liquidoTexto),
+    linhaDe(jurosRotulo(lista), jurosTexto),
     linhaDe('Total', item => brl(item.total), { forte: true }),
     ...(diferenca ? [linhaDe('Diferença para o cenário 1', diferenca)] : []),
     linhaDe('CET estimado a.a.', item => taxa(cetAnual(item))), // Total manda: CET sem destaque, sem selo nem recomendação
