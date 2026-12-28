@@ -296,6 +296,13 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 2, 'grade preservada ao consultar taxas')
         assert.equal(await grade.locator('tbody tr', { has: page.getByRole('rowheader', { name: 'Total pago', exact: true }) }).innerText(), gradeTotalAntes, 'resultado preservado ao consultar taxas')
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'sem rolagem lateral da página')
+        // Teclado (28/12/2026): o campo com foco nunca fica embaixo da coluna fixa dos nomes, da faixa do celular nem fora da tela.
+        for (const [n, inicio] of [[1, 9999], [2, 0]]) for (const nome of ['Prazo do cenário N em meses', 'Custo financeiro do cenário N', 'Cenário N: mostrar fluxo e e-mail']) {
+          await page.locator('.fm-cen-scroll').evaluate((el, x) => { document.activeElement.blur(); el.scrollLeft = x }, inicio)
+          const campo = grade.getByLabel(nome.replace('N', n), { exact: true })
+          await campo.focus()
+          await page.waitForFunction(el => { const q = el.getBoundingClientRect(), alvo = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return el === document.activeElement && (el.contains(alvo) || alvo?.contains(el) && alvo.tagName === 'TD') }, await campo.elementHandle(), { timeout: 5000 })
+        }
         if (width === 1440) {
           assert.ok((await page.locator('.fm-cenarios').boundingBox()).y >= (await page.locator('.bq-colunas').boundingBox()).y + (await page.locator('.bq-colunas').boundingBox()).height, 'comparação abaixo dos três quadros')
           assert.deepEqual(await page.locator('.fm-costs').evaluate(group => ['#fm-compare', '#fm-fgi', '#fm-per-l, .fm-field-per', '#fm-custo'].map(selector => !!group.querySelector(selector))), [false, true, false, true], 'FGI e custo financeiro em Encargos; juros na carência em Dados')

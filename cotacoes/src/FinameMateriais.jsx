@@ -25,7 +25,7 @@ import BndesDetails from './BndesDetails.jsx'
 import BndesQuadro from './BndesQuadro.jsx'
 import BndesEnvios from './BndesEnvios.jsx'
 import ComparaSeries from './BndesCompare.jsx'
-import { sobraDeCentavos } from './centavosDaTela.js'
+import { cents, sobraDeCentavos } from './centavosDaTela.js'
 import { cgToday } from './contaGarantida.js'
 import { PRACAS_CONTRATO, PRACA_AJUDA, PRACA_PADRAO, PRACA_RESSALVA, pracaCalendars } from './pracaContrato.js'
 import { linhasDoFluxoBndes } from './bndesFluxo.js'
@@ -374,10 +374,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       formalizacao: dmy(formalizacaoText || liberacaoText), liberacao: dmy(liberacaoText), cet: item.cet?.anual, liquido: item.cet?.liquido }
   })
   // Visto verde no menor total pago e no menor CET, como no Capital de Giro (desenho aprovado em 28/12/2026; troca a regra
-  // "sem destaque" de 14/12). Compara o valor mostrado; em empate, todos os iguais recebem. Com um cenário só não há o que comparar.
+  // "sem destaque" de 14/12). Compara o valor como aparece na tela, inclusive em meio centavo; em empate, todos os iguais recebem. Com um cenário só não há o que comparar.
   const menorDe = ler => { const valores = calculados.map(ler).filter(Number.isFinite); return valores.length > 1 ? Math.min(...valores) : null }
-  const totalMostrado = item => item.ok ? Math.round(item.result.total * 100) : NaN
-  const cetMostrado = item => item.ok && item.cet ? nbr5891(item.cet.anual, 2) : NaN
+  const totalMostrado = item => item.ok ? cents(item.result.total) : NaN
+  const cetMostrado = item => item.ok && item.cet ? cents(nbr5891(item.cet.anual, 2)) : NaN
   const menorTotal = menorDe(totalMostrado), menorCet = menorDe(cetMostrado)
   const visto = (marca, nome) => marca && <span className="fm-cen-visto" role="img" aria-label={nome} title={nome}>✓</span>
   const classeColuna = i => i === escolhidoIndice ? 'is-detalhes' : undefined // marcador neutro: identifica a coluna em Detalhes, sem cor de vencedor
@@ -390,6 +390,12 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     if (!celula || !tabela || celula.cellIndex === 0) return
     tabela.querySelectorAll('.is-coluna-ativa').forEach(el => el.classList.remove('is-coluna-ativa'))
     tabela.querySelectorAll('tr').forEach(linha => linha.cells[celula.cellIndex]?.classList.add('is-coluna-ativa'))
+    // Teclado em tela estreita: o campo com foco não fica embaixo da coluna fixa dos nomes nem fora da rolagem lateral.
+    if (event.type !== 'focus') return
+    const rolagem = event.currentTarget, campo = celula.getBoundingClientRect()
+    const inicio = rolagem.querySelector('th').getBoundingClientRect().right, fim = rolagem.getBoundingClientRect().right
+    if (campo.left < inicio) rolagem.scrollLeft += campo.left - inicio
+    else if (campo.right > fim) rolagem.scrollLeft += Math.min(campo.right - fim, campo.left - inicio)
   }
   const limparColuna = event => {
     // relatedTarget pode ser window ao sair para a interface do navegador (Chrome novo):

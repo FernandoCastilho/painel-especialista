@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url)
 const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [el, ...nodes(el.props?.children)] : []
 const text = el => Array.isArray(el) ? el.map(text).join(' ') : el && typeof el === 'object' ? text(el.props?.children) : el == null || typeof el === 'boolean' ? '' : String(el)
 const norm = s => String(s).replace(/\s+/g, ' ').trim()
-async function setup(t, overrides = {}, props = {}) {
+async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   const series = { C01: { points: [['2026-11-06', 11]] }, C02: { points: [['2026-11-06', 11.5]] }, C03: { points: [['2026-11-06', 10]] }, C04: { points: [['2026-11-06', 10.5]] }, TFB_36_90: { points: [['2026-11-06', 11]] }, TFB_60_90: { points: [['2026-11-06', 12]] }, TFB_84_90: { points: [['2026-11-06', 13]] }, ...overrides }
   const deps = { './CetExemplo.jsx': { cetExplica: () => null }, './ExpandablePanel.jsx': { __esModule: true, default: () => null }, './BndesCompare.jsx': { __esModule: true, default: () => null }, './FinameComparisonLayout.css': {}, './CalculatorIcons.jsx': { FinameIcon: () => null }, react: React, './MoneyInput.jsx': { __esModule: true, default: () => null }, './Estado.jsx': { __esModule: true, default: () => null }, './useHolidays.js': { useHolidays: () => ({ ctx: {} }) }, './glossary.js': await import('../src/glossary.js'), './CalculatorHelp.jsx': { __esModule: true, default: () => null }, './useDataFile.js': { useDataFile: () => ({ status: 'ready', data: { series } }) }, './useMacro.js': { useMacro: () => ({ data: {} }) } }
   deps['./useCurves.js'] = { useCurves: () => ({ data: { br: { sourceDate: '2026-11-06', curves: { '2026-11-06': [[21, 11], [1008, 13], [2520, 15]] } } } }) }
@@ -28,7 +28,9 @@ async function setup(t, overrides = {}, props = {}) {
   deps['./BndesPecas.css'] = {}
   deps['./bndesFluxo.js'] = await import('../src/bndesFluxo.js')
   for (const name of ['moneyInput', 'emprestimo', 'bndes', 'finameMateriais', 'finamePosFixado', 'holidays', 'finameFunding', 'format', 'pracaContrato', 'multiSeries', 'numeroBr']) deps[`./${name}.js`] = await import(`../src/${name}.js`)
-  deps['./finameCenarios.js'] = await import('../src/finameCenarios.js')
+  const cenarios = await import('../src/finameCenarios.js')
+  // `trocar` põe na grade totais e CETs de meio centavo, que o motor raramente devolve; o padrão não mexe em nada.
+  deps['./finameCenarios.js'] = { ...cenarios, calcularCenarios: args => cenarios.calcularCenarios(args).map(trocar) }
   deps['./bndesMemoria.js'] = await import('../src/bndesMemoria.js')
   deps['./BndesVisita.jsx'] = { __esModule: true, default: () => null }
   deps['./bndesEml.js'] = await import('../src/bndesEml.js')
@@ -400,18 +402,48 @@ test('taxa manual por cenário: não vaza para outra coluna e só as Pré guarda
 })
 
 // 28/12/2026: visto verde como no Capital de Giro, no menor total pago e no menor CET, pelo valor mostrado.
+// O esperado sai do texto da própria célula: o visto nunca pode apontar dois valores que a pessoa lê diferentes.
+const celulasDe = linha => nodes(linha).filter(node => node.type === 'td')
+const marcadosEm = linha => celulasDe(linha).map(td => nodes(td).some(node => node.props?.className === 'fm-cen-visto'))
+const mostradosEm = linha => celulasDe(linha).map(td => norm(text(td)).replace(/^✓ /, ''))
+const menoresEm = linha => {
+  const valores = mostradosEm(linha).map(v => Number(v.replace('%', '').replaceAll('.', '').replace(',', '.')))
+  assert.ok(valores.every(Number.isFinite), 'todas as células têm número')
+  return valores.map(v => v === Math.min(...valores))
+}
 test('visto marca o menor total e o menor CET, todos os iguais no empate, e some com um cenário só', async t => {
-  const { gradeRow, addCenario, changeLabel, result } = await setup(t)
-  const marcados = linha => nodes(gradeRow(linha)).filter(node => node.type === 'td').map(td => nodes(td).some(node => node.props?.className === 'fm-cen-visto'))
+  const { gradeRow, addCenario, changeLabel } = await setup(t)
+  const marcados = linha => marcadosEm(gradeRow(linha))
   assert.deepEqual(marcados('Total pago'), [false])
   await addCenario()
   assert.deepEqual([marcados('Total pago'), marcados('CET estimado a.a.')], [[true, true], [true, true]], 'empate marca todos')
   await changeLabel('Prazo do cenário 2 em meses', '24')
-  const totais = [0, 1].map(i => result(i).total), cets = [0, 1].map(i => Math.round(result(i).cet.anual * 100))
-  assert.deepEqual(marcados('Total pago'), totais.map(v => v === Math.min(...totais)))
-  assert.deepEqual(marcados('CET estimado a.a.'), cets.map(v => v === Math.min(...cets)))
+  for (const linha of ['Total pago', 'CET estimado a.a.']) {
+    assert.equal(marcados(linha).filter(Boolean).length, 1, linha)
+    assert.deepEqual(marcados(linha), menoresEm(gradeRow(linha)), linha)
+  }
   await changeLabel('Prazo do cenário 2 em meses', '500')
   assert.deepEqual(marcados('Total pago'), [false, false], 'sem outro resultado não há o que comparar')
+})
+
+test('visto segue o arredondamento da tela em valores de meio centavo', async t => {
+  const casos = [
+    // [linha, valores do motor, texto na tela, visto]
+    ['Total pago', [10000.005, 10000.004], ['10.000,01', '10.000,00'], [false, true]],
+    ['Total pago', [10000.004, 10000.001], ['10.000,00', '10.000,00'], [true, true]],
+    ['Total pago', [1.005, 1.004], ['1,01', '1,00'], [false, true]],
+    ['CET estimado a.a.', [21.865, 21.866], ['21,86%', '21,87%'], [true, false]], // NBR 5891: meio exato vai ao par
+    ['CET estimado a.a.', [21.875, 21.884], ['21,88%', '21,88%'], [true, true]],
+  ]
+  for (const [linha, valores, tela, visto] of casos) {
+    const total = linha === 'Total pago'
+    const { gradeRow, addCenario } = await setup(t, {}, {}, (item, i) => !item.ok ? item
+      : total ? { ...item, result: { ...item.result, total: valores[i] } } : { ...item, cet: { ...item.cet, anual: valores[i] } })
+    await addCenario()
+    assert.deepEqual(mostradosEm(gradeRow(linha)), tela, `${linha} ${valores}`)
+    assert.deepEqual(marcadosEm(gradeRow(linha)), visto, `${linha} ${valores}`)
+    assert.deepEqual(marcadosEm(gradeRow(linha)), menoresEm(gradeRow(linha)), `${linha} ${valores}`)
+  }
 })
 
 test('BNDES Giro mostra o valor do IOF em Encargos e o que é pago à vista; as linhas Finame dizem que é zero', async t => {
