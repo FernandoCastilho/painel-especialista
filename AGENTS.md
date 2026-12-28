@@ -4,9 +4,10 @@ As orientações de `CLAUDE.md` valem também para quem desenvolve via Hermes, C
 
 ## Quem cuida do quê
 
-- **Claude:** recebe os pedidos, faz telas e contas, mostra a prévia e publica com o Sim de Fernando. Não aprova o próprio trabalho.
+- **Claude:** recebe os pedidos, faz o desenho com Fernando, escreve as instruções, revisa, mostra a prévia e publica com o Sim dele. Não aprova o próprio trabalho.
 - **ChatGPT:** imagens, textos, e-mails, revisão do código e opinião sobre o design. Não publica.
-- **Muse:** coletas de dados, avisos automáticos, auditoria diária e conferência no ar. Não mexe em tela.
+- **Muse:** constrói telas e contas pelas instruções do Claude, em ramo próprio, e segue com as coletas de dados, os avisos automáticos e a conferência no ar. Não aprova o próprio trabalho e não publica.
+- **Auditoria diária:** passa a ser do Claude quando Fernando der o Sim para trocar a rotina. Até lá, continua com o Muse.
 - **Se o Claude parar:** o ChatGPT assume, inclusive a publicação com o Sim, só quando Fernando escrever "assumir a fila".
 
 A regra completa fica na nota `Divisão de trabalho — Nexo, Claude e ChatGPT no Painel do Especialista` (Obsidian). Se este arquivo divergir dela, pare e avise o Claude.
