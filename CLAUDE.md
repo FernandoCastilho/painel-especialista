@@ -5,9 +5,9 @@
 Estas regras valem em toda sessão deste projeto.
 
 ## 1. Pedido comum: executar sem perguntar
-- Quando Fernando pede algo, o Claude conduz até o fim. Tela e conta quem constrói é o Muse, pelas instruções do Claude (ver AGENTS.md). Se der para decidir sozinho, escolhe a opção mais segura e anota o que escolheu.
+- Quando Fernando pede algo, o Claude conduz até o fim. Tela e conta quem constrói é só o Muse, pelas instruções do Claude (ver AGENTS.md). Se der para decidir sozinho, escolhe a opção mais segura e anota o que escolheu.
 - Não pede "ok" no meio do caminho. Entrega e relata no fim.
-- Pedido de mudança no painel: o Claude acha onde está, confere como está hoje, faz o desenho com Fernando, escreve as instruções e passa a construção ao Muse pela nota `Fila entre plataformas`. O Muse pede o Sim de Fernando no próprio chat, faz a mudança, roda os testes e abre o PR em rascunho, em ramo `muse/`. O Claude revisa e leva a prévia a Fernando. Nunca terminar com "quer que eu abra o PR?".
+- Pedido de mudança no painel: o Claude acha onde está, confere como está hoje, faz o desenho com Fernando, escreve as instruções e passa a construção ao Muse pela nota `Fila entre plataformas`. O Muse pede o Sim de Fernando no próprio chat, faz a mudança, roda os testes e abre o PR em rascunho, em ramo `muse/`, uma tela de cada vez. O Claude não abre proposta de código: confere tela, contas e texto, e erro volta ao Muse para corrigir. Depois, leva a prévia a Fernando e, com o Sim dele, publica. Nunca terminar com "quer que eu abra o PR?".
 - Se o texto do pedido não bater com o código, procurar de onde ele vem (outra versão, outro lugar) antes de responder, em vez de devolver a dúvida.
 - O único passo que fica esperando é o da regra 2 (juntar ao ramo principal e publicar no ar). Nele, o Claude deixa tudo pronto e pede só o "ok" final.
 
