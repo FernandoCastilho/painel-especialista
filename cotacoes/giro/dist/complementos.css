@@ -83,3 +83,40 @@ html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.95em;margin-rig
   #scenarioDialog #executiveView :is(.execN3,.execN4) .execScroll{--column:124px}
 }
 #ajudaCet a{text-decoration:underline;text-underline-offset:3px}
+
+/* Três colunas, como no BNDES (28/12/2026): Dados, Encargos e Resultado lado a lado quando o Painel tem 1.200 px
+   ou mais (1.152 px aqui dentro). Entre 761 px e isso, dados à esquerda e resultado à vista à direita.
+   O slide de apresentação e o celular seguem como estavam. */
+@media screen and (min-width:761px){
+  /* Sem acompanhar a rolagem: o Resultado fica alinhado ao topo dos Dados, como no BNDES. */
+  html:root body:not(.giro-slide) main #terms #results27{position:relative;top:auto}
+  html:root body:not(.giro-slide) main #terms .tile #inputPair{gap:12px 14px}
+  html:root body:not(.giro-slide) main #terms .tile #inputPair.bullet>#rateBox{grid-column:auto}
+  html:root body:not(.giro-slide) main #terms .tile #inputPair.bullet>div:has(#date){grid-column:1/-1}
+  html:root body:not(.giro-slide) main #terms #advCosts .tileBody{padding-top:16px}
+  html:root body:not(.giro-slide) main #terms :is(#condicoes,#simSettings) .linhaTexto b{display:block}
+  html:root body:not(.giro-slide) main #terms :is(#condicoes,#simSettings)>summary{padding-block:8px}
+  html:root body:not(.giro-slide) main #terms>.tile:not([open])>.panelHead{flex-wrap:wrap;gap:4px 10px;padding-block:8px}
+  html:root body:not(.giro-slide) main #terms>.tile:not([open])>.panelHead>:is(.panelResumo,.linhaTexto){flex:1 0 100%;order:3}
+  html:root[data-theme=dark] body:not(.giro-slide) main #terms #results27{border-color:#3A3A3C}
+  html:root body:not(.giro-slide) main #terms #advCosts[open]>.panelHead .linhaTexto{display:none}
+  html:root[data-theme] main #terms #results27 .costBreak{padding-top:0}
+  html:root main #terms #results27 .part:first-child{border:0}
+  html:root main #terms #results27 .part:nth-child(2){border-top:1px solid var(--panel-line)}
+  html:root main #terms #results27:has(#composicao[open]) .tileBody{padding-bottom:12px}
+}
+@media screen and (min-width:1152px){
+  html:root body:not(.giro-slide) main #terms{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}
+  html:root body:not(.giro-slide) main #terms>#advCosts{grid-column:2;grid-row:1}
+  html:root body:not(.giro-slide) main #terms>#results27{grid-column:3;grid-row:1;position:relative;top:auto;max-height:none;overflow:visible}
+  /* Os três títulos com o mesmo sinal de abrir e fechar. */
+  html:root body:not(.giro-slide) main #terms #advCosts .fold{display:grid}
+  html:root body:not(.giro-slide) main #terms #advCosts>.panelHead .linhaAcao{display:none}
+}
+/* Item 30, revisão: data inteira, Resultado sem rolagem interna e valor de bilhão numa linha. */
+@media screen and (min-width:761px){
+  html:root body:not(.giro-slide) main #terms>#results27:has(#composicao[open]){max-height:none;overflow:visible}
+  html:root body:not(.giro-slide) main #terms .condicoesCampos:has(#clearFirst:not([hidden]))>:is(#firstGroup,div:has(#city)){grid-column:1/-1}
+  html:root body:not(.giro-slide) main #terms .tile .part{grid-template-columns:minmax(0,1fr) auto minmax(100px,max-content)}
+  html:root body:not(.giro-slide) main #terms .tile .part b{white-space:nowrap}
+}

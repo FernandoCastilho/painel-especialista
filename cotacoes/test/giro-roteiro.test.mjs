@@ -41,7 +41,7 @@ test('carência entra na linha do tempo com os juros somados ao saldo', () => {
 
 const fonte = name => readFile(new URL('../giro/dist/' + name, import.meta.url), 'utf8')
 
-test('Giro no Painel com os dois cartões e as tabelas na ordem da visita (24/12/2026)', async () => {
+test('Giro no Painel com os três quadros e as tabelas na ordem da visita (28/12/2026)', async () => {
   const html = await fonte('index.html')
   const ordem = ['simulationBox', 'advCosts', 'results27', 'termsBox', 'flow', 'scenarioDialog']
   const pos = ordem.map(id => html.indexOf('id="' + id + '"'))
@@ -53,8 +53,10 @@ test('Giro no Painel com os dois cartões e as tabelas na ordem da visita (24/12
   const prazos = await fonte('prazos23.js')
   assert.match(prazos, /main = \[12, 24, 36, 48\];/)
   assert.match(prazos, /classList.toggle\('termChosen', selected\)/)
-  // O quadro Resultado saiu da tela a pedido dele. Segue no documento porque o cálculo escreve nele.
-  assert.match(await fonte('pacote2.css'), /#results27[^{}]*\{display:none!important\}/)
+  // O quadro Resultado voltou no computador, ao lado dos outros dois. No celular a faixa do alto faz o papel dele.
+  assert.match(await fonte('pacote2.css'), /@media\(max-width:760px\)\{html:root main #terms>#results27\{display:none!important\}\}/)
+  assert.match(await fonte('complementos.css'), /@media screen and \(min-width:1152px\)\{\s*html:root body:not\(\.giro-slide\) main #terms\{grid-template-columns:repeat\(3,/)
+  assert.match(await fonte('giro23.js'), /matchMedia\?\.\('\(min-width:1152px\)'\)/)
   for (const id of ['showOperation', 'resultadoPDF', 'resultadoZap', 'newScenario'])
     assert.match(html, new RegExp('id="' + id + '"[^>]*aria-label="[^"]+"'), id + ' só com ícone tem nome')
 })

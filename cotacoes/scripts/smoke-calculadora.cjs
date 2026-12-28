@@ -87,8 +87,9 @@ async function conferirGiro(giro, esperado) {
     payment: brl(first), costInterest27: brl(interest), costTax27: brl(iof),
     totalPaid27: brl(total), net: brl(net), cost: brl(interest + iof), annualCet27: annual,
   }
+  // Na tela média a composição do custo entra recolhida: o valor é lido mesmo sem estar à vista.
   for (const [id, valor] of Object.entries(valores)) {
-    assert.equal(normalize(await giro.locator('#' + id).innerText()), valor, id)
+    assert.equal(normalize(await giro.locator('#' + id).textContent()), valor, id)
   }
   assert.equal(await giro.locator('#iof').inputValue(), semMoeda(iof))
   assert.match(await giro.locator('#paymentNote27').innerText(), /07\/12\/2026/)
@@ -122,8 +123,8 @@ async function conferirPacoteGiro(b, base, width, out) {
   await campo('rate').blur()
   assert.equal(await campo('amount').inputValue(), '2.500.000,00')
   assert.equal(await campo('rate').inputValue(), '1,50')
-  assert.equal(await campo('results27').isVisible(), false, 'o quadro Resultado saiu da tela em 24/12/2026')
-  const quebrados = () => giro.locator('#gradePrazos tbody td, #faixaResultado b').evaluateAll(els => els.filter(el => el.getClientRects().length && !el.querySelector('input, select')).filter(el => {
+  assert.equal(await campo('results27').isVisible(), width > 760, 'o quadro Resultado só não aparece no celular')
+  const quebrados = () => giro.locator('#gradePrazos tbody td, #faixaResultado b, #results27 .rMetrics b, #results27 .part b, #results27 .amountLine b').evaluateAll(els => els.filter(el => el.getClientRects().length && !el.querySelector('input, select')).filter(el => {
     const range = document.createRange(); range.selectNodeContents(el)
     const r = range.getBoundingClientRect(), caixa = el.getBoundingClientRect()
     // O CET ao mês e o visto têm letra menor na mesma linha: quebra é começar abaixo da primeira.
@@ -176,6 +177,26 @@ async function conferirPacoteGiro(b, base, width, out) {
     console.log('comparação', w, JSON.stringify(grade))
     assert.ok(grade.colunas === 4 && grade.conteudo <= grade.largura + 1, 'os quatro prazos cabem sem rolar em ' + w + ': ' + JSON.stringify(grade))
     if (w === 1366) await foto('abertura')
+  }
+  if (width > 760) {
+    // Item 30: data da 1ª amortização inteira e Resultado sem parte escondida em tela baixa.
+    await abrir('condicoes')
+    await campo('firstDueBR').fill('15/01/2027')
+    await campo('firstDueBR').blur()
+    for (const w of [1200, 1366]) {
+      await p.setViewportSize({ width: w, height: 768 })
+      await p.waitForTimeout(250)
+      const data = await campo('firstDueBR').evaluate(el => ({ valor: el.value, falta: el.scrollWidth - el.clientWidth, visivel: el.getClientRects().length > 0, limpar: document.getElementById('clearFirst').getClientRects().length > 0 }))
+      assert.ok(data.valor === '15/01/2027' && data.visivel && data.limpar && data.falta <= 1, 'data da 1ª amortização inteira no campo visível em ' + w + ': ' + JSON.stringify(data))
+    }
+    await abrir('composicao')
+    for (const id of ['costInterest27', 'costTax27', 'costOther27']) assert.equal(await campo(id).isVisible(), true, id + ' visível com a composição aberta')
+    await p.setViewportSize({ width: 1366, height: 640 })
+    await p.waitForTimeout(250)
+    const resultado = await campo('results27').evaluate(el => ({ escondido: el.scrollHeight - el.clientHeight, rolagem: getComputedStyle(el).overflowY, teto: getComputedStyle(el).maxHeight }))
+    assert.ok(resultado.escondido <= 1 && resultado.rolagem === 'visible' && resultado.teto === 'none', 'Resultado sem parte escondida em 1366 x 640: ' + JSON.stringify(resultado))
+    await campo('clearFirst').click()
+    await p.setViewportSize({ width: 1366, height: 768 })
   }
   // Botões só com ícone: sem texto na tela, com nome para leitor de tela e dica do mouse.
   for (const [id, nome] of [['showOperation', 'Apresentar'], ['resultadoPDF', 'Gerar PDF'], ['resultadoZap', /WhatsApp/], ['newScenario', 'Novo cenário']]) {
@@ -395,7 +416,9 @@ async function testarGiro(p, width, out) {
   assert.equal(await campo('termsBox').evaluate(e => e.open), true, 'prazos abertos ao entrar')
   assert.equal(await campo('iof').evaluate(e => e.readOnly), true)
   assert.equal(await campo('payGrace').isVisible(), false, 'juros na carência só aparecem com carência')
-  for (const id of ['condicoes', 'advCosts', 'simSettings']) assert.equal(await campo(id).evaluate(e => e.open), false, id + ' recolhido ao entrar')
+  for (const id of ['condicoes', 'simSettings']) assert.equal(await campo(id).evaluate(e => e.open), false, id + ' recolhido ao entrar')
+  const lado = await giro.locator('html').evaluate(el => el.ownerDocument.defaultView.innerWidth >= 1152)
+  for (const id of ['advCosts', 'composicao']) assert.equal(await campo(id).evaluate(e => e.open), lado, id + ' aberto ao entrar só com as três colunas')
   assert.equal(await campo('scenarioDialog').evaluate(e => e.open), false)
   assert.equal(await campo('flow').evaluate(e => e.open), false)
   assert.deepEqual(await giro.locator('#advCosts .expense > label').evaluateAll(labels => labels.map(l => l.htmlFor)),

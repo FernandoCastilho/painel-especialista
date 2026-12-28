@@ -21,12 +21,8 @@
 #terms .tile #inputPair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}
 #terms .tile #inputPair>div:first-child,#terms .tile #inputPair>.linhaResumo,#terms .tile #inputPair>#payBlock{grid-column:1/-1}
 @media(min-width:1000px){
-  #terms .tile #inputPair{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 14px}
+  .giro-slide #terms .tile #inputPair{gap:20px 14px}
   #terms :is(#simulationBox,#results27) .tileBody{padding-top:16px}
-  #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 2}
-  #terms .tile #inputPair>div:has(#months){grid-column:span 1}
-  #terms .tile #inputPair.bullet>div:has(#months){grid-column:span 2}
-  #terms .tile #inputPair.bullet #rateBox{grid-column:span 2}
 }
 #terms .tile #inputPair #payBlock:not([hidden]){margin:-4px 0 0}
 #terms .tile #inputPair :is(#amount,#months,#grace,#rate,#annualRate,#contractPayment){font-size:1.0625rem}
@@ -138,13 +134,12 @@ html:root[data-theme=dark] #terms .linhaAcao{text-decoration:underline;text-deco
 html:root[data-theme=dark] #termsBox #compare #options tbody tr.termChosen[data-term]>td:nth-child(3){color:var(--cg-text)}
 html:root[data-theme=dark] #termsBox #compare #options tbody tr.termCurrent[data-term]>td:nth-child(3){color:var(--numero)}
 
-/* O quadro Resultado não aparece. Dados e Encargos ocupam a largura toda. */
-html:root main #terms>#results27{display:none!important}
-@media(min-width:761px){html:root body main #terms{grid-template-columns:minmax(0,1fr)}}
+/* No celular o quadro Resultado não aparece: a faixa do alto faz o papel dele. */
+@media(max-width:760px){html:root main #terms>#results27{display:none!important}}
 @media(min-width:1000px){
-  #terms .tile #inputPair{grid-template-columns:repeat(12,minmax(0,1fr))}
-  html:root #terms .tile #inputPair>div,html:root #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 3}
-  html:root #terms .tile #inputPair>#graceBlock,html:root #terms .tile #inputPair>div:has(#months),html:root #terms .tile #inputPair>div:has(#date){grid-column:span 2}
+  .giro-slide #terms .tile #inputPair{grid-template-columns:repeat(12,minmax(0,1fr))}
+  html:root .giro-slide #terms .tile #inputPair>div,html:root .giro-slide #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 3}
+  html:root .giro-slide #terms .tile #inputPair>#graceBlock,html:root .giro-slide #terms .tile #inputPair>div:has(#months),html:root .giro-slide #terms .tile #inputPair>div:has(#date){grid-column:span 2}
 }
 /* Apresentar, PDF e WhatsApp ficam no topo, sobre a faixa escura dos dois temas. */
 html:root #mast .heading{flex-wrap:wrap;gap:6px 14px}
@@ -163,8 +158,8 @@ html:root[data-theme] #mast .acoesResultado #showOperation.primary:enabled:hover
   html:root #mast nav{padding-inline:11px}
 }
 @media(min-width:1000px){
-  html:root #terms .expenseFields{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
-  html:root #terms .expenseSum{max-width:calc(50% - 16px)}
+  html:root .giro-slide #terms .expenseFields{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+  html:root .giro-slide #terms .expenseSum{max-width:calc(50% - 16px)}
 }
 @media screen and (min-width:761px){html:root{--cg-nav-h:56px}html:root body #mast nav{height:56px;padding-inline:clamp(14px,2.55vw,44px)}}
 @media screen and (max-width:760px){#zapGiro textarea{height:27rem;max-height:60dvh;font-size:.9375rem;line-height:1.45}}
