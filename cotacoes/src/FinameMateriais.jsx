@@ -68,7 +68,7 @@ const TEXTO_LINHA = {
     limites: 'até 100% dos itens e até R$ 50 milhões por cliente final, todos os portes. Acima do teto, a calculadora só avisa.',
     prazo: 'até 60 meses, com até 12 de carência, sem capitalização de juros: na carência os juros são pagos a cada trimestre ou semestre; depois, SAC mensal com juros junto do principal. Prazo e carência vêm da página da modalidade lida pelo buscador em 26/11/2026 (a página não abriu nesta rede); confirme com o agente.',
     taxa: 'custo fixo de 8% a.a. (3% a.a. para empresas de minerais críticos, AIT) + taxa do BNDES de 1,5% a.a. + taxa do agente prefixada, com teto de 5% a.a. (Resolução CMN nº 5.336/2026). Taxa final de 9,6% a 15,1% a.a. nos demais setores. Perguntas e Respostas do Plano Brasil Soberano Competitividade, lidas em 26/11/2026.',
-    porte: 'Taxa do BNDES de 1,5% a.a. para todos os portes (Perguntas e Respostas do programa, lidas em 26/11/2026). Editável.',
+    porte: 'Taxa do BNDES de 1,5% a.a. para todos os portes (Perguntas e Respostas do programa, lidas em 26/11/2026).',
     agente: '; neste programa ela é prefixada e tem teto de 5% a.a. (Resolução CMN nº 5.336/2026)',
   },
   'bndes-giro': {
@@ -291,7 +291,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const erros = {
     valor: money.ok && money.value > 0 ? null : money.error || 'Informe um valor maior que zero.',
     part: participacao !== null && participacao >= REGRAS.participacaoMinPct && participacao <= 100 ? null : 'Participação de 1 a 100%.',
-    bndes: taxaBndes !== null && taxaBndes <= 100 ? null : 'Informe a taxa do BNDES em % a.a.',
+    // Só o cenário que usa a taxa digitada depende dela: no custo Brasil Soberano vale a taxa do programa.
+    bndes: emUso.every(id => id === 'cf') || (taxaBndes !== null && taxaBndes <= 100) ? null : isCenarioSoberano(escolhido) ? 'Falta a Taxa BNDES em outro cenário. Abra o que não usa o custo Brasil Soberano e informe a taxa.' : 'Informe a taxa do BNDES em % a.a.',
     agente: taxaAgente !== null && taxaAgente <= 100 ? null : 'Informe o spread da instituição em % a.a.',
     tac: tac.ok ? null : tac.error || 'Informe a TAC em R$ (zero se não houver).',
     'data-lib': hoje ? null : 'Informe a data da liberação (entre 2000 e 2100).',
@@ -619,7 +620,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           </div>)}
           {/* As telas próprias continuam disponíveis para cronogramas informados à mão (combinado de 19/11/2026). */}
           {emUso.filter(id => ['tlp', 'lcd'].includes(id)).map(id => { const opt = finameFundingOption(id); return <p key={id} className="cx-hint fm-projecao-propria">Cronograma do contrato em mãos? <a className="cx-action" href={`#calculadora/${opt.calculatorId}`} onClick={event => { if (onFundingView) { event.preventDefault(); onFundingView(opt.calculatorId) } }}>{id === 'lcd' ? 'Abrir projeção Selic + LCD' : 'Abrir projeção TLP exigível'}</a> (não transfere as condições do Finame).</p> })}
-          {field('bndes', 'Taxa BNDES', <div className="cx-rate">{input('bndes', bndesText, setBndesText, { 'aria-label': 'Taxa do BNDES (% a.a.)', fixar: setBndesText })}<span className="fm-unidade">% a.a.</span></div>, 'Taxa do BNDES conforme porte e região; editável para refletir a proposta da instituição.')}
+          {/* Custo Brasil Soberano: a conta usa a taxa do programa, então o campo mostra essa taxa. A digitada fica guardada para os outros custos. */}
+          {isCenarioSoberano(escolhido)
+            ? field('bndes', 'Taxa BNDES', <><div className="cx-rate">{input('bndes', nf(taxaBndesDoCenario(escolhido, produto, porte, taxaBndes), 2), () => {}, { 'aria-label': 'Taxa do BNDES (% a.a.)', readOnly: true, 'aria-invalid': false, 'aria-describedby': 'fm-bndes-regra fm-bndes-err' })}<span className="fm-unidade">% a.a.</span></div><span id="fm-bndes-regra" className="fm-chip fm-chip-painel">Regra do programa</span></>, `No Brasil Soberano, a taxa do BNDES é de ${pct(REGRAS_SOBERANO.taxaBndes.mpme, 2)} a.a. para todos os portes, segundo as Perguntas e Respostas do programa, lidas em 26/11/2026. Por isso o campo não é editável neste custo.`)
+            : field('bndes', 'Taxa BNDES', <div className="cx-rate">{input('bndes', bndesText, setBndesText, { 'aria-label': 'Taxa do BNDES (% a.a.)', fixar: setBndesText })}<span className="fm-unidade">% a.a.</span></div>, 'Taxa do BNDES conforme porte e região; editável para refletir a proposta da instituição.')}
           {field('agente', 'Spread do agente', <div className="cx-rate">{input('agente', agenteText, setAgenteText, { fixar: setAgenteText })}<span className="fm-unidade">% a.a.</span></div>, `É a "taxa do agente financeiro" na nomenclatura do BNDES: a remuneração do banco, negociada com o cliente conforme risco, garantias e relacionamento${texto?.agente ?? '; não há teto público'}. Compõe a taxa final junto com o custo financeiro e a taxa do BNDES.`)}
           {field('tac', 'TAC (R$)', <MoneyInput id="fm-tac" aria-invalid={!!erros.tac} aria-describedby="fm-tac-err" value={tacText} onChange={setTacText} />, 'Tarifa de abertura de crédito cobrada pelo agente financeiro na contratação. Pré-preenchida com R$ 2.600,00 e editável; use zero se não houver. É somada ao custo total como despesa à vista, na liberação, e não entra no cronograma de juros. Confirme o valor na proposta do agente.')}
           <div className="fm-fgi">
