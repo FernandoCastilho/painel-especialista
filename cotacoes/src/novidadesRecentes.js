@@ -3,10 +3,13 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '28/12/2026',
-    destaques: ['BNDES com o visual do Capital de Giro e o resultado à vista ao preencher'],
+    destaques: ['BNDES com o visual do Capital de Giro e o resultado à vista ao preencher', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
     items: [
       'O BNDES ganhou o visual do Capital de Giro no Finame Materiais, Veículos e BK, no Brasil Soberano e no BNDES Giro. São três quadros numerados: Dados da operação, Encargos e custos e Resultado da simulação. Abaixo ficam a Comparação de cenários, o Fluxo de pagamentos, as Parcelas e as Regras e fontes. Cada quadro abre e fecha e, fechado, mostra o resumo no título. No celular, a 1ª parcela, o total pago e o CET acompanham o preenchimento.',
       'Ainda no BNDES, prazo, carência e custo financeiro também podem ser mudados nos primeiros quadros e valem para o cenário aberto. A data da formalização e a praça do contrato ficam em Condições. Os botões de e-mail, PDF e WhatsApp ficam no fim do Resultado, agora com o nome de cada um. A comparação ganhou a linha de juros. As regras, que ficavam no "?", agora têm quadro próprio. Nenhuma conta, taxa ou regra mudou.',
+      'No BNDES, com o custo Brasil Soberano, o campo Taxa BNDES agora mostra 1,50% a.a., a taxa do programa. A conta já usava essa taxa, mas o campo mostrava a da linha, como 1,25% no Finame Materiais. Nesse custo, a taxa não pode ser alterada. Ao trocar de custo, volta a taxa que estava no campo. Nenhuma conta mudou.',
+      'No Mercado, a linha dos cartões de dólar, euro, EUR/USD e Ibovespa agora começa no fechamento anterior e termina no valor do cartão. Com variação positiva, ela termina acima do ponto de partida; com negativa, abaixo. O Ibovespa mostra o último pregão, no lugar dos últimos 30 fechamentos. Linha cinza quer dizer variação zero ou falta de dado para partir do fechamento anterior. A do IPCA continua com 12 meses.',
+      'Ainda nos cartões do Mercado, a barra de mínima e máxima agora é cinza. Assim, o aviso de dado pendente, em âmbar, aparece melhor. Nenhuma cotação ou conta mudou.',
     ],
   },
   {

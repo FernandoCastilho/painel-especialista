@@ -17,7 +17,7 @@ test('P1 Mercado: selo com idade, ticker e Brent sinalizados', () => {
 test('P1 Mercado: código textual, cor da variação, período e unidades', () => {
   assert.match(src('TerminalDesk.jsx'), /pair\.join\('\/'\)/)
   assert.match(src('Resumo.jsx'), /\{series\}\/BRL<\/b>/)
-  assert.match(src('TerminalDesk.jsx'), /tone=\{i\.tone\}/)
+  assert.match(src('TerminalDesk.jsx'), /tone=\{linha\.tone\}/)
   assert.doesNotMatch(src('TerminalDesk.jsx'), /sparkTone\(points\)/)
   assert.match(src('TerminalDesk.jsx'), /período do gráfico|mín\/máx do dia/)
   assert.doesNotMatch(src('TerminalDesk.jsx'), /máx\. gráfico/)

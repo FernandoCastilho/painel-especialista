@@ -9,6 +9,6 @@ test('Mercado não repete frase de dólar e Ibovespa; mantém indicadores, gráf
   assert.match(source, /kpiItems\(quotes, rates, ipca, ibov\)/)
   assert.match(source, /<RollingNumber className="kpi-value" value=\{i.value\}/)
   assert.match(source, /className=\{`kpi-change/)
-  assert.match(source, /<Sparkline points=\{points\}/)
+  assert.match(source, /<Sparkline points=\{linha\.points\}/)
   assert.match(source, /export function Tape/)
 })

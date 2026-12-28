@@ -362,6 +362,8 @@ async function conferirMemoria(browser, width, theme) {
         await grade.locator('input[aria-label="Prazo do cenário 1 em meses"]').fill('60')
         assert.equal(await grade.locator('select[aria-label="Custo financeiro do cenário 1"]').inputValue(), 'cf', 'Soberano só com custo fixo')
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').inputValue(), '8,00', 'custo fixo dos demais setores')
+        assert.equal(await page.locator('#fm-bndes').inputValue(), '1,50', 'taxa do BNDES no Brasil Soberano')
+        assert.equal(await page.locator('#fm-bndes').isEditable(), false, 'taxa do programa não se edita')
         await page.locator('#fm-setor-cf-0').selectOption('ait')
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').inputValue(), '3,00', 'custo fixo de minerais críticos')
         await page.locator('.bndes-flow-callout').waitFor()
