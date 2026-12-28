@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { NEWS_WINDOW_DAYS, NEWS_WINDOW_HOURS, NEWS_WINDOW_MS, inNewsWindow, recentNews, newsCollectionStale } from '../src/newsWindow.js'
+import { NEWS_WINDOW_DAYS, NEWS_WINDOW_HOURS, NEWS_WINDOW_MS, inNewsWindow, recentNews, newsCollectionStale, manchetesIncompletas } from '../src/newsWindow.js'
 import { parseRss, freshOnly } from '../scripts/news-lib.mjs'
 import { fillFromPrevious, fillNewsFromPrevious } from '../scripts/prev-lib.mjs'
 import { mergeItems } from '../scripts/reforma-lib.mjs'
@@ -109,4 +109,24 @@ test('indicadores antigos e fallback financeiro não recebem corte de notícias'
   const out = { cdi: [] }
   fillFromPrevious(out, { generatedAt: old, cdi: series }, ['cdi'])
   assert.deepEqual(out.cdi, series)
+})
+
+test('manchetes: moeda sem notícia não acende o aviso da lista; busca que falhou, atraso ou nada novo acendem', () => {
+  const news = { USD: [fixtures[0]], EUR: [fixtures[0]], CNH: [fixtures[0]] }
+  const base = { generatedAt: NOW, news, stale: { CNH: NOW - 45 * 3600000 }, errors: [] }
+  assert.equal(manchetesIncompletas(base, NOW), false) // 28/12/2026: as buscas do yuan responderam, sem matéria nova
+  assert.equal(manchetesIncompletas({ ...base, errors: ['traducao (lote): HTTP 429', 'USD/google/en: HTTP 503'] }, NOW), false)
+  assert.equal(manchetesIncompletas({ ...base, errors: ['CNH/google/pt: HTTP 503'] }, NOW), true)
+  assert.equal(manchetesIncompletas({ ...base, news: { ...news, EUR: [] }, errors: ['EUR/valor/pt: HTTP 503'] }, NOW), true)
+  assert.equal(manchetesIncompletas({ ...base, stale: { USD: NOW, EUR: NOW, CNH: NOW } }, NOW), true)
+  for (const mudou of [{ generatedAt: NOW - 3 * 3600000 - 1 }, { generatedAt: undefined }, { error: 'falha' }, { stale: true }]) assert.equal(manchetesIncompletas({ ...base, ...mudou }, NOW), true)
+})
+
+test('temas: falha de uma busca avisa só no tema dela', () => {
+  const tema = { items: [] }
+  const base = { generatedAt: NOW, stale: false, temas: { aco: tema, 'moeda-usd': tema }, errors: ['aco: aço preço siderurgia Brasil: HTTP 429'] }
+  const estado = (d) => Object.fromEntries(Object.entries(normalizeTemas(d, NOW)).map(([k, t]) => [k, t.stale]))
+  assert.deepEqual(estado(base), { aco: true, 'moeda-usd': false })
+  assert.deepEqual(estado({ ...base, errors: [] }), { aco: false, 'moeda-usd': false })
+  for (const mudou of [{ stale: true }, { errors: ['falha geral'] }, { generatedAt: NOW - 3 * 3600000 - 1 }]) assert.deepEqual(estado({ ...base, ...mudou }), { aco: true, 'moeda-usd': true })
 })

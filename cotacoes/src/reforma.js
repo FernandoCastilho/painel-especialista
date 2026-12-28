@@ -1,4 +1,4 @@
-import { NEWS_WINDOW_DAYS, recentNews, newsCollectionStale } from './newsWindow.js'
+import { NEWS_WINDOW_DAYS, recentNews, newsCollectionStale, temaIncompleto } from './newsWindow.js'
 // Reforma tributária: leitura do arquivo coletado e agrupamento por dia (Brasília).
 const TZ = 'America/Sao_Paulo'
 export const dayOf = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: TZ })
@@ -37,7 +37,7 @@ export function normalizeTemas(data, now = Date.now()) {
   const out = {}
   for (const [id, t] of Object.entries(data.temas)) {
     if (!t || !Array.isArray(t.items)) continue
-    out[id] = { label: t.label, grupo: t.grupo, generatedAt: data.generatedAt, stale: newsCollectionStale(data, now), windowDays: NEWS_WINDOW_DAYS, items: recentNews(t.items, now).filter((i) => i && typeof i.title === 'string' && i.title && /^https?:\/\//.test(i.link ?? '') && Number.isFinite(i.t)).sort((a, b) => b.t - a.t) }
+    out[id] = { label: t.label, grupo: t.grupo, generatedAt: data.generatedAt, stale: temaIncompleto(data, id, now), windowDays: NEWS_WINDOW_DAYS, items: recentNews(t.items, now).filter((i) => i && typeof i.title === 'string' && i.title && /^https?:\/\//.test(i.link ?? '') && Number.isFinite(i.t)).sort((a, b) => b.t - a.t) }
   }
   return out
 }
