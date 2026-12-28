@@ -179,6 +179,11 @@ async function conferirPacoteGiro(b, base, width, out) {
     if (w === 1366) await foto('abertura')
   }
   if (width > 760) {
+    // Item 30: três colunas com a mesma altura ao abrir no monitor.
+    await p.setViewportSize({ width: 1366, height: 768 })
+    await p.waitForTimeout(250)
+    const colunas = await giro.locator('#terms > .tile').evaluateAll(els => els.slice(0, 3).map(el => { const r = el.getBoundingClientRect(); return { altura: r.height, fim: r.bottom } }))
+    assert.ok(Math.max(...colunas.map(x => x.altura)) - Math.min(...colunas.map(x => x.altura)) <= 1 && Math.max(...colunas.map(x => x.fim)) - Math.min(...colunas.map(x => x.fim)) <= 1, 'três colunas com a mesma altura: ' + JSON.stringify(colunas))
     // Item 30: data da 1ª amortização inteira e Resultado sem parte escondida em tela baixa.
     await abrir('condicoes')
     await campo('firstDueBR').fill('15/01/2027')
@@ -191,6 +196,8 @@ async function conferirPacoteGiro(b, base, width, out) {
     }
     await abrir('composicao')
     for (const id of ['costInterest27', 'costTax27', 'costOther27']) assert.equal(await campo(id).isVisible(), true, id + ' visível com a composição aberta')
+    const porcentagens = await giro.locator('#composicao .part > :nth-child(2)').evaluateAll(els => els.map(el => el.getBoundingClientRect().right))
+    assert.ok(porcentagens.length === 3 && Math.max(...porcentagens) - Math.min(...porcentagens) <= 1, 'porcentagens da composição alinhadas: ' + JSON.stringify(porcentagens))
     await p.setViewportSize({ width: 1366, height: 640 })
     await p.waitForTimeout(250)
     const resultado = await campo('results27').evaluate(el => ({ escondido: el.scrollHeight - el.clientHeight, rolagem: getComputedStyle(el).overflowY, teto: getComputedStyle(el).maxHeight }))
