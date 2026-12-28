@@ -1,5 +1,6 @@
 import { lazy, useState } from 'react'
 import './BndesSimulation.css'
+import './BndesCabecalho.css'
 import CalcBack from './CalcBack.jsx'
 import { apagarVisita, lerVisita } from './bndesMemoria.js'
 
@@ -41,6 +42,7 @@ export default function BndesWorkspace({ profile = 'finame-materiais', onView, o
   // Reabre na linha da última simulação, senão os cenários dela voltariam com as regras de outra (27/12/2026).
   const [variante, setVariante] = useState(() => { const { produto } = (!apresentacao && lerVisita()) || {}; return Object.keys(PRODUTO_DA_VARIANTE).find(id => PRODUTO_DA_VARIANTE[id] === produto) ?? '' })
   const [visita, setVisita] = useState(0)
+  const [envios, setEnvios] = useState(null) // lugar dos ícones de envio no cabeçalho; quem preenche é a simulação aberta
   const novaVisita = () => { apagarVisita(); setVisita(n => n + 1) }
   const historical = profile === 'bndes-credito-tfb'
   const navigate = next => {
@@ -55,7 +57,8 @@ export default function BndesWorkspace({ profile = 'finame-materiais', onView, o
   const profileControl = <div className="bw-profile"><label htmlFor="bw-profile">Linha</label><select id="bw-profile" value={selected} onChange={event => navigate(event.target.value)}>{PROFILES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
   return <div className="bndes-page">
     <section className="cx bw" aria-labelledby="bw-title">
-    <div className="bw-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="bw-title"><img className="bndes-official-logo" src="./brands/bndes.svg" width="132" height="27" alt="BNDES" />{tituloDaLinha && <span>{tituloDaLinha}</span>}</h2></div>
+    <div className="bw-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="bw-title"><b>BNDES</b>{tituloDaLinha && <span>{tituloDaLinha.replace(/^BNDES /, '')}</span>}</h2></div>
+    <div className="bw-envios" ref={setEnvios} hidden={area !== 'simulate' || profile !== 'finame-materiais'} />
     <nav className="bw-nav" aria-label="Área BNDES">
       <button type="button" aria-pressed={area === 'simulate' && !historical} onClick={() => { setArea('simulate'); if (historical) onView('finame-materiais') }} aria-label="Simular financiamento">Simular</button>
       <button type="button" aria-pressed={area === 'quotes'} onClick={() => setArea('quotes')}>Taxas e históricos</button>
@@ -63,7 +66,7 @@ export default function BndesWorkspace({ profile = 'finame-materiais', onView, o
     </nav></div>
     <div hidden={area !== 'simulate'} className="bw-simulation">
       {!historical && profile !== 'finame-materiais' && profileControl}
-      <PainelVisitado aberto={profile === 'finame-materiais'}><FinameMateriais key={visita} visitaNova={visita > 0} onNovaVisita={novaVisita} onBack={onBack} onFundingView={navigate} profileControl={profile === 'finame-materiais' ? profileControl : null} apresentacao={apresentacao} produto={PRODUTO_DA_VARIANTE[variante] ?? 'materiais'} /></PainelVisitado>
+      <PainelVisitado aberto={profile === 'finame-materiais'}><FinameMateriais key={visita} visitaNova={visita > 0} onNovaVisita={novaVisita} onBack={onBack} onFundingView={navigate} profileControl={profile === 'finame-materiais' ? profileControl : null} apresentacao={apresentacao} envios={envios} produto={PRODUTO_DA_VARIANTE[variante] ?? 'materiais'} /></PainelVisitado>
       {profile === 'bndes-tlp-exigivel' && <BndesTlpExigivel onBack={onBack} />}
       {profile === 'bndes-selic-lcd' && <BndesLcdCap onBack={onBack} />}
       {historical && <BndesCreditoTfb onBack={onBack} />}

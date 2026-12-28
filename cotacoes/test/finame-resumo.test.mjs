@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 test('tela: grade sem selo "Menor CET" e colunas com nome próprio', () => {
   const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
   assert.doesNotMatch(source, /fm-cen-selo/)
-  assert.match(source, /<b>Cenário \{i \+ 1\}<\/b><small>\{i === escolhidoIndice \? 'Em detalhe' : 'Ver detalhes'\}<\/small><\/button>/)
+  assert.match(source, /\{i === escolhidoIndice && <small>Atual<\/small>\}<b>Cenário \{i \+ 1\}<\/b><\/button>/)
   assert.match(source, /não inclui seguros nem outras tarifas/)
 })
 

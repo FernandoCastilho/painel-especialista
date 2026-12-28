@@ -30,10 +30,10 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
       assert.match(await page.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').getAttribute('title'),/14,1453% a\.a\./)
       const total=page.locator('.fm-cen-total td').first()
       const resultBefore=await total.innerText()
-      assert.match(resultBefore,/R\$/)
+      assert.match(resultBefore,/^[\d.]+,\d{2}$/)
       // Quadro 4, Parcelas da operação, Copiar tabela e Premissas saíram (Fernando, 24/12/2026).
       assert.equal(await page.locator('.be-grid, .fm-result-workspace, #fm-parcelas, .fm-cen-copiar, .fm-premises-callout, .fm-cen-intro').count(),0)
-      // Grade de cenários: sem selo "Menor CET" (14/12/2026); total e CET visíveis sem destaque enganoso.
+      // Grade de cenários: sem selo escrito (14/12/2026); com dois cenários, o visto do Capital de Giro (28/12/2026).
       await page.getByRole('button', { name: 'Novo cenário', exact: true }).click()
       await page.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
       await page.locator('.fm-cen-grade').waitFor()

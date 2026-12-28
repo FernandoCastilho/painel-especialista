@@ -1,0 +1,50 @@
+/* Cabeçalho do BNDES (BndesWorkspace.jsx), importado por ele para valer em qualquer entrada: Finame, TLP, Selic + LCD, Taxas e Custos. */
+
+/* ── Cabeçalho da central: nome, abas sublinhadas e ícones de envio, como no Capital de Giro ── */
+:root[data-theme] body:not(#u) .bndes-page .bw > .bw-heading { flex-wrap: wrap; gap: 0 20px; min-height: 56px; padding: 0 20px; border-bottom: 1px solid #3A3A3C; background: #121214; color: #F5F5F7; }
+:root[data-theme="light"] body:not(#u) .bndes-page .bw > .bw-heading { background: #1E1E1E; border-color: #1E1E1E; color: #FFFFFF; }
+:root[data-theme] body:not(#u) .bndes-page .bw-heading .calc-title-row { align-items: center; margin: 0; }
+:root[data-theme] body:not(#u) .bndes-page .bw-heading :is(h2, h2 b, h2 span) { color: inherit; }
+:root[data-theme] body:not(#u) .bndes-page .bw-heading h2 { align-items: baseline; gap: 10px; }
+:root[data-theme] body:not(#u) .bndes-page .bw-heading h2 b { font-size: 1.375rem; font-weight: 700; letter-spacing: -.01em; }
+:root[data-theme] body:not(#u) .bndes-page .bw-heading h2 span { font-size: .9375rem; font-weight: 500; opacity: .85; }
+:root[data-theme] body:not(#u) .bndes-page .bw-heading .calc-back { min-width: 44px; min-height: 44px; margin: 0 8px 0 0; border: 1px solid #6E6E73; border-radius: 9px; color: inherit; }
+:root[data-theme="dark"] body:not(#u) .bndes-page .bw-heading .calc-back { border-color: #3A3A3C; }
+:root:not(#u):not(#v) .bndes-page .bw-nav { flex-wrap: nowrap; gap: 20px; margin-left: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+:root:not(#u):not(#v) .bndes-page .bw-nav > button {
+  min-height: 56px; padding: 3px 0 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: inherit; font-size: .875rem; font-weight: 600; opacity: .78;
+}
+:root:not(#u):not(#v) .bndes-page .bw-nav > button:hover { opacity: 1; }
+:root:not(#u):not(#v) .bndes-page .bw-nav > button[aria-pressed=true] { border-bottom-color: var(--p-orange); background: none; color: inherit; font-weight: 700; opacity: 1; }
+:root[data-theme] body:not(#u) .bndes-page .bw-heading :is(.bw-nav > button, .bw-envio-botao, .calc-back):focus-visible { outline: 3px solid #FFC240; outline-offset: -3px; }
+:root[data-theme] body:not(#u) .bndes-page .bw-envios { display: flex; order: 1; gap: 4px; margin-right: -10px; }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio { position: relative; }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-botao { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-botao:is(:hover, [aria-expanded=true]):not(:disabled) { background: rgb(255 255 255 / .12); }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-botao:disabled { opacity: .4; cursor: default; }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-lista { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; display: grid; gap: 2px; width: max-content; min-width: 200px; max-width: calc(100vw - 32px); padding: 6px; border: 1px solid var(--p-line-strong); border-radius: 10px; background: var(--p-card); color: var(--p-fg); box-shadow: 0 10px 28px #0006; }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-lista .bndes-email { display: block; margin: 0; }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-lista .bndes-email button {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 6px 12px; border: 0; border-radius: 7px;
+  background: transparent; color: inherit; box-shadow: none; font: inherit; font-size: .875rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-lista .bndes-email button:is(:hover, :focus-visible) { background: var(--p-surface-2); }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-lista .bndes-email-pdf { display: none; }
+:root[data-theme] body:not(#u) .bndes-page #bw-envio-email > :nth-child(1) button::after { content: "E-mail"; }
+:root[data-theme] body:not(#u) .bndes-page #bw-envio-email > :nth-child(2) button::after { content: "E-mail com PDF"; }
+:root[data-theme] body:not(#u) .bndes-page #bw-envio-whatsapp > :nth-child(1) button::after { content: "PDF no WhatsApp"; }
+:root[data-theme] body:not(#u) .bndes-page #bw-envio-whatsapp > :nth-child(2) button::after { content: "Imagem no WhatsApp"; }
+:root[data-theme] body:not(#u) .bndes-page .bw-envio-lista small { display: block; padding: 4px 12px; color: var(--p-down); font-size: .8125rem; }
+@media (max-width: 760px) {
+  :root[data-theme] body:not(#u) .bndes-page .bw > .bw-heading { padding: 4px 12px 0; }
+  :root[data-theme] body:not(#u) .bndes-page .bw-heading .calc-title-row { flex: 1 1 0; min-width: 0; }
+  :root[data-theme] body:not(#u) .bndes-page .bw-heading h2 { flex-wrap: nowrap; min-width: 0; }
+  :root[data-theme] body:not(#u) .bndes-page .bw-heading h2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-theme] body:not(#u) .bndes-page .bw-envios { flex: none; order: 0; margin-left: auto; }
+  :root:not(#u):not(#v) .bndes-page .bw-nav { order: 3; justify-content: space-between; gap: 10px; width: 100%; margin: 0; }
+  :root:not(#u):not(#v) .bndes-page .bw-nav > button { flex: 0 1 auto; min-height: 44px; font-size: clamp(.75rem, 3.4vw, .8125rem); white-space: nowrap; }
+}
+/* No celular a linha já aparece no primeiro campo: o nome dela sai do título, sem sair do leitor de tela. */
+@media (max-width: 480px) { :root[data-theme] body:not(#u) .bndes-page .bw-heading h2 span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 374px) { :root:not(#u):not(#v) .bndes-page .bw-nav > button { white-space: normal; line-height: 1.25; } }
+@media print { :root[data-theme] body:not(#u) .bndes-page .bw-envios { display: none; } }

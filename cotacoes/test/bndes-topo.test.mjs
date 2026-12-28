@@ -18,7 +18,8 @@ test('BNDES: o cabeçalho não repete a linha Finame Materiais; o seletor manté
   const defaultPage = render('finame-materiais')
   const title = defaultPage.match(/<h2 id="bw-title">(.*?)<\/h2>/)?.[1]
   assert.ok(title)
-  assert.match(title, /bndes-official-logo/)
+  // Nome em texto no lugar do logotipo, como no Capital de Giro (desenho aprovado em 28/12/2026).
+  assert.equal(title, '<b>BNDES</b>')
   assert.doesNotMatch(title, /Finame Materiais/)
   assert.match(defaultPage, /<option value="finame-materiais" selected="">Finame Materiais Industrializados<\/option>/)
   assert.match(render('bndes-tlp-exigivel'), /<span>Financiamentos<\/span><\/h2>/)
