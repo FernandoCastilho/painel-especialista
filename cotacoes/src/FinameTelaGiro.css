@@ -150,6 +150,9 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(.money-wrap, .cx-rate) input {
   flex: 1 1 auto; height: 44px; min-height: 44px; padding: 0 2px; border: 0; background: transparent;
 }
+/* Taxa fixada pela regra do programa: sem o fundo de campo, para não parecer editável. */
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields .cx-rate:has(input[readonly]) { background: transparent; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields .cx-rate input[readonly] { cursor: default; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(.money-wrap, .cx-rate):has(input:focus-visible) { outline: 3px solid var(--bw-link); outline-offset: 2px; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(.money-wrap, .cx-rate) input:focus-visible { outline: none; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields .money-wrap > i { position: static; transform: none; color: var(--bw-mut); font-style: normal; font-size: .8rem; white-space: nowrap; }
@@ -191,7 +194,7 @@
 
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-serie .fm-rotulo > label { min-height: 0; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-chip .fm-rate-reset { min-height: 44px; margin: -10px 0; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-field-taxa .fm-chip { align-self: flex-start; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq :is(.fm-field-taxa, .fm-field-bndes) .fm-chip { align-self: flex-start; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-group-fields > :is(.fm-field-bndes, .fm-field-agente, .fm-field-tac) { grid-column: span 1; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-fgi {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none;

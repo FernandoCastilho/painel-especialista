@@ -222,6 +222,45 @@ test('quadros 01 e 02 editam só o cenário aberto e mostram os mesmos números 
   assert.equal(nodes(render.value).find(node => node.props?.id === 'bq-dados').props.resumo, 'Revise os dados')
 })
 
+// 28/12/2026: com o custo Brasil Soberano a conta usa a taxa do programa (1,5%); o campo mostrava a da linha.
+test('Taxa BNDES mostra a taxa que a conta usa em cada custo, e a digitada volta', async t => {
+  for (const [produto, taxaDaLinha] of [['materiais', '1,25'], ['veiculos-onibus', '1,25'], ['bk-maquinas', '0,95']]) {
+    const { field, change, changeLabel, addCenario, click, result, hasResult } = await setup(t, {}, { produto })
+    const abrir = async n => click(node => node.props?.['aria-label'] === `Cenário ${n}: mostrar fluxo e e-mail`)
+    const taxa = () => field('fm-bndes').props
+    assert.equal(taxa().value, taxaDaLinha, produto)
+    assert.ok(!taxa().readOnly)
+    await changeLabel('Custo financeiro do cenário 1', 'tfb')
+    const daLinha = result(0).total
+    await changeLabel('Custo financeiro do cenário 1', 'cf')
+    assert.equal(taxa().value, '1,50', produto)
+    assert.equal(taxa().readOnly, true)
+    const doPrograma = result(0).total
+    await changeLabel('Custo financeiro do cenário 1', 'tfb')
+    assert.equal(taxa().value, taxaDaLinha)
+    assert.equal(result(0).total, daLinha)
+    // Dois cenários com custos diferentes: o campo acompanha o cenário aberto, e a taxa digitada só vale fora do Soberano.
+    await change('fm-bndes', '2')
+    await addCenario()
+    await changeLabel('Custo financeiro do cenário 2', 'cf')
+    assert.equal(taxa().value, '2')
+    await abrir(2)
+    assert.equal(taxa().value, '1,50')
+    assert.equal(result(1).total, doPrograma)
+    await abrir(1)
+    assert.equal(taxa().value, '2')
+    assert.notEqual(result(0).total, daLinha)
+    // Campo vazio não trava quem não usa a taxa digitada.
+    await change('fm-bndes', '')
+    assert.equal(hasResult(), false)
+    await changeLabel('Custo financeiro do cenário 1', 'cf')
+    assert.equal(hasResult(), true)
+    assert.equal(result(0).total, doPrograma)
+    await changeLabel('Custo financeiro do cenário 1', 'tfb')
+    assert.equal(taxa().value, '')
+  }
+})
+
 test('pós-fixados sem cotação nem Focus não calculam e a troca preserva as condições', async t => {
   const { field, byLabel, hasResult, changeLabel, navigation } = await setup(t)
   field('fm-valor').props.onChange('600.000,00')
