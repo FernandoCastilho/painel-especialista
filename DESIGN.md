@@ -48,6 +48,8 @@ No tema claro, o quadro de Mercado tem regras locais em `main.app[data-tab="resu
 | Alta | `--up` | `#1E6B3A` |
 | Baixa | `--down` | `#B42318` |
 
+Nos cartões de moedas e índices do Mercado, a barra de mínima e máxima é cinza (`--mut`), e o âmbar fica para o aviso de dado pendente. A linha do cartão parte do fechamento anterior usado na variação e termina no valor mostrado; sem esse fechamento, ela fica cinza (28/12/2026).
+
 Preserve as cores das séries de gráfico e o sentido de alta e baixa: elas distinguem dados, não são a identidade da tela. Identifique cada estado também por sinal, texto ou ícone. Reserve o âmbar de aviso para uma superfície suave com texto escuro no tema claro e texto claro sobre fundo escuro no outro tema. Slides de apresentação e impressão mantêm a paleta clara própria, para legibilidade fora da tela.
 
 ## Tipografia e medidas

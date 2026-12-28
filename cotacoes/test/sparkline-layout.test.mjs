@@ -16,3 +16,9 @@ test('sparkline spaces irregular observations by time',()=>{
  const html=renderToStaticMarkup(React.createElement(Sparkline,{height:30,points:[{t:1,bid:5},{t:2,bid:6},{t:11,bid:7}]}))
  assert.match(html,/M0\.0,27\.0L12\.0,15\.0L120\.0,3\.0/)
 })
+test('com fechamento anterior, a linha parte dele numa faixa fixa e um ponto só já desenha',()=>{
+ const html=renderToStaticMarkup(React.createElement(Sparkline,{height:30,base:5,points:[{t:1,bid:7},{t:11,bid:6}]}))
+ assert.match(html,/M0\.0,27\.0L10\.0,3\.0L120\.0,15\.0/)
+ const um=renderToStaticMarkup(React.createElement(Sparkline,{height:30,base:5,points:[{t:1,bid:6}]}))
+ assert.match(um,/M0\.0,27\.0L120\.0,3\.0/)
+})

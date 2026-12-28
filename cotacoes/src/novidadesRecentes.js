@@ -3,10 +3,12 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '28/12/2026',
-    destaques: ['BNDES com o visual do Capital de Giro e o resultado à vista ao preencher'],
+    destaques: ['BNDES com o visual do Capital de Giro e o resultado à vista ao preencher', 'Mercado: a linha dos cartões começa no fechamento anterior'],
     items: [
       'O BNDES ganhou o visual do Capital de Giro no Finame Materiais, Veículos e BK, no Brasil Soberano e no BNDES Giro. São três quadros numerados: Dados da operação, Encargos e custos e Resultado da simulação. Abaixo ficam a Comparação de cenários, o Fluxo de pagamentos, as Parcelas e as Regras e fontes. Cada quadro abre e fecha e, fechado, mostra o resumo no título. No celular, a 1ª parcela, o total pago e o CET acompanham o preenchimento.',
       'Ainda no BNDES, prazo, carência e custo financeiro também podem ser mudados nos primeiros quadros e valem para o cenário aberto. A data da formalização e a praça do contrato ficam em Condições. Os botões de e-mail, PDF e WhatsApp ficam no fim do Resultado, agora com o nome de cada um. A comparação ganhou a linha de juros. As regras, que ficavam no "?", agora têm quadro próprio. Nenhuma conta, taxa ou regra mudou.',
+      'No Mercado, a linha dos cartões de dólar, euro, EUR/USD e Ibovespa agora começa no fechamento anterior e termina no valor do cartão. Se a variação é positiva, a linha termina mais alta; se é negativa, mais baixa. O Ibovespa mostra o último pregão, no lugar dos últimos 30 fechamentos. Quando falta o fechamento anterior ou a série do dia, a linha fica cinza. A do IPCA continua com 12 meses.',
+      'Também nos cartões do Mercado, a barra de mínima e máxima ficou cinza, para o aviso de dado pendente, em âmbar, aparecer melhor. Nenhuma cotação ou conta mudou.',
     ],
   },
   {
