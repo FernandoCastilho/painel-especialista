@@ -660,6 +660,7 @@ async function assertComparatorFamily(browser) {
             border:css.borderTopWidth,
             surfaceColor,
             background:css.backgroundColor,
+            telaBndes:!!workspace.querySelector('.cx-finame.bq'),
             theme:document.documentElement.dataset.theme,
             width:workspace.getBoundingClientRect().width,
             viewport:document.documentElement.clientWidth,
@@ -671,8 +672,8 @@ async function assertComparatorFamily(browser) {
         assert.equal(style.theme, theme, description + ': tema aplicado')
         assert.equal(style.border, '1px', description + ': moldura compartilhada')
         assert.notEqual(style.surfaceColor, 'rgba(0, 0, 0, 0)', description + ': cor da superfície definida')
-        // Desenho aprovado em 28/12/2026: no escuro, o BNDES usa o fundo preto do Capital de Giro (--p-bg), com os quadros em grafite por cima.
-        const fundo = route === 'finame-materiais' && theme === 'dark' ? 'rgb(5, 5, 5)' : style.surfaceColor
+        // Desenho aprovado em 28/12/2026: no escuro, as linhas do BNDES usam o fundo preto do Capital de Giro (--p-bg), com os quadros em grafite por cima.
+        const fundo = style.telaBndes && theme === 'dark' ? 'rgb(5, 5, 5)' : style.surfaceColor
         assert.equal(style.background, fundo, description + ': fundo renderizado usa a superfície da família')
         assert.ok(style.document <= style.viewport + 1 && style.headingWidth <= style.width, description + ': conteúdo contido na tela')
         if (route === 'comparador-credito') {
