@@ -2,6 +2,7 @@
 // e as eleições nos EUA (aba de Notícias do Mercado).
 // Mesma coleta da reforma tributária: buscas no Google Notícias, só títulos que tratam do tema, histórico de 5 dias.
 import { mergeItems, WINDOW_DAYS } from './reforma-lib.mjs'
+import { canonicalSource, googleUrl, parseRss } from './news-lib.mjs'
 export { WINDOW_DAYS }
 
 const re = (s) => new RegExp(s, 'i')
@@ -212,3 +213,33 @@ export function filtraVeiculos(items) {
   return mantidos
 }
 export const mergeTema = (tema, fresh, previous, now) => filtraVeiculos(mergeItems(fresh, previous, now, WINDOW_DAYS, (title) => relevanteTema(tema, title)))
+
+// Tempo máximo das buscas. O passo do pages.yml é encerrado aos 4 minutos; em 28/12/2026 o Google recusou as buscas com demora,
+// o passo foi cortado antes de gravar e o temas.json sumiu do site, com o histórico junto. Acabado o tempo, o que falta fica
+// com as matérias já publicadas e o arquivo é gravado do mesmo jeito.
+export const LIMITE_BUSCAS_MS = 150e3
+const PAUSA_MS = 500, ESPERA_MS = 20e3
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
+export async function coletarTemas({ temas = TEMAS, prevOf, now, limiteMs = LIMITE_BUSCAS_MS, buscar = fetch, pausa = dormir, relogio = Date.now }) {
+  const fim = relogio() + limiteMs
+  const errors = [], porTema = {}, lidas = {}
+  let asked = 0, answered = 0
+  for (const tema of temas) {
+    const fresh = []
+    for (const q of tema.queries) {
+      asked++
+      const resta = fim - relogio()
+      if (resta <= 0) { errors.push(`${tema.id}: ${q}: sem tempo nesta rodada`); continue }
+      try {
+        const res = await buscar(googleUrl(q, 'pt', `${WINDOW_DAYS}d`), { headers: { 'user-agent': 'Mozilla/5.0 (cotacoes-news)' }, signal: AbortSignal.timeout(Math.min(ESPERA_MS, resta)) })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        for (const it of parseRss(await res.text())) fresh.push({ title: it.title, link: it.link, source: canonicalSource(it), t: it.t })
+        answered++
+      } catch (e) { errors.push(`${tema.id}: ${q}: ${e.message}`) }
+      await pausa(PAUSA_MS)
+    }
+    lidas[tema.id] = fresh.length
+    porTema[tema.id] = mergeTema(tema, fresh, prevOf(tema.id), now)
+  }
+  return { porTema, errors, asked, answered, lidas }
+}
