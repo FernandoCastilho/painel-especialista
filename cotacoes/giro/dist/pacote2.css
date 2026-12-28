@@ -138,9 +138,8 @@ html:root[data-theme=dark] #terms .linhaAcao{text-decoration:underline;text-deco
 html:root[data-theme=dark] #termsBox #compare #options tbody tr.termChosen[data-term]>td:nth-child(3){color:var(--cg-text)}
 html:root[data-theme=dark] #termsBox #compare #options tbody tr.termCurrent[data-term]>td:nth-child(3){color:var(--numero)}
 
-/* O quadro Resultado não aparece. Dados e Encargos ocupam a largura toda. */
-html:root main #terms>#results27{display:none!important}
-@media(min-width:761px){html:root body main #terms{grid-template-columns:minmax(0,1fr)}}
+/* No celular o quadro Resultado não aparece: a faixa do alto faz o papel dele. */
+@media(max-width:760px){html:root main #terms>#results27{display:none!important}}
 @media(min-width:1000px){
   #terms .tile #inputPair{grid-template-columns:repeat(12,minmax(0,1fr))}
   html:root #terms .tile #inputPair>div,html:root #terms .tile #inputPair>div:not(#graceBlock){grid-column:span 3}
