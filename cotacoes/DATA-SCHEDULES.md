@@ -46,6 +46,9 @@ Revisão de 10/11/2026: o limite de 6 h acima continua valendo na validação de
 
 ## Balanço histórico dos bancos (CVM)
 Arquivo `bancos-cvm.json`. Coletado no mesmo fluxo do Pages que `bancos.json`, mas em passo separado e tolerante a falha. A CVM divulga a DFP até 90 dias após o fim do ano e a ITR até 45 dias após cada trimestre; o coletor só lê o ano anterior e o corrente. DFP do ano corrente não é pedida (só existe no ano seguinte). Falha total preserva a base anterior com `stale: true`.
+
+Regras próprias em `src/bancosCvm.js`: a receita do BTG vem da subconta "Resultado líquido com instrumentos financeiros" (a conta 3.01 muda de conteúdo entre balanços) e `CVM_CORRECTIONS` troca os lucros do Santander no 2T2023 e no 2T2026, entregues com o imposto errado. Cada correção só vale para o valor exato conferido na fonte.
+
 ## Câmbio: só no horário do mercado brasileiro (19/11/2026)
 
 Horário conferido: dólar futuro (DOL/WDO) negocia das 9h às 18h desde 13/04/2026 ([CE 013/2026 B3](https://b3.com.br/data/files/53/E0/08/C0/16F4D9101073F4D9AC094EA8/CE%20013-2026-VNC%20ALTERA%C3%87%C3%83O%20HOR%C3%81RIO%20DE%20NEGOCIA%C3%87%C3%83O%20-%20FUTUROS_PT.pdf)); o à vista interbancário vai até cerca de 17h. A janela da coleta continua 9h05 às 18h de Brasília.

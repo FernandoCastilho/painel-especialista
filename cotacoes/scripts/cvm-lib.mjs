@@ -1,4 +1,4 @@
-import { CVM_METRICS, CVM_METRIC_KEYS } from '../src/bancosCvm.js'
+import { CVM_METRICS, CVM_METRIC_KEYS, CVM_CORRECTIONS, cvmSpec } from '../src/bancosCvm.js'
 
 export const CVM_BASE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/'
 export const cvmZipUrl = (kind, year) => `${CVM_BASE}${kind.toUpperCase()}/DADOS/${kind.toLowerCase()}_cia_aberta_${year}.zip`
@@ -33,8 +33,7 @@ export function cvmValue(row) {
 }
 
 // Valor do indicador numa janela de datas. Havendo reapresentação, vale a versão mais alta.
-function metricValue(rows, key, { ini = null, end }) {
-  const spec = CVM_METRICS[key]
+function metricValue(rows, spec, { ini = null, end }) {
   const hits = rows.filter(r => r.current && r.end === end && (ini === null || r.ini === ini) && spec.match(r.code, r.name))
   if (!hits.length) return null
   const top = Math.max(...hits.map(r => r.version))
@@ -50,11 +49,14 @@ const quarterStart = (year, q) => `${year}-${['01-01', '04-01', '07-01', '10-01'
 // rows = { dfp: { [ano]: linhas }, itr: { [ano]: linhas } } com as linhas de BPA, BPP e DRE juntas.
 export function buildBankCvm(bank, rows) {
   const annual = [], quarterly = []
+  const specs = Object.fromEntries(CVM_METRIC_KEYS.map(key => [key, cvmSpec(key, bank.id)]))
+  // Nome da conta usada quando ela não é a geral; a tela mostra ao lado do banco.
+  const basis = Object.fromEntries(CVM_METRIC_KEYS.filter(key => CVM_METRICS[key].byBank?.[bank.id]).map(key => [key, specs[key].label]))
   for (const year of Object.keys(rows.dfp || {}).map(Number).sort()) {
     const set = rows.dfp[year].filter(r => r.cvm === bank.cvmCode)
     const end = `${year}-12-31`, metrics = {}
     for (const key of CVM_METRIC_KEYS) {
-      const v = metricValue(set, key, { end, ini: CVM_METRICS[key].kind === 'flow' ? `${year}-01-01` : null })
+      const v = metricValue(set, specs[key], { end, ini: specs[key].kind === 'flow' ? `${year}-01-01` : null })
       if (v !== null) metrics[key] = v
     }
     if (Object.keys(metrics).length) annual.push({ year, metrics, source: `DFP ${year}` })
@@ -66,32 +68,45 @@ export function buildBankCvm(bank, rows) {
       const metrics = {}, derived = []
       const stockSet = q === 4 ? dfp : itr, flowSet = itr
       for (const key of CVM_METRIC_KEYS) {
-        const spec = CVM_METRICS[key]
+        const spec = specs[key]
         if (spec.kind === 'stock') {
-          const v = metricValue(stockSet, key, { end: quarterEnd(year, q) })
+          const v = metricValue(stockSet, spec, { end: quarterEnd(year, q) })
           if (v !== null) metrics[key] = v
         } else if (q < 4) {
-          const v = metricValue(flowSet, key, { ini: quarterStart(year, q), end: quarterEnd(year, q) })
+          const v = metricValue(flowSet, spec, { ini: quarterStart(year, q), end: quarterEnd(year, q) })
           if (v !== null) metrics[key] = v
         } else {
           // A CVM não publica o 4º trimestre isolado: sai do ano (DFP) menos os nove meses (ITR).
-          const whole = metricValue(dfp, key, { ini: `${year}-01-01`, end: `${year}-12-31` })
-          const nine = metricValue(itr, key, { ini: `${year}-01-01`, end: `${year}-09-30` })
+          const whole = metricValue(dfp, spec, { ini: `${year}-01-01`, end: `${year}-12-31` })
+          const nine = metricValue(itr, spec, { ini: `${year}-01-01`, end: `${year}-09-30` })
           if (whole !== null && nine !== null) { metrics[key] = whole - nine; derived.push(key) }
         }
       }
       if (Object.keys(metrics).length) quarterly.push({ period: Number(`${year}${pad(q * 3)}`), metrics, ...(derived.length ? { derived } : {}), source: q === 4 ? `DFP ${year}${derived.length ? ' − ITR ' + year : ''}` : `ITR ${year}` })
     }
   }
-  return { id: bank.id, name: bank.name, cvmCode: bank.cvmCode, annual, quarterly }
+  return { id: bank.id, name: bank.name, cvmCode: bank.cvmCode, ...(Object.keys(basis).length ? { basis } : {}), annual, quarterly }
+}
+
+// Troca o valor errado na fonte pelo comprovado e marca o ponto. Só age sobre o valor exato que foi conferido.
+export function applyCvmCorrections(bank) {
+  const quarterly = bank.quarterly.map(({ corrected, ...point }) => {
+    const hits = CVM_CORRECTIONS.filter(c => c.bank === bank.id && c.period === point.period && [c.published, c.value].includes(point.metrics[c.metric]))
+    if (!hits.length) return point
+    return { ...point, metrics: { ...point.metrics, ...Object.fromEntries(hits.map(c => [c.metric, c.value])) }, corrected: hits.map(c => c.metric) }
+  })
+  return { ...bank, quarterly }
 }
 
 // Junta o resultado novo com o que já estava publicado: período novo vence; o que não veio é mantido.
+// Se a conta de um indicador mudou, o valor antigo dele sai: melhor faltar do que misturar critérios.
 export function mergeBankCvm(previous, fresh) {
+  const changed = CVM_METRIC_KEYS.filter(key => previous?.basis?.[key] !== fresh.basis?.[key])
+  const kept = metrics => Object.fromEntries(Object.entries(metrics || {}).filter(([key]) => !changed.includes(key)))
   const merge = (oldList = [], newList = [], key) => {
-    const map = new Map(oldList.map(p => [p[key], p]))
+    const map = new Map(oldList.map(p => [p[key], { ...p, metrics: kept(p.metrics) }]))
     for (const p of newList) map.set(p[key], { ...(map.get(p[key]) || {}), ...p, metrics: { ...(map.get(p[key])?.metrics || {}), ...p.metrics } })
     return [...map.values()].sort((a, b) => a[key] - b[key])
   }
-  return { ...fresh, annual: merge(previous?.annual, fresh.annual, 'year'), quarterly: merge(previous?.quarterly, fresh.quarterly, 'period') }
+  return applyCvmCorrections({ ...fresh, annual: merge(previous?.annual, fresh.annual, 'year'), quarterly: merge(previous?.quarterly, fresh.quarterly, 'period') })
 }
