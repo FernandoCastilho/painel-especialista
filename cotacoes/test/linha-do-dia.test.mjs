@@ -37,6 +37,15 @@ test('só entra amostra posterior ao fechamento das 21h; nada é repetido nem in
   assert.deepEqual(l.points.map((x) => x.bid), [6.0453, 6.0433, 6.0628])
 })
 
+test('reserva do Yahoo: o fechamento pode ser a última barra do dia em Brasília, e nada anterior a ele entra', () => {
+  const am = { EUR: [p('2026-12-22T21:05', 6.0557), p('2026-12-22T23:25', 6.0524), p('2026-12-23T00:15', 6.049), p('2026-12-23T09:00', 6.03)] }
+  const yahoo = { directSource: 'Yahoo Finance' }
+  const manha = { EUR: q('EUR', 6.0282, -0.0242, -0.39984, '2026-12-23T09:30', yahoo) }
+  assert.deepEqual(linhaCambio(item('EURBRL', manha), manha, am).points.map((x) => x.bid), [6.049, 6.03, 6.0282])
+  const noite = { EUR: q('EUR', 6.0524, 0.0221, 0.36648, '2026-12-22T23:25', yahoo) }
+  assert.deepEqual(linhaCambio(item('EURBRL', noite), noite, am).points.map((x) => x.bid), [6.0557, 6.0524])
+})
+
 test('EUR/USD: direto usa a série direta; cruzado usa euro ÷ dólar do mesmo dia da cotação', () => {
   const cruzado = item('EURUSD')
   assert.equal(cruzado.direct, false)
@@ -71,7 +80,7 @@ test('sem amostras, a linha tem só os dois valores da conta', () => {
 
 test('Ibovespa: do fechamento anterior às barras do mesmo pregão; sem barras, 30 fechamentos em cinza', () => {
   const file = { series: { ibov: { points: [[sp('2026-12-22T10:00'), 1000], [sp('2026-12-23T10:00'), 1006]],
-    intraday: [[sp('2026-12-22T17:50'), 1001], [sp('2026-12-23T10:00'), 998], [sp('2026-12-23T17:50'), 1005]] } } }
+    intraday: [null, [sp('2026-12-22T17:50'), 1001], [sp('2026-12-23T10:00'), 998], [sp('2026-12-23T17:50'), 1005]] } } }
   const l = linhaIbov(file), i = item('IBOV', quotes, file)
   assert.equal(l.base, 1000)
   assert.deepEqual(l.points.map((x) => x.bid), [998, 1005, 1006])

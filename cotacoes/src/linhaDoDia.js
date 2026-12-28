@@ -6,15 +6,20 @@ import { SPARK_NOTE } from './terminal.js'
 // Linha dos cartões do Mercado na mesma régua da variação: parte do fechamento anterior que a fonte usou na conta (`base`),
 // passa pelas amostras coletadas depois dele e termina no valor do cartão. Só valores observados: sem o fechamento, não há `base`.
 
-const PREGAO_MS = 864e5
+const DIA_MS = 864e5
+const BRASILIA_MS = 3 * 3600000
 const BARRA_IBOV_MS = 5 * 60000
-// O fechamento diário do câmbio sai perto das 21h de Brasília (00h UTC). Amostra anterior a essa virada já está dentro do fechamento.
-const inicioDoPregao = (t) => Math.floor(t / PREGAO_MS) * PREGAO_MS
+// Hora a partir da qual toda amostra é posterior ao fechamento anterior. Na AwesomeAPI, o dia vira às 21h de Brasília (00h UTC).
+// Na reserva do Yahoo, o fechamento pode ser a última barra antes da meia-noite de Brasília: vale o corte mais tardio dos dois.
+function aposFechamento(quote) {
+  const utc = Math.floor(quote.timestamp / DIA_MS) * DIA_MS
+  const brasilia = Math.floor((quote.timestamp - BRASILIA_MS) / DIA_MS) * DIA_MS + BRASILIA_MS
+  return /yahoo/i.test(quote.directSource ?? '') ? Math.max(utc, brasilia) : utc
+}
 const valida = (p) => Number.isFinite(p?.t) && Number.isFinite(p.bid) && p.bid > 0
 
-function montar(base, amostras, t, valor) {
+function montar(base, amostras, inicio, t, valor) {
   if (!(base > 0) || !Number.isFinite(t) || !(valor > 0)) return null
-  const inicio = inicioDoPregao(t)
   const antes = (amostras ?? []).filter((p) => valida(p) && p.t >= inicio && p.t < t).sort((a, b) => a.t - b.t)
   return { base, points: [...antes, { t, bid: valor }], day: marketDate(t) }
 }
@@ -29,11 +34,13 @@ export function linhaCambio(item, quotes, amostras = {}) {
   if (item.code === 'PAR' && !item.direct) {
     if (!item.comparable) return null
     const eur = fechamentoAnterior(quotes?.EUR), usd = fechamentoAnterior(quotes?.USD)
-    return eur && usd ? montar(eur / usd, amostrasCruzadas(amostras.USD, amostras.EUR), Math.max(item.at.EUR, item.at.USD), item.raw) : null
+    if (!eur || !usd) return null
+    const inicio = Math.max(aposFechamento(quotes.EUR), aposFechamento(quotes.USD))
+    return montar(eur / usd, amostrasCruzadas(amostras.USD, amostras.EUR), inicio, Math.max(item.at.EUR, item.at.USD), item.raw)
   }
   const code = item.code === 'PAR' ? 'EURUSD' : item.code
   const quote = quotes?.[code]
-  return quote ? montar(fechamentoAnterior(quote), amostras[code], quote.timestamp, item.raw) : null
+  return quote ? montar(fechamentoAnterior(quote), amostras[code], aposFechamento(quote), quote.timestamp, item.raw) : null
 }
 
 // Ibovespa: barras de 5 min do mesmo pregão do último fechamento. Sem elas, não há linha do dia.
@@ -43,7 +50,7 @@ export function linhaIbov(file) {
   const ultimo = diarios.at(-1), anterior = diarios.at(-2)
   if (!ultimo || !anterior) return null
   const day = marketDate(ultimo[0])
-  const barras = (s.intraday ?? []).map(([t, bid]) => ({ t, bid })).filter((p) => valida(p) && marketDate(p.t) === day).sort((a, b) => a.t - b.t)
+  const barras = (s.intraday ?? []).filter(Array.isArray).map(([t, bid]) => ({ t, bid })).filter((p) => valida(p) && marketDate(p.t) === day).sort((a, b) => a.t - b.t)
   if (!barras.length) return null
   // A barra traz o horário em que começa; o último valor fica no fim dela.
   return { base: anterior[1], points: [...barras, { t: Math.max(ultimo[0], barras.at(-1).t + BARRA_IBOV_MS), bid: ultimo[1] }], day }

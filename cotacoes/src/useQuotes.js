@@ -82,6 +82,7 @@ export const toQuote = (q, source) => {
   // Apenas o campo absoluto fornecido pela fonte: ausência nunca vira zero.
   delta: ['string', 'number'].includes(typeof q.varBid) && String(q.varBid).trim() !== '' && Number.isFinite(Number(q.varBid)) ? Number(q.varBid) : null,
   timestamp: Number(q.timestamp) * 1000,
+  ...(q.directSource ? { directSource: q.directSource } : {}),
   ...(q.stale ? { stale: true, error: friendlyError(q.error || 'cotação retida; aguardando um novo valor válido') } : {}),
   })
 }
