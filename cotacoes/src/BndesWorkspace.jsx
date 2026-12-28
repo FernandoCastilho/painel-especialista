@@ -1,5 +1,6 @@
 import { lazy, useState } from 'react'
 import './BndesSimulation.css'
+import './BndesCabecalho.css'
 import CalcBack from './CalcBack.jsx'
 import { apagarVisita, lerVisita } from './bndesMemoria.js'
 
@@ -57,12 +58,12 @@ export default function BndesWorkspace({ profile = 'finame-materiais', onView, o
   return <div className="bndes-page">
     <section className="cx bw" aria-labelledby="bw-title">
     <div className="bw-heading"><div className="calc-title-row"><CalcBack onBack={onBack} /><h2 id="bw-title"><b>BNDES</b>{tituloDaLinha && <span>{tituloDaLinha.replace(/^BNDES /, '')}</span>}</h2></div>
+    <div className="bw-envios" ref={setEnvios} hidden={area !== 'simulate' || profile !== 'finame-materiais'} />
     <nav className="bw-nav" aria-label="Área BNDES">
       <button type="button" aria-pressed={area === 'simulate' && !historical} onClick={() => { setArea('simulate'); if (historical) onView('finame-materiais') }} aria-label="Simular financiamento">Simular</button>
       <button type="button" aria-pressed={area === 'quotes'} onClick={() => setArea('quotes')}>Taxas e históricos</button>
       <button type="button" aria-pressed={area === 'costs'} onClick={() => setArea('costs')}>Custos por produto</button>
-    </nav>
-    <div className="bw-envios" ref={setEnvios} hidden={area !== 'simulate' || profile !== 'finame-materiais'} /></div>
+    </nav></div>
     <div hidden={area !== 'simulate'} className="bw-simulation">
       {!historical && profile !== 'finame-materiais' && profileControl}
       <PainelVisitado aberto={profile === 'finame-materiais'}><FinameMateriais key={visita} visitaNova={visita > 0} onNovaVisita={novaVisita} onBack={onBack} onFundingView={navigate} profileControl={profile === 'finame-materiais' ? profileControl : null} apresentacao={apresentacao} envios={envios} produto={PRODUTO_DA_VARIANTE[variante] ?? 'materiais'} /></PainelVisitado>

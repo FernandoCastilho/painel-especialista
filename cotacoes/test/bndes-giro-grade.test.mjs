@@ -49,9 +49,9 @@ test('grade inicial do giro: 12/24/36/48/60, chave própria, sem selo/recomenda�
   const workspace = readFileSync(new URL('../src/BndesWorkspace.jsx', import.meta.url), 'utf8')
   assert.match(workspace, /'bndes-giro': 'bndes-giro'/)
   assert.doesNotMatch(workspace, /só opção de apresentação/)
-  const css = readFileSync(new URL('../src/FinameCenarios.css', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../src/FinameTelaGiro.css', import.meta.url), 'utf8')
   // 24/12/2026: Total e CET com o mesmo peso, para o prazo maior não vencer só pelo CET.
-  assert.match(css, /:is\(tr\.fm-cen-total, tr\.fm-cen-cet\) td \{ font-size: 1\.0625rem; font-weight: 700; \}/)
+  assert.match(css, /:is\(\.fm-cen-parcela, \.fm-cen-custo, \.fm-cen-total, \.fm-cen-cet\) > td \{ font-size: inherit; font-weight: 690; \}/)
 })
 
 test('auditoria TFB: IOF PJ geral, total, líquido e CET recalculados', () => {

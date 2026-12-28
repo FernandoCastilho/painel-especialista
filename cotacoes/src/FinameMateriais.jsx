@@ -426,7 +426,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // Na coluna da comparação vai a sigla; no quadro Encargos, o nome inteiro.
   const seletorCusto = (cenario, i, props, sigla = false) => <select {...props} value={cenario.custo}
     onChange={event => mudaCenario(i, { custo: event.target.value })}>
-    {OPCOES_GRADE.map(option => <option key={option.id} value={option.id}>{sigla ? siglaCusto(option.id) : option.label}</option>)}
+    {OPCOES_GRADE.map(option => <option key={option.id} value={option.id}>{!sigla ? option.label : option.id === 'cf' ? 'Soberano' : siglaCusto(option.id)}</option>)}
   </select>
   const usaPainel = (cenario, i) => !!quotesPorCenario[i][cenario.custo] && !ratesPorCenario[i][cenario.custo].manual
   const campoTaxa = (cenario, i, props) => {
@@ -541,7 +541,14 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
 
   // Dados, Encargos e Resultado: tudo do cenário aberto. Fechado, o título diz o que está valendo ou que há algo a revisar.
   const variosCenarios = grade.cenarios.length > 1
-  const abrirQuadro = id => { const quadro = document.getElementById(id); quadro.open = true; quadro.scrollIntoView({ block: 'start' }); quadro.querySelector('summary').focus({ preventScroll: true }) }
+  const doCenarioAberto = variosCenarios && <span className="sr-only"> do cenário {escolhidoIndice + 1}</span>
+  const abrirQuadro = id => {
+    const quadro = document.getElementById(id)
+    quadro.open = true; quadro.scrollIntoView({ block: 'start' }); quadro.querySelector('summary').focus({ preventScroll: true })
+    // Tela estreita: a tabela já abre no cenário atual, logo depois da coluna fixa dos nomes.
+    const rolagem = quadro.querySelector('.fm-cen-scroll'), atual = rolagem?.querySelector('th.is-detalhes')
+    if (atual) rolagem.scrollLeft += atual.getBoundingClientRect().left - rolagem.querySelector('th').getBoundingClientRect().right
+  }
   const erroDoCenario = definicaoOk && escolhidoCalc && !escolhidoCalc.ok ? escolhidoCalc.error : null
   const erroNaTaxa = !!erroCampoGrade(escolhidoIndice, 'taxa')['aria-invalid']
   const mesesOk = prazo >= 1 && prazo <= REGRAS.prazoMaxMeses && carencia !== null && carencia < prazo
@@ -626,8 +633,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           </div></BndesQuadro>
           <BndesQuadro id="bq-encargos" icone="encargos" titulo="Encargos e custos" aberto slide={slide} className="fm-group fm-costs fm-costs-grade" erro={erroNosEncargos}
             resumo={erroNaTaxa ? 'Confira a taxa' : erroNosEncargos ? REVISAR : `${siglaCusto(custo)}${custoFinanceiro === null ? '' : ` ${pct(custoFinanceiro)}`}`}><div className="fm-group-fields">
-          <div className="cx-field fm-field-custo"><span className="fm-rotulo"><label htmlFor="fm-custo">Custo financeiro</label></span>{seletorCusto(escolhido, escolhidoIndice, { id: 'fm-custo' })}</div>
-          <div className="cx-field fm-field-taxa"><span className="fm-rotulo"><label htmlFor="fm-taxa">Taxa de referência</label></span>
+          <div className="cx-field fm-field-custo"><span className="fm-rotulo"><label htmlFor="fm-custo">Custo financeiro{doCenarioAberto}</label></span>{seletorCusto(escolhido, escolhidoIndice, { id: 'fm-custo' })}</div>
+          <div className="cx-field fm-field-taxa"><span className="fm-rotulo"><label htmlFor="fm-taxa">Taxa de referência{doCenarioAberto}</label></span>
             <div className="cx-rate">{campoTaxa(escolhido, escolhidoIndice, { id: 'fm-taxa' })}<span className="fm-unidade">% a.a.</span></div>
             {dataUnica && usaPainel(escolhido, escolhidoIndice) ? <p className="cx-hint">{siglaCusto(custo)} de {dmy(dataUnica)}</p> : seloTaxa(escolhido, escolhidoIndice)}
           </div>
@@ -773,10 +780,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       {res && <BndesQuadro id="bq-fluxo" icone="fluxo" titulo="Fluxo de pagamentos" className="bndes-flow-callout" resumo={`${res.parcelas.filter(p => p.pago > 0).length} pagamentos`}>
         <FluxoPagamentos rows={linhasDoFluxoBndes(res?.parcelas)} nota="Nos custos pós-fixados (TLP, LCD, TFBD), o principal de cada parcela inclui a correção do saldo." inicio={liberacaoText} />
       </BndesQuadro>}
-      {res && <BndesQuadro id="bq-parcelas" icone="parcelas" titulo="Parcelas" resumo="Mês a mês">
+      {res && <BndesQuadro id="bq-parcelas" icone="parcelas" titulo="Parcelas" resumo={`${res.parcelas.filter(p => p.pago > 0).length} pagamentos · total pago ${brl(res.total)}`}>
         <div className="desk-panel cx-panel fm-fluxo-panel">
-          <header><h3 className="cx-heading">Fluxo parcela a parcela{ajuda('Fluxo parcela a parcela', `Formalização em ${data(formalizacao)}; liberação em ${data(hoje)}. Vencimentos todo dia 15; se não for dia útil (fim de semana ou feriado nacional), no próximo dia útil. Os juros de cada linha contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil; não é memória contratual. O indexador é o da cotação em uso. Em TLP e LCD, os juros usam os dias úteis do período sobre 252 (só feriados nacionais na contagem; o feriado da praça só adia o vencimento); em TFBD, os dias corridos sobre 360. "Juros pagos" é o que vence no mês: na carência, os juros acumulam e são pagos na periodicidade escolhida. ${giro ? 'IOF PJ geral cobrado na liberação; na tabela, o IOF diário aparece na linha da parcela só para fechar o total.' : 'IOF zero pela premissa de recursos FINAME elegíveis.'} Na linha de liberação, "Total pago" soma as despesas à vista: IOF adicional, TAC e ECG do FGI quando pago à vista.`)}</h3></header>
-          <p className="cx-hint cx-pad" id="fm-calendario-hipotetico">Calendário estimado. Não use como memória contratual.{ajuda('Calendário do fluxo', 'Vencimentos definidos pela formalização, com ajuste para o próximo dia útil. Juros a partir da liberação.')}</p>
+          <p className="cx-hint cx-pad" id="fm-calendario-hipotetico">Calendário estimado. Não use como memória contratual.{giro && ' O IOF diário aparece dividido pelas parcelas; no valor à vista, ele entra inteiro na liberação.'}{ajuda('Fluxo parcela a parcela', `Formalização em ${data(formalizacao)}; liberação em ${data(hoje)}. Vencimentos definidos pela formalização, com ajuste para o próximo dia útil. Juros a partir da liberação. O dia é o 15; se não for útil (fim de semana ou feriado nacional), vale o próximo. Os juros de cada linha contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil; não é memória contratual. O indexador é o da cotação em uso. Em TLP e LCD, os juros usam os dias úteis do período sobre 252 (só feriados nacionais na contagem; o feriado da praça só adia o vencimento); em TFBD, os dias corridos sobre 360. "Juros pagos" é o que vence no mês: na carência, os juros acumulam e são pagos na periodicidade escolhida. ${giro ? 'IOF PJ geral cobrado na liberação; na tabela, o IOF diário aparece na linha da parcela só para fechar o total.' : 'IOF zero pela premissa de recursos FINAME elegíveis.'} Na linha de liberação, "Total pago" soma as despesas à vista: IOF adicional, TAC e ECG do FGI quando pago à vista.`)}</p>
           <div className="cx-wrap fm-fluxo" role="region" aria-label="Fluxo parcela a parcela" aria-describedby="fm-calendario-hipotetico" tabIndex={0}>
             <table className="cx-matrix fm-tabela">
               <thead><tr><th scope="col">Nº</th><th scope="col">Vencimento</th><th scope="col">Saldo inicial</th>{res.correcao !== 0 && <th scope="col">Correção</th>}<th scope="col">Juros pagos</th><th scope="col">Amortização</th><th scope="col">Parcela</th><th scope="col">Total pago</th><th scope="col">Saldo final</th></tr></thead>

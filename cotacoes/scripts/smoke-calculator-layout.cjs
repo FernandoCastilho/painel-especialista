@@ -493,7 +493,7 @@ async function fillScenario(page, section, route) {
     assert.equal(await section.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
     // Premissa do IOF dita uma vez, nos Encargos: a linha fica à vista e a base legal, no "?" (desenho de 28/12/2026).
     const eligibilityWarning = section.locator('.bq-iof')
-    assert.equal(await eligibilityWarning.isVisible(), true, 'aviso tributário obrigatório permanece visível')
+    assert.equal(await eligibilityWarning.isVisible(), true, 'isenção do IOF à vista, com a base legal no "?"')
     assert.match(await eligibilityWarning.innerText(), /IOF[\s\S]*Zero no Finame/)
     for (const label of ['Taxa final a.a.', '1ª parcela', 'Valor líquido', 'Custo total', 'Total pago', 'CET estimado a.a.']) assert.equal(await section.locator('.fm-cen-grade th[scope=row]').filter({ hasText: label }).first().isVisible(), true, label)
     assert.equal(await section.locator('.fm-hero').count(), 0, 'sem comparação não há faixa vazia')

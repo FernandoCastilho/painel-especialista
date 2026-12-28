@@ -283,7 +283,7 @@ async function conferirMemoria(browser, width, theme) {
         await tituloCenario(2).click()
         assert.equal(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').count(), 1, 'um cenário em Detalhes')
         assert.equal(await grade.locator('.is-escolhido').count(), 0, 'nenhuma coluna marcada como melhor')
-        assert.match(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').innerText(), /Atual\s+Cenário 2|^Cenário 2$/)
+        assert.match(await grade.locator('.fm-cen-titulo[aria-pressed="true"]').innerText(), width > 760 ? /^Atual\s+Cenário 2$/ : /^Cenário 2$/)
         await tituloCenario(1).click()
         assert.match(await page.locator('.fm-input-panel').innerText(), /06\/11\/2026/)
         await page.locator('#fm-valor').fill('600.000,00')
