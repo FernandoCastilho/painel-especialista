@@ -660,7 +660,7 @@ async function assertComparatorFamily(browser) {
             border:css.borderTopWidth,
             surfaceColor,
             background:css.backgroundColor,
-            telaBndes:!!workspace.querySelector('.cx-finame.bq'),
+            telaBndes:!!workspace.querySelector('.cx-finame.bq')?.getClientRects().length,
             theme:document.documentElement.dataset.theme,
             width:workspace.getBoundingClientRect().width,
             viewport:document.documentElement.clientWidth,
