@@ -112,12 +112,13 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const gradeInicial = () => giro ? estadoInicialBndesGiro() : estadoInicialCenarios(cenarioDaDemanda({ prazo: '48', carencia: '3', custo: FINAME_FUNDING_OPTIONS[0].id }))
   // Taxa digitada em outra linha não vale nesta (só as Pré, sem cotação, ficam), como na troca de linha.
   const semTaxaDigitada = g => ({ ...g, cenarios: g.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) })
-  const [grade, setGrade] = useState(() => {
+  const abrirGrade = () => {
     const guardada = carregarCenarios(chaveGrade)
-    if (!guardada) return gradeInicial()
-    return mesmaLinha || chaveCenariosDoProduto(salva.produto) !== chaveGrade ? guardada : semTaxaDigitada(guardada)
-  })
-  const guardaGrade = proxima => { setGrade(proxima); if (!slide) salvarCenarios(proxima, chaveGrade) }
+    return !guardada ? gradeInicial() : guardada.linha && guardada.linha !== produto ? semTaxaDigitada(guardada) : guardada
+  }
+  const salvarGrade = (g, linha = produto) => { if (!slide) salvarCenarios({ ...g, linha }, chaveCenariosDoProduto(linha)) }
+  const [grade, setGrade] = useState(abrirGrade)
+  const guardaGrade = proxima => { setGrade(proxima); salvarGrade(proxima) }
   const [taxaManualRemovida, setTaxaManualRemovida] = useState(null) // { indice, taxaManual } para Desfazer
   const [cenarioRemovido, setCenarioRemovido] = useState(null) // grade anterior, para Desfazer ao tirar cenário
   const mudaCenario = (indice, patch) => {
@@ -160,8 +161,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     setProdutoVisto(produto)
     if (chaveAnterior !== chaveGrade) {
       // Grade própria do BNDES Giro: guarda a anterior na chave dela e abre a desta linha.
-      if (!slide) salvarCenarios(grade, chaveAnterior)
-      setGrade(carregarCenarios(chaveGrade) ?? gradeInicial())
+      salvarGrade(grade, produtoVisto)
+      setGrade(abrirGrade())
     } else {
       guardaGrade(semTaxaDigitada(grade))
     }
@@ -193,7 +194,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     if (slide || ultima.current === marca) return
     const primeira = ultima.current === null
     ultima.current = marca
-    salvarCenarios(grade, chaveGrade) // a grade guardada é sempre a que está na tela
+    salvarGrade(grade) // a grade guardada é sempre a que está na tela
     if (primeira) { if (!guardarNaAba({ ...JSON.parse(dados), dia: retomada.dia })) setOnde(''); return }
     setOnde(guardarVisita({ ...JSON.parse(dados), dia: cgToday() }))
     // O aviso sai na primeira alteração; o de "Usar hoje" fica até a seguinte.

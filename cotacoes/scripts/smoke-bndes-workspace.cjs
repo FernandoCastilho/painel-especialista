@@ -65,6 +65,13 @@ async function conferirMemoria(browser, width, theme) {
     await p.locator('#bw-profile').selectOption('bndes-tlp-exigivel')
     await p.locator('.cx-finame').first().waitFor({ state: 'hidden' })
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('painel-bndes-visita')).produto), 'veiculos-onibus', 'a projeção não troca a linha guardada')
+    // Taxa digitada em Veículos não passa para outra linha do Finame pelo caminho do BNDES Giro.
+    await p.locator('#bw-profile').selectOption('finame-veiculos')
+    const taxa = p.getByLabel('Taxa de referência do cenário 2 em % a.a.', { exact: true })
+    await taxa.fill('10,5')
+    for (const linha of ['bndes-giro', 'finame-bk']) await p.locator('#bw-profile').selectOption(linha)
+    assert.notEqual(await taxa.inputValue(), '10,5', 'taxa digitada não passa de uma linha para outra')
+    await p.locator('#bw-profile').selectOption('finame-veiculos')
     await p.close()
 
     p = await abrir()

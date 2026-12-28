@@ -71,7 +71,8 @@ function lerGrade(raw) {
   const cenarios = raw.cenarios.map(sanitizarCenario).filter(Boolean)
   if (!cenarios.length) return null
   const escolhido = Number.isInteger(raw.escolhido) && raw.escolhido >= 0 && raw.escolhido < cenarios.length ? raw.escolhido : 0
-  return { cenarios, escolhido }
+  // linha: a do BNDES em que a grade foi salva; a taxa digitada nela não vale em outra.
+  return { cenarios, escolhido, ...(typeof raw.linha === 'string' && /^[a-z-]{1,30}$/.test(raw.linha) && { linha: raw.linha }) }
 }
 
 export function carregarCenarios(chave = FINAME_CENARIOS_KEY) {

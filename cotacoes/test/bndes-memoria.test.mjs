@@ -38,13 +38,15 @@ test('fechar a aba e abrir de novo traz linha, valores e cada cenário', t => {
 
 test('os cenários do Finame e os do BNDES Giro voltam, qualquer que seja a última linha usada', t => {
   const n = navegador(t)
-  salvarCenarios(finame)
+  // "linha" diz em qual linha a taxa foi digitada: a tela só a mantém na mesma.
+  const finameV = { ...finame, linha: 'veiculos-onibus' }
+  salvarCenarios(finameV)
   guardarVisita(visita())
   salvarCenarios(giro, BNDES_GIRO_CENARIOS_KEY)
   guardarVisita(visita({ produto: 'bndes-giro' }))
   n.novaAba()
   assert.equal(lerVisita().produto, 'bndes-giro')
-  assert.deepEqual([carregarCenarios(), carregarCenarios(BNDES_GIRO_CENARIOS_KEY)], [finame, giro])
+  assert.deepEqual([carregarCenarios(), carregarCenarios(BNDES_GIRO_CENARIOS_KEY)], [finameV, giro])
 })
 
 test('o slide só mostra a simulação que está na aba e não traz a de outra visita', t => {
