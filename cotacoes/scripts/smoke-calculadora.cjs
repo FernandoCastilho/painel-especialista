@@ -178,6 +178,23 @@ async function conferirPacoteGiro(b, base, width, out) {
     assert.ok(grade.colunas === 4 && grade.conteudo <= grade.largura + 1, 'os quatro prazos cabem sem rolar em ' + w + ': ' + JSON.stringify(grade))
     if (w === 1366) await foto('abertura')
   }
+  if (width > 760) {
+    // Item 30: data da 1ª amortização inteira e Resultado sem parte escondida em tela baixa.
+    await abrir('condicoes')
+    await campo('firstDue').fill('2027-01-15')
+    for (const w of [1200, 1366]) {
+      await p.setViewportSize({ width: w, height: 768 })
+      await p.waitForTimeout(250)
+      const data = await campo('firstDue').evaluate(el => ({ falta: el.scrollWidth - el.clientWidth, limpar: !document.getElementById('clearFirst').hidden }))
+      assert.ok(data.limpar && data.falta <= 1, 'data da 1ª amortização inteira em ' + w + ': ' + JSON.stringify(data))
+    }
+    await abrir('composicao')
+    await p.setViewportSize({ width: 1366, height: 640 })
+    await p.waitForTimeout(250)
+    const resultado = await campo('results27').evaluate(el => ({ escondido: el.scrollHeight - el.clientHeight, rolagem: getComputedStyle(el).overflowY, teto: getComputedStyle(el).maxHeight }))
+    assert.ok(resultado.escondido <= 1 && resultado.rolagem === 'visible' && resultado.teto === 'none', 'Resultado sem parte escondida em 1366 x 640: ' + JSON.stringify(resultado))
+    await p.setViewportSize({ width: 1366, height: 768 })
+  }
   // Botões só com ícone: sem texto na tela, com nome para leitor de tela e dica do mouse.
   for (const [id, nome] of [['showOperation', 'Apresentar'], ['resultadoPDF', 'Gerar PDF'], ['resultadoZap', /WhatsApp/], ['newScenario', 'Novo cenário']]) {
     const botao = await campo(id).evaluate(el => ({ texto: [...el.childNodes].filter(n => n.nodeName !== 'svg').map(n => n.textContent).join('').trim(), nome: el.getAttribute('aria-label'), dica: el.title }))

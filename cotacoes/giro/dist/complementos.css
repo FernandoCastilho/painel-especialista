@@ -113,3 +113,10 @@ html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.95em;margin-rig
   html:root body:not(.giro-slide) main #terms #advCosts .fold{display:grid}
   html:root body:not(.giro-slide) main #terms #advCosts>.panelHead .linhaAcao{display:none}
 }
+/* Item 30, revisão: data inteira, Resultado sem rolagem interna e valor de bilhão numa linha. */
+@media screen and (min-width:761px){
+  html:root body:not(.giro-slide) main #terms>#results27:has(#composicao[open]){max-height:none;overflow:visible}
+  html:root body:not(.giro-slide) main #terms .condicoesCampos:has(#clearFirst:not([hidden]))>:is(#firstGroup,div:has(#city)){grid-column:1/-1}
+  html:root body:not(.giro-slide) main #terms .tile .part{grid-template-columns:minmax(0,1fr) auto minmax(100px,max-content)}
+  html:root body:not(.giro-slide) main #terms .tile .part b{white-space:nowrap}
+}
