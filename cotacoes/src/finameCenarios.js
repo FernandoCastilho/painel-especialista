@@ -1,6 +1,6 @@
 // Grade de cenários do BNDES Finame (11/12/2026, decisão de Fernando): simular vários prazos, carências e
 // custos financeiros de uma vez, lado a lado, com comparação ao vivo. Só orquestra a conta (simular /
-// simularPos) por cenário e guarda a lista na sessão; nenhuma regra de cálculo mora aqui. O motor continua
+// simularPos) por cenário e guarda a lista na sessão (a cópia do aparelho é do bndesMemoria.js); nenhuma regra de cálculo mora aqui. O motor continua
 // intacto: cada cenário é uma chamada do motor com a mesma base da operação e os seus próprios prazo,
 // carência e custo — o padrão do compareFinamePair, generalizado para N colunas.
 import { CUSTOS_FIXOS, REGRAS_SOBERANO, TFC_SERIES_ONIBUS, regrasFiname } from './finameMateriais.js'
@@ -36,17 +36,17 @@ export const produtoDoCenario = (cenario, produto) => isCenarioSoberano(cenario)
 
 export function sanitizarCenario(raw) {
   if (!raw || typeof raw !== 'object') return null
-  const prazo = /^\d+$/.test(String(raw.prazo ?? '').trim()) ? String(Number(raw.prazo)) : null
-  const carencia = /^\d+$/.test(String(raw.carencia ?? '').trim()) ? String(Number(raw.carencia)) : null
+  // Campo vazio ou fora do limite volta como estava: a grade mostra o erro da coluna, em vez de sumir com ela.
+  const meses = v => { const texto = String(v ?? '').trim(); return texto === '' ? '' : /^\d{1,3}$/.test(texto) ? String(Number(texto)) : null }
+  const prazo = meses(raw.prazo), carencia = meses(raw.carencia)
   const custo = typeof raw.custo === 'string' && finameFundingOption(raw.custo) ? raw.custo : null
-  const taxaManual = raw.taxaManual == null || String(raw.taxaManual).trim() === '' ? null
+  // Taxa digitada que não é número volta vazia, com o aviso na coluna, e não vira a do painel em silêncio.
+  const taxaManual = raw.taxaManual == null ? null
     : (parseDecimal(raw.taxaManual) !== null || (typeof raw.taxaManual === 'string' && /^-/.test(raw.taxaManual.trim()) && parseDecimal(raw.taxaManual.trim().slice(1)) !== null)
-      ? String(raw.taxaManual).trim() : 'inválida')
+      ? String(raw.taxaManual).trim() : '')
   const serieTfc = raw.serieTfc === 'geral' || Object.hasOwn(TFC_SERIES_ONIBUS, raw.serieTfc) ? raw.serieTfc : 'geral'
   const setor = raw.setor === 'ait' ? 'ait' : 'demais'
-  if (prazo === null || Number(prazo) < 1 || Number(prazo) > 120) return null
-  if (carencia === null || Number(carencia) < 0 || Number(carencia) > 24) return null
-  if (!custo || taxaManual === 'inválida') return null
+  if (prazo === null || carencia === null || !custo) return null
   return { prazo, carencia, custo, taxaManual, serieTfc, setor }
 }
 
@@ -66,15 +66,17 @@ export function estadoInicialBndesGiro(demanda = {}) {
 
 const store = () => { try { return globalThis.sessionStorage ?? null } catch { return null } }
 
+function lerGrade(raw) {
+  if (!Array.isArray(raw?.cenarios)) return null
+  const cenarios = raw.cenarios.map(sanitizarCenario).filter(Boolean)
+  if (!cenarios.length) return null
+  const escolhido = Number.isInteger(raw.escolhido) && raw.escolhido >= 0 && raw.escolhido < cenarios.length ? raw.escolhido : 0
+  // linha: a do BNDES em que a grade foi salva; a taxa digitada nela não vale em outra.
+  return { cenarios, escolhido, ...(typeof raw.linha === 'string' && /^[a-z-]{1,30}$/.test(raw.linha) && { linha: raw.linha }) }
+}
+
 export function carregarCenarios(chave = FINAME_CENARIOS_KEY) {
-  try {
-    const raw = JSON.parse(store()?.getItem(chave) ?? 'null')
-    if (!raw || !Array.isArray(raw.cenarios)) return null
-    const cenarios = raw.cenarios.map(sanitizarCenario).filter(Boolean)
-    if (!cenarios.length) return null
-    const escolhido = Number.isInteger(raw.escolhido) && raw.escolhido >= 0 && raw.escolhido < cenarios.length ? raw.escolhido : 0
-    return { cenarios, escolhido }
-  } catch { return null }
+  try { return lerGrade(JSON.parse(store()?.getItem(chave) ?? 'null')) } catch { return null }
 }
 
 export function salvarCenarios(estado, chave = FINAME_CENARIOS_KEY) {

@@ -68,8 +68,9 @@ test('hover/focus de coluna sem teto, sem seletor morto e sem side-tab', async (
 
 test('persistência do Finame, 4131 CET 365 visível e DESIGN registrado', async () => {
   const finame = await read('FinameMateriais.jsx')
-  assert.match(finame, /painel-finame-form-\$\{produto\}/)
-  assert.match(finame, /localStorage\.setItem\(chaveForm/)
+  // Desde 27/12/2026 a cópia do formulário e da grade mora em bndesMemoria.js (bndes-memoria.test.mjs).
+  assert.match(finame, /lerVisita\(\{ slide \}\)/)
+  assert.match(finame, /guardarVisita\(/)
   const e4 = await read('Emprestimo4131.jsx')
   assert.match(e4, /cost365\)\} a\.a\. em 365 dias/)
   assert.match(await readRoot('DESIGN.md'), /Paleta\.css/)

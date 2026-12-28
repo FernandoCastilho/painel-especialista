@@ -82,7 +82,7 @@
    data.dia=antes||hoje;
    for(const it of data.items)if(typeof it.name!=='string')delete it.name;
    if(antes&&antes!==hoje){
-     if(data.items.length===1&&intocado(data.items[0]))return {items:[first()],active:0,source:-1,dia:hoje};
+     if(!slide&&data.items.length===1&&intocado(data.items[0]))return {items:[first()],active:0,source:-1,dia:hoje};
      lembrado='Simulação de '+antes.split('-').reverse().join('/')+'.';
    }
    for(const it of data.items){

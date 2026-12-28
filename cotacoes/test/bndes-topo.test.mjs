@@ -13,7 +13,7 @@ test('BNDES: o cabeçalho não repete a linha Finame Materiais; o seletor manté
   const { code } = await transform(readFileSync(new URL('../src/BndesWorkspace.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   const React = require('react')
-  runInNewContext(code, { module, require: n => n.endsWith('.css') ? {} : n === './CalcBack.jsx' ? () => null : n === 'react' ? { ...React, lazy: () => ({ profileControl }) => profileControl ?? null } : require(n), exports: module.exports })
+  runInNewContext(code, { module, require: n => n.endsWith('.css') ? {} : n === './CalcBack.jsx' ? () => null : n === './bndesMemoria.js' ? { lerVisita: () => null } : n === 'react' ? { ...React, lazy: () => ({ profileControl }) => profileControl ?? null } : require(n), exports: module.exports })
   const render = profile => renderToStaticMarkup(createElement(Suspense, {}, createElement(module.exports.default, { profile })))
   const defaultPage = render('finame-materiais')
   const title = defaultPage.match(/<h2 id="bw-title">(.*?)<\/h2>/)?.[1]

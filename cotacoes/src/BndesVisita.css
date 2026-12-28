@@ -1,0 +1,37 @@
+/* Faixa de memória do BNDES, no perfil da faixa de cenários do Capital de Giro: aviso e "Usar hoje"
+   juntos, "Nova visita" na ponta. Peso extra (body:not(#u)) pelo mesmo motivo do FinameTelaGiro.css. */
+:root[data-theme] body:not(#u) .bw .bndes-visita {
+  display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 10px; min-width: 0; min-height: 44px;
+  color: var(--bw-mut); font-size: .8125rem; line-height: 1.4;
+}
+:root[data-theme] body:not(#u) .bw .bndes-visita > p { margin: 0; overflow-wrap: anywhere; }
+:root[data-theme] body:not(#u) .bw .bndes-visita > p:empty { display: none; }
+:root[data-theme] body:not(#u) .bw .bndes-visita > .bndes-visita-alerta { color: var(--bw-bad-ink); font-weight: 700; }
+:root[data-theme] body:not(#u) .bw .bndes-visita > button {
+  min-height: 44px; margin: 0; padding: 7px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--bw-mut);
+  font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+:root[data-theme] body:not(#u) .bw .bndes-visita > .bndes-visita-nova { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; }
+/* Toque de 44 px com fundo pintado de 32, igual ao "Usar hoje" do Capital de Giro. */
+:root[data-theme] body:not(#u) .bw .bndes-visita > .bndes-visita-hoje {
+  border: solid transparent; border-width: 6px 0; border-radius: 8px / 14px; padding: 1px 10px; background: color-mix(in srgb, var(--p-orange) 20%, transparent) padding-box; color: var(--bw-ink); font-size: .875rem;
+}
+:root[data-theme] body:not(#u) .bw .bndes-visita > button:focus-visible { outline: 3px solid var(--p-orange); outline-offset: -3px; }
+/* A ajuda abre ao lado do botão; a confirmação, no centro. */
+html body .bndes-visita-dialogo { inset: 0; width: min(440px, calc(100vw - 32px)); height: fit-content; margin: auto; }
+:root[data-theme] body:not(#u) .bndes-visita-dialogo > h3 { margin: 0 0 12px; font-size: 1.125rem; line-height: 1.4; }
+.bndes-visita-dialogo > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.bndes-visita-dialogo > div > button {
+  min-height: 44px; padding: 7px 15px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); font: inherit; font-weight: 600; cursor: pointer;
+}
+.bndes-visita-dialogo > div > button.bndes-visita-confirma { border-color: transparent; background: var(--p-orange); color: #090B10; }
+.bndes-visita-dialogo > div > button:focus-visible { outline: 3px solid var(--p-orange); outline-offset: 2px; }
+/* Celular: o aviso ocupa a linha e os botões descem, sem apertar o "?". */
+:root[data-theme] body:not(#u) .bw header.fm-rules:has(.bndes-visita) { column-gap: 10px; }
+@media (max-width: 540px) {
+  :root[data-theme] body:not(#u) .bw header.fm-rules:has(.bndes-visita) { flex-wrap: wrap; }
+  :root[data-theme] body:not(#u) .bw .bndes-visita { display: contents; }
+}
+:root[data-theme] body:not(#u) .bw .bndes-visita > button:focus-visible { outline-color: var(--p-focus); }
+.bndes-visita-dialogo > div > button { border-color: var(--p-line-strong); }
+.bndes-visita-dialogo > div > button.bndes-visita-confirma { border-color: transparent; }

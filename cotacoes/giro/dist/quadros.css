@@ -26,6 +26,13 @@ main .scenarioBar .lineup{margin:0;gap:clamp(8px,1.5vw,22px);border-bottom:0}
 main .scenarioBar .scenarioFeedback{flex:1 1 auto;min-width:0;justify-content:flex-end;margin:0}
 main .scenarioBar .scenarioFeedback #scenarioMessage{margin-right:auto;overflow-wrap:anywhere}
 main .scenarioBar #scenarioMessage:empty{display:none}
+/* "Usar hoje" fica ao lado do aviso a que responde, com folga do cabeçalho: o toque
+   segue com 44 px e o fundo pintado, com 32. Nova visita continua na ponta (27/12/2026). */
+main .scenarioBar .scenarioFeedback :is(#recoverScenario,#usarHoje){border:solid transparent;border-width:6px 0;border-radius:8px/14px;padding-block:1px;background-clip:padding-box}
+@media(min-width:761px){
+  main .scenarioBar .scenarioFeedback #scenarioMessage:has(~:is(#recoverScenario,#usarHoje):not([hidden])){flex:0 1 auto;margin-right:0}
+  main .scenarioBar .scenarioFeedback :is(#recoverScenario,#usarHoje):not([hidden])~#newVisit{margin-left:auto}
+}
 main .scenarioBar #scenarioMessage:not(:empty)+#scopeStorage:not(.warnStorage){display:none}
 main .scenarioBar #newVisit{white-space:nowrap}
 html[data-theme] main .scenarioBar .lineup #compareScenarios,html[data-theme] main .scenarioBar .lineup:has(#compareScenarios:disabled) #newScenario{margin:5px 0 0;padding-inline:14px}
