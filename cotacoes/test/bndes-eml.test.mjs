@@ -59,3 +59,17 @@ test('com a garantia FGI marcada, a linha ECG à vista aparece na grade', () => 
   const com = bndesEmlConteudo({ itens: [{ ...a, fgi: { ecg: 51234.56, incorporar: false } }] }).html.replace(/\u00a0/g, ' ')
   assert.ok(com.includes('ECG à vista') && com.includes('R$ 51.234,56'))
 })
+
+test('a grade do e-mail traz as mesmas linhas da tela: líquido liberado e diferença para o cenário 1', () => {
+  const limpar = t => t.replace(/\u00a0/g, ' ')
+  const linhaHtml = (html, rotulo) => [...(html.match(new RegExp(`<tr><td[^>]*>${rotulo}</td>(.*?)</tr>`))?.[1] ?? '').matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(m => m[1])
+  const itens = [{ ...a, liquido: 997400 }, { ...a, total: 1400000, liquido: 990000.5 }, { ...a, total: 1300000 }]
+  const c = bndesEmlConteudo({ itens })
+  const html = limpar(c.html), texto = limpar(c.texto)
+  assert.deepEqual(linhaHtml(html, 'Líquido liberado'), ['R$ 997.400,00', 'R$ 990.000,50', '—'])
+  assert.deepEqual(linhaHtml(html, 'Diferença para o cenário 1'), ['base', '+ R$ 20.273,69', '− R$ 79.726,31'])
+  assert.ok(texto.includes('Diferença para o cenário 1: base | + R$ 20.273,69 | − R$ 79.726,31'))
+  // Um cenário só, ou o cenário 1 com erro na tela (fora do e-mail): sem a linha, em vez de comparar com outro.
+  assert.ok(!bndesEmlConteudo({ itens: [a] }).html.includes('Diferença para'))
+  assert.ok(!bndesEmlConteudo({ itens: [{ ...a, numero: 2 }, { ...a, numero: 3 }] }).html.includes('Diferença para'))
+})
