@@ -143,13 +143,13 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const [porteEscolhido, setPorte] = useState(() => {
     // Formulário salvo antes de 23/12/2026: grande empresa com 0,75% digitado à mão já era a do Norte ou Nordeste.
     if (produto === 'bk-maquinas' && formSalvo.porte === 'grande' && formSalvo.bndesText === '0,75') return 'grande-nne'
-    return PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme'
+    return PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : formSalvo.porte === 'grande-nne' ? 'grande' : 'mpme'
   })
   // "Grande no Norte ou Nordeste" só existe no Finame BK; nas outras linhas vale "Grande empresa", sem perder a escolha.
   const porte = PORTES.some(p => p.id === porteEscolhido) ? porteEscolhido : 'grande'
   // BNDES Giro salvo antes de 26/12/2026 trazia 1,25% preenchido pelo painel: volta para a taxa da linha.
   const taxaAntiga = giro && formSalvo.regra !== REGRAS.conferidoEm && formSalvo.bndesText === '1,25'
-  const [bndesText, setBndesText] = useState(() => (taxaAntiga || !mesmaLinha ? (_, padrao) => padrao : salvoTexto)('bndesText', String(REGRAS.taxaBndes[PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme']).replace('.', ',')))
+  const [bndesText, setBndesText] = useState(() => (taxaAntiga || !mesmaLinha ? (_, padrao) => padrao : salvoTexto)('bndesText', String(REGRAS.taxaBndes[porte]).replace('.', ',')))
   const [agenteText, setAgenteText] = useState(() => salvoTexto('agenteText', '3,00'))
   const [periodicidade, setPeriodicidade] = useState(() => (REGRAS.periodicidadesCarencia ?? [1, 3, 6]).includes(formSalvo.periodicidade) ? formSalvo.periodicidade : 3)
   // Ao trocar de linha: taxas digitadas à mão não passam de uma linha para outra (só as Pré, sem cotação, ficam), a taxa do
@@ -193,6 +193,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     if (slide || ultima.current === marca) return
     const primeira = ultima.current === null
     ultima.current = marca
+    salvarCenarios(grade, chaveGrade) // a grade guardada é sempre a que está na tela
     if (primeira) { if (!guardarNaAba({ ...JSON.parse(dados), dia: retomada.dia })) setOnde(''); return }
     setOnde(guardarVisita({ ...JSON.parse(dados), dia: cgToday() }))
     // O aviso sai na primeira alteração; o de "Usar hoje" fica até a seguinte.
