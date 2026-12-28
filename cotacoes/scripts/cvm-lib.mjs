@@ -96,8 +96,9 @@ export function mergeBankCvm(previous, fresh) {
   const merge = (oldList = [], newList = [], key) => {
     const map = new Map(oldList.map(p => [p[key], { ...p, metrics: kept(p.metrics) }]))
     for (const p of newList) {
-      const { corrected, ...old } = map.get(p[key]) || {} // a marca de correção só vale para o valor que veio agora
-      map.set(p[key], { ...old, ...p, metrics: { ...old.metrics, ...p.metrics } })
+      const point = { ...map.get(p[key]), ...p, metrics: { ...map.get(p[key])?.metrics, ...p.metrics } }
+      if (!p.corrected) delete point.corrected // a marca de correção só vale para o valor que veio agora
+      map.set(p[key], point)
     }
     return [...map.values()].sort((a, b) => a[key] - b[key])
   }
