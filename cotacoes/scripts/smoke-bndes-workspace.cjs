@@ -61,6 +61,10 @@ async function conferirMemoria(browser, width, theme) {
     await p.getByLabel('Carência do cenário 2 em meses', { exact: true }).fill('6')
     await p.getByLabel('Custo financeiro do cenário 2', { exact: true }).selectOption('tfb')
     const antes = await resultado(p)
+    // Passar por uma projeção não troca a linha nem os cenários guardados.
+    await p.locator('#bw-profile').selectOption('bndes-tlp-exigivel')
+    await p.locator('.cx-finame').first().waitFor({ state: 'hidden' })
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('painel-bndes-visita')).produto), 'veiculos-onibus', 'a projeção não troca a linha guardada')
     await p.close()
 
     p = await abrir()

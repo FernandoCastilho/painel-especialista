@@ -14,7 +14,7 @@ import { finameFundingOptionsDo, siglaCusto, finameFundingOption, FINAME_PREMISE
 import { adicionarCenario, atualizarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, chaveCenariosDoProduto, custoFixoDoCenario, escolherCenario, estadoInicialBndesGiro, estadoInicialCenarios, isCenarioSoberano, primeiraParcela, produtoDoCenario, removerCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
 import { CUSTOS_POS, INDICE_POS, codigoTfbd, simularPos, trajetoriaFocus, trajetoriaSelicMedia } from './finamePosFixado.js'
 import { nf, nbr5891 } from './format.js'
-import { guardarNaAba, guardarVisita, lerVisita, retomarDatas } from './bndesMemoria.js'
+import { guardarNaAba, guardarVisita, lerVisita, ondeEsta, retomarDatas } from './bndesMemoria.js'
 import BndesVisita from './BndesVisita.jsx'
 import Estado from './Estado.jsx'
 import { GLOSSARY } from './glossary.js'
@@ -99,7 +99,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const { ctx: holidayCtx } = useHolidays()
   // Persistência (15/12/2026, lembrar tudo como no Capital de Giro): definição, encargos e, desde
   // 27/12/2026, também a grade voltam ao reabrir. As regras da cópia ficam em bndesMemoria.js.
-  const [salva] = useState(lerVisita)
+  // Dentro de um slide, a calculadora só lê a simulação da aba: não muda a data nem grava nada, como no Giro.
+  const slide = !!apresentacao
+  const [salva] = useState(() => lerVisita({ slide }))
   const formSalvo = salva?.form ?? {}
   const mesmaLinha = !salva || salva.produto === produto
   const salvoTexto = (chave, padrao) => typeof formSalvo[chave] === 'string' ? formSalvo[chave] : padrao
@@ -108,8 +110,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // Grade de cenários (11/12/2026): prazo, carência e custo variam por coluna; a primeira coluna é o comportamento atual.
   const chaveGrade = chaveCenariosDoProduto(produto)
   const gradeInicial = () => giro ? estadoInicialBndesGiro() : estadoInicialCenarios(cenarioDaDemanda({ prazo: '48', carencia: '3', custo: FINAME_FUNDING_OPTIONS[0].id }))
-  const [grade, setGrade] = useState(() => (mesmaLinha && salva?.grade) || carregarCenarios(chaveGrade) || gradeInicial())
-  const guardaGrade = proxima => { setGrade(proxima); salvarCenarios(proxima, chaveGrade) }
+  const [grade, setGrade] = useState(() => (slide && !salva ? null : carregarCenarios(chaveGrade)) ?? gradeInicial())
+  const guardaGrade = proxima => { setGrade(proxima); if (!slide) salvarCenarios(proxima, chaveGrade) }
   const [taxaManualRemovida, setTaxaManualRemovida] = useState(null) // { indice, taxaManual } para Desfazer
   const [cenarioRemovido, setCenarioRemovido] = useState(null) // grade anterior, para Desfazer ao tirar cenário
   const mudaCenario = (indice, patch) => {
@@ -152,7 +154,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     setProdutoVisto(produto)
     if (chaveAnterior !== chaveGrade) {
       // Grade própria do BNDES Giro: guarda a anterior na chave dela e abre a desta linha.
-      salvarCenarios(grade, chaveAnterior)
+      if (!slide) salvarCenarios(grade, chaveAnterior)
       setGrade(carregarCenarios(chaveGrade) ?? gradeInicial())
     } else {
       guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => SEM_COTACAO.has(c.custo) ? c : { ...c, taxaManual: null }) })
@@ -166,8 +168,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const calendarios = pracaCalendars(praca)
   const [fgiText, setFgiText] = useState(() => salvoTexto('fgiText', String(FGI.padraoPercentual)))
   // Data de hoje em Brasília, como no Capital de Giro (antes vinha do relógio do aparelho: fora do Brasil, à noite, mostrava o dia anterior).
-  const [retomada, setRetomada] = useState(() => ({ ...retomarDatas(salva), nova: visitaNova }))
-  const [liberacaoText, setLiberacaoText] = useState(retomada.liberacao)
+  const [retomada, setRetomada] = useState(() => ({ ...retomarDatas(salva, slide ? '' : undefined), nova: visitaNova }))
+  const [liberacaoText, setLiberacaoText] = useState(retomada.liberacao || cgToday())
   // O dia em que a data foi escrita diz, na próxima visita, se ela era "hoje" ou uma data escolhida.
   const [definida, setDefinida] = useState(retomada.definida)
   const mudaLiberacao = texto => { setLiberacaoText(texto); setDefinida(cgToday()) }
@@ -176,19 +178,20 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const hoje = parseDataContrato(liberacaoText)
   const [formalizacaoText, setFormalizacaoText] = useState(() => salvoTexto('formalizacaoText', ''))
   // Abrir a tela só copia a simulação para a aba. A cópia do aparelho muda quando a pessoa altera algo.
-  const dados = JSON.stringify({ produto, definida, grade, form: { regra: REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText,
+  const dados = JSON.stringify({ produto, definida, form: { regra: REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText,
     periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText } })
-  const ultimos = useRef(null)
-  const [onde, setOnde] = useState('aparelho')
+  const marca = dados + JSON.stringify(grade)
+  const ultima = useRef(null)
+  const [onde, setOnde] = useState(() => ondeEsta(salva))
   useEffect(() => {
-    if (ultimos.current === dados) return
-    const primeira = ultimos.current === null
-    ultimos.current = dados
+    if (slide || ultima.current === marca) return
+    const primeira = ultima.current === null
+    ultima.current = marca
     if (primeira) { if (!guardarNaAba({ ...JSON.parse(dados), dia: retomada.dia })) setOnde(''); return }
     setOnde(guardarVisita({ ...JSON.parse(dados), dia: cgToday() }))
     // O aviso sai na primeira alteração; o de "Usar hoje" fica até a seguinte.
     setRetomada(atual => atual.nova || atual.lembrado || atual.mudou || atual.usouHoje ? { ...atual, nova: false, lembrado: '', mudou: !!atual.usouHoje, usouHoje: false } : atual)
-  }, [dados, retomada.dia])
+  }, [marca, retomada.dia])
   const usarHoje = () => { mudaLiberacao(cgToday()); setRetomada(atual => ({ ...atual, usouHoje: true })) }
   const passou = !!liberacaoText && liberacaoText === retomada.guardada && liberacaoText < cgToday()
   const formalizacao = parseDataContrato(formalizacaoText || liberacaoText)
@@ -510,7 +513,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       <div className="fm-workspace fm-quote-layout">
       <article className="desk-panel cx-panel fm-input-panel">
         <header className="fm-rules"><h3 className="cx-heading sr-only">Dados da operação</h3>
-          <BndesVisita nova={retomada.nova} lembrado={retomada.lembrado} mudou={retomada.mudou} passou={passou} onde={onde} onUsarHoje={usarHoje} onNovaVisita={onNovaVisita} />
+          {!slide && <BndesVisita nova={retomada.nova} lembrado={retomada.lembrado} mudou={retomada.mudou} passou={passou} onde={onde} onUsarHoje={usarHoje} onNovaVisita={onNovaVisita} />}
           {ajuda('Regras do produto e fontes', regrasAjuda)}</header>
         <div className="cx-form">
           <section className="fm-group fm-operation" aria-labelledby="fm-operation-h"><h3 id="fm-operation-h">{step(1, 'Demanda do cliente')}</h3><div className="fm-group-fields">

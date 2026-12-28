@@ -14,7 +14,7 @@ export default function BndesVisita({ lembrado, mudou, passou, onde, nova, onUsa
     <p role="status">{texto}</p>
     {passou && <button type="button" className="bndes-visita-hoje" title="Trocar a data da liberação para hoje"
       onClick={() => { onUsarHoje(); botao.current?.focus({ preventScroll: true }) }}>Usar hoje</button>}
-    {(!texto || !onde || onde === 'aba') && <span className={onde ? undefined : 'bndes-visita-alerta'}>{onde === 'aparelho' ? 'Salvo neste aparelho.' : onde ? 'Salvo até fechar a aba.' : 'Só na memória. Não recarregue.'}</span>}
+    {onde !== null && (!texto || !onde || onde === 'aba') && <span className={onde ? undefined : 'bndes-visita-alerta'}>{onde === 'aparelho' ? 'Salvo neste aparelho.' : onde ? 'Salvo até fechar a aba.' : 'Só na memória. Não recarregue.'}</span>}
     <button type="button" ref={botao} className="bndes-visita-nova" onClick={() => dialogo.current?.showModal()}>Nova visita</button>
     <dialog ref={dialogo} className="fi-help-dialog bndes-visita-dialogo" aria-labelledby="bndes-visita-titulo" aria-describedby="bndes-visita-texto">
       <h3 id="bndes-visita-titulo">Iniciar nova visita?</h3>

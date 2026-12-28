@@ -1,8 +1,8 @@
 // Memória do BNDES entre visitas (27/12/2026): aba, aparelho, datas, privacidade e limpeza.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BNDES_VISITA_KEY, apagarVisita, guardarNaAba, guardarVisita, lerVisita, retomarDatas } from '../src/bndesMemoria.js'
-import { BNDES_GIRO_CENARIOS_KEY, FINAME_CENARIOS_KEY, lerGrade } from '../src/finameCenarios.js'
+import { BNDES_VISITA_KEY, apagarVisita, guardarNaAba, guardarVisita, lerVisita, ondeEsta, retomarDatas } from '../src/bndesMemoria.js'
+import { BNDES_GIRO_CENARIOS_KEY, FINAME_CENARIOS_KEY, carregarCenarios, salvarCenarios } from '../src/finameCenarios.js'
 import { TLP_CENARIOS_KEY } from '../src/bndesProjecaoCenarios.js'
 
 function guarda() {
@@ -21,14 +21,42 @@ function navegador(t) {
 }
 const cenario = extra => ({ prazo: '48', carencia: '3', custo: 'tfc', taxaManual: null, serieTfc: 'geral', setor: 'demais', ...extra })
 const visita = extra => ({ produto: 'veiculos-onibus', dia: '2026-12-26', definida: '2026-12-26',
-  form: { valorText: '2.500.000,00', partText: '100', bndesText: '1,25', agenteText: '3,00', tacText: '2.600,00', fgiText: '80', praca: 'BR', porte: 'mpme', liberacaoText: '2026-12-26', formalizacaoText: '' },
-  grade: { cenarios: [cenario({ prazo: '120' }), cenario({ custo: 'tfb', carencia: '6', taxaManual: '10,5' })], escolhido: 1 }, ...extra })
+  form: { valorText: '2.500.000,00', partText: '100', bndesText: '1,25', agenteText: '3,00', tacText: '2.600,00', fgiText: '80', praca: 'BR', porte: 'mpme', liberacaoText: '2026-12-26', formalizacaoText: '' }, ...extra })
+const finame = { cenarios: [cenario({ prazo: '120' }), cenario({ custo: 'tfb', carencia: '6', taxaManual: '10,5' })], escolhido: 1 }
+const giro = { cenarios: [cenario({ custo: 'tfb', prazo: '24' })], escolhido: 0 }
 
 test('fechar a aba e abrir de novo traz linha, valores e cada cenário', t => {
   const n = navegador(t), antes = visita()
+  assert.equal(ondeEsta(lerVisita()), null, 'nada para lembrar, nada anunciado como salvo')
+  salvarCenarios(finame)
   assert.equal(guardarVisita(antes), 'aparelho')
   n.novaAba()
   assert.deepEqual(lerVisita(), antes)
+  assert.deepEqual(carregarCenarios(), finame)
+  assert.equal(ondeEsta(lerVisita()), 'aparelho')
+})
+
+test('os cenários do Finame e os do BNDES Giro voltam, qualquer que seja a última linha usada', t => {
+  const n = navegador(t)
+  salvarCenarios(finame)
+  guardarVisita(visita())
+  salvarCenarios(giro, BNDES_GIRO_CENARIOS_KEY)
+  guardarVisita(visita({ produto: 'bndes-giro' }))
+  n.novaAba()
+  assert.equal(lerVisita().produto, 'bndes-giro')
+  assert.deepEqual([carregarCenarios(), carregarCenarios(BNDES_GIRO_CENARIOS_KEY)], [finame, giro])
+})
+
+test('o slide só mostra a simulação do Finame Materiais que está na aba e não traz a de outra visita', t => {
+  const n = navegador(t), materiais = visita({ produto: 'materiais' })
+  salvarCenarios(finame)
+  guardarVisita(materiais)
+  assert.deepEqual(lerVisita({ slide: true }), materiais)
+  n.novaAba()
+  assert.equal(lerVisita({ slide: true }), null)
+  assert.deepEqual(Object.keys(globalThis.sessionStorage), [], 'o slide não escreve na aba')
+  guardarVisita(visita())
+  assert.equal(lerVisita({ slide: true }), null, 'simulação de Veículos não entra no slide de Materiais')
 })
 
 test('cada aba recarrega a própria simulação, e abrir uma aba não regrava o aparelho', t => {
@@ -60,6 +88,9 @@ test('a data que era do dia acompanha o dia; a escolhida fica, com o aviso de ve
   assert.deepEqual(retomarDatas(visita({ dia: '' }), hoje), { liberacao: hoje, definida: hoje, dia: '', lembrado: '', mudou: false, guardada: '' })
   assert.equal(retomarDatas(null, hoje).liberacao, hoje)
   assert.equal(retomarDatas(visita(), '2026-12-26').lembrado, '')
+  // Alterada hoje com a data de ontem (tela aberta na virada do dia): a data muda, e o aviso aparece.
+  const virada = retomarDatas(visita({ dia: hoje, definida: '2026-12-26' }), hoje)
+  assert.deepEqual([virada.liberacao, virada.lembrado, virada.mudou], [hoje, '', true])
 })
 
 test('cópia de antes de 27/12: valores voltam, a data não muda sozinha e a cópia antiga sai na primeira alteração', t => {
@@ -69,7 +100,6 @@ test('cópia de antes de 27/12: valores voltam, a data não muda sozinha e a có
   const antiga = lerVisita()
   assert.equal(antiga.produto, 'materiais')
   assert.equal(antiga.form.valorText, '777.000,00')
-  assert.equal(antiga.grade, null)
   assert.deepEqual(retomarDatas(antiga, '2027-01-04'), { liberacao: '2026-12-16', definida: '', dia: '', lembrado: '', mudou: false, guardada: '2026-12-16' })
   guardarVisita(visita())
   assert.deepEqual(Object.keys(globalThis.localStorage), [BNDES_VISITA_KEY])
@@ -78,15 +108,15 @@ test('cópia de antes de 27/12: valores voltam, a data não muda sozinha e a có
 test('texto livre não vai para o aparelho; na aba ele continua', t => {
   const n = navegador(t), com = visita()
   com.form.agenteText = 'Padaria do João'
-  com.grade.cenarios[0].taxaManual = 'João'
+  salvarCenarios({ ...finame, cenarios: [cenario({ taxaManual: 'João' }), finame.cenarios[1]] })
   guardarVisita(com)
   assert.doesNotMatch(JSON.stringify(globalThis.localStorage), /João/)
   assert.match(JSON.stringify(globalThis.sessionStorage), /João/)
   n.novaAba()
   const volta = lerVisita()
   assert.equal(volta.form.agenteText, '')
-  assert.equal(volta.grade.cenarios.length, 2)
-  assert.equal(volta.grade.cenarios[1].taxaManual, '10,5')
+  // A taxa que não é número volta vazia, para ser corrigida; não vira a taxa do Painel sem avisar.
+  assert.deepEqual(carregarCenarios().cenarios.map(c => c.taxaManual), ['', '10,5'])
 })
 
 test('Nova visita apaga a aba e o aparelho e não toca no resto', t => {
@@ -116,12 +146,12 @@ test('sem espaço, a simulação antiga não volta como se fosse a última; sem 
 
 test('dado estragado não impede a tela de abrir, e cenário com campo vazio volta para ser corrigido', t => {
   navegador(t)
-  for (const ruim of ['{', '[]', '7', '{"form":3,"grade":{"cenarios":[null,7,{}]},"dia":{},"produto":5}']) {
+  for (const ruim of ['{', '[]', '7', '{"form":3,"grades":{"painel-finame-cenarios":{"cenarios":[null,7,{}]}},"dia":{},"produto":5}']) {
     globalThis.localStorage.setItem(BNDES_VISITA_KEY, ruim)
     const lida = lerVisita()
-    assert.ok(lida === null || (lida.grade === null && lida.dia === '' && lida.produto === ''))
+    assert.ok(lida === null || (carregarCenarios() === null && lida.dia === '' && lida.produto === ''))
     assert.equal(retomarDatas(lida, '2027-01-04').liberacao, '2027-01-04')
   }
-  assert.deepEqual(lerGrade({ cenarios: [cenario({ prazo: '' }), cenario({ prazo: '200' }), cenario({ prazo: '1e9' })], escolhido: 9 }),
-    { cenarios: [cenario({ prazo: '' }), cenario({ prazo: '200' })], escolhido: 0 })
+  salvarCenarios({ cenarios: [cenario({ prazo: '' }), cenario({ prazo: '200' }), cenario({ prazo: '1e9' })], escolhido: 9 })
+  assert.deepEqual(carregarCenarios(), { cenarios: [cenario({ prazo: '' }), cenario({ prazo: '200' })], escolhido: 0 })
 })

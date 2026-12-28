@@ -40,9 +40,10 @@ export function sanitizarCenario(raw) {
   const meses = v => { const texto = String(v ?? '').trim(); return texto === '' ? '' : /^\d{1,3}$/.test(texto) ? String(Number(texto)) : null }
   const prazo = meses(raw.prazo), carencia = meses(raw.carencia)
   const custo = typeof raw.custo === 'string' && finameFundingOption(raw.custo) ? raw.custo : null
-  const taxaManual = raw.taxaManual == null || String(raw.taxaManual).trim() === '' ? null
+  // Taxa digitada que não é número volta vazia, com o aviso na coluna, e não vira a do painel em silêncio.
+  const taxaManual = raw.taxaManual == null ? null
     : (parseDecimal(raw.taxaManual) !== null || (typeof raw.taxaManual === 'string' && /^-/.test(raw.taxaManual.trim()) && parseDecimal(raw.taxaManual.trim().slice(1)) !== null)
-      ? String(raw.taxaManual).trim() : null)
+      ? String(raw.taxaManual).trim() : '')
   const serieTfc = raw.serieTfc === 'geral' || Object.hasOwn(TFC_SERIES_ONIBUS, raw.serieTfc) ? raw.serieTfc : 'geral'
   const setor = raw.setor === 'ait' ? 'ait' : 'demais'
   if (prazo === null || carencia === null || !custo) return null
@@ -65,7 +66,7 @@ export function estadoInicialBndesGiro(demanda = {}) {
 
 const store = () => { try { return globalThis.sessionStorage ?? null } catch { return null } }
 
-export function lerGrade(raw) {
+function lerGrade(raw) {
   if (!Array.isArray(raw?.cenarios)) return null
   const cenarios = raw.cenarios.map(sanitizarCenario).filter(Boolean)
   if (!cenarios.length) return null
