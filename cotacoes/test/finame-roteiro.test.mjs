@@ -78,17 +78,17 @@ test('a tela segue a ordem dos quadros e termina em regras e fontes', async () =
   // Demanda: a gaveta "Detalhes do contrato" saiu (proposta, item 6) — liberação, formalização e praça ficam na definição.
   assert.doesNotMatch(source, /fm-contrato/)
   assert.doesNotMatch(source, /Detalhes do contrato/)
-  // Formalização e praça moram em Condições, dentro do quadro 01.
+  // Formalização e praça moram em Condições, dentro de Dados da operação.
   assert.match(source, /const condicoes = <>\s*\{field\('data-form'[\s\S]*?\{field\('praca'/)
   for (const campo of ["field('data-lib'", '{condicoes}', "seg('porte'", "seg('per'"]) {
     assert.ok(source.indexOf(campo) > order[0] && source.indexOf(campo) < order[1], campo)
   }
   // Encargos mantêm os nomes do produto; o custo financeiro agora varia por coluna na grade (passo 3).
-  for (const nome of ["field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC (R$)'", '/>FGI Tradicional</label>']) {
+  for (const nome of ["field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC à vista'", '/>FGI Tradicional</label>']) {
     assert.ok(source.indexOf(nome) > order[1] && source.indexOf(nome) < order[2], nome)
   }
   assert.doesNotMatch(source, /Comparar com outro custo/)
-  assert.match(source, /<th scope="row">Custo financeiro\{/)
+  assert.match(source, /<th scope="row">Custo financeiro<\/th>/)
   // A curva de mercado usa o prazo digitado dentro do mesmo callout do histórico.
   assert.match(source.slice(order.at(-1)), /<ReferenciaMercado .*prazoMeses=\{prazo \?\? undefined\}/)
   assert.match(source.slice(order.at(-1)), /\{regrasAjuda\}\s*<\/BndesQuadro>\s*<\/section>\s*\)\s*\}\s*$/)

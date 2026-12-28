@@ -201,7 +201,7 @@ const MENSAGEM_TRAVA = 'Fredix está fora do ar'
       if (process.env.SMOKE_PUBLISHED_URL) {
         await visit('calculadora/finame-materiais', '.cx-finame .bndes-flow-callout')
         assert.match(await page.locator('.fm-cen-data, .fm-chip-painel').first().innerText(), /Painel · \d{2}\/\d{2}\/\d{4}/)
-        assert.match(await page.locator('.fm-cen-total td').first().innerText(), /R\$/)
+        assert.match(await page.locator('.fm-cen-total td').first().innerText(), /^\D*[\d.]+,\d{2}$/)
         await contained('BNDES executivo')
         await page.locator('.fm-cenarios').screenshot({ path: path.join(out, width + '-bndes-executivo.png') })
       }

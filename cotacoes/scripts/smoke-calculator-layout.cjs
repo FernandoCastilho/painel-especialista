@@ -491,15 +491,15 @@ async function fillScenario(page, section, route) {
   } else if (route === 'finame-materiais') {
     await section.locator('.bndes-flow-callout').waitFor()
     assert.equal(await section.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
-    // Premissa do IOF dita uma vez, nos Encargos (Frente B, 15/12/2026): .fm-iof-nota.
-    const eligibilityWarning = section.locator('.fm-iof-nota')
-    assert.equal(await eligibilityWarning.isVisible(), true, 'aviso tributário obrigatório permanece visível')
-    assert.match(await eligibilityWarning.innerText(), /IOF: zero.*FINAME/)
-    for (const label of ['Taxa final a.a.', '1ª parcela', 'Líquido liberado', 'Total', 'CET estimado a.a.']) assert.equal(await section.locator('.fm-cen-grade th[scope=row]').filter({ hasText: label }).first().isVisible(), true, label)
+    // Premissa do IOF dita uma vez, nos Encargos: a linha fica à vista e a base legal, no "?" (desenho de 28/12/2026).
+    const eligibilityWarning = section.locator('.bq-iof')
+    assert.equal(await eligibilityWarning.isVisible(), true, 'isenção do IOF à vista, com a base legal no "?"')
+    assert.match(await eligibilityWarning.innerText(), /IOF[\s\S]*Zero no Finame/)
+    for (const label of ['Taxa final a.a.', '1ª parcela', 'Valor líquido', 'Custo total', 'Total pago', 'CET estimado a.a.']) assert.equal(await section.locator('.fm-cen-grade th[scope=row]').filter({ hasText: label }).first().isVisible(), true, label)
     assert.equal(await section.locator('.fm-hero').count(), 0, 'sem comparação não há faixa vazia')
     await section.locator('#bq-parcelas > summary').click()
     assert.equal(await section.locator('.fm-tabela tbody tr:not(.fm-liberacao)').count(), 48) // prazo padrão de 48 meses (18/11/2026)
-    assert.match(await section.locator('.fm-tabela tbody tr').last().locator('td').last().innerText(), /^R\$\s*0,00$/)
+    assert.match(await section.locator('.fm-tabela tbody tr').last().locator('td').last().innerText(), /^0,00$/)
   }
 }
 
@@ -660,7 +660,7 @@ async function assertComparatorFamily(browser) {
             border:css.borderTopWidth,
             surfaceColor,
             background:css.backgroundColor,
-            telaBndes:!!workspace.querySelector('.cx-finame.bq'),
+            telaBndes:!!workspace.querySelector('.cx-finame.bq')?.getClientRects().length,
             theme:document.documentElement.dataset.theme,
             width:workspace.getBoundingClientRect().width,
             viewport:document.documentElement.clientWidth,
@@ -672,8 +672,8 @@ async function assertComparatorFamily(browser) {
         assert.equal(style.theme, theme, description + ': tema aplicado')
         assert.equal(style.border, '1px', description + ': moldura compartilhada')
         assert.notEqual(style.surfaceColor, 'rgba(0, 0, 0, 0)', description + ': cor da superfície definida')
-        // Desenho aprovado em 28/12/2026: no escuro, as linhas do BNDES usam o fundo preto do Capital de Giro (--p-bg), com os quadros em grafite por cima.
-        const fundo = style.telaBndes && theme === 'dark' ? 'rgb(5, 5, 5)' : style.surfaceColor
+        // Desenho aprovado em 28/12/2026: as linhas do BNDES usam o fundo do Capital de Giro (--p-bg), com os quadros por cima.
+        const fundo = style.telaBndes ? (theme === 'dark' ? 'rgb(5, 5, 5)' : 'rgb(244, 244, 244)') : style.surfaceColor
         assert.equal(style.background, fundo, description + ': fundo renderizado usa a superfície da família')
         assert.ok(style.document <= style.viewport + 1 && style.headingWidth <= style.width, description + ': conteúdo contido na tela')
         if (route === 'comparador-credito') {
@@ -719,7 +719,7 @@ async function assertComparatorFamily(browser) {
           assert.ok(geometry.select >= 160 && geometry.value >= 120, details + ': campos da meta têm largura de leitura')
         }
         if (width === 1440 && route === 'finame-materiais') {
-          // Desenho aprovado em 28/12/2026: 01, 02 e 03 lado a lado e a comparação abaixo, em largura total.
+          // Desenho aprovado em 28/12/2026: Dados, Encargos e Resultado lado a lado e a comparação abaixo, em largura total.
           const geometry = await page.locator('.cx-finame .bq-tela').evaluate(tela => {
             const box = selector => { const { left, right, top, bottom, width } = tela.querySelector(selector).getBoundingClientRect(); return { left, right, top, bottom, width } }
             return { largura: tela.getBoundingClientRect().width, colunas: box('.bq-colunas'), dados: box('.fm-operation'), encargos: box('.fm-costs'), resultado: box('#bq-resultado'), cenarios: box('.fm-cenarios') }

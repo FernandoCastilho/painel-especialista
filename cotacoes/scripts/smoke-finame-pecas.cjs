@@ -19,6 +19,8 @@ async function check(page) {
   const native = page.getByRole('button', { name: 'Baixar e-mail da cotação para o Outlook', exact: true })
   const pdf = page.getByRole('button', { name: 'Baixar e-mail com PDF em anexo para o Outlook', exact: true })
   for (const [button, type] of [[native, 'alternative'], [pdf, 'mixed']]) {
+    // Desde 28/12/2026 os envios abrem pelo ícone do cabeçalho, como no Capital de Giro.
+    if (!await button.isVisible()) await page.getByRole('button', { name: 'Enviar por e-mail', exact: true }).click()
     const [file] = await Promise.all([page.waitForEvent('download'), button.click()])
     const raw = await readFile(await file.path(), 'utf8')
     assert.match(raw, new RegExp('multipart/' + type))
