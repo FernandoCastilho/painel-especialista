@@ -1,6 +1,7 @@
 import { lazy, useState } from 'react'
 import './BndesSimulation.css'
 import CalcBack from './CalcBack.jsx'
+import { apagarVisita, lerVisita } from './bndesMemoria.js'
 
 const FinameMateriais = lazy(() => import('./FinameMateriais.jsx'))
 const BndesTlpExigivel = lazy(() => import('./BndesTlpExigivel.jsx'))
@@ -37,7 +38,10 @@ function PainelVisitado({ aberto, className, children }) {
 export default function BndesWorkspace({ profile = 'finame-materiais', onView, onBack, apresentacao }) {
   const [area, setArea] = useState('simulate')
   const [quotesView, setQuotesView] = useState('')
-  const [variante, setVariante] = useState('')
+  // Reabre na linha da última simulação, senão os cenários dela voltariam com as regras de outra (27/12/2026).
+  const [variante, setVariante] = useState(() => { const { produto } = lerVisita() ?? {}; return Object.keys(PRODUTO_DA_VARIANTE).find(id => PRODUTO_DA_VARIANTE[id] === produto) ?? '' })
+  const [visita, setVisita] = useState(0)
+  const novaVisita = () => { apagarVisita(); setVisita(n => n + 1) }
   const historical = profile === 'bndes-credito-tfb'
   const navigate = next => {
     setArea('simulate')
@@ -58,7 +62,7 @@ export default function BndesWorkspace({ profile = 'finame-materiais', onView, o
     </nav></div>
     <div hidden={area !== 'simulate'} className="bw-simulation">
       {!historical && profile !== 'finame-materiais' && profileControl}
-      <PainelVisitado aberto={profile === 'finame-materiais'}><FinameMateriais onBack={onBack} onFundingView={navigate} profileControl={profile === 'finame-materiais' ? profileControl : null} apresentacao={apresentacao} produto={PRODUTO_DA_VARIANTE[variante] ?? 'materiais'} /></PainelVisitado>
+      <PainelVisitado aberto={profile === 'finame-materiais'}><FinameMateriais key={visita} visitaNova={visita > 0} onNovaVisita={novaVisita} onBack={onBack} onFundingView={navigate} profileControl={profile === 'finame-materiais' ? profileControl : null} apresentacao={apresentacao} produto={PRODUTO_DA_VARIANTE[variante] ?? 'materiais'} /></PainelVisitado>
       {profile === 'bndes-tlp-exigivel' && <BndesTlpExigivel onBack={onBack} />}
       {profile === 'bndes-selic-lcd' && <BndesLcdCap onBack={onBack} />}
       {historical && <BndesCreditoTfb onBack={onBack} />}

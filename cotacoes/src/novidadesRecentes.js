@@ -3,7 +3,7 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '27/12/2026',
-    destaques: ['Estudos setoriais: mapa de conexões sempre no final da página', 'Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro: a simulação continua lá quando você volta', 'O Painel abre direto, sem a janela inicial'],
+    destaques: ['Estudos setoriais: mapa de conexões sempre no final da página', 'Mercado: EUR/USD cruzado identificado e data da referência nas moedas', 'Fluxo cambial na governança dos dados, com aviso automático', 'Capital de Giro e BNDES: a simulação continua lá quando você volta', 'O Painel abre direto, sem a janela inicial'],
     items: [
       'Nos estudos setoriais, o mapa de conexões foi para o final da página, como último bloco. No Aprender ele já fechava a página. Conteúdo e comportamento do mapa não mudaram.',
       'Aviso automático mais justo: o dado do yuan não abre mais alarme só porque é feriado ou fim de semana; o limite de idade desconta os dias sem pregão. Parada de verdade continua apontada.',
@@ -18,6 +18,8 @@ export const NOVIDADES_RECENTES = [
       'O Painel agora abre direto, sem a janela que aparecia na primeira entrada do dia, com as novidades e o aviso de aplicativo educacional. As novidades continuam no menu Mais, em Novidades da semana. A frequência de atualização dos dados fica em Informações, no "i".',
       'O Capital de Giro agora lembra a simulação quando você fecha a tela e volta depois, e mostra de que dia ela é. Se a liberação era no próprio dia, a data passa para hoje, com aviso. Se você escolheu outra data, ajustou uma parcela ou definiu a 1ª amortização, a data não muda; se já passou, aparece o botão "Usar hoje". Tudo fica só neste aparelho. O nome dado ao cenário some ao fechar a aba. Para apagar, use "Nova visita". Nenhuma conta mudou.',
       'No Panorama do dia, a letra da faixa azul agora aparece em branco também no tema escuro.',
+      'As calculadoras do BNDES também passaram a lembrar a última simulação: a linha, o valor, as taxas e o prazo, a carência e o custo de cada cenário voltam quando você abre de novo, com o aviso de que dia ela é. A data da liberação segue a mesma regra do Capital de Giro; se você informou a data da formalização, ela não muda sozinha. A taxa de referência é a mais recente do Painel, e a que você digitou fica como estava. As projeções editadas à mão, como a do IPCA, voltam ao Focus. Tudo fica só neste aparelho. Para apagar, use "Nova visita". Nenhuma conta mudou.',
+      'No Capital de Giro, o botão "Usar hoje" agora fica ao lado do aviso. E, se a calculadora ficar aberta de um dia para o outro, a apresentação usa a mesma data que está na tela.',
     ],
   },
   {

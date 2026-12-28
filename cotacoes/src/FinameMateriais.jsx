@@ -1,5 +1,5 @@
 import { FinameIcon } from './CalculatorIcons.jsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useHolidays } from './useHolidays.js'
 import MoneyInput from './MoneyInput.jsx'
 import PracaContratoBusca from './PracaContratoBusca.jsx'
@@ -14,6 +14,8 @@ import { finameFundingOptionsDo, siglaCusto, finameFundingOption, FINAME_PREMISE
 import { adicionarCenario, atualizarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, chaveCenariosDoProduto, custoFixoDoCenario, escolherCenario, estadoInicialBndesGiro, estadoInicialCenarios, isCenarioSoberano, primeiraParcela, produtoDoCenario, removerCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
 import { CUSTOS_POS, INDICE_POS, codigoTfbd, simularPos, trajetoriaFocus, trajetoriaSelicMedia } from './finamePosFixado.js'
 import { nf, nbr5891 } from './format.js'
+import { guardarNaAba, guardarVisita, lerVisita, retomarDatas } from './bndesMemoria.js'
+import BndesVisita from './BndesVisita.jsx'
 import Estado from './Estado.jsx'
 import { GLOSSARY } from './glossary.js'
 import Help from './CalculatorHelp.jsx'
@@ -83,7 +85,7 @@ const CUSTOS_INLINE = ['tfc', 'tfb', 'pre5', 'pre3', 'cf']
 
 // `produto`: 'materiais' (padrão) ou 'veiculos-onibus' (Finame Veículos · Ônibus e caminhões, pedido de 26/11/2026): mesma conta,
 // com o prazo, os limites, o texto de regras e os custos de cada produto.
-export default function FinameMateriais({ onBack, onFundingView, profileControl, apresentacao, produto = 'materiais' }) {
+export default function FinameMateriais({ onBack, onFundingView, profileControl, apresentacao, onNovaVisita, visitaNova = false, produto = 'materiais' }) {
   const REGRAS = regrasFiname(produto)
   const veiculos = produto === 'veiculos-onibus'
   const soberano = produto === 'brasil-soberano-bk'
@@ -95,18 +97,18 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const macro = useMacro()
   const curvas = useCurves()
   const { ctx: holidayCtx } = useHolidays()
-  // Persistência (15/12/2026, lembrar tudo como no Capital de Giro): definição e encargos
-  // ficam neste navegador, por linha; a grade já ficava na sessão. Sem isso, atualizar a
-  // página mantinha os cenários sobre uma base resetada.
-  const chaveForm = `painel-finame-form-${produto}`
-  const formSalvo = (() => { try { return JSON.parse(localStorage.getItem(chaveForm)) ?? {} } catch { return {} } })()
+  // Persistência (15/12/2026, lembrar tudo como no Capital de Giro): definição, encargos e, desde
+  // 27/12/2026, também a grade voltam ao reabrir. As regras da cópia ficam em bndesMemoria.js.
+  const [salva] = useState(lerVisita)
+  const formSalvo = salva?.form ?? {}
+  const mesmaLinha = !salva || salva.produto === produto
   const salvoTexto = (chave, padrao) => typeof formSalvo[chave] === 'string' ? formSalvo[chave] : padrao
   const [valorText, setValorText] = useState(() => salvoTexto('valorText', '1.000.000,00'))
   const [partText, setPartText] = useState(() => salvoTexto('partText', '100'))
   // Grade de cenários (11/12/2026): prazo, carência e custo variam por coluna; a primeira coluna é o comportamento atual.
   const chaveGrade = chaveCenariosDoProduto(produto)
   const gradeInicial = () => giro ? estadoInicialBndesGiro() : estadoInicialCenarios(cenarioDaDemanda({ prazo: '48', carencia: '3', custo: FINAME_FUNDING_OPTIONS[0].id }))
-  const [grade, setGrade] = useState(() => carregarCenarios(chaveGrade) ?? gradeInicial())
+  const [grade, setGrade] = useState(() => (mesmaLinha && salva?.grade) || carregarCenarios(chaveGrade) || gradeInicial())
   const guardaGrade = proxima => { setGrade(proxima); salvarCenarios(proxima, chaveGrade) }
   const [taxaManualRemovida, setTaxaManualRemovida] = useState(null) // { indice, taxaManual } para Desfazer
   const [cenarioRemovido, setCenarioRemovido] = useState(null) // grade anterior, para Desfazer ao tirar cenário
@@ -139,9 +141,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const porte = PORTES.some(p => p.id === porteEscolhido) ? porteEscolhido : 'grande'
   // BNDES Giro salvo antes de 26/12/2026 trazia 1,25% preenchido pelo painel: volta para a taxa da linha.
   const taxaAntiga = giro && formSalvo.regra !== REGRAS.conferidoEm && formSalvo.bndesText === '1,25'
-  const [bndesText, setBndesText] = useState(() => (taxaAntiga ? (_, padrao) => padrao : salvoTexto)('bndesText', String(REGRAS.taxaBndes[PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme']).replace('.', ',')))
+  const [bndesText, setBndesText] = useState(() => (taxaAntiga || !mesmaLinha ? (_, padrao) => padrao : salvoTexto)('bndesText', String(REGRAS.taxaBndes[PORTES.some(p => p.id === formSalvo.porte) ? formSalvo.porte : 'mpme']).replace('.', ',')))
   const [agenteText, setAgenteText] = useState(() => salvoTexto('agenteText', '3,00'))
-  const [periodicidade, setPeriodicidade] = useState(() => [1, 3, 6].includes(formSalvo.periodicidade) ? formSalvo.periodicidade : 3)
+  const [periodicidade, setPeriodicidade] = useState(() => (REGRAS.periodicidadesCarencia ?? [1, 3, 6]).includes(formSalvo.periodicidade) ? formSalvo.periodicidade : 3)
   // Ao trocar de linha: taxas digitadas à mão não passam de uma linha para outra (só as Pré, sem cotação, ficam), a taxa do
   // BNDES volta à da linha e a periodicidade da carência fica entre as aceitas (Brasil Soberano: trimestral ou semestral).
   const [produtoVisto, setProdutoVisto] = useState(produto)
@@ -164,17 +166,31 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const calendarios = pracaCalendars(praca)
   const [fgiText, setFgiText] = useState(() => salvoTexto('fgiText', String(FGI.padraoPercentual)))
   // Data de hoje em Brasília, como no Capital de Giro (antes vinha do relógio do aparelho: fora do Brasil, à noite, mostrava o dia anterior).
-  const [liberacaoText, setLiberacaoText] = useState(() => salvoTexto('liberacaoText', cgToday()))
+  const [retomada, setRetomada] = useState(() => ({ ...retomarDatas(salva), nova: visitaNova }))
+  const [liberacaoText, setLiberacaoText] = useState(retomada.liberacao)
+  // O dia em que a data foi escrita diz, na próxima visita, se ela era "hoje" ou uma data escolhida.
+  const [definida, setDefinida] = useState(retomada.definida)
+  const mudaLiberacao = texto => { setLiberacaoText(texto); setDefinida(cgToday()) }
   // Data da liberação: base do calendário real (vencimentos dia 15 ou próximo dia útil), dos juros por dias corridos e do CET.
   const parseDataContrato = textoData => /^\d{4}-\d{2}-\d{2}$/.test(textoData) ? (([y, m, d]) => { const date = new Date(y, m - 1, d, 12); return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d && y >= 2000 && y <= 2100 ? date : null })(textoData.split('-').map(Number)) : null
   const hoje = parseDataContrato(liberacaoText)
   const [formalizacaoText, setFormalizacaoText] = useState(() => salvoTexto('formalizacaoText', ''))
+  // Abrir a tela só copia a simulação para a aba. A cópia do aparelho muda quando a pessoa altera algo.
+  const dados = JSON.stringify({ produto, definida, grade, form: { regra: REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText,
+    periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText } })
+  const ultimos = useRef(null)
+  const [onde, setOnde] = useState('aparelho')
   useEffect(() => {
-    try {
-      localStorage.setItem(chaveForm, JSON.stringify({ regra: REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText,
-        periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText }))
-    } catch { /* sem espaço: segue sem salvar */ }
-  }, [chaveForm, REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText, periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText])
+    if (ultimos.current === dados) return
+    const primeira = ultimos.current === null
+    ultimos.current = dados
+    if (primeira) { if (!guardarNaAba({ ...JSON.parse(dados), dia: retomada.dia })) setOnde(''); return }
+    setOnde(guardarVisita({ ...JSON.parse(dados), dia: cgToday() }))
+    // O aviso sai na primeira alteração; o de "Usar hoje" fica até a seguinte.
+    setRetomada(atual => atual.nova || atual.lembrado || atual.mudou || atual.usouHoje ? { ...atual, nova: false, lembrado: '', mudou: !!atual.usouHoje, usouHoje: false } : atual)
+  }, [dados, retomada.dia])
+  const usarHoje = () => { mudaLiberacao(cgToday()); setRetomada(atual => ({ ...atual, usouHoje: true })) }
+  const passou = !!liberacaoText && liberacaoText === retomada.guardada && liberacaoText < cgToday()
   const formalizacao = parseDataContrato(formalizacaoText || liberacaoText)
 
   const money = parseMoneyInput(valorText)
@@ -493,14 +509,16 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
 
       <div className="fm-workspace fm-quote-layout">
       <article className="desk-panel cx-panel fm-input-panel">
-        <header className="fm-rules"><h3 className="cx-heading sr-only">Dados da operação</h3>{ajuda('Regras do produto e fontes', regrasAjuda)}</header>
+        <header className="fm-rules"><h3 className="cx-heading sr-only">Dados da operação</h3>
+          <BndesVisita nova={retomada.nova} lembrado={retomada.lembrado} mudou={retomada.mudou} passou={passou} onde={onde} onUsarHoje={usarHoje} onNovaVisita={onNovaVisita} />
+          {ajuda('Regras do produto e fontes', regrasAjuda)}</header>
         <div className="cx-form">
           <section className="fm-group fm-operation" aria-labelledby="fm-operation-h"><h3 id="fm-operation-h">{step(1, 'Demanda do cliente')}</h3><div className="fm-group-fields">
           {profileControl && <div className="fm-field-linha">{profileControl}</div>}
           {field('valor', texto?.valor ?? (veiculos ? 'Valor dos veículos' : 'Valor dos materiais'), <MoneyInput id="fm-valor" aria-invalid={!!erros.valor} aria-describedby="fm-valor-err" value={valorText} onChange={setValorText} />, texto?.dicaValor ?? (veiculos ? 'Ônibus, caminhões, chassis, carrocerias, reboques e semirreboques nacionais, credenciados no CFI do BNDES.' : 'Bens industrializados nacionais, enquadrados na lista NCM e nos critérios CST/CSOSN do Finame Materiais; não se trata do credenciamento CFI do Finame tradicional. Notas de até 12 meses antes do protocolo.'))}
           {field('part', 'BNDES financia (%)', input('part', partText, setPartText, { fixar: setPartText }), 'Até 100% dos itens financiáveis.')}
           <p className="fm-financed"><span>Valor financiado</span><b>{financiadoTela === null ? '—' : brl(financiadoTela)}</b></p>
-          {field('data-lib', 'Data da liberação', input('data-lib', liberacaoText, setLiberacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Data em que o dinheiro é liberado. Essa data inicia a contagem dos juros e do CET. O calendário das parcelas é definido pela data de formalização.')}
+          {field('data-lib', 'Data da liberação', input('data-lib', liberacaoText, mudaLiberacao, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Data em que o dinheiro é liberado. Essa data inicia a contagem dos juros e do CET. O calendário das parcelas é definido pela data de formalização.')}
           {field('data-form', 'Data da formalização', input('data-form', formalizacaoText, setFormalizacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Use a data da assinatura do contrato. Se deixar em branco, a simulação assume a mesma data da liberação. A data-base é o dia 15 seguinte à formalização; não há pagamento na data-base.')}
           {field('praca', 'Praça do contrato (feriados)', <PracaContratoBusca id="fm-praca" value={praca} onChange={setPraca} />, `${PRACA_AJUDA} ${PRACA_RESSALVA}`)}
           {seg('porte' , 'Porte e região', texto?.porte ?? '0,95% a.a. para MPMEs no Norte e Nordeste; 1,25% a.a. para MPMEs nas demais regiões e para grandes empresas (página do produto em 04/11/2026; a mudança de 1,15% para 1,25% em 22/01/2026 é informada pela Abimaq). O porte também escolhe a série da TFC. Editável.',

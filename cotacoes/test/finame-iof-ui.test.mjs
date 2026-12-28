@@ -29,6 +29,8 @@ async function setup(t, overrides = {}, props = {}) {
   deps['./bndesFluxo.js'] = await import('../src/bndesFluxo.js')
   for (const name of ['moneyInput', 'emprestimo', 'bndes', 'finameMateriais', 'finamePosFixado', 'holidays', 'finameFunding', 'format', 'pracaContrato', 'multiSeries', 'numeroBr']) deps[`./${name}.js`] = await import(`../src/${name}.js`)
   deps['./finameCenarios.js'] = await import('../src/finameCenarios.js')
+  deps['./bndesMemoria.js'] = await import('../src/bndesMemoria.js')
+  deps['./BndesVisita.jsx'] = { __esModule: true, default: () => null }
   deps['./bndesEml.js'] = await import('../src/bndesEml.js')
   deps['./FinameCenarios.css'] = {}
   deps['./FinameTelaGiro.css'] = {}

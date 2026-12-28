@@ -171,6 +171,12 @@ for(const [muda,confere] of [
  n.dia('2026-12-28');n.slide(true);const b=n.create();
  assert.equal(b.$('date').value,'2026-12-26');assert.equal(resultado(b),resultado(a));
 }
+// E vale também para quem ficou nos valores de exemplo: a data do slide é a da calculadora.
+{
+ const n=navegador(),a=n.create();a.val('date','2026-12-26');
+ n.dia('2026-12-28');n.slide(true);const b=n.create();
+ assert.equal(b.$('date').value,'2026-12-26');assert.equal(resultado(b),resultado(a));
+}
 // 20. Uma alteração feita por botão também encerra o aviso, e ele não volta depois de "Usar hoje".
 {
  const n=navegador(),a=n.create();a.val('date','2026-12-20');

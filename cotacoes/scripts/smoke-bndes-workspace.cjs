@@ -25,6 +25,81 @@ async function proveLastColumn(region, file) {
   await region.evaluate(element => { element.scrollLeft = 0 })
 }
 
+// Dados iguais em todas as conferências, na página ou no contexto inteiro.
+async function dadosFixos(alvo) {
+  await alvo.route('**/bndes.json*', route => route.fulfill({ json: { schemaVersion: 1, generatedAt: Date.now(), series: { TFB_60_90: { points: [['2026-11-06', 13]] }, TFB_60_30: { points: [['2026-11-06', 13.2]] }, TFB_120_90: { points: [['2026-11-06', 13.6]] } }, tlp: { points: [['2026-11-01', 7]] }, errors: [], stale: {} } }))
+  await alvo.route('**/moedas.json*', route => route.fulfill({ json: { schemaVersion: 1, generatedAt: Date.now(), series: { C03: { points: [['2026-11-06', 12]] }, C01: { points: [['2026-11-06', 12.5]] }, C02: { points: [['2026-11-06', 12.9]] }, C04: { points: [['2026-11-06', 12.4]] }, C26: { points: [['2026-11-06', 11.8]] } }, errors: [], stale: {} } }))
+  await alvo.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
+  await alvo.route('**/recado.json*', route => route.fulfill({ json: { ativo: false } }))
+}
+
+// Fechar a aba e abrir de novo (27/12/2026): linha, valores e cenários voltam, a data que era do dia
+// acompanha o dia, a escolhida oferece "Usar hoje" ao lado do aviso e Nova visita apaga tudo.
+async function conferirMemoria(browser, width, theme) {
+  const contexto = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme, reducedMotion: 'reduce', serviceWorkers: 'block' })
+  await dadosFixos(contexto)
+  const abrir = async () => {
+    const p = await contexto.newPage()
+    await p.goto(base + '/#calculadora/finame-materiais')
+    await p.locator('.bndes-flow-callout').waitFor()
+    return p
+  }
+  const prazo = (p, n) => p.getByLabel(`Prazo do cenário ${n} em meses`, { exact: true })
+  const resultado = p => p.locator('.fm-cen-grade').innerText()
+  const naCopia = async (p, muda) => { // a última visita foi em outro dia
+    await p.evaluate(m => { const v = JSON.parse(localStorage.getItem('painel-bndes-visita')); Object.assign(v, m, { form: { ...v.form, ...m.form } }); localStorage.setItem('painel-bndes-visita', JSON.stringify(v)) }, muda)
+    await p.close()
+  }
+  try {
+    let p = await abrir()
+    const hoje = await p.locator('#fm-data-lib').inputValue()
+    await p.locator('#bw-profile').selectOption('finame-veiculos')
+    await p.locator('#fm-valor').fill('2.345.678,00')
+    await prazo(p, 1).fill('120')
+    await p.getByRole('button', { name: 'Adicionar cenário', exact: true }).click()
+    await prazo(p, 2).fill('60')
+    await p.getByLabel('Carência do cenário 2 em meses', { exact: true }).fill('6')
+    await p.getByLabel('Custo financeiro do cenário 2', { exact: true }).selectOption('tfb')
+    const antes = await resultado(p)
+    await p.close()
+
+    p = await abrir()
+    assert.equal(await p.locator('#bw-profile').inputValue(), 'finame-veiculos', 'reabre na última linha')
+    assert.equal(await p.locator('#fm-valor').inputValue(), '2.345.678,00')
+    assert.deepEqual([await prazo(p, 1).inputValue(), await prazo(p, 2).inputValue()], ['120', '60'], 'prazo de cada cenário volta')
+    assert.equal(await p.getByLabel('Custo financeiro do cenário 2', { exact: true }).inputValue(), 'tfb')
+    assert.equal(await resultado(p), antes, 'as contas são as mesmas ao reabrir')
+    await naCopia(p, { dia: '2026-11-20', definida: '2026-11-20', form: { liberacaoText: '2026-11-20' } })
+
+    p = await abrir()
+    const aviso = p.locator('.bndes-visita > p')
+    assert.equal(await aviso.innerText(), 'Simulação de 20/11/2026. Liberação atualizada para hoje.')
+    assert.equal(await p.locator('#fm-data-lib').inputValue(), hoje)
+    await naCopia(p, { dia: '2026-11-20', definida: '2026-11-05', form: { liberacaoText: '2026-11-10' } })
+
+    p = await abrir()
+    assert.equal(await p.locator('.bndes-visita > p').innerText(), 'Simulação de 20/11/2026. A data da liberação já passou.')
+    assert.equal(await p.locator('#fm-data-lib').inputValue(), '2026-11-10', 'data escolhida não muda sozinha')
+    const usar = p.getByRole('button', { name: 'Usar hoje', exact: true })
+    const [a, b] = [await p.locator('.bndes-visita > p').boundingBox(), await usar.boundingBox()]
+    assert.ok(b.height >= 44, 'Usar hoje com alvo de toque de 44 px')
+    assert.ok(b.y < a.y + a.height ? b.x - (a.x + a.width) <= 16 : b.x === a.x && b.y - (a.y + a.height) <= 4, 'Usar hoje junto do aviso')
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
+    await p.screenshot({ path: path.join(out, `${width}-${theme}-memoria.png`) })
+    await usar.click()
+    assert.equal(await p.locator('#fm-data-lib').inputValue(), hoje)
+    assert.equal(await usar.count(), 0)
+
+    await p.getByRole('button', { name: 'Nova visita', exact: true }).click()
+    await p.screenshot({ path: path.join(out, `${width}-${theme}-memoria-nova-visita.png`) })
+    await p.getByRole('button', { name: 'Iniciar nova visita', exact: true }).click()
+    await p.getByText('Nova visita iniciada.', { exact: true }).waitFor()
+    assert.equal(await p.locator('#fm-valor').inputValue(), '1.000.000,00')
+    assert.equal(await p.locator('.fm-cen-titulo').count(), 1)
+    assert.equal(await p.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes('2.345.678')), false, 'Nova visita apaga do aparelho')
+  } finally { await contexto.close() }
+}
+
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
@@ -35,10 +110,7 @@ async function proveLastColumn(region, file) {
       const page = await browser.newPage({ viewport: { width, height: 1000 }, colorScheme: theme, reducedMotion: 'reduce', serviceWorkers: 'block' })
       const errors = []; page.on('pageerror', error => errors.push(error.message))
       try {
-        await page.route('**/bndes.json*', route => route.fulfill({ json: { schemaVersion: 1, generatedAt: Date.now(), series: { TFB_60_90: { points: [['2026-11-06', 13]] }, TFB_60_30: { points: [['2026-11-06', 13.2]] }, TFB_120_90: { points: [['2026-11-06', 13.6]] } }, tlp: { points: [['2026-11-01', 7]] }, errors: [], stale: {} } }))
-        await page.route('**/moedas.json*', route => route.fulfill({ json: { schemaVersion: 1, generatedAt: Date.now(), series: { C03: { points: [['2026-11-06', 12]] }, C01: { points: [['2026-11-06', 12.5]] }, C02: { points: [['2026-11-06', 12.9]] }, C04: { points: [['2026-11-06', 12.4]] }, C26: { points: [['2026-11-06', 11.8]] } }, errors: [], stale: {} } }))
-        await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
-        await page.route('**/recado.json*', route => route.fulfill({ json: { ativo: false } }))
+        await dadosFixos(page)
         await page.goto(base + '/#calculadora')
         await page.getByRole('button', { name: 'BNDES: abrir calculadora', exact: true }).waitFor()
         assert.equal(await page.getByRole('button', { name: /^BNDES.*abrir calculadora$/ }).count(), 1, 'entrada única BNDES')
@@ -273,6 +345,7 @@ async function proveLastColumn(region, file) {
         await page.evaluate(() => { location.hash = '#calculadora/bndes-credito-tfb' }) // registro interno: segue pelo endereço direto e pela busca
         await page.getByText(/Não é cotação atual/).waitFor()
         assert.deepEqual(errors, [])
+        await conferirMemoria(browser, width, theme)
         report.push({ width, theme, status: 'pass' })
       } catch (error) {
         failures.push(`${width}/${theme}: ${error.message}`)

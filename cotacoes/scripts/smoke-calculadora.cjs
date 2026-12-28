@@ -347,6 +347,8 @@ async function conferirMemoriaGiro(b, base, width, out) {
     assert.equal(await tela.campo('date').inputValue(), '2026-11-10', 'data escolhida não muda sozinha')
     const alvo = await tela.campo('usarHoje').boundingBox()
     assert.ok(alvo.height >= 44, 'Usar hoje com alvo de toque de 44 px')
+    const aviso = await tela.campo('scenarioMessage').boundingBox()
+    if (width > 760) assert.ok(alvo.x - (aviso.x + aviso.width) <= 16, 'Usar hoje ao lado do aviso')
     assert.equal(await tela.p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
     const barra = await tela.giro.locator('.scenarioBar').evaluate(el => ({ larga: el.scrollWidth > el.clientWidth + 1,
       fora: [...el.querySelectorAll('.scenarioFeedback > *')].filter(x => x.getClientRects().length && x.getBoundingClientRect().right > innerWidth).map(x => x.id) }))
