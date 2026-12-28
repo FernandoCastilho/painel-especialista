@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { readCvmRows, cvmValue, buildBankCvm, mergeBankCvm, cvmZipUrl } from '../scripts/cvm-lib.mjs'
-import { cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, applyCvmCorrections, CVM_BANKS, CVM_METRICS, CVM_CORRECTIONS } from '../src/bancosCvm.js'
+import { cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, applyCvmCorrections, cvmMoney, CVM_BANKS, CVM_METRICS, CVM_CORRECTIONS } from '../src/bancosCvm.js'
 
 const header = 'CNPJ_CIA;DT_REFER;VERSAO;DENOM_CIA;CD_CVM;GRUPO_DFP;MOEDA;ESCALA_MOEDA;ORDEM_EXERC;DT_INI_EXERC;DT_FIM_EXERC;CD_CONTA;DS_CONTA;VL_CONTA;ST_CONTA_FIXA'
 const line = (cvm, version, order, ini, end, code, name, value, scale = 'MIL') => `1;${end};${version};X;${String(cvm).padStart(6, '0')};g;REAL;${scale};${order};${ini};${end};${code};${name};${value};S`
@@ -171,5 +171,5 @@ test('correções: só agem sobre o valor errado conferido e fecham com os nove 
   const after = mergeBankCvm(before, { ...santander, annual: [], quarterly: [point(202606, 2_962_683_000)] })
   assert.deepEqual(after.quarterly, [point(202606, 2_962_683_000)])
   assert.deepEqual(mergeBankCvm(before, { ...santander, annual: [], quarterly: [] }).quarterly, before.quarterly, 'período que não veio na coleta mantém a marca')
-  assert.ok(CVM_CORRECTIONS.every(c => CVM_BANKS.some(b => b.id === c.bank) && c.value !== c.published && c.note))
+  assert.ok(CVM_CORRECTIONS.every(c => CVM_BANKS.some(b => b.id === c.bank) && c.value !== c.published && c.note.includes(cvmMoney(c.value)) && c.note.includes(cvmMoney(c.published))), 'o texto cita os dois valores certos')
 })
