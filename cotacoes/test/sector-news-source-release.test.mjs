@@ -80,7 +80,7 @@ test('plano só lê; aplicar grava uma vez pela operação dedicada e confere a 
 })
 
 test('concessão de produção: só ANTT e MAPA, com os bloqueios exatos lidos no journal', () => {
-  assert.equal(APPROVED_SOURCE_RELEASES.length, 1)
+  assert.equal(APPROVED_SOURCE_RELEASES.length, 2)
   const g = APPROVED_SOURCE_RELEASES[0]
   assert.equal(validSourceRelease(g), true)
   assert.deepEqual(g.sources.map(s => s.id), ['antt', 'mapa'])

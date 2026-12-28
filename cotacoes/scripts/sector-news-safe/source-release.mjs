@@ -16,9 +16,31 @@ export const APPROVED_SOURCE_RELEASES = Object.freeze([Object.freeze({
     Object.freeze({ id: 'antt', block: Object.freeze({ code: 'operation_outcome_uncertain', detectedAt: '2026-11-09T19:26:07.089Z' }) }),
     Object.freeze({ id: 'mapa', block: Object.freeze({ code: 'operation_outcome_uncertain', detectedAt: '2026-11-10T18:06:33.856Z' }) }),
   ]),
+}),
+// 28/12/2026 (RASCUNHO: vale só depois da revisão de outra plataforma e do Sim de Fernando; ajustar `reviewedAt` à data do Sim).
+// Em 16/11 a leitura do robots.txt do gov.br, na vez do MDIC, terminou sem resultado confirmado e travou todas as fontes.
+// Solta só essa trava comum. MDIC e as demais fontes continuam com o próprio bloqueio.
+Object.freeze({
+  reviewId: 'gov-robots-shared-release-20261228',
+  reviewedAt: '2026-12-28T16:00:00.000Z',
+  shared: Object.freeze({ scope: 'https://www.gov.br/robots.txt', block: Object.freeze({ code: 'operation_outcome_uncertain', detectedAt: '2026-11-16T03:14:24.242Z' }) }),
+  resumes: Object.freeze(['anp', 'anm', 'cvm', 'ans']),
 })])
 
+// Trava comum: só a do robots.txt, nunca a do site inteiro (`https://www.gov.br`), que nasce de recusa ou desafio.
+const RELEASABLE_SHARED_SCOPES = ['https://www.gov.br/robots.txt']
+const exactBlock = block => block && Object.keys(block).sort().join('|') === 'code|detectedAt' && RELEASABLE.includes(block.code) && Number.isFinite(Date.parse(block.detectedAt))
+const validSharedShape = review => Object.keys(review).sort().join('|') === 'resumes|reviewId|reviewedAt|shared' &&
+  review.shared && Object.keys(review.shared).sort().join('|') === 'block|scope' && RELEASABLE_SHARED_SCOPES.includes(review.shared.scope) &&
+  exactBlock(review.shared.block) && Date.parse(review.reviewedAt) > Date.parse(review.shared.block.detectedAt) &&
+  Array.isArray(review.resumes) && review.resumes.length > 0 && new Set(review.resumes).size === review.resumes.length && review.resumes.every(id => typeof id === 'string' && ID.test(id))
+
+// Fontes que voltam a poder coletar por causa desta revisão.
+export const releasedSourceIds = review => review.resumes || review.sources.map(s => s.id)
+
 export function validSourceRelease(review, grants = APPROVED_SOURCE_RELEASES) {
+  if (review?.shared) return Boolean(typeof review.reviewId === 'string' && ID.test(review.reviewId) && typeof review.reviewedAt === 'string' && Number.isFinite(Date.parse(review.reviewedAt)) &&
+    validSharedShape(review) && grants.some(grant => same(grant, review)))
   return Boolean(review && Object.keys(review).sort().join('|') === 'reviewId|reviewedAt|sources' &&
     ID.test(review.reviewId) && typeof review.reviewedAt === 'string' && Number.isFinite(Date.parse(review.reviewedAt)) &&
     Array.isArray(review.sources) && review.sources.length > 0 &&
@@ -33,8 +55,14 @@ export function planSourceRelease(before, review, now, grants = APPROVED_SOURCE_
   const previous = before.sourceReleases || []
   if (previous.some(r => r.reviewId === review.reviewId)) throw Error('source_release_already_applied')
   if (before.run || ['prepared', 'in_flight'].includes(before.feed?.status)) throw Error('source_release_inflight')
-  if (Object.values(before.sharedBlocks).some(Boolean)) throw Error('source_release_shared_block')
-  for (const { id, block } of review.sources) {
+  const scope = review.shared?.scope
+  if (Object.entries(before.sharedBlocks).some(([key, block]) => block && key !== scope)) throw Error('source_release_shared_block')
+  if (scope) {
+    if (!same(before.sharedBlocks[scope], review.shared.block)) throw Error('source_release_shared_block_changed')
+    // Quem volta é exatamente quem foi revisado: nenhuma fonte a mais, nenhuma a menos.
+    const held = Object.entries(before.sources).filter(([, s]) => s.status === 'ready' && !s.block).map(([id]) => id)
+    if (!same(held.sort(), [...review.resumes].sort())) throw Error('source_release_resumes_changed')
+  } else for (const { id, block } of review.sources) {
     const s = before.sources[id]
     if (!s || s.status !== 'suspended' || s.activeRun || s.request || !same(s.block, block)) throw Error(`source_release_block_changed:${id}`)
   }
@@ -42,14 +70,15 @@ export function planSourceRelease(before, review, now, grants = APPROVED_SOURCE_
   const after = structuredClone(before)
   after.revision++; after.updatedAt = new Date(now).toISOString()
   after.sourceReleases = [...structuredClone(previous), structuredClone(review)]
-  for (const { id } of review.sources) {
+  if (scope) after.sharedBlocks[scope] = null
+  else for (const { id } of review.sources) {
     Object.assign(after.sources[id], { status: 'ready', block: null, reason: `Liberada pela revisão ${review.reviewId}; aguarda a primeira coleta confirmada.` })
   }
   return after
 }
 
 // Usado na validação de toda transição (inclusive ao reler o histórico).
-// Devolve as fontes liberadas nesta transição, ou [] quando não há liberação.
+// Devolve as fontes (ou a trava comum) liberadas nesta transição, ou [] quando não há liberação.
 export function exactSourceRelease(before, after, grants = APPROVED_SOURCE_RELEASES) {
   const old = before.sourceReleases || [], next = after.sourceReleases || []
   if (next.length === old.length) {
@@ -60,5 +89,5 @@ export function exactSourceRelease(before, after, grants = APPROVED_SOURCE_RELEA
   const review = next.at(-1)
   const expected = planSourceRelease(before, review, Date.parse(after.updatedAt), grants)
   if (!same(after, expected)) throw Error('state_invalid: source_release_unrelated_change')
-  return review.sources.map(s => s.id)
+  return review.shared ? [review.shared.scope] : review.sources.map(s => s.id)
 }
