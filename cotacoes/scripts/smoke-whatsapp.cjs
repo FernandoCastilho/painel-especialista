@@ -52,6 +52,8 @@ async function abrirCdc(page) {
           page.on('pageerror', (e) => erros.push(`${calc} ${nome} ${tema}: ${e.message}`))
           await page.route('**/*', (route) => (route.request().url().startsWith(base + '/') ? route.continue() : route.abort()))
           await abrir(page)
+          // No BNDES as opções abrem pelo ícone do cabeçalho (28/12/2026), como no Capital de Giro.
+          if (calc === 'bndes') await page.getByRole('button', { name: 'Enviar por WhatsApp', exact: true }).click()
           const botao = page.getByRole('button', { name: ROTULO, exact: true })
           await botao.waitFor()
           assert.equal(await botao.getAttribute('title'), ROTULO, `${calc} ${nome} ${tema}: sem dica ao passar o mouse`)

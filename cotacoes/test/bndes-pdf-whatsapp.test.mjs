@@ -16,9 +16,9 @@ test('PDF do WhatsApp é o mesmo anexo do envelope PDF, em ASCII', () => {
   assert.throws(() => bndesPdf({ itens: [] }), /Cotação sem resultado/)
 })
 
-test('BNDES mostra o WhatsApp com PDF ao lado do envelope PDF, com as mesmas opções', () => {
+test('BNDES envia o PDF pelo WhatsApp com as mesmas opções do envelope PDF', () => {
   const finame = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
-  assert.match(finame, /<EmailEnvelopePdf itens=\{emailAlternatives\} historico=\{historicoPdf\} \/>\s*<WhatsAppPdf itens=\{emailAlternatives\} historico=\{historicoPdf\} \/>/)
+  assert.match(finame, /<EmailEnvelopePdf itens=\{emailAlternatives\} historico=\{historicoPdf\} \/>[\s\S]{0,120}<WhatsAppPdf itens=\{emailAlternatives\} historico=\{historicoPdf\} \/>/)
   const whats = readFileSync(new URL('../src/WhatsAppCotacao.jsx', import.meta.url), 'utf8')
   assert.match(whats, /type: 'application\/pdf'/)
   assert.match(whats, /PDF baixado\. Anexe na conversa do WhatsApp\./)
