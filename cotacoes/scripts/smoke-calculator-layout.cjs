@@ -103,8 +103,8 @@ async function verificarTelaGiro(page, label) {
     const prefixo = document.createRange()
     prefixo.selectNodeContents(unidade.firstChild)
     return {
-      largura: raiz.clientWidth, document: raiz.scrollWidth,
-      cartoes: ['#simulationBox', '#advCosts'].map(caixa), resultado: raiz.querySelector('#results27').getClientRects().length,
+      largura: raiz.clientWidth, janela: raiz.ownerDocument.defaultView.innerWidth, document: raiz.scrollWidth,
+      cartoes: ['#simulationBox', '#advCosts', '#results27'].map(caixa),
       blocos: ['#terms', '#termsBox', '#flow', '#scenarioDialog'].map(caixa),
       campos: campos.length, menores: campos.filter(e => e.offsetHeight < (raiz.clientWidth > 1000 ? 36 : 44))
         .map(e => e.id || e.dataset.pay || e.querySelector('input,select')?.id),
@@ -122,10 +122,18 @@ async function verificarTelaGiro(page, label) {
   assert.equal(geometria.prefixo, true, label + ': valor sem sobrepor o prefixo')
   assert.deepEqual(geometria.desalinhados, [], label + ': campos de cada linha alinhados')
   assert.deepEqual(geometria.ativos, ['termMain'])
-  // Sem o quadro Resultado (24/12/2026), os dois cartões ocupam a largura toda, um abaixo do outro.
-  const [dados,encargos] = cartoes
-  assert.equal(geometria.resultado, 0, label + ': sem o quadro Resultado')
-  assert.ok(encargos.y >= dados.base && Math.abs(dados.largura - encargos.largura) < 2, label + ': cartões empilhados sem sobreposição')
+  // Como no BNDES (28/12/2026): três colunas no computador, duas na tela média com o resultado à direita.
+  // No celular o Resultado não aparece, e os dois cartões ficam um abaixo do outro.
+  const [dados,encargos,resultado] = cartoes
+  const mesmaLinha = (a, b) => Math.abs(a.y - b.y) < 2 && b.x >= a.fim
+  if (geometria.janela >= 1152) {
+    assert.ok(mesmaLinha(dados, encargos) && mesmaLinha(encargos, resultado), label + ': três quadros lado a lado')
+    assert.ok(Math.abs(dados.largura - encargos.largura) < 2 && Math.abs(dados.largura - resultado.largura) < 2, label + ': colunas iguais')
+  } else {
+    assert.ok(encargos.y >= dados.base && Math.abs(dados.largura - encargos.largura) < 2, label + ': cartões empilhados sem sobreposição')
+    if (geometria.janela > 760) assert.ok(mesmaLinha(dados, resultado), label + ': resultado à direita dos dados')
+    else assert.equal(resultado.largura, 0, label + ': sem o quadro Resultado no celular')
+  }
   for (let i = 1; i < blocos.length; i++) {
     assert.ok(blocos[i].y >= blocos[i-1].base, label + ': simulação, prazos, parcelas e cenários nessa ordem')
     assert.ok(Math.abs(blocos[i].largura - blocos[0].largura) < 2, label + ': quadros na largura dos cartões')

@@ -97,6 +97,8 @@ html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.95em;margin-rig
   html:root body:not(.giro-slide) main #terms>.tile:not([open])>.panelHead{flex-wrap:wrap;gap:4px 10px;padding-block:8px}
   html:root body:not(.giro-slide) main #terms>.tile:not([open])>.panelHead>:is(.panelResumo,.linhaTexto){flex:1 0 100%;order:3}
   html:root[data-theme=dark] body:not(.giro-slide) main #terms #results27{border-color:#3A3A3C}
+  html:root body:not(.giro-slide) main #terms #advCosts[open]>.panelHead .linhaTexto{display:none}
+  html:root[data-theme] main #terms #results27 .costBreak{padding-top:0}
   html:root main #terms #results27 .part:first-child{border:0}
   html:root main #terms #results27 .part:nth-child(2){border-top:1px solid var(--panel-line)}
   html:root main #terms #results27:has(#composicao[open]) .tileBody{padding-bottom:12px}
@@ -107,6 +109,5 @@ html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.95em;margin-rig
   html:root body:not(.giro-slide) main #terms>#results27{grid-column:3;grid-row:1;position:relative;top:auto;max-height:none;overflow:visible}
   /* Os três títulos com o mesmo sinal de abrir e fechar. */
   html:root body:not(.giro-slide) main #terms #advCosts .fold{display:grid}
-  html:root body:not(.giro-slide) main #terms #advCosts>.panelHead .linhaAcao,
-  html:root body:not(.giro-slide) main #terms #advCosts[open]>.panelHead .linhaTexto{display:none}
+  html:root body:not(.giro-slide) main #terms #advCosts>.panelHead .linhaAcao{display:none}
 }

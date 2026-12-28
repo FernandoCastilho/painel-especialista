@@ -122,8 +122,8 @@ async function conferirPacoteGiro(b, base, width, out) {
   await campo('rate').blur()
   assert.equal(await campo('amount').inputValue(), '2.500.000,00')
   assert.equal(await campo('rate').inputValue(), '1,50')
-  assert.equal(await campo('results27').isVisible(), false, 'o quadro Resultado saiu da tela em 24/12/2026')
-  const quebrados = () => giro.locator('#gradePrazos tbody td, #faixaResultado b').evaluateAll(els => els.filter(el => el.getClientRects().length && !el.querySelector('input, select')).filter(el => {
+  assert.equal(await campo('results27').isVisible(), width > 760, 'o quadro Resultado só não aparece no celular')
+  const quebrados = () => giro.locator('#gradePrazos tbody td, #faixaResultado b, #results27 .rMetrics b, #results27 .part b, #results27 .amountLine b').evaluateAll(els => els.filter(el => el.getClientRects().length && !el.querySelector('input, select')).filter(el => {
     const range = document.createRange(); range.selectNodeContents(el)
     const r = range.getBoundingClientRect(), caixa = el.getBoundingClientRect()
     // O CET ao mês e o visto têm letra menor na mesma linha: quebra é começar abaixo da primeira.
@@ -395,7 +395,9 @@ async function testarGiro(p, width, out) {
   assert.equal(await campo('termsBox').evaluate(e => e.open), true, 'prazos abertos ao entrar')
   assert.equal(await campo('iof').evaluate(e => e.readOnly), true)
   assert.equal(await campo('payGrace').isVisible(), false, 'juros na carência só aparecem com carência')
-  for (const id of ['condicoes', 'advCosts', 'simSettings']) assert.equal(await campo(id).evaluate(e => e.open), false, id + ' recolhido ao entrar')
+  for (const id of ['condicoes', 'simSettings']) assert.equal(await campo(id).evaluate(e => e.open), false, id + ' recolhido ao entrar')
+  const lado = await giro.locator('html').evaluate(el => el.ownerDocument.defaultView.innerWidth >= 1152)
+  for (const id of ['advCosts', 'composicao']) assert.equal(await campo(id).evaluate(e => e.open), lado, id + ' aberto ao entrar só com as três colunas')
   assert.equal(await campo('scenarioDialog').evaluate(e => e.open), false)
   assert.equal(await campo('flow').evaluate(e => e.open), false)
   assert.deepEqual(await giro.locator('#advCosts .expense > label').evaluateAll(labels => labels.map(l => l.htmlFor)),

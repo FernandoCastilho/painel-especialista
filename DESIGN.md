@@ -69,7 +69,7 @@ O Painel inclui JetBrains Mono Variable em [Fonts.css](cotacoes/src/Fonts.css). 
 
 ## Como montar uma simulação
 
-No **Capital de Giro**, mantenha a ordem de leitura mesmo quando os cartões forem empilhados.
+No **Capital de Giro**, os três quadros ficam lado a lado, como no BNDES, com o Painel em 1.200 px ou mais (pedido de Fernando em 28/12/2026). Encargos e a composição do custo começam abertos. Na tela média, o resultado fica à direita dos dados. No celular, a faixa do alto substitui o quadro Resultado. Mantenha a ordem de leitura mesmo quando os cartões forem empilhados.
 
 No **BNDES** (Finame Materiais, Veículos e BK, Brasil Soberano e BNDES Giro), use os quadros do Giro ([BndesQuadro.jsx](cotacoes/src/BndesQuadro.jsx)): 01 Dados da operação, 02 Encargos e custos e 03 Resultado da simulação; depois, Comparação de cenários, Fluxo de pagamentos, Parcelas e Regras e fontes. Os três primeiros são do cenário aberto e ficam lado a lado a partir de 1.200 px, em duas colunas de 761 a 1.199 px e empilhados no celular, onde a faixa com 1ª parcela, total e CET fica presa no alto. Fechado, o quadro mostra o resumo ou "Revise os dados". No escuro, a tela usa o grafite do Giro; no claro, a paleta do Painel (desenho aprovado por Fernando em 28/12/2026).
 
@@ -86,7 +86,7 @@ Nas demais calculadoras, mantenha a sequência numerada de definição ou demand
 - Diferencie a prévia ao passar o mouse, o foco e a seleção confirmada. A seleção permanece quando o ponteiro sai. Permita a mesma ação pelo teclado e por toque.
 - Mantenha o texto comum e o de apoio com contraste mínimo de 4,5 para 1. Use contorno de foco visível de 2 a 3 px. No tema claro, links e foco usam o âmbar escuro `#865500` e a ação principal é âmbar vivo com texto preto.
 - Nas calculadoras, use campos de 44 px e alvos de toque de pelo menos 44 × 44 px sem invadir controles vizinhos. Empilhe os campos quando faltar espaço.
-- Mostre o erro junto ao campo e preserve o valor para correção. Use borda completa e fundo suave em avisos. Evite a barra lateral em caixas arredondadas. No Giro, os cinco quadros têm a mesma cor: fundo normal fechados; abertos, título destacado com a barra âmbar que já existe ali. O aviso “Recalcula ao alterar” saiu da tela (27/12/2026).
+- Mostre o erro junto ao campo e preserve o valor para correção. Use borda completa e fundo suave em avisos. Evite a barra lateral em caixas arredondadas. No Giro, os seis quadros têm a mesma cor: fundo normal fechados; abertos, título destacado com a barra âmbar que já existe ali. O aviso “Recalcula ao alterar” saiu da tela (27/12/2026).
 - Nas transições do Giro, o destaque responde em 140 ms e a abertura do indicador leva até 180 ms. Respeite a preferência de movimento reduzido. Preserve o fundo claro na impressão e no modo de slides do Painel.
 
 ## Revisão de uma tela
