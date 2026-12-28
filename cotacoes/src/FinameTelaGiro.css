@@ -252,7 +252,8 @@
 
 /* Centenas de milhões inteiras em meia tela. */
 @media (min-width: 375px) and (max-width: 480px) {
-  :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-operation .money-wrap { gap: 1px; padding: 0 0 0 6px; }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-operation .money-wrap { gap: 4px; padding: 0 0 0 5px; }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-operation .money-wrap > i { font-size: .75rem; letter-spacing: -.04em; }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-operation .money-wrap input { padding: 0; letter-spacing: -.045em; }
 }
 /* Celular estreito: data e praça precisam da linha inteira. */
@@ -303,12 +304,14 @@
   box-sizing: border-box; display: inline-flex; align-items: center; width: 100%; max-width: 146px; height: calc(var(--lin) - 6px); min-height: 0; margin: 0;
   border: 1px solid var(--bw-field-line); border-radius: 7px; background-color: var(--cx-field-bg); color: var(--bw-ink); font: inherit; font-weight: 560; vertical-align: middle;
 }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-campo { gap: 3px; padding: 0 9px 0 0; }
+/* Borda por sombra interna: o campo de dentro fica com a altura toda, 36 px no computador e 44 px no toque. */
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade .fm-cen-campo { gap: 3px; padding: 0 9px 0 0; border: 0; box-shadow: inset 0 0 0 1px var(--bw-field-line); }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-campo > span { color: var(--bw-mut); font-size: .8125rem; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-campo input { flex: 1; width: 100%; min-width: 0; height: 100%; min-height: 0; margin: 0; padding: 0 0 0 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; box-shadow: none; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-campo input:focus-visible { outline: none; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-campo:focus-within { outline: 3px solid var(--bw-link); outline-offset: 1px; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-campo:has([aria-invalid=true]) { border-color: var(--bw-bad-ink); }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade .fm-cen-campo:has([aria-invalid=true]) { box-shadow: inset 0 0 0 1px var(--bw-bad-ink); }
+@media (max-width: 1000px) { :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade :is(.fm-cen-campo, select) { height: 44px; min-height: 44px; } }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade select {
   appearance: none; padding: 0 26px 0 9px; cursor: pointer; text-align: right; text-align-last: right; text-overflow: ellipsis;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
@@ -326,10 +329,9 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-data { display: block; margin-top: 2px; color: var(--bw-mut); font-size: .75rem; font-weight: 400; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq :is(.fm-cen-erro) { margin: 10px 14px; }
 @media (max-width: 760px) {
-  :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade { --rot: 114px; --col: 148px; --lin: 44px; font-size: .875rem; }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade { --rot: 114px; --col: 148px; --lin: 46px; font-size: .875rem; }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade :is(th, td) { padding-inline: 8px; }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade tr > :first-child { width: var(--rot); min-width: 0; max-width: none; padding-inline: 12px 8px; font-size: .875rem; overflow-wrap: normal; box-shadow: 1px 0 var(--bw-line); }
-  :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade :is(.fm-cen-campo, select) { height: 38px; }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-campo input { font-size: 1rem; }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-titulo small { display: none; }
 }
