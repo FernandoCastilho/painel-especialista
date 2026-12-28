@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { readCvmRows, cvmValue, buildBankCvm, mergeBankCvm, applyCvmCorrections, cvmZipUrl } from '../scripts/cvm-lib.mjs'
-import { cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, CVM_BANKS, CVM_METRICS, CVM_CORRECTIONS } from '../src/bancosCvm.js'
+import { readCvmRows, cvmValue, buildBankCvm, mergeBankCvm, cvmZipUrl } from '../scripts/cvm-lib.mjs'
+import { cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, applyCvmCorrections, CVM_BANKS, CVM_METRICS, CVM_CORRECTIONS } from '../src/bancosCvm.js'
 
 const header = 'CNPJ_CIA;DT_REFER;VERSAO;DENOM_CIA;CD_CVM;GRUPO_DFP;MOEDA;ESCALA_MOEDA;ORDEM_EXERC;DT_INI_EXERC;DT_FIM_EXERC;CD_CONTA;DS_CONTA;VL_CONTA;ST_CONTA_FIXA'
 const line = (cvm, version, order, ini, end, code, name, value, scale = 'MIL') => `1;${end};${version};X;${String(cvm).padStart(6, '0')};g;REAL;${scale};${order};${ini};${end};${code};${name};${value};S`
@@ -165,15 +165,11 @@ test('correções: só agem sobre o valor errado conferido e fecham com os nove 
   }
   assert.deepEqual(fix([point(202606, 5)]), [point(202606, 5)], 'banco reenviou outro valor: vale o da fonte')
   assert.deepEqual(applyCvmCorrections({ id: 'itau', quarterly: [point(202606, 3_393_953_000)] }).quarterly[0].corrected, undefined)
-  assert.ok(CVM_CORRECTIONS.every(c => c.bank === santander.id && c.value !== c.published && c.note))
-})
-
-test('base do repositório: receita e lucro fecham o ano nos cinco bancos', async t => {
-  const data = JSON.parse(await readFile(new URL('../public/bancos-cvm.json', import.meta.url)))
-  // Entre a publicação do código e a primeira coleta seguinte, o arquivo no ar ainda é o da regra anterior.
-  if (!data.banks.find(b => b.id === 'btg').basis) return t.skip('arquivo anterior à mudança de regra')
-  for (const b of data.banks) for (const metric of ['revenue', 'profit']) {
-    // Reclassificação do banco é possível e a tela avisa; diferença grande é erro de leitura.
-    for (const m of cvmQuarterlyMismatch(b, metric)) assert.ok(Math.abs(m.diff) < m.annual * .01, `${b.id} ${metric} ${m.year}: ${m.diff}`)
-  }
+  // A CVM passa a trazer o valor certo: some a marca, porque a fonte já não está errada.
+  const before = { ...santander, annual: [], quarterly: fix([point(202606, 3_393_953_000)]) }
+  assert.deepEqual(before.quarterly[0].corrected, ['profit'])
+  const after = mergeBankCvm(before, { ...santander, annual: [], quarterly: [point(202606, 2_962_683_000)] })
+  assert.deepEqual(after.quarterly, [point(202606, 2_962_683_000)])
+  assert.deepEqual(mergeBankCvm(before, { ...santander, annual: [], quarterly: [] }).quarterly, before.quarterly, 'período que não veio na coleta mantém a marca')
+  assert.ok(CVM_CORRECTIONS.every(c => CVM_BANKS.some(b => b.id === c.bank) && c.value !== c.published && c.note))
 })

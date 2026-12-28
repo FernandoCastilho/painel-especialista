@@ -1,4 +1,4 @@
-import { CVM_METRICS, CVM_METRIC_KEYS, CVM_CORRECTIONS, cvmSpec } from '../src/bancosCvm.js'
+import { CVM_METRICS, CVM_METRIC_KEYS, applyCvmCorrections, cvmSpec } from '../src/bancosCvm.js'
 
 export const CVM_BASE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/'
 export const cvmZipUrl = (kind, year) => `${CVM_BASE}${kind.toUpperCase()}/DADOS/${kind.toLowerCase()}_cia_aberta_${year}.zip`
@@ -88,16 +88,6 @@ export function buildBankCvm(bank, rows) {
   return { id: bank.id, name: bank.name, cvmCode: bank.cvmCode, ...(Object.keys(basis).length ? { basis } : {}), annual, quarterly }
 }
 
-// Troca o valor errado na fonte pelo comprovado e marca o ponto. Só age sobre o valor exato que foi conferido.
-export function applyCvmCorrections(bank) {
-  const quarterly = bank.quarterly.map(({ corrected, ...point }) => {
-    const hits = CVM_CORRECTIONS.filter(c => c.bank === bank.id && c.period === point.period && [c.published, c.value].includes(point.metrics[c.metric]))
-    if (!hits.length) return point
-    return { ...point, metrics: { ...point.metrics, ...Object.fromEntries(hits.map(c => [c.metric, c.value])) }, corrected: hits.map(c => c.metric) }
-  })
-  return { ...bank, quarterly }
-}
-
 // Junta o resultado novo com o que já estava publicado: período novo vence; o que não veio é mantido.
 // Se a conta de um indicador mudou, o valor antigo dele sai: melhor faltar do que misturar critérios.
 export function mergeBankCvm(previous, fresh) {
@@ -105,7 +95,10 @@ export function mergeBankCvm(previous, fresh) {
   const kept = metrics => Object.fromEntries(Object.entries(metrics || {}).filter(([key]) => !changed.includes(key)))
   const merge = (oldList = [], newList = [], key) => {
     const map = new Map(oldList.map(p => [p[key], { ...p, metrics: kept(p.metrics) }]))
-    for (const p of newList) map.set(p[key], { ...(map.get(p[key]) || {}), ...p, metrics: { ...(map.get(p[key])?.metrics || {}), ...p.metrics } })
+    for (const p of newList) {
+      const { corrected, ...old } = map.get(p[key]) || {} // a marca de correção só vale para o valor que veio agora
+      map.set(p[key], { ...old, ...p, metrics: { ...old.metrics, ...p.metrics } })
+    }
     return [...map.values()].sort((a, b) => a[key] - b[key])
   }
   return applyCvmCorrections({ ...fresh, annual: merge(previous?.annual, fresh.annual, 'year'), quarterly: merge(previous?.quarterly, fresh.quarterly, 'period') })

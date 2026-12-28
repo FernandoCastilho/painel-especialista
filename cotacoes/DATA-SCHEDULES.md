@@ -47,7 +47,7 @@ Revisão de 10/11/2026: o limite de 6 h acima continua valendo na validação de
 ## Balanço histórico dos bancos (CVM)
 Arquivo `bancos-cvm.json`. Coletado no mesmo fluxo do Pages que `bancos.json`, mas em passo separado e tolerante a falha. A CVM divulga a DFP até 90 dias após o fim do ano e a ITR até 45 dias após cada trimestre; o coletor só lê o ano anterior e o corrente. DFP do ano corrente não é pedida (só existe no ano seguinte). Falha total preserva a base anterior com `stale: true`.
 
-Regras próprias em `src/bancosCvm.js`: a receita do BTG vem da subconta "Resultado líquido com instrumentos financeiros" (a conta 3.01 muda de conteúdo entre balanços) e `CVM_CORRECTIONS` troca os lucros do Santander no 2T2023 e no 2T2026, entregues com o imposto errado. Cada correção só vale para o valor exato conferido na fonte.
+Regras próprias em `src/bancosCvm.js`: a receita do BTG vem da subconta "Resultado líquido com instrumentos financeiros" (a conta 3.01 muda de conteúdo entre balanços) e `CVM_CORRECTIONS` troca os lucros do Santander no 2T2023 e no 2T2026, entregues com erro. Cada correção só vale para o valor exato conferido na fonte. O coletor parte do arquivo do git e lê só dois anos: regrave o arquivo no git depois de cada balanço anual e, ao trocar a conta de um indicador, recolha tudo com `CVM_FULL=1`.
 
 ## Câmbio: só no horário do mercado brasileiro (19/11/2026)
 

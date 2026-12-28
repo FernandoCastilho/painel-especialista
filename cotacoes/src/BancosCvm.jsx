@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { useDataFile } from './useDataFile.js'
 import ChartFullscreen from './ChartFullscreen.jsx'
 import { marcasRedondas } from './chartEixo.js'
-import { CVM_BANKS, CVM_METRICS, CVM_METRIC_KEYS, CVM_NOT_LISTED, CVM_SOURCE_PAGE, CVM_ITR_PAGE, cvmMoney, cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, CVM_MISMATCH_MATERIAL, CVM_CORRECTIONS, cvmQuarterLabel } from './bancosCvm.js'
+import { CVM_BANKS, CVM_METRICS, CVM_METRIC_KEYS, CVM_NOT_LISTED, CVM_SOURCE_PAGE, CVM_ITR_PAGE, cvmMoney, cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, CVM_MISMATCH_MATERIAL, CVM_CORRECTIONS, applyCvmCorrections, cvmQuarterLabel } from './bancosCvm.js'
 
 const pct = value => `${value > 0 ? '+' : ''}${value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 const metricName = key => CVM_METRICS[key].short || CVM_METRICS[key].label
@@ -20,7 +20,7 @@ function CvmPlot({ series, metric, name, frequency }) {
       {eixo.ticks.map((tick, i) => <g key={i}><line x1="100" x2={width - 10} y1={y(tick * 1e9)} y2={y(tick * 1e9)} className="bank-history-grid" /><text x="90" y={y(tick * 1e9) + 4} textAnchor="end">{cvmMoney(tick * 1e9)}</text></g>)}
       {series.map((point, i) => <g key={point.key}>
         <text x={x(i)} y="239" textAnchor="middle">{point.label}</text>
-        {point.value === null ? <text x={x(i)} y="260" textAnchor="middle">sem dado</text> : <rect x={x(i) - slot * .3} width={slot * .6} y={Math.min(y(point.value), base)} height={Math.max(2, Math.abs(base - y(point.value)))} className="cvm-bar" data-derived={point.derived || undefined}><title>{point.label}: R$ {cvmMoney(point.value)} bi{point.derived ? ' · 4º trimestre calculado (ano menos nove meses)' : ''}</title></rect>}
+        {point.value === null ? <text x={x(i)} y="260" textAnchor="middle">sem dado</text> : <rect x={x(i) - slot * .3} width={slot * .6} y={Math.min(y(point.value), base)} height={Math.max(2, Math.abs(base - y(point.value)))} className="cvm-bar" data-derived={point.derived || undefined}><title>{point.label}: R$ {cvmMoney(point.value)} bi{point.derived ? ' · 4º trimestre calculado (ano menos nove meses)' : ''}{point.corrected ? ' · valor corrigido' : ''}</title></rect>}
       </g>)}
     </svg></ChartFullscreen></div>
     <p className="muted">Deslize para ver todos os períodos. {frequency === 'quarterly' && 'Barras tracejadas são 4º trimestres calculados (ano menos nove meses). '}Eixo em números redondos, a partir de zero.</p>
@@ -30,7 +30,7 @@ function CvmPlot({ series, metric, name, frequency }) {
 export default function BancosCvm() {
   const file = useDataFile('bancos-cvm.json')
   const [bankId, setBankId] = useState('itau'), [metric, setMetric] = useState('assets'), [frequency, setFrequency] = useState('annual')
-  const banks = (file.data?.banks || []).filter(bank => CVM_BANKS.some(item => item.id === bank.id))
+  const banks = (file.data?.banks || []).filter(bank => CVM_BANKS.some(item => item.id === bank.id)).map(applyCvmCorrections)
   const bank = banks.find(item => item.id === bankId) || banks[0]
   const series = bank ? cvmSeries(bank, metric, frequency) : [], changes = cvmYearOverYear(series, frequency)
   const mismatches = bank ? cvmQuarterlyMismatch(bank, metric).filter(m => Math.abs(m.diff) >= CVM_MISMATCH_MATERIAL) : []
@@ -49,21 +49,23 @@ export default function BancosCvm() {
     {file.status === 'loading' && <p role="status">Carregando balanços da CVM…</p>}
     {file.status === 'error' && <p role="alert">Não foi possível carregar o balanço da CVM. Use “Atualizar” para tentar novamente.</p>}
     {(file.stale || file.data?.stale) && <p role="alert" className="banks-alert">A última consulta à CVM falhou em parte. Os números abaixo são os últimos disponíveis.</p>}
-    {bank && frequency === 'quarterly' && mismatches.length > 0 && <p role="alert" className="banks-alert">Atenção: em {mismatches.map(m => m.year).join(', ')}, a soma dos 4 trimestres publicados pela CVM não fecha com o total do ano ({mismatches.map(m => `${m.year}: ${m.diff > 0 ? '+' : '−'}R$ ${cvmMoney(Math.abs(m.diff))} bi`).join('; ')}). O banco mudou valores de conta entre um balanço e outro. Cada número está como saiu no documento do período.</p>}
-    {bank?.basis?.[metric] && <p className="banks-alert">No {bank.name}, este indicador usa a conta “{bank.basis[metric]}”, já sem o custo de captação. A conta geral de receita muda de conteúdo de um balanço para outro neste banco.</p>}
+    {bank && frequency === 'quarterly' && mismatches.length > 0 && <p role="alert" className="banks-alert">Atenção: em {mismatches.map(m => m.year).join(', ')}, a soma dos 4 trimestres publicados pela CVM não fecha com o total do ano ({mismatches.map(m => `${m.year}: ${m.diff > 0 ? '+' : '−'}R$ ${cvmMoney(Math.abs(m.diff))} bi`).join('; ')}). A diferença vem dos documentos do banco: pode ser conta que mudou de lugar ou erro de um deles.</p>}
+    {bank?.basis?.[metric] && <p className="banks-alert">No {bank.name}, este indicador usa a conta “{bank.basis[metric]}”, que já desconta o custo de captação. A conta geral de receita deste banco muda de conteúdo de um balanço para outro.</p>}
     {corrections.map(c => <p key={c.period} className="banks-alert">{cvmQuarterLabel(c.period)} corrigido: {c.note}. Na CVM consta R$ {cvmMoney(c.published)} bi; aqui, R$ {cvmMoney(c.value)} bi.</p>)}
     {bank && <>
       <CvmPlot key={`${bank.id}-${metric}-${frequency}`} series={series} metric={metric} name={bank.name} frequency={frequency} />
+      {metric === 'revenue' && <p className="banks-alert">Não use esta receita para comparar um banco com outro: cada um inclui coisas diferentes na conta. O Itaú soma tarifas e seguros; Banco do Brasil e Bradesco não. No BTG, a despesa com juros já vem descontada. Ela serve para acompanhar o mesmo banco ao longo do tempo.</p>}
       <div className="bank-detail-table" role="region" aria-label={`Comparação de ${metricName(metric)} entre bancos`} tabIndex={0}><table><caption>{CVM_METRICS[metric].label} · R$ bilhões · variação contra {frequency === 'quarterly' ? 'o mesmo trimestre do ano anterior' : 'o ano anterior'}</caption>
         <thead><tr><th scope="col">Banco</th>{keys.map(key => <th scope="col" key={key}>{label(key)}</th>)}</tr></thead>
         <tbody>{banks.map(item => {
           const itemSeries = cvmSeries(item, metric, frequency), itemChanges = cvmYearOverYear(itemSeries, frequency)
-          return <tr key={item.id}><th scope="row">{item.name}</th>{keys.map(key => {
+          return <tr key={item.id}><th scope="row">{item.name}{item.basis?.[metric] && ' *'}</th>{keys.map(key => {
             const i = itemSeries.findIndex(point => point.key === key), point = itemSeries[i], change = i >= 0 ? itemChanges[i] : null
-            return <td key={key}>{point && point.value !== null ? <>{cvmMoney(point.value)}{change !== null && <small className={`bank-change ${metric === 'profit' || metric === 'revenue' ? (change >= 0 ? 'bank-change--subiu' : 'bank-change--caiu') : 'bank-change--neutro'}`}>{pct(change)}</small>}</> : '—'}</td>
+            return <td key={key}>{point && point.value !== null ? <>{cvmMoney(point.value)}{point.corrected && ' **'}{change !== null && <small className={`bank-change ${metric === 'profit' || metric === 'revenue' ? (change >= 0 ? 'bank-change--subiu' : 'bank-change--caiu') : 'bank-change--neutro'}`}>{pct(change)}</small>}</> : '—'}</td>
           })}</tr>
         })}</tbody></table></div>
-      {metric === 'revenue' && <p className="banks-alert">Não compare esta receita entre bancos: cada um inclui coisas diferentes na conta. O Itaú soma tarifas e seguros; Banco do Brasil e Bradesco não. No BTG, o valor já vem sem o custo de captação. Use para acompanhar o mesmo banco ao longo do tempo.</p>}
+      {banks.some(item => item.basis?.[metric]) && <p className="muted">* No BTG, a conta é “Resultado líquido com instrumentos financeiros”.</p>}
+      {metric === 'profit' && frequency === 'quarterly' && banks.some(item => cvmSeries(item, metric, frequency).some(point => point.corrected && keys.includes(point.key))) && <p className="muted">** Valor corrigido. Escolha o banco para ver o motivo e o número que consta na CVM.</p>}
       <details className="bank-history-sources" open={false}><summary>Valores de {bank.name} e fontes</summary><div className="bank-detail-table" role="region" aria-label={`Valores e fontes de ${bank.name}`} tabIndex={0}><table><thead><tr><th scope="col">Período</th><th scope="col">R$ bi</th><th scope="col">Variação</th><th scope="col">Origem</th></tr></thead>
         <tbody>{[...series].reverse().map((point, r) => { const i = series.length - 1 - r; return <tr key={point.key}><th scope="row">{point.label}</th><td>{cvmMoney(point.value)}</td><td>{changes[i] === null ? '—' : pct(changes[i])}</td><td>{point.value === null ? 'Sem dado equivalente; não estimado.' : <>{point.source}{point.derived ? ' · calculado' : ''}{point.corrected ? ' · corrigido' : ''} · <a href={point.source.startsWith('ITR') ? CVM_ITR_PAGE : CVM_SOURCE_PAGE} target="_blank" rel="noreferrer">Dados abertos da CVM</a></>}</td></tr> })}</tbody></table></div></details>
     </>}
@@ -73,9 +75,9 @@ export default function BancosCvm() {
         <li>São demonstrações <strong>contábeis consolidadas</strong> (DFP anual e ITR trimestral). A comparação trimestral do Banco Central usa o conglomerado <em>prudencial</em>: perímetros diferentes, então os números não batem e as duas bases não são misturadas.</li>
         <li>O lucro é o <strong>contábil consolidado</strong>, incluindo participação de minoritários. Não é o lucro recorrente gerencial usado no ROE dos relatórios dos bancos.</li>
         <li>A CVM não publica o 4º trimestre isolado: receita e lucro do 4º trimestre são calculados como o ano menos os nove primeiros meses e vêm marcados como calculados. Ativo, patrimônio líquido e passivos são saldos de fim de período e não precisam desse cálculo.</li>
-        <li>Quando a soma dos 4 trimestres não fecha com o total do ano, a tela mostra a diferença: o banco mudou valores de conta entre um balanço e outro.</li>
-        <li>A receita não serve para comparar bancos entre si, porque cada um inclui coisas diferentes na conta. No BTG, usamos “Resultado líquido com instrumentos financeiros”, a única que mantém o mesmo critério nos anuais e trimestrais desde 2022.</li>
-        <li>Os números são os que os bancos entregaram à CVM. Só trocamos um valor quando o próprio banco o corrigiu depois ou quando a conta dos nove meses prova o erro; a tela mostra os dois números.</li>
+        <li>Quando a soma dos 4 trimestres não fecha com o total do ano, a tela mostra a diferença. Ela vem dos documentos do banco: conta que mudou de lugar ou erro de um deles.</li>
+        <li>A receita não serve para comparar bancos entre si, porque cada um inclui coisas diferentes na conta.{banks.some(item => item.basis?.revenue) && ' No BTG, usamos “Resultado líquido com instrumentos financeiros”, conta em que os trimestres fecham com o ano de 2023 a 2025.'}</li>
+        <li>Os números são os que os bancos entregaram à CVM. Só trocamos um valor quando o próprio banco o corrigiu depois ou quando a conta dos nove meses prova o erro. Ao escolher o banco, a tela mostra os dois números.</li>
         <li>O plano de contas varia por banco; cada indicador é reconhecido pelo nome da conta. Havendo reapresentação, vale a versão mais recente do documento.</li>
         <li>Inadimplência, Basileia e carteira de crédito PF/PJ não existem nesta base e seguem só na comparação do Banco Central e dos relatórios dos bancos.</li>
         <li>{CVM_NOT_LISTED.join(' e ')} não têm registro de companhia aberta na CVM e não aparecem aqui.</li>
