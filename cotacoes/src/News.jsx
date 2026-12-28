@@ -1,5 +1,5 @@
 import { useNewsClock } from './useNewsClock.js'
-import { manchetesIncompletas } from './newsWindow.js'
+import { newsCollectionStale } from './newsWindow.js'
 import RefreshButton from './RefreshButton.jsx'
 import { Aviso } from './Avisos.jsx'
 import { useMemo, useState } from 'react'
@@ -76,7 +76,7 @@ export default function News({ colors }) {
           )}
         </>
       )}
-      {data && manchetesIncompletas(data, now) && (
+      {data && newsCollectionStale(data, now) && (
         <p className="status stale">Atualização incompleta, atrasada ou não confirmada. A data do arquivo não renova a data de publicação das notícias.</p>
       )}
       {generated && (<Aviso title="Notícias · como ler">

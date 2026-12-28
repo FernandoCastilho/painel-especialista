@@ -1,7 +1,7 @@
 import { variationTone } from './variationTone.js'
 import { observeMarketNewsHeight } from './marketNewsHeight.js'
 import { useNewsClock } from './useNewsClock.js'
-import { NEWS_WINDOW_DAYS, manchetesIncompletas } from './newsWindow.js'
+import { NEWS_WINDOW_DAYS, newsCollectionStale } from './newsWindow.js'
 import ChartComparison from './ChartComparison.jsx'
 import { Aviso } from './Avisos.jsx'
 import { buildFeed } from './feed.js'
@@ -666,10 +666,10 @@ function MarketNews({ bare = false }) {
   const coleta = news.data?.news
   const usd = Array.isArray(coleta?.USD) ? coleta.USD : []
   const headlines = buildFeed({ ...coleta, USD: usd }, 'ALL', 200, now)
-  const stale = news.error || news.stale || manchetesIncompletas(news.data, now)
+  const stale = news.error || news.stale || newsCollectionStale(news.data, now)
   return <aside className="market-news" aria-labelledby="market-news-title"><h2 id="market-news-title" className={bare ? 'sr-only' : undefined}>Notícia</h2>
     {news.error && <p role="status">Não foi possível atualizar as notícias. {headlines.length ? 'Só são mantidas publicações ainda dentro das últimas 120 horas.' : ''}</p>}
-    {news.data && Object.keys(news.data.stale || {}).length > 0 && <p role="status">Sem manchete nova sobre {Object.keys(news.data.stale).map((k) => k === 'MERCADO' ? 'o mercado do dia' : nomeDaMoeda(k)).join(', ')}; ficam as publicadas nas últimas 120 horas.</p>}
+    {news.data && Object.keys(news.data.stale || {}).length > 0 && <p role="status">Há fontes sem novas manchetes válidas; só permanecem as publicadas nas últimas 120 horas.</p>}
     {!news.data && news.status === 'loading' ? <p>Carregando notícias.</p> : <NoticiasPorDia data={{ items: headlines, generatedAt: news.data?.generatedAt, stale, windowDays: NEWS_WINDOW_DAYS }} simples ariaLabel="Manchetes dos últimos cinco dias" prefixo={(n) => <MoedasCitadas item={n} />} />}
   </aside>
 }
