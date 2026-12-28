@@ -16,16 +16,16 @@ test('histórico dos indexadores fica em 12 meses, sem filtros, com média no ro
 })
 
 test('referência de mercado e fluxo de pagamentos viram blocos recolhíveis', () => {
-  const history = finame.slice(finame.indexOf('title="Histórico dos indexadores"'), finame.indexOf('title="Fluxo de pagamentos da cotação"'))
+  const history = finame.slice(finame.indexOf('title="Histórico dos indexadores"'))
   assert.match(history, /<ReferenciaMercado tipos=/)
   assert.doesNotMatch(history, /referencia=/)
-  assert.match(finame, /<BndesDetails title="Fluxo de pagamentos da cotação"/)
+  assert.match(finame, /<BndesQuadro id="bq-fluxo" titulo="Fluxo de pagamentos"/)
 })
 
 test('WhatsApp fica ao lado do envelope, sempre no cenário escolhido', () => {
   // A comparação de 2 custos saiu: não há mais "só na cotação única" — a imagem é do cenário escolhido da grade.
   assert.doesNotMatch(finame, /!comparar/)
-  assert.match(finame, /\{res && <>\s*<EmailEnvelope .*\s*<EmailEnvelopePdf .*\s*<WhatsAppPdf .*\s*<WhatsAppCotacao dados=\{imagemDados\} \/>\s*<\/>\}/)
+  assert.match(finame, /<EmailEnvelope .*\s*<EmailEnvelopePdf .*\s*<WhatsAppPdf .*\s*<WhatsAppCotacao dados=\{imagemDados\} \/>\s*<\/div>/)
 })
 
 test('a imagem só desenha textos prontos, sem conta nova', () => {
