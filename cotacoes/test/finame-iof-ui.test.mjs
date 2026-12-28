@@ -218,7 +218,7 @@ test('quadros 01 e 02 editam só o cenário aberto e mostram os mesmos números 
   assert.equal(field('fm-prazo').props.value, '48')
   assert.ok(quadro().includes(brl(result(0).total)))
   await change('fm-prazo', '500')
-  assert.match(quadro(), /Confira os campos indicados/)
+  assert.match(quadro(), /Confira os campos marcados/)
   assert.equal(nodes(render.value).find(node => node.props?.id === 'bq-dados').props.resumo, 'Revise os dados')
 })
 

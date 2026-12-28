@@ -162,13 +162,20 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await page.locator('#bq-resultado .is-total dd').innerText(), await linhaDaGrade('Total'), 'quadro 03 e comparação mostram o mesmo total')
         if (width <= 760) {
           await page.locator('#fm-tac').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-          const presa = await faixa.evaluate(el => { const box = el.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, solta: document.elementFromPoint(box.left + box.width / 2, box.bottom - 8)?.closest('.bq-faixa') === el } })
-          assert.ok(presa.top >= 0 && presa.bottom <= 180 && presa.solta, 'faixa à vista durante o preenchimento: ' + JSON.stringify(presa))
+          const presa = await faixa.evaluate(el => { const box = el.getBoundingClientRect(); return { cabecalho: Math.max(0, document.querySelector('.term-head')?.getBoundingClientRect().bottom ?? 0), altura: box.height, top: box.top, bottom: box.bottom, solta: document.elementFromPoint(box.left + box.width / 2, box.bottom - 8)?.closest('.bq-faixa') === el } })
+          assert.ok(presa.top >= 0 && Math.abs(presa.top - presa.cabecalho) <= 4 && presa.altura <= 64 && presa.solta, 'faixa à vista durante o preenchimento: ' + JSON.stringify(presa))
           await page.screenshot({ path: path.join(out, `${width}-${theme}-faixa.png`) })
           await faixa.click()
           await page.waitForFunction(() => { const top = document.querySelector('#bq-resultado').getBoundingClientRect().top; return top >= 40 && top < 300 })
           await page.evaluate(() => window.scrollTo(0, 0))
         }
+        // Rótulos, resumos e botões de envio inteiros, sem corte.
+        await page.evaluate(() => document.querySelectorAll('#bq-dados, #bq-encargos, #bq-resultado, #bq-comparacao').forEach(el => { el.open = false }))
+        const cortados = () => page.locator('.cx-finame :is(.bq-resumo, .fm-group .fm-rotulo label, .fm-group .cx-label, .bq-enviar button, .bq-numeros dd)').evaluateAll(all => all.filter(el => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1).map(el => `${el.textContent} ${el.scrollWidth}>${el.clientWidth}`))
+        assert.deepEqual(await cortados(), [], 'resumos dos quadros fechados inteiros')
+        await page.screenshot({ path: path.join(out, `${width}-${theme}-fechados.png`) })
+        await page.evaluate(() => document.querySelectorAll('#bq-dados, #bq-encargos, #bq-resultado, #bq-comparacao').forEach(el => { el.open = true }))
+        assert.deepEqual(await cortados(), [], 'rótulos e números inteiros')
         // Fechar um quadro mostra o que está valendo; reabrir devolve os campos.
         await page.locator('#bq-dados > summary').click()
         assert.match(await page.locator('#bq-dados .bq-resumo').innerText(), /R\$ 1 mi · 48 m/)

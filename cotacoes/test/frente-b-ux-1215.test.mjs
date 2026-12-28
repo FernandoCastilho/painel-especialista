@@ -24,7 +24,7 @@ test('aria-live só anuncia total e líquido; Giro confirma a exclusão e Finame
   assert.match(giro, /put\('totalsLive','Total pago '[^\n]*Valor líquido/)
   assert.match(finame, /role="status">\{res \? `Total /)
   assert.match(await novoGiro('scenarios.js'), /request\('Excluir cenário\?'[\s\S]{0,240}items\.splice/)
-  assert.match(finame, /Cenário removido da grade[\s\S]{0,300}Desfazer/)
+  assert.match(finame, /Cenário removido\.[\s\S]{0,300}Desfazer/)
   assert.match(finame, /Taxa manual removida/)
   // Aviso de Desfazer não usa a classe de erro da grade (senão o smoke bndes-workspace lê aviso como erro).
   assert.doesNotMatch(finame, /cx-hint fm-cen-erro/)

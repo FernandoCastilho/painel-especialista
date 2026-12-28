@@ -78,7 +78,9 @@ test('a tela segue a ordem dos quadros e termina em regras e fontes', async () =
   // Demanda: a gaveta "Detalhes do contrato" saiu (proposta, item 6) — liberação, formalização e praça ficam na definição.
   assert.doesNotMatch(source, /fm-contrato/)
   assert.doesNotMatch(source, /Detalhes do contrato/)
-  for (const campo of ["field('data-lib'", "field('data-form'", "field('praca'", "seg('porte'", "seg('per'"]) {
+  // Formalização e praça moram em Condições, dentro do quadro 01.
+  assert.match(source, /const condicoes = <>\s*\{field\('data-form'[\s\S]*?\{field\('praca'/)
+  for (const campo of ["field('data-lib'", '{condicoes}', "seg('porte'", "seg('per'"]) {
     assert.ok(source.indexOf(campo) > order[0] && source.indexOf(campo) < order[1], campo)
   }
   // Encargos mantêm os nomes do produto; o custo financeiro agora varia por coluna na grade (passo 3).

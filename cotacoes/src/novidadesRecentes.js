@@ -3,10 +3,10 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '28/12/2026',
-    destaques: ['BNDES com o visual do Capital de Giro e o resultado sempre à vista'],
+    destaques: ['BNDES com o visual do Capital de Giro e o resultado à vista ao preencher'],
     items: [
       'O BNDES ganhou o visual do Capital de Giro no Finame Materiais, Veículos e BK, no Brasil Soberano e no BNDES Giro. São três quadros numerados: Dados da operação, Encargos e custos e Resultado da simulação. Abaixo ficam a Comparação de cenários, o Fluxo de pagamentos, as Parcelas e as Regras e fontes. Cada quadro abre e fecha e, fechado, mostra o resumo no título. No celular, a 1ª parcela, o total pago e o CET acompanham o preenchimento.',
-      'Ainda no BNDES, prazo, carência e custo financeiro também podem ser mudados nos primeiros quadros e valem para o cenário aberto. A data da formalização e a praça do contrato ficam em Condições. O envio por e-mail, PDF e WhatsApp fica no fim do Resultado. As regras, que ficavam no "?", agora têm quadro próprio. Nenhuma conta, taxa ou regra mudou.',
+      'Ainda no BNDES, prazo, carência e custo financeiro também podem ser mudados nos primeiros quadros e valem para o cenário aberto. A data da formalização e a praça do contrato ficam em Condições. Os botões de e-mail, PDF e WhatsApp ficam no fim do Resultado, agora com o nome de cada um. A comparação ganhou a linha de juros. As regras, que ficavam no "?", agora têm quadro próprio. Nenhuma conta, taxa ou regra mudou.',
     ],
   },
   {
