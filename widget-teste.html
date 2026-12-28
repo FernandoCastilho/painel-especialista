@@ -1,0 +1,78 @@
+<!doctype html><meta charset=utf-8><style>:root{--border:#555;--text-primary:#eee;--text-secondary:#bbb}body{background:#222;margin:12px}</style>
+<style>
+.g3{--bg:#050505;--card:#1c1c1e;--head:#2c2c2e;--line:#3a3a3c;--fg:#f5f5f7;--mut:#aeaeb2;--amb:#ffb000;--on:#090b10;--in:#0c0c0d;--hfg:#f5f5f7;--sel:#2c2c2e;font:400 14px/1.35 Inter,Arial,sans-serif}
+.g3[data-t=claro]{--bg:#eef0f4;--card:#fff;--head:#14284b;--line:#cdd3dd;--fg:#16191f;--mut:#4f5866;--amb:#8a5200;--on:#fff;--in:#fff;--hfg:#fff;--sel:#e6eaf2}
+.g3 *{box-sizing:border-box}.g3 p{margin:0}
+.g3 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.g3 .bar div{display:flex;gap:8px}.g3 .bar div+div{margin-left:auto}
+.g3 button{font:500 14px/1.2 Inter,Arial,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-primary);padding:0 14px;cursor:pointer}
+.g3 button[aria-pressed=true]{background:#ffb000;color:#090b10;border-color:#ffb000}
+.g3 button:focus-visible{outline:2px solid #ffb000;outline-offset:2px}
+.g3 .jan{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.g3 .cx{position:relative;overflow:hidden}
+.g3 .tela{width:1180px;transform-origin:0 0;background:var(--bg);color:var(--fg);padding:16px;display:grid;gap:10px}
+.g3 .topo{display:flex;align-items:baseline;gap:22px;padding:0 4px 4px}.g3 .topo b{font-size:22px}.g3 .topo span{font-weight:600;border-bottom:3px solid #ffb000;padding-bottom:4px}
+.g3 .cols{display:grid;gap:12px;align-items:start}
+.g3[data-v=depois] .cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g3[data-v=antes] .d,.g3[data-v=depois] .a{display:none!important}
+.g3 .q{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.g3 .h{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 16px;background:var(--head);color:var(--hfg);font-weight:650;font-size:16px}
+.g3 .h::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:4px;border-radius:0 3px 3px 0;background:#ffb000}
+.g3 .h i{margin-left:auto;font-style:normal;font-weight:400;font-size:22px}
+.g3 .fe{background:var(--card);color:var(--fg)}.g3 .fe::before{display:none}.g3 .fe small{font-weight:400;font-size:14px;color:var(--mut)}
+.g3 u{margin-left:auto;font-size:14px;font-weight:600;text-underline-offset:3px}
+.g3 .c{padding:14px 16px}
+.g3 .cp{display:grid;gap:12px}
+.g3[data-v=antes] .cp{grid-template-columns:3fr 2fr 2fr 3fr 2fr}
+.g3[data-v=depois] .cp{grid-template-columns:repeat(2,minmax(0,1fr))}.g3[data-v=depois] .cp .w{grid-column:1/-1}
+.g3 .f span{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+.g3 .i{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--in);padding:0 10px;font-weight:600;font-size:15px;white-space:nowrap}
+.g3 em{font-style:normal;font-weight:400;font-size:13px;color:var(--mut)}
+.g3 .ln{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.g3 .ln+.ln{margin-top:12px}
+.g3 .ln p b{margin-right:8px}.g3 .ln p{color:var(--mut)}.g3 .ln b{color:var(--fg)}.g3[data-v=depois] .ln p b{display:block}
+.g3 .cu{display:grid;grid-template-columns:minmax(0,1fr) 126px 100px;gap:6px 8px;align-items:center}
+.g3 .l{display:flex;justify-content:space-between;gap:10px;padding:6px 0}.g3 .l+.l{border-top:1px solid var(--line)}.g3 .l span{color:var(--mut)}.g3 .l em{margin-left:auto;padding-right:10px}
+.g3 .l b{min-width:118px;text-align:right}
+.g3 .s{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+.g3 .big{display:block;color:var(--amb);font-size:36px;line-height:1.15;font-weight:750;white-space:nowrap}.g3 .mm{display:block;font-size:22px;font-weight:700;white-space:nowrap}
+.g3 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.g3 .duo b{display:block;font-size:18px}
+.g3 table{width:100%;border-collapse:collapse;font-size:14.5px}.g3 td,.g3 th{padding:9px 16px;border-top:1px solid var(--line);text-align:right;font-weight:600;color:var(--fg);white-space:nowrap}.g3 th{text-align:left;font-weight:400;color:var(--mut)}.g3 td:nth-child(4){background:var(--sel)}.g3 .at{color:var(--amb)}
+.g3 .no{font-size:13px;margin-top:8px;color:var(--text-secondary)}
+</style>
+<div class="g3" data-t="escuro" data-v="depois">
+<div class="bar"><div><button type="button" data-k="v" data-x="antes" aria-pressed="false">Antes</button><button type="button" data-k="v" data-x="depois" aria-pressed="true">Depois</button></div><div><button type="button" id="g3t">Ver no claro</button><button type="button" id="g3z" aria-pressed="false">Ampliar</button></div></div>
+<div class="jan" tabindex="0" role="region" aria-label="Desenho do Capital de Giro"><div class="cx"><div class="tela">
+<div class="topo"><b>Capital de Giro</b><span>Cenário 1</span></div>
+<div class="cols">
+<div class="q"><div class="h">Dados da operação<i>−</i></div><div class="c"><div class="cp">
+<div class="f w"><span>Valor solicitado</span><div class="i"><em>R$</em>1.000.000,00</div></div>
+<div class="f"><span>Prazo</span><div class="i">36 <em>meses</em></div></div><div class="f"><span>Carência</span><div class="i">0 <em>meses</em></div></div>
+<div class="f"><span>Taxa de juros</span><div class="i">1,50 <em>% a.m. ▾</em></div></div><div class="f"><span>Data da liberação</span><div class="i">28/12/2026</div></div></div>
+<div class="ln"><p><b>Condições</b>Price · Mensal · Votorantim - SP · 1ª amortização em 28/01/2027</p><u>Editar</u></div>
+<div class="ln"><p><b>Mais opções</b>Parcela máxima, taxa, líquido e calendário</p><u>Abrir</u></div></div></div>
+<div class="q a"><div class="h fe">Encargos e custos<small>IOF R$ 30.073,11 à vista · sem outros custos</small><u>Adicionar custo</u></div></div>
+<div class="q d"><div class="h">Encargos e custos<i>−</i></div><div class="c"><div class="cu" id="g3c"></div>
+<div class="s"><div class="l"><span><b style="color:var(--fg)">Total dos encargos</b></span><b>R$ 30.073,11</b></div><div class="l"><span>À vista</span><b>R$ 30.073,11</b></div><div class="l"><span>Financiado</span><b>R$ 0,00</b></div></div></div></div>
+<div class="q d"><div class="h">Resultado da simulação<i>−</i></div><div class="c">
+<span>Primeira parcela</span><span class="big">R$ 36.292,94</span><em>1ª de 36 · 28/01/2027</em>
+<p style="margin-top:10px">Total pago</p><span class="mm">R$ 1.336.618,77</span><em>Inclui R$ 30.073,11 à vista</em>
+<div class="duo"><div>CET anual<b>22,50%</b></div><div>Valor líquido<b>R$ 969.926,89</b></div></div>
+<div class="s"><div class="l"><span><b style="color:var(--fg)">Custo total</b></span><b>R$ 336.618,77</b></div><div class="l"><span>Juros totais</span><em>91,07%</em><b>R$ 306.545,66</b></div><div class="l"><span>IOF</span><em>8,93%</em><b>R$ 30.073,11</b></div><div class="l"><span>Demais custos</span><em>0,00%</em><b>R$ 0,00</b></div></div></div></div>
+</div>
+<div class="q"><div class="h">Comparação de prazos<i>−</i></div><table><tbody>
+<tr><th>Prazo (meses)</th><td>12</td><td>24</td><td>Atual · 36</td><td>48</td></tr>
+<tr><th>Taxa a.m.</th><td>1,50%</td><td>1,50%</td><td>1,50%</td><td>1,50%</td></tr>
+<tr><th>1ª parcela</th><td>91.809,43</td><td>50.060,40</td><td class="at">36.292,94</td><td>29.519,57</td></tr>
+<tr><th>Juros totais</th><td>101.713,08</td><td>201.449,44</td><td>306.545,66</td><td>416.939,22</td></tr>
+<tr><th>Total pago</th><td>1.122.184,90</td><td>1.229.141,54</td><td>1.336.618,77</td><td>1.448.183,75</td></tr>
+<tr><th>CET a.a.</th><td>24,67%</td><td>23,35%</td><td>22,50%</td><td>22,00%</td></tr></tbody></table></div>
+</div></div></div>
+<p class="no">Só o desenho, em tela de computador e com números de exemplo. No celular, a tela real continua como está.</p></div>
+<script>(function(){var r=document.querySelector('.g3'),t=r.querySelector('.tela'),c=r.querySelector('.cx'),j=r.querySelector('.jan'),z=false,h='';
+[['IOF automático','30.073,11'],['Fee','0,00'],['TAC','0,00'],['Registro e avaliação','0,00'],['Seguro prestamista','0,00',1],['Outros custos','0,00']].forEach(function(e){h+='<span>'+e[0]+'</span><div class="i">'+(e[2]?'<span></span>'+e[1]+'<em>%</em>':'<em>R$</em>'+e[1])+'</div><div class="i" style="font-weight:400;font-size:14px">À vista <em>▾</em></div>'});
+document.getElementById('g3c').innerHTML=h;
+function a(){var f=j.clientWidth/1180,s=z?Math.max(1,f):Math.min(1.2,f);if(!f)return;t.style.transform='scale('+s+')';c.style.width=1180*s+'px';c.style.height=t.offsetHeight*s+'px'}
+r.querySelectorAll('[data-k=v]').forEach(function(b){b.onclick=function(){r.dataset.v=b.dataset.x;r.querySelectorAll('[data-k=v]').forEach(function(o){o.setAttribute('aria-pressed',o===b)});a()}});
+document.getElementById('g3t').onclick=function(){var k=r.dataset.t==='escuro';r.dataset.t=k?'claro':'escuro';this.textContent=k?'Ver no escuro':'Ver no claro'};
+document.getElementById('g3z').onclick=function(){z=!z;this.setAttribute('aria-pressed',z);a()};
+a();if(window.ResizeObserver)new ResizeObserver(a).observe(j);if(document.fonts)document.fonts.ready.then(a)})()</script>
