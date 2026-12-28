@@ -30,12 +30,13 @@ export const CVM_METRIC_KEYS = Object.keys(CVM_METRICS)
 export const cvmSpec = (metric, bankId) => ({ ...CVM_METRICS[metric], ...CVM_METRICS[metric].byBank?.[bankId] })
 
 // Trimestres que o banco entregou à CVM com erro comprovado nos próprios documentos dele.
+// "calculated" marca o valor que é conta nossa, não número entregue pelo banco; a tela diz isso.
 // "published" é o valor errado na fonte: se o banco reenviar o documento e ele mudar, a correção deixa de valer sozinha.
 export const CVM_CORRECTIONS = [
   { bank: 'santander', metric: 'profit', period: 202306, published: 2_585_057_000, value: 1_604_893_000,
     note: 'o lucro do 2T2023 não fecha com o de nove meses; vale o que o próprio banco reapresentou no balanço do 2T2024' },
-  { bank: 'santander', metric: 'profit', period: 202606, published: 3_393_953_000, value: 2_962_683_000,
-    note: 'o balanço do 2T2026 saiu com imposto zero; vale o lucro de nove meses menos o 1º e o 3º trimestres' },
+  { bank: 'santander', metric: 'profit', period: 202606, published: 3_393_953_000, value: 2_962_683_000, calculated: true,
+    note: 'o balanço do 2T2026 saiu com imposto zero. Fizemos a conta: lucro de nove meses menos o 1º e o 3º trimestres' },
 ]
 
 // Troca o valor errado na fonte pelo comprovado e marca o ponto. Só age sobre o valor exato que foi conferido.
