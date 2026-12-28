@@ -63,7 +63,8 @@ else(()=>{
     put('resumoDados',!ok?'Revise os dados para calcular.':juntar([cash(plan.kind==='net'?s.net:s.gross)+(plan.kind==='net'?' líquidos':''),
       $('totalTerm').textContent,r.graceMonths&&$('graceTerm').textContent+' de carência',
       giroPct(unidade?giroAnnual(p.rate):p.rate)+(unidade?' a.a.':' a.m.')]));
-    put('resumoPrazos',!ok?'':juntar([(p.system==='bullet'?'Quitação ':p.painel&&p.grace?'1ª com amortização ':'1ª parcela ')+cash(s.payment),'CET '+giroPct(s.cet,true)+' a.a.']));
+    const resposta=!ok?'':juntar([(p.system==='bullet'?'Quitação ':p.painel&&p.grace?'1ª com amortização ':'1ª parcela ')+cash(s.payment),'CET '+giroPct(s.cet,true)+' a.a.']);
+    for(const id of ['resumoResultado','resumoPrazos'])put(id,resposta);
     put('resumoParcelas',!ok?'':juntar([n+(n===1?' pagamento':' pagamentos'),'total pago '+cash(giroTotalPaid(s))]));
   }
   function faixa(){
@@ -86,8 +87,8 @@ else(()=>{
     if(ruim){grupo.open=true;ruim.focus()}
   });
   if(document.body.classList.contains('giro-slide'))$('advCosts').open=true;
-  // O quadro Resultado saiu da tela: os números vivem na Comparação e,
-  // no celular, na faixa. Ele segue no documento porque o cálculo escreve nele.
+  else if(window.giroTresColunas())$('advCosts').open=$('composicao').open=true;
+  // No celular o quadro Resultado não aparece: os números ficam na faixa e na Comparação.
   $('faixaResultado').onclick=e=>e?.target?.closest?.('#faixaCetArea')?window.giroExplicarCet():window.giroOpenPanel('termsBox');
 
   const aviso=document.createElement('p');
