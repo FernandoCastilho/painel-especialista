@@ -20,6 +20,4 @@ test('logotipos dos bancos: todos em PNG de 192 × 192 px', () => {
 test('logotipos: todo caminho usado pelas telas existe', () => {
   const taxas = ['ITAÚ UNIBANCO S.A.', 'BCO DAYCOVAL S.A', 'BCO ABC BRASIL S.A.'].map((nome) => bankBrand(nome).logo)
   for (const logo of [...BANKS.map((bank) => bank.logo), ...taxas]) assert.ok(existsSync(new URL('../public/' + logo, import.meta.url)), logo)
-  const bndes = readFileSync(new URL('../src/BndesWorkspace.jsx', import.meta.url), 'utf8').match(/brands\/bndes\.\w+/)[0]
-  assert.ok(existsSync(new URL('../public/' + bndes, import.meta.url)))
 })

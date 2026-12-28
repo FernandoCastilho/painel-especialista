@@ -19,13 +19,13 @@ test('referência de mercado e fluxo de pagamentos viram blocos recolhíveis', (
   const history = finame.slice(finame.indexOf('title="Histórico dos indexadores"'))
   assert.match(history, /<ReferenciaMercado tipos=/)
   assert.doesNotMatch(history, /referencia=/)
-  assert.match(finame, /<BndesQuadro id="bq-fluxo" titulo="Fluxo de pagamentos"/)
+  assert.match(finame, /<BndesQuadro id="bq-fluxo" icone="fluxo" titulo="Fluxo de pagamentos"/)
 })
 
-test('WhatsApp fica ao lado do envelope, sempre no cenário escolhido', () => {
+test('WhatsApp e e-mail têm cada um o seu ícone, sempre no cenário escolhido', () => {
   // A comparação de 2 custos saiu: não há mais "só na cotação única" — a imagem é do cenário escolhido da grade.
   assert.doesNotMatch(finame, /!comparar/)
-  assert.match(finame, /<EmailEnvelope .*\s*<EmailEnvelopePdf .*\s*<WhatsAppPdf .*\s*<WhatsAppCotacao dados=\{imagemDados\} \/>\s*<\/div>/)
+  assert.match(finame, /<EmailEnvelope .*\s*<EmailEnvelopePdf .*\s*<\/BndesEnvios>\s*<BndesEnvios canal="whatsapp".*\s*<WhatsAppPdf .*\s*<WhatsAppCotacao dados=\{imagemDados\} \/>\s*<\/BndesEnvios>/)
 })
 
 test('a imagem só desenha textos prontos, sem conta nova', () => {
