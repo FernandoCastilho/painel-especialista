@@ -2,6 +2,16 @@
 // destaques: o que aparece aberto na tela Novidades da semana. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '29/12/2026',
+    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília'],
+    items: [
+      'A sessão lembrada só abre o painel depois que o servidor confirma o acesso. Sem rede, prazo esgotado ou recusa, a tela fica fechada e permite tentar de novo ou pedir um código. No computador de desenvolvimento, nas prévias e nos testes automáticos o painel continua abrindo direto.',
+      'O código de entrada vai só no corpo do e-mail, não no assunto. Pedir e confirmar o código agora têm prazo de 15 segundos.',
+      'Depois de entrar com o código, a sessão vale até 23:59:59 do horário de Brasília. Recarregar, fechar o aplicativo ou trocar de aba no mesmo dia não pede código de novo. À meia-noite o acesso vence.',
+      'A lista de quem pode entrar fica só nas propriedades do script, fora deste repositório. A tela confere o formato do e-mail; a permissão é decidida no servidor. Depois de publicar, o script do Google precisa ser republicado à mão.',
+    ],
+  },
+  {
     date: '28/12/2026',
     destaques: ['BNDES: e-mail da cotação com a grade inteira da tela', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
     items: [

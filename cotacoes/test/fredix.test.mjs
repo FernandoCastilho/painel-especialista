@@ -11,7 +11,7 @@ const agora = Date.parse('2026-11-24T15:00:00Z') // 12h em Brasília
 const limites = lerLimites({})
 
 test('dados de cliente são barrados; números de mercado passam', () => {
-  for (const texto of ['meu CPF é 123.456.789-09', 'cnpj 12.345.678/0001-90', 'cliente 12345678901', '12345678000190', 'fulano@empresa.com.br', 'liga (11) 98765-4321'])
+  for (const texto of ['meu CPF é 123.456.789-09', 'cnpj 12.345.678/0001-90', 'cliente 12345678901', '12345678000190', 'fulano@empresa.test', 'liga (11) 98765-4321'])
     assert.equal(temDadoSensivel(texto), true, texto)
   for (const texto of ['Selic de 15,00% e CDI de 14,90%', 'R$ 10.000.000,00 em giro', 'dólar a 5,9293', 'prazo de 48 meses em 2026'])
     assert.equal(temDadoSensivel(texto), false, texto)
@@ -130,7 +130,7 @@ const antiRoboOk = async url => {
   return Response.json({ quotes: {} })
 }
 const respostaFinal = () => clienteFalso([{ stop_reason: 'end_turn', usage: usoBase, content: [{ type: 'text', text: 'Resposta.' }] }])
-const corpoOk = { mensagens: [{ role: 'user', content: 'Como está o dólar?' }], antiRobo: 'tok', acesso: { email: 'ana@empresa.com.br', token: 'entrada-valida' } }
+const corpoOk = { mensagens: [{ role: 'user', content: 'Como está o dólar?' }], antiRobo: 'tok', acesso: { email: 'ana@empresa.test', token: 'entrada-valida' } }
 
 test('servidor: responde, grava só contagens e não guarda a conversa', async () => {
   const e = env()
@@ -237,7 +237,7 @@ test('auditoria A4: uma consulta de dados por rodada', async () => {
 // ---- Só pergunta quem entrou no painel ----
 // O script da tela de entrada roda de verdade (peças do Google simuladas): a entrada é emitida e conferida por ele.
 function cenarioEntrada({ exigir } = {}) {
-  const script = criarScript(), email = 'ana@empresa.com.br'
+  const script = criarScript(), email = 'ana@empresa.test'
   script.chamarScript({ acao: 'pedir', email })
   const { token } = script.chamarScript({ acao: 'confirmar', email, codigo: script.emails.at(-1).body.match(/é (\d{6})\./)[1] })
   const consultas = []
@@ -284,7 +284,7 @@ test('entrada: vencida, adulterada, de outra pessoa ou bloqueada é recusada', a
   const vencida = c.script.tokenComVencimento(c.email, agoraS - 60)
   assert.equal(c.script.chamarScript({ acao: 'validar', email: c.email, token: vencida }).erro, 'Sua sessão venceu. Entre de novo.')
   const adulterada = `${agoraS + 7200}.${c.token.split('.')[1]}`
-  for (const acesso of [{ email: c.email, token: vencida }, { email: c.email, token: adulterada }, { email: 'bia@empresa.com.br', token: c.token }, { email: 'fulano@fora.com', token: c.token }]) {
+  for (const acesso of [{ email: c.email, token: vencida }, { email: c.email, token: adulterada }, { email: 'bia@empresa.test', token: c.token }, { email: 'fulano@fora.com', token: c.token }]) {
     const r = await c.perguntar(acesso)
     assert.equal(r.status, 401, JSON.stringify(acesso))
     assert.match(r.corpo.erro, /entre com seu e-mail/)
@@ -337,7 +337,7 @@ test('saude: com ?entrada diz se o servidor alcança o script da tela de entrada
 
 test('painel: manda a entrada com a pergunta e marca a recusa por falta de entrada', async () => {
   let enviado
-  const acesso = { email: 'ana@empresa.com.br', token: 't' }
+  const acesso = { email: 'ana@empresa.test', token: 't' }
   await perguntarAoFredix({ endpoint: 'https://a.dev' }, corpoOk.mensagens, { acesso, fetcher: async (_url, opcoes) => { enviado = JSON.parse(opcoes.body); return Response.json({ resposta: 'ok' }) } })
   assert.deepEqual(enviado.acesso, acesso)
   const falha = status => perguntarAoFredix({ endpoint: 'https://a.dev' }, corpoOk.mensagens, { fetcher: async () => Response.json({ erro: 'x' }, { status }) })
