@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { CURADORIA_MS, CURADORIA_TOPICS, curateItems, relevantCuradoria, curadoriaSource, normalizeCuradoria } from '../src/curadoria.js'
 import { collectCuradoria, queriesFor } from '../scripts/curadoria-lib.mjs'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 const now = Date.parse('2026-11-06T03:40:00Z')
 const article = (title, t = now, props = {}) => ({ title, t, link: `https://www.gov.br/fazenda/${encodeURIComponent(title)}`, sourceUrl: 'https://www.gov.br', ...props })
 const rss = items => `<rss><channel>${items.map(item => `<item><title>${item.title}</title><link>${item.link}</link><pubDate>${new Date(item.t).toUTCString()}</pubDate><source url="${item.sourceUrl}">Fonte</source></item>`).join('')}</channel></rss>`
@@ -60,7 +61,7 @@ test('normalizer rejects malformed file and considers original success age, not 
   assert.equal(normalizeCuradoria(data, 'imposto', now + 4 * 3600000).stale, true)
 })
 test('four curadoria tabs follow Manchetes, Trends is absent, default window remains 5 days', async () => {
-  const src = await readFile(new URL('../src/Resumo.jsx', import.meta.url), 'utf8')
+  const src = fonteModulo('Resumo.jsx')
   const index = src.indexOf('const NEWS_TABS')
   const tabs = src.slice(index, src.indexOf('\n]', index)).match(/label: '[^']+'/g)
   assert.deepEqual(tabs, ["label: 'Moedas'", "label: 'Radar'", "label: 'Manchetes'", "label: 'Imposto'", "label: 'Split payment'", "label: 'Reforma tributária'", "label: 'Escala 6x1'"])

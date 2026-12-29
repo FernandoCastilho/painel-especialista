@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { focoPorTeclado, limitarBalao, margemEixo, rotuloEixo, saidaDeToque } from '../src/chartToque.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
-const ler = (arquivo) => readFileSync(new URL(`../src/${arquivo}`, import.meta.url), 'utf8')
+const ler = (arquivo) => ['Resumo.jsx','HistoryChart.jsx','FinameMateriais.jsx','KnowledgeMap.jsx'].includes(arquivo) ? fonteModulo(arquivo) : readFileSync(new URL(`../src/${arquivo}`, import.meta.url), 'utf8')
 
 test('balão: fica inteiro dentro do contêiner, à esquerda e à direita', () => {
   // celular de 390 px (gráfico com 358 px) e balão de 180 px: o centro nunca deixa a borda passar da folga

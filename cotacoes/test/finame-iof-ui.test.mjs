@@ -6,16 +6,17 @@
 // em finame-pos-fixado.test.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import React from 'react'
 import { hookRenderer } from './helpers/hooks.mjs'
+import { fonteUnica } from './helpers/fonteModulo.mjs'
 
 const require = createRequire(import.meta.url)
-const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [el, ...nodes(el.props?.children)] : []
-const text = el => Array.isArray(el) ? el.map(text).join(' ') : el && typeof el === 'object' ? text(el.props?.children) : el == null || typeof el === 'boolean' ? '' : String(el)
+const abrir = el => el && typeof el === 'object' && typeof el.type === 'function' && /^FinameMateriais/.test(el.type.name) ? abrir(el.type(el.props)) : el
+const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [abrir(el), ...nodes(abrir(el)?.props?.children)] : []
+const text = el => Array.isArray(el) ? el.map(text).join(' ') : el && typeof el === 'object' ? text(abrir(el)?.props?.children) : el == null || typeof el === 'boolean' ? '' : String(el)
 const norm = s => String(s).replace(/\s+/g, ' ').trim()
 async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   const series = { C01: { points: [['2026-11-06', 11]] }, C02: { points: [['2026-11-06', 11.5]] }, C03: { points: [['2026-11-06', 10]] }, C04: { points: [['2026-11-06', 10.5]] }, TFB_36_90: { points: [['2026-11-06', 11]] }, TFB_60_90: { points: [['2026-11-06', 12]] }, TFB_84_90: { points: [['2026-11-06', 13]] }, ...overrides }
@@ -36,8 +37,9 @@ async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   deps['./bndesEml.js'] = await import('../src/bndesEml.js')
   deps['./FinameCenarios.css'] = {}
   deps['./FinameTelaGiro.css'] = {}
+  deps['./BndesGiroTokens.css'] = {}
   deps['./contaGarantida.js'] = await import('../src/contaGarantida.js')
-  const source = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  const source = fonteUnica('FinameMateriais.jsx')
   const { code } = await transform(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   const navigation = []
