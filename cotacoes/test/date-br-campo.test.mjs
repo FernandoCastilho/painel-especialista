@@ -1,0 +1,76 @@
+// Item 55: campo de data avisa quando a data não existe, na tela e não só no parser.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { runInNewContext } from 'node:vm'
+import { transform } from 'esbuild'
+import React from 'react'
+import { hookRenderer } from './helpers/hooks.mjs'
+import * as dateBr from '../src/dateBr.js'
+const require = createRequire(import.meta.url)
+const nodes = (n) => Array.isArray(n) ? n.flatMap(nodes) : n && typeof n === 'object' ? [n, ...nodes(n.props?.children)] : []
+
+async function campo(t, { inicial = '2026-12-29', opcional = false } = {}) {
+  let valor = inicial
+  const emitidos = []
+  const deps = { react: React, './dateBr.js': dateBr }
+  const code = (await transform(await readFile(new URL('../src/DateBR.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })).code
+  const module = { exports: {} }
+  runInNewContext(code, { module, exports: module.exports, require: (n) => deps[n] ?? require(n) })
+  const render = hookRenderer(() => module.exports.default({ id: 'data', value: valor, opcional, onChange: (v) => { valor = v; emitidos.push(v) } }))
+  t.after(() => render.close())
+  await render.settle()
+  const input = () => nodes(render.value).find((n) => n.type === 'input' && n.props.type === 'text')
+  const aviso = () => nodes(render.value).find((n) => n.props?.className === 'date-br-erro')
+  const digitar = async (texto) => { input().props.onFocus(); await render.settle(); input().props.onChange({ target: { value: texto }, nativeEvent: {} }); await render.settle() }
+  const sair = async () => { input().props.onBlur(); await render.settle() }
+  return { render, input, aviso, digitar, sair, emitidos, valor: () => valor }
+}
+
+test('31/02, 31/04 e 29/02 em ano comum: texto fica, aviso aparece e resultado anterior sai', async (t) => {
+  for (const invalida of ['31/02/2027', '31/04/2027', '29/02/2027']) {
+    const c = await campo(t)
+    await c.digitar(invalida)
+    assert.equal(c.input().props.value, invalida, 'texto digitado fica no campo')
+    assert.ok(c.aviso(), 'aviso no campo')
+    assert.equal(c.input().props['aria-invalid'], true)
+    assert.equal(c.valor(), '', 'data anterior não fica como se fosse a nova')
+    await c.sair()
+    assert.equal(c.input().props.value, invalida, 'ao sair, a data anterior não volta sozinha')
+    assert.ok(c.aviso())
+  }
+})
+
+test('29/02/2028 existe e é aceita; corrigir a inválida some o aviso e refaz', async (t) => {
+  const c = await campo(t)
+  await c.digitar('31/02/2027')
+  assert.ok(c.aviso())
+  await c.digitar('29/02/2028')
+  assert.equal(c.aviso(), undefined)
+  assert.equal(c.valor(), '2028-02-29')
+  await c.sair()
+  assert.equal(c.input().props.value, '29/02/2028')
+})
+
+test('data incompleta avisa ao sair; apagar o campo segue igual a hoje', async (t) => {
+  const c = await campo(t)
+  await c.digitar('15/01')
+  await c.sair()
+  assert.equal(c.input().props.value, '15/01')
+  assert.ok(c.aviso(), 'incompleta também avisa')
+  assert.equal(c.valor(), '')
+  await c.digitar('')
+  await c.sair()
+  assert.equal(c.aviso(), undefined)
+  assert.equal(c.input().props.value, '')
+})
+
+test('campo opcional: inválida avisa no campo e não vira sem data em silêncio', async (t) => {
+  const c = await campo(t, { inicial: '2027-01-15', opcional: true })
+  await c.digitar('31/02/2027')
+  await c.sair()
+  assert.ok(c.aviso())
+  assert.equal(c.input().props.value, '31/02/2027')
+  assert.equal(c.valor(), '2027-01-15', 'opcional mantém a anterior declarada pelo aviso, sem calcular como sem data')
+})
