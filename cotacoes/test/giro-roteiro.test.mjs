@@ -56,6 +56,9 @@ test('Giro no Painel com os três quadros e as tabelas na ordem da visita (28/12
   // O quadro Resultado voltou no computador, ao lado dos outros dois. No celular a faixa do alto faz o papel dele.
   assert.match(await fonte('pacote2.css'), /@media\(max-width:760px\)\{html:root main #terms>#results27\{display:none!important\}\}/)
   assert.match(await fonte('complementos.css'), /@media screen and \(min-width:1152px\)\{\s*html:root body:not\(\.giro-slide\) main #terms\{grid-template-columns:repeat\(3,/)
+  assert.match(await fonte('complementos.css'), /#terms>:is\(#simulationBox,#advCosts,#results27\)\[open\]\{align-self:stretch/)
+  assert.match(await fonte('complementos.css'), /#terms>:is\(#simulationBox,#advCosts,#results27\):not\(\[open\]\)\{align-self:start/)
+  assert.doesNotMatch(await fonte('cartoes27.css'), /#terms:has\(\.tile details\[open\]\)>\.tile\{align-self:start\}/)
   assert.match(await fonte('giro23.js'), /matchMedia\?\.\('\(min-width:1152px\)'\)/)
   for (const id of ['showOperation', 'resultadoPDF', 'resultadoZap', 'newScenario'])
     assert.match(html, new RegExp('id="' + id + '"[^>]*aria-label="[^"]+"'), id + ' só com ícone tem nome')
