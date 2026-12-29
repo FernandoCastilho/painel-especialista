@@ -17,10 +17,9 @@ function centroDaTela() {
 // Exceção do administrador: endereço pessoal (fora do código público) + chave secreta
 // instalada nos aparelhos dele devolvem a sessão na hora, sem código; só o e-mail não
 // entra (cai no código) e a equipe continua sempre com código.
-// Sessão lembrada dentro da validade de 1 dia abre na hora, mesmo sem internet ou com o script
-// do Google fora do ar, e a conferência roda em segundo plano (pedido de Fernando em 21/12/2026):
-// se o servidor disser que a sessão venceu, foi revogada ou adulterada, ela cai na hora e volta
-// para a tela de entrada. Sessão vencida ou malformada nunca abre sem a conferência passar.
+// Sessão lembrada só abre o painel depois que o servidor confirma o acesso.
+// Enquanto a conferência não volta, a tela mostra que está conferindo. Sem rede, prazo
+// esgotado ou recusa, o painel permanece fechado, com opção de tentar de novo ou pedir código.
 // Cada acesso vira uma linha na planilha (data e hora, e-mail, tipo de entrada):
 // entrada com código e entrada direta já registram no servidor ao entrar; abertura
 // com sessão lembrada registra aqui, uma vez por abertura, depois da conferência.
@@ -34,9 +33,14 @@ function centroDaTela() {
 export default function AcessoPorEmail({ children }) {
   capturarChaveAparelho() // link privado de instalação da chave: guarda no aparelho e limpa o endereço
   const [exigir] = useState(() => exigirAcesso())
-  const [acesso, setAcesso] = useState(() => (exigir ? lerAcesso() : null))
-  // Abertura sem rede: sessão lembrada ainda válida já libera o painel; a conferência vem atrás.
-  const [validado, setValidado] = useState(() => (acesso && sessaoValidaOffline(acesso) ? acesso : null))
+  const [acesso, setAcesso] = useState(() => {
+    if (!exigir) return null
+    const salvo = lerAcesso()
+    if (salvo && !sessaoValidaOffline(salvo)) { limparAcesso(); return null }
+    return salvo
+  })
+  // O painel só abre depois da confirmação do servidor. Sessão guardada espera essa resposta.
+  const [validado, setValidado] = useState(null)
   const [conferido, setConferido] = useState(null) // token já confirmado pelo servidor nesta abertura
   const [validacaoErro, setValidacaoErro] = useState('')
   const [tentativa, setTentativa] = useState(0)
@@ -47,42 +51,33 @@ export default function AcessoPorEmail({ children }) {
   const [ocupado, setOcupado] = useState(false)
   const envioEmCurso = useRef(false)
   const [espera, setEspera] = useState(0)
-  const [pendente, setPendente] = useState(() => (validado && !movimentoReduzido() ? validado : null)) // acesso já aceito, aguardando o deslize ou a onda
-  const [onda, setOnda] = useState(() => (pendente ? centroDaTela() : null)) // { x, y } do estouro, em px da tela
+  const [pendente, setPendente] = useState(null) // acesso já aceito, aguardando o deslize ou a onda
+  const [onda, setOnda] = useState(null) // { x, y } do estouro, em px da tela
   const [tremor, setTremor] = useState(0)
   const codigoRef = useRef(null)
   const ondaSessaoRef = useRef(false) // a onda da sessão lembrada dispara uma vez só por abertura
   const acessoRegistradoRef = useRef(null) // token cuja abertura já virou linha na planilha
 
-  // Conferência em segundo plano: roda sempre que há sessão lembrada ainda não confirmada nesta
-  // abertura, tenha o painel já aberto sem rede ou esteja esperando na tela de conferência.
+  // Conferência obrigatória: o painel só abre com resposta positiva do servidor.
   useEffect(() => {
     if (!exigir || !acesso || conferido === acesso.token) return undefined
     let ativo = true
-    let novaTentativa
     setValidacaoErro('')
     validarAcesso(acesso).then(r => {
       if (!ativo) return
       if (r.ok) {
         setConferido(acesso.token)
-        if (validado === acesso) return // já estava aberto sem rede; a conferência só confirmou
         // Sessão lembrada liberada: mesma onda do deslize, sem deslize, a partir do centro da tela.
         if (movimentoReduzido() || ondaSessaoRef.current) setValidado(acesso)
         else { ondaSessaoRef.current = true; setPendente(acesso); setOnda(centroDaTela()) }
       }
       else if (sessaoEncerrada(r)) {
-        // Venceu, foi revogada ou adulterada: cai na hora, mesmo com o painel já aberto sem rede.
         limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setValidado(null); setPendente(null); setOnda(null); setErro(r.erro || 'Sessão vencida. Entre de novo.')
       }
-      else if (validado === acesso) {
-        // Sem rede ou script fora do ar, com o painel já aberto: continua aberto e confere de
-        // novo quando a conexão voltar ou em 1 minuto, o que vier primeiro.
-        novaTentativa = setTimeout(() => setTentativa(t => t + 1), 60000)
-      }
-      else setValidacaoErro(sessaoValidaOffline(acesso) ? (r.erro || 'Não foi possível conferir seu acesso.') : 'Sua sessão venceu e não foi possível conferir agora. Confira a conexão e tente de novo.')
+      else setValidacaoErro(r.erro || 'Não foi possível conferir seu acesso. Confira a conexão e tente de novo.')
     })
-    return () => { ativo = false; clearTimeout(novaTentativa) }
-  }, [exigir, acesso, validado, conferido, tentativa])
+    return () => { ativo = false }
+  }, [exigir, acesso, conferido, tentativa])
 
   // A conexão voltou: confere a sessão lembrada na hora, sem esperar o minuto da nova tentativa.
   useEffect(() => {
@@ -180,12 +175,13 @@ export default function AcessoPorEmail({ children }) {
   const enviarCodigo = async (e) => {
     e?.preventDefault()
     if (ocupado || envioEmCurso.current) return
-    if (!emailValido(email)) { setErro('Digite um e-mail válido, como nome@empresa.com.br.'); return }
+    if (!emailValido(email)) { setErro('Digite um e-mail válido.'); return }
     setOcupado(true); setErro('')
     envioEmCurso.current = true
-    const r = await pedirCodigo(email)
-    envioEmCurso.current = false
-    setOcupado(false)
+    let r
+    try { r = await pedirCodigo(email) }
+    catch { r = { ok: false, erro: 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true } }
+    finally { envioEmCurso.current = false; setOcupado(false) }
     if (!r.ok) { setErro(r.erro || 'Não foi possível enviar o código.'); return }
     // Só o endereço pessoal do administrador com a chave do aparelho volta com sessão pronta;
     // para a equipe, pedir nunca libera: só confirmar o código enviado ao e-mail entra.
@@ -198,8 +194,10 @@ export default function AcessoPorEmail({ children }) {
     if (ocupado) return
     if (!codigoValido(codigo)) { setErro('O código tem 6 números.'); return }
     setOcupado(true); setErro('')
-    const r = await confirmarCodigo(email, codigo)
-    setOcupado(false)
+    let r
+    try { r = await confirmarCodigo(email, codigo) }
+    catch { r = { ok: false, erro: 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true } }
+    finally { setOcupado(false) }
     if (!r.ok || !r.token) {
       setErro(r.erro || 'Código incorreto.')
       setTremor((t) => t + 1)

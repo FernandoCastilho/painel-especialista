@@ -1,7 +1,7 @@
 // Entrada por e-mail com código de confirmação. A lista de quem entrou fica numa planilha do Google do Fernando
 // (script em docs/cadastro-email/cadastro.gs). Sem endereço do script configurado, a tela não aparece.
-// Aviso honesto: o painel é uma página pública; isto registra e filtra quem usa o site normalmente,
-// mas não é uma trava de segurança contra quem sabe mexer no navegador.
+// A tela só libera o painel depois que o servidor confirma a sessão. Sem essa confirmação,
+// falha de rede ou prazo esgotado, o painel permanece fechado.
 import { ACESSO_URL } from './acessoConfig.js'
 import { SITE_HOST } from './acessos.js'
 
@@ -29,21 +29,37 @@ export function limparAcesso(storage = typeof localStorage !== 'undefined' ? loc
   try { storage?.removeItem(CHAVE) } catch { /* nada a limpar */ }
 }
 
-// Sessão assinada vale 1 dia para todos (mesma validade do script em docs/cadastro-email/cadastro.gs).
-// O vencimento vai dentro do token ("<vencimento>.<assinatura>"), então dá para saber sem rede
-// se ela já venceu. A assinatura em si só o servidor confere: por isso a abertura sem rede é
-// provisória e a conferência em segundo plano derruba a sessão revogada ou adulterada.
-export const VALIDADE_SESSAO_S = 1 * 24 * 3600
+// Sessão assinada vale até a virada do dia civil em America/Sao_Paulo (mesmo vencimento do script).
+// O vencimento vai dentro do token ("<vencimento>.<assinatura>"). Isso só indica se a sessão
+// já venceu; a assinatura só o servidor confere. O painel abre depois dessa conferência.
+export const FUSO_SESSAO = 'America/Sao_Paulo'
+export const PRAZO_ACESSO_MS = 15000
+const partesNoFuso = (ms, fuso = FUSO_SESSAO) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]))
+function instanteNoFuso(dia, hora, fuso = FUSO_SESSAO) {
+  const [ano, mes, data] = dia.split('-').map(Number)
+  const [hh, mm, ss] = hora.split(':').map(Number)
+  const guess = Date.UTC(ano, mes - 1, data, hh, mm, ss)
+  const visto = partesNoFuso(guess, fuso)
+  const vistoUtc = Date.UTC(Number(visto.year), Number(visto.month) - 1, Number(visto.day), Number(visto.hour), Number(visto.minute), Number(visto.second))
+  return guess + (guess - vistoUtc)
+}
+// Próxima meia-noite de Brasília, em segundos. Às 23:59:59 a sessão ainda vale.
+export function vencimentoSessaoS(agoraMs = Date.now()) {
+  const hoje = partesNoFuso(agoraMs)
+  const proximo = new Date(Date.UTC(Number(hoje.year), Number(hoje.month) - 1, Number(hoje.day) + 1))
+  const dia = `${proximo.getUTCFullYear()}-${String(proximo.getUTCMonth() + 1).padStart(2, '0')}-${String(proximo.getUTCDate()).padStart(2, '0')}`
+  return Math.floor(instanteNoFuso(dia, '00:00:00') / 1000)
+}
 export function vencimentoToken(token) {
   const partes = String(token ?? '').split('.')
   if (partes.length !== 2 || !/^\d+$/.test(partes[0]) || !/^[A-Za-z0-9_-]{43}$/.test(partes[1])) return null
   return Number(partes[0])
 }
-// Abre sem rede só com vencimento no futuro e dentro do teto de 1 dia (mais 5 min de relógio,
-// igual ao servidor). Vencida, malformada ou com vencimento longe demais nunca abre sem conferir.
+// Formato e prazo do token, sem conferir a assinatura. Não libera o painel: a tela só abre
+// depois da resposta positiva do servidor. Vencida, malformada ou de outro dia já se sabe inválida.
 export function sessaoValidaOffline(acesso, agoraS = Math.floor(Date.now() / 1000)) {
   const expiraEm = vencimentoToken(acesso?.token)
-  return expiraEm !== null && expiraEm > agoraS && expiraEm <= agoraS + VALIDADE_SESSAO_S + 300
+  return expiraEm !== null && expiraEm > agoraS && expiraEm === vencimentoSessaoS(agoraS * 1000)
 }
 
 // Envia os dados de entrada apenas no corpo da requisição.
@@ -62,8 +78,9 @@ export async function chamar(acao, params, { url = ACESSO_URL, fetchFn = globalT
       timer = setTimeout(() => { reject(new Error('timeout')); controller.abort() }, timeoutMs)
     })]) : await request
     return d && typeof d === 'object' ? d : { ok: false, erro: 'Resposta inesperada.', rede: true }
-  } catch {
-    return { ok: false, erro: 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true }
+  } catch (err) {
+    const prazo = err && err.message === 'timeout'
+    return { ok: false, erro: prazo ? 'O servidor demorou para responder. Tente de novo.' : 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true }
   } finally { clearTimeout(timer) }
 }
 // Chave secreta dos aparelhos do administrador: instalada uma vez por link privado
@@ -80,15 +97,15 @@ export function capturarChaveAparelho({ hash = typeof location !== 'undefined' ?
 export function lerChaveAparelho(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
   try { return storage?.getItem(CHAVE_APARELHO) || '' } catch { return '' }
 }
-export const pedirCodigo = (email, opts) => chamar('pedir', { email: normalizarEmail(email), pedido: globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`, chaveAparelho: lerChaveAparelho() }, opts)
-export const confirmarCodigo = (email, codigo, opts) => chamar('confirmar', { email: normalizarEmail(email), codigo: String(codigo).trim() }, opts)
+export const pedirCodigo = (email, opts) => chamar('pedir', { email: normalizarEmail(email), pedido: globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`, chaveAparelho: lerChaveAparelho() }, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
+export const confirmarCodigo = (email, codigo, opts) => chamar('confirmar', { email: normalizarEmail(email), codigo: String(codigo).trim() }, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
 export const registrarVisita = (acesso, opts) => chamar('visita', acesso, opts)
 
 // Conferência sem registrar visita nem enviar código.
-export const validarAcesso = (acesso, opts) => chamar('validar', acesso, { timeoutMs: 15000, ...opts })
+export const validarAcesso = (acesso, opts) => chamar('validar', acesso, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
 
 // Sessão encerrada de verdade: revogado explícito ou aviso de vencimento/não reconhecimento.
 // Script antigo respondia "Sessão vencida. Entre de novo." sem a marca revogado, e a tela
 // ficava presa no "Tentar novamente" sem campo de código (erro de 21/12/2026). Falha de rede
-// não encerra: a sessão pode continuar válida quando a conexão voltar.
+// não apaga a sessão guardada, mas o painel continua fechado até o servidor confirmar.
 export const sessaoEncerrada = (r) => !!r && !r.ok && !r.rede && (r.revogado === true || /sess[aã]o vencida|acesso n[aã]o reconhecido|entre de novo/i.test(String(r.erro ?? '')))

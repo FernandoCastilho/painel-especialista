@@ -3,21 +3,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { sessaoValidaOffline, vencimentoToken, VALIDADE_SESSAO_S } from '../src/acessoEmail.js'
+import { sessaoValidaOffline, vencimentoToken, vencimentoSessaoS } from '../src/acessoEmail.js'
 import { AVISO_SIMULACAO, CHAVE_MODO_CLIENTE, definirModoCliente, lerModoCliente } from '../src/modoCliente.js'
 
-const agora = 1_800_000_000
+const agora = Math.floor(Date.parse('2026-06-15T18:00:00Z') / 1000)
 const token = (expiraEm, assinatura = 'a'.repeat(43)) => `${expiraEm}.${assinatura}`
 
-test('offline: só abre com vencimento no futuro e dentro do teto de 1 dia', () => {
-  assert.equal(VALIDADE_SESSAO_S, 1 * 24 * 3600)
-  assert.equal(sessaoValidaOffline({ token: token(agora + 3600) }, agora), true, 'válida abre')
-  assert.equal(sessaoValidaOffline({ token: token(agora + VALIDADE_SESSAO_S) }, agora), true, 'no teto abre')
+test('offline: só reconhece sessão cujo vencimento é a próxima meia-noite de Brasília', () => {
+  const fim = vencimentoSessaoS(agora * 1000)
+  assert.equal(sessaoValidaOffline({ token: token(fim) }, agora), true, 'formato e prazo ainda válidos')
+  assert.equal(sessaoValidaOffline({ token: token(agora + 3600) }, agora), false, 'vencimento que não é a virada do dia não vale')
   assert.equal(sessaoValidaOffline({ token: token(agora - 1) }, agora), false, 'vencida não abre')
   assert.equal(sessaoValidaOffline({ token: token(agora) }, agora), false, 'vencendo agora não abre')
   assert.equal(sessaoValidaOffline({ token: token(agora + 30 * 24 * 3600) }, agora), false, 'longe demais é adulteração')
   assert.equal(sessaoValidaOffline({ token: 'assinatura-antiga-sem-vencimento' }, agora), false, 'token antigo não abre')
-  assert.equal(sessaoValidaOffline({ token: token(agora + 3600, 'curta') }, agora), false, 'assinatura malformada não abre')
+  assert.equal(sessaoValidaOffline({ token: token(fim, 'curta') }, agora), false, 'assinatura malformada não abre')
   assert.equal(sessaoValidaOffline(null, agora), false)
   assert.equal(vencimentoToken(token(agora + 5)), agora + 5)
   assert.equal(vencimentoToken('lixo'), null)
