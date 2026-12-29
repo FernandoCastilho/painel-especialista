@@ -71,10 +71,11 @@ test('a tela segue a ordem dos quadros e termina em regras e fontes', async () =
   const source = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
   // Roteiro com a grade (11/12/2026): 1 Demanda, 2 Encargos, 3 Cenários; o quadro 4 saiu em 24/12/2026.
   const order = ['titulo="Dados da operação"', 'titulo="Encargos e custos"', 'titulo="Resultado da simulação"', 'titulo="Comparação de cenários"',
-    'titulo="Fluxo de pagamentos"', 'titulo="Parcelas"', 'titulo="Regras e fontes"', 'title="Histórico dos indexadores"'].map(text => source.indexOf(text))
+    'titulo="Parcelas"', 'titulo="Regras e fontes"', 'title="Histórico dos indexadores"'].map(text => source.indexOf(text))
   assert.ok(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1])), `quadros na ordem: ${order}`)
   // A linha do tempo saiu em 21/11/2026.
   assert.doesNotMatch(source, /LinhaDoTempo/)
+  assert.doesNotMatch(source, /bq-fluxo|titulo="Fluxo de pagamentos"/) // removido por Fernando em 28/12/2026 (item 46)
   // Demanda: a gaveta "Detalhes do contrato" saiu (proposta, item 6) — liberação, formalização e praça ficam na definição.
   assert.doesNotMatch(source, /fm-contrato/)
   assert.doesNotMatch(source, /Detalhes do contrato/)
