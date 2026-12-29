@@ -94,8 +94,9 @@
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-colunas { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-resultado { position: static; }
   /* Três quadros com a mesma altura inicial, harmônicos (Fernando, 28/12/2026): a linha da grade manda na altura. */
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-colunas { grid-template-rows: minmax(0, 1fr); }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-colunas .bq-quadro { height: 100%; }
-  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-dados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-dados { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 }
 
 /* Celular: a resposta acompanha a digitação, no alto, longe do teclado. Sai quando o Resultado chega. */
@@ -328,7 +329,7 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade select option { background: var(--bw-card); color: var(--bw-ink); }
 /* Marca da taxa, série da TFC e setor: embaixo do campo, dentro da coluna. */
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade td > :is(.fm-chip, .cx-hint) { display: block; width: fit-content; max-width: 100%; margin: 4px 0 4px auto; font-size: .75rem; text-align: right; white-space: normal; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade td > .fm-chip-manual { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 6px; margin-top: 10px; white-space: nowrap; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade td > .fm-chip-manual { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 0 6px; margin-top: 10px; font-size: .72rem; white-space: nowrap; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade tbody tr > :nth-child(2) > .fm-chip-manual { justify-content: flex-start; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade td > .fm-serie-tfc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 220px; max-width: 100%; margin: 4px 0 4px auto; text-align: left; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade .fm-serie-tfc > select { order: 1; max-width: none; }
@@ -354,6 +355,8 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-regras > .bq-corpo { font-size: .875rem; line-height: 1.55; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-regras li { margin-bottom: 6px; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-aviso { margin: 12px 0 0; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-parcelas .desk-panel > header { min-height: 0; padding: 0 0 8px; border: 0; border-radius: 0; background: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-parcelas .fm-fluxo { padding-inline: 0; }
 /* Parcelas como a tabela do Giro: todas as células com borda e o título na cor dos quadros abertos. */
 :root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-parcelas .fm-tabela { border-collapse: separate; border-spacing: 0; border: solid var(--bw-line); border-width: 1px 0 0 1px; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-parcelas .fm-tabela :is(th, td) { height: 40px; padding: 4px 14px; border: solid var(--bw-line); border-width: 0 1px 1px 0; background: var(--bw-card); color: var(--bw-ink); font-size: .9rem; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; text-transform: none; vertical-align: middle; letter-spacing: 0; white-space: nowrap; }
