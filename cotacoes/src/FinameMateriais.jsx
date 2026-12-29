@@ -28,8 +28,6 @@ import ComparaSeries from './BndesCompare.jsx'
 import { cents, sobraDeCentavos } from './centavosDaTela.js'
 import { cgToday } from './contaGarantida.js'
 import { PRACAS_CONTRATO, PRACA_AJUDA, PRACA_PADRAO, PRACA_RESSALVA, pracaCalendars } from './pracaContrato.js'
-import { linhasDoFluxoBndes } from './bndesFluxo.js'
-import FluxoPagamentos from './FluxoPagamentos.jsx'
 import EmailEnvelope, { EmailEnvelopePdf } from './EmailEnvelope.jsx'
 import WhatsAppCotacao, { WhatsAppPdf } from './WhatsAppCotacao.jsx'
 import ReferenciaMercado from './ReferenciaMercado.jsx'
@@ -709,8 +707,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
                 {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={classeColuna(i)}>
                   <span className="fm-cen-cabecalho">
                     <button type="button" className="fm-cen-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
-                      aria-label={`Cenário ${i + 1}: mostrar fluxo e e-mail`}
-                      title="Mostrar fluxo e e-mail deste cenário">{i === escolhidoIndice && <small>Atual</small>}<b>Cenário {i + 1}</b></button>
+                      aria-label={`Cenário ${i + 1}: mostrar e-mail`}
+                      title="Mostrar e-mail deste cenário">{i === escolhidoIndice && <small>Atual</small>}<b>Cenário {i + 1}</b></button>
                     <button type="button" className="fm-cen-remover" disabled={grade.cenarios.length <= 1}
                       onClick={() => { const proxima = removerCenario(grade, i); if (proxima !== grade) { setCenarioRemovido(grade); guardaGrade(proxima) } }}
                       aria-label={`Tirar cenário ${i + 1}`}>×</button>
@@ -783,9 +781,6 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
         </BndesQuadro>
       </article>
 
-      {res && <BndesQuadro id="bq-fluxo" icone="fluxo" titulo="Fluxo de pagamentos" className="bndes-flow-callout" resumo={`${res.parcelas.filter(p => p.pago > 0).length} pagamentos`}>
-        <FluxoPagamentos rows={linhasDoFluxoBndes(res?.parcelas)} nota="Nos custos pós-fixados (TLP, LCD, TFBD), o principal de cada parcela inclui a correção do saldo." inicio={liberacaoText} />
-      </BndesQuadro>}
       {res && <BndesQuadro id="bq-parcelas" icone="parcelas" titulo="Parcelas" resumo={`${res.parcelas.filter(p => p.pago > 0).length} pagamentos · total pago ${brl(res.total)}`}>
         <div className="desk-panel cx-panel fm-fluxo-panel">
           <p className="cx-hint cx-pad" id="fm-calendario-hipotetico">Calendário estimado. Não use como memória contratual.{giro && ' O IOF diário aparece dividido pelas parcelas; no valor à vista, ele entra inteiro na liberação.'}{ajuda('Fluxo parcela a parcela', `Formalização em ${data(formalizacao)}; liberação em ${data(hoje)}. Vencimentos definidos pela formalização, com ajuste para o próximo dia útil. Juros a partir da liberação. O dia é o 15; se não for útil (fim de semana ou feriado nacional), vale o próximo. Os juros de cada linha contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil; não é memória contratual. O indexador é o da cotação em uso. Em TLP e LCD, os juros usam os dias úteis do período sobre 252 (só feriados nacionais na contagem; o feriado da praça só adia o vencimento); em TFBD, os dias corridos sobre 360. "Juros pagos" é o que vence no mês: na carência, os juros acumulam e são pagos na periodicidade escolhida. ${giro ? 'IOF PJ geral cobrado na liberação; na tabela, o IOF diário aparece na linha da parcela só para fechar o total.' : 'IOF zero pela premissa de recursos FINAME elegíveis.'} Na linha de liberação, "Total pago" soma as despesas à vista: IOF adicional, TAC e ECG do FGI quando pago à vista.`)}</p>

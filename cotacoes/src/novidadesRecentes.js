@@ -3,7 +3,7 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '28/12/2026',
-    destaques: ['BNDES: e-mail da cotação com a grade inteira da tela', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
+    destaques: ['BNDES: e-mail da cotação com líquido, juros e diferença entre cenários', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
     items: [
       'No BNDES, o e-mail da cotação agora traz também o líquido liberado, os juros e a diferença do total para o cenário 1, como na tela. Nenhuma conta mudou.',
       'O BNDES ganhou o mesmo desenho do Capital de Giro, com as mesmas cores no tema claro e no escuro. Vale para Finame Materiais, Veículos e BK, Brasil Soberano e BNDES Giro. Em tela larga, são três quadros lado a lado: Dados da operação, Encargos e custos e Resultado da simulação. Cada um tem um ícone, abre e fecha e, fechado, mostra o resumo no título. No celular, a 1ª parcela, o total pago e o CET acompanham o preenchimento.',
