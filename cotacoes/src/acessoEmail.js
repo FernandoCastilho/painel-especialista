@@ -99,7 +99,7 @@ export function lerChaveAparelho(storage = typeof localStorage !== 'undefined' ?
 }
 export const pedirCodigo = (email, opts) => chamar('pedir', { email: normalizarEmail(email), pedido: globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`, chaveAparelho: lerChaveAparelho() }, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
 export const confirmarCodigo = (email, codigo, opts) => chamar('confirmar', { email: normalizarEmail(email), codigo: String(codigo).trim() }, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
-export const registrarVisita = (acesso, opts) => chamar('visita', acesso, opts)
+export const registrarVisita = (acesso, opts) => chamar('visita', acesso, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
 
 // Conferência sem registrar visita nem enviar código.
 export const validarAcesso = (acesso, opts) => chamar('validar', acesso, { timeoutMs: PRAZO_ACESSO_MS, ...opts })

@@ -11,6 +11,7 @@
 // para voltar a entrar, é preciso destravar (botão no Actions ou pedido ao Nexo).
 
 export const MENSAGEM_PADRAO_TRAVA = 'Fredix está fora do ar'
+export const PRAZO_TRAVA_MS = 2500
 
 export function urlManutencao(base = import.meta.env?.BASE_URL ?? './') {
   const prefixo = String(base || './').replace(/\/?$/, '/')
@@ -28,9 +29,22 @@ export function mensagemTrava(estado) {
 
 // Lê o estado da trava. Recebe o `fetch` como parâmetro para poder testar sem rede.
 // Retorna `{ travado, mensagem }` ou `null` quando não foi possível ler (fail open).
-export async function buscarEstadoTrava(buscar = fetch, base) {
+export async function buscarEstadoTrava(buscar = fetch, base, timeoutMs = PRAZO_TRAVA_MS) {
+  const controller = timeoutMs > 0 ? new AbortController() : null
+  let timer
   try {
-    const resposta = await buscar(urlManutencao(base), { cache: 'no-store' })
+    const pedido = buscar(urlManutencao(base), { cache: 'no-store', ...(controller ? { signal: controller.signal } : {}) })
+    const resposta = controller
+      ? await Promise.race([
+        pedido,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort()
+            reject(new Error('timeout'))
+          }, timeoutMs)
+        }),
+      ])
+      : await pedido
     if (!resposta || !resposta.ok) return null
     const dados = await resposta.json()
     if (!dados || typeof dados !== 'object') return null
@@ -38,5 +52,7 @@ export async function buscarEstadoTrava(buscar = fetch, base) {
   } catch (erro) {
     console.warn('Não foi possível ler o estado da trava do painel; abrindo normalmente.', erro)
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }

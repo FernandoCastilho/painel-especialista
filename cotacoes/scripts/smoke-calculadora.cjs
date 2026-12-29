@@ -576,6 +576,7 @@ async function testarGiro(p, width, out) {
   await abrir('scenarioDialog')
   const grade = giro.locator('#scenarioDialog table').first()
   const nomes = () => grade.locator('thead .columnPick28').allInnerTexts()
+  await grade.locator('thead .columnPick28').nth(1).waitFor()
   assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
   const custos = await grade.locator('tbody tr').filter({ hasText: 'Custo total' }).locator('td').allInnerTexts()
   assert.ok(custos[1].includes(semMoeda(price.total - 100000)))
@@ -603,6 +604,7 @@ async function testarGiro(p, width, out) {
   await campo('voltarPainel').waitFor()
   assert.equal(await campo('months').inputValue(), '12')
   await abrir('scenarioDialog')
+  await grade.locator('thead .columnPick28').nth(1).waitFor()
   assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
   await prazosProprios(p, giro, campo, caixa, nomes)
   if (width === 390) {
