@@ -3,8 +3,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '29/12/2026',
-    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'Ajustes de leitura e toque no Painel', 'Capital de Giro: os três quadros do alto com a mesma altura'],
+    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'BNDES: os quadros do alto com a mesma altura', 'Capital de Giro: os três quadros do alto com a mesma altura'],
     items: [
+      'No BNDES, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro deixa só o título, sem caixa vazia. Os campos não esticam. No celular, os quadros continuam um abaixo do outro. Nenhuma conta mudou.',
       'No Capital de Giro, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro pelo menos deixa só o título, sem caixa vazia. No celular, os quadros continuam um abaixo do outro, cada um no tamanho do próprio conteúdo. Nenhuma conta mudou.',
       'O Ciclo financeiro ganhou contraste no trecho de Fornecedores e o cartão passou a seguir o tema claro e o escuro, centralizado na tela.',
       'No BNDES, o campo Buscar série ou código ficou com a mesma altura e borda dos demais campos. No Capital de Giro, a barra de cima acompanha o tema claro.',

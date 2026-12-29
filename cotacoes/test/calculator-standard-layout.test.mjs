@@ -6,8 +6,9 @@ import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 const require = createRequire(import.meta.url)
-const source = name => readFile(new URL('../src/' + name, import.meta.url), 'utf8')
+const source = name => ['Resumo.jsx','HistoryChart.jsx','FinameMateriais.jsx','KnowledgeMap.jsx'].includes(name) ? Promise.resolve(fonteModulo(name)) : readFile(new URL('../src/' + name, import.meta.url), 'utf8')
 test('calculators and BNDES profiles use the compact standard and expansion shell', async () => {
   for (const name of ['CbsCaixa','ContaGarantida','FinimpComparacao','AnaliseDesconto','Faturamento','Emprestimo4131','BndesTlpExigivel','BndesLcdCap','BndesCreditoTfb']) {
     const text = await source(name+'.jsx')
