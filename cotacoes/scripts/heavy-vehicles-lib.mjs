@@ -27,7 +27,8 @@ export function parseHeavyOverview(text,{sourceUrl,now=Date.now(),sha256,sourceP
  if(last.v.length===5+incompleteBefore*3)splits.push(5)
  if(last.v.length===2+(incompleteBefore+1)*3)splits.push(2)
  if(!splits.length)throw new Error('Estrutura da tabela mudou')
- const build=keep=>{const gs=groups.map(g=>({p:g.p,v:[...g.v]}));const trailing=gs[5].v.splice(keep);gs.filter(g=>g.v.length===2).forEach((g,i)=>{g.v=[...trailing.slice(i*3,i*3+3),...g.v]});for(const g of gs)g.v=g.v.map(countToken);return gs.map((g,n)=>{const segment=n<3?'caminhoes':'onibus',metric=['emplacamento','exportacao','producao'][n%3],p=n%3===2?[g.p[2],g.p[0],g.p[1]]:g.p;const [current,previousMonth,previousYear,yearToDate,previousYearToDate]=g.v;coherent(current,previousMonth,p[0]);coherent(current,previousYear,p[1]);coherent(yearToDate,previousYearToDate,p[2]);return {segment,metric,current,previousMonth,previousYear,yearToDate,previousYearToDate,monthPct:p[0],yearPct:p[1],ytdPct:p[2]}})}
+ for(const g of groups)g.v=g.v.map(countToken)
+ const build=keep=>{const gs=groups.map(g=>({p:g.p,v:[...g.v]}));const trailing=gs[5].v.splice(keep);gs.filter(g=>g.v.length===2).forEach((g,i)=>{g.v=[...trailing.slice(i*3,i*3+3),...g.v]});return gs.map((g,n)=>{const segment=n<3?'caminhoes':'onibus',metric=['emplacamento','exportacao','producao'][n%3],p=n%3===2?[g.p[2],g.p[0],g.p[1]]:g.p;const [current,previousMonth,previousYear,yearToDate,previousYearToDate]=g.v;coherent(current,previousMonth,p[0]);coherent(current,previousYear,p[1]);coherent(yearToDate,previousYearToDate,p[2]);return {segment,metric,current,previousMonth,previousYear,yearToDate,previousYearToDate,monthPct:p[0],yearPct:p[1],ytdPct:p[2]}})}
  const attempts=splits.map(keep=>{try{return build(keep)}catch{return null}}).filter(Boolean)
  if(attempts.length!==1)throw new Error(attempts.length?'Estrutura da tabela ambígua':'Variação incompatível com as contagens publicadas')
  const indicators=attempts[0]
