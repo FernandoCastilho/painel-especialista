@@ -30,3 +30,17 @@ test('histórico do Focus: ampliar só no quadro geral e atualização no rodap�
   assert.match(projecoes, /<ChartFullscreen><FocusHistorico \/><\/ChartFullscreen>/)
   assert.ok(src.indexOf('Atualização: expectativas') > src.indexOf('focus-hist-grade'), 'data depois dos gráficos')
 })
+
+
+test('projeções: logo de cada banco abre a fonte do cenarios.json em nova aba', async () => {
+  const src = await readFile(new URL('../src/Projecoes.jsx', import.meta.url), 'utf8')
+  const css = await readFile(new URL('../src/Projecoes.css', import.meta.url), 'utf8')
+  const dados = JSON.parse(await readFile(new URL('../public/cenarios.json', import.meta.url), 'utf8'))
+  assert.deepEqual(dados.institutions.map((bank) => bank.name), INSTITUTIONS.slice(1), 'cinco bancos na ordem da tabela')
+  assert.ok(dados.institutions.every((bank) => bank.url?.startsWith('https://')), 'cada banco tem fonte https')
+  assert.match(src, /!ref && !semHistorico && bancoPorNome\[name\]\?\.url\?\.startsWith\('https:\/\/'\)/, 'Focus e Apresentar ficam sem link; sem url, só a logo')
+  assert.match(src, /className="sc-logo-link" href=\{fonte\} target="_blank" rel="noopener noreferrer" title="Abrir a fonte"/)
+  assert.match(src, /<span className="sc-sr">\{name\}: abrir a fonte das projeções em nova aba<\/span>/, 'nome para leitor de tela, sem aparecer na tela')
+  assert.match(css, /\.sc-logo-link \{[^}]*height:44px/, 'área de toque de 44 px')
+  assert.match(css, /@media print \{.*\.sc-logo-seta \{ display:none; \}/, 'impressão sem seta')
+})

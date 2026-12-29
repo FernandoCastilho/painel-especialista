@@ -3,8 +3,9 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '29/12/2026',
-    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília'],
+    destaques: ['Cenários: logo de cada banco abre a fonte das projeções', 'Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília'],
     items: [
+      'Em Cenários, a logo de cada banco agora abre a página de onde vêm as projeções. Nenhum número mudou.',
       'A sessão lembrada só abre o painel depois que o servidor confirma o acesso. Sem rede, prazo esgotado ou recusa, a tela fica fechada e permite tentar de novo ou pedir um código. No computador de desenvolvimento, nas prévias e nos testes automáticos o painel continua abrindo direto.',
       'O código de entrada vai só no corpo do e-mail, não no assunto. Pedir e confirmar o código agora têm prazo de 15 segundos.',
       'Depois de entrar com o código, a sessão vale até 23:59:59 do horário de Brasília. Recarregar, fechar o aplicativo ou trocar de aba no mesmo dia não pede código de novo. À meia-noite o acesso vence.',
