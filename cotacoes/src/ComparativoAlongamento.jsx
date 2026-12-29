@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import { initialAlongamentoForm, parseAlongamentoForm, estimateNcg, parseAlongamentoDecimal, estimateUsedCgInterest, ALONGAMENTO_SOURCES } from './alongamento.js'
 import { cgToday } from './contaGarantida.js'
@@ -34,7 +35,9 @@ export default function ComparativoAlongamento({ ativo = true } = {}) {
   const control = key => ({ id: `along-${key}`, 'aria-invalid': showError(key), 'aria-describedby': showError(key) ? `along-${key}-error` : undefined, onBlur: () => setVisited(old => ({ ...old, [key]: true })) })
   const field = (key, label, content, help) => <div className="cx-field" key={key}><div className="cx-field-label"><label htmlFor={`along-${key}`}>{label}</label><CalculatorHelp title={label}><p>{help}</p></CalculatorHelp></div>{content}{showError(key) && <p id={`along-${key}-error`} className="cx-error">{errors[key]}</p>}</div>
   const money = (key, label, help) => field(key, label, <MoneyInput {...control(key)} value={form[key]} onChange={value => set(key, value)} />, help)
-  const input = (key, label, help, type = 'text') => field(key, label, <input {...control(key)} type={type} inputMode={type === 'text' ? 'decimal' : undefined} value={form[key]} onChange={e => set(key, e.target.value)}
+  const input = (key, label, help, type = 'text') => field(key, label, type === 'date'
+    ? <DateBR {...control(key)} value={form[key]} onChange={v => set(key, v)} />
+    : <input {...control(key)} type={type} inputMode={type === 'text' ? 'decimal' : undefined} value={form[key]} onChange={e => set(key, e.target.value)}
     onBlur={['cgRate', 'loanRate'].includes(key) ? e => { control(key).onBlur(); formatarAoSair(t => parseAlongamentoDecimal(t, { percent: true }), v => setForm(old => ({ ...old, [key]: v })))(e) } : control(key).onBlur} />, help)
   const select = (key, label, values, help) => field(key, label, <select {...control(key)} value={form[key]} onChange={e => set(key, e.target.value)}>{values.map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select>, help)
 

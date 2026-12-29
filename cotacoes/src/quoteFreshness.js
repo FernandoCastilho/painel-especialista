@@ -1,5 +1,7 @@
 // Product age guard, not a provider SLA or a market-open/closed detector.
 export const QUOTE_AGE_LIMIT_MS = 10 * 60000
+// Atraso relevante do câmbio em dia útil: acima de 30 min. Entre 10 e 30 min o selo fica neutro.
+export const QUOTE_DELAY_RELEVANT_MS = 30 * 60000
 export function quoteAgeState(quote, now = Date.now()) {
   if (!quote) return 'Sem dado'
   if (quote.stale) return 'Pendente'
@@ -44,7 +46,11 @@ export function ageTextMs(ageMs) {
 }
 export function quoteAgeLabel(quote, now = Date.now()) {
   const state = quoteAgeState(quote, now)
-  if (state === 'Dado antigo' && offHoursReference(quote, now)) return { text: 'Referência de ' + shortStamp(quote.timestamp).replace(' ', '\u00a0'), tone: 'neutral', state }
-  if (state === 'Dado antigo') return { text: `Dado antigo · ${ageTextMs(now - quote.timestamp)}`, tone: 'alert', state }
-  return { text: state, tone: state ? 'alert' : '', state }
+  if (state === 'Dado antigo' && offHoursReference(quote, now)) return { text: 'Referência de ' + shortStamp(quote.timestamp).replace(' ', '\u00a0'), tone: 'neutral', state, level: 'leve' }
+  if (state === 'Dado antigo') {
+    const age = now - quote.timestamp
+    const relevant = age > QUOTE_DELAY_RELEVANT_MS
+    return { text: `Dado antigo · ${ageTextMs(age)}`, tone: relevant ? 'alert' : 'neutral', state, level: relevant ? 'relevante' : 'leve' }
+  }
+  return { text: state, tone: state ? 'alert' : '', state, level: '' }
 }

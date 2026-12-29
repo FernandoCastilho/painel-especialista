@@ -16,7 +16,7 @@ O GitHub mostra o código do catálogo. Para interagir, abra `docs/design-system
 | Cartão | `--p-card` | `#18181C` | `#FFFFFF` |
 | Campo de entrada | `--p-field` | `#0D0B09` | `#FFFFFF` |
 | Cabeçalho do quadro | `--p-surface-2` | `#222228` | `#E4EAF0` |
-| Divisória | `--p-line` | `#2E2A22` | `#D8E0E7` |
+| Divisória | `--p-line` | `#3A352A` | `#D8E0E7` |
 | Borda do campo | `--p-line-strong` | `#857A62` | `#52687A` |
 | Texto principal | `--p-fg` | `#ECE9E2` | `#1B2F3F` |
 | Texto de apoio | `--p-mut` | `#9A9486` | `#52687A` |

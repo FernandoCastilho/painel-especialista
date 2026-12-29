@@ -55,7 +55,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px s
 .chart { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; min-width:0; }
 .chart header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:8px; }
 .chart h3 { margin:0; font-size:1rem; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; }
-.chart h3 small, .chart .pct small { color:var(--mut); font-weight:400; font-size:.75rem; }
+.chart h3 small, .chart .pct small { color:var(--mut); font-weight:400; font-size:12px; }
 .chart .pct { text-align:right; display:flex; flex-direction:column; }
 .swatch { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--series); }
 .plot { position:relative; }

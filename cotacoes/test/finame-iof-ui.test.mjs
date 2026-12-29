@@ -60,7 +60,7 @@ async function setup(t, overrides = {}, props = {}, trocar = item => item) {
       return params
     },
   }
-  runInNewContext(code, { module, exports: module.exports, Date, require: name => deps[name] ?? require(name) })
+  runInNewContext(code, { module, exports: module.exports, Date, require: name => name === './DateBR.jsx' ? { default: ({ id, value, onChange, min, max, ...aria }) => ({ type: 'input', props: { id, type: 'date', value, min, max, ...aria, onChange: e => onChange(e?.target?.value ?? e) } }) } : deps[name] ?? require(name) })
   const render = hookRenderer(() => {
     calculation = { calls: [], conditions: [] }
     return module.exports.default({ onBack() {}, onFundingView: view => navigation.push(view), ...props })
@@ -70,7 +70,7 @@ async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   const field = id => nodes(render.value).find(node => node.props?.id === id)
   const byLabel = label => nodes(render.value).find(node => node.props?.['aria-label'] === label)
   const hasResult = () => nodes(render.value).some(node => node.props?.titulo === 'Fluxo de pagamentos')
-  const change = async (id, value) => { field(id).props.onChange({ target: { value, checked: value } }); await render.settle() }
+  const change = async (id, value) => { const node = field(id); node.props.onChange(node.type === 'input' || node.type === 'select' || node.type === 'textarea' ? { target: { value, checked: value } } : value); await render.settle() }
   const changeLabel = async (label, value) => { byLabel(label).props.onChange({ target: { value } }); await render.settle() }
   const click = async pred => { nodes(render.value).find(pred).props.onClick(); await render.settle() }
   const simulation = () => calculation

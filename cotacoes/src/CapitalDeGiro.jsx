@@ -48,7 +48,11 @@ export default function CapitalDeGiro({ onBack, apresentacao = false }) {
   useEffect(() => {
     const el = frame.current
     const raiz = document.documentElement
-    const ajustarTema = () => el.contentWindow?.applyGiroTheme?.(raiz.dataset.theme || readTheme())
+    const ajustarTema = () => {
+      const tema = raiz.dataset.theme || readTheme()
+      try { el.contentDocument?.documentElement?.setAttribute('data-theme', tema) } catch { /* iframe ainda não carregou */ }
+      el.contentWindow?.applyGiroTheme?.(tema)
+    }
     const tema = new MutationObserver(ajustarTema)
     tema.observe(raiz, { attributes: true, attributeFilter: ['data-theme'] })
     if (apresentacao) return () => {
@@ -86,7 +90,9 @@ export default function CapitalDeGiro({ onBack, apresentacao = false }) {
   function conectar({ currentTarget }) {
     const app = currentTarget.contentWindow
     if (!app?.applyGiroTheme) return
-    app.applyGiroTheme(document.documentElement.dataset.theme || readTheme())
+    const temaAtual = document.documentElement.dataset.theme || readTheme()
+    try { app.document.documentElement.setAttribute('data-theme', temaAtual) } catch { /* documento isolado */ }
+    app.applyGiroTheme(temaAtual)
     app.giroToggleTheme = () => setThemePreference(app.document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
     const back = app.document.getElementById('voltarPainel')
     if (apresentacao) {

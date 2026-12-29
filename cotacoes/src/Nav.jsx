@@ -76,7 +76,13 @@ export default function Nav({ tab, onTab, desktop = false }) {
     const items = [...(menu.current?.querySelectorAll('[role="menuitem"]') || [])]
     items.at(firstItem.current)?.focus()
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMore(false); trigger.current?.focus() }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMore(false); trigger.current?.focus(); return }
+      if (e.key !== 'Tab') return
+      const focusable = [...(menu.current?.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') || [])]
+      if (!focusable.length) return
+      const first = focusable[0], last = focusable.at(-1)
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
     const onFocus = (e) => !((typeof Node === 'undefined' || e.target instanceof Node) && ref.current?.contains(e.target)) && setMore(false)
     document.addEventListener('pointerdown', onDown)
@@ -90,7 +96,7 @@ export default function Nav({ tab, onTab, desktop = false }) {
   }, [more])
   const abrirTv = () => { setMore(false); window.dispatchEvent(new Event('painel:tv')) }
   const menuKey = (event) => {
-    if (event.key === 'Tab') { setMore(false); trigger.current?.focus(); return }
+    if (event.key === 'Tab') return
     const items = [...(menu.current?.querySelectorAll('[role="menuitem"]') || [])]
     if (!items.length) return
     const current = items.indexOf(document.activeElement)
@@ -118,6 +124,7 @@ export default function Nav({ tab, onTab, desktop = false }) {
         </button>
         {more && (
           <div className="more-sheet" ref={menu} id={menuId} role="menu" aria-labelledby={`${menuId}-trigger`} onKeyDown={menuKey}>
+            <button type="button" className="more-close" aria-label="Fechar menu Mais" onClick={() => { setMore(false); trigger.current?.focus() }}>×</button>
             {groups.map(group => <div key={group.label} role="group" aria-label={group.label}><div className="more-group-title" aria-hidden="true">{group.label}</div>{group.items.map((t) => (
               <button key={t.id} type="button" role="menuitem" title={shortcutTitle(t.id)} tabIndex={-1} aria-current={t.id === tab ? 'page' : undefined} className={t.id === tab ? 'on' : ''} onClick={() => (setMore(false), trigger.current?.focus(), onTab(t.id))}>
                 <Icon d={t.icon} />

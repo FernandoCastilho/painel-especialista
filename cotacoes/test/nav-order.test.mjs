@@ -45,7 +45,7 @@ test('Calculadoras aparece no menu e mantém busca e acesso direto', () => {
 
 import { DESKTOP_PRIMARY, MOBILE_PRIMARY, MORE_GROUPS, shortcutTitle } from '../src/navigationPriority.js'
 test('prioridade aprovada separa visual de atalhos históricos', () => {
- assert.deepEqual(DESKTOP_PRIMARY, ['rpn','lousa','resumo','cenarios','juros','calculadora','setores','ma','noticias','podcast'])
+ assert.deepEqual(DESKTOP_PRIMARY, ['resumo','cenarios','juros','calculadora','setores','ma','noticias','podcast','rpn','lousa'])
  assert.deepEqual(MOBILE_PRIMARY, ['resumo','juros','calculadora','setores'])
  assert.deepEqual(MORE_GROUPS, [{label:'Trabalhar',ids:['cenarios','rpn','lousa']},{label:'Acompanhar',ids:['ma','noticias','podcast']},{label:'Consultar',ids:['bancos','feriados','novidades','mapa']},{label:'Aprender',ids:['aprender','historias']}])
  assert.deepEqual(parseCommand('Novidades da semana'), {kind:'tab',id:'novidades',sub:''})
@@ -75,7 +75,9 @@ test('Calculadora RPN é destino principal no computador, fica no Mais no celula
   const rpn = APP_SECTIONS.find(section => section.id === 'rpn')
   assert.equal(rpn.label, 'Calculadora RPN')
   assert.equal(rpn.mobileLabel, 'RPN')
-  assert.equal(DESKTOP_PRIMARY[0], 'rpn')
+  assert.equal(DESKTOP_PRIMARY[0], 'resumo')
+  assert.equal(DESKTOP_PRIMARY.at(-2), 'rpn')
+  assert.equal(DESKTOP_PRIMARY.at(-1), 'lousa')
  assert.ok(!MOBILE_PRIMARY.includes('rpn'))
   assert.ok(MORE_GROUPS.flatMap(x => x.ids).includes('rpn'))
   assert.equal(shortcutTitle('rpn'), undefined)
