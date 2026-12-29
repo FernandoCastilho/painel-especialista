@@ -11,7 +11,7 @@ export default function DateBR({
   const fieldId = id || autoId
   const native = useRef(null)
   const [inner, setInner] = useState(value)
-  const atual = onChange ? value : inner
+  const atual = onChange || readOnly ? value : inner
   const [text, setText] = useState(() => displayDateBr(atual))
   const [focused, setFocused] = useState(false)
   const emitir = (iso) => { if (onChange) onChange(iso); else setInner(iso) }
@@ -39,7 +39,6 @@ export default function DateBR({
     <span className={`date-br${className ? ' ' + className : ''}`}>
       <input
         id={fieldId}
-        name={name}
         type="text"
         inputMode="numeric"
         autoComplete="off"
@@ -56,6 +55,12 @@ export default function DateBR({
         onFocus={() => { setFocused(true); setText(displayDateBr(atual) || text) }}
         onChange={(event) => {
           const raw = event.target.value
+          const iso = parseDateBr(raw)
+          if (iso && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+            setText(displayDateBr(iso))
+            emitir(iso)
+            return
+          }
           const next = event.nativeEvent?.inputType === 'insertText' && /^\d[\d/]*$/.test(raw) ? maskDateBr(raw) : raw
           setText(next)
           commit(next)
@@ -84,6 +89,7 @@ export default function DateBR({
         ref={native}
         className="date-br-native"
         type="date"
+        name={name}
         tabIndex={-1}
         aria-hidden="true"
         min={min}

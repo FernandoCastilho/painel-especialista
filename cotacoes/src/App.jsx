@@ -345,8 +345,8 @@ export default function App() {
             <span className="clocks-tool"><ThemeControl className="theme-mobile" /> Tema</span>
           </div>
         </details>
-        <MascotSlot className="mascot-slot-m" />
         <FocusModeToggle />
+        <MascotSlot className="mascot-slot-m" />
       </div>
     )}
     <FeedbackMascot onSearch={setMascotSearch} section={tab} />
@@ -365,7 +365,7 @@ export default function App() {
       {tab !== 'resumo' && tab !== 'calculadora' && (
         <header className={`top${compactHeader ? ' top-min' : ''}`}>
           {!compactHeader && <h1>{tab === 'setores' ? 'Central de setores' : TABS.find((t) => t.id === tab).label}</h1>}
-          <AvisosButton className="clocks-info" /><span className="laser-slot laser-slot-m" /><ThemeControl className="theme-mobile" /><MascotSlot className="mascot-slot-m" /><FocusModeToggle />
+          <AvisosButton className="clocks-info" /><span className="laser-slot laser-slot-m" /><ThemeControl className="theme-mobile" /><FocusModeToggle /><MascotSlot className="mascot-slot-m" />
         </header>
       )}
 

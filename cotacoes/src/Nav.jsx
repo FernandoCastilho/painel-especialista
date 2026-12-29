@@ -80,9 +80,10 @@ export default function Nav({ tab, onTab, desktop = false }) {
       if (e.key !== 'Tab') return
       const focusable = [...(menu.current?.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') || [])]
       if (!focusable.length) return
-      const first = focusable[0], last = focusable.at(-1)
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+      e.preventDefault()
+      const i = focusable.indexOf(document.activeElement)
+      const next = e.shiftKey ? (i <= 0 ? focusable.length - 1 : i - 1) : (i < 0 || i === focusable.length - 1 ? 0 : i + 1)
+      focusable[next].focus()
     }
     const onFocus = (e) => !((typeof Node === 'undefined' || e.target instanceof Node) && ref.current?.contains(e.target)) && setMore(false)
     document.addEventListener('pointerdown', onDown)

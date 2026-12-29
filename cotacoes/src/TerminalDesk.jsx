@@ -49,7 +49,7 @@ export function Tape({ quotes, rates, oil, showFxFlags = false }) {
           {i.value}
           {i.text && <em className={i.tone}>{i.text}</em>}
           {i.note && (/dado antigo/i.test(i.note)
-            ? <em className="tape-status" title={i.note}><span className="tape-status-dot" aria-hidden="true" /><span className="sr-only">{i.note}</span></em>
+            ? <em className={`tape-status${/há \d+ min/.test(i.note) ? '' : ' is-relevante'}`} title={i.note}><span className="tape-status-dot" aria-hidden="true" /><span className="sr-only">{i.note}</span></em>
             : <em className="flat">{i.note}</em>)}
         </span>
       ))}

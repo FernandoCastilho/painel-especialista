@@ -34,8 +34,8 @@
     background: var(--bg);
     border-bottom: 1px solid var(--line);
   }
-  .term-head .topbar:not(.topbar-calculators) { display: none; }
-  .term-head .topbar-calculators { display: flex; align-items: center; }
+  .term-head:has(.focus-mode-toggle) .topbar:not(.topbar-calculators) { display: none; }
+  .term-head:has(.focus-mode-toggle) .topbar.topbar-calculators { display: flex; align-items: center; flex: none; }
   .term-head .topbar-calculators > :not(.theme-control, .topbar-info, .laser-slot-top, .mascot-slot-top, .focus-mode-toggle, .fullscreen-status) { display: none; }
   .topbar-calculators .theme-control { position: static; }
   .topbar-calculators .theme-options { right: 8px; }

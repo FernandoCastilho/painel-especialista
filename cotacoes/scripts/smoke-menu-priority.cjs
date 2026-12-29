@@ -33,7 +33,7 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
    await page.locator('.calc-catalog').waitFor()
    await page.waitForFunction(expected=>document.documentElement.dataset.theme===expected,theme)
    const nav=page.getByRole('navigation',{name:width>=1000?'Navegação principal':'Seções',exact:true})
-   const expected=width>=1000?['','','Mercado','Cenários','Juros','Calculadoras','Setores','M&A','Notícias','Podcast','Mais','TV']
+   const expected=width>=1000?['Mercado','Cenários','Juros','Calculadoras','Setores','M&A','Notícias','Podcast','','','Mais','TV']
     :width<=359?['Merc.','Juros','Calc.','Setores','Mais']:['Mercado','Juros','Calculadoras','Setores','Mais']
    await page.evaluate(()=>document.fonts.ready)
    if(width>=1400){
@@ -100,7 +100,10 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
    await more.press('ArrowUp')
    assert.equal(await menu.getByRole('menuitem').last().evaluate(n=>n===document.activeElement),true)
    await page.keyboard.press('Tab')
-   assert.equal(await more.getAttribute('aria-expanded'),'false','Tab closes menu')
+   assert.equal(await more.getAttribute('aria-expanded'),'true','Tab stays inside the open menu')
+   assert.equal(await menu.evaluate(node => node.contains(document.activeElement)), true, 'Tab keeps focus inside Mais')
+   await page.keyboard.press('Escape')
+   assert.equal(await more.getAttribute('aria-expanded'),'false')
    // Every primary destination is a real clickable route.
    const destinations=[['Mercado','resumo'],['Cenários','cenarios'],['Juros','juros'],['Calculadoras','calculadora'],['Calculadora RPN','rpn'],['Setores','setores']]
    if(width>=1000) destinations.push(['M&A','ma'],['Notícias','noticias'],['Podcast','podcast'])
