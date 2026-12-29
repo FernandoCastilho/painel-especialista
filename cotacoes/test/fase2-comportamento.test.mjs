@@ -27,6 +27,48 @@ test('Mapa: data da notícia e posição do menu continuam iguais', async () => 
   assert.equal(pos.y, 10)
 })
 
+test('Comparar moedas mostra a seta da variação da taxa cruzada', async () => {
+  const formato = await loadJsxGraph('resumoFormat.jsx')
+  const grafico = await loadJsxGraph('ResumoGrafico.jsx', {
+    stubs: {
+      './ChartComparison.jsx': { __esModule: true, default: ({ children }) => children },
+      './chartNavigation.js': { nextChartIndex: () => null },
+      './chartToque.js': { focoPorTeclado: () => false, saidaDeToque: () => false, useTocarFora: () => ({ current: null }) },
+      './comparisonSeries.js': { comparisonSeries: () => ({ available: [], comparable: [], incomplete: [] }) },
+      './Expandable.jsx': { __esModule: true, default: ({ children }) => children },
+      './Estado.jsx': { __esModule: true, default: ({ children }) => children },
+      './erro.js': { mensagemErro: (e) => String(e) },
+      './useQuotes.js': { CURRENCIES: [{ code: 'USD' }, { code: 'EUR' }] },
+      './useHistory.js': {
+        centralFull: () => [], fromInput: (d) => d, useHistory: () => ({ status: 'empty' }),
+        useIntraday: () => ({ status: 'empty' }), useCentralDaily: () => ({}),
+      },
+      './parity.js': {
+        liveCross: () => ({ main: 1.08, pct: 0.4, comparable: true }),
+        mergeDaily: () => [], mergeTicks: () => [],
+      },
+      './stats.js': { periodChange: () => null },
+      './flags.js': { flagSvg: () => '' },
+      './Sparkline.jsx': { __esModule: true, default: () => null },
+      './chartMarcas.js': { formatoComo: () => (v) => String(v), picoEVale: () => [] },
+      './HistoryChart.jsx': { Plot: () => null, useWidth: () => [() => {}, 480], fmtTime: () => '' },
+      './dataTimestamp.js': { dataTimestamp: () => '' },
+      './marketReturns.js': { marketDate: () => '2026-11-09' },
+      './resumoFormat.jsx': formato,
+    },
+  })
+  const React = (await import('react')).default
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const html = renderToStaticMarkup(React.createElement(grafico.ParityTile, {
+    quotes: { EUR: { pct: 0.3, fallback: false }, USD: { pct: 0.1, fallback: false } },
+    spark: { id: 'day', label: 'Dia', days: 1, intraday: true },
+    onOpen() {},
+    color: '#123456',
+  }))
+  assert.match(html, /▲/)
+  assert.match(html, /\+0,40%/)
+})
+
 test('Resumo e gráfico: períodos e datas continuam iguais', async () => {
   const formato = await loadJsxGraph('resumoFormat.jsx')
   assert.equal([...formato.SPARK].map(item => item.id).join(','), 'day,week,month,year')

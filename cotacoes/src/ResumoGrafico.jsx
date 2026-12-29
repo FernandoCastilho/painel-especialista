@@ -16,7 +16,7 @@ import { formatoComo, picoEVale } from './chartMarcas.js'
 import { Plot, useWidth, fmtTime } from './HistoryChart.jsx'
 import { dataTimestamp } from './dataTimestamp.js'
 import { marketDate } from './marketReturns.js'
-import { brl, pct, toneOf, NAMES, useWindow } from './resumoFormat.jsx'
+import { brl, pct, toneOf, NAMES, useWindow, Arrow } from './resumoFormat.jsx'
 
 // Paridade entre duas moedas à escolha: base à esquerda, cotada à direita (padrão EUR/USD, convenção de mercado).
 // Valor ao vivo e minigráfico saem das séries em reais de cada moeda.
