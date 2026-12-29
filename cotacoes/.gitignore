@@ -1,4 +1,5 @@
 node_modules
+public/giro/
 public/trends.json
 dist
 public/sector-studies/

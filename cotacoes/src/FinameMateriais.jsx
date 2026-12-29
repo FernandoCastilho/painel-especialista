@@ -1,5 +1,5 @@
 import { FinameIcon } from './CalculatorIcons.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useHolidays } from './useHolidays.js'
 import MoneyInput from './MoneyInput.jsx'
@@ -123,9 +123,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     const guardada = carregarCenarios(chaveGrade)
     return !guardada ? gradeInicial() : guardada.linha && guardada.linha !== produto ? semTaxaDigitada(guardada) : guardada
   }
-  const salvarGrade = (g, linha = produto) => { if (!slide) salvarCenarios({ ...g, linha }, chaveCenariosDoProduto(linha)) }
+  const salvarGrade = useCallback((g, linha = produto) => { if (!slide) salvarCenarios({ ...g, linha }, chaveCenariosDoProduto(linha)) }, [produto, slide])
   const [grade, setGrade] = useState(abrirGrade)
-  const guardaGrade = proxima => { setGrade(proxima); salvarGrade(proxima) }
+  const guardaGrade = useCallback(proxima => { setGrade(proxima); salvarGrade(proxima) }, [salvarGrade])
   const [taxaManualRemovida, setTaxaManualRemovida] = useState(null) // { indice, taxaManual } para Desfazer
   const [cenarioRemovido, setCenarioRemovido] = useState(null) // grade anterior, para Desfazer ao tirar cenário
   const mudaCenario = (indice, patch) => {
@@ -206,7 +206,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     setOnde(guardarVisita({ ...JSON.parse(dados), dia: cgToday() }))
     // O aviso sai na primeira alteração; o de "Usar hoje" fica até a seguinte.
     setRetomada(atual => atual.nova || atual.lembrado || atual.mudou || atual.usouHoje ? { ...atual, nova: false, lembrado: '', mudou: !!atual.usouHoje, usouHoje: false } : atual)
-  }, [marca, retomada.dia])
+  }, [marca, retomada.dia, dados, grade, salvarGrade, slide])
   const usarHoje = () => { mudaLiberacao(cgToday()); setRetomada(atual => ({ ...atual, usouHoje: true })) }
   const passou = !!liberacaoText && liberacaoText === retomada.guardada && liberacaoText < cgToday()
   const formalizacao = parseDataContrato(formalizacaoText || liberacaoText)
@@ -274,7 +274,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     if (grade.cenarios.some(c => !oferece(c.custo))) {
       guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => oferece(c.custo) ? c : { ...c, custo: opcoes[0].id, taxaManual: null }) })
     }
-  }, [produto, grade])
+  }, [produto, grade, guardaGrade])
   const ipca = useDataFile('ipca.json')
   // Projeção do índice (Focus ano a ano, editável): do ano da liberação até o último ano do Focus.
   const anoLib = hoje ? hoje.getFullYear() : new Date().getFullYear()

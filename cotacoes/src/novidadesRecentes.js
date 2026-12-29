@@ -3,12 +3,14 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '29/12/2026',
-    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília', 'Ajustes de leitura e toque no Painel'],
+    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'Ajustes de leitura e toque no Painel'],
     items: [
       'O Ciclo financeiro ganhou contraste no trecho de Fornecedores e o cartão passou a seguir o tema claro e o escuro, centralizado na tela.',
       'No BNDES, o campo Buscar série ou código ficou com a mesma altura e borda dos demais campos. No Capital de Giro, a barra de cima acompanha o tema claro.',
       'No celular, a faixa vazia do topo saiu, os rótulos do menu ficaram com pelo menos 12 px e os botões ganharam área de toque de 44 px. O atraso leve das cotações aparece em tom neutro; o atraso maior continua em âmbar.',
       'Nas calculadoras, as datas passaram a ser digitadas em dia/mês/ano, no mesmo padrão do Capital de Giro. No computador, o menu começa por Mercado; HP 12C e Lousa ficam à direita.',
+      'O painel passa a abrir na hora. A conferência se o Fredix está fora do ar continua, com prazo curto; se o aviso chegar, a tela de manutenção aparece em seguida. A tela inicial segue com os mesmos blocos.',
+      'O Capital de Giro continua igual na tela e nas contas. A calculadora agora abre como página própria dentro do painel, no mesmo jeito da Lousa, e o arquivo inicial ficou bem menor.',
       'A sessão lembrada só abre o painel depois que o servidor confirma o acesso. Sem rede, prazo esgotado ou recusa, a tela fica fechada e permite tentar de novo ou pedir um código. No computador de desenvolvimento, nas prévias e nos testes automáticos o painel continua abrindo direto.',
       'O código de entrada vai só no corpo do e-mail, não no assunto. Pedir e confirmar o código agora têm prazo de 15 segundos.',
       'Depois de entrar com o código, a sessão vale até 23:59:59 do horário de Brasília. Recarregar, fechar o aplicativo ou trocar de aba no mesmo dia não pede código de novo. À meia-noite o acesso vence.',
