@@ -3,8 +3,10 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '29/12/2026',
-    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'Ajustes de leitura e toque no Painel', 'Capital de Giro: os três quadros do alto com a mesma altura'],
+    destaques: ['Entrada confirmada pelo servidor, sessão até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'Ajustes de leitura e toque no Painel', 'Capital de Giro: os três quadros do alto com a mesma altura', 'Lousa Especialista: vários quadros, mapa mental, post-it e caracteres'],
     items: [
+      'A Lousa Especialista agora guarda vários quadros, com nome, busca, favoritos e lixeira, no botão Meus quadros. O desenho que você já tinha está lá, com o nome Meu desenho. Entraram também o mapa mental dentro do quadro, os post-its (Tab cria o próximo ao lado), o quadro de caracteres no botão Ω e a linha pontilhada que mostra quando os itens estão alinhados. O texto copiado sai em Arial, sem cor. O preenchimento ganhou uma roda de cores, a caixa de texto quebra a linha quando você puxa o lado, e o zoom centraliza no item escolhido. Tudo continua guardado só no seu navegador; para levar a outro computador, use Salvar arquivo.',
+      'A Lousa Especialista agora apresenta. Cada área com título vira uma tela: toque em Apresentar, e uma linha conduz de uma à outra. Durante a apresentação dá para apontar com o laser, riscar e escrever, e o que você marcar fica no quadro.',
       'No Capital de Giro, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro pelo menos deixa só o título, sem caixa vazia. No celular, os quadros continuam um abaixo do outro, cada um no tamanho do próprio conteúdo. Nenhuma conta mudou.',
       'O Ciclo financeiro ganhou contraste no trecho de Fornecedores e o cartão passou a seguir o tema claro e o escuro, centralizado na tela.',
       'No BNDES, o campo Buscar série ou código ficou com a mesma altura e borda dos demais campos. No Capital de Giro, a barra de cima acompanha o tema claro.',

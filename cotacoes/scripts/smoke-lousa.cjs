@@ -9,14 +9,24 @@ const base = process.env.SMOKE_BASE_URL || process.env.SMOKE_BASE || 'http://127
 const out = process.env.LOUSA_QA_OUTPUT || path.join(process.env.MENU_QA_OUTPUT || os.tmpdir(), 'lousa')
 fs.mkdirSync(out, { recursive: true })
 
-const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
-  const abrir = indexedDB.open('lousa-especialista')
+// Lê uma chave de um banco da Lousa, pelo lado de dentro da moldura.
+const ler = (frame, banco, loja, chave) => frame.evaluate(([banco, loja, chave]) => new Promise((ok, erro) => {
+  const abrir = indexedDB.open(banco)
   abrir.onerror = erro
   abrir.onsuccess = () => {
-    const leitura = abrir.result.transaction('dados').objectStore('dados').get('desenho')
-    leitura.onsuccess = () => { abrir.result.close(); ok((leitura.result?.elements || []).map(e => [e.type, e.text || ''])) }
+    const l = abrir.result.transaction(loja).objectStore(loja), leitura = chave === undefined ? l.getAll() : l.get(chave)
+    leitura.onsuccess = () => { abrir.result.close(); ok(leitura.result) }
   }
-}))
+}), [banco, loja, chave])
+const NOVO = 'lousa-especialista-quadros'
+// O quadro aberto, como está gravado.
+const cena = async frame => ler(frame, NOVO, 'cenas', await ler(frame, NOVO, 'geral', 'atual'))
+const guardado = async frame => ((await cena(frame))?.elements || []).map(e => [e.type, e.text || ''])
+const abrirArquivo = async (t, arquivo) => {
+  await t.quadro.getByRole('button', { name: 'Meus quadros' }).click()
+  const [seletor] = await Promise.all([t.page.waitForEvent('filechooser'), t.quadro.locator('dialog.quadros').getByRole('button', { name: 'Abrir arquivo' }).click()])
+  await seletor.setFiles(arquivo)
+}
 
 ;(async () => {
   const browser = await chromium.launch(require('./smoke-launch.cjs')())
@@ -35,7 +45,7 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     await quadro.locator('canvas.interactive').waitFor()
     await quadro.getByRole('button', { name: 'Salvar arquivo' }).waitFor()
     await page.waitForTimeout(800)
-    return { context, page, quadro, externos, frame: () => page.frames().find(f => f.url().includes('/lousa/')) }
+    return { context, page, quadro, externos, frame: () => page.frames().find(f => f.url().endsWith('/lousa/index.html')) }
   }
   try {
     for (const [width, height, tema] of [[1280, 689, 'dark'], [1366, 657, 'dark'], [1366, 657, 'light'], [1440, 789, 'dark'], [1536, 753, 'dark'], [1920, 969, 'light'], [768, 1024, 'dark'], [390, 844, 'dark'], [390, 844, 'light'], [844, 390, 'dark']]) {
@@ -50,7 +60,7 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
       const menu = await barra.isVisible().then(v => v ? barra.boundingBox() : null)
       if (menu) assert.ok(lousa.y + lousa.height <= menu.y + 1, nome + ': o menu de baixo não cobre a lousa')
       const dentro = await quadro.locator('body').evaluate(() => {
-        const caixas = [...document.querySelectorAll('.arquivo button, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
+        const caixas = [...document.querySelectorAll('.barra button, .barra .nome, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
         const fora = caixas.filter(([, r]) => r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1).map(([n]) => String(n))
         const bate = []
         for (let i = 0; i < caixas.length; i++) for (let j = i + 1; j < caixas.length; j++) {
@@ -95,7 +105,7 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     await a.quadro.locator('.lousa:not(.theme--dark)').first().waitFor()
 
     const [arquivo] = await Promise.all([a.page.waitForEvent('download'), a.quadro.getByRole('button', { name: 'Salvar arquivo' }).click()])
-    assert.match(arquivo.suggestedFilename(), /^lousa-\d{4}-\d\d-\d\d\.lousa$/)
+    assert.equal(arquivo.suggestedFilename(), 'Quadro 1.lousa')
     const salvo = path.join(out, 'desenho.lousa')
     await arquivo.saveAs(salvo)
 
@@ -116,8 +126,7 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
 
     // Em outro navegador, sem nada guardado, o arquivo traz o desenho inteiro.
     const b = await abrir(1280, 689, 'dark')
-    const [seletor] = await Promise.all([b.page.waitForEvent('filechooser'), b.quadro.locator('.arquivo').getByRole('button', { name: 'Abrir' }).click()])
-    await seletor.setFiles(salvo)
+    await abrirArquivo(b, salvo)
     await b.page.waitForTimeout(2000)
     assert.deepEqual(await guardado(b.frame()), desenho)
 
@@ -158,15 +167,15 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     await outra.page.close()
 
     // Se a leitura falhar, avisa e não grava por cima do desenho guardado.
-    const antes = await guardado(c.page.frames().find(f => f.url().includes('/lousa/')))
+    const antes = await guardado(c.page.frames().find(f => f.url().endsWith('/lousa/index.html')))
     await c.context.addInitScript(() => { if (location.pathname.includes('/lousa/') && sessionStorage.getItem('falhar')) IDBObjectStore.prototype.get = () => { throw new Error('leitura simulada') } })
     await c.page.evaluate(() => sessionStorage.setItem('falhar', '1'))
-    await c.page.reload(); await c.quadro.getByText('Não foi possível abrir o desenho guardado').first().waitFor()
+    await c.page.reload(); await c.quadro.getByText('Não foi possível abrir os quadros guardados').first().waitFor()
     await riscar(c); await c.page.waitForTimeout(900)
     await c.page.evaluate(() => sessionStorage.removeItem('falhar'))
     await c.page.evaluate(() => { location.hash = '#feriados' }); await c.page.locator('iframe.lousa').waitFor({ state: 'detached' })
     const limpo = await c.context.newPage(); await limpo.goto(`${base}/#lousa`); await limpo.frameLocator('iframe.lousa').locator('canvas.interactive').waitFor(); await limpo.waitForTimeout(600)
-    assert.deepEqual(await guardado(limpo.frames().find(f => f.url().includes('/lousa/'))), antes, 'falha de leitura não apaga o desenho')
+    assert.deepEqual(await guardado(limpo.frames().find(f => f.url().endsWith('/lousa/index.html'))), antes, 'falha de leitura não apaga o desenho')
 
     // Arquivo recebido de fora não chama nenhum site, nem ao abrir nem ao recarregar.
     const pedidos = []
@@ -179,19 +188,136 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
     fs.writeFileSync(hostil, JSON.stringify({ type: 'lousa', version: 2, source: 'x', appState: {}, elements: [
       item('i', 'image', { fileId: 'f1', status: 'saved', scale: [1, 1] }), item('s', 'image', { fileId: 'f2', status: 'saved', scale: [1, 1], x: 500 }),
       item('p', 'iframe', { y: 300, customData: { generationData: { status: 'done', html: `<img src="${alvo}/img"><script>fetch('${alvo}/pagina')</script>` } } }), item('e', 'embeddable', { y: 300, x: 500, link: alvo + '/site' }),
+      item('m', 'image', { fileId: 'mapa-x', status: 'saved', scale: [1, 1], y: 600, customData: { mapa: { v: 1, folha: { id: 'a', titulo: 'Folha 1', corFoco: `#000000"/><image href="x" onerror="fetch('${alvo}/codigo')"/><rect fill="#000000`, raiz: { id: 'b', texto: 'Mapa de fora', filhos: [], imagem: { id: 'im', w: 40, h: 40 }, link: alvo + '/link' } }, imagens: { im: alvo + '/mapa.png' } } } }),
     ], files: { f1: { id: 'f1', mimeType: 'image/png', created: 1, dataURL: alvo + '/remota.png' }, f2: { id: 'f2', mimeType: 'image/svg+xml', created: 1, dataURL: 'data:image/svg+xml;base64,' + svg } } }))
     const h = await abrir(1280, 689, 'dark')
-    const [escolha] = await Promise.all([h.page.waitForEvent('filechooser'), h.quadro.locator('.arquivo').getByRole('button', { name: 'Abrir' }).click()])
-    await escolha.setFiles(hostil); await h.page.waitForTimeout(1800)
+    await abrirArquivo(h, hostil); await h.page.waitForTimeout(1800)
     assert.ok((await guardado(h.frame())).length > 0, 'o arquivo de teste abriu')
+    await h.frame().evaluate(() => window.mapaNaLousa.abrir('m')); await h.page.waitForTimeout(1200)
+    assert.equal(await h.quadro.frameLocator('#mapaBloco').locator('image').count(), 0, 'o mapa recebido não põe código na página')
     await h.page.reload(); await h.quadro.locator('canvas.interactive').waitFor(); await h.page.waitForTimeout(1500)
     fora.close()
     assert.deepEqual(pedidos, [], 'arquivo de terceiros não chama outro site')
 
+    // O desenho único da Lousa anterior vira o quadro "Meu desenho", com a biblioteca; o banco antigo fica como estava.
+    const v = await browser.newContext({ viewport: { width: 1280, height: 689 }, locale: 'pt-BR' }), semente = await v.newPage()
+    await semente.goto(`${base}/#feriados`)
+    await semente.evaluate(el => new Promise((ok, no) => {
+      const r = indexedDB.open('lousa-especialista', 1)
+      r.onupgradeneeded = () => r.result.createObjectStore('dados')
+      r.onerror = no
+      r.onsuccess = () => {
+        const t = r.result.transaction('dados', 'readwrite'), s = t.objectStore('dados')
+        s.put({ elements: el, appState: {}, files: {}, gravadoEm: 1000 }, 'desenho'); s.put([{ id: 'l1', status: 'unpublished', created: 1, elements: el }], 'biblioteca')
+        t.oncomplete = () => { r.result.close(); ok() }
+      }
+    }), [item('antigo', 'rectangle', {})])
+    for (const vez of ['primeira', 'segunda']) {
+      await semente.goto(`${base}/#lousa`); await semente.reload()
+      const q = semente.frameLocator('iframe.lousa'); await q.locator('canvas.interactive').waitFor(); await semente.waitForTimeout(900)
+      const f = semente.frames().find(x => x.url().endsWith('/lousa/index.html'))
+      assert.equal(await q.getByLabel('Nome do quadro').inputValue(), 'Meu desenho', vez + ' abertura')
+      assert.deepEqual([(await cena(f)).elements.length, (await ler(f, NOVO, 'geral', 'biblioteca')).length, (await ler(f, NOVO, 'fichas')).length, (await ler(f, 'lousa-especialista', 'dados', 'desenho')).elements.length], [1, 1, 1, 1], vez + ' abertura: nada se perde nem se repete')
+    }
+    await v.close()
+
+    // Quadros: novo, renomear, favorito, lixeira e volta.
+    const q = await abrir(1280, 689, 'dark')
+    const meus = () => q.quadro.getByRole('button', { name: 'Meus quadros' }).click(), janela = q.quadro.locator('dialog.quadros')
+    await riscar(q); await q.page.waitForTimeout(2200)
+    await meus(); assert.equal(await janela.locator('.mini img').count(), 1, 'miniatura do quadro'); await janela.getByRole('button', { name: 'Novo quadro' }).click(); await q.page.waitForTimeout(600)
+    await q.quadro.getByLabel('Nome do quadro').fill('Garantias'); await q.page.keyboard.press('Enter'); await q.page.waitForTimeout(300)
+    await meus(); await janela.getByRole('button', { name: 'Favoritar Garantias' }).click(); await janela.getByRole('button', { name: 'Favoritos', exact: true }).click()
+    assert.equal(await janela.locator('li').count(), 1, 'favoritos')
+    await q.page.screenshot({ path: path.join(out, 'lousa-meus-quadros.png') })
+    await janela.getByRole('button', { name: 'Mover Garantias para a lixeira' }).click(); await q.page.waitForTimeout(700); await janela.getByRole('button', { name: 'Fechar' }).click()
+    assert.equal(await naTela(q), 1, 'com o quadro aberto na lixeira, volta ao anterior com o desenho inteiro')
+
+    // Mapa mental: criar, escrever, sair com a edição aberta, reabrir com dois cliques.
+    await q.quadro.locator('[data-testid="toolbar-mapa"]').click(); await q.quadro.getByRole('button', { name: 'Mapa novo' }).click()
+    const mapa = q.quadro.frameLocator('#mapaBloco'); await mapa.locator('#pronto').waitFor(); await q.page.waitForTimeout(500)
+    await q.page.keyboard.type('Crédito PJ'); await q.page.waitForTimeout(200)
+    await q.page.screenshot({ path: path.join(out, 'lousa-mapa.png') })
+    await q.page.evaluate(() => { location.hash = '#feriados' }); await q.page.locator('iframe.lousa').waitFor({ state: 'detached' })
+    await q.page.evaluate(() => { location.hash = '#lousa' }); await q.quadro.locator('canvas.interactive').waitFor(); await q.page.waitForTimeout(1500)
+    const doQuadro = () => q.page.frames().find(f => f.url().endsWith('/lousa/index.html'))
+    const bloco = async () => (await cena(doQuadro())).elements.find(e => e.customData?.mapa)
+    assert.equal((await bloco()).customData.mapa.folha.raiz.texto, 'Crédito PJ', 'trocar de seção no meio da edição guarda o mapa')
+    await doQuadro().evaluate(id => window.mapaNaLousa.abrir(id), (await bloco()).id); await mapa.locator('#pronto').click(); await q.page.waitForTimeout(600)
+    assert.equal((await bloco()).customData.mapa.folha.raiz.texto, 'Crédito PJ', 'reabrir não muda o mapa')
+
+    // Caracteres e post-it: Ω põe no quadro; Tab cria o próximo ao lado, já para escrever.
+    const antesOmega = (await guardado(doQuadro())).length
+    await q.quadro.locator('[data-testid="toolbar-caracteres"]').click(); await q.quadro.locator('#caracteres .grade button').first().click(); await q.page.keyboard.press('Escape'); await q.page.waitForTimeout(700)
+    assert.equal((await guardado(doQuadro())).length, antesOmega + 1, 'o caractere entra no quadro')
+    const novoQuadro = async () => { await meus(); await janela.getByRole('button', { name: 'Novo quadro' }).click(); await q.page.waitForTimeout(600) }
+    await novoQuadro()
+    const cx = await q.page.locator('iframe.lousa').boundingBox()
+    await q.page.mouse.click(cx.x + 640, cx.y + 560); await q.page.keyboard.press('Escape')
+    await q.quadro.locator('[data-testid="toolbar-stickynote"]').first().click(); await q.page.mouse.click(cx.x + 420, cx.y + 260); await q.page.waitForTimeout(300)
+    await q.page.keyboard.type('Prazo'); await q.page.keyboard.press('Tab'); await q.page.waitForTimeout(300); await q.page.keyboard.type('Garantia'); await q.page.keyboard.press('Escape'); await q.page.waitForTimeout(900)
+    const itens = (await cena(doQuadro())).elements
+    assert.deepEqual([itens.filter(e => e.type === 'stickynote').length, itens.filter(e => e.type === 'text').map(e => e.text).sort()], [2, ['Garantia', 'Prazo']], 'Tab cria o próximo post-it')
+    await q.page.screenshot({ path: path.join(out, 'lousa-postit.png') })
+    // Barra: tudo à vista; nos três pontinhos, só o Mermaid. O quadro começa abaixo do menu.
+    await novoQuadro()
+    for (const nome of ['lasso', 'autoshape', 'frame', 'image', 'mapa', 'caracteres', 'bucketfill', 'laser']) assert.equal(await q.quadro.locator(`.App-toolbar [data-testid="toolbar-${nome}"]`).count(), 1, nome + ' na barra')
+    await q.quadro.locator('.App-toolbar__extra-tools-trigger').click()
+    assert.deepEqual(await q.quadro.locator('.App-toolbar__extra-tools-dropdown button').evaluateAll(b => b.map(x => x.dataset.testid)), ['toolbar-mermaid'], 'só o Mermaid nos três pontinhos')
+    await q.page.keyboard.press('Escape')
+    assert.ok(await doQuadro().evaluate(() => document.querySelector('.area > .lousa').getBoundingClientRect().top >= document.querySelector('.App-toolbar').getBoundingClientRect().bottom), 'o quadro começa abaixo do menu')
+    // Janela baixa e estreita: a barra não pode ficar trocando de modo sem parar.
+    for (const altura of [655, 640, 625, 612]) {
+      await q.page.setViewportSize({ width: 900, height: altura }); await q.page.waitForTimeout(500)
+      const trocas = await doQuadro().evaluate(async () => { let n = 0; const o = new MutationObserver(m => { n += m.length }); o.observe(document.querySelector('.lousa'), { attributes: true, attributeFilter: ['class'] }); await new Promise(ok => setTimeout(ok, 500)); o.disconnect(); return n })
+      assert.ok(trocas < 2, `altura ${altura}: a barra fica parada (trocou ${trocas} vezes)`)
+    }
+    await q.page.setViewportSize({ width: 1280, height: 689 }); await q.page.waitForTimeout(500)
+
+    // Cores: a roda pinta, a cor não inverte no escuro e o texto continua legível.
+    await q.page.mouse.click(cx.x + 640, cx.y + 560); await q.page.keyboard.press('Escape')
+    await riscar(q, 200); await q.page.waitForTimeout(400)
+    await q.quadro.locator('[data-openpopup="elementBackground"]').click()
+    assert.equal(await q.quadro.locator('.cores-roda [data-cor]').count(), 61, 'roda: 12 cores em 5 tons e o branco')
+    await q.quadro.locator('.cores-fileira [aria-label="Azul"]').click(); await q.page.waitForTimeout(300)
+    await q.page.screenshot({ path: path.join(out, 'lousa-cores.png') })
+    await q.page.keyboard.press('Escape'); await q.page.keyboard.press('Enter'); await q.page.keyboard.type('Oi'); await q.page.keyboard.press('Escape'); await q.page.waitForTimeout(900)
+    const pintado = (await cena(doQuadro())).elements
+    assert.deepEqual([pintado.find(e => e.type === 'rectangle').backgroundColor, pintado.find(e => e.type === 'text').strokeColor], ['#0131ffff', '#ffffffff'], 'azul do Itaú com texto branco')
+
+    // Caixa de texto: ao digitar, a linha quebra e a caixa cresce para baixo.
+    await novoQuadro()
+    await q.page.keyboard.press('t'); await q.page.mouse.click(cx.x + 300, cx.y + 250); await q.page.keyboard.type('Reunião com a equipe para definir os próximos passos, os responsáveis por cada parte e as datas de entrega'); await q.page.keyboard.press('Escape'); await q.page.waitForTimeout(900)
+    const caixa = (await cena(doQuadro())).elements.find(e => e.type === 'text')
+    assert.ok(caixa.width <= 481 && caixa.text.includes('\n'), 'texto longo quebra a linha sozinho'); assert.equal(caixa.strokeColor, '#000001', 'texto solto: preto no claro, branco no escuro')
+    assert.deepEqual(q.externos, [], 'quadros, mapa e post-it não pedem nada a outro site')
+
+
+    // Apresentação (item 52): áreas com título viram telas, linha por fora, play e saída.
+    const apresentacao = path.join(out, 'apresentacao.lousa')
+    const area = (id, x, name) => item(id, 'frame', { x, y: 100, width: 800, height: 450, name })
+    const dentro = (id, x, text, frameId) => item(id, 'text', { strokeColor: '#ffffffff', x, y: 220, width: 300, height: 40, text, originalText: text, fontSize: 32, fontFamily: 1, textAlign: 'left', verticalAlign: 'top', containerId: null, lineHeight: 1.25, frameId })
+    fs.writeFileSync(apresentacao, JSON.stringify({ type: 'lousa', elements: [area('f1', 100, 'Abertura'), dentro('t1', 180, 'Primeira tela', 'f1'), area('f2', 1100, 'Custos'), dentro('t2', 1180, 'Segunda tela', 'f2')], files: {} }))
+    await abrirArquivo(q, apresentacao); await q.page.waitForTimeout(1200)
+    assert.equal(await q.quadro.locator('.barra .apresentar').isEnabled(), true, 'Apresentar ligado com áreas')
+    assert.deepEqual(await q.quadro.locator('.rodape-apresentacao .ordem button').allTextContents(), ['Abertura', 'Custos'], 'ordem das telas no rodapé')
+    assert.ok(await q.quadro.locator('.linha-apresentacao path').count() >= 2, 'linha na Lousa com duas áreas')
+    await q.quadro.locator('.barra .apresentar').click(); await q.page.waitForTimeout(2200)
+    assert.equal(await q.quadro.locator('.barra-apresentacao').isVisible(), true, 'barra da apresentação')
+    await q.page.screenshot({ path: path.join(out, 'lousa-apresentacao.png') })
+    await q.page.keyboard.press('ArrowRight'); await q.page.waitForTimeout(2200)
+    assert.match(await q.quadro.locator('.aviso-apresentacao').textContent(), /Tela 2 de 2/, 'avançou para a segunda tela')
+        await q.page.keyboard.press('Escape'); await q.page.waitForTimeout(3000)
+        assert.equal(await q.quadro.locator('.barra-apresentacao').isVisible(), false, 'Esc sai da apresentação')
+
+    // Arquivo com defeito não derruba a Lousa: avisa, ou abre só o que presta.
+    const ruim = path.join(out, 'defeito.lousa')
+    fs.writeFileSync(ruim, JSON.stringify({ type: 'lousa', elements: [null, item('b', 'rectangle', { boundElements: {} })], files: { x: null } }))
+    await abrirArquivo(q, ruim); await q.page.waitForTimeout(1200); await q.page.reload(); await q.quadro.getByRole('button', { name: 'Meus quadros' }).waitFor()
+
     // Celular: desenho aberto, sem os avisos fixos que saíram a pedido.
     const cel = await abrir(390, 844, 'dark', { isMobile: true, hasTouch: true })
-    const [escolhaCel] = await Promise.all([cel.page.waitForEvent('filechooser'), cel.quadro.locator('.arquivo').getByRole('button', { name: 'Abrir' }).click()])
-    await escolhaCel.setFiles(salvo); await cel.page.waitForTimeout(1500)
+    await abrirArquivo(cel, salvo); await cel.page.waitForTimeout(1500)
     for (const t of [a, cel]) assert.equal(await t.quadro.getByText(/neste navegador|dados de cliente/).count(), 0, 'sem avisos fixos')
     await cel.page.screenshot({ path: path.join(out, 'lousa-celular-desenho.png') })
 
@@ -222,11 +348,11 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
         const [cheia, caixa] = await t.page.evaluate(() => { const f = document.querySelector('iframe.lousa'), r = f.getBoundingClientRect(); return [document.fullscreenElement === f || f.classList.contains('cheia'), r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight && document.elementFromPoint(20, 10) === f] })
         assert.deepEqual([cheia, caixa], [quer, quer], `${como}: tela cheia ${quer}${semSuporte ? ' com o navegador que ' + semSuporte : ''}`)
       }
-      const botao = nome => t.quadro.locator('.arquivo').getByRole('button', { name: nome, exact: true })
+      const botao = nome => t.quadro.locator('.barra').getByRole('button', { name: nome, exact: true })
       await botao('Tela cheia').click(); await cobre(true, 'botão')
       if (!semSuporte) await t.page.screenshot({ path: path.join(out, 'lousa-tela-cheia.png') })
       await botao('Sair da tela cheia').click(); await cobre(false, 'botão')
-      await t.quadro.locator('canvas.interactive').click({ position: { x: 600, y: 400 } })
+      await t.quadro.locator('canvas.interactive').click({ position: { x: 600, y: 300 } })
       await t.page.keyboard.press('Alt+Enter'); await cobre(true, 'atalho na Lousa')
       await t.page.keyboard.press('Alt+Enter'); await cobre(false, 'atalho na Lousa')
       await t.page.evaluate(() => { document.activeElement.blur(); window.focus() })
@@ -241,6 +367,6 @@ const guardado = frame => frame.evaluate(() => new Promise((ok, erro) => {
       }
       await t.context.close()
     }
-    console.log('smoke-lousa: dez tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, celular e tela cheia ok')
+    console.log('smoke-lousa: dez tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, desenho de antes, quadros, mapa, caracteres, post-it, barra, cores, caixa de texto, apresentação, celular e tela cheia ok')
   } finally { await browser.close() }
 })().catch(e => { console.error(e); process.exitCode = 1 })

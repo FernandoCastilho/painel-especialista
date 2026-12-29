@@ -1,31 +1,40 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import "./cores"; // antes do motor, que já usa as cores ao carregar
+import { Component, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Excalidraw as Quadro, MainMenu, WelcomeScreen, Footer, restoreElements } from "@excalidraw/excalidraw";
+import { Excalidraw as Quadro, MainMenu, WelcomeScreen, Footer, restoreElements, exportScene, loadFromBlob, CaptureUpdateAction } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import "./estilo.css";
-import { ler, gravar, guardarEmergencia, comEmergencia, avisarJanelas, ouvirJanelas } from "./armazenamento";
+import * as quadros from "./quadros";
+// Ajudas da Lousa. Falam com o editor por window.lousaAPI e entram antes dele, para ouvir o teclado primeiro.
+import "./mapa-na-lousa";
+import "./copiar-texto";
+import "./guias";
+import "./caracteres";
+import "./post-it";
+import "./zoom-na-selecao";
+import "./laser-reto";
+import "./faixa-do-menu.css";
+import "./cores.css";
+import "./lousa-apresentacao";
+import "./lousa-apresentacao.css";
 
 window.EXCALIDRAW_ASSET_PATH = new URL("./", document.baseURI).href; // fontes só da nossa pasta
 
 // Só o que vale guardar da tela: posição, grade e estilo escolhido. O tema é o do Painel.
 const PREFERENCIAS = /^(currentItem|scroll[XY]$|zoom$|viewBackgroundColor$|grid|objectsSnapMode|zenMode)/;
 const filtrar = (estado) => Object.fromEntries(Object.entries(estado).filter(([k]) => PREFERENCIAS.test(k)));
-
-const carregar = async () => {
-  const d = comEmergencia(await ler("desenho"));
-  return d ? { ...d, elements: restoreElements(d.elements, null, { repairBindings: true }) } : null;
-};
-
+const restaurar = (elements) => restoreElements(elements, null, { repairBindings: true });
+const comImagem = (files) => Object.values(files ?? {}).filter((f) => typeof f?.dataURL === "string");
 const ERRO = "Não foi possível guardar neste navegador. Salve o arquivo.";
-const ERRO_LER = "Não foi possível abrir o desenho guardado. Recarregue a página. Até lá, só o arquivo salva.";
+const ERRO_LER = "Não foi possível abrir os quadros guardados. Nada foi apagado. Recarregue a página.";
 
 // Mesma origem que o Painel: copia o tema dele e acompanha a troca.
-const temaDoPainel = () => {
-  try { return parent.document.documentElement.dataset.theme === "light" ? "light" : "dark"; } catch { return "dark"; }
-};
+const temaDoPainel = () => { try { return parent.document.documentElement.dataset.theme === "light" ? "light" : "dark"; } catch { return "dark"; } };
+const vestir = () => { const t = temaDoPainel(); if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t; }; // só troca se mudou: aberta sozinha, a página observa a si mesma
+vestir();
+try { new MutationObserver(vestir).observe(parent.document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); } catch { /* fora do Painel */ }
 
-// Os botões usam os atalhos do próprio editor. Assim valem a pergunta antes de
-// substituir o desenho e o "salvar por cima" do arquivo já aberto.
+// Usa o atalho do próprio editor para salvar o arquivo.
 const atalho = (key) => {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   document.dispatchEvent(new KeyboardEvent("keydown", { key, code: `Key${key.toUpperCase()}`, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true }));
@@ -60,32 +69,32 @@ const TelaCheia = () => {
   const nome = cheia ? "Sair da tela cheia" : "Tela cheia";
   return <button type="button" onClick={alternarTela} title={`${nome} (${ATALHO_TELA})`} aria-label={nome}><Icone d={cheia ? "M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5" : "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"} /></button>;
 };
-const Arquivo = () => (
-  <div className="arquivo">
-    <TelaCheia />
-    <button type="button" onClick={() => atalho("o")} title="Abrir arquivo salvo"><Icone d="M3 6h6l2 2h10v11H3z" /><span>Abrir</span></button>
-    <button type="button" className="principal" onClick={() => atalho("s")} title="Salvar arquivo para reabrir depois"><Icone d="M12 4v11m-4-4 4 4 4-4M4 20h16" /><span>Salvar arquivo</span></button>
-  </div>
-);
 
-function App({ inicial, biblioteca, falhouLer }) {
-  const api = useRef(null);
-  const ultimo = useRef(null);
-  const relogio = useRef(0);
-  const gravadoEm = useRef(inicial?.gravadoEm ?? 0);
-  const assinatura = useRef("");
-  const [erro, setErro] = useState(falhouLer ? ERRO_LER : "");
-  const [tema, setTema] = useState(temaDoPainel);
+const miniatura = async (elements, files) => {
+  const vivos = elements.filter((e) => !e.isDeleted);
+  if (!vivos.length) return null;
+  const foto = vivos.some((e) => e.type === "image" || window.lousaCores.exata(e.backgroundColor)); // marca para a tela escura não inverter a foto nem a cor exata
+  const b = await exportScene({ type: "jpeg", data: { elements: vivos, files, appState: { viewBackgroundColor: "#ffffff" } }, config: { maxWidthOrHeight: 480, padding: 16 } });
+  return new Promise((ok) => { const l = new FileReader(); l.onload = () => ok(l.result.length < 90000 ? l.result.replace(";", foto ? ";foto=1;" : ";") : null); l.readAsDataURL(b); });
+};
 
+function Desenho({ id, inicial, biblioteca, aoErro, aoArquivo }) {
+  const api = useRef(null), ultimo = useRef(null), relogio = useRef(0), relogioMini = useRef(0), assinatura = useRef("");
+  const apagados = useRef(inicial.apagados ?? {}), arquivos = useRef(inicial.files ?? {});
+  const [tema, setTema] = useState(() => document.documentElement.dataset.theme);
   useEffect(() => {
-    document.documentElement.dataset.theme = tema;
-  }, [tema]);
-  useEffect(() => {
-    try {
-      const olho = new MutationObserver(() => setTema(temaDoPainel()));
-      olho.observe(parent.document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-      return () => olho.disconnect();
-    } catch { return undefined; }
+    const olho = new MutationObserver(() => setTema(document.documentElement.dataset.theme));
+    olho.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => olho.disconnect();
+  }, []);
+
+  const montar = useCallback((d) => {
+    const fora = { ...apagados.current }, elements = [];
+    for (const e of d.elements) if (e.isDeleted) fora[e.id] = e.version; else { delete fora[e.id]; elements.push(e); }
+    apagados.current = Object.fromEntries(Object.entries(fora).slice(-2000));
+    const usados = new Set(elements.map((e) => e.fileId).filter(Boolean)), files = {};
+    for (const k of usados) { const f = d.files[k] ?? arquivos.current[k]; if (f) files[k] = f; }
+    return { elements, appState: filtrar(d.appState), files, apagados: apagados.current };
   }, []);
 
   // saindo: a página pode acabar antes de o navegador gravar, então deixa uma cópia imediata.
@@ -94,77 +103,82 @@ function App({ inicial, biblioteca, falhouLer }) {
     const d = ultimo.current;
     if (!d) return;
     ultimo.current = null;
-    const em = Date.now();
     try {
-      const elements = d.elements.filter((e) => !e.isDeleted);
-      const usados = new Set(elements.map((e) => e.fileId).filter(Boolean));
-      const files = Object.fromEntries(Object.entries(d.files).filter(([id]) => usados.has(id)));
-      if (saindo) guardarEmergencia({ elements, appState: filtrar(d.appState), gravadoEm: em });
-      await gravar("desenho", { elements, appState: filtrar(d.appState), files, gravadoEm: em });
-      gravadoEm.current = em;
-      guardarEmergencia(null);
-      avisarJanelas();
-      setErro("");
-    } catch (e) {
-      console.error(e);
-      ultimo.current ??= d;
-      setErro(ERRO);
-    }
-  }, []);
+      const cena = montar(d);
+      if (saindo === true) quadros.guardarEmergencia(id, cena);
+      await quadros.salvar(id, cena);
+      aoErro("");
+    } catch (e) { console.error(e); ultimo.current ??= d; aoErro(ERRO); }
+  }, [id, montar, aoErro]);
 
   const mudou = useCallback((elements, appState, files) => {
-    if (falhouLer) return; // o desenho antigo continua guardado: não grava por cima dele
     // onChange também dispara com o mouse parado: só grava quando algo mudou.
-    const nova = elements.reduce((s, e) => (s * 31 + e.versionNonce) | 0, elements.length) + JSON.stringify(filtrar(appState)) + Object.keys(files).length;
-    if (nova === assinatura.current) return;
-    const primeira = assinatura.current === "";
+    const desenho = elements.reduce((s, e) => (s * 31 + e.versionNonce) | 0, elements.length) + ":" + Object.keys(files).length + ":" + [appState.viewBackgroundColor, appState.gridModeEnabled, appState.gridSize, appState.gridStep];
+    const nova = desenho + JSON.stringify(filtrar(appState)), antes = assinatura.current;
+    if (nova === antes) return;
     assinatura.current = nova;
-    if (primeira) return;
+    if (antes === "") return;
+    // Fundo e grade contam. Rolar ou ampliar não conta como edição: fica só para a próxima gravação do desenho.
+    if (antes.startsWith(desenho)) { if (ultimo.current) ultimo.current = { elements, appState, files }; return; }
     ultimo.current = { elements, appState, files };
     clearTimeout(relogio.current);
     relogio.current = setTimeout(salvar, 300);
-  }, [salvar, falhouLer]);
+    clearTimeout(relogioMini.current);
+    relogioMini.current = setTimeout(async () => {
+      try { const m = await miniatura(elements, files); await salvar(); if (m !== quadros.ficha(id)?.miniatura) await quadros.salvar(id, undefined, m); } catch (e) { console.warn(e); }
+    }, 1500);
+  }, [salvar, id]);
+
+  // Desenho que veio de arquivo, ou da Lousa anterior, ainda não tem miniatura.
+  useEffect(() => {
+    if (!quadros.ficha(id)?.miniatura) miniatura(restaurar(inicial.elements), arquivos.current).then((m) => m && quadros.salvar(id, undefined, m)).catch(console.warn);
+  }, [id, inicial]);
 
   useEffect(() => {
-    // Ao sair da aba, grava na hora. Ao voltar, ou quando outra janela grava, pega o desenho mais novo.
-    const sair = () => salvar(true);
-    const visibilidade = async () => {
-      if (document.hidden) return sair();
-      if (falhouLer || ultimo.current || !api.current) return;
-      try {
-        const d = await carregar();
-        if (d && d.gravadoEm > gravadoEm.current) {
-          gravadoEm.current = d.gravadoEm;
-          api.current.addFiles(Object.values(d.files ?? {}));
-          api.current.updateScene({ elements: d.elements });
-        }
-      } catch (e) { console.warn(e); }
+    const sair = () => {
+      // Mapa aberto para edição: passa o que está na tela para o quadro antes de guardar.
+      if (window.mapaNaLousa.garantir()) mudou(api.current.getSceneElementsIncludingDeleted(), api.current.getAppState(), api.current.getFiles());
+      salvar(true);
     };
-    document.addEventListener("visibilitychange", visibilidade);
+    const visivel = () => { if (document.hidden) sair(); };
+    document.addEventListener("visibilitychange", visivel);
     addEventListener("pagehide", sair); // trocar de seção no Painel também passa por aqui
-    const parar = ouvirJanelas(visibilidade);
-    return () => { document.removeEventListener("visibilitychange", visibilidade); removeEventListener("pagehide", sair); parar(); };
-  }, [salvar, falhouLer]);
+    const parar = quadros.ouvir((tipo, qual, cena) => {
+      if (tipo !== "cena" || qual !== id || !api.current) return;
+      const agora = montar({ elements: api.current.getSceneElementsIncludingDeleted(), appState: api.current.getAppState(), files: api.current.getFiles() });
+      const junta = quadros.mesclar(agora, cena);
+      apagados.current = junta.apagados;
+      arquivos.current = { ...arquivos.current, ...cena.files };
+      api.current.addFiles(comImagem(cena.files));
+      api.current.updateScene({ elements: restaurar(junta.elements), captureUpdate: CaptureUpdateAction.NEVER });
+    });
+    return () => { window.mapaNaLousa.quadroFechou(); sair(); api.current = null; clearTimeout(relogioMini.current); document.removeEventListener("visibilitychange", visivel); removeEventListener("pagehide", sair); parar(); };
+  }, [salvar, montar, mudou, id]);
 
+  const temPosicao = "scrollX" in (inicial.appState ?? {});
   return (
-    <div className="pagina">
     <Quadro
-      onExcalidrawAPI={(a) => { api.current = a; }}
-      initialData={{ ...inicial, libraryItems: biblioteca, scrollToContent: false }}
-      onLibraryChange={(itens) => { if (!falhouLer) gravar("biblioteca", itens).catch(console.error); }}
+      onExcalidrawAPI={(a) => {
+        window.lousaAPI = a;
+        window.mapaNaLousa.quadroAberto();
+        api.current = a;
+        // Primeira vez neste aparelho: enquadra o desenho inteiro, sem ampliar além de 100%.
+        if (!temPosicao && inicial.elements.length) setTimeout(() => api.current?.setViewport({ target: api.current.getSceneElements(), fit: "scale-down", animation: false, offsets: { ui: true } }), 200);
+      }}
+      initialData={{ elements: restaurar(inicial.elements), appState: inicial.appState, files: Object.fromEntries(comImagem(inicial.files).map((f) => [f.id, f])), libraryItems: biblioteca, scrollToContent: !temPosicao }}
+      onLibraryChange={(itens) => quadros.gravarGeral("biblioteca", itens).catch(console.error)}
       onChange={mudou}
       langCode="pt-BR"
-      name={`lousa-${new Date().toLocaleDateString("sv")}`}
+      name={quadros.ficha(id)?.nome}
       theme={tema}
       autoFocus
       handleKeyboardGlobally
       aiEnabled={false}
       validateEmbeddable={false}
-      UIOptions={{ canvasActions: { export: { saveFileToDisk: true }, toggleTheme: false } }}
-      renderTopRightUI={() => <Arquivo />}
+      UIOptions={{ canvasActions: { export: { saveFileToDisk: true }, toggleTheme: false, loadScene: false } }}
     >
       <MainMenu>
-        <MainMenu.DefaultItems.LoadScene />
+        <MainMenu.Item onSelect={aoArquivo} icon={<Icone d="M3 6h6l2 2h10v11H3z" />} shortcut={/Mac|iPhone|iPad/.test(navigator.platform) ? "Cmd+O" : "Ctrl+O"}>Abrir arquivo</MainMenu.Item>
         <MainMenu.DefaultItems.Export />
         <MainMenu.DefaultItems.SaveAsImage />
         <MainMenu.DefaultItems.SearchMenu />
@@ -176,20 +190,152 @@ function App({ inicial, biblioteca, falhouLer }) {
       </MainMenu>
       <WelcomeScreen>
         <WelcomeScreen.Center>
-          <WelcomeScreen.Center.Logo><span className="logo">Lousa Especialista</span></WelcomeScreen.Center.Logo>
-          <WelcomeScreen.Center.Heading>
-            Salve o arquivo para reabrir depois.
-          </WelcomeScreen.Center.Heading>
-          <WelcomeScreen.Center.Menu>
-            <WelcomeScreen.Center.MenuItemLoadScene />
-            <WelcomeScreen.Center.MenuItemHelp />
-          </WelcomeScreen.Center.Menu>
+          <WelcomeScreen.Center.Heading>Escolha uma ferramenta e desenhe. Para levar o quadro a outro computador, salve o arquivo.</WelcomeScreen.Center.Heading>
         </WelcomeScreen.Center>
       </WelcomeScreen>
-      <Footer>{erro && <span className="erro" role="alert">{erro}</span>}</Footer>
+      <Footer />
     </Quadro>
-    {/* No celular o editor não mostra o rodapé: a falha aparece nesta faixa. */}
-    {erro && <p className="faixa erro" role="alert">{erro}</p>}
+  );
+}
+
+const quando = (t) => {
+  const d = new Date(t), h = new Date();
+  return d.toDateString() === h.toDateString() ? `hoje, ${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}` : d.toLocaleDateString("pt-BR");
+};
+
+const ABAS = { todos: "Todos", favoritos: "Favoritos", lixeira: "Lixeira" };
+const VAZIO = { todos: "Nenhum quadro ainda.", favoritos: "Toque na estrela de um quadro para vê-lo aqui.", lixeira: "A lixeira está vazia." };
+const cabe = { todos: (q) => !q.lixeira, favoritos: (q) => !q.lixeira && !!q.favorito, lixeira: (q) => !!q.lixeira };
+
+function Quadros({ atual, aoAbrir, aoNovo, aoArquivo, aoFechar }) {
+  const ref = useRef(null), [aba, setAba] = useState("todos"), [busca, setBusca] = useState(""), [certeza, setCerteza] = useState(null), [falha, setFalha] = useState("");
+  useEffect(() => { ref.current.showModal(); }, []);
+  const itens = quadros.lista().filter((q) => cabe[aba](q) && q.nome.toLowerCase().includes(busca.trim().toLowerCase()));
+  const tentar = (f) => async () => { setFalha(""); try { await f(); } catch (e) { console.warn(e); setFalha("Não deu certo agora. Tente de novo."); } };
+  return (
+    <dialog ref={ref} className="quadros" aria-labelledby="tq" onClose={aoFechar} onClick={(e) => { if (e.target === ref.current) ref.current.close(); }} onKeyDown={(e) => e.stopPropagation()}>
+      <div className="topo"><h2 id="tq">Meus quadros</h2><button type="button" onClick={() => ref.current.close()}>Fechar</button></div>
+      <div className="acoes"><button type="button" className="principal" onClick={aoNovo}>Novo quadro</button><button type="button" onClick={aoArquivo}>Abrir arquivo</button></div>
+      <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar quadros" aria-label="Buscar quadros" />
+      <div className="abas" role="group" aria-label="Filtro">
+        {Object.entries(ABAS).map(([k, nome]) => <button key={k} type="button" aria-pressed={aba === k} onClick={() => setAba(k)}>{nome}</button>)}
+      </div>
+      {falha && <p className="erro" role="alert">{falha}</p>}
+      <ul>
+        {itens.map((q) => (
+          <li key={q.id} className={q.id === atual ? "atual" : ""}>
+            <button type="button" className="abre" disabled={q.lixeira} onClick={() => aoAbrir(q.id)}>
+              <span className="mini">{q.miniatura && <img src={q.miniatura} alt="" />}</span>
+              <span><b>{q.nome}</b><small>{quando(q.atualizadoEm)}</small></span>
+            </button>
+            {q.lixeira
+              ? <><button type="button" onClick={tentar(() => quadros.paraLixeira(q.id, false))}>Restaurar</button>
+                <button type="button" onClick={certeza === q.id ? tentar(() => quadros.apagarDeVez(q.id)) : () => setCerteza(q.id)}>{certeza === q.id ? "Confirmar" : "Apagar de vez"}</button></>
+              : <><button type="button" aria-pressed={!!q.favorito} aria-label={`${q.favorito ? "Tirar dos favoritos" : "Favoritar"} ${q.nome}`} onClick={tentar(() => quadros.favoritar(q.id, !q.favorito))}>{q.favorito ? "★" : "☆"}</button>
+                <button type="button" aria-label={`Mover ${q.nome} para a lixeira`} onClick={tentar(() => quadros.paraLixeira(q.id, true))}>Lixeira</button></>}
+          </li>
+        ))}
+        {!itens.length && <li className="vazio">{busca ? "Nenhum quadro com esse nome." : VAZIO[aba]}</li>}
+      </ul>
+    </dialog>
+  );
+}
+
+// Um quadro com defeito não pode levar a página junto: a barra e "Meus quadros" continuam funcionando.
+class Protecao extends Component {
+  state = { falhou: false };
+  static getDerivedStateFromError() { return { falhou: true }; }
+  componentDidCatch(e) { console.error(e); }
+  render() { return this.state.falhou ? <p className="abrindo" role="alert">Este quadro não pôde ser aberto. Nada foi apagado. Escolha outro em Meus quadros.</p> : this.props.children; }
+}
+
+function App() {
+  const [aberto, setAberto] = useState(null), [painel, setPainel] = useState(false), [erro, setErro] = useState(""), [, pintar] = useState(0);
+  const arq = useRef(null), pedido = useRef(null);
+  // A biblioteca é uma só para todos os quadros: relida a cada abertura, para trazer o item recém-guardado.
+  const carregar = useCallback(async (id) => {
+    window.mapaNaLousa.garantir(); // mapa aberto para edição: entra no quadro que vai fechar
+    return { id, cena: await quadros.abrir(id), biblioteca: (await quadros.lerGeral("biblioteca")) ?? [] };
+  }, []);
+
+  const abrir = useCallback(async (id) => {
+    pedido.current = id;
+    try {
+      const quadro = await carregar(id);
+      if (pedido.current !== id) return; // a pessoa já pediu outro
+      setAberto(quadro); setPainel(false); setErro("");
+      quadros.gravarGeral("atual", id).catch(console.warn);
+    } catch (e) { console.warn(e); setErro(ERRO_LER); }
+  }, [carregar]);
+  const novo = useCallback(async (nome, cena) => {
+    try { await abrir(await quadros.criar(nome, cena)); } catch (e) { console.warn(e); setPainel(false); setErro(ERRO); }
+  }, [abrir]);
+
+  useEffect(() => {
+    const parar = quadros.ouvir((tipo) => { if (tipo === "lista") pintar((n) => n + 1); });
+    (async () => {
+      const ultimo = await quadros.lerGeral("atual").catch(() => null), vivos = quadros.lista().filter((q) => !q.lixeira);
+      const id = vivos.some((q) => q.id === ultimo) ? ultimo : vivos[0]?.id;
+      if (id) abrir(id); else novo();
+    })();
+    return parar;
+  }, [abrir, novo]);
+
+  // Ctrl+O abre o arquivo num quadro novo. Sem isto, o navegador abriria a janela dele.
+  useEffect(() => {
+    const tecla = (e) => {
+      if (e.key.toLowerCase() !== "o" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      arq.current.click();
+    };
+    addEventListener("keydown", tecla, true);
+    return () => removeEventListener("keydown", tecla, true);
+  }, []);
+
+  // O quadro aberto foi para a lixeira: abre o seguinte.
+  const f = aberto && quadros.ficha(aberto.id), sumiu = aberto && (!f || f.lixeira);
+  useEffect(() => {
+    if (!sumiu) return;
+    const q = quadros.lista().find((x) => !x.lixeira);
+    if (q) carregar(q.id).then(setAberto, console.warn);
+    else quadros.criar().then(carregar).then(setAberto).catch(() => setErro(ERRO));
+  }, [sumiu, carregar]);
+
+  const receber = async (e) => {
+    const a = e.target.files[0];
+    e.target.value = "";
+    if (!a) return;
+    try {
+      let d;
+      if (/^image\//.test(a.type)) d = await loadFromBlob(a, null, null);
+      else d = JSON.parse(await a.text());
+      if (!Array.isArray(d.elements)) throw new Error("formato");
+      // Confere antes de guardar: arquivo com defeito não pode virar quadro.
+      const cena = {
+        elements: restaurar(d.elements.filter((x) => x && typeof x === "object" && !x.isDeleted)),
+        appState: { viewBackgroundColor: typeof d.appState?.viewBackgroundColor === "string" ? d.appState.viewBackgroundColor : "#ffffff" },
+        files: Object.fromEntries(comImagem(d.files).map((f) => [f.id, f])),
+      };
+      await novo(a.name.replace(/(\.\w{2,10})+$/, "") || undefined, cena);
+    } catch (x) { console.warn(x); setPainel(false); setErro("Este arquivo não é um desenho da Lousa."); }
+  };
+  const aoArquivo = () => arq.current.click();
+
+  return (
+    <div className="pagina">
+      <header className="barra" onKeyDown={(e) => e.stopPropagation()}>
+        <button type="button" className="meus" aria-haspopup="dialog" onClick={() => setPainel(true)}>Meus quadros</button>
+        {f && <input key={f.id + f.nome} className="nome" aria-label="Nome do quadro" maxLength={120} defaultValue={f.nome} autoComplete="off"
+          onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }}
+          onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== f.nome) quadros.renomear(f.id, n).catch(() => setErro(ERRO)); else e.target.value = f.nome; }} />}
+        <span className="gap" />
+        <button type="button" onClick={() => atalho("s")} title="Baixar o arquivo do desenho, para reabrir depois" aria-label="Salvar arquivo"><Icone d="M12 4v11m-4-4 4 4 4-4M4 20h16" /><span>Salvar arquivo</span></button>
+        <TelaCheia />
+      </header>
+      {erro && <p className="faixa erro" role="alert">{erro}</p>}
+      <div className="area">{aberto ? <Protecao key={aberto.id}><Desenho id={aberto.id} inicial={aberto.cena} biblioteca={aberto.biblioteca} aoErro={setErro} aoArquivo={aoArquivo} /></Protecao> : <p className="abrindo">Abrindo o quadro</p>}</div>
+      {painel && <Quadros atual={aberto?.id} aoAbrir={abrir} aoNovo={() => novo()} aoArquivo={aoArquivo} aoFechar={() => setPainel(false)} />}
+      <input ref={arq} type="file" hidden accept=".lousa,.json,.png,.svg" onChange={receber} />
     </div>
   );
 }
@@ -197,12 +343,12 @@ function App({ inicial, biblioteca, falhouLer }) {
 const raiz = createRoot(document.getElementById("app"));
 const comecar = async (tentativas = 3) => {
   try {
-    const [inicial, biblioteca] = [await carregar(), await ler("biblioteca")];
-    raiz.render(<App inicial={inicial} biblioteca={biblioteca ?? []} />);
+    await quadros.iniciar();
+    raiz.render(<App />);
   } catch (e) {
     console.error(e);
     if (tentativas > 1) setTimeout(comecar, 300, tentativas - 1);
-    else raiz.render(<App inicial={null} biblioteca={[]} falhouLer />);
+    else raiz.render(<p className="abrindo" role="alert">{ERRO_LER}</p>);
   }
 };
 comecar();

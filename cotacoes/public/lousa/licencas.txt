@@ -34,6 +34,7 @@ Cascadia: © 2020 Microsoft Corporation. All Rights Reserved.
 Excalifont: Copyright (c) 2024 by Excalidraw. All rights reserved.
 Lilita: Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One"
 Nunito: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+Inter: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 Virgil: Copyright (c) 2011 by Your Own Font Foundry. All rights reserved.
 
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
