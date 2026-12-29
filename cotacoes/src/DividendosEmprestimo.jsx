@@ -4,6 +4,7 @@ import './ComparacaoFinanceira.css'
 import './DividendosEmprestimo.css'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { latestCdi } from './cdiFuturo.js'
 import { useMacro } from './useMacro.js'
@@ -95,7 +96,7 @@ export default function DividendosEmprestimo({ onBack }) {
             <header className="cx-heading"><h3>1. Empréstimo da empresa</h3></header>
             <div className="cx-form">
               {moneyField('valor', 'Valor bruto do dividendo atual', 'Valor do novo evento tributário, antes da retenção. Quando o dividendo é creditado antes de ser pago, conte o evento na data do crédito. A simulação toma esse mesmo valor emprestado.')}
-              {field('dataInicio', 'Data da operação', <input id="de-dataInicio" type="date" min={INICIO_IRRF_DIVIDENDOS} value={form.dataInicio} onChange={(e) => set('dataInicio', e.target.value)} />, 'A simulação considera o empréstimo e o fato gerador do dividendo na mesma data. Ela define o mês da retenção e o início do rendimento do caixa.')}
+              {field('dataInicio', 'Data da operação', <DateBR id="de-dataInicio" min={INICIO_IRRF_DIVIDENDOS} value={form.dataInicio} onChange={(v) => set('dataInicio', v)} />, 'A simulação considera o empréstimo e o fato gerador do dividendo na mesma data. Ela define o mês da retenção e o início do rendimento do caixa.')}
               {text('taxa', 'Taxa do empréstimo (% a.m.)', 'Taxa mensal da operação. Garantia: aplicação do sócio.', 'ex.: 1,31')}
               {text('aliquotaPj', 'IRPJ + CSLL da empresa (%)', 'Taxa adotada para o rendimento da empresa e para estimar a economia com juros e IOF dedutíveis. Use a alíquota aplicável à empresa.', 'ex.: 34')}
             </div>

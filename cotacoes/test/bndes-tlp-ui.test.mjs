@@ -16,14 +16,14 @@ const MoneyInput = () => null
 const ScheduleEditor = () => null
 const deps = { './CetExemplo.jsx': { cetExplica: () => null }, './BndesDetails.jsx': { __esModule:true, default: ({children}) => children }, './BndesScheduleEditor.jsx': { __esModule:true, default: ScheduleEditor }, './ExpandablePanel.jsx': { __esModule: true, default: ({ children }) => children }, './format.js': await import('../src/format.js'), './MoneyInput.jsx': { __esModule: true, default: MoneyInput }, './CalculatorHelp.jsx': { __esModule: true, default: () => null }, './moneyInput.js': money, './numeroBr.js': await import('../src/numeroBr.js'), './bndesTlpExigivel.js': engine, './bndesProfileIof.js': profileIof, './BndesProjecaoGrade.jsx': { __esModule: true, default: () => null }, './bndesProjecaoCenarios.js': await import('../src/bndesProjecaoCenarios.js') }
 const module = { exports: {} }
-runInNewContext(code, { module, exports: module.exports, require: name => deps[name] ?? require(name) })
+runInNewContext(code, { module, exports: module.exports, require: name => name === './DateBR.jsx' ? { default: ({ id, value, onChange }) => ({ type: 'input', props: { id, type: 'date', value, onChange: e => onChange(e?.target?.value ?? e) } }) } : deps[name] ?? require(name) })
 const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [el, ...nodes(el.props?.children)] : []
 const text = el => Array.isArray(el) ? el.map(text).join('') : el && typeof el === 'object' ? text(el.props?.children) : typeof el === 'string' || typeof el === 'number' ? String(el) : ''
 async function setup(t) {
   const render = hookRenderer(() => module.exports.default({ onBack() {} }))
   t.after(() => render.close()); await render.settle()
   const field = id => nodes(render.value).find(node => node.props?.id === 'tlp-' + id)
-  const set = async (id, value) => { const node = field(id); node.props.onChange(node.type === MoneyInput || node.type === ScheduleEditor ? value : { target: { value, checked: value } }); await render.settle() }
+  const set = async (id, value) => { const node = field(id); node.props.onChange(node.type === 'input' || node.type === 'select' || node.type === 'textarea' ? { target: { value, checked: value } } : value); await render.settle() }
   const submit = async () => { nodes(render.value).find(node => node.type === 'form').props.onSubmit({ preventDefault() {} }); await render.settle() }
   const rows = () => nodes(render.value).filter(node => node.props?.['aria-label'] === 'Cronograma TLP exigível').flatMap(node => nodes(node).filter(child => child.type === 'tbody')).flatMap(node => nodes(node).filter(child => child.type === 'tr'))
   const ready = async () => {

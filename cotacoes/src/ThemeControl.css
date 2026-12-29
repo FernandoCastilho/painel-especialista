@@ -20,12 +20,22 @@
   .topbar:has(.theme-control) .topbar-brand { flex:none; flex-direction:column; justify-content:center; gap:0; line-height:1.15; }
 }
 
-/* Long section names must yield space to the three 44px mobile controls. */
+/* Long section names yield space to the 44px mobile controls, including fullscreen. */
 @media (max-width:999px) {
   main.app .top:has(.theme-mobile) > h1 {
     min-width:min-content;
+    flex:1 1 0;
+    display:block;
     white-space:normal;
     overflow-wrap:break-word;
     text-wrap:balance;
+  }
+  /* Com tela cheia e a coruja à direita, o botão de tema deixa de ficar na borda.
+     O menu de 220 px ancora na janela para caber em 320 px. */
+  main.app .top .theme-options {
+    position:fixed;
+    top:auto;
+    right:12px;
+    width:min(220px, calc(100vw - 24px));
   }
 }

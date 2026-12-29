@@ -15,7 +15,7 @@ export default function MaMap({ summary, selected, onSelect }) {
         return <g key={state.uf} className="ma-bubble" role="button" tabIndex={0} aria-label={`${state.uf}: ${count} ${count === 1 ? 'transação' : 'transações'}. Ver lista.`} aria-pressed={selected === state.uf}
           onClick={() => onSelect(state.uf)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(state.uf) } }}>
           <title>{state.uf}: {count} {count === 1 ? 'transação' : 'transações'}</title>
-          <circle className="ma-bubble-target" cx={state.x} cy={state.y} r={Math.max(24,radius)}/>
+          <circle className="ma-bubble-target" cx={state.x} cy={state.y} r={Math.max(28, radius + 8)}/>
           <circle cx={state.x} cy={state.y} r={radius}/><text x={state.x} y={state.y} dy=".35em">{count}</text>
           <text className="ma-uf-label" x={state.x + radius + 6} y={state.y} dy=".35em">{state.uf}</text>
         </g>

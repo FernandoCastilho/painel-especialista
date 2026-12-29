@@ -3,6 +3,7 @@ import './CalculatorStandard.css'
 import './CambioFuturo.css'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import CalcBack from './CalcBack.jsx'
+import DateBR from './DateBR.jsx'
 import Flag from './Flag.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { formatarAoSair, lerDecimal as parseDecimal } from './numeroBr.js'
@@ -20,10 +21,12 @@ const comBandeira = (id, nome) => <span className="cf-com-bandeira"><Flag code={
 function Campo({ id, label, value, onChange, ler, type = 'text', placeholder, erro, observacao }) {
   return <div className="cx-field">
     <label htmlFor={id}>{label}</label>
-    <input id={id} type={type} inputMode={type === 'text' ? 'decimal' : undefined}
+    {type === 'date'
+      ? <DateBR id={id} value={value} onChange={onChange} aria-invalid={erro ? true : undefined} aria-describedby={[erro && `${id}-erro`, observacao && `${id}-obs`].filter(Boolean).join(' ') || undefined} />
+      : <input id={id} type={type} inputMode={type === 'text' ? 'decimal' : undefined}
       autoComplete="off" value={value} placeholder={placeholder} aria-invalid={erro ? true : undefined}
       onBlur={ler ? formatarAoSair(ler, onChange) : undefined}
-      aria-describedby={[erro && `${id}-erro`, observacao && `${id}-obs`].filter(Boolean).join(' ') || undefined} onChange={e => onChange(e.target.value)} />
+      aria-describedby={[erro && `${id}-erro`, observacao && `${id}-obs`].filter(Boolean).join(' ') || undefined} onChange={e => onChange(e.target.value)} />}
     {observacao && <small id={`${id}-obs`} className="cf-observacao">{observacao}</small>}
     {erro && <small id={`${id}-erro`} className="cf-resultado-status">{erro}</small>}
   </div>

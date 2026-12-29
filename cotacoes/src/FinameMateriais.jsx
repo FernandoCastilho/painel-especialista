@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useHolidays } from './useHolidays.js'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import PracaContratoBusca from './PracaContratoBusca.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { parseDecimal } from './emprestimo.js'
@@ -360,7 +361,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     </div>
   )
   // fixar: grava o texto no padrão brasileiro ao sair do campo (só nos campos de taxa e percentual).
-  const input = (key, value, onChange, { fixar, ...extra } = {}) => <input id={`fm-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
+  const input = (key, value, onChange, { fixar, ...extra } = {}) => extra.type === 'date'
+    ? <DateBR id={`fm-${key}`} value={value} onChange={onChange} min={extra.min} max={extra.max} aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} />
+    : <input id={`fm-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
     onBlur={fixar ? formatarAoSair(parseDecimal, fixar) : undefined} {...extra} />
 
   const referenciaTipos = [...new Set(grade.cenarios.map(c => CUSTOS_FIXOS.has(c.custo) ? 'pre' : 'pos'))]
