@@ -385,7 +385,9 @@ const abrirArquivo = async (t, arquivo) => {
     await ab.quadro.locator('canvas.interactive').click({ position: { x: 150, y: 400 } }); await ab.page.waitForTimeout(100)
     assert.ok(await visivel(), 'ao voltar ao desenho, a aba aberta fica à vista')
     await ab.page.setViewportSize({ width: 1280, height: 689 }); await abas.nth(18).click(); await ab.quadro.getByRole('tab', { name: 'Quadro 19', selected: true }).waitFor(); await ab.page.waitForTimeout(300)
-    await ab.page.keyboard.press('F2'); assert.equal(await campo.inputValue(), 'Quadro 19', 'F2 logo depois de abrir a aba'); await ab.page.keyboard.press('Escape')
+    await ab.page.keyboard.press('F2'); assert.equal(await campo.inputValue(), 'Quadro 19', 'F2 logo depois de abrir a aba')
+    await ab.frame().evaluate(() => document.querySelector('.area > .lousa').focus()); await ab.page.waitForTimeout(100)
+    assert.ok(await campo.evaluate(c => c === document.activeElement), 'o quadro que acabou de abrir não tira o cursor do nome'); await ab.page.keyboard.press('Escape')
     await ab.context.close()
 
     // Celular: tocar em outra aba logo depois do traço abre no primeiro toque, sem virar mudança de nome.

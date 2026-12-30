@@ -259,7 +259,7 @@ function Quadros({ atual, aoAbrir, aoNovo, aoArquivo, aoFechar }) {
 // Um quadro por aba, na ordem em que foram criados: editar não muda o lugar. Nada troca sozinho, só com o clique.
 // As setas do teclado andam pelas abas sem abrir; Enter ou espaço abre.
 function Abas({ atual, aoAbrir, aoNovo, aoErro }) {
-  const faixa = useRef(null), toque = useRef({}), [nomeando, setNomeando] = useState(null); // { id, tecla }
+  const faixa = useRef(null), toque = useRef({}), saiu = useRef(false), [nomeando, setNomeando] = useState(null); // { id, tecla }
   const itens = quadros.lista().filter(cabe.todos).sort((a, b) => a.criadoEm - b.criadoEm || (a.id < b.id ? -1 : 1));
 
   // A aba aberta fica sempre à vista. Sem scrollIntoView, que rolaria também a página do Painel.
@@ -275,7 +275,7 @@ function Abas({ atual, aoAbrir, aoNovo, aoErro }) {
     const olho = new ResizeObserver(mostrar); // chama já na primeira vez e quando a janela muda de largura
     olho.observe(f);
     // Quem rolou a faixa e voltou ao desenho vê de novo a aba aberta.
-    const voltou = (e) => { if (!f.contains(e.target)) mostrar(); };
+    const voltou = (e) => { if (e.type === "pointerdown") saiu.current = true; if (!f.contains(e.target)) mostrar(); };
     addEventListener("pointerdown", voltou, true); addEventListener("focusin", voltou);
     return () => { olho.disconnect(); removeEventListener("pointerdown", voltou, true); removeEventListener("focusin", voltou); };
   }, [atual, ordem, nomeando]);
@@ -299,6 +299,9 @@ function Abas({ atual, aoAbrir, aoNovo, aoErro }) {
     if (vai !== undefined) { e.preventDefault(); abas[vai].focus(); }
   };
   const terminar = (e, q) => {
+    // O quadro que acabou de abrir pega o foco sozinho: se a pessoa não clicou nem teclou para sair, o cursor volta ao nome.
+    const campo = e.target;
+    if (!saiu.current && e.relatedTarget?.closest(".area")) { setTimeout(() => campo.focus()); return; }
     const n = e.target.value.trim(), voltar = nomeando?.tecla;
     if (n && n !== q.nome) quadros.renomear(q.id, n).catch(() => aoErro(ERRO));
     setNomeando(null);
@@ -309,8 +312,8 @@ function Abas({ atual, aoAbrir, aoNovo, aoErro }) {
     <div className="abas-quadros">
       <div ref={faixa} className="faixa-abas" role="tablist" aria-label="Quadros" onWheel={(e) => { if (!e.deltaX) faixa.current.scrollLeft += e.deltaY; }}>
         {itens.map((q) => q.id === nomeando?.id
-          ? <input key={q.id} className={`nome${q.id === atual ? " atual" : ""}`} aria-label="Nome do quadro" maxLength={120} defaultValue={q.nome} autoComplete="off" autoFocus onFocus={(e) => e.target.select()}
-            onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Escape") e.target.value = q.nome; if (e.key === "Enter" || e.key === "Escape") e.target.blur(); }}
+          ? <input key={q.id} className={`nome${q.id === atual ? " atual" : ""}`} aria-label="Nome do quadro" maxLength={120} defaultValue={q.nome} autoComplete="off" autoFocus onFocus={(e) => { saiu.current = false; if (e.target.value === q.nome) e.target.select(); }}
+            onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Tab") saiu.current = true; if (e.key === "Escape") e.target.value = q.nome; if (e.key === "Enter" || e.key === "Escape") e.target.blur(); }}
             onBlur={(e) => terminar(e, q)} />
           : <button key={q.id} type="button" role="tab" data-quadro={q.id} className={`aba${q.id === atual ? " atual" : ""}`} aria-selected={q.id === atual} aria-controls="quadro-aberto" tabIndex={q.id === parada ? 0 : -1} title={q.nome}
             onPointerDown={(e) => { toque.current = { dedo: e.pointerType !== "mouse", x: e.clientX, y: e.clientY }; }}

@@ -1,0 +1,1 @@
+import{createMinimapEndpoint as t}from"./minimap-shared.chunk-DMajv5TI.js";import"./index-eM2fSNuJ.js";import"./mermaid-Bat9KszD.js";var p=import.meta.url?new URL(import.meta.url):void 0;if(typeof window>"u"&&typeof self<"u"){let o=t(e=>self.postMessage(e));self.onmessage=e=>{o.handle(e.data)}}export{p as WorkerUrl};
