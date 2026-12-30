@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 
 // Ícone "?" com explicação: abre ao passar o mouse, ao focar pelo teclado ou ao tocar/clicar (fixa).
 // `fixed`: o balão sai do contêiner (portal no corpo da página) e se posiciona pela janela, para não ser cortado nem ficar atrás de células de uma tabela com rolagem.
+// `areaRef`: elemento vizinho que também abre o balão sob o mouse (ex.: o cartão do dólar); o clique nele segue sendo dele e fecha o balão.
+// `aoMudar(aberto)`: avisa quem usa, para mostrar algo junto com o balão.
 // `icone` e `className`: outro gatilho com o mesmo comportamento (ex.: a lâmpada do resumo executivo, em Lampada.jsx).
-export default function Help({ label, align = 'left', wide = false, fixed = false, portalTarget, icone = '?', className = '', children }) {
+export default function Help({ label, align = 'left', wide = false, fixed = false, portalTarget, icone = '?', className = '', areaRef, aoMudar, children }) {
   const [pinned, setPinned] = useState(false)
   const [hover, setHover] = useState(false)
   const ref = useRef(null)
@@ -26,6 +28,19 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
   const enter = () => { clearTimeout(leaveTimer.current); setDismissed(false); setHover(true) }
   const leave = () => { clearTimeout(leaveTimer.current); leaveTimer.current = setTimeout(() => setHover(false), floating ? 220 : 0) }
   useEffect(() => () => clearTimeout(leaveTimer.current), [])
+  useEffect(() => { aoMudar?.(show) }, [show, aoMudar])
+  useEffect(() => {
+    const area = areaRef?.current
+    if (!area || mobile) return
+    // Pausa curta: o mouse só de passagem pelo cartão não abre o balão.
+    const entrar = (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(leaveTimer.current); leaveTimer.current = setTimeout(() => { setDismissed(false); setHover(true) }, 200) }
+    const sair = () => { clearTimeout(leaveTimer.current); leaveTimer.current = setTimeout(() => setHover(false), 220) }
+    const clicar = (e) => { if (e.target instanceof Node && ref.current?.contains(e.target)) return; clearTimeout(leaveTimer.current); setPinned(false); setHover(false) }
+    area.addEventListener('pointerenter', entrar)
+    area.addEventListener('pointerleave', sair)
+    area.addEventListener('click', clicar)
+    return () => { area.removeEventListener('pointerenter', entrar); area.removeEventListener('pointerleave', sair); area.removeEventListener('click', clicar) }
+  }, [areaRef, mobile])
   // um balão aberto por vez: abrir outro "?" fecha este na hora (sem esperar o intervalo de saída)
   useEffect(() => {
     if (!show) return
@@ -51,7 +66,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
   // embaixo/em cima. Fecha ao rolar a página.
   useLayoutEffect(() => {
     if (!floating || !show || !ref.current || !popRef.current) return setPos(null)
-    const el = popRef.current, b = ref.current.getBoundingClientRect()
+    const el = popRef.current, b = (areaRef?.current ?? ref.current).getBoundingClientRect()
     const vw = window.innerWidth, vh = window.innerHeight, room = vh - 16
     const maxW = Math.max(240, vw - 16)
     let w = Math.min(el.offsetWidth || 290, maxW), h
@@ -59,7 +74,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
       w = Math.min(cand, maxW)
       el.style.width = `${w}px`
       h = el.offsetHeight
-      if (h <= Math.min(room, 440)) break // deitado: alarga até ficar baixo (ou até a largura máxima)
+      if (h <= Math.min(room, areaRef ? room : 440)) break // deitado: alarga até ficar baixo (ou até a largura máxima)
     }
     const right = vw - 8 - (b.right + 8), leftRoom = b.left - 8 - 8
     let left
@@ -71,7 +86,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
     if (side) top = Math.min(Math.max(8, b.top + b.height / 2 - h / 2), Math.max(8, vh - 8 - h)) // ao lado, centralizado no botão
     else top = b.bottom + 6 + h <= vh - 8 ? b.bottom + 6 : b.top - 6 - h >= 8 ? b.top - 6 - h : Math.max(8, vh - 8 - h)
     setPos({ top, left, width: w })
-  }, [show, floating])
+  }, [show, floating, areaRef])
   useEffect(() => {
     if (!floating || !show) return
     // Fecha só quando a rolagem tira o "?" do lugar: uma rolagem que não mexe nele (por exemplo, a janela de detalhe
@@ -133,7 +148,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
       className={className ? `help ${className}` : 'help'}
       ref={ref}
       onPointerEnter={(e) => !mobile && e.pointerType === 'mouse' && enter()}
-      onPointerLeave={leave}
+      onPointerLeave={areaRef ? undefined : leave}
     >
       <button
         type="button"

@@ -1,0 +1,26 @@
+/* Vol do dia: o cartão não muda; o quadro abre embaixo dele, por cima do que vem depois, sem empurrar a página. */
+.kpi-com-vol > .vol-quadro { position: absolute; top: calc(100% - 14px); left: 0; right: 0; z-index: 30; padding: 0 14px 14px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; background: var(--card); box-shadow: 0 14px 24px rgb(0 0 0 / .35); }
+/* Aberto, cartão e quadro têm o mesmo fundo: parecem uma peça só. */
+.terminal-desk .kpi-com-vol:has(> .vol-quadro) > .kpi { background: var(--card) !important; }
+.vol-quadro { display: grid; gap: 7px; color: var(--mut); font: 400 .8rem/1.4 var(--sans); text-align: left; }
+.pop > .vol-quadro { display: none; }
+@media (max-width: 560px) { .kpi-com-vol > .vol-quadro { display: none; } .pop > .vol-quadro { display: grid; margin-bottom: 14px; } .pop > .vol-quadro > .vol-titulo { padding-top: 0; border-top: 0; } }
+.vol-quadro b { color: var(--fg); }
+.vol-quadro small { font-size: .75rem; }
+.vol-titulo { padding-top: 10px; border-top: 1px solid var(--line); color: var(--fg); font-size: .95rem; font-weight: 700; }
+.is-agitado .vol-titulo { color: var(--amber); }
+.vol-barra { display: grid; grid-template-columns: 6em 1fr auto; align-items: center; gap: 8px; }
+.vol-trilho > span { display: block; height: 8px; border-radius: 4px; background: var(--mut); }
+.is-agitado .vol-hoje .vol-trilho > span { background: var(--amber); }
+.pop.wide:has(> .vol-detalhe) { width: min(430px, calc(100vw - 32px)); padding: 16px 18px; }
+.vol-detalhe { display: block; font-size: .85rem; line-height: 1.5; color: var(--mut); }
+.vol-detalhe > span { display: block; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.vol-detalhe strong { display: block; margin-bottom: 2px; color: var(--amber); }
+.vol-detalhe b { color: var(--fg); }
+.vol-detalhe small { font-size: .75rem; }
+.vol-faixa { display: block; margin-top: 12px; }
+.vol-regua { position: relative; display: block; height: 5px; border-radius: 999px; background: var(--mut); }
+.vol-regua i { position: absolute; top: 50%; width: 12px; height: 12px; border: 2px solid var(--pop-bg); border-radius: 50%; background: var(--fg); translate: -50% -50%; }
+.vol-pontas { display: flex; justify-content: space-between; margin-top: 8px; text-align: center; }
+.vol-pontas b { display: block; font: 700 1rem/1.3 var(--mono); }
+@media (max-width: 560px) { .pop.wide:has(> .vol-detalhe) { width: auto; max-height: calc(100dvh - 160px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; } }
