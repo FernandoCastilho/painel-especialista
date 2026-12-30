@@ -10,6 +10,7 @@ export const NOVIDADES_RECENTES = [
       'Na Lousa Especialista, a barra / (ou o botão /) busca nos 660 itens do Painel e insere o cartão no quadro e na apresentação: /usdbrl 12 meses mensal traz o gráfico do dólar um ponto por mês, /dado caminhão traz só os caminhões da ANFAVEA, /calculadora traz as calculadoras utilizáveis e /cálculo capitaldegiro;5MM;36meses;0 carência;1,5% ao mês traz a cotação, com compare para pôr outra modalidade ao lado. Se a taxa vier sem dizer ao mês ou ao ano, o cartão pergunta antes de calcular. Cada cartão mostra a fonte; a data aparece no cartão ou dentro do próprio bloco. Item que ainda não tem peça inserível aparece marcado como falta bloco, sem número inventado. Comparação de investimento fica para depois.',
       'Os gráficos do Painel ganharam a escala Semana: um ponto por semana, com o último dia com dado, entre as escalas Dia e Mês.',
       'A entrada deixa de pedir código a cada abertura: ele passa a valer por até 30 dias no mesmo navegador. Uma vez por dia, basta um toque em Continuar como, com o seu e-mail, ou em Trocar de pessoa, que pede um código novo. O servidor continua confirmando o acesso antes de abrir; sem rede, o painel continua fechado.',
+      'O Capital de Giro parou de misturar versão velha e nova: na primeira abertura depois de uma mudança, a página e os arquivos dela já vêm todos da mesma versão. Sem rede, a calculadora já aberta antes continua abrindo. Nenhuma conta mudou.',
     ],
   },
   {
