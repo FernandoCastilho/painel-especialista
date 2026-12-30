@@ -45,7 +45,7 @@ async function montar(t, { dataBase, fetch } = {}) {
   const { code } = await transform(readFileSync(new URL('../src/TvDock.jsx', import.meta.url), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   const deps = { react: React, 'react-dom': { createPortal: n => n }, './TvDock.css': {}, './useQuotes.js': { DATA_BASE: dataBase }, './tvCanais.js': { ...tv, lerPreferencia: () => lerPreferencia(storage), gravarPreferencia: p => gravarPreferencia(p, storage) } }
-  runInNewContext(code, { module, exports: module.exports, window, document, fetch, setInterval, clearInterval, AbortSignal, Date, require: n => deps[n] ?? require(n) })
+  runInNewContext(code, { module, exports: module.exports, window, document, fetch, setInterval, clearInterval, setTimeout, clearTimeout, AbortSignal, Date, require: n => deps[n] ?? require(n) })
   const render = hookRenderer(() => module.exports.default())
   t.after(() => render.close())
   await render.settle()
