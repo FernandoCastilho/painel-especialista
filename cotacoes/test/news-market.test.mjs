@@ -44,7 +44,7 @@ test('etiqueta de moeda só quando a manchete fala da moeda ou de câmbio', asyn
     ['JPY', 'Samsung negocia compra da Modine'], ['JPY', 'Diretor da Expensify adquire ações'], ['USD', 'Braskem registra prejuízo de R$ 1,07 bilhão no 3º trimestre'],
     ['USD', 'Lucro da B3 cresce no trimestre'], ['EUR', 'Nasa anuncia mais de US$ 10 bi em contratos para base lunar'], ['JPY', 'WTI Trader Bias Not Far Off Shifting as Longs Unwind'],
     ['CNH', 'EUR/USD: forex de olho no BCE'], ['JPY', 'EUR/USD: forex de olho no BCE'], ['CNH', 'Câmbio: moedas emergentes recuam'], ['EUR', 'Forex: libra cai após dados do Reino Unido'],
-    ['JPY', 'Moeda chinesa recua'], ['USD', 'Câmbio: won sul-coreano recua'], ['EUR', 'Forex: coroa sueca avança'],
+    ['JPY', 'Moeda chinesa recua'], ['USD', 'Câmbio: won sul-coreano recua'], ['JPY', 'Câmbio: won sul coreano recua'], ['USD', 'Câmbio: won recua'], ['EUR', 'Forex: coroa sueca avança'],
     ['EUR', 'Volume diário de transações com Pix bate novo recorde'], ['JPY', 'Multicampeão do judô Teddy Riner anuncia candidatura à Presidência da França'],
   ]) assert.equal(mentionsCurrency(code, titulo), false, `${code}: ${titulo}`)
   for (const [code, titulo] of [

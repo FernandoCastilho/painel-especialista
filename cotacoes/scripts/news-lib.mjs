@@ -64,7 +64,7 @@ const CURRENCY_TERMS = {
   CNH: /\b(yuan|iuane|renminbi|rmb|cnh|cny|pboc|banco do povo da china|banco central (da china|chines)|people'?s bank of china|china'?s central bank|moeda (chinesa|da china)|chinese currency|china'?s currency)\b/,
 }
 const FX_TERMS = /\b(cambio|cambial|cambiais|forex|fx|moeda|moedas|currency|currencies|exchange rate)\b/
-const OUTRAS_MOEDAS = /\b(libra|libras|esterlina|pound|sterling|gbp|franco|chf|peso|pesos|rublo|rublos|rupia|rupias|rupee|lira|coroa|coroas|krona|krone|won (sul-)?coreano|korean won|krw|aud|cad|nzd)\b/
+const OUTRAS_MOEDAS = /\b(libra|libras|esterlina|pound|sterling|gbp|franco|chf|peso|pesos|rublo|rublos|rupia|rupias|rupee|lira|coroa|coroas|krona|krone|won|krw|aud|cad|nzd)\b/
 const plain = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export function mentionsCurrency(code, ...texts) {
   const terms = CURRENCY_TERMS[code]
