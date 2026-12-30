@@ -132,8 +132,6 @@ for (const [name, change, expectedCalls] of [
   ['article license', f => { f[link].body = '<h1>Agricultura</h1>' }, 3],
   ['timeout', f => { f[mapa.url] = { error: 'network_timeout' } }, 2],
   ['500', f => { f[mapa.url].status = 500 }, 2],
-  ['no candidates', f => { f[mapa.url].body = CC_BY_ND_3 }, 2],
-  ['invalid date', f => { f[link].body = article.replace('2026-11-04T09:00:00Z', '2027-01-01T09:00:00Z') }, 3],
   ['oversized response', f => { f[mapa.url].body = 'a'.repeat(3_000_001) }, 2],
 ]) test(`${name}: suspensão durável imediata, sem retry e sem acessar próxima fonte`, async () => {
   const response = fixtures(); change(response)

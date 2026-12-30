@@ -1,9 +1,10 @@
 // Liberação revisada de fontes suspensas por resultado incerto do próprio executor.
 // Cada concessão fixa, por fonte, o bloqueio exato (código e instante). Se a fonte foi
 // suspensa de novo depois da revisão, o bloqueio é outro e a concessão não vale.
-// Só libera `operation_outcome_uncertain`: negação do site, desafio, robots ou licença
-// nunca entram por aqui. O registro da concessão fica no estado e não pode mudar depois.
-const RELEASABLE = ['operation_outcome_uncertain']
+// Só libera operation_outcome_uncertain e, por fonte, parser_requires_review exato revisado:
+// negação do site, desafio, robots ou licença nunca entram por aqui. Trava comum só libera
+// operation_outcome_uncertain. O registro da concessão fica no estado e não pode mudar depois.
+const RELEASABLE = ['operation_outcome_uncertain', 'parser_requires_review']
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}$/
 
@@ -25,11 +26,21 @@ Object.freeze({
   reviewedAt: '2026-12-30T18:04:35.000Z',
   shared: Object.freeze({ scope: 'https://www.gov.br/robots.txt', block: Object.freeze({ code: 'operation_outcome_uncertain', detectedAt: '2026-11-16T03:14:24.242Z' }) }),
   resumes: Object.freeze(['anp', 'anm', 'cvm', 'ans']),
+}),
+// RASCUNHO aguardando o Sim de Fernando: preencher reviewedAt com a hora exata desse Sim.
+// Enquanto for null, a concessão é inválida e nada libera. Bloqueio exato da CVM em 30/12/2026:
+// lista lida, zero manchetes do tema, suspensa como parser_requires_review.
+Object.freeze({
+  reviewId: 'cvm-parser-zero-topic-release-20261230',
+  reviewedAt: null,
+  sources: Object.freeze([
+    Object.freeze({ id: 'cvm', block: Object.freeze({ code: 'parser_requires_review', detectedAt: '2026-12-30T19:29:15.476Z' }) }),
+  ]),
 })])
 
 // Trava comum: só a do robots.txt, nunca a do site inteiro (`https://www.gov.br`), que nasce de recusa ou desafio.
 const RELEASABLE_SHARED_SCOPES = ['https://www.gov.br/robots.txt']
-const exactBlock = block => block && Object.keys(block).sort().join('|') === 'code|detectedAt' && RELEASABLE.includes(block.code) && Number.isFinite(Date.parse(block.detectedAt))
+const exactBlock = block => block && Object.keys(block).sort().join('|') === 'code|detectedAt' && block.code === 'operation_outcome_uncertain' && Number.isFinite(Date.parse(block.detectedAt))
 const validSharedShape = review => Object.keys(review).sort().join('|') === 'resumes|reviewId|reviewedAt|shared' &&
   review.shared && Object.keys(review.shared).sort().join('|') === 'block|scope' && RELEASABLE_SHARED_SCOPES.includes(review.shared.scope) &&
   exactBlock(review.shared.block) && Date.parse(review.reviewedAt) > Date.parse(review.shared.block.detectedAt) &&

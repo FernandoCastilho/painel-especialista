@@ -24,7 +24,7 @@ export function ploneDiscoveryUrl(id) {
 export function isPloneDiscoveryUrl(id, url) {
   return Object.hasOwn(routes, id) && url === ploneDiscoveryUrl(id)
 }
-export function parsePloneDiscovery(body, id) {
+export function parsePloneDiscovery(body, id, { includeOffTopic = false } = {}) {
   const source = sourceFor(id)
   if (typeof body !== 'string' || Buffer.byteLength(body) > 2_000_000) throw Error('plone_response_invalid')
   let data
@@ -42,7 +42,7 @@ export function parsePloneDiscovery(body, id) {
     let url
     try { url = new URL(link) } catch { throw Error('plone_item_url') }
     if (url.href !== link || !link.startsWith(source.articlePrefix) || url.origin !== 'https://www.gov.br' || url.username || url.password || url.port || url.search || url.hash || /[%@\\]/.test(link) || /\/(?:RSS|search|login)(?:\/|$)/i.test(url.pathname) || url.pathname.split('/').pop().length < 16) throw Error('plone_item_url')
-    if (source.topics.some(topic => sectorNewsItemMatchesTopic(topic, { title, link }))) found.set(link, title)
+    if (includeOffTopic || source.topics.some(topic => sectorNewsItemMatchesTopic(topic, { title, link }))) found.set(link, title)
   }
   // No publication date, description, image or body is trusted from discovery.
   // Each candidate still requires the original article, licence and date validation.
