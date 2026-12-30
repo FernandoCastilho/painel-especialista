@@ -59,8 +59,17 @@ const abrirArquivo = async (t, arquivo) => {
       const lousa = await page.locator('iframe.lousa').boundingBox()
       const menu = await barra.isVisible().then(v => v ? barra.boundingBox() : null)
       if (menu) assert.ok(lousa.y + lousa.height <= menu.y + 1, nome + ': o menu de baixo não cobre a lousa')
+      assert.equal(await quadro.locator('.barra-comando-botao').count(), 0)
+      for (const nomeBotao of ['Abrir arquivo', 'Salvar arquivo', 'Apresentar']) {
+        const botao = quadro.locator('.barra').getByRole('button', { name: nomeBotao, exact: true })
+        assert.equal(await botao.getAttribute('aria-label'), nomeBotao)
+        assert.equal(await botao.getAttribute('title'), nomeBotao)
+        assert.equal((await botao.textContent()).trim(), '')
+        const r = await botao.boundingBox()
+        assert.ok(r.width >= 44 && r.height >= 44, nome + ': toque em ' + nomeBotao)
+      }
       const dentro = await quadro.locator('body').evaluate(() => {
-        const caixas = [...document.querySelectorAll('.barra button, .barra .nome, .barra-comando-botao, .rodape-apresentacao, .zoom-actions, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
+        const caixas = [...document.querySelectorAll('.barra button, .barra .nome, .rodape-apresentacao, .zoom-actions, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
         const cortados = [...document.querySelectorAll('.meus, .apresentar')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => e.textContent)
         const fora = caixas.filter(([, r]) => r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1).map(([n]) => String(n))
         const bate = []
@@ -76,7 +85,8 @@ const abrirArquivo = async (t, arquivo) => {
       if (width === 390 && height === 844) {
         // No celular, a barra de desenho não pode interceptar o toque em Inserir.
         for (const comando of ['/cálculo giro;5MM;36 meses;0 carência;1,5%', '/iof 5MM 6 meses']) {
-          await quadro.locator('.barra-comando-botao').tap()
+          await quadro.locator('[data-testid="main-menu-trigger"]').tap()
+          await quadro.getByText('Inserir item do Painel', { exact: true }).tap()
           await quadro.locator('.barra-comando input').fill(comando)
           await quadro.locator('.barra-comando-inserir').tap()
           await quadro.locator('.barra-comando').waitFor({ state: 'hidden' })
@@ -131,6 +141,28 @@ const abrirArquivo = async (t, arquivo) => {
       await semConta()
       await editar(campo, campo === TAXA ? '1,5' : '0')
       await cartao.locator('dl').nth(1).waitFor()
+    }
+    for (const taxa of ['12% aa', '12%']) {
+      await abrirCartao('/cálculo giro;5MM;12 meses;0 carência;' + taxa)
+      await semConta()
+      if (taxa === '12%') {
+        await cartao.getByRole('button', { name: 'ao ano', exact: true }).click()
+        await semConta()
+      }
+      await cartao.getByRole('button', { name: 'Usar como taxa efetiva ao ano' }).click()
+      const rotulo = 'taxa de juros (% ao ano)'
+      const anual = cartao.getByLabel(rotulo, { exact: true })
+      const linha = cartao.locator('dl div').filter({ has: cartao.getByText('Taxa', { exact: true }) }).locator('dd')
+      assert.equal(await anual.inputValue(), '12,00')
+      assert.equal(await linha.innerText(), 'Prefixada · 12,00% a.a. efetiva')
+      assert.match(await cartao.locator('dl').innerText(), /443\.198,97[\s\S]*16,60/)
+      assert.equal(await editar(rotulo, '13'), '13,00')
+      assert.equal(await linha.innerText(), 'Prefixada · 13,00% a.a. efetiva')
+      assert.match(await cartao.locator('dl').innerText(), /445\.329,57/)
+      await editar(rotulo, '')
+      await semConta()
+      assert.equal(await editar(rotulo, '12,5'), '12,50')
+      assert.equal(await linha.innerText(), 'Prefixada · 12,50% a.a. efetiva')
     }
     // Taxa sem unidade: pergunta, sem conta, até a pessoa tocar na unidade.
     await abrirCartao('/cálculo giro;5MM;12 meses;0 carência;1,5%')
@@ -201,7 +233,8 @@ const abrirArquivo = async (t, arquivo) => {
 
     // Em outro navegador, sem nada guardado, o arquivo traz o desenho inteiro.
     const b = await abrir(1280, 689, 'dark')
-    await abrirArquivo(b, salvo)
+    const [seletorTopo] = await Promise.all([b.page.waitForEvent('filechooser'), b.quadro.locator('.barra').getByRole('button', { name: 'Abrir arquivo', exact: true }).click()])
+    await seletorTopo.setFiles(salvo)
     await b.page.waitForTimeout(2000)
     assert.deepEqual(await guardado(b.frame()), desenho)
 
@@ -373,6 +406,91 @@ const abrirArquivo = async (t, arquivo) => {
     const area = (id, x, name) => item(id, 'frame', { x, y: 100, width: 800, height: 450, name })
     const dentro = (id, x, text, frameId) => item(id, 'text', { strokeColor: '#ffffffff', x, y: 220, width: 300, height: 40, text, originalText: text, fontSize: 32, fontFamily: 1, textAlign: 'left', verticalAlign: 'top', containerId: null, lineHeight: 1.25, frameId })
     fs.writeFileSync(apresentacao, JSON.stringify({ type: 'lousa', elements: [area('f1', 100, 'Abertura'), dentro('t1', 180, 'Primeira tela', 'f1'), area('f2', 1100, 'Custos'), dentro('t2', 1180, 'Segunda tela', 'f2')], files: {} }))
+    for (const [largura, altura] of [[1366, 768], [390, 844]]) {
+      const t = await abrir(largura, altura, 'light', largura === 390 ? { isMobile: true, hasTouch: true } : {})
+      const topo = t.quadro.locator('.barra .apresentar')
+      const aviso = t.quadro.locator('.aviso-apresentacao')
+      await topo.click()
+      assert.equal(await aviso.innerText(), 'O quadro está vazio. Desenhe ou insira algo para apresentar.')
+      const estado = () => t.frame().evaluate(() => {
+        const api = window.lousaAPI, a = api.getAppState()
+        return [a.scrollX, a.scrollY, a.zoom.value, a.viewBackgroundColor, api.getSceneElements()]
+      })
+      for (const iof of [false, true]) {
+        const elements = [item('unico', 'rectangle', iof ? { width: 650, height: 380, customData: { lousaCartao: '/iof 5MM 180 dias' } } : {})]
+        await abrirArquivo(t, { name: 'unico.lousa', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ type: 'lousa', elements, files: {} })) })
+        await t.page.waitForTimeout(1200)
+        const antes = await estado()
+        await topo.click()
+        await t.page.waitForTimeout(1400)
+        await t.quadro.locator('.pagina.apresentando.unica').waitFor()
+        if (iof) {
+          const cartaoIOF = t.quadro.frameLocator('.cartao-vivo iframe')
+          assert.match(await cartaoIOF.locator('dl').innerText(), /92\.800,00/)
+          const dias = cartaoIOF.getByLabel('Dias (teto 365)')
+          await dias.click()
+          await dias.fill('365')
+          assert.match(await cartaoIOF.locator('dl').innerText(), /168\.650,00/)
+        }
+        for (const acao of ['voltar', 'laser', 'lapis', 'texto', 'sair']) {
+          await t.quadro.locator('[data-acao=' + acao + ']').click()
+          if (acao === 'laser') {
+            await t.page.mouse.move(95, 175, { steps: 4 })
+            assert.ok(await t.quadro.locator('.laser-apresentacao').evaluate(el => el.width > 300 && el.height > 300))
+          }
+          if (acao === 'lapis') {
+            await t.page.mouse.move(100, 200)
+            await t.page.mouse.down()
+            await t.page.mouse.move(160, 250, { steps: 5 })
+            await t.page.mouse.up()
+            assert.equal(await t.quadro.locator('.anotacoes-unicas path').count(), 1)
+          }
+          if (acao === 'texto') {
+            await t.page.mouse.click(110, 250)
+            await t.page.keyboard.type('Teste')
+            await t.page.keyboard.press('Enter')
+            assert.deepEqual(await t.quadro.locator('.anotacoes-unicas text').allTextContents(), ['Teste'])
+          }
+        }
+        await t.page.waitForTimeout(1600)
+        assert.deepEqual(await estado(), antes, 'sair preserva desenho, posição, zoom e fundo')
+      }
+      await abrirArquivo(t, apresentacao)
+      await t.page.waitForTimeout(1200)
+      assert.equal(await t.quadro.getByLabel('Cada tela fica').count(), 0)
+      assert.ok(await t.quadro.getByLabel('Menos movimento').isVisible())
+      await topo.click()
+      const indicador = t.quadro.locator('.progresso-apresentacao')
+      const tela = async n => {
+        assert.equal(await indicador.getAttribute('aria-label'), 'Tela ' + n + ' de 2')
+        assert.equal(await indicador.locator('[aria-current="step"]').count(), 1)
+        assert.equal(await indicador.locator('span').nth(n - 1).getAttribute('aria-current'), 'step')
+      }
+      await t.page.waitForTimeout(2200)
+      await tela(1)
+      assert.equal(await t.quadro.locator('[data-acao=play]').count(), 0)
+      const parado = await estado()
+      await t.page.keyboard.press('p')
+      await t.page.waitForTimeout(20000)
+      await tela(1)
+      assert.deepEqual(await estado(), parado, 'a câmera não se move sozinha')
+      const superficie = t.quadro.locator('.captura-apresentacao')
+      if (largura === 390) await superficie.tap()
+      else await superficie.click()
+      await t.page.waitForTimeout(2200)
+      await tela(2)
+      assert.notDeepEqual((await estado()).slice(0, 2), parado.slice(0, 2))
+      const voltar = t.quadro.locator('[data-acao=voltar]')
+      if (largura === 390) await voltar.tap()
+      else await voltar.click()
+      await t.page.waitForTimeout(2200)
+      await tela(1)
+      assert.deepEqual(await estado(), parado, 'Voltar reenquadra a primeira área')
+      await t.quadro.locator('[data-acao=avancar]').click()
+      await t.page.waitForTimeout(1600)
+      await tela(2)
+      await t.context.close()
+    }
     await abrirArquivo(q, apresentacao); await q.page.waitForTimeout(1200)
     assert.equal(await q.quadro.locator('.barra .apresentar').isEnabled(), true, 'Apresentar ligado com áreas')
     assert.deepEqual(await q.quadro.locator('.rodape-apresentacao .ordem button').allTextContents(), ['Abertura', 'Custos'], 'ordem das telas no rodapé')
