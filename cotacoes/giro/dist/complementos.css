@@ -122,12 +122,7 @@ html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.95em;margin-rig
 @media screen and (min-width:761px){
   html:root body:not(.giro-slide) main #terms>#results27:has(#composicao[open]){max-height:none;overflow:visible}
   html:root body:not(.giro-slide) main #terms .condicoesCampos:has(#clearFirst:not([hidden]))>:is(#firstGroup,div:has(#city)){grid-column:1/-1}
-  html:root body:not(.giro-slide) main #terms .tile .part{grid-template-columns:minmax(0,1fr) 56px 148px}
-  html:root body:not(.giro-slide) main #terms .tile .part>:nth-child(2){text-align:right}
+  html:root body:not(.giro-slide) main #terms .tile .part{grid-template-columns:minmax(0,1fr) 62px 148px}
+  html:root body:not(.giro-slide) main #terms .tile .part>:nth-child(2){text-align:right;white-space:nowrap}
   html:root body:not(.giro-slide) main #terms .tile .part b{white-space:nowrap}
-}
-/* Item 30, retoque: três colunas com a mesma altura no monitor. */
-@media screen and (min-width:1152px){
-  html:root body:not(.giro-slide) main #terms{align-items:stretch}
-  html:root body:not(.giro-slide) main #terms>.tile:nth-child(-n+3){height:100%}
 }
