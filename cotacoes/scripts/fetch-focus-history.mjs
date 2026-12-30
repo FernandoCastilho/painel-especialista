@@ -2,8 +2,8 @@
 // (segunda/terça 09:00, FOCUS_WEEKLY=true) e nas publicações manuais; nas coletas de hora em hora só preserva o arquivo publicado.
 import { writeFile, readFile } from 'node:fs/promises'
 import { readPrevious } from './prev-lib.mjs'
-import { INDICADORES, arquivoHistorico, mesclar, semanal, ultimaData } from './focus-history-lib.mjs'
-import { focusDue } from './focus-collector.mjs'
+import { INDICADORES, arquivoHistorico, datasRecentes, mesclar, semanal, ultimaData } from './focus-history-lib.mjs'
+import { focusCompleto, focusDue } from './focus-collector.mjs'
 
 const OLINDA = 'https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais'
 const output = new URL('../public/focus-history.json', import.meta.url)
@@ -49,6 +49,14 @@ for (const indicador of Object.keys(INDICADORES)) {
 if (errors.length === Object.keys(INDICADORES).length) {
   await writeFile(output, JSON.stringify(previous ? { ...previous, stale: true, error: errors.join(' · ') } : arquivoHistorico({}, now, { stale: true, error: errors.join(' · ') })))
   console.warn('Focus histórico: fonte indisponível; preservado o publicado. ' + errors.join(' · '))
+  process.exit(0)
+}
+// Os quatro indicadores precisam ser do mesmo boletim. Faltou um ou a data diverge: fica o histórico publicado, com aviso, até vir completo.
+const datas = datasRecentes(rows, arquivoHistorico({}, now).anos)
+if (previous && !focusCompleto(datas, Object.keys(INDICADORES).length)) {
+  const error = [`boletim incompleto ou de datas diferentes (${datas.join(', ') || 'sem dados'})`, ...errors].join(' · ')
+  await writeFile(output, JSON.stringify({ ...previous, stale: true, error }))
+  console.warn('Focus histórico: preservado o publicado. ' + error)
   process.exit(0)
 }
 const series = mesclar(previous, semanal(rows, arquivoHistorico({}, now).anos), now)

@@ -17,7 +17,7 @@ export function semanal(rows, anos) {
   for (const r of Array.isArray(rows) ? rows : []) {
     const label = INDICADORES[r.Indicador]
     const ano = String(r.DataReferencia ?? '')
-    const v = Number(r.Mediana)
+    const v = r.Mediana == null || r.Mediana === '' ? NaN : Number(r.Mediana) // mediana nula não é zero
     if (!label || !anos.includes(ano) || !/^\d{4}-\d{2}-\d{2}$/.test(r.Data ?? '') || !Number.isFinite(v)) continue
     const porAno = (out[label] ??= {})
     const porSemana = (porAno[ano] ??= new Map())
@@ -49,6 +49,9 @@ export function mesclar(previous, novos, now = Date.now(), semanas = SEMANAS) {
   }
   return out
 }
+
+// Data mais recente, com mediana, de cada indicador recebido: serve para saber se os quatro são do mesmo boletim.
+export const datasRecentes = (rows, anos) => Object.values(semanal(rows, anos)).map((porAno) => ultimaData({ i: porAno }))
 
 // Última data presente no histórico (para pedir ao Olinda só o que falta).
 export function ultimaData(series) {

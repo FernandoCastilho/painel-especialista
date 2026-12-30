@@ -34,3 +34,14 @@ test('mesclagem: semana nova substitui a antiga, pontos velhos saem da janela, a
   assert.equal(f.semanas, 52); assert.deepEqual(f.anos, ['2026', '2027']); assert.equal(f.stale, false); assert.equal(f.series, m)
   assert.deepEqual(mesclar(null, {}, now), {})
 })
+
+test('mediana nula não vira zero e indicadores de datas diferentes são percebidos', async () => {
+  const { datasRecentes } = await import('../scripts/focus-history-lib.mjs')
+  const { focusCompleto } = await import('../scripts/focus-collector.mjs')
+  const linhas = (datas, Mediana = 4) => Object.entries(datas).map(([Indicador, Data]) => ({ Indicador, Data, DataReferencia: '2026', Mediana }))
+  assert.deepEqual(semanal(linhas({ IPCA: '2026-12-24' }, null), ['2026']), {})
+  const parcial = linhas({ Selic: '2026-12-24', IPCA: '2026-12-18', 'PIB Total': '2026-12-18', Câmbio: '2026-12-18' })
+  assert.equal(focusCompleto(datasRecentes(parcial, ['2026']), 4), null)
+  assert.equal(focusCompleto(datasRecentes([...linhas({ Selic: '2026-12-24', IPCA: '2026-12-24', 'PIB Total': '2026-12-24' }), ...linhas({ Câmbio: '2026-12-24' }, null)], ['2026']), 4), null)
+  assert.equal(focusCompleto(datasRecentes(linhas({ Selic: '2026-12-24', IPCA: '2026-12-24', 'PIB Total': '2026-12-24', Câmbio: '2026-12-24' }), ['2026']), 4), '2026-12-24')
+})
