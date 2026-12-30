@@ -28,8 +28,6 @@ import ComparaSeries from './BndesCompare.jsx'
 import { cents, sobraDeCentavos } from './centavosDaTela.js'
 import { cgToday } from './contaGarantida.js'
 import { PRACAS_CONTRATO, PRACA_AJUDA, PRACA_PADRAO, PRACA_RESSALVA, pracaCalendars } from './pracaContrato.js'
-import { linhasDoFluxoBndes } from './bndesFluxo.js'
-import FluxoPagamentos from './FluxoPagamentos.jsx'
 import EmailEnvelope, { EmailEnvelopePdf } from './EmailEnvelope.jsx'
 import WhatsAppCotacao, { WhatsAppPdf } from './WhatsAppCotacao.jsx'
 import ReferenciaMercado from './ReferenciaMercado.jsx'
@@ -617,9 +615,6 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
         <FinameMateriaisGrade slide={slide} calculados={calculados} REVISAR={REVISAR} variosCenarios={variosCenarios} grade={grade} destacarColuna={destacarColuna} limparColuna={limparColuna} classeColuna={classeColuna} escolher={escolher} escolhidoIndice={escolhidoIndice} setCenarioRemovido={setCenarioRemovido} guardaGrade={guardaGrade} erroCampoGrade={erroCampoGrade} mudaCenario={mudaCenario} celulaCusto={celulaCusto} dataUnica={dataUnica} celulaTaxa={celulaTaxa} fgiOn={fgiOn} temCorrecao={temCorrecao} visto={visto} totalMostrado={totalMostrado} menorTotal={menorTotal} diferencaTotal={diferencaTotal} ajuda={ajuda} cetAjuda={cetAjuda} cetMostrado={cetMostrado} menorCet={menorCet} />
       </article>
 
-      {res && <BndesQuadro id="bq-fluxo" icone="fluxo" titulo="Fluxo de pagamentos" className="bndes-flow-callout" resumo={`${res.parcelas.filter(p => p.pago > 0).length} pagamentos`}>
-        <FluxoPagamentos rows={linhasDoFluxoBndes(res?.parcelas)} nota="Nos custos pós-fixados (TLP, LCD, TFBD), o principal de cada parcela inclui a correção do saldo." inicio={liberacaoText} />
-      </BndesQuadro>}
       {res && <FinameMateriaisParcelas res={res} giro={giro} ajuda={ajuda} hoje={hoje} formalizacao={formalizacao} venceEm={venceEm} />}
       <BndesQuadro id="bq-regras" icone="regras" titulo="Regras e fontes" className="fm-regras" resumo="BNDES">
         {historyItems.length > 0 && <BndesDetails title="Histórico dos indexadores" className="fm-indexers-callout">

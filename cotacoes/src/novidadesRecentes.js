@@ -10,6 +10,7 @@ export const NOVIDADES_RECENTES = [
       'Na Lousa Especialista, a barra / (ou o botão /) busca nos 660 itens do Painel e insere o cartão no quadro e na apresentação: /usdbrl 12 meses mensal traz o gráfico do dólar um ponto por mês, /dado caminhão traz só os caminhões da ANFAVEA, /calculadora traz as calculadoras utilizáveis e /cálculo capitaldegiro;5MM;36meses;0 carência;1,5% ao mês traz a cotação, com compare para pôr outra modalidade ao lado. Se a taxa vier sem dizer ao mês ou ao ano, o cartão pergunta antes de calcular. Cada cartão mostra a fonte; a data aparece no cartão ou dentro do próprio bloco. Item que ainda não tem peça inserível aparece marcado como falta bloco, sem número inventado. Comparação de investimento fica para depois.',
       'Os gráficos do Painel ganharam a escala Semana: um ponto por semana, com o último dia com dado, entre as escalas Dia e Mês.',
       'A entrada parou de pedir código a cada abertura: a sessão guardada volta a ser conferida no servidor em vez de apagada quando o vencimento não é exatamente a meia-noite de Brasília. Quem pode entrar, o código por e-mail e a confirmação do servidor antes de abrir continuam iguais; sem rede, o painel continua fechado.',
+      'No BNDES, o quadro Fluxo de pagamentos saiu da tela; Parcelas e Regras e fontes continuam. A Comparação de cenários abre com o Cenário 1 à esquerda e, no celular, a página não corre mais para o lado com cinco cenários. Nenhuma conta mudou.',
     ],
   },
   {
@@ -32,7 +33,7 @@ export const NOVIDADES_RECENTES = [
   },
   {
     date: '28/12/2026',
-    destaques: ['BNDES: e-mail da cotação com a grade inteira da tela', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
+    destaques: ['BNDES: e-mail da cotação com líquido, juros e diferença entre cenários', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
     items: [
       'No BNDES, o e-mail da cotação agora traz também o líquido liberado, os juros e a diferença do total para o cenário 1, como na tela. Nenhuma conta mudou.',
       'O BNDES ganhou o mesmo desenho do Capital de Giro, com as mesmas cores no tema claro e no escuro. Vale para Finame Materiais, Veículos e BK, Brasil Soberano e BNDES Giro. Em tela larga, são três quadros lado a lado: Dados da operação, Encargos e custos e Resultado da simulação. Cada um tem um ícone, abre e fecha e, fechado, mostra o resumo no título. No celular, a 1ª parcela, o total pago e o CET acompanham o preenchimento.',
