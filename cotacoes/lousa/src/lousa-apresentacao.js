@@ -25,7 +25,7 @@ const montar = () => {
   if (montado || !pagina || !barra || !area || !api()) return;
   montado = true;
   const botao = document.createElement("button");
-  botao.type = "button"; botao.className = "apresentar"; botao.title = "Apresentar";
+  botao.type = "button"; botao.className = "apresentar"; botao.title = "Apresentar. Sem áreas, o quadro inteiro é uma tela. Para várias telas, use a ferramenta Área com título (tecla F)";
   botao.setAttribute("aria-label", "Apresentar");
   const tela = document.createElementNS(NS, "svg");
   tela.setAttribute("viewBox", "0 0 24 24"); tela.setAttribute("width", 22); tela.setAttribute("height", 22);
@@ -36,7 +36,7 @@ const montar = () => {
   tela.append(icone); botao.append(tela);
   barra.insertBefore(botao, barra.querySelector("button[aria-label='Salvar arquivo']"));
   const rodape = document.createElement("footer"); rodape.className = "rodape-apresentacao";
-  pagina.append(rodape);
+  pagina.insertBefore(rodape, barra);
   const svg = document.createElementNS(NS, "svg");
   svg.classList.add("linha-apresentacao"); svg.setAttribute("aria-hidden", "true"); area.append(svg);
 
@@ -96,8 +96,9 @@ const montar = () => {
   const refrescarRodape = () => {
     const lista = areas();
     rodape.replaceChildren();
+    rodape.hidden = !lista.length; // sem áreas, a linha inteira fica para o quadro
+    if (!lista.length) return;
     const ordem = document.createElement("span"); ordem.className = "ordem";
-    if (!lista.length) { const v = document.createElement("span"); v.className = "vazio"; v.textContent = "Sem áreas: o quadro inteiro será uma tela. Para várias telas, use a ferramenta Área com título (tecla F)."; ordem.append(v); }
     lista.forEach((a, i) => {
       if (i) { const t = document.createElement("span"); t.className = "traco"; ordem.append(t); }
       const b = document.createElement("button"); b.type = "button"; b.textContent = a.name || `Tela ${i + 1}`;
@@ -107,8 +108,7 @@ const montar = () => {
     const caixa = document.createElement("input"); caixa.type = "checkbox"; caixa.checked = menosMovimento;
     caixa.addEventListener("change", () => { menosMovimento = caixa.checked; });
     rotuloM.append(caixa, "Menos movimento");
-    rodape.append(ordem);
-    if (lista.length) rodape.append(rotuloM);
+    rodape.append(ordem, rotuloM);
   };
 
   // Só desenho: nenhum item do quadro muda de opacidade, então fechar a aba no meio da apresentação

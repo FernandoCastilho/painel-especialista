@@ -63,7 +63,7 @@ const abrirArquivo = async (t, arquivo) => {
       for (const nomeBotao of ['Abrir arquivo', 'Salvar arquivo', 'Apresentar']) {
         const botao = quadro.locator('.barra').getByRole('button', { name: nomeBotao, exact: true })
         assert.equal(await botao.getAttribute('aria-label'), nomeBotao)
-        assert.equal(await botao.getAttribute('title'), nomeBotao)
+        assert.ok((await botao.getAttribute('title')).startsWith(nomeBotao))
         assert.equal((await botao.textContent()).trim(), '')
         const r = await botao.boundingBox()
         assert.ok(r.width >= 44 && r.height >= 44, nome + ': toque em ' + nomeBotao)
@@ -433,7 +433,7 @@ const abrirArquivo = async (t, arquivo) => {
     await q.page.keyboard.press('Escape')
     assert.ok(await doQuadro().evaluate(() => document.querySelector('.area > .lousa').getBoundingClientRect().top >= document.querySelector('.App-toolbar').getBoundingClientRect().bottom), 'o quadro começa abaixo do menu')
     // Janela baixa e estreita: a barra não pode ficar trocando de modo sem parar.
-    for (const altura of [655, 640, 625, 612]) {
+    for (const altura of [790, 760, 730, 700, 655, 625]) {
       await q.page.setViewportSize({ width: 900, height: altura }); await q.page.waitForTimeout(500)
       const trocas = await doQuadro().evaluate(async () => { let n = 0; const o = new MutationObserver(m => { n += m.length }); o.observe(document.querySelector('.lousa'), { attributes: true, attributeFilter: ['class'] }); await new Promise(ok => setTimeout(ok, 500)); o.disconnect(); return n })
       assert.ok(trocas < 2, `altura ${altura}: a barra fica parada (trocou ${trocas} vezes)`)

@@ -414,17 +414,18 @@ function App() {
 
   return (
     <div className="pagina">
-      <header className="barra" onKeyDown={(e) => e.stopPropagation()}>
+      {erro && <p className="faixa erro" role="alert">{erro}</p>}
+      <BarraComando />
+      <div className="area" id="quadro-aberto" role="tabpanel" aria-label={f?.nome}>{aberto ? <Protecao key={aberto.id}><Desenho id={aberto.id} inicial={aberto.cena} biblioteca={aberto.biblioteca} aoErro={setErro} aoArquivo={aoArquivo} /></Protecao> : <p className="abrindo">Abrindo o quadro</p>}</div>
+      {/* Embaixo, como as abas de uma planilha: o alto da tela fica para o quadro, também em tela cheia. */}
+      <footer className="barra" onKeyDown={(e) => e.stopPropagation()}>
         <button type="button" className="meus" aria-haspopup="dialog" onClick={() => setPainel(true)}>Meus quadros</button>
         {aberto && <Abas atual={aberto.id} aoAbrir={abrir} aoNovo={() => novo()} aoErro={setErro} />}
         <span className="gap" />
         <button type="button" onClick={aoArquivo} title="Abrir arquivo" aria-label="Abrir arquivo"><Icone d={PASTA} /></button>
         <button type="button" onClick={() => atalho("s")} title="Salvar arquivo" aria-label="Salvar arquivo"><Icone d="M12 4v11m-4-4 4 4 4-4M4 20h16" /></button>
         <TelaCheia />
-      </header>
-      {erro && <p className="faixa erro" role="alert">{erro}</p>}
-      <BarraComando />
-      <div className="area" id="quadro-aberto" role="tabpanel" aria-label={f?.nome}>{aberto ? <Protecao key={aberto.id}><Desenho id={aberto.id} inicial={aberto.cena} biblioteca={aberto.biblioteca} aoErro={setErro} aoArquivo={aoArquivo} /></Protecao> : <p className="abrindo">Abrindo o quadro</p>}</div>
+      </footer>
       {painel && <Quadros atual={aberto?.id} aoAbrir={abrir} aoNovo={() => novo()} aoArquivo={aoArquivo} aoFechar={() => setPainel(false)} />}
       <input ref={arq} type="file" hidden accept=".lousa,.json,.png,.svg" onChange={receber} />
     </div>
