@@ -19,7 +19,7 @@ const COLORS = { CDI: 'var(--chart-teal)', SELIC: 'var(--chart-purple)', ESTR: '
 // Meta Selic só tem os dias de mudança: desenha em degraus.
 const stepify = (pts) => pts.flatMap((p, i) => (i ? [{ t: p.t, bid: pts[i - 1].bid }, p] : [p]))
 
-export function RateChart({ id, title, subtitle, color, points, history, step, scales, fmt, vfmt, label, note, actions, help, refresh = ['macro.json'] }) {
+export function RateChart({ id, title, subtitle, color, points, history, step, scales, fmt, vfmt, label, note, actions, help, refresh = ['macro.json'], frequencia }) {
   const [ref, width] = useWidth()
   const ok = points && points.length > 1
   const diff = ok ? points[points.length - 1].bid - points[0].bid : 0
@@ -46,7 +46,7 @@ export function RateChart({ id, title, subtitle, color, points, history, step, s
       {actions && <div className="chart-actions">{actions}</div>}
       <div ref={ref}>
         {ok ? (
-          <Plot points={points} history={history} step={step} scales={scales} width={width} color={color} code={id} fmt={fmt} vfmt={vfmt} label={label} nice labels />
+          <Plot points={points} history={history} step={step} scales={scales} width={width} color={color} code={id} fmt={fmt} vfmt={vfmt} label={label} nice labels escalaInicial={frequencia === 'mensal' ? 'mes' : frequencia === 'semanal' ? 'semana' : frequencia === 'diário' ? 'dia' : undefined} />
         ) : (
           <div className="placeholder" style={{ height: 120 }}>Sem dados no período.</div>
         )}
@@ -100,7 +100,7 @@ export function RatesPeriod({ range, preset, onPreset, onDates }) {
   )
 }
 
-export function CdiChart({ macro, range }) {
+export function CdiChart({ macro, range, frequencia }) {
   const from = range.start.getTime()
   const to = range.end.getTime() + DAY
   const points = useMemo(() => macro.cdi.filter(([t]) => t >= from && t <= to).map(([t, v]) => ({ t, bid: v })), [macro, from, to])
@@ -118,6 +118,7 @@ export function CdiChart({ macro, range }) {
       history={history}
       fmt={rate}
       label="CDI"
+      frequencia={frequencia}
       note={`${last ? `Último: ${rate(last[1])} em ${fmtDate(last[0], true)} · ` : ''}${first ? `Série disponível desde ${fmtDate(first[0], true)}` : ''}`}
     />
   )
@@ -136,7 +137,7 @@ export function stepWindow(all, from, to) {
 }
 export const stepHistory = (all) => stepify(all.map(([t, v]) => ({ t, bid: v })))
 
-export function SelicChart({ macro, range }) {
+export function SelicChart({ macro, range, frequencia }) {
   const all = macro.selic
   const from = range.start.getTime()
   const to = range.end.getTime() + DAY
@@ -155,6 +156,7 @@ export function SelicChart({ macro, range }) {
       step
       fmt={rate}
       label="Meta Selic"
+      frequencia={frequencia}
       note={last ? `Atual: ${rate(last[1])}` : ''}
     />
   )

@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 // Pedido do Fernando (24/11/2026): histórico em 12 meses com média, referência de mercado e premissas recolhidas,
 // e o ícone do WhatsApp ao lado do envelope copiando o quadro da cotação como imagem.
-const finame = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+const finame = fonteModulo('FinameMateriais.jsx')
 const compara = readFileSync(new URL('../src/BndesCompare.jsx', import.meta.url), 'utf8')
 const imagem = readFileSync(new URL('../src/cotacaoImagem.js', import.meta.url), 'utf8')
 

@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 const fonte = (arquivo) => readFileSync(new URL(`../src/${arquivo}`, import.meta.url), 'utf8')
 
 test('tela cheia abre no documento inteiro e sincroniza a saída pelo navegador', () => {
-  const barra = fonte('TopBar.jsx')
+  const barra = fonte('FocusModeToggle.jsx')
+  assert.match(fonte('TopBar.jsx'), /FocusModeToggle/)
   assert.match(barra, /document\.documentElement\.requestFullscreen\(\)/)
   assert.match(barra, /document\.exitFullscreen\(\)/)
   assert.match(barra, /addEventListener\('fullscreenchange'/)

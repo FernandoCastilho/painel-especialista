@@ -12,7 +12,7 @@ async function api() {
   const source = await readFile(new URL('../src/BndesScheduleEditor.jsx', import.meta.url), 'utf8')
   const { code } = await transform(source, { loader:'jsx', format:'cjs', jsx:'automatic' })
   const module = { exports: {} }
-  runInNewContext(code, { module, exports: module.exports, require })
+  runInNewContext(code, { module, exports: module.exports, require: (name) => name === './DateBR.jsx' ? { default: function DateBR({ id, value, onChange, ...aria }) { return { type: 'input', props: { id, value, ...aria, onChange: (event) => onChange(event?.target?.value ?? event) } } } } : require(name) })
   return module.exports
 }
 test('grade preserva eventos e validação dos dois parsers existentes', async () => {
@@ -54,6 +54,6 @@ test('primeiro preenchimento da grade vazia mantém a data digitada', async t =>
   await render.settle()
   const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [el, ...nodes(el.props?.children)] : []
   const input = nodes(render.value).find(node => node.props?.['aria-label'] === 'Vencimento 1')
-  input.props.onChange({ target: { value: '2027-02-15' } })
+  input.props.onChange('2027-02-15')
   assert.ok(value.startsWith('2027-02-15;'))
 })

@@ -1,0 +1,11 @@
+#mapaBloco{position:fixed;border:0;background:none;visibility:hidden;pointer-events:none;z-index:900;left:0;top:57px;width:100%;height:calc(100% - 57px)}
+.comMapa #mapaBloco{visibility:visible;pointer-events:auto}
+.comMapa .lousa :is(.layer-ui__wrapper,.App-bottom-bar,.mobile-misc-tools-container,.App-top-bar),.comMapa .lousa :is(.layer-ui__wrapper,.App-bottom-bar,.mobile-misc-tools-container,.App-top-bar) *{visibility:hidden!important}
+#menuMapa{position:fixed;z-index:901;box-sizing:border-box;width:min(340px,calc(100vw - 24px));max-height:min(440px,calc(100dvh - 150px));overflow:auto;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px/1.4 Inter,Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+#menuMapa button{display:block;width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+#menuMapa .novo{background:#ffb000;color:#000;font-weight:650;text-align:center}
+#menuMapa .novo:hover{background:#ffc240}
+#menuMapa b,#menuMapa small{display:block}#menuMapa b{font-weight:600}#menuMapa small{font-size:14px;color:var(--mute)}
+#menuMapa :focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+#mapaBloco.cheia{left:0!important;top:0!important;width:100%!important;height:100%!important}
+#menuMapa>button:not(.novo):hover{background:var(--soft)}

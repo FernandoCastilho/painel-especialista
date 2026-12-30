@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import { hookRenderer } from './helpers/hooks.mjs'
+import React from 'react'
 
 const require = createRequire(import.meta.url)
 const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el?.props ? [el, ...nodes(el.props.children)] : []
@@ -15,7 +16,7 @@ test('parcela única: formulário da mesa só em CNH/EUR e resultado independent
   let dia = '2026-11-20'
   const deps = {
     './CalculatorStandard.css': {}, './CambioFuturo.css': {},
-    './CalculatorHelp.jsx': () => null, './CalcBack.jsx': () => null,
+    './CalculatorHelp.jsx': () => null, './CalcBack.jsx': () => null, './DateBR.jsx': ({ id, value, onChange }) => React.createElement('input', { id, type: 'date', value, onChange: e => onChange(e?.target?.value ?? e) }),
     './Flag.jsx': function Flag() { return null },
     './moneyInput.js': await import('../src/moneyInput.js'),
     './numeroBr.js': await import('../src/numeroBr.js'),

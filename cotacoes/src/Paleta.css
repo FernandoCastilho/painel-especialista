@@ -9,7 +9,7 @@
 html:root[data-theme="dark"] {
   color-scheme: dark;
   --p-bg:#050505; --p-card:#18181c; --p-field:#0D0B09; --p-surface-2:#222228; --p-surface-3:#2d2d34;
-  --p-line:#2e2a22; --p-line-strong:#857a62;
+  --p-line:#3a352a; --p-line-strong:#857a62;
   --p-fg:#ece9e2; --p-mut:#9a9486;
   --p-accent:#ffb000; --p-on-accent:#000000; --p-accent-soft:#2a2110;
   --p-strong:#222228; --p-on-strong:#ece9e2; --p-result-head:#222228;
@@ -46,7 +46,9 @@ html:root[data-theme="light"] {
 }
 
 /* Cores locais herdadas de telas antigas. Os slides claros têm paleta própria
-   para preservar a legibilidade na apresentação e na impressão. */
+   para preservar a legibilidade na apresentação e na impressão.
+   A capa azul-marinho do Apresentar permanece: o guia de design pede paleta
+   clara própria nos slides, e a capa escura é o contraste de abertura. */
 html:root[data-theme] {
   & .skip-link { color:var(--p-on-accent); }
   & .rpn-workspace {

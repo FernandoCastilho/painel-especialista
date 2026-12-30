@@ -3,14 +3,40 @@ import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 import { createHash, createHmac } from 'node:crypto'
 
-export function criarScript({ bloqueados = [], diretos = [], permitirGet = false } = {}) {
+function formatDateFuso(date, tz, pattern) {
+  const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date).map((p) => [p.type, p.value]))
+  return pattern
+    .replace('yyyy', partes.year)
+    .replace('MM', partes.month)
+    .replace('dd', partes.day)
+    .replace('HH', partes.hour)
+    .replace('mm', partes.minute)
+    .replace('ss', partes.second)
+}
+
+export function criarScript({ bloqueados = [], diretos = [], permitirGet = false, semLista = false } = {}) {
   const cache = new Map()
   const props = new Map()
-  props.set('DOMINIOS_AUTORIZADOS', 'empresa.com.br,banco.example')
+  if (!semLista) {
+    props.set('DOMINIOS_AUTORIZADOS', 'empresa.test,banco.test')
+    props.set('EMAIL_PESSOAL_AUTORIZADO', 'pessoal@exemplo.test')
+  }
   if (permitirGet) props.set('PERMITIR_GET_LEGADO', 'true')
   const emails = []
   let cota = 100
-  // Abas simuladas: cada uma guarda as linhas (a primeira é o título).
+  let agoraMs = null
+  function Relogio(...args) {
+    if (!(this instanceof Relogio)) return new Date(...(args.length ? args : agoraMs != null ? [agoraMs] : [])).toString()
+    if (args.length) return new Date(...args)
+    return new Date(agoraMs != null ? agoraMs : Date.now())
+  }
+  Relogio.now = () => (agoraMs != null ? agoraMs : Date.now())
+  Relogio.parse = Date.parse
+  Relogio.UTC = Date.UTC
+  Relogio.prototype = Date.prototype
   const abas = new Map()
   const novaAba = (nome) => {
     const rows = []
@@ -33,8 +59,9 @@ export function criarScript({ bloqueados = [], diretos = [], permitirGet = false
       DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF_8' },
       computeDigest: (_alg, texto) => [...createHash('sha256').update(String(texto)).digest()].map((b) => (b > 127 ? b - 256 : b)),
       base64EncodeWebSafe: (bytes) => Buffer.from(bytes).toString('base64url'),
+      formatDate: (date, tz, pattern) => formatDateFuso(date, tz, pattern),
     },
-    JSON, Math, String, Number, Date, Error,
+    JSON, Math, String, Number, Date: Relogio, Error,
   }
   vm.createContext(ambiente)
   vm.runInContext(readFileSync(new URL('../../../docs/cadastro-email/cadastro.gs', import.meta.url), 'utf8'), ambiente)
@@ -45,5 +72,13 @@ export function criarScript({ bloqueados = [], diretos = [], permitirGet = false
   }
   const linhasDe = (nome) => (abas.get(nome)?.rows ?? []).slice(1)
   const tokenComVencimento = (email, expiraEm) => expiraEm + '.' + Buffer.from(createHmac('sha256', props.get('SEGREDO')).update(email + '|' + expiraEm).digest()).toString('base64url').replace(/=+$/, '')
-  return { chamarScript, emails, bloq, linhasDe, tokenComVencimento, get linhas() { return linhasDe('Acessos') }, setCota: (n) => { cota = n }, setEmailPessoal: (e) => props.set('EMAIL_PESSOAL_AUTORIZADO', e), setChaveAparelho: (chave) => props.set('CHAVE_APARELHOS_HASHES', chave ? createHash('sha256').update(chave).digest('hex') : '') }
+  return {
+    chamarScript, emails, bloq, linhasDe, tokenComVencimento,
+    get linhas() { return linhasDe('Acessos') },
+    setCota: (n) => { cota = n },
+    setEmailPessoal: (e) => { if (e) props.set('EMAIL_PESSOAL_AUTORIZADO', e); else props.delete('EMAIL_PESSOAL_AUTORIZADO') },
+    setDominios: (d) => { if (d) props.set('DOMINIOS_AUTORIZADOS', d); else props.delete('DOMINIOS_AUTORIZADOS') },
+    setChaveAparelho: (chave) => props.set('CHAVE_APARELHOS_HASHES', chave ? createHash('sha256').update(chave).digest('hex') : ''),
+    setAgora: (ms) => { agoraMs = ms },
+  }
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DateBR from './DateBR.jsx'
 // Converte somente a edição visual. A modalidade continua validando o texto com seu parser original.
 export function scheduleRows(text) {
   const lines = text.trim() ? text.trim().split(/\r?\n/) : []
@@ -31,7 +32,7 @@ export default function BndesScheduleEditor({ id, value, onChange, describedBy }
       <div className="bndes-schedule-scroll" role="region" aria-label="Edição do cronograma" tabIndex={0}>
         <table><thead><tr><th>Vencimento</th><th>Dias úteis</th><th>Fase</th><th><span className="sr-only">Remover linha</span></th></tr></thead>
           <tbody>{visible.map((row, index) => <tr key={index}>
-            <td data-label="Vencimento"><input id={index === 0 ? id : `${id}-${index + 1}`} type="date" aria-describedby={describedBy} aria-label={`Vencimento ${index + 1}`} value={row[0]} onChange={event => edit(index, 0, event.target.value)} /></td>
+            <td data-label="Vencimento"><DateBR id={index === 0 ? id : `${id}-${index + 1}`} aria-describedby={describedBy} aria-label={`Vencimento ${index + 1}`} value={row[0]} onChange={v => edit(index, 0, v)} /></td>
             <td data-label="Dias úteis"><input inputMode="numeric" aria-label={`Dias úteis ${index + 1}`} value={row[1]} onChange={event => edit(index, 1, event.target.value)} /></td>
             <td data-label="Fase"><select aria-label={`Fase ${index + 1}`} value={row[2]} onChange={event => edit(index, 2, event.target.value)}><option value="">Escolha</option><option value="C">Carência</option><option value="A">Amortização</option></select></td>
             <td data-label="Ação"><button type="button" aria-label={`Remover linha ${index + 1}`} onClick={() => onChange(scheduleText(visible.filter((_, i) => i !== index)))}>Remover</button></td>

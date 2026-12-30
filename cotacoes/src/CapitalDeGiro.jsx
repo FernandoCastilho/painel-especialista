@@ -1,25 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { readTheme, setThemePreference } from './systemTheme.js'
-import template from '../giro/dist/index.html?raw'
-import fontes from '../giro/dist/fontes.txt?url'
 import './GiroIntegrado.css'
 
-// Os recursos são fontes locais da mesma revisão do painel. Só são carregados
-// ao abrir o Giro. O documento isolado preserva as folhas de estilo do Mercado.
-const recursos = import.meta.glob('../giro/dist/*.{js,css}', { eager: true, query: '?raw', import: 'default' })
-function recurso(nome) {
-  const texto = recursos[`../giro/dist/${nome}`]
-  if (!texto) throw new Error(`Recurso do Capital de Giro ausente: ${nome}`)
-  return texto
+// A calculadora é uma página estática da mesma revisão do painel, no mesmo
+// padrão da Lousa: o iframe pede `./giro/index.html` e o navegador busca
+// CSS e JS à parte. Tema, voltar, busca e apresentação continuam no mesmo
+// documento, porque a página sai da mesma origem.
+function urlGiro(apresentacao) {
+  const prefixo = String(import.meta.env?.BASE_URL || './').replace(/\/?$/, '/')
+  return `${prefixo}giro/index.html${apresentacao ? '?slide=1' : ''}`
 }
-
-// Só texto estático incluído pelo compilador, nunca valores de simulações.
-const pagina = template
-  .replace(/<link [^>]*href="([\w-]+\.css)"[^>]*>/g, (_, nome) => `<style>${recurso(nome)}</style>`)
-  .replace(/<script src="([\w-]+\.js)"><\/script>/g, (_, nome) => `<script>${recurso(nome)}</script>`)
-  .replace('href="fontes.txt"', () => `href="${fontes}"`)
-
-const paginaSlide = pagina.replace('<body>', '<body class="giro-slide">')
 
 // O slide usa os números exibidos pelo próprio simulador. Não há uma segunda
 // fórmula de cálculo nem formatação adicional dos valores.
@@ -48,7 +38,11 @@ export default function CapitalDeGiro({ onBack, apresentacao = false }) {
   useEffect(() => {
     const el = frame.current
     const raiz = document.documentElement
-    const ajustarTema = () => el.contentWindow?.applyGiroTheme?.(raiz.dataset.theme || readTheme())
+    const ajustarTema = () => {
+      const tema = raiz.dataset.theme || readTheme()
+      try { el.contentDocument?.documentElement?.setAttribute('data-theme', tema) } catch { /* iframe ainda não carregou */ }
+      el.contentWindow?.applyGiroTheme?.(tema)
+    }
     const tema = new MutationObserver(ajustarTema)
     tema.observe(raiz, { attributes: true, attributeFilter: ['data-theme'] })
     if (apresentacao) return () => {
@@ -86,7 +80,9 @@ export default function CapitalDeGiro({ onBack, apresentacao = false }) {
   function conectar({ currentTarget }) {
     const app = currentTarget.contentWindow
     if (!app?.applyGiroTheme) return
-    app.applyGiroTheme(document.documentElement.dataset.theme || readTheme())
+    const temaAtual = document.documentElement.dataset.theme || readTheme()
+    try { app.document.documentElement.setAttribute('data-theme', temaAtual) } catch { /* documento isolado */ }
+    app.applyGiroTheme(temaAtual)
     app.giroToggleTheme = () => setThemePreference(app.document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
     const back = app.document.getElementById('voltarPainel')
     if (apresentacao) {
@@ -125,7 +121,7 @@ export default function CapitalDeGiro({ onBack, apresentacao = false }) {
   }
 
   return <section className="giro-screen giro-integrado" aria-label="Capital de Giro">
-    <iframe title="Capital de Giro" ref={frame} className="giro-simulador" srcDoc={apresentacao ? paginaSlide : pagina} onLoad={conectar} />
+    <iframe title="Capital de Giro" ref={frame} className="giro-simulador" src={urlGiro(apresentacao)} onLoad={conectar} />
     {apresentacao && <ResultadoSlide dados={dados} />}
   </section>
 }

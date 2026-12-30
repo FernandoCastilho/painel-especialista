@@ -9,9 +9,9 @@
     "preview": "vite preview",
     "test": "npm run check:generated && node --test test/*.test.mjs",
     "lint": "eslint .",
-    "predev": "node scripts/build-ma-content.mjs && node scripts/build-sector-content.mjs && node scripts/build-sector-knowledge.mjs && node scripts/build-search-index.mjs",
-    "prebuild": "node scripts/build-ma-content.mjs && node scripts/build-sector-content.mjs && node scripts/build-sector-knowledge.mjs && node scripts/build-search-index.mjs && node scripts/saude-coleta.mjs public",
-    "check:generated": "node scripts/build-ma-content.mjs --check && node scripts/build-sector-content.mjs --check && node scripts/build-sector-knowledge.mjs --check && node scripts/build-search-index.mjs --check && node scripts/build-ma-manifest.mjs --check",
+    "predev": "node scripts/build-ma-content.mjs && node scripts/build-sector-content.mjs && node scripts/build-sector-knowledge.mjs && node scripts/build-search-index.mjs && node scripts/copiar-giro.mjs",
+    "prebuild": "node scripts/build-ma-content.mjs && node scripts/build-sector-content.mjs && node scripts/build-sector-knowledge.mjs && node scripts/build-search-index.mjs && node scripts/build-lousa-indice.mjs && node scripts/saude-coleta.mjs public && node scripts/copiar-giro.mjs",
+    "check:generated": "node scripts/build-ma-content.mjs --check && node scripts/build-sector-content.mjs --check && node scripts/build-sector-knowledge.mjs --check && node scripts/build-search-index.mjs --check && node scripts/build-ma-manifest.mjs --check && node scripts/build-lousa-indice.mjs --check",
     "coverage": "c8 --reporter=text --reporter=html node --test test/*.test.mjs"
   },
   "dependencies": {

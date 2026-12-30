@@ -132,7 +132,7 @@ export default function Config({ quotesAt, quotesVia, quotes, quotesHealth, fx, 
         <BaseDados />
       </Panel>
       <div className="config-side">
-        <Panel title="Atalhos" note="teclado">
+        <Panel title="Atalhos" note="teclado" className="config-atalhos">
           <div className="config-scroll" role="region" aria-label="Atalhos de teclado" tabIndex={0}><table className="config-table">
             <tbody>{SHORTCUTS.map(([k, d]) => <tr key={k}><th scope="row"><kbd>{k}</kbd></th><td>{d}</td></tr>)}</tbody>
           </table></div>

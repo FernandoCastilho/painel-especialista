@@ -1,0 +1,9 @@
+/* O menu superior tem faixa própria: o quadro começa abaixo dela e nada passa por cima nem por baixo do menu. */
+.area{--faixa:92px;box-sizing:border-box;padding-top:var(--faixa)}
+.area:has(.lousa--mobile){--faixa:57px}
+/* Nesta altura a faixa baixa faria o editor voltar ao modo largo, e o menu ficaria piscando entre os dois. */
+@media (min-width:600px) and (min-height:612px) and (max-height:650px){.area:has(.lousa--mobile){--faixa:92px}}
+.area>.lousa{overflow:visible}
+.area>.lousa::before{content:"";position:absolute;z-index:4;left:0;right:0;top:calc(-1*var(--faixa));height:var(--faixa);box-sizing:border-box;border-bottom:1px solid var(--line);background:var(--bg)}
+.area>.lousa>.layer-ui__wrapper{top:calc(-1*var(--faixa));height:calc(100% + var(--faixa))}
+.area>.lousa>.App-top-bar{top:calc(12px - var(--faixa))}

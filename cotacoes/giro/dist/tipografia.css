@@ -1,4 +1,12 @@
 :root {
   --fonte-texto: 'Inter', 'Instituicao2 Text Pro', 'Inter', Arial, system-ui, sans-serif;
   --fonte-titulo: 'Inter', 'Instituicao2 Display Pro', 'Inter', var(--fonte-texto);
+  --tipo-12: 12px;
+  --tipo-13: 13px;
+  --tipo-14: 14px;
+  --tipo-16: 16px;
+  --tipo-18: 18px;
+  --tipo-22: 22px;
+  --tipo-28: 28px;
+  --tipo-34: 34px;
 }

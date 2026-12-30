@@ -4,6 +4,7 @@ import './CalculatorStandard.css'
 import { useState } from 'react'
 import { nbr5891 } from './format.js'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import BndesScheduleEditor from './BndesScheduleEditor.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { formatarAoSair, lerTaxaTexto } from './numeroBr.js'
@@ -58,8 +59,8 @@ export default function BndesTlpExigivel({ onBack }) {
   const detalhes = grade.detalhes < calculados.length ? grade.detalhes : 0
   const result = !submitted ? null : !money.ok ? { ok: false, error: { message: money.error } } : !fee.ok ? { ok: false, error: { message: `Tarifa na liberação: ${fee.error}` } } : !schedule.ok ? schedule
     : calculados[detalhes]?.ok ? calculados[detalhes].result : { ok: false, error: { message: calculados[detalhes]?.error ?? 'Não foi possível calcular.' } }
-  const field = (key, label, hint, type = 'text') => <div className="cx-field"><div className="cx-field-label"><label htmlFor={`tlp-${key}`}>{label}</label><Help title={label}><p>{hint}</p></Help></div><input id={`tlp-${key}`} type={type} value={form[key]} onChange={event => update(key, event.target.value)} inputMode={TAXAS.includes(key) ? 'decimal' : undefined} autoComplete="off"
-    onBlur={TAXAS.includes(key) ? formatarAoSair(lerTaxaTexto, value => setForm(previous => ({ ...previous, [key]: value }))) : undefined} /></div>
+  const field = (key, label, hint, type = 'text') => <div className="cx-field"><div className="cx-field-label"><label htmlFor={`tlp-${key}`}>{label}</label><Help title={label}><p>{hint}</p></Help></div>{type === 'date' ? <DateBR id={`tlp-${key}`} value={form[key]} onChange={value => update(key, value)} /> : <input id={`tlp-${key}`} type={type} value={form[key]} onChange={event => update(key, event.target.value)} inputMode={TAXAS.includes(key) ? 'decimal' : undefined} autoComplete="off"
+    onBlur={TAXAS.includes(key) ? formatarAoSair(lerTaxaTexto, value => setForm(previous => ({ ...previous, [key]: value }))) : undefined} />}</div>
   const check = (key, label) => <label className="bndes-check" htmlFor={`tlp-${key}`}><input id={`tlp-${key}`} type="checkbox" checked={form[key]} onChange={event => update(key, event.target.checked)} />{label}</label>
   return <section className="cx bndes-profile calc-standard" aria-labelledby="tlp-heading">
     <h2 id="tlp-heading" className="cx-title"><span className="cx-icon"><TlpIcon /></span>BNDES TLP exigível</h2>

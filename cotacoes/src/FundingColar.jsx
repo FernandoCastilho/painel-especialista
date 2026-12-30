@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { cgToday } from './contaGarantida.js'
+import DateBR from './DateBR.jsx'
 import { formatarAoSair } from './numeroBr.js'
 import { PRAZOS_DIGITADOS, fundingDigitado, lerFunding, num, lerValidade, validadePadrao } from './cdcFunding.js'
 import './Cdc.css'
@@ -47,7 +48,7 @@ export default function FundingColar({ tabela, validoAte, onTabela, idPrefix = '
         </div>
       </fieldset>
       <label className="cdc-funding-validade">Válido até
-        <input type="date" value={validade} min={cgToday()} onChange={e => setValidade(e.target.value)} aria-describedby={idPrefix + '-validade-nota'} />
+        <DateBR value={validade} min={cgToday()} onChange={setValidade} aria-describedby={idPrefix + '-validade-nota'} />
         <small id={idPrefix + '-validade-nota'}>Vale até o fim desse dia. Na tabela colada, em branco usa o fim da última vigência.</small>
       </label>
       {erro && <small className="giro-error" role="alert">{erro}</small>}

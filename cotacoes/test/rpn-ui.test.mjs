@@ -447,7 +447,7 @@ test('CET atualiza após colagem e recalcula ao digitar encargos', async t => {
   const numeroBr = await import('../src/numeroBr.js')
   const module = { exports: {} }
   runInNewContext(cetCode, { module, exports: module.exports, require: p =>
-    p === './rpnPastedCet.mjs' ? { calculatePastedCet, toCents } : p === './numeroBr.js' ? numeroBr : p === './CalculatorHelp.jsx' ? () => null : p === './CetExemplo.jsx' ? { cetExplica: () => null } : p === 'react' ? { ...React, useId: () => 'cet-test' } : require(p) })
+    p === './rpnPastedCet.mjs' ? { calculatePastedCet, toCents } : p === './numeroBr.js' ? numeroBr : p === './CalculatorHelp.jsx' ? () => null : p === './CetExemplo.jsx' ? { cetExplica: () => null } : p === './DateBR.jsx' ? { default: function DateBR({ value, onChange }) { return React.createElement('input', { type: 'date', value, onChange: e => onChange(e.target.value) }) } } : p === 'react' ? { ...React, useId: () => 'cet-test' } : require(p) })
   const ui = hookRenderer(() => module.exports.default())
   t.after(() => ui.close())
   ui.render()
@@ -455,11 +455,14 @@ test('CET atualiza após colagem e recalcula ao digitar encargos', async t => {
     nodes(ui.value).filter(el => el.type === name)[index].props.onChange({ target: { value } })
     ui.render()
   }
-  fill('input', 0, '2025-01-01')
-  fill('input', 1, '1000')
+  const dateField = nodes(ui.value).find(el => el.props?.onChange && el.props.value !== undefined && !el.props.inputMode && el.type !== 'textarea' && el.type !== 'input')
+    || nodes(ui.value).find(el => el.props?.type === 'date')
+  dateField.props.onChange(dateField.type === 'input' ? { target: { value: '2025-01-01' } } : '2025-01-01')
+  ui.render()
+  fill('input', 0, '1000')
   fill('textarea', 0, '01/01/2026\t1100')
   assert.match(nodes(ui.value).find(el => el.type === 'strong').props.children.join(''), /10,00\s*% a\.a\./)
-  fill('input', 2, '100')
+  fill('input', 1, '100')
   assert.match(nodes(ui.value).find(el => el.type === 'strong').props.children.join(''), /22,22\s*% a\.a\./)
 })
 

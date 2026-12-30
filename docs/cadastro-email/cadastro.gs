@@ -19,18 +19,18 @@ var ID_PLANILHA = ''
 var LIMITE_PEDIDOS_POR_HORA = 5   // por e-mail
 var LIMITE_TENTATIVAS = 5         // por código
 var VALIDADE_CODIGO_S = 600       // 10 minutos
-var VALIDADE_SESSAO_S = 1 * 24 * 3600  // sessão lembrada: 1 dia para todos (decisão de 22/12/2026); depois, entrar de novo
+var FUSO_SESSAO = 'America/Sao_Paulo' // a sessão vale até a virada do dia civil neste fuso
 var MSG_BLOQUEADO = 'Este e-mail está bloqueado. Fale com o administrador.'
-var MSG_DOMINIO = 'Use um e-mail institucional autorizado.'
+var MSG_DOMINIO = 'Este e-mail não tem acesso ao painel.'
 var PROPRIEDADE_EMAIL_PESSOAL = 'EMAIL_PESSOAL_AUTORIZADO'
 var PROPRIEDADE_DOMINIOS = 'DOMINIOS_AUTORIZADOS'
 var PROPRIEDADE_CHAVE_HASHES = 'CHAVE_APARELHOS_HASHES' // hashes SHA-256 (hex, separados por vírgula) das chaves dos aparelhos do administrador
 
-// Os domínios são comparados por igualdade, não por sufixo. A exceção é um único endereço exato,
-// guardado fora do repositório nas propriedades do script (EMAIL_PESSOAL_AUTORIZADO).
+// Lista só nas propriedades do script, fora do repositório. Sem as duas preenchidas, ninguém entra.
+// Domínio comparado por igualdade depois do @, não por sufixo. Pessoal: um endereço exato.
 function emailPessoal_(email) {
   var pessoal = normalizar_(PropertiesService.getScriptProperties().getProperty(PROPRIEDADE_EMAIL_PESSOAL))
-  return !!pessoal && email === pessoal
+  return !!pessoal && normalizar_(email) === pessoal
 }
 function chaveAparelhoValida_(chaveBruta) {
   var chave = String(chaveBruta || '')
@@ -42,11 +42,34 @@ function chaveAparelhoValida_(chaveBruta) {
   return hashes.indexOf(hex) >= 0
 }
 function emailAutorizado_(email) {
+  email = normalizar_(email)
   if (!emailValido_(email)) return false
+  var props = PropertiesService.getScriptProperties()
+  var pessoal = normalizar_(props.getProperty(PROPRIEDADE_EMAIL_PESSOAL))
+  var dominios = String(props.getProperty(PROPRIEDADE_DOMINIOS) || '').split(',').map(normalizar_).filter(Boolean)
+  if (!pessoal && !dominios.length) return false
+  if (pessoal && email === pessoal) return true
   var dominio = email.slice(email.lastIndexOf('@') + 1)
-  var dominios = String(PropertiesService.getScriptProperties().getProperty(PROPRIEDADE_DOMINIOS) || '').split(',').map(normalizar_).filter(Boolean)
-  if (dominios.indexOf(dominio) >= 0) return true
-  return emailPessoal_(email)
+  return dominios.indexOf(dominio) >= 0
+}
+
+// Próxima meia-noite em America/Sao_Paulo, em segundos. Às 23:59:59 a sessão ainda vale;
+// às 00:00:00 do dia seguinte ela vence.
+function vencimentoSessao_(agoraMs) {
+  agoraMs = agoraMs || Date.now()
+  var dia = Utilities.formatDate(new Date(agoraMs), FUSO_SESSAO, 'yyyy-MM-dd').split('-')
+  var proximo = new Date(Date.UTC(Number(dia[0]), Number(dia[1]) - 1, Number(dia[2]) + 1))
+  var alvo = proximo.getUTCFullYear() + '-' + ('0' + (proximo.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + proximo.getUTCDate()).slice(-2)
+  return Math.floor(instanteNoFuso_(alvo, '00:00:00', FUSO_SESSAO) / 1000)
+}
+function instanteNoFuso_(dia, hora, fuso) {
+  var p = dia.split('-')
+  var h = hora.split(':')
+  var guess = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]), Number(h[0]), Number(h[1]), Number(h[2] || 0))
+  var visto = Utilities.formatDate(new Date(guess), fuso, 'yyyy-MM-dd HH:mm:ss')
+  var v = visto.split(/[- :]/)
+  var vistoUtc = Date.UTC(Number(v[0]), Number(v[1]) - 1, Number(v[2]), Number(v[3]), Number(v[4]), Number(v[5]))
+  return guess + (guess - vistoUtc)
 }
 
 function doGet(e) {
@@ -134,19 +157,32 @@ function entradaDireta_(email) {
   return { ok: true, direto: true, token: sessao.token, expiraEm: sessao.expiraEm }
 }
 
+// Código de 6 dígitos com entropia do Apps Script. SHA-256 de UUIDs; rejeita a faixa
+// que não divide 1.000.000 por igual, para não enviesar o resto da divisão.
+function codigoAcesso_() {
+  var limite = 4294000000 // 1000000 * 4294; 2^32 = 4294967296
+  for (var tentativa = 0; tentativa < 32; tentativa++) {
+    var fonte = Utilities.getUuid() + '|' + Utilities.getUuid() + '|' + tentativa
+    var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, fonte, Utilities.Charset.UTF_8)
+    var n = ((digest[0] & 0xff) * 16777216) + ((digest[1] & 0xff) * 65536) + ((digest[2] & 0xff) * 256) + (digest[3] & 0xff)
+    if (n < limite) return ('000000' + (n % 1000000)).slice(-6)
+  }
+  throw new Error('Não foi possível gerar o código.')
+}
+
 function enviarPedido_(email) {
   var cache = CacheService.getScriptCache()
     var chaveQtd = 'qtd:' + email
     var qtd = Number(cache.get(chaveQtd) || 0)
     if (qtd >= LIMITE_PEDIDOS_POR_HORA) return { ok: false, erro: 'Muitos pedidos para este e-mail. Tente de novo em 1 hora.' }
     if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, erro: 'Limite diário de envios atingido. Tente amanhã.' }
-    var codigo = ('000000' + Math.floor(Math.random() * 1000000)).slice(-6)
+    var codigo = codigoAcesso_()
     cache.put('cod:' + email, JSON.stringify({ c: codigo, t: 0 }), VALIDADE_CODIGO_S)
     cache.put(chaveQtd, String(qtd + 1), 3600)
     try {
       MailApp.sendEmail({
         to: email,
-        subject: 'Seu código de acesso ao PEME: ' + codigo,
+        subject: 'Seu código de acesso ao PEME',
         body: 'Seu código de acesso é ' + codigo + '.\n\nEle vale por 10 minutos. Se você não pediu, ignore esta mensagem.',
         name: 'PEME',
       })
@@ -244,7 +280,7 @@ function aba_(nome, titulo) {
 // O token carrega o vencimento (segundos desde 1970) assinado junto: "<vencimento>.<assinatura>".
 // Token antigo, sem vencimento, não vale mais: a pessoa entra de novo com o código e recebe um novo.
 function emitirToken_(email) {
-  var expiraEm = Math.floor(Date.now() / 1000) + VALIDADE_SESSAO_S
+  var expiraEm = vencimentoSessao_()
   return { token: expiraEm + '.' + assinatura_(email + '|' + expiraEm), expiraEm: expiraEm }
 }
 
@@ -255,8 +291,8 @@ function estadoToken_(email, token) {
   var agora = Math.floor(Date.now() / 1000)
   var expiraEm = Number(partes[0])
   if (expiraEm <= agora) return 'vencido'
-  // Teto: mesmo assinado, vencimento além da validade (mais 5 min de relógio) não é aceito.
-  if (expiraEm > agora + VALIDADE_SESSAO_S + 300) return 'invalido'
+  // Só vale o vencimento da virada do dia civil em America/Sao_Paulo.
+  if (expiraEm !== vencimentoSessao_()) return 'invalido'
   return 'valido'
 }
 
