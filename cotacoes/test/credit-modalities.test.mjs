@@ -208,3 +208,23 @@ test('4131: alíquota do IR livre com gross-up, regressão 15/25/0 e inválidos'
   assert.equal(semGross.ok, true, semGross.error)
   assert.equal(semGross.cost, run(col('4131', { xGross: 'nao', xIrrf: '15,00' })).cost)
 })
+
+test('Comparador: FGI PEAC usa a mesma conta da calculadora, pelo ano da liberação', () => {
+  const peac = extra => col('bndes', { bFgi: '80', bFgiTipo: 'peac', ...extra })
+  const tradicional = run(col('bndes', { bFgi: '80' }), { ...shared, start: '2027-01-04' })
+  for (const [start, parte, nota] of [['2026-12-31', 0.6, /40% de desconto/], ['2027-01-04', 0.8, /20% de desconto/], ['2028-01-10', 1, /sem desconto/]]) {
+    const mesmaData = run(col('bndes', { bFgi: '80' }), { ...shared, start })
+    const r = run(peac(), { ...shared, start })
+    assert.equal(r.ok, true, r.error)
+    assert.ok(Math.abs(r.fees - mesmaData.fees * parte) < 0.01, `${start}: ${r.fees} × ${mesmaData.fees}`)
+    assert.match(r.fgiNota, nota)
+    assert.ok(r.notes.some(n => /FGI PEAC/.test(n)))
+  }
+  assert.equal(tradicional.fgiNota, '')
+  assert.match(run(peac({ bFgi: '70' })).error, /cobertura é de 80%/)
+  assert.match(run(peac({ term: '11', grace: '0' })).error, /12 a 84 meses/)
+  assert.equal(run(peac({ bFgi: '' })).fgiNota, '')
+  const incorporado = run(peac({ bFgiInc: true }))
+  assert.equal(incorporado.ok, true, incorporado.error) // no PEAC a comissão é sempre à vista
+  assert.equal(incorporado.value, run(peac()).value)
+})

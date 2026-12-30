@@ -7,7 +7,7 @@ import { creditOperation, equivalentCredit, creditCet } from './creditComparison
 import { cgDate, cgAddDays, cgInitialForm, parseContaGarantidaForm, contaGarantidaCet } from './contaGarantida.js'
 import { finimpCost, FINIMP_TERMS } from './finimpComparison.js'
 import { discountOperation } from './analiseDesconto.js'
-import { simular, regrasFiname, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, IOF_ZERO } from './finameMateriais.js'
+import { simular, regrasFiname, PORTES, CUSTOS, COMPOSICOES, PERIODICIDADES, FGI, FGI_PEAC, taxaFinal, IOF_ZERO } from './finameMateriais.js'
 import { resolveCreditIof } from './iofRules.js'
 import { PRACA_PADRAO, pracaContrato } from './pracaContrato.js'
 import { loan4131, hedge4131, FREQS, FREQ_PLURAL, MOEDAS, AMORTS } from './emprestimo4131.js'
@@ -75,7 +75,7 @@ function baseColumn() {
     name: '', declaredCet: '',
     // BNDES.
     bLine: 'tfb', bCost: '10,00', bPorte: 'mpme', bAgent: '3,00', bComp: 'capitalizada', bPeriod: '1', bIpca: '4,50',
-    bUso: 'finame', bTac: '0', bPart: '100', bFgi: '', bFgiInc: false,
+    bUso: 'finame', bTac: '0', bPart: '100', bFgi: '', bFgiInc: false, bFgiTipo: 'tradicional',
     // FINIMP.
     fCurrency: 'USD', fFx: '5,50', fDays: '180', fRate: '6,00', fFlat: '0,50', fTac: '0',
     // Conta Garantida.
@@ -203,7 +203,7 @@ function bndes(col, p) {
     iof = { fixed: tax.additional, daily: tax.daily, maxDays: tax.maxDays }
   }
   const periods = Number(col.bPeriod)
-  const simParams = { produto: uso.produto, valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: taxaBndesDaColuna(col), taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : { percentual: fgiPct, incorporar: col.bFgiInc } , dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
+  const simParams = { produto: uso.produto, valor: p.value, participacao: part, prazo: p.term, carencia: p.grace, custo: col.bLine, custoFinanceiro: cost, taxaBndes: taxaBndesDaColuna(col), taxaAgente: agent, ipca: ipca ?? 0, perfilTlp: col.bLine === 'tlp' ? 'tlpcap' : undefined, sistema: p.system, periodicidade: periods, composicao: col.bComp, iof, tac, fgi: fgiPct === null ? null : col.bFgiTipo === 'peac' ? { tipo: 'peac', percentual: fgiPct, incorporar: false } : { percentual: fgiPct, incorporar: col.bFgiInc }, dataLiberacao: new Date(`${p.start}T12:00:00`), feriados: {}, calendarios: p.calendars }
   const sim = simular(simParams)
   if (!sim.ok) return fail(sim.erros?.[0] ?? 'Confira as condições do BNDES.')
   const rows = []
@@ -213,6 +213,9 @@ function bndes(col, p) {
     rows.push({ date: parcela.vencimento, days: parcela.dias, payment: parcela.parcela, amortization: parcela.amortizacao, interest: parcela.juros, balance: parcela.saldo })
   }
   if (!rows.length) return fail('O cronograma do BNDES não gerou pagamentos.')
+  // FGI PEAC: a comissão depende do ano da liberação; o resultado diz qual ano entrou na conta.
+  const peac = sim.fgi?.tipo === 'peac' ? sim.fgi : null
+  const fgiNota = peac ? `liberação em ${peac.anoLiberacao}: ${peac.comissao < 100 ? `${100 - peac.comissao}% de desconto` : 'comissão cheia, sem desconto'}` : ''
   const upfront = sim.tac + sim.iof + (sim.fgi && !sim.fgi.incorporado ? sim.fgi.ecg : 0)
   const net = sim.liberado - upfront
   if (!(net > 0)) return fail('Tarifas e IOF devem ser menores que o valor liberado.')
@@ -231,9 +234,9 @@ function bndes(col, p) {
     rateLabel: `${CUSTOS.find(x => x.id === col.bLine)?.label ?? col.bLine} · taxa final ${sim.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.a.`,
     systemLabel: `${SYSTEM_OPTIONS.find(([id]) => id === p.system)?.[1] ?? p.system} · ${pagamentos(rows.length)}`,
     graceNote: p.grace > 0 ? `Carência de ${plural(p.grace, 'mês', 'meses')} com juros pagos ${{ 1: 'todo mês', 3: 'a cada 3 meses', 6: 'a cada 6 meses' }[periods] ?? 'no período'} (convenção BNDES)` : '',
-    notes: [...sim.avisos, ...(giro && !porte.mpme ? ['O BNDES Giro atende empresa com receita de até R$ 300 milhões por ano. Confirme com o agente se esta empresa se enquadra.'] : []), 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
+    notes: [...sim.avisos, ...(peac ? [`Comissão do FGI PEAC (ECG), ${fgiNota}. Se o dinheiro sair em outro ano, o valor muda.`] : []), ...(giro && !porte.mpme ? ['O BNDES Giro atende empresa com receita de até R$ 300 milhões por ano. Confirme com o agente se esta empresa se enquadra.'] : []), 'Vencimentos no dia 15 ou próximo dia útil e juros por dias corridos, como na calculadora BNDES; o calendário contratual do agente prevalece.'],
   })
-  return { ...result, giro, finalRate: sim.taxa }
+  return { ...result, giro, finalRate: sim.taxa, fgiNota }
 }
 function parseSigned(text) {
   const value = String(text).trim(), negative = value.startsWith('-')
@@ -441,4 +444,4 @@ export function highlights(results) {
   }
 }
 
-export { PORTES, COMPOSICOES, PERIODICIDADES, FGI, taxaFinal, FREQS, MOEDAS, AMORTS }
+export { PORTES, COMPOSICOES, PERIODICIDADES, FGI, FGI_PEAC, taxaFinal, FREQS, MOEDAS, AMORTS }
