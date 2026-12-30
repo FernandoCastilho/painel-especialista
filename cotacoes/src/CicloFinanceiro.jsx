@@ -65,7 +65,7 @@ export default function CicloFinanceiro() {
   )
 
   return (
-    <section id="cicloFinanceiro" aria-label="Ciclo financeiro" style={{ maxWidth: 980, margin: '0 auto', background: 'var(--surface, #fff)', color: 'var(--ink, #141005)', borderRadius: 16 }}>
+    <section id="cicloFinanceiro" aria-label="Ciclo financeiro">
       <div className="cicloBody">
         <h3>Ciclo financeiro (dias)</h3>
         <div className="cicloLinha">

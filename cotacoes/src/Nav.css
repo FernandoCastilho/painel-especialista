@@ -45,7 +45,8 @@
     font-size: .95rem;
   }
 }
-.more-group-title{padding:10px 12px 4px;color:var(--mut);font-size:.75rem;font-weight:700;letter-spacing:.04em}
+.more-close{display:flex;align-items:center;justify-content:center;align-self:flex-end;min-width:44px;min-height:44px;margin:0 0 4px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font-size:22px;line-height:1;cursor:pointer}
+.more-group-title{padding:10px 12px 4px;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.04em}
 .more-sheet [role="group"]{display:flex;flex-direction:column}
 .more-sheet{max-height:min(70vh,580px);overflow-y:auto;overscroll-behavior:contain}
 .topbar .priority-desktop{overflow:visible;position:relative}
@@ -62,7 +63,7 @@
 @media (max-width:699px) {
   .nav-top nav.tabs { display:grid; grid-template-columns:repeat(5,minmax(44px,1fr)); gap:0; padding-inline:4px; overflow:visible; }
   .nav-top nav.tabs > button,.nav-top nav.tabs > .more-tab { min-width:0; width:100%; }
-  .nav-top nav.tabs > button,.nav-top nav.tabs > .more-tab > button { padding:8px 1px; min-height:54px; font-size:clamp(.65rem,2.8vw,.75rem); white-space:normal; }
+  .nav-top nav.tabs > button,.nav-top nav.tabs > .more-tab > button { padding:8px 1px; min-height:54px; font-size:12px; white-space:normal; }
   .nav-top nav.tabs > .more-tab > button { width:100%; }
   .nav-top nav.tabs > button > span { white-space:nowrap; }
 }

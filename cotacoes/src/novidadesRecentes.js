@@ -3,8 +3,14 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '29/12/2026',
-    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava'],
+    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'BNDES: os quadros do alto com a mesma altura', 'Capital de Giro: os três quadros do alto com a mesma altura'],
     items: [
+      'No BNDES, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro deixa só o título, sem caixa vazia. Os campos não esticam. No celular, os quadros continuam um abaixo do outro. Nenhuma conta mudou.',
+      'No Capital de Giro, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro pelo menos deixa só o título, sem caixa vazia. No celular, os quadros continuam um abaixo do outro, cada um no tamanho do próprio conteúdo. Nenhuma conta mudou.',
+      'O Ciclo financeiro ganhou contraste no trecho de Fornecedores e o cartão passou a seguir o tema claro e o escuro, centralizado na tela.',
+      'No BNDES, o campo Buscar série ou código ficou com a mesma altura e borda dos demais campos. No Capital de Giro, a barra de cima acompanha o tema claro.',
+      'No celular, a faixa vazia do topo saiu, os rótulos do menu ficaram com pelo menos 12 px e os botões ganharam área de toque de 44 px. O atraso leve das cotações aparece em tom neutro; o atraso maior continua em âmbar.',
+      'Nas calculadoras, as datas passaram a ser digitadas em dia/mês/ano, no mesmo padrão do Capital de Giro. No computador, o menu começa por Mercado; HP 12C e Lousa ficam à direita.',
       'O painel passa a abrir na hora. A conferência se o Fredix está fora do ar continua, com prazo curto; se o aviso chegar, a tela de manutenção aparece em seguida. A tela inicial segue com os mesmos blocos.',
       'O Capital de Giro continua igual na tela e nas contas. A calculadora agora abre como página própria dentro do painel, no mesmo jeito da Lousa, e o arquivo inicial ficou bem menor.',
       'A sessão lembrada só abre o painel depois que o servidor confirma o acesso. Sem rede, prazo esgotado ou recusa, a tela fica fechada e permite tentar de novo ou pedir um código. No computador de desenvolvimento, nas prévias e nos testes automáticos o painel continua abrindo direto.',

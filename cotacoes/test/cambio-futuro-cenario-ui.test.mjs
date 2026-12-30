@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import { hookRenderer } from './helpers/hooks.mjs'
+import React from 'react'
 import { simularParcelasCambiais } from '../src/cambioFuturoCenario.js'
 
 const require = createRequire(import.meta.url)
@@ -16,7 +17,7 @@ async function setup(t, quote = {}, navigator) {
   const calls = []
   const deps = {
     './CalculatorStandard.css': {}, './CambioFuturo.css': {}, './CambioFuturoCenario.css': {},
-    './CalcBack.jsx': () => null, './CalculatorHelp.jsx': () => null, './Flag.jsx': () => null,
+    './CalcBack.jsx': () => null, './CalculatorHelp.jsx': () => null, './Flag.jsx': () => null, './DateBR.jsx': ({ id, value, onChange, min }) => React.createElement('input', { id, type: 'date', value, min, onChange: e => onChange(e?.target?.value ?? e) }),
     './HistoryChart.jsx': { Plot: () => null, useWidth: () => [null, 320] },
     './ReferenciaMesa.jsx': () => null,
     './moneyInput.js': await import('../src/moneyInput.js'), './numeroBr.js': await import('../src/numeroBr.js'),

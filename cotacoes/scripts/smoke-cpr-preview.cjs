@@ -1,5 +1,10 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
+const isoDaData = (valor) => {
+  const texto = String(valor ?? '').trim()
+  const br = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : texto
+}
 
 module.exports = async function conferirPreviaCpr(p, base, width, out) {
   await p.goto(base + '/#calculadora')
@@ -40,13 +45,13 @@ module.exports = async function conferirPreviaCpr(p, base, width, out) {
   await taxaComZeros.blur()
   assert.equal(await taxaComZeros.inputValue(), '1,23')
   const vencimento = (await cpr.locator('#cpr-vencimento-previsto p').last().innerText()).match(/(\d{2}\/\d{2}\/\d{4})/)[1].split('/').reverse().join('-')
-  const dias = (Date.parse(vencimento) - Date.parse(await emissao.inputValue())) / 86400000
+  const dias = (Date.parse(vencimento) - Date.parse(isoDaData(await emissao.inputValue()))) / 86400000
   const esperado = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(500000 * 1.0123 ** (dias / 30))
   await cpr.getByRole('button', { name: 'Simular CPR' }).click()
   const total = () => cpr.locator('aside dl > div').filter({ hasText: 'Total a pagar' }).innerText()
   assert.ok((await total()).includes(esperado))
   // Domingo escolhido dentro dos primeiros 30 dias: alerta e cotação recalculada.
-  const dataNaoUtil = new Date(Date.parse(await emissao.inputValue()) + 7 * 86400000)
+  const dataNaoUtil = new Date(Date.parse(isoDaData(await emissao.inputValue())) + 7 * 86400000)
   dataNaoUtil.setUTCDate(dataNaoUtil.getUTCDate() + ((7 - dataNaoUtil.getUTCDay()) % 7))
   const entradaDomingo = dataNaoUtil.toISOString().slice(0, 10)
   const entradaPrimeiraDomingo = cpr.getByLabel('Primeiro vencimento (opcional)')
@@ -84,7 +89,7 @@ module.exports = async function conferirPreviaCpr(p, base, width, out) {
   const custoMes = tabelaFunding.getByRole('textbox', { name: 'Custo ao mês em 12 meses' })
   await custoAno.fill('12')
   assert.ok(await custoMes.isDisabled())
-  await tabelaFunding.locator('input[type=date]').fill('2099-12-31')
+  await tabelaFunding.getByLabel('Válido até').fill('2099-12-31')
   await tabelaFunding.getByRole('button', { name: 'Usar esta tabela' }).click()
   await atalhoFunding.click()
   await tabelaFunding.getByRole('button', { name: 'Apagar tabela' }).waitFor()
@@ -128,7 +133,7 @@ module.exports = async function conferirPreviaCpr(p, base, width, out) {
   await tabelaFunding.getByRole('button', { name: 'Apagar tabela' }).click()
   assert.equal(await tabelaFunding.getByRole('button', { name: 'Apagar tabela' }).count(), 0)
   await tabelaFunding.getByRole('textbox', { name: 'Colar a tabela de funding' }).fill('12\t12,00%\n18\t13,50%')
-  await tabelaFunding.locator('input[type=date]').fill('2099-12-31')
+  await tabelaFunding.getByLabel('Válido até').fill('2099-12-31')
   await tabelaFunding.getByRole('button', { name: 'Usar esta tabela' }).click()
   await atalhoFunding.click()
   assert.match(await tabelaFunding.locator('.cdc-funding-status').innerText(), /Tabela colada.*2 prazos/)
@@ -175,10 +180,10 @@ module.exports = async function conferirPreviaCpr(p, base, width, out) {
   assert.ok(Math.abs(layout.resultado.width - layout.form.width) <= 1, 'Resultado e formulário têm a mesma largura')
   await p.clock.setFixedTime(new Date('2026-12-04T02:59:00Z'))
   await cpr.getByRole('button', { name: 'Carregar exemplo pós' }).click()
-  assert.equal(await emissao.inputValue(), '2026-12-03')
+  assert.equal(await emissao.inputValue(), '03/12/2026')
   await atalhoFunding.click()
   await tabelaFunding.getByRole('textbox', { name: 'Custo ao ano em 12 meses' }).fill('12')
-  await tabelaFunding.locator('input[type=date]').fill('2026-12-03')
+  await tabelaFunding.getByLabel('Válido até').fill('2026-12-03')
   await tabelaFunding.getByRole('button', { name: 'Usar esta tabela' }).click()
   await atalhoFunding.click()
   await tabelaFunding.getByRole('button', { name: 'Calcular taxa ou spread' }).click()
@@ -195,7 +200,7 @@ module.exports = async function conferirPreviaCpr(p, base, width, out) {
   await funding.getByRole('button', { name: 'Fechar', exact: true }).click()
   await cpr.getByRole('button', { name: 'Simular CPR' }).click()
   assert.match(await cpr.getByRole('alert').innerText(), /A data de emissão mudou/)
-  assert.equal(await emissao.inputValue(), '2026-12-04')
+  assert.equal(await emissao.inputValue(), '04/12/2026')
   assert.equal(await cpr.locator('details.giro-installments').count(), 0, 'sem cálculo antes de simular')
   assert.equal(await cpr.getByRole('button', { name: 'Ver parcelas', exact: true }).isEnabled(), false)
   await cpr.getByRole('button', { name: 'Simular CPR' }).click()

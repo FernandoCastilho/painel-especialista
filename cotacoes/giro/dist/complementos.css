@@ -106,9 +106,14 @@ html:root :is(#executiveView,#gradePrazos) .execCheck{font-size:.95em;margin-rig
   html:root main #terms #results27:has(#composicao[open]) .tileBody{padding-bottom:12px}
 }
 @media screen and (min-width:1152px){
-  html:root body:not(.giro-slide) main #terms{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}
+  html:root body:not(.giro-slide) main #terms{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;align-items:stretch}
   html:root body:not(.giro-slide) main #terms>#advCosts{grid-column:2;grid-row:1}
   html:root body:not(.giro-slide) main #terms>#results27{grid-column:3;grid-row:1;position:relative;top:auto;max-height:none;overflow:visible}
+  /* Os três cartões abertos ficam com a mesma altura. Recolhido, cada um volta ao tamanho do título.
+     O seletor com o nome do cartão vence o alinhamento antigo de Encargos e Resultado. */
+  html:root body:not(.giro-slide) main #terms>:is(#simulationBox,#advCosts,#results27)[open]{align-self:stretch;height:auto}
+  html:root body:not(.giro-slide) main #terms>:is(#simulationBox,#advCosts,#results27):not([open]){align-self:start;height:auto}
+  html:root body:not(.giro-slide) main #terms>:is(#simulationBox,#advCosts,#results27)[open]>.tileBody{flex:1 1 auto}
   /* Os três títulos com o mesmo sinal de abrir e fechar. */
   html:root body:not(.giro-slide) main #terms #advCosts .fold{display:grid}
   html:root body:not(.giro-slide) main #terms #advCosts>.panelHead .linhaAcao{display:none}

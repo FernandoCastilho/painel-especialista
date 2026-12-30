@@ -36,8 +36,8 @@ function nodes(item) {
   if (typeof item !== 'object' || !item?.props) return []
   return [item, ...nodes(item.props.children)]
 }
-const date = tree => nodes(tree).find(n => n.props.type === 'date')
-const money = (tree, i) => nodes(tree).filter(n => typeof n.type === 'function')[i]
+const date = tree => nodes(tree).find(n => n.props.type === 'date' || n.type?.name === 'DateBR')
+const money = (tree, i) => nodes(tree).filter(n => typeof n.type === 'function' && n.type.name !== 'DateBR')[i]
 const button = (tree, name) => nodes(tree).find(n => n.type === 'button' && n.props.children === name)
 const role = (tree, name) => nodes(tree).find(n => n.props.role === name)
 
@@ -64,7 +64,9 @@ test('zero intermediário é explícito, anuncia carrego e separa juros manuais 
   assert.deepEqual(calls[0], { data: '2027-02-26', pagamento: '0,00', juros: '0,00' })
   money(render(), 0).props.onChange('1.450,38')
   money(render(), 1).props.onChange('')
-  date(render()).props.onChange({ target: { value: '2027-03-01' } })
+  const campoData = date(render())
+  if (campoData.type?.name === 'DateBR') campoData.props.onChange('2027-03-01')
+  else campoData.props.onChange({ target: { value: '2027-03-01' } })
   button(render(), 'Aplicar').props.onClick()
   assert.deepEqual(calls[1], { data: '2027-03-01', pagamento: '1450,38', juros: '' })
 })
@@ -92,7 +94,9 @@ test('reabrir e editar só o vencimento mantém pagamento zero e juros manuais f
     ajusteAtual: { data: '2027-02-28', pagamento: '0,00', juros: '42,00' },
   })
   assert.equal(date(render()).props.value, '2027-02-28')
-  date(render()).props.onChange({ target: { value: '2027-03-01' } })
+  const campoData = date(render())
+  if (campoData.type?.name === 'DateBR') campoData.props.onChange('2027-03-01')
+  else campoData.props.onChange({ target: { value: '2027-03-01' } })
   button(render(), 'Aplicar').props.onClick()
   assert.deepEqual(calls[0], { data: '2027-03-01', pagamento: '0,00', juros: '42,00' })
   money(render(), 0).props.onChange('')

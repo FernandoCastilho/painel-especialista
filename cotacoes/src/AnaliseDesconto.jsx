@@ -2,6 +2,7 @@ import './CalculatorStandard.css'
 import { useState } from 'react'
 import { nbr5891 } from './format.js'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { formatarAoSair } from './numeroBr.js'
 import CalculatorHelp from './CalculatorHelp.jsx'
@@ -140,7 +141,7 @@ export default function AnaliseDesconto({ onBack, apresentacao }) {
             {form.titleRows.map((row, index) => <fieldset key={index} className="cx-form" onBlur={(event) => { if (!((typeof Node === 'undefined' || event.relatedTarget instanceof Node) && event.currentTarget.contains(event.relatedTarget))) visit('titleRow' + index) }}><legend>Grupo {index + 1}</legend>
               <label>Valor nominal total do grupo<MoneyInput value={row.value} onChange={value => setRow(index, 'value', value)} /></label>
               <label>Quantidade de títulos<input inputMode="numeric" value={row.count} onChange={event => setRow(index, 'count', event.target.value)} /></label>
-              <label>Vencimento contratual<input type="date" value={row.dueDate} onChange={event => setRow(index, 'dueDate', event.target.value)} /></label>
+              <label>Vencimento contratual<DateBR value={row.dueDate} onChange={v => setRow(index, 'dueDate', v)} /></label>
               <button type="button" disabled={form.titleRows.length === 1} onClick={() => { set('titleRows', form.titleRows.filter((_, i) => i !== index)); setVisited((old) => Object.fromEntries(Object.entries(old).filter(([key]) => !key.startsWith('titleRow')))) }}>Remover grupo {index + 1}</button>
               {errors['titleRow' + index] && <p role="alert">{errors['titleRow' + index]}</p>}
             </fieldset>)}

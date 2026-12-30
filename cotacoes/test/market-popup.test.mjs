@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { marketSlot, marketMoment, marketEditionPending, seenMarketSlot, rememberMarketSlot, marketFx, hourMarketChange, marketDi, marketCds, marketSummary, marketTone, validMarketPoints } from '../src/marketPopup.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 const time=s=>Date.parse(s)
 test('agenda em São Paulo: 9h a 18h e nenhuma edição fora da janela',()=>{
  assert.equal(marketSlot(time('2026-11-06T11:59:59Z')),null)
@@ -55,7 +56,7 @@ test('ponto de edição nova: só em horário de edição, apaga ao abrir e reac
 })
 test('o Panorama nunca abre sozinho: só o botão do Mercado chama a abertura',()=>{
  const read=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8')
- const popup=read('MarketPopup.jsx'), hook=read('usePanorama.js'), resumo=read('Resumo.jsx')
+ const popup=read('MarketPopup.jsx'), hook=read('usePanorama.js'), resumo=fonteModulo('Resumo.jsx')
  assert.doesNotMatch(popup,/setInterval|setTimeout|navigator\.locks|addEventListener|marketSlot/)
  assert.match(popup,/if\(!open\|\|!el\)return undefined/)
  // O relógio do gancho só atualiza o ponto; setAberto(true) existe apenas dentro de abrir().

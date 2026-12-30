@@ -1,3 +1,5 @@
+@import './BndesGiroTokens.css';
+
 /* BNDES no visual do Capital de Giro (Fernando, 14/12/2026; desenho novo aprovado em 28/12/2026).
    Só apresentação e só desta tela: nenhuma regra de cálculo, de e-mail ou de outra calculadora mora aqui.
    Peso extra (body:not(#u)) para vencer as regras antigas do BndesWorkspace.css sem editar aquele arquivo,
@@ -5,18 +7,9 @@
    Quadros (BndesQuadro.jsx): Dados, Encargos e Resultado lado a lado no computador largo, dados à esquerda e
    resultado à vista no médio, um embaixo do outro no celular, com a resposta presa no alto enquanto a pessoa preenche. */
 
-/* As cores do Capital de Giro nos dois temas (desenho aprovado por Fernando em 28/12/2026): grafite no escuro; branco,
-   cinza neutro e títulos em creme no claro. O Giro é uma página à parte, por isso os valores são repetidos aqui. */
-:root[data-theme="dark"] body:not(#u) .bw .cx-finame.bq {
-  --bw-card: #1C1C1E; --bw-g2: #1C1C1E; --bw-soft: #2C2C2E; --cx-field-bg: #111113; --bw-line: #3A3A3C; --bw-field-line: #6E6E73;
-  --bw-ink: #F5F5F7; --bw-mut: #AEAEB2; --bw-link: #FFC240; --bq-destaque: #FFB000; --p-strong: #2C2C2E; --p-on-strong: #F5F5F7; --bq-visto: #30D158; --bq-passa: #242426;
-}
-:root[data-theme="light"] body:not(#u) .bw .cx-finame.bq {
-  --bw-card: #FFFFFF; --bw-g2: #FFFFFF; --bw-soft: #F4F4F4; --cx-field-bg: #FFFFFF; --bw-line: #D4D3CE; --bw-field-line: #5C5B57;
-  --bw-ink: #1E1E1E; --bw-mut: #5C5B57; --bw-link: #865500; --bq-destaque: #865500; --p-strong: #F8F0DC; --p-on-strong: #1E1E1E; --bq-visto: #15803D; --bq-passa: #F4F4F4;
-}
+/* As cores do Capital de Giro nos dois temas ficam em BndesGiroTokens.css. */
 :root[data-theme="dark"] body:not(#u) .bw:has(> .bw-simulation:not([hidden]) > div:not([hidden]) > .cx-finame.bq) { background: var(--p-bg); }
-:root[data-theme="light"] body:not(#u) .bw:has(> .bw-simulation:not([hidden]) > div:not([hidden]) > .cx-finame.bq) { border-color: #D4D3CE; background: #F4F4F4; }
+:root[data-theme="light"] body:not(#u) .bw:has(> .bw-simulation:not([hidden]) > div:not([hidden]) > .cx-finame.bq) { border-color: var(--bw-line); background: var(--bw-soft); }
 
 /* ── Quadros que abrem e fecham ── */
 :root[data-theme] body:not(#u) .bw .cx-finame.bq { row-gap: 0; }
@@ -86,13 +79,18 @@
 /* ── Colunas ── */
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-colunas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-dados { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; min-width: 0; }
+/* Computador: cartões lado a lado com a mesma altura, sem esticar os campos. Recolhido, o cartão fica só com o título. */
 @media (min-width: 761px) {
-  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-colunas { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-colunas { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-resultado { position: sticky; top: 84px; }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-colunas > .bq-quadro,
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-dados > .bq-quadro { display: flex; flex-direction: column; min-height: 100%; }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-quadro:not([open]) { align-self: start; min-height: 0; }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-quadro[open] > .bq-corpo { flex: 1; }
 }
 @media (min-width: 1200px) {
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-colunas { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-dados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-dados { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 }
 
 /* Celular: a resposta acompanha a digitação, no alto, longe do teclado. Sai quando o Resultado chega. */
@@ -181,7 +179,7 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(input, select)[aria-invalid=true],
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(.money-wrap, .cx-rate):has([aria-invalid=true]) { box-shadow: inset 0 0 0 1px var(--bw-bad-ink); }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(.money-wrap, .cx-rate) input[aria-invalid=true] { box-shadow: none; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields .cx-field > :is(input, select, .money-wrap, .cx-rate, .pcb, div):not(.fm-proj-anos) { width: 100%; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields .cx-field > :is(input, select, .money-wrap, .cx-rate, .pcb, .date-br, div):not(.fm-proj-anos) { width: 100%; }
 
 /* Valor financiado: linha de leitura, depois dos campos. */
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group .fm-group-fields > .fm-financed { grid-column: 1 / -1; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-height: 0; margin: 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--bw-line); border-radius: 0; background: none; font-size: .875rem; }
