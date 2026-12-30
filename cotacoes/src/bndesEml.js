@@ -118,6 +118,7 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
     'O CET estimado inclui juros, TAC e o ECG do FGI quando houver; nos custos pós-fixados, inclui também o índice projetado.',
     giro ? 'IOF PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias), cobrado na liberação e incluído no total e no CET; sem alíquota zero nesta linha.' : 'IOF zero presume recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX); confirme o enquadramento com a instituição na contratação.',
     `Juros da carência pagos na periodicidade${periodicidade ? ` (${periodicidade})` : ''}.`,
+    ...(lista.some(item => item.fgi?.tipo === 'peac') ? ['A comissão do FGI PEAC (ECG) vale para o ano da liberação informada: desconto de 40% em 2026, 20% em 2027 e nenhum de 2028 em diante. Se o dinheiro sair em outro ano, o valor muda.'] : []),
     'Valores sujeitos a análise de crédito e às regras do BNDES.',
     'A proposta do agente financeiro prevalece.',
   ]

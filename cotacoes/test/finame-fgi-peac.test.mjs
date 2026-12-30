@@ -66,5 +66,6 @@ test('E-mail diz quando a comissão é do PEAC', () => {
   const r = conta('2027-01-04')
   const item = { ...r, valor: r.liberado, prazo: 60, carencia: 12, custo: 'tfb', custoFinanceiro: 10 }
   assert.match(JSON.stringify(bndesEmlConteudo({ itens: [item] })), /ECG à vista \(FGI PEAC\)/)
+  assert.match(JSON.stringify(bndesEmlConteudo({ itens: [item] })), /Se o dinheiro sair em outro ano/)
   assert.doesNotMatch(JSON.stringify(bndesEmlConteudo({ itens: [{ ...item, fgi: { ...r.fgi, tipo: undefined } }] })), /PEAC/)
 })
