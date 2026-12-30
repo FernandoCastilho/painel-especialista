@@ -11,8 +11,8 @@ export const SOURCE_RELEASE_WORKFLOW = 'Liberar fontes de notícias revisadas'
 export async function runSourceRelease({ mode, service, grants = APPROVED_SOURCE_RELEASES, clock = Date.now }) {
   if (!['plan', 'apply'].includes(mode)) throw Error('explicit_release_mode_required')
   if (grants.length < 1) throw Error('source_release_grant_required')
-  // Rascunho ainda sem a hora do Sim (reviewedAt null) não é concessão válida e não
-  // pode esconder a última concessão válida anterior; vale a mais recente válida.
+  // Concessão inválida (por exemplo, sem a hora do Sim) não pode esconder a última
+  // concessão válida anterior; vale a mais recente válida.
   const review = grants.findLast(grant => validSourceRelease(grant, grants))
   if (!review) throw Error('source_release_not_approved')
   if (Date.parse(review.reviewedAt) > clock()) throw Error('source_release_review_in_future')

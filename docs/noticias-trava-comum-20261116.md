@@ -35,10 +35,10 @@ Depois de aplicado, o registro fica no histórico do journal e o código da conc
 
 ## Limites conhecidos
 - **O conserto pode durar pouco.** Entre 09/11 e 16/11, sete das onze fontes pararam uma a uma, cada uma por uma falha única, porque nenhuma falha é tentada de novo. Índice lido com links de notícia e zero manchetes do tema é coleta vazia verificada (`no_verified_articles:listing_no_topic_candidates`), sem suspender; zero links continua `parser_requires_review`. Falha só de parser suspende a fonte e a rodada segue para a próxima; recusa, desafio, robots, redirecionamento, licença, resultado incerto e orçamento param a rodada.
-- **ANTT e MAPA:** a liberação autorizada em 10/11 só rodou no modo plano; nunca foi aplicada. As duas continuam suspensas, e o comando usa só a concessão válida mais recente da lista (rascunho com `reviewedAt: null` não conta). Voltar com elas pede uma revisão própria.
+- **ANTT e MAPA:** a liberação autorizada em 10/11 só rodou no modo plano; nunca foi aplicada. As duas continuam suspensas, e o comando usa só a concessão válida mais recente da lista (agora a da CVM e da ANS). Voltar com elas pede uma revisão própria.
 - **IBGE:** há uma API oficial de notícias (`https://servicodados.ibge.gov.br/api/docs/noticias?versao=3`). Usá-la seria uma fonte nova, com licença e adaptador próprios.
 
-## CVM e ANS em 30/12/2026 (rascunho, aguardando Sim)
+## CVM e ANS em 30/12/2026 (autorizado às 18h27)
 - Coleta das 16h29 de Brasília: só a lista foi pedida, nenhum artigo; zero candidatas do tema suspendeu a CVM como `parser_requires_review` em `2026-12-30T19:29:15.476Z`.
 - ANS às 17h23 de Brasília (journal revisões 7748-7749): só a lista foi pedida; suspensa como `parser_requires_review` em `2026-12-30T20:23:27.647Z`.
-- A concessão exata dos dois bloqueios está em `source-release.mjs` com `reviewedAt: null`: inválida até preencher a hora exata do Sim de Fernando. Nada libera antes disso, e o tema da CVM não foi ampliado.
+- Fernando autorizou publicar em 30/12/2026 às 18h27, horário de Brasília. A concessão exata dos dois bloqueios está em `source-release.mjs` com `reviewedAt: 2026-12-30T21:27:50.000Z`, a hora desse Sim. Juntar o código não libera nada: a liberação continua exigindo o comando próprio, e o tema da CVM não foi ampliado.

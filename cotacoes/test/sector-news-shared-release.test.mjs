@@ -81,9 +81,10 @@ test('plano só lê e mostra a trava e as quatro fontes; aplicar grava uma vez',
   let state = locked(), token = 'a'.repeat(40), writes = 0
   const service = { store: { read: async () => ({ state: structuredClone(state), token, confirmed: true, ref: STATE_REF }) },
     applySourceRelease: async (t, review, now) => { writes++; state = planSourceRelease(state, review, now); token = 'b'.repeat(40); return { state, token, confirmed: true, ref: STATE_REF } } }
-  const plan = await runSourceRelease({ mode: 'plan', service, clock: () => NOW })
+  const grants = APPROVED_SOURCE_RELEASES.filter(grant => Date.parse(grant.reviewedAt) <= NOW)
+  const plan = await runSourceRelease({ mode: 'plan', service, grants, clock: () => NOW })
   assert.deepEqual([plan.applied, plan.sharedScope, plan.sources, writes], [false, ROBOTS, RESUMES, 0])
-  assert.equal((await runSourceRelease({ mode: 'apply', service, clock: () => NOW })).applied, true)
+  assert.equal((await runSourceRelease({ mode: 'apply', service, grants, clock: () => NOW })).applied, true)
   assert.equal(writes, 1)
 })
 
