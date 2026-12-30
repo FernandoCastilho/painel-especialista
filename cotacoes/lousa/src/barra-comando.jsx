@@ -137,9 +137,11 @@ function CartoesVivos() {
 export default function BarraComando() {
   const [aberta, setAberta] = useState(false), [texto, setTexto] = useState("/"), [sel, setSel] = useState(0), [aviso, setAviso] = useState("");
   const campo = useRef(null);
-  const calculo = /^\/\s*(calculo|cálculo)\b/i.test(texto);
+  const escrito = texto.normalize("NFC");
+  const calculo = /^\/\s*(calculo|cálculo)\b/i.test(escrito);
+  const direto = calculo || /^\/\s*(calculadora|iof)\b/i.test(escrito);
   // Período e frequência saem da busca e voltam junto do item escolhido, por Enter, toque ou Tab.
-  const { busca, sufixo } = useMemo(() => separarPeriodo(texto.replace(/^\//, "")), [texto]);
+  const { busca, sufixo } = useMemo(() => separarPeriodo(escrito.replace(/^\/\s*/, "")), [escrito]);
   const resultados = useMemo(() => (calculo ? [] : buscarItens(busca, 10)), [busca, calculo]);
   const comPeriodo = (item) => (sufixo ? `${item.comando} ${sufixo}` : item.comando);
   const tooltip = useMemo(() => estadoTooltip(texto), [texto]);
@@ -170,8 +172,9 @@ export default function BarraComando() {
       else if (resultados[sel]) setTexto(comPeriodo(resultados[sel]) + " ");
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const direto = calculo || /^\/(calculadora|iof)\b/i.test(texto);
-      confirmar(direto || !resultados[sel] ? texto : comPeriodo(resultados[sel]));
+      if (direto) confirmar(texto);
+      else if (resultados[sel]) confirmar(comPeriodo(resultados[sel]));
+      else setAviso("Nada no índice com esse nome: nada foi inserido.");
     }
   };
   return <>
@@ -181,7 +184,7 @@ export default function BarraComando() {
       <div className="barra-comando" role="dialog" aria-modal="true" aria-label="Inserir item do Painel">
         <label className="barra-comando-campo">
           <span>Inserir item do Painel</span>
-          <input ref={campo} value={texto} onChange={(e) => { setTexto(e.target.value); setSel(0); }} onKeyDown={aoTeclar}
+          <input ref={campo} value={texto} onChange={(e) => { setTexto(e.target.value); setSel(0); setAviso(""); }} onKeyDown={aoTeclar}
             placeholder="/usdbrl 12 meses mensal · /dado caminhão · /calculadora · /cálculo …" autoComplete="off" spellCheck={false} />
         </label>
         {tooltip && <div className="barra-comando-tooltip" role="status">
@@ -198,9 +201,9 @@ export default function BarraComando() {
               <span><b>{item.nome}</b><small>{item.grupo} · {item.subgrupo} · {item.estado}</small></span>
               {item.estado !== "bloco vivo" && <em>falta bloco</em>}
             </button></li>)}
-          {!resultados.length && <li className="vazio">Nada no índice com esse nome. Confira a escrita ou tente o nome do assunto.</li>}
+          {!resultados.length && !direto && <li className="vazio">Nada no índice com esse nome. Confira a escrita ou tente o nome do assunto.</li>}
         </ul>}
-        {calculo && <button type="button" className="barra-comando-inserir" onClick={() => confirmar(texto)}>Inserir cálculo</button>}
+        {direto && <button type="button" className="barra-comando-inserir" onClick={() => confirmar(texto)}>{calculo ? "Inserir cálculo" : /iof/i.test(escrito) ? "Inserir IOF" : "Inserir calculadoras"}</button>}
         {aviso && <p role="alert">{aviso}</p>}
         <footer>↑↓ navegar · Tab completar · Enter inserir · Esc fechar · {LOUSA_INDICE_META.total} itens indexados · até {LIMITE_CARTOES} cartões vivos por quadro</footer>
       </div>

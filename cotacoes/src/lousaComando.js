@@ -58,7 +58,7 @@ export function buscarItens(texto, limite = 12) {
 }
 
 // Período e frequência fora da busca: "usdbrl 1 mês" procura "usdbrl" e devolve o sufixo para o comando escolhido.
-const SUFIXO = /\b\d+\s*(?:meses|mes|anos|ano|dias|dia)\b|\b(?:mensal|semanal|diario|diaria|mes a mes|semana a semana|dia a dia)\b/g
+const SUFIXO = /\b\d+\s*anos?\s*e\s*(?:meio|\d+\s*(?:meses|mes))\b|\b\d+(?:[.,]\d+)?\s*(?:meses|mes|anos|ano|dias|dia)\b|\b(?:mensal|semanal|diario|diaria|mes a mes|semana a semana|dia a dia)\b/g
 export function separarPeriodo(texto) {
   const t = semAcento(texto)
   return { busca: t.replace(SUFIXO, ' ').replace(/\s+/g, ' ').trim(), sufixo: (t.match(SUFIXO) ?? []).join(' ') }
@@ -68,7 +68,15 @@ const PERIODOS = [[/(\d+)\s*(mes|meses)\b/, (n) => ({ meses: n, rotulo: `${n} ${
   [/(\d+)\s*(dia|dias)\b/, (n) => ({ dias: n, rotulo: `${n} ${n === 1 ? 'dia' : 'dias'}` })]]
 export function lerPeriodo(texto) {
   const t = semAcento(texto)
-  for (const [re, faz] of PERIODOS) { const m = t.match(re); if (m) return faz(Number(m[1])) }
+  // "1 ano e 6 meses" é um período só; "1,5 anos" vira 18 meses. Zero ou fração de mês não é período.
+  const junto = t.match(/\b\d+\s*anos?\s*e\s*(?:meio|\d+\s*(?:meses|mes))\b/)
+  if (junto) return { meses: mesesPt(junto[0]), rotulo: junto[0].replace(/\s+/g, ' ').replace(/\bmes\b/, 'mês') }
+  const fracao = t.match(/\b(\d+[.,]\d+)\s*(anos?|meses|mes|dias?)\b/)
+  if (fracao) {
+    const meses = fracao[2].startsWith('ano') ? Number(fracao[1].replace(',', '.')) * 12 : 0
+    return meses > 0 && Number.isInteger(meses) ? { meses, rotulo: `${meses} meses` } : null
+  }
+  for (const [re, faz] of PERIODOS) { const m = t.match(re); if (m) return Number(m[1]) > 0 ? faz(Number(m[1])) : null }
   return null
 }
 export const lerFrequencia = (texto) => {
@@ -120,8 +128,10 @@ export function lerModalidades(texto) {
 const UNIDADES = { trilhoes: 1e12, trilhao: 1e12, tri: 1e12, bilhoes: 1e9, bilhao: 1e9, bi: 1e9, milhoes: 1e6, milhao: 1e6, mm: 1e6, mi: 1e6, mil: 1e3, k: 1e3 }
 export function numeroPt(texto) {
   const t = semAcento(texto).replace(/r\$/g, ' ').replace(/\b(de\s+)?(reais|real)\b/g, ' ').replace(/\s+/g, ' ').trim()
-  const m = t.match(/^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?\s?([a-z]+)?$/) ?? t.match(/^(\d+)\.(\d{1,2})\s?([a-z]+)?$/)
+  const m = t.match(/^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s?([a-z]+)?$/) ?? t.match(/^(\d+)\.(\d{1,2})\s?([a-z]+)?$/)
   if (!m || (m[3] && !Object.hasOwn(UNIDADES, m[3]))) return null
+  // “0.500MM” e “1.250MM” são ambíguos: ponto de milhar ou decimal? Quem decide é a pergunta.
+  if (m[1].includes('.') && (m[1].startsWith('0') || UNIDADES[m[3]] >= 1e6)) return null
   const v = Number(`${m[1].replace(/\./g, '')}.${m[2] ?? 0}`) * (m[3] ? UNIDADES[m[3]] : 1)
   return Number.isFinite(v) ? Math.round(v * 1e6) / 1e6 : null
 }
@@ -135,15 +145,24 @@ export function mesesPt(texto) {
   return m ? Number(m[1]) * 12 + (m[2] ? 6 : Number(m[3] ?? 0)) : null
 }
 
-// /cálculo capitaldegiro;5MM;36meses;0 carência;1,5%;compare com BNDES finame materiais
+// /cálculo capitaldegiro;5MM;36meses;0 carência;1,5% ao mês;compare com BNDES finame materiais
 // Cada campo separado por ponto e vírgula é lido com a sua unidade. Sem ponto e vírgula,
 // os rótulos (carência, %, meses) separam os campos. Ambíguo vira pergunta em `faltam`,
 // nunca número chutado: sinal negativo, taxa ao ano, CDI + x% e unidade desconhecida param aqui.
 const INDEXADOR = /\b(cdi|di|selic|ipca|igp-?m|igpm|inpc|tlp|tjlp|sofr|libor|euribor|tr|tac)\b/
 const TEM_PRAZO = /(^|[^a-z])(dias?|mes|meses|anos?|prazo)\b/
-const taxaAnual = (id) => /^(4131|finimp|bndes)/.test(id ?? '')
+export const taxaAnual = (id) => /^(4131|finimp|bndes)/.test(id ?? '')
+const emPt = (v, casas = 6) => v.toLocaleString('pt-BR', { maximumFractionDigits: casas })
+// Unidade diferente da que a conta usa: pergunta. A equivalência só vale para taxa efetiva; a de FINIMP e 4131 é
+// simples ou tem base própria, então ali só pergunta.
+export function avisoUnidade(v, unidade, id) {
+  const porAno = taxaAnual(id)
+  if (unidade === (porAno ? 'ano' : 'mês')) return ''
+  const igual = porAno ? '' : `; se for efetiva, equivale a ${emPt(((1 + v / 100) ** (1 / 12) - 1) * 100, 4)}% ao mês`
+  return `confirmar taxa: veio ${emPt(v)}% ao ${unidade} e aqui ela é ao ${porAno ? 'ano' : 'mês'}${igual}`
+}
 export function lerCalculo(texto) {
-  const bruto = String(texto ?? '').replace(/^\s*\/?\s*(calculo|cálculo)(?=\s|$|;)/i, '').trim()
+  const bruto = String(texto ?? '').normalize('NFC').replace(/^\s*\/?\s*(calculo|cálculo)(?=\s|$|;)/i, '').trim()
   // Mesmo comprimento do original, para cortar no lugar certo; sinal de menos tipográfico vira hífen.
   const plano = semAcento(bruto.normalize('NFC')).replace(/[−–—]/g, '-').replace(/\s/g, ' ')
   const corte = plano.search(/\bcompar(?:e|ar|ando)\b/)
@@ -192,7 +211,11 @@ export function lerCalculo(texto) {
   const lerCampo = (campoOriginal) => {
     const inteiro = campoOriginal.trim()
     if (!inteiro) return
-    if (/(^|[^a-z0-9])-\s*\d/.test(inteiro)) { confirmar(`confirmar sinal negativo em “${inteiro}”`); return }
+    if (/(^|[^a-z0-9])-\s*\d/.test(inteiro)) {
+      // O campo do sinal fica vazio, para a pendência travar o resultado e sumir quando for corrigido.
+      const nome = /\bcarencia\b/.test(inteiro) ? 'carência' : /%|\btaxa\b/.test(inteiro) ? 'taxa' : TEM_PRAZO.test(inteiro) ? 'prazo' : 'valor'
+      guardar(nome, null); confirmar(`confirmar ${nome}: sinal negativo em “${inteiro}”`); return
+    }
     // Depois da modalidade, 4131 sozinho num campo é valor repetido ou engano: quem decide é a pergunta.
     const t = tirarModalidade(inteiro)
     if (!t) return
@@ -231,13 +254,11 @@ export function lerCalculo(texto) {
   const principal = lido.modalidade ?? null
   let taxa = lido.taxa?.v ?? null
   const porAno = taxaAnual(principal)
-  if (lido.taxa?.unidade && principal && lido.taxa.unidade !== (porAno ? 'ano' : 'mês')) {
-    const { v, unidade } = lido.taxa
-    // A equivalência só vale para taxa efetiva; a de FINIMP e 4131 é simples ou tem base própria, então ali só pergunta.
-    const igual = porAno ? '' : `; se for efetiva, equivale a ${(((1 + v / 100) ** (1 / 12) - 1) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 4 })}% ao mês`
-    confirmar(`confirmar taxa: veio ${v.toLocaleString('pt-BR')}% ao ${unidade} e aqui ela é ao ${porAno ? 'ano' : 'mês'}${igual}`)
-    taxa = null
-  }
+  // Sem unidade, pergunta antes de calcular (decisão de Fernando, 30/12/2026): 12% ao mês e 12% ao ano são contas muito diferentes.
+  const taxaSemUnidade = lido.taxa && !lido.taxa.unidade ? lido.taxa.v : null
+  if (taxaSemUnidade !== null) { confirmar(`taxa: ${emPt(taxaSemUnidade)}% é ao mês ou ao ano?`); taxa = null }
+  const aviso = lido.taxa?.unidade && principal ? avisoUnidade(lido.taxa.v, lido.taxa.unidade, principal) : ''
+  if (aviso) { confirmar(aviso); taxa = null }
   const valor = lido.valor ?? null, prazo = lido.prazo ?? null, carencia = lido['carência'] ?? null
   if (!principal) faltam.unshift('modalidade')
   if (valor === null && !faltam.some((f) => f.includes('valor'))) faltam.push('valor')
@@ -249,21 +270,21 @@ export function lerCalculo(texto) {
     if (sobra) confirmar(`confirmar modalidade da comparação (não entendi “${sobra}”)`)
     else if (!comparar.length) faltam.push('modalidade da comparação')
   }
-  return { principal, comparar, valor, prazo, carencia, taxa, faltam, texto: bruto }
+  return { principal, comparar, valor, prazo, carencia, taxa, taxaSemUnidade, faltam, texto: bruto }
 }
 
 // Estado do tooltip do /cálculo: campos na ordem, feito/atual/próximo e texto fantasma.
 export const CAMPOS_CALCULO = ['produto', 'valor', 'prazo', 'carência', 'taxa', 'compare (opcional)']
 export function estadoTooltip(texto) {
-  const t = String(texto ?? '')
+  const t = String(texto ?? '').normalize('NFC')
   if (!/^\s*\/?\s*(calculo|cálculo)\b/i.test(t)) return null
   const c = lerCalculo(t)
   const feitos = [!!c.principal, c.valor > 0, !!c.prazo, c.carencia !== null, c.taxa !== null, c.comparar.length > 0]
   const atual = feitos.findIndex((f, i) => !f && i < 5)
   return {
     campos: CAMPOS_CALCULO.map((nome, i) => ({ nome, estado: feitos[i] ? 'feito' : i === atual ? 'atual' : 'próximo' })),
-    fantasma: atual === -1 ? ';compare com todas' : ['capitaldegiro', ';5MM', ';36meses', ';0 carência', ';1,5%'][atual],
-    sintaxe: '/cálculo capitaldegiro;5MM;36meses;0 carência;1,5%;compare com BNDES finame materiais',
+    fantasma: atual === -1 ? ';compare com todas' : ['capitaldegiro', ';5MM', ';36meses', ';0 carência', taxaAnual(c.principal) ? ';6% ao ano' : ';1,5% ao mês'][atual],
+    sintaxe: '/cálculo capitaldegiro;5MM;36meses;0 carência;1,5% ao mês;compare com BNDES finame materiais',
     faltam: c.faltam,
   }
 }
@@ -301,7 +322,8 @@ export const origemDoItem = (item) => {
 
 // Comando inteiro -> cartão para inserir. Nunca inventa: item sem bloco entra declarado.
 export function lerComando(texto) {
-  const bruto = String(texto ?? '').trim()
+  // Mac pode mandar o acento separado da letra; espaço depois da barra é o mesmo comando.
+  const bruto = String(texto ?? '').normalize('NFC').trim().replace(/^\/\s+/, '/')
   const semBarra = bruto.replace(/^\//, '')
   if (/^(calculo|cálculo)\b/i.test(semBarra)) {
     const calculo = lerCalculo(bruto)

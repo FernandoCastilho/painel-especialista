@@ -4,7 +4,7 @@
 .barra-comando-botao { position: fixed; left: 212px; bottom: 124px; z-index: 6; width: 48px; height: 48px; border-radius: 10px;
   border: 1px solid #294766; background: #0d2038; color: #eef4ff; font: 700 22px Inter, Arial, sans-serif; cursor: pointer; }
 .barra-comando-botao:focus-visible, .barra-comando button:focus-visible, .barra-comando input:focus-visible { outline: 2px solid #f58220; outline-offset: 2px; }
-.barra-comando-fundo { position: fixed; inset: 0; z-index: 40; background: rgb(3 8 16 / .55); display: flex; justify-content: center; align-items: flex-start; padding: 72px 12px 12px; }
+.barra-comando-fundo { position: fixed; inset: 0; z-index: 61; /* acima da barra de desenho móvel (60) */ background: rgb(3 8 16 / .55); display: flex; justify-content: center; align-items: flex-start; padding: 72px 12px 12px; }
 .barra-comando { width: min(720px, 100%); max-height: calc(100dvh - 96px); overflow: auto; border: 1px solid #294766; border-radius: 10px;
   background: #0d2038; color: #eef4ff; padding: 14px; font: 15px/1.45 Inter, Arial, sans-serif; box-sizing: border-box; }
 .barra-comando * { box-sizing: border-box; }

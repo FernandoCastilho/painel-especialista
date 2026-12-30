@@ -7,8 +7,8 @@ import Calculadora from './Calculadora.jsx'
 import { CALCULATOR_CATALOG } from './calculatorGroups.js'
 import HistoryChart from './HistoryChart.jsx'
 import { CURRENCIES } from './useQuotes.js'
-import { ITEM_POR_ID, MODALIDADES_COMANDO, lerComando, numeroPt } from './lousaComando.js'
-import { parseDecimal } from './emprestimo.js'
+import { ITEM_POR_ID, MODALIDADES_COMANDO, avisoUnidade, lerComando, numeroPt, taxaAnual } from './lousaComando.js'
+import { parseMoneyInput } from './moneyInput.js'
 import { CdiChart, SelicChart, rangeFor } from './Macro.jsx'
 import HeavyVehicles from './HeavyVehicles.jsx'
 import { useDataFile } from './useDataFile.js'
@@ -61,9 +61,9 @@ function Iof({ cartao }) {
     <label>Valor (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} onBlur={() => { if (v > 0) setValor(v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })) }} /></label>
     <label>Dias (teto 365)<input inputMode="numeric" value={dias} onChange={(e) => setDias(e.target.value)} /></label>
     {cartao.premissa && dias === String(cartao.dias) && <p className="lc-nota">{cartao.premissa}</p>}
-    {cartao.faltam?.length > 0 && !(v > 0 && d > 0) && <p className="lc-faltam" role="status">Falta preencher: {cartao.faltam.join(', ')}. Nada foi inventado.</p>}
+    {cartao.faltam?.length > 0 && !(v > 0 && d > 0) && <p className="lc-faltam" role="status">Confira o comando. {cartao.faltam.join(' · ')}</p>}
     {v > 0 && d > 0 ? <dl><div><dt>Adicional 0,38%</dt><dd>{brl(fixo)}</dd></div><div><dt>Diário 0,0082% × {d} dias</dt><dd>{brl(diario)}</dd></div><div><dt>Total estimado</dt><dd>{brl(fixo + diario)}</dd></div></dl>
-      : <p role="alert">Informe o valor e os dias.</p>}
+      : <p role="alert">{!(v > 0) ? 'Qual é o valor em reais? Use o formato 500.000,00.' : 'Qual é o prazo em dias inteiros?'}</p>}
     <p className="lc-nota">Estimativa sobre o principal no prazo inteiro; no fluxo real o diário segue cada amortização. <a href={IOF_SOURCE} target="_blank" rel="noreferrer">Fonte oficial</a>.</p>
   </div>
 }
@@ -81,6 +81,13 @@ const COLUNA = {
   'bndes-tlp': () => ({ ...blankColumn('bndes'), bUso: 'finame', bLine: 'tlp', system: 'sac' }),
   'bndes-tfb': () => ({ ...blankColumn('bndes'), bUso: 'finame', bLine: 'tfb', system: 'sac' }),
 }
+// No campo numérico, o sinal de porcentagem só pode vir no fim.
+const decimalValido = (t) => /^\d+(?:[.,]\d+)?\s*%?$/.test(t.trim())
+
+// Campo da taxa que a pessoa digitou no comando, em cada modalidade; e a unidade escrita no nome de cada campo de taxa.
+const CHAVE_TAXA = (id) => (id.startsWith('bndes') ? 'bAgent' : { '4131': 'xRate', finimp: 'fRate', 'conta-garantida': 'cRate', desconto: 'dRate' }[id] ?? 'rate')
+const comUnidade = (id, chave, nome) => (/Fx$/.test(chave) ? nome : `${nome} (% ao ${taxaAnual(id) ? 'ano' : 'mês'})`)
+const textoTaxa = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 8, useGrouping: false })
 function Calculo({ cartao, quotes, macro }) {
   const c = cartao.calculo
   const pedidos = [...new Set([c.principal, ...c.comparar].filter(Boolean))]
@@ -93,16 +100,9 @@ function Calculo({ cartao, quotes, macro }) {
   const fx = quotes?.USD?.bid
   const [colunas, setColunas] = useState(() => Object.fromEntries(ids.filter((id) => COLUNA[id]).map((id) => {
     const col = COLUNA[id]()
-    if (id === c.principal && c.taxa !== null) {
-      if (id.startsWith('bndes')) col.bAgent = String(c.taxa).replace('.', ',')
-      else if (id === '4131') col.xRate = String(c.taxa).replace('.', ',')
-      else if (id === 'finimp') col.fRate = String(c.taxa).replace('.', ',')
-      else if (id === 'conta-garantida') col.cRate = String(c.taxa).replace('.', ',')
-      else if (id === 'desconto') col.dRate = String(c.taxa).replace('.', ',')
-      else col.rate = String(c.taxa).replace('.', ',')
-    }
+    if (id === c.principal && c.taxa !== null) col[CHAVE_TAXA(id)] = textoTaxa(c.taxa)
     if (fx > 0) { if (id === 'finimp') col.fFx = fx.toFixed(4).replace('.', ','); if (id === '4131') col.xFx = fx.toFixed(4).replace('.', ',') }
-    if (id === 'finimp') col.fDays = String(Math.min(360, Math.max(30, Math.round((c.prazo || 6) * 30 / 30) * 30)))
+    if (id === 'finimp') col.fDays = ''
     return [id, col]
   })))
   const cdi = macro?.data?.cdi?.at(-1)?.[1]
@@ -120,30 +120,81 @@ function Calculo({ cartao, quotes, macro }) {
       return mudou ? depois : antes
     })
   }, [fx])
-  const resultados = useMemo(() => {
-    const lista = ids.filter((id) => colunas[id])
-    try { return Object.fromEntries(lista.map((id, i) => [id, evaluateAll(lista.map((x) => colunas[x]), shared, { cdi })[i]])) }
-    catch { return {} }
-  }, [ids.join('|'), colunas, shared, cdi]) // eslint-disable-line react-hooks/exhaustive-deps
   // Dinheiro e taxa têm leitores diferentes: 500.000 é valor, 1.5 é taxa. O que não for entendido fica como foi digitado.
   const arrumar = {
     dinheiro: (t) => { const n = numeroPt(t); return n === null ? t : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-    decimal: (t) => { const n = parseDecimal(t); return n === null ? t : n.toLocaleString('pt-BR', { maximumFractionDigits: 4, useGrouping: false }) },
+    decimal: (t) => !decimalValido(t) ? t : t.trim().replace(/\s*%$/, '').replace('.', ','),
     numeric: (t) => t,
   }
   const campo = (rotulo, valor, aoMudar, tipo = 'decimal') =>
     <label>{rotulo}<input inputMode={tipo === 'numeric' ? 'numeric' : 'decimal'} value={valor} onChange={(e) => aoMudar(e.target.value)} onBlur={() => aoMudar(arrumar[tipo](valor))} /></label>
   // A pendência some quando o campo dela é preenchido; enquanto houver uma, nenhum resultado aparece.
-  const taxaVazia = colunas[c.principal] ? faltaNaColuna(colunas[c.principal]).length > 0 : false
-  const pendentes = c.faltam.filter((f) => /comparação/.test(f) || (/valor/.test(f) ? !shared.value.trim() : /prazo e carência/.test(f) ? !shared.term.trim() || !shared.grace.trim() : /prazo/.test(f) ? !shared.term.trim() : /carência/.test(f) ? !shared.grace.trim() : /taxa/.test(f) ? taxaVazia : true))
-  const travado = pendentes.some((f) => !/comparação/.test(f))
+  const valorOk = parseMoneyInput(shared.value).value > 0
+  const prazoOk = /^\d+$/.test(shared.term.trim()) && Number(shared.term) > 0
+  const carenciaOk = /^\d+$/.test(shared.grace.trim())
+  const principal = colunas[c.principal]
+  const taxaEscrita = Boolean(principal && String(principal[CHAVE_TAXA(c.principal)] ?? '').trim())
+  const cotacaoOk = principal && !faltaNaColuna(principal).length
+  // Taxa sem unidade: a pessoa toca em "ao mês" ou "ao ano". Só a unidade que a conta usa preenche o campo; a outra vira aviso.
+  const [unidade, setUnidade] = useState('')
+  // Só uma modalidade com cálculo no cartão tem campo para receber a taxa.
+  const perguntaTaxa = principal && c.taxaSemUnidade !== null && !taxaEscrita
+  const responder = (u) => {
+    setUnidade(u)
+    if (!avisoUnidade(c.taxaSemUnidade, u, c.principal)) setColunas({ ...colunas, [c.principal]: { ...principal, [CHAVE_TAXA(c.principal)]: textoTaxa(c.taxaSemUnidade) } })
+  }
+  const pendentes = c.faltam.filter((f) => {
+    const campo = f.replace(/^confirmar /, '')
+    if (campo.startsWith('valor')) return !valorOk
+    if (campo.startsWith('prazo e carência')) return !prazoOk || !carenciaOk
+    if (campo.startsWith('prazo')) return !prazoOk
+    if (campo.startsWith('carência')) return !carenciaOk
+    if (campo.startsWith('taxa')) return Boolean(principal) && !taxaEscrita
+    return true
+  })
+  const pedir = (campo, aviso) => {
+    if (!pendentes.some(f => f.includes(campo))) pendentes.push(aviso)
+  }
+  if (!valorOk) pedir('valor', 'Use o formato 500.000,00')
+  if (!prazoOk) pedir('prazo', 'prazo em meses inteiros')
+  if (!carenciaOk) pedir('carência', 'carência em meses inteiros')
+  if (principal && !cotacaoOk) pedir('taxa', faltaNaColuna(principal).join(', '))
+  for (const col of Object.values(colunas)) {
+    for (const [chave, nome] of COTACAO[col.modality]) {
+      if (col[chave].trim() && !decimalValido(col[chave])) pedir(nome, nome + ' em formato numérico')
+    }
+  }
+  const travado = pendentes.length > 0
+  const pergunta = !c.principal ? 'Qual é a modalidade? Complete o comando na barra / e insira o cartão de novo.'
+    : pendentes.some(f => f.includes('modalidade')) ? 'Qual modalidade deseja comparar? Corrija o comando na barra / e insira o cartão de novo.'
+    : !valorOk ? 'Qual é o valor em reais?'
+      : !prazoOk ? 'Qual é o prazo em meses?'
+        : !carenciaOk ? 'Quantos meses de carência?'
+          : perguntaTaxa ? 'Falta uma resposta.'
+            : 'Quais são os dados corretos da cotação?'
+  const resultados = useMemo(() => {
+    if (travado) return {}
+    const lista = Object.keys(colunas)
+    // FINIMP sem dias escritos segue o prazo do topo, até 360 dias: mudar o prazo muda a conta.
+    const diasDoPrazo = String(Math.min(360, Number(shared.term) * 30))
+    const prontas = lista.map((id) => (id === 'finimp' && !String(colunas[id].fDays ?? '').trim() ? { ...colunas[id], fDays: diasDoPrazo } : colunas[id]))
+    try {
+      const contas = evaluateAll(prontas, shared, { cdi })
+      return Object.fromEntries(lista.map((id, i) => [id, contas[i]]))
+    } catch { return {} }
+  }, [colunas, shared, cdi, travado])
   return <div className="lc-calculo">
     <div className="lc-campos">
       {campo('Valor (R$)', shared.value, (v) => setShared({ ...shared, value: v }), 'dinheiro')}
       {campo('Prazo (meses)', shared.term, (v) => setShared({ ...shared, term: v }), 'numeric')}
       {campo('Carência (meses)', shared.grace, (v) => setShared({ ...shared, grace: v }), 'numeric')}
     </div>
-    {pendentes.length > 0 && <p className="lc-faltam" role="status">Falta preencher: {pendentes.join(', ')}. Nada foi inventado.</p>}
+    {pendentes.length > 0 && <p className="lc-faltam" role="status">{pergunta} {pendentes.map(f => f.charAt(0).toUpperCase() + f.slice(1)).join(' · ')}.</p>}
+    {perguntaTaxa && <div className="lc-unidade" role="group" aria-label={`A taxa de ${textoTaxa(c.taxaSemUnidade)}% é ao mês ou ao ano?`}>
+      <p>A taxa de {textoTaxa(c.taxaSemUnidade)}% é:</p>
+      {['mês', 'ano'].map((u) => <button key={u} type="button" aria-pressed={unidade === u} onClick={() => responder(u)}>ao {u}</button>)}
+      {unidade && <p role="status">{avisoUnidade(c.taxaSemUnidade, unidade, c.principal).replace(/^confirmar taxa: veio/, 'Ficou')}. Escreva a taxa no campo abaixo para calcular.</p>}
+    </div>}
     <p className="lc-nota">Premissas da comparação: mesmo valor, prazo e carência do topo. BNDES/Finame em SAC, como a tela. Desconto e Conta Garantida usam dias derivados do prazo (editáveis em cada coluna). FINIMP vai até 360 dias, mesmo se o prazo digitado for maior. Sem selo de melhor.</p>
     {tfbDuplicada && <p className="lc-nota">TFB é a linha do Finame Materiais acima: não repetida como coluna separada.</p>}
     <div className="lc-modalidades">
@@ -155,8 +206,8 @@ function Calculo({ cartao, quotes, macro }) {
           <h3>{meta?.nome}</h3>
           <div className="lc-campos">
             {(COTACAO[col.modality] ?? []).map(([chave, nome]) =>
-              <span key={chave}>{campo(nome, col[chave], (v) => setColunas({ ...colunas, [id]: { ...col, [chave]: v } }))}</span>)}
-            {id === 'finimp' && <span>{campo('Dias FINIMP (30 a 360)', col.fDays, (v) => setColunas({ ...colunas, [id]: { ...col, fDays: v } }), 'numeric')}</span>}
+              <span key={chave}>{campo(comUnidade(id, chave, nome), col[chave], (v) => setColunas({ ...colunas, [id]: { ...col, [chave]: v } }))}</span>)}
+            {id === 'finimp' && <span>{campo('Dias FINIMP (vazio = prazo, até 360)', col.fDays, (v) => setColunas({ ...colunas, [id]: { ...col, fDays: v } }), 'numeric')}</span>}
             {id === 'desconto' && <span>{campo('Dias do título (vazio = prazo)', col.dDays, (v) => setColunas({ ...colunas, [id]: { ...col, dDays: v } }), 'numeric')}</span>}
             {id === 'conta-garantida' && <span>{campo('Dias de uso (vazio = prazo)', col.cDays, (v) => setColunas({ ...colunas, [id]: { ...col, cDays: v } }), 'numeric')}</span>}
           </div>

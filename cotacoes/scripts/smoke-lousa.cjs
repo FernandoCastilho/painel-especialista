@@ -48,7 +48,7 @@ const abrirArquivo = async (t, arquivo) => {
     return { context, page, quadro, externos, frame: () => page.frames().find(f => f.url().endsWith('/lousa/index.html')) }
   }
   try {
-    for (const [width, height, tema] of [[1280, 689, 'dark'], [1366, 657, 'dark'], [1366, 657, 'light'], [1440, 789, 'dark'], [1536, 753, 'dark'], [1920, 969, 'light'], [768, 1024, 'dark'], [390, 844, 'dark'], [390, 844, 'light'], [844, 390, 'dark']]) {
+    for (const [width, height, tema] of [[1280, 689, 'dark'], [1366, 657, 'dark'], [1366, 657, 'light'], [1440, 789, 'dark'], [1536, 753, 'dark'], [1920, 969, 'light'], [768, 1024, 'dark'], [360, 760, 'dark'], [390, 844, 'dark'], [390, 844, 'light'], [844, 390, 'dark']]) {
       const { context, page, quadro, externos } = await abrir(width, height, tema, Math.min(width, height) < 500 ? { isMobile: true, hasTouch: true } : {})
       const nome = `${width}x${height} ${tema}`
       const medida = await page.evaluate(() => ({ lado: document.documentElement.scrollWidth - innerWidth, desce: document.documentElement.scrollHeight - innerHeight }))
@@ -60,20 +60,95 @@ const abrirArquivo = async (t, arquivo) => {
       const menu = await barra.isVisible().then(v => v ? barra.boundingBox() : null)
       if (menu) assert.ok(lousa.y + lousa.height <= menu.y + 1, nome + ': o menu de baixo não cobre a lousa')
       const dentro = await quadro.locator('body').evaluate(() => {
-        const caixas = [...document.querySelectorAll('.barra button, .barra .nome, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
+        const caixas = [...document.querySelectorAll('.barra button, .barra .nome, .barra-comando-botao, .rodape-apresentacao, .zoom-actions, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
+        const cortados = [...document.querySelectorAll('.meus, .apresentar')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => e.textContent)
         const fora = caixas.filter(([, r]) => r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1).map(([n]) => String(n))
         const bate = []
         for (let i = 0; i < caixas.length; i++) for (let j = i + 1; j < caixas.length; j++) {
           const [a, b] = [caixas[i][1], caixas[j][1]]
           if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bate.push(caixas[i][0] + ' x ' + caixas[j][0])
         }
-        return { fora, bate, tema: document.documentElement.dataset.theme }
+        return { fora: fora.concat(cortados), bate, tema: document.documentElement.dataset.theme }
       })
       assert.deepEqual([dentro.fora, dentro.bate, dentro.tema], [[], [], tema], nome + ': botões inteiros, sem sobreposição e no tema do Painel')
       assert.deepEqual(externos, [], nome + ': nada é pedido a outro site')
       await page.screenshot({ path: path.join(out, `lousa-${width}x${height}-${tema}.png`) })
+      if (width === 390 && height === 844) {
+        // No celular, a barra de desenho não pode interceptar o toque em Inserir.
+        for (const comando of ['/cálculo giro;5MM;36 meses;0 carência;1,5%', '/iof 5MM 6 meses']) {
+          await quadro.locator('.barra-comando-botao').tap()
+          await quadro.locator('.barra-comando input').fill(comando)
+          await quadro.locator('.barra-comando-inserir').tap()
+          await quadro.locator('.barra-comando').waitFor({ state: 'hidden' })
+          assert.ok(await quadro.locator('body').evaluate((_, texto) => window.lousaAPI.getSceneElements().some(e => e.customData?.lousaCartao === texto), comando), comando)
+        }
+      }
+      if (width === 768 && tema === 'dark') {
+        await quadro.getByRole('button', { name: 'Meus quadros', exact: true }).click()
+        await quadro.getByRole('dialog', { name: 'Meus quadros' }).waitFor()
+      }
       await context.close()
     }
+
+    // Edição dos cartões no Painel, incluindo o que acontece ao sair do campo.
+    const cartao = await browser.newPage({ locale: 'pt-BR' })
+    const abrirCartao = async comando => {
+      await cartao.goto(base + '/?cartao=' + encodeURIComponent(comando))
+      await cartao.locator('.lc-iof, .lc-calculo').waitFor()
+    }
+    const editar = async (nome, valor) => {
+      const input = cartao.getByLabel(nome, { exact: true }).first()
+      await input.fill(valor)
+      await input.blur()
+      return input.inputValue()
+    }
+    const semConta = async () => {
+      assert.equal(await cartao.locator('dl').count(), 0, 'nenhuma conta com dados pendentes')
+      await cartao.locator('.lc-faltam, [role="alert"]').first().waitFor()
+    }
+    const giro = '/cálculo giro;5MM;12 meses;0 carência;0,948879% ao mês'
+    const TAXA = 'taxa de juros (% ao mês)'
+    await abrirCartao(giro)
+    assert.equal(await editar(TAXA, '0,948879'), '0,948879')
+    for (const texto of ['0%5', '12% aa']) {
+      await editar(TAXA, texto)
+      await semConta()
+    }
+    await editar(TAXA, '1,5')
+    await editar('Valor (R$)', '500,000')
+    await semConta()
+    for (const texto of ['500.000', '500.000,00', '500.000,00']) {
+      assert.equal(await editar('Valor (R$)', texto), '500.000,00')
+      await cartao.locator('dl').waitFor()
+    }
+    await abrirCartao(giro + ';compare com leasing e 4131')
+    await semConta()
+    await abrirCartao(giro + ';compare com desconto')
+    await cartao.getByLabel('taxa de juros').last().fill('1,2')
+    await cartao.locator('dl').nth(1).waitFor()
+    for (const campo of ['Carência (meses)', TAXA]) {
+      await editar(campo, '')
+      await semConta()
+      await editar(campo, campo === TAXA ? '1,5' : '0')
+      await cartao.locator('dl').nth(1).waitFor()
+    }
+    // Taxa sem unidade: pergunta, sem conta, até a pessoa tocar na unidade.
+    await abrirCartao('/cálculo giro;5MM;12 meses;0 carência;1,5%')
+    await semConta()
+    await cartao.getByRole('button', { name: 'ao ano', exact: true }).click()
+    await semConta()
+    await cartao.getByRole('button', { name: 'ao mês', exact: true }).click()
+    assert.match(await cartao.locator('dl').innerText(), /459\.028,31/)
+    for (const modalidade of ['', 'cdc;', 'cpr;']) {
+      await abrirCartao('/cálculo ' + modalidade + '5MM;12 meses;0 carência;1,5%')
+      assert.equal(await cartao.locator('.lc-unidade, dl').count(), 0, 'sem coluna para receber a taxa')
+      assert.match(await cartao.locator('.lc-calculo').innerText(), modalidade ? /Calculadora própria/ : /Qual é a modalidade/)
+    }
+    await abrirCartao('/iof 5MM 6 meses')
+    assert.match(await cartao.locator('dl').innerText(), /92\.800,00/)
+    await editar('Valor (R$)', '500,000')
+    await semConta()
+    await cartao.close()
 
     const a = await abrir(1366, 657, 'dark')
     const { x, y } = await a.page.locator('iframe.lousa').boundingBox()
@@ -302,6 +377,7 @@ const abrirArquivo = async (t, arquivo) => {
     assert.equal(await q.quadro.locator('.barra .apresentar').isEnabled(), true, 'Apresentar ligado com áreas')
     assert.deepEqual(await q.quadro.locator('.rodape-apresentacao .ordem button').allTextContents(), ['Abertura', 'Custos'], 'ordem das telas no rodapé')
     assert.equal(await q.quadro.locator('.linha-apresentacao path').count(), 0, 'linha laranja só na apresentação: fora do play, nenhuma')
+    assert.equal(await q.quadro.locator('.rodape-apresentacao .traco:visible').count(), 0, 'sem linha laranja entre os títulos fora do play')
     await q.quadro.locator('.barra .apresentar').click(); await q.page.waitForTimeout(2200)
     assert.equal(await q.quadro.locator('.barra-apresentacao').isVisible(), true, 'barra da apresentação')
     assert.ok(await q.quadro.locator('.linha-apresentacao path').count() >= 2, 'linha laranja na apresentação')
@@ -368,6 +444,6 @@ const abrirArquivo = async (t, arquivo) => {
       }
       await t.context.close()
     }
-    console.log('smoke-lousa: dez tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, desenho de antes, quadros, mapa, caracteres, post-it, barra, cores, caixa de texto, apresentação, celular e tela cheia ok')
+    console.log('smoke-lousa: onze tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, desenho de antes, quadros, mapa, caracteres, post-it, barra, cores, caixa de texto, apresentação, celular e tela cheia ok')
   } finally { await browser.close() }
 })().catch(e => { console.error(e); process.exitCode = 1 })

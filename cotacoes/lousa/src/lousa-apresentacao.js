@@ -12,7 +12,8 @@ const FUNDO = "#000d3cff";
 const api = () => window.lousaAPI;
 const areas = () => ordenarAreas((api()?.getSceneElements() ?? []).filter((e) => e.type === "frame"));
 // Item do dono que passa um pouco da borda também pertence à tela: basta encostar.
-const toca = (e, a) => (e.frameId ? e.frameId === a.id : e.x < a.x + a.width && e.x + e.width > a.x && e.y < a.y + a.height && e.y + e.height > a.y);
+// Item preso a uma área que não é tela (dentro de outra, ou repetida) vale pela posição.
+const toca = (e, a) => (e.frameId && areas().some((f) => f.id === e.frameId) ? e.frameId === a.id : e.x < a.x + a.width && e.x + e.width > a.x && e.y < a.y + a.height && e.y + e.height > a.y);
 const moldura = () => window.frameElement ?? document.documentElement;
 const cheia = () => { const m = moldura(); return m.ownerDocument.fullscreenElement === m || m.classList.contains("cheia"); };
 const NS = "http://www.w3.org/2000/svg";
@@ -174,7 +175,7 @@ const montar = () => {
       b.onclick = fn; return b;
     };
     const botoes = [
-      botaoA("voltar", "Voltar", () => ir(atual - 1)),
+      botaoA("voltar", "Voltar", () => ir(fim ? atual : atual - 1)),
       botaoA("play", tocando ? "Pausar" : "Tocar", () => (tocando ? pausar() : tocar())),
       botaoA("avancar", "Avançar", () => ir(atual + 1)),
       botaoA("laser", "Laser", () => pegar(ferramenta === "laser" ? null : "laser"), ferramenta === "laser"),
@@ -270,7 +271,7 @@ const montar = () => {
     const lista = areas(); if (!lista.length || apresentando) return;
     const s = api().getAppState();
     antes = {
-      scrollX: s.scrollX, scrollY: s.scrollY, zoom: s.zoom.value, fundo: s.viewBackgroundColor, cheia: cheia(),
+      api: api(), tema: s.theme, scrollX: s.scrollX, scrollY: s.scrollY, zoom: s.zoom.value, fundo: s.viewBackgroundColor, cheia: cheia(),
       corLapis: s.currentItemStrokeColor, larguraLapis: s.currentItemStrokeWidth,
       ferramenta: s.activeTool?.type ?? "selection", travada: !!s.activeTool?.locked,
     };
@@ -281,7 +282,11 @@ const montar = () => {
     pagina.classList.add("apresentando");
     captura.hidden = laserTela.hidden = progresso.hidden = barraA.hidden = false;
     api().updateScene({ appState: { viewBackgroundColor: palco(), selectedElementIds: {} }, captureUpdate: "NEVER" });
-    if (!antes.cheia) { const m = moldura(); try { await m.requestFullscreen(); } catch { m.classList.add("cheia"); } }
+    if (!antes.cheia) {
+      const m = moldura(); try { await m.requestFullscreen(); } catch { if (apresentando) m.classList.add("cheia"); }
+      // Saiu antes de a tela cheia abrir: não deixar a pessoa presa nela.
+      if (!apresentando && m.ownerDocument.fullscreenElement === m) await m.ownerDocument.exitFullscreen().catch(() => {});
+    }
     if (!apresentando) return;
     tocando = true; atual = i; montarBarra(); acordar(); await ir(i);
   }
@@ -299,15 +304,18 @@ const montar = () => {
     apresentando = false; geracao++; tocando = false; ferramenta = null;
     clearTimeout(relogio); cancelarVoo?.();
     verNovos();
+    // O quadro pode ter mudado por outra janela: o que era do quadro de antes nunca é escrito no novo.
+    const mesmo = api() === antes.api;
+    if (!mesmo) window.lousaApresentacao = { ativa: false };
     api().setElementRenderOverrides(new Map());
-    api().updateScene({
+    if (mesmo) api().updateScene({
       appState: { viewBackgroundColor: antes.fundo, currentItemStrokeColor: antes.corLapis, currentItemStrokeWidth: antes.larguraLapis },
       captureUpdate: "NEVER",
     });
     api().setActiveTool({ type: antes.ferramenta === "freedraw" || antes.ferramenta === "text" ? antes.ferramenta : "selection", locked: antes.travada });
     captura.hidden = laserTela.hidden = progresso.hidden = barraA.hidden = aviso.hidden = true;
     desenharLinha(1);
-    await camera(antes, 1100);
+    if (mesmo) await camera(antes, 1100);
     pagina.classList.remove("apresentando");
     window.lousaApresentacao = { ativa: false };
     const m = moldura();
@@ -319,6 +327,12 @@ const montar = () => {
 
   setInterval(() => {
     if (!apresentando) return;
+    if (api() !== antes.api) { sair(); return; }
+    const tema = api().getAppState().theme;
+    if (tema !== antes.tema) { // tema trocado no meio, também pelo modo automático: o fundo acompanha
+      antes.tema = tema;
+      api().updateScene({ appState: { viewBackgroundColor: palco() }, captureUpdate: "NEVER" }); desenharLinha(1);
+    }
     if (verNovos()) { visibilidade(); montarBarra(); }
     avancarProgresso();
   }, 250);
@@ -329,7 +343,7 @@ const montar = () => {
   let toqueX = null;
   captura.addEventListener("pointerdown", (e) => { toqueX = e.clientX; acordar(); });
   captura.addEventListener("pointerup", (e) => {
-    if (ferramenta === "laser" || toqueX === null) return;
+    if (e.button || ferramenta === "laser" || toqueX === null) return;
     const dx = e.clientX - toqueX; toqueX = null;
     if (fim) {
       const s = api().getAppState(), px = e.offsetX / s.zoom.value - s.scrollX, py = e.offsetY / s.zoom.value - s.scrollY;
@@ -338,7 +352,7 @@ const montar = () => {
     }
     ir(atual + (dx < -40 ? 1 : dx > 40 ? -1 : 1));
   });
-  const rastro = [];
+  const rastro = []; let rastreando = false;
   captura.addEventListener("pointermove", (e) => {
     acordar();
     if (ferramenta !== "laser") return;
@@ -352,9 +366,10 @@ const montar = () => {
       if (!menosMovimento && rastro.length > 1) { ctx.beginPath(); rastro.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = "#0131ff"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.stroke(); }
       const p = rastro[rastro.length - 1];
       if (p) { ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, 7); ctx.fillStyle = "#0131ff"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke(); }
-      if (rastro.length) requestAnimationFrame(desenha);
+      rastreando = rastro.length > 0;
+      if (rastreando) requestAnimationFrame(desenha);
     };
-    desenha();
+    if (!rastreando) desenha(); // um laço só, por mais que o ponteiro ande
   });
 
   const tecla = (e) => {
@@ -364,7 +379,7 @@ const montar = () => {
     const editando = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? "") || document.activeElement?.isContentEditable;
     if (editando && e.key !== "Escape") return;
     const k = e.key.toLowerCase();
-    const mapa = { arrowright: () => ir(atual + 1), pagedown: () => ir(atual + 1), " ": () => ir(atual + 1), arrowleft: () => ir(atual - 1), pageup: () => ir(atual - 1), home: () => ir(0), end: () => ir(areas().length), p: () => (tocando ? pausar() : tocar()), l: () => pegar(ferramenta === "laser" ? null : "laser"), d: () => pegar(ferramenta === "lapis" ? null : "lapis"), t: () => pegar(ferramenta === "texto" ? null : "texto") };
+    const mapa = { arrowright: () => ir(atual + 1), pagedown: () => ir(atual + 1), " ": () => ir(atual + 1), arrowleft: () => ir(fim ? atual : atual - 1), pageup: () => ir(fim ? atual : atual - 1), home: () => ir(0), end: () => ir(areas().length), p: () => (tocando ? pausar() : tocar()), l: () => pegar(ferramenta === "laser" ? null : "laser"), d: () => pegar(ferramenta === "lapis" ? null : "lapis"), t: () => pegar(ferramenta === "texto" ? null : "texto") };
     const emBotao = /BUTTON/.test(document.activeElement?.tagName ?? "");
     if (e.key === "Tab" || (emBotao && (e.key === "Enter" || e.key === " "))) return;
     e.preventDefault(); e.stopImmediatePropagation();

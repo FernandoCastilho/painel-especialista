@@ -23,6 +23,10 @@
 .lc dl div { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: 16px; padding: 6px 0; border-top: 1px solid #294766; }
 .lc dt { color: #b9c9de; } .lc dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .lc-faltam, .lc-falta { border: 1px solid #8a6d1f; border-radius: 8px; padding: 10px 12px; background: #2a2110; }
+.lc-unidade { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.lc-unidade p { margin: 0; } .lc-unidade p[role=status] { flex: 1 1 100%; }
+.lc-unidade button { min-width: 96px; padding: 0 16px; border: 1px solid #f58220; border-radius: 8px; background: #0d2038; color: inherit; font-weight: 650; cursor: pointer; }
+.lc-unidade button[aria-pressed=true] { background: #f58220; color: #07111f; }
 .lc-bloco { min-height: 0; }
 @media (max-width: 480px) { .lc { padding: 14px; } .lc h2 { font-size: 18px; } .lc-campos label { flex: 1 1 130px; } .lc input { width: 100%; min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { .lc * { transition: none !important; animation: none !important; } }
