@@ -158,6 +158,7 @@ const emPt = (v, casas = 6) => v.toLocaleString('pt-BR', { maximumFractionDigits
 export function avisoUnidade(v, unidade, id) {
   const porAno = taxaAnual(id)
   if (unidade === (porAno ? 'ano' : 'mês')) return ''
+  if (id === 'giro-pre' && unidade === 'ano') return `confirmar taxa: veio ${emPt(v)}% ao ano. É uma taxa efetiva anual?`
   const igual = porAno ? '' : `; se for efetiva, equivale a ${emPt(((1 + v / 100) ** (1 / 12) - 1) * 100, 4)}% ao mês`
   return `confirmar taxa: veio ${emPt(v)}% ao ${unidade} e aqui ela é ao ${porAno ? 'ano' : 'mês'}${igual}`
 }
@@ -177,6 +178,11 @@ export function lerCalculo(texto) {
     vistos.add(nome); lido[nome] = v
   }
   const lerMeses = (campo, nome, original) => {
+    if (/dias?\b/.test(campo)) {
+      guardar(nome, null)
+      confirmar(`confirmar ${nome}: o período veio em dias. Informe em meses inteiros`)
+      return
+    }
     const v = mesesPt(campo)
     if (v === null || (nome === 'prazo' && !(v > 0))) { guardar(nome, null); confirmar(`confirmar ${nome} em meses (não entendi “${original.trim()}”)`); return }
     guardar(nome, v)
@@ -187,7 +193,11 @@ export function lerCalculo(texto) {
     const v = m ? Number(m[1].replace(',', '.')) : null
     if (!(v > 0)) {
       guardar('taxa', null)
-      confirmar(INDEXADOR.test(t) ? `confirmar taxa: “${campo.trim()}” tem indexador ou custo junto; informe só a taxa fixa` : `confirmar taxa (não entendi “${campo.trim()}”)`)
+      if (lido.modalidade === 'giro-pre' && /\b(cdi|sofr)\b/.test(t)) {
+        confirmar(`confirmar taxa: ${t.match(/\b(cdi|sofr)\b/)[0].toUpperCase()} é um indexador. Este cartão usa taxa fixa ao mês`)
+      } else if (lido.modalidade === 'giro-pre' && /\b(ao dia|por dia|diaria)\b/.test(t)) {
+        confirmar('confirmar taxa: a taxa ao dia não serve aqui. Informe a taxa ao mês')
+      } else confirmar(INDEXADOR.test(t) ? `confirmar taxa: “${campo.trim()}” tem indexador ou custo junto; informe só a taxa fixa` : `confirmar taxa (não entendi “${campo.trim()}”)`)
       return
     }
     guardar('taxa', { v, unidade: !m[2] ? null : /^(a\.?\s?m|ao mes|por mes|mensal)/.test(m[2]) ? 'mês' : 'ano' })
@@ -245,7 +255,7 @@ export function lerCalculo(texto) {
     } else {
       recortar(/\bsem carencia\b/) || recortar(new RegExp(`(?:${T}|\\d+)\\s*(?:de\\s*)?carencia\\b`)) || recortar(new RegExp(`\\bcarencia\\s*(?:de\\s*)?(?:${T}|\\d+(?![\\d.,]*\\s*%))`))
     }
-    recortar(/[\d.,]+\s*%[^\d|]*/)
+    recortar(/\b(?:cdi|sofr)\s*\+\s*[\d.,]+\s*%[^\d|]*/) || recortar(/[\d.,]+\s*%[^\d|]*/)
     recortar(new RegExp(`(?:prazo\\s*(?:de\\s*)?)?${T}\\b`))
     const sobra = resto.split('|').map((x) => x.trim()).filter((x) => x && !/^(de|com|e|em|no|na|por|valor|prazo|taxa)$/.test(x))
     if (sobra.length) lerCampo(sobra.join(' '))
@@ -257,6 +267,7 @@ export function lerCalculo(texto) {
   // Sem unidade, pergunta antes de calcular (decisão de Fernando, 30/12/2026): 12% ao mês e 12% ao ano são contas muito diferentes.
   const taxaSemUnidade = lido.taxa && !lido.taxa.unidade ? lido.taxa.v : null
   if (taxaSemUnidade !== null) { confirmar(`taxa: ${emPt(taxaSemUnidade)}% é ao mês ou ao ano?`); taxa = null }
+  const efetivaAnual = principal === 'giro-pre' && lido.taxa?.unidade === 'ano' ? lido.taxa.v : null
   const aviso = lido.taxa?.unidade && principal ? avisoUnidade(lido.taxa.v, lido.taxa.unidade, principal) : ''
   if (aviso) { confirmar(aviso); taxa = null }
   const valor = lido.valor ?? null, prazo = lido.prazo ?? null, carencia = lido['carência'] ?? null
@@ -270,7 +281,7 @@ export function lerCalculo(texto) {
     if (sobra) confirmar(`confirmar modalidade da comparação (não entendi “${sobra}”)`)
     else if (!comparar.length) faltam.push('modalidade da comparação')
   }
-  return { principal, comparar, valor, prazo, carencia, taxa, taxaSemUnidade, faltam, texto: bruto }
+  return { principal, comparar, valor, prazo, carencia, taxa, taxaSemUnidade, efetivaAnual, faltam, texto: bruto }
 }
 
 // Estado do tooltip do /cálculo: campos na ordem, feito/atual/próximo e texto fantasma.

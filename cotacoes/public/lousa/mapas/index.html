@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mapa mental da Lousa</title>
 <!-- Editor de mapas da Lousa. Não fala com nenhum site: nem busca, nem envia. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+xx2NpJze3oSz80012OeybFCDmIzvZY6o0G7Yh106+Y=' 'sha256-D8KCGyD0zKhFE8E34kl/rOY2Ptcc+sOB77uB+r7GqWQ='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+xx2NpJze3oSz80012OeybFCDmIzvZY6o0G7Yh106+Y=' 'sha256-xOBXOe3oljkf1OAALg6yuGuWrTrUUCfDuei3MWHHRG4='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
 <script>
 // Tema: o mesmo da Lousa, que copia o do Painel.
 {const casa=parent.document.documentElement,vestir=()=>{document.documentElement.dataset.theme=casa.dataset.theme==='light'?'light':'dark'};vestir();new MutationObserver(vestir).observe(casa,{attributes:true,attributeFilter:['data-theme']})}
@@ -144,7 +144,7 @@ label.lc{justify-content:space-between}.lc button{padding:0 9px;font-size:13px}
 #mapa.arrasta{cursor:grabbing}
 #mapa svg{width:100%;height:100%;display:block}
 #mapa g[data-id]{cursor:pointer}
-#edita{position:absolute;z-index:3;resize:none;overflow:hidden;border:2px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--ink);padding:6px 10px;line-height:1.3;outline:0;user-select:text;-webkit-user-select:text}
+#edita{position:absolute;min-height:0;z-index:3;resize:none;overflow:hidden;border:2px solid var(--acc);border-radius:8px;background:var(--bg);color:var(--ink);padding:6px 10px;line-height:1.3;outline:0;user-select:text;-webkit-user-select:text}
 #dica{position:absolute;z-index:4;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;padding:5px 10px;border-radius:6px;max-width:260px}
 #zoom{position:absolute;right:12px;bottom:12px;display:flex;background:var(--bg);border:1px solid var(--line);border-radius:8px}
 #zoom button{padding:0 10px}
@@ -458,13 +458,15 @@ function dispoe(F,tudo=false){
   const med=(n,d,ctx,topo=false,res=false)=>{
     const s=n.estilo||{},f=FONTE[Math.min(d,2)],est=F.estFoco&&d===0?F.estFoco:ctx==='espinha'?'costela':topo?(ESTRUTURAS[n.estrutura]?n.estrutura:d===0?'mapa':'logico'):['logico','organograma','arvore'].includes(n.estrutura)?n.estrutura:herda(ctx);
     const forma=FORMAS[s.forma]?s.forma:d<2||res||ctx==='organograma'?'caixa':'sublinhado',cheio=d<2;
-    const ls=quebra(n.texto,f,d?260:340),mk=(n.marcas||[]).length*21,gl=((n.nota?1:0)+(n.link?1:0))*20,et=(n.etiquetas||[]).map(t=>({t,w:mede(t,[12,550])+14}));
+    const ed=digita?.id===n.id?digita:null,ls=quebra(ed?ed.el.value:n.texto,f,d?260:340),mk=(n.marcas||[]).length*21,gl=((n.nota?1:0)+(n.link?1:0))*20,et=(n.etiquetas||[]).map(t=>({t,w:mede(t,[12,550])+14}));
     const tw=Math.max(24,...ls.map(l=>mede(l,f))),ew=et.reduce((a,x)=>a+x.w+5,-5);
     const im=n.imagem,ik=im?Math.min(1,(d<2?200:160)/im.w,140/im.h):0,iw=im?im.w*ik:0,ih=im?im.h*ik:0,al=im?ih+7:0,lt=mk+tw+gl;
     const cw=Math.max(lt,ew,iw),ch=ls.length*f[2]+(et.length?25:0)+al,folgaT=im?(cw-Math.max(lt,ew))/2:0;
     let px=d===0?22:d===1?14:forma==='sublinhado'||forma==='nenhuma'?4:11,py=d===0?14:d===1?9:forma==='sublinhado'||forma==='nenhuma'?4:6,w=cw+px*2,h=ch+py*2;
     if(forma==='elipse'){w=cw*1.25+16;h=ch*1.67+6}else if(forma==='losango'){w=cw*1.7+8;h=ch*2.43+4}else if(forma==='hexagono')w+=h*.5;else if(forma==='capsula')w+=h*.3;
     const o={n,d,f,ls,forma,cheio,est,ctx,topo,res,w,h,tw,gl,et,tx:(w-cw)/2+mk+folgaT,ty:(h-ch)/2+al,px:(w-cw)/2+folgaT,im:im&&{id:im.id,x:(w-iw)/2,y:(h-ch)/2,w:iw,h:ih},rx:0,ry:0};
+    /* Em edição, o lugar do tópico é o do campo de texto: um pouco de folga e, com zoom baixo, a letra mínima para ler. */
+    if(ed){const e=o.se=escalaEd(f);o.w+=4;if(o.solo=!(im||mk||gl||et.length)){o.w*=e;o.h*=e;o.tx*=e;o.ty*=e}else{o.w+=(tw+4)*(e-1);o.h+=ls.length*f[2]*(e-1)}}
     const ab=!n.recolhido||tudo||d===0;
     o.k=ab?n.filhos.map(x=>med(x,d+1,est)):[];o.rs=ab?(n.resumos||[]).map(r=>({r,o:med(r.topico,Math.max(2,d+1),'logico',false,true)})):[];
     return o};
@@ -620,9 +622,9 @@ function desenha(L,P,{limpo=false,achados=null,F=m.folhas[m.folha],vis=null,fil=
 }
 const corta=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
 const botaoDobra=o=>o.est==='costela'?[o.x+o.w/2,o.cima?o.y-17:o.y+o.h+17]:o.est==='espinha'?[o.x-17,o.y+o.h/2]:o.est==='arvore'?[o.x+(o.tronco??Math.min(16,o.w/2)),o.cima?o.y-17:o.y+o.h+17]:o.est==='organograma'?[o.x+o.w/2,o.y+o.h+17]:[o.lado<0?o.x-17:o.x+o.w+17,baseY(o)];
-const mapaEl=$('#mapa'),svg=$('#mapa svg');let L,v={x:0,y:0,k:1},achados=null;
+const mapaEl=$('#mapa'),svg=$('#mapa svg');let L,v={x:0,y:0,k:1},achados=null,edicao=null,digita=null;
 const poeVista=()=>{svg.firstElementChild?.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);mapaEl.style.backgroundPosition=`${v.x}px ${v.y}px`;let q=24*v.k;while(q<18)q*=2;mapaEl.style.backgroundSize=`${q}px ${q}px`;$('#pct').textContent=Math.round(v.k*100)+'%';janelaMini();if(edicao)posEdita();if(BLOCO){const q=svg.querySelector('g>rect');q?.setAttribute('stroke-width',1.5/v.k);q?.setAttribute('stroke-dasharray',5/v.k);BLOCO.moveu?.(v)}};
-function pintaMapa(){const F=foco&&acha(foco)?recorte(foco):m.folhas[m.folha],P=paleta(F,escuro());L=dispoe(F);if(selRel&&!L.rels.some(q=>q.r.id===selRel))selRel=null;svg.setAttribute('font-family',FF);svg.innerHTML=`<g>${BLOCO?molduraBloco(P,F):''}${desenha(L,P,{achados,F,fil:combinam()})}</g>`;
+function pintaMapa(){const F=foco&&acha(foco)?recorte(foco):m.folhas[m.folha],P=paleta(F,escuro());digita=edicao;L=dispoe(F);digita=null;if(selRel&&!L.rels.some(q=>q.r.id===selRel))selRel=null;svg.setAttribute('font-family',FF);svg.innerHTML=`<g>${BLOCO?molduraBloco(P,F):''}${desenha(L,P,{achados,F,fil:combinam()})}</g>`;if(edicao)escondeEd();
   const cor=F.fundo?.cor&&!BLOCO?P.bg:'';mapaEl.style.backgroundColor=cor;mapaEl.style.setProperty('--dot',cor?mistura(P.bg,melhor(P.bg,'#ffffff','#000000'),.18):'');mapaEl.classList.toggle('semGrade',F.fundo?.grade===false);pintaMini();poeVista()}
 function pinta(){
   pintaFaixa();pintaPainel();
@@ -640,16 +642,22 @@ function mostra(id){if(vista!=='mapa')return;const o=L.por[id];if(!o)return;cons
   if(x<g)v.x+=g-x;else if(x+w>W-g)v.x-=x+w-W+g;if(y<g)v.y+=g-y;else if(y+h>H-g-50)v.y-=y+h-H+g+50;poeVista()}
 
 /* ---------- Editar no mapa ---------- */
-let edicao=null;
-function posEdita(){const{id,el}=edicao,o=L.por[id];if(!o)return;const f=o.f,k=Math.max(v.k,16/f[0]),ls=quebra(el.value,f,o.d?260:340);
-  const w=Math.max(120,...ls.map(l=>mede(l,f)+14))*k+24,c=v.x+(o.x+o.w/2)*v.k;el.style.fontSize=f[0]*k+'px';el.style.fontWeight=f[1];
-  el.style.width=Math.min(w,mapaEl.clientWidth-16)+'px';el.style.left=Math.max(8,Math.min(mapaEl.clientWidth-w-8,o.lado>0?v.x+o.x*v.k-4:o.lado<0?v.x+(o.x+o.w)*v.k-w+4:c-w/2))+'px';
-  el.style.height='0';el.style.height=el.scrollHeight+4+'px';el.style.top=v.y+(o.y+o.h/2)*v.k-el.offsetHeight/2+'px'}
+/* Enquanto se escreve, o mapa se arruma a cada letra e o tópico de verdade some: só aparece o campo de texto. */
+const LETRA=matchMedia('(pointer:coarse)').matches?16:11,escalaEd=f=>Math.max(1,LETRA/f[0]/v.k);
+function escondeEd(){const g=[...svg.querySelectorAll('g[data-id]')].find(x=>x.dataset.id===edicao.id),o=L.por[edicao.id];if(!g||!o)return;
+  if(o.solo)g.style.visibility='hidden';else for(const x of[...g.children])if(x.matches('.anel')||x.querySelector('tspan'))x.remove()}
+function posEdita(){const{id,el}=edicao,o=L.por[id];if(!o)return;const e=escalaEd(o.f);if(Math.abs(e-o.se)>.001)return pintaMapa();
+  const k=v.k*e,q=el.style,p=o.solo?null:4*v.k,h=o.ls.length*o.f[2];q.fontSize=o.f[0]*k+'px';q.fontWeight=o.f[1];q.lineHeight=o.f[2]*k+'px';
+  let x=v.x+o.x*v.k,y=v.y+o.y*v.k,w=o.w*v.k,a=o.h*v.k;
+  const fg=o.solo&&o.tx/o.se<10?6*k:0;x-=fg;w+=2*fg;
+  if(o.solo){q.paddingLeft=Math.max(0,o.tx*v.k+fg-2)+'px';q.paddingTop=q.paddingBottom=Math.max(0,o.ty*v.k-2)+'px';q.paddingRight=Math.max(0,w-(fg+o.tx*v.k+(o.tw+4)*k)-2)+'px'}
+  else{q.padding=Math.max(0,p-2)+'px';w=(o.tw+4)*k+2*p;a=h*k+2*p;x+=o.tx*v.k-p;y+=o.ty*v.k-p}
+  q.left=x+'px';q.top=y+'px';q.width=w+'px';q.height=a+'px'}
 function edita(id,{novo=false,texto=null}={}){
   if(edicao)fecha(true);const a=acha(id);if(!a)return;
   const el=document.createElement('textarea');el.id='edita';el.setAttribute('aria-label','Texto do tópico');el.value=texto??a.n.texto;el.rows=1;edicao={id,el,novo};
-  $('#palco').append(el);posEdita();el.focus();if(texto===null)el.select();
-  el.oninput=posEdita;el.onblur=()=>edicao?.el===el&&fecha(true);
+  $('#palco').append(el);pintaMapa();mostra(id);el.focus({preventScroll:true});if(texto===null)el.select();
+  el.oninput=()=>{pintaMapa();mostra(id)};el.onblur=()=>edicao?.el===el&&fecha(true);
   el.onkeydown=e=>{e.stopPropagation();if(e.isComposing)return;
     if(e.key==='Escape'){e.preventDefault();fecha(false);mapaEl.focus()}
     else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(fecha(true))cria('depois');else mapaEl.focus()}
