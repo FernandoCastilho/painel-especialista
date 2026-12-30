@@ -425,6 +425,19 @@ const abrirArquivo = async (t, arquivo) => {
     const itens = (await cena(doQuadro())).elements
     assert.deepEqual([itens.filter(e => e.type === 'stickynote').length, itens.filter(e => e.type === 'text').map(e => e.text).sort()], [2, ['Garantia', 'Prazo']], 'Tab cria o próximo post-it')
     await q.page.screenshot({ path: path.join(out, 'lousa-postit.png') })
+    // Listas: botão no post-it, Enter continua, item vazio sai; no texto, "- " vira marcador e Tab muda o nível. No post-it, Tab segue criando o próximo.
+    await novoQuadro()
+    const escrito = () => q.quadro.locator('textarea.lousa-wysiwyg').inputValue(), botaoLista = nome => q.quadro.locator('.listas-lousa').getByRole('button', { name: nome, exact: true })
+    await q.quadro.locator('[data-testid="toolbar-stickynote"]').first().click(); await q.page.mouse.click(cx.x + 420, cx.y + 260); await q.page.waitForTimeout(300)
+    await botaoLista('Lista numerada').click(); await q.page.keyboard.type('Prazo'); await q.page.keyboard.press('Enter'); await q.page.keyboard.type('Taxa')
+    assert.equal(await escrito(), '1. Prazo\n2. Taxa'); assert.equal(await botaoLista('Lista numerada').getAttribute('aria-pressed'), 'true')
+    await botaoLista('Lista com marcadores').click(); await botaoLista('Aumentar o nível').click(); assert.equal(await escrito(), '• Prazo\n    ◦ Taxa')
+    await q.page.keyboard.press('Tab'); await q.page.waitForTimeout(300); await q.page.keyboard.type('Outro'); await q.page.keyboard.press('Escape'); await q.page.keyboard.press('Escape')
+    await q.page.keyboard.press('t'); await q.page.mouse.click(cx.x + 300, cx.y + 480); await q.page.keyboard.type('- um'); await q.page.keyboard.press('Enter'); await q.page.keyboard.press('Tab'); await q.page.keyboard.type('dois')
+    for (let n = 0; n < 3; n++) await q.page.keyboard.press('Enter')
+    await q.page.keyboard.type('fim'); assert.equal(await escrito(), '• um\n    ◦ dois\nfim'); await q.page.keyboard.press('Escape'); await q.page.waitForTimeout(900)
+    assert.deepEqual((await cena(doQuadro())).elements.filter(e => e.type === 'text').map(e => [e.originalText, e.textAlign]), [['• Prazo\n    ◦ Taxa', 'left'], ['Outro', 'center'], ['• um\n    ◦ dois\nfim', 'left']], 'listas guardadas')
+    await q.page.screenshot({ path: path.join(out, 'lousa-listas.png') })
     // Barra: tudo à vista; nos três pontinhos, só o Mermaid. O quadro começa abaixo do menu.
     await novoQuadro()
     for (const nome of ['lasso', 'autoshape', 'frame', 'image', 'mapa', 'caracteres', 'bucketfill', 'laser']) assert.equal(await q.quadro.locator(`.App-toolbar [data-testid="toolbar-${nome}"]`).count(), 1, nome + ' na barra')
@@ -620,6 +633,6 @@ const abrirArquivo = async (t, arquivo) => {
       }
       await t.context.close()
     }
-    console.log('smoke-lousa: onze tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, desenho de antes, quadros, abas, mapa, caracteres, post-it, barra, cores, caixa de texto, apresentação, celular e tela cheia ok')
+    console.log('smoke-lousa: onze tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, desenho de antes, quadros, abas, mapa, caracteres, post-it, listas, barra, cores, caixa de texto, apresentação, celular e tela cheia ok')
   } finally { await browser.close() }
 })().catch(e => { console.error(e); process.exitCode = 1 })

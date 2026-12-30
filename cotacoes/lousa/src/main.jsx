@@ -11,6 +11,7 @@ import "./copiar-texto";
 import "./guias";
 import "./caracteres";
 import "./post-it";
+import "./listas"; // depois do post-it: o Tab dele vem primeiro
 import "./zoom-na-selecao";
 import "./laser-reto";
 import "./faixa-do-menu.css";
