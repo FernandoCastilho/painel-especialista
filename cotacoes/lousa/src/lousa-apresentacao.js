@@ -40,13 +40,13 @@ const montar = () => {
   const svg = document.createElementNS(NS, "svg");
   svg.classList.add("linha-apresentacao"); svg.setAttribute("aria-hidden", "true"); area.append(svg);
 
-  let duracao = 8, menosMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let menosMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // O enquadramento sem áreas é só da câmera. Não se insere nada na cena.
   let unica = null;
   const areas = () => unica ? [unica] : areasDoQuadro();
-  let apresentando = false, atual = 0, tocando = false, ferramenta = null, cor = null, fim = false;
+  let apresentando = false, atual = 0, ferramenta = null, cor = null, fim = false;
   let antes = null, criados = [], conhecidos = new Set();
-  let relogio = 0, inicioTela = 0, correndo = false, retomar = false, decorrido = 0, ocioso = 0, voo = 0, voando = false, cancelarVoo = null, geracao = 0;
+  let ocioso = 0, voo = 0, voando = false, cancelarVoo = null, geracao = 0;
   const captura = document.createElement("div"); captura.className = "captura-apresentacao"; captura.hidden = true;
   const laserTela = document.createElement("canvas"); laserTela.className = "laser-apresentacao"; laserTela.hidden = true;
   const progresso = document.createElement("div"); progresso.className = "progresso-apresentacao"; progresso.hidden = true;
@@ -83,7 +83,7 @@ const montar = () => {
       p.setAttribute("d", d); p.setAttribute("stroke-width", espessuraLinha(lista));
       p.setAttribute("pathLength", "1"); p.setAttribute("stroke-dasharray", "1");
       p.setAttribute("stroke-dashoffset", i === atual && !fim ? 1 - fracao : 0);
-      // A linha inteira fica à vista durante o play; o trecho que ainda vem fica apagado.
+      // A linha inteira fica à vista durante a apresentação; o trecho que ainda vem fica apagado.
       if (!fim && i > atual) p.setAttribute("stroke-opacity", "0.25");
       g.append(p);
     });
@@ -103,20 +103,15 @@ const montar = () => {
       const b = document.createElement("button"); b.type = "button"; b.textContent = a.name || `Tela ${i + 1}`;
       b.addEventListener("click", () => comecar(i)); ordem.append(b);
     });
-    const rotulo = document.createElement("label"); rotulo.textContent = "Cada tela fica ";
-    const sel = document.createElement("select"); sel.setAttribute("aria-label", "Cada tela fica");
-    for (const v of [5, 8, 15]) { const o = document.createElement("option"); o.value = v; o.textContent = `${v} s`; o.selected = v === duracao; sel.append(o); }
-    sel.addEventListener("change", () => { duracao = Number(sel.value); });
-    rotulo.append(sel);
     const rotuloM = document.createElement("label");
     const caixa = document.createElement("input"); caixa.type = "checkbox"; caixa.checked = menosMovimento;
     caixa.addEventListener("change", () => { menosMovimento = caixa.checked; });
     rotuloM.append(caixa, "Menos movimento");
     rodape.append(ordem);
-    if (lista.length) rodape.append(rotulo, rotuloM);
+    if (lista.length) rodape.append(rotuloM);
   };
 
-  // Só desenho: nenhum item do quadro muda de opacidade, então fechar a aba no meio do play
+  // Só desenho: nenhum item do quadro muda de opacidade, então fechar a aba no meio da apresentação
   // reabre o quadro como estava. A área não recebe opacidade 0 (o motor multiplicaria a dos filhos).
   const visibilidade = (anterior = -1) => {
     if (!apresentando || !api() || unica) return;
@@ -179,15 +174,16 @@ const montar = () => {
     desenharLinha(1);
   };
 
-  const montarBarra = () => {
-    const lista = areas();
-    progresso.replaceChildren(...lista.map((a, i) => {
-      const b = document.createElement("button"); b.type = "button";
-      b.setAttribute("aria-label", `Ir para ${a.name || `tela ${i + 1}`}`);
-      const trilho = document.createElement("i"); trilho.append(document.createElement("b")); b.append(trilho);
-      b.addEventListener("click", () => ir(i));
-      return b;
+  const marcarTela = (lista) => {
+    progresso.setAttribute("role", "img");
+    progresso.setAttribute("aria-label", fim ? "Fim da apresentação" : `Tela ${atual + 1} de ${lista.length}`);
+    progresso.replaceChildren(...lista.map((_, i) => {
+      const trecho = document.createElement("span");
+      if (!fim && i === atual) trecho.setAttribute("aria-current", "step");
+      return trecho;
     }));
+  };
+  const montarBarra = () => {
     const botaoA = (nome, rotulo, fn, pressionado) => {
       const b = document.createElement("button"); b.type = "button"; b.dataset.acao = nome;
       b.setAttribute("aria-label", rotulo); b.title = rotulo; b.textContent = rotulo;
@@ -196,7 +192,6 @@ const montar = () => {
     };
     const botoes = [
       botaoA("voltar", "Voltar", () => ir(fim ? atual : atual - 1)),
-      botaoA("play", tocando ? "Pausar" : "Tocar", () => (tocando ? pausar() : tocar())),
       botaoA("avancar", "Avançar", () => ir(atual + 1)),
       botaoA("laser", "Laser", () => pegar(ferramenta === "laser" ? null : "laser"), ferramenta === "laser"),
       botaoA("lapis", "Lápis", () => pegar(ferramenta === "lapis" ? null : "lapis"), ferramenta === "lapis"),
@@ -214,7 +209,7 @@ const montar = () => {
       b.onclick = () => { cor = c; aplicarFerramenta(); montarBarra(); };
       botoes.push(b);
     }
-    barraA.replaceChildren(...botoes.filter(b => !unica || !["play", "avancar"].includes(b.dataset.acao)));
+    barraA.replaceChildren(...botoes.filter(b => !unica || b.dataset.acao !== "avancar"));
   };
   const aplicarFerramenta = () => {
     const a = areas()[atual]; if (!a || !apresentando) return;
@@ -230,7 +225,6 @@ const montar = () => {
   };
   const pegar = (t) => {
     ferramenta = t;
-    if (t && tocando) { pausar(); dizer("Pausado. O play continua daqui."); }
     aplicarFerramenta(); montarBarra(); acordar();
   };
   const desfazer = () => {
@@ -239,23 +233,11 @@ const montar = () => {
     api().updateScene({ elements: api().getSceneElementsIncludingDeleted().map((e) => (e.id === id || e.containerId === id ? { ...e, isDeleted: true, version: e.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31) } : e)), captureUpdate: "IMMEDIATELY" });
     montarBarra();
   };
-  const avancarProgresso = () => {
-    [...progresso.querySelectorAll("b")].forEach((el, i) => {
-      el.style.width = fim || i < atual ? "100%" : i > atual ? "0" : `${Math.min(100, (decorrido + (correndo && !document.hidden ? performance.now() - inicioTela : 0)) / (duracao * 10))}%`;
-    });
-  };
-  const tocar = () => {
-    if (!apresentando || unica) return;
-    if (fim) { tocando = true; return ir(0); }
-    ferramenta = null; aplicarFerramenta(); tocando = correndo = true; inicioTela = performance.now();
-    clearTimeout(relogio); relogio = setTimeout(() => ir(atual + 1), Math.max(0, duracao * 1000 - decorrido));
-    montarBarra(); acordar();
-  };
-  const pausar = () => { if (correndo) decorrido += performance.now() - inicioTela; tocando = correndo = false; clearTimeout(relogio); montarBarra(); };
   const acordar = () => {
+    if (!apresentando) return;
     barraA.classList.remove("oculta"); captura.style.cursor = "";
     clearTimeout(ocioso);
-    ocioso = setTimeout(() => { if (apresentando && tocando && !ferramenta) { barraA.classList.add("oculta"); captura.style.cursor = "none"; } }, 3000);
+    ocioso = setTimeout(() => { if (apresentando && !unica && !fim && !ferramenta && !barraA.matches(":focus-within")) { barraA.classList.add("oculta"); captura.style.cursor = "none"; } }, 3000);
   };
 
   async function ir(i) {
@@ -265,18 +247,18 @@ const montar = () => {
       await camera(() => alvoDe(unica), 350);
       return;
     }
+    acordar();
     const minha = ++geracao;
     const viva = () => apresentando && minha === geracao;
-    clearTimeout(relogio); decorrido = 0; correndo = false;
     if (i >= lista.length) {
-      fim = true; tocando = false; ferramenta = null; aplicarFerramenta(); visibilidade();
+      fim = true; marcarTela(lista); ferramenta = null; aplicarFerramenta(); visibilidade();
       await camera(() => alvoDe(caixaDe(lista)), 1500, 0.5);
       if (!viva()) return;
       desenharLinha(1);
-      dizer("Fim. Toque numa tela para voltar a ela.", 0); montarBarra(); avancarProgresso(); return;
+      dizer("Fim. Toque numa tela para voltar a ela.", 0); montarBarra(); return;
     }
     const anterior = fim ? -1 : atual;
-    fim = false; atual = Math.max(0, i);
+    fim = false; atual = Math.max(0, i); marcarTela(lista);
     const a = lista[atual], longe = anterior >= 0 && Math.abs(a.y - lista[anterior].y) > 600;
     visibilidade(anterior);
     dizer(`Tela ${atual + 1} de ${lista.length}: ${a.name || ""}`, 1800);
@@ -293,8 +275,7 @@ const montar = () => {
     if (!viva()) return;
     await linha;
     if (!viva()) return;
-    visibilidade(); aplicarFerramenta(); montarBarra(); avancarProgresso();
-    if (tocando) tocar();
+    visibilidade(); aplicarFerramenta(); montarBarra();
   }
 
   async function comecar(i = 0) {
@@ -327,7 +308,7 @@ const montar = () => {
       if (!apresentando && m.ownerDocument.fullscreenElement === m) await m.ownerDocument.exitFullscreen().catch(() => {});
     }
     if (!apresentando) return;
-    tocando = !unica; atual = i; montarBarra(); acordar(); await ir(i);
+    atual = i; montarBarra(); acordar(); await ir(i);
   }
 
   // O motor já prende à área o que nasce dentro dela. Prender de novo aqui usava a tela atual, não a do risco,
@@ -340,8 +321,8 @@ const montar = () => {
 
   async function sair() {
     if (!apresentando) return;
-    apresentando = false; geracao++; tocando = false; ferramenta = null;
-    clearTimeout(relogio); cancelarVoo?.();
+    apresentando = false; geracao++; ferramenta = null;
+    clearTimeout(ocioso); cancelarVoo?.();
     verNovos();
     // O quadro pode ter mudado por outra janela: o que era do quadro de antes nunca é escrito no novo.
     const mesmo = api() === antes.api;
@@ -374,13 +355,12 @@ const montar = () => {
       api().updateScene({ appState: { viewBackgroundColor: palco() }, captureUpdate: "NEVER" }); desenharLinha(1);
     }
     if (!unica && verNovos()) { visibilidade(); montarBarra(); }
-    avancarProgresso();
   }, 250);
   area.addEventListener("contextmenu", (e) => { if (apresentando) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   addEventListener("resize", reenquadrar);
   addEventListener("orientationchange", () => setTimeout(reenquadrar, 60));
 
-  let toqueX = null;
+  let toque = null;
   // Na tela única, lápis e texto ficam em uma camada temporária, inclusive sobre cartões.
   const notas = document.createElementNS(NS, "svg");
   notas.classList.add("anotacoes-unicas"); area.append(notas);
@@ -401,7 +381,7 @@ const montar = () => {
     entrada.remove();
   };
   captura.addEventListener("pointerdown", (e) => {
-    toqueX = e.clientX; acordar();
+    toque = { x: e.clientX, y: e.clientY }; acordar();
     if (!unica || e.button) return;
     if (ferramenta === "lapis") {
       captura.setPointerCapture(e.pointerId);
@@ -417,17 +397,17 @@ const montar = () => {
       entrada.focus();
     }
   });
-  captura.addEventListener("pointercancel", () => { traco = null; toqueX = null; });
+  captura.addEventListener("pointercancel", () => { traco = null; toque = null; });
   captura.addEventListener("pointerup", (e) => {
     if (unica) { if (traco) { traco = null; montarBarra(); } return; }
-    if (e.button || ferramenta === "laser" || toqueX === null) return;
-    const dx = e.clientX - toqueX; toqueX = null;
+    const inicio = toque; toque = null;
+    if (e.button || ferramenta || !inicio || Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 16) return;
     if (fim) {
       const s = api().getAppState(), px = e.offsetX / s.zoom.value - s.scrollX, py = e.offsetY / s.zoom.value - s.scrollY;
       const i = areas().findIndex((a) => px >= a.x && px <= a.x + a.width && py >= a.y && py <= a.y + a.height);
       if (i >= 0) ir(i); return;
     }
-    ir(atual + (dx < -40 ? 1 : dx > 40 ? -1 : 1));
+    ir(atual + 1);
   });
   const rastro = []; let rastreando = false;
   captura.addEventListener("pointermove", (e) => {
@@ -457,7 +437,7 @@ const montar = () => {
     const editando = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? "") || document.activeElement?.isContentEditable;
     if (editando && e.key !== "Escape") return;
     const k = e.key.toLowerCase();
-    const mapa = { arrowright: () => ir(atual + 1), pagedown: () => ir(atual + 1), " ": () => ir(atual + 1), arrowleft: () => ir(fim ? atual : atual - 1), pageup: () => ir(fim ? atual : atual - 1), home: () => ir(0), end: () => ir(areas().length), p: () => (tocando ? pausar() : tocar()), l: () => pegar(ferramenta === "laser" ? null : "laser"), d: () => pegar(ferramenta === "lapis" ? null : "lapis"), t: () => pegar(ferramenta === "texto" ? null : "texto") };
+    const mapa = { arrowright: () => ir(atual + 1), pagedown: () => ir(atual + 1), " ": () => ir(atual + 1), arrowleft: () => ir(fim ? atual : atual - 1), pageup: () => ir(fim ? atual : atual - 1), l: () => pegar(ferramenta === "laser" ? null : "laser"), d: () => pegar(ferramenta === "lapis" ? null : "lapis"), t: () => pegar(ferramenta === "texto" ? null : "texto") };
     const emBotao = /BUTTON/.test(document.activeElement?.tagName ?? "");
     if (e.key === "Tab" || (emBotao && (e.key === "Enter" || e.key === " "))) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -472,11 +452,6 @@ const montar = () => {
     if (!apresentando || !antes) return;
     if (!antes.cheia && !cheia()) sair(); else setTimeout(reenquadrar, 60);
   });
-  document.addEventListener("visibilitychange", () => { 
-    if (!apresentando) return;
-    if (document.hidden) { retomar = tocando; if (tocando) pausar(); } else if (retomar) { retomar = false; if (!voando) tocar(); else tocando = true; }
-  });
-
   let assinatura = "";
   const ciclo = () => {
     const lista = areas(), s = api()?.getAppState();
