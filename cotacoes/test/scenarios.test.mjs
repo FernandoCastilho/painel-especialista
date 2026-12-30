@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { INDICATORS, INSTITUTIONS, proximaRevisaoCenarios, REVISAO_CENARIOS_DIAS, scenarioValue } from '../src/scenarios.js'
-test('bank projections review routine runs every 45 days', () => {
-  assert.equal(REVISAO_CENARIOS_DIAS, 45)
-  assert.equal(proximaRevisaoCenarios('2026-12-23'), '2027-02-06')
+test('bank projections review routine runs every 30 days', () => {
+  assert.equal(REVISAO_CENARIOS_DIAS, 30)
+  assert.equal(proximaRevisaoCenarios('2026-12-23'), '2027-01-22')
   assert.equal(proximaRevisaoCenarios(null), null)
 })
 const focus = { rows: [{ label: 'PIB', values: { 2026: { median: 2.5 }, 2027: { median: 2 } } }] }

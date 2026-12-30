@@ -1,12 +1,12 @@
 name: Vigia do Focus (segunda, de 30 em 30 min)
 
 # O Focus sai segunda às 8h25 (terça, se segunda for feriado), mas a API do Banco Central às vezes atualiza depois.
-# Tentativa 1: coleta semanal das 08:30 (pages.yml). Este vigia faz as tentativas 2 a 10, de 30 em 30 min (09:00 a 13:00 de
+# Tentativa 1: coleta semanal das 09:00 (pages.yml). Este vigia faz as tentativas 2 a 10, de 30 em 30 min (09:30 a 13:30 de
 # Brasília): se o boletim da semana ainda não estiver no painel, dispara a atualização completa; quando atualizar, para.
 on:
   schedule:
-    - cron: '0,30 12-15 * * 1,2' # 09:00 a 12:30 de Brasília
-    - cron: '0 16 * * 1,2' # 13:00 de Brasília (tentativa 10)
+    - cron: '30 12 * * 1,2' # 09:30 de Brasília (tentativa 2)
+    - cron: '0,30 13-16 * * 1,2' # 10:00 a 13:30 de Brasília (tentativas 3 a 10)
   workflow_dispatch:
 
 permissions:

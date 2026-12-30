@@ -22,7 +22,7 @@ test('expansão usa dialog, não duplica conteúdo e fecha/restaura por Escape e
   const sentinel = React.createElement('p', {id:'unique-result'}, 'Resultado')
   const render = hookRenderer(() => {
     const tree = module.exports.default({ title:'Parcelas', children:sentinel })
-    for (const node of nodes(tree)) if (node.ref) node.ref.current = node.type === 'dialog' ? dialog : trigger
+    for (const node of nodes(tree)) if (node.props?.ref) node.props.ref.current = node.type === 'dialog' ? dialog : trigger
     return tree
   })
   t.after(() => render.close())

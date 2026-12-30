@@ -62,7 +62,7 @@ test('mascot controls: pointer clamps and resize recovers; search passes actual 
   s.window.innerWidth = 390; s.listeners.get('resize')(); await s.renderer.settle()
   for (let i = 0; i < 30; i++) await s.key('ArrowRight')
   assert.ok(s.dock().props.style.left <= 238)
-  s.dock().ref.current = { id: 'actual-owl' }
+  s.dock().props.ref.current = { id: 'actual-owl' }
   const opener = { id: 'actual-button' }
   s.find(node => node.props?.className === 'mascot-search').props.onClick({ currentTarget: opener })
   assert.equal(s.searches[0].opener, opener); assert.equal(s.searches[0].anchor.id, 'actual-owl')

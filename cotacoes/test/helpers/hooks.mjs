@@ -43,10 +43,11 @@ export function hookRenderer(renderHook, { onCommit } = {}) {
   }
   const render = () => {
     cursor = 0; dirty = false; effects = []
-    const current = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher
-    const original = current.current
-    current.current = dispatcher
-    try { value = renderHook() } finally { current.current = original }
+    // React 19: o dispatcher dos hooks ficou em internals.H (antes era ReactCurrentDispatcher.current).
+    const internals = React.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE
+    const original = internals.H
+    internals.H = dispatcher
+    try { value = renderHook() } finally { internals.H = original }
     onCommit?.(value)
     effects.forEach((effect) => effect())
     return value

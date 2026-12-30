@@ -88,7 +88,7 @@ async function setupMap(t, { resource = { status: 'ok', data: {} }, graph = fixt
       await menuRender.settle()
       const focused = []
       const items = [0, 1].map(index => ({ focus() { focused.push(index); document.activeElement = this } }))
-      menuRender.value.ref.current = { getBoundingClientRect: () => ({ width: 240, height: 160 }), querySelector: () => items[0], querySelectorAll: () => items, contains: element => items.includes(element) }
+      menuRender.value.props.ref.current = { getBoundingClientRect: () => ({ width: 240, height: 160 }), querySelector: () => items[0], querySelectorAll: () => items, contains: element => items.includes(element) }
       props = { ...props, point: { ...props.point } }
       menuRender.render(); await menuRender.settle()
       return {
@@ -388,7 +388,7 @@ test('surface handlers support pinch, remaining-finger panning, cancellation and
   const render = hookRenderer(() => loaded.GraphSurface({ graph, selectedId: '', onSelect: id => selected.push(id), paused: true, reduced: false, restart: 0, cameraReset: 0, labels: false }))
   t.after(() => render.close())
   await render.settle()
-  render.value.ref.current = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 540 }), setPointerCapture() {} }
+  render.value.props.ref.current = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 540 }), setPointerCapture() {} }
   const pointer = (id, x, y, node = null, type = 'touch') => ({ pointerId: id, clientX: x, clientY: y, pointerType: type, button: 0, type: 'pointerup', target: { closest: () => node ? { getAttribute: () => node } : null } })
   const send = async (handler, event) => { render.value.props[handler](event); await render.settle() }
   const transformOf = () => allNodes(render.value).find(node => node.type === 'g' && node.props.transform?.includes('scale(')).props.transform
@@ -451,7 +451,7 @@ test('graph news activation is suppressed after drag, pinch, cancellation and lo
   t.after(() => render.close())
   await render.settle()
   const targets = new Map(graph.nodes.map(node => [node.id, { getAttribute: () => node.id, getBoundingClientRect: () => ({ left: 10, top: 20, width: 100, height: 44 }), focus: () => focused.push(node.id) }]))
-  render.value.ref.current = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 540 }), setPointerCapture() {}, querySelectorAll: () => [...targets.values()] }
+  render.value.props.ref.current = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 540 }), setPointerCapture() {}, querySelectorAll: () => [...targets.values()] }
   const pointer = (id, x, y, node = null) => ({ pointerId: id, clientX: x, clientY: y, pointerType: 'touch', button: 0, type: 'pointerup', target: { closest: () => targets.get(node) || null } })
   const send = async (handler, event) => { render.value.props[handler](event); await render.settle() }
   const advance = async delay => { elapsed += delay; for (const [id, timer] of [...timers]) if (timer.at <= elapsed && timers.has(id)) { timers.delete(id); timer.callback() } await render.settle() }
