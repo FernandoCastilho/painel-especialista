@@ -88,7 +88,7 @@ export default function RpnDock({ active }) {
   const open = () => { setStarted(true); setFloating(true) }
   const close = () => { move.current = null; setFloating(false) }
   const startMove = e => {
-    if (e.button !== 0 || (solta && (!panel.current.contains(e.target) || e.target.closest(naoArrasta)))) return
+    if (e.button !== 0 || (solta && (!(e.target instanceof Node && panel.current.contains(e.target)) || e.target.closest(naoArrasta)))) return
     const rect = panel.current.getBoundingClientRect()
     move.current = { id: e.pointerId, x: e.clientX - rect.left, y: e.clientY - rect.top }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -109,7 +109,7 @@ export default function RpnDock({ active }) {
         role={floating ? 'dialog' : undefined} aria-label={floating ? 'Calculadora RPN flutuante' : undefined}
         tabIndex={floating ? -1 : undefined}
         onKeyDown={e => {
-          if (floating && e.key === 'Escape' && !e.defaultPrevented && panel.current.contains(e.target)) { e.preventDefault(); close() }
+          if (floating && e.key === 'Escape' && !e.defaultPrevented && e.target instanceof Node && panel.current.contains(e.target)) { e.preventDefault(); close() }
         }}>
         {floating && !solta && <header className="rpn-float-bar">
           <span title="Arraste para mover" onPointerDown={startMove} onPointerMove={drag}

@@ -263,7 +263,7 @@ export default function RpnCalculator({ floating = false, solta = false, onFloat
   })
   const onKeyDown = event => {
     if (event.defaultPrevented) return
-    if (solta && helpOpen && event.key === 'Escape' && event.currentTarget.contains(event.target)) { event.preventDefault(); closeHelp(); return }
+    if (solta && helpOpen && event.key === 'Escape' && event.target instanceof Node && event.currentTarget.contains(event.target)) { event.preventDefault(); closeHelp(); return }
     if (event.target?.closest?.('.rpn-history, .rpn-cet, .rpn-guide, .rpn-gaveta')) return
     if (floating && event.key === 'Escape') return
     if (failed) return
