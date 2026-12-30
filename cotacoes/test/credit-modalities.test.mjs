@@ -1,3 +1,4 @@
+import { creditEmlConteudo } from '../src/creditEml.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as m from '../src/creditModalities.js'
@@ -207,6 +208,11 @@ test('4131: alíquota do IR livre com gross-up, regressão 15/25/0 e inválidos'
   const semGross = run(col('4131', { xGross: 'nao', xIrrf: 'abc' }))
   assert.equal(semGross.ok, true, semGross.error)
   assert.equal(semGross.cost, run(col('4131', { xGross: 'nao', xIrrf: '15,00' })).cost)
+})
+
+test('Comparador: e-mail leva o aviso do ano da liberação do FGI PEAC', () => {
+  const r = { label: 'BNDES', modality: 'bndes', value: 1000000, fgiAviso: 'Comissão do FGI PEAC (ECG), liberação em 2027: 20% de desconto.', rows: [] }
+  assert.match(creditEmlConteudo({ results: [r] }).html, /FGI PEAC \(ECG\)/)
 })
 
 test('Comparador: FGI PEAC usa a mesma conta da calculadora, pelo ano da liberação', () => {

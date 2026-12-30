@@ -247,8 +247,8 @@ function ResultadoDoCartao({ r, cdi }) {
 }
 
 function Cartao({ col, i, r, shared, set, fixarColuna, cdi, scenario, bndes, quotes, hoje, nome, head }) {
-  // Ao trocar para o PEAC, a cobertura já preenchida passa a 80%, a única que ele aceita.
-  const update = (key, value) => set({ ...col, [key]: value, ...(key === 'bFgiTipo' && value === 'peac' && col.bFgi.trim() ? { bFgi: String(FGI_PEAC.percentual) } : {}) })
+  // Escolher o PEAC já liga a garantia em 80%, a única que ele aceita.
+  const update = (key, value) => set({ ...col, [key]: value, ...(key === 'bFgiTipo' && value === 'peac' ? { bFgi: String(FGI_PEAC.percentual) } : {}) })
   // Formato ao sair do campo: grava só o texto, sem desfazer a confirmação do resultado.
   const fixar = (key, value) => fixarColuna({ ...col, [key]: value })
   const spec = columnSpec(col, i, r, shared, fieldKit(col, i, update, fixar, nome), cdi, scenario)
