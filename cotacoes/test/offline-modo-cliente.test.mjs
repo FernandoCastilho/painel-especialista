@@ -9,10 +9,13 @@ import { AVISO_SIMULACAO, CHAVE_MODO_CLIENTE, definirModoCliente, lerModoCliente
 const agora = Math.floor(Date.parse('2026-06-15T18:00:00Z') / 1000)
 const token = (expiraEm, assinatura = 'a'.repeat(43)) => `${expiraEm}.${assinatura}`
 
-test('offline: só reconhece sessão cujo vencimento é a próxima meia-noite de Brasília', () => {
+test('offline: reconhece meia-noite de Brasília e o vencimento de 1 dia do script anterior (item 53)', () => {
   const fim = vencimentoSessaoS(agora * 1000)
   assert.equal(sessaoValidaOffline({ token: token(fim) }, agora), true, 'formato e prazo ainda válidos')
-  assert.equal(sessaoValidaOffline({ token: token(agora + 3600) }, agora), false, 'vencimento que não é a virada do dia não vale')
+  assert.equal(sessaoValidaOffline({ token: token(agora + 3600) }, agora), true, 'vencimento dentro do teto vale para consultar o servidor')
+  assert.equal(sessaoValidaOffline({ token: token(agora + 24 * 3600) }, agora), true, '1 dia do script anterior passa')
+  assert.equal(sessaoValidaOffline({ token: token(agora + 24 * 3600 + 5 * 60) }, agora), true, 'teto de 1 dia mais 5 minutos passa')
+  assert.equal(sessaoValidaOffline({ token: token(agora + 24 * 3600 + 5 * 60 + 1) }, agora), false, 'acima do teto é adulteração')
   assert.equal(sessaoValidaOffline({ token: token(agora - 1) }, agora), false, 'vencida não abre')
   assert.equal(sessaoValidaOffline({ token: token(agora) }, agora), false, 'vencendo agora não abre')
   assert.equal(sessaoValidaOffline({ token: token(agora + 30 * 24 * 3600) }, agora), false, 'longe demais é adulteração')
