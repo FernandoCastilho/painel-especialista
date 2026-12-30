@@ -26,41 +26,37 @@ export function guardarAcesso(acesso, storage = typeof localStorage !== 'undefin
   try { storage?.setItem(CHAVE, JSON.stringify(acesso)) } catch { /* sem armazenamento: pede de novo na próxima visita */ }
 }
 export function limparAcesso(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
-  try { storage?.removeItem(CHAVE) } catch { /* nada a limpar */ }
+  try { storage?.removeItem(CHAVE); storage?.removeItem(CHAVE_DIA) } catch { /* nada a limpar */ }
 }
 
-// Sessão assinada vale até a virada do dia civil em America/Sao_Paulo (mesmo vencimento do script).
+// Sessão assinada vale 30 dias corridos desde o código, sem renovar (decisão de Fernando em 30/12/2026).
 // O vencimento vai dentro do token ("<vencimento>.<assinatura>"). Isso só indica se a sessão
 // já venceu; a assinatura só o servidor confere. O painel abre depois dessa conferência.
 export const FUSO_SESSAO = 'America/Sao_Paulo'
 export const PRAZO_ACESSO_MS = 15000
-const partesNoFuso = (ms, fuso = FUSO_SESSAO) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]))
-function instanteNoFuso(dia, hora, fuso = FUSO_SESSAO) {
-  const [ano, mes, data] = dia.split('-').map(Number)
-  const [hh, mm, ss] = hora.split(':').map(Number)
-  const guess = Date.UTC(ano, mes - 1, data, hh, mm, ss)
-  const visto = partesNoFuso(guess, fuso)
-  const vistoUtc = Date.UTC(Number(visto.year), Number(visto.month) - 1, Number(visto.day), Number(visto.hour), Number(visto.minute), Number(visto.second))
-  return guess + (guess - vistoUtc)
+export const DURACAO_SESSAO_S = 30 * 24 * 3600
+
+// Uma vez por dia (de Brasília) a sessão guardada pergunta "Continuar como <e-mail>". O dia fica em
+// chave separada da sessão e junto do e-mail: trocar de pessoa volta a perguntar.
+export const CHAVE_DIA = 'painel-acesso-dia'
+const marcaDoDia = (email, agoraMs) => `${new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_SESSAO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(agoraMs))} ${normalizarEmail(email)}`
+export function diaConfirmado(email, storage = typeof localStorage !== 'undefined' ? localStorage : null, agoraMs = Date.now()) {
+  try { return storage?.getItem(CHAVE_DIA) === marcaDoDia(email, agoraMs) } catch { return false }
 }
-// Próxima meia-noite de Brasília, em segundos. Às 23:59:59 a sessão ainda vale.
-export function vencimentoSessaoS(agoraMs = Date.now()) {
-  const hoje = partesNoFuso(agoraMs)
-  const proximo = new Date(Date.UTC(Number(hoje.year), Number(hoje.month) - 1, Number(hoje.day) + 1))
-  const dia = `${proximo.getUTCFullYear()}-${String(proximo.getUTCMonth() + 1).padStart(2, '0')}-${String(proximo.getUTCDate()).padStart(2, '0')}`
-  return Math.floor(instanteNoFuso(dia, '00:00:00') / 1000)
+export function confirmarDia(email, storage = typeof localStorage !== 'undefined' ? localStorage : null, agoraMs = Date.now()) {
+  try { storage?.setItem(CHAVE_DIA, marcaDoDia(email, agoraMs)) } catch { /* sem armazenamento: pergunta de novo na próxima abertura */ }
 }
+
 export function vencimentoToken(token) {
   const partes = String(token ?? '').split('.')
   if (partes.length !== 2 || !/^\d+$/.test(partes[0]) || !/^[A-Za-z0-9_-]{43}$/.test(partes[1])) return null
   return Number(partes[0])
 }
 // Formato e prazo do token, sem conferir a assinatura. Não libera o painel: a tela só abre
-// depois da resposta positiva do servidor. Aceita os dois vencimentos em uso: a próxima
-// meia-noite de Brasília (script novo) e até 1 dia mais 5 minutos (script anterior ainda
-// valendo no Google em 29/12/2026, que a regra da meia-noite exata apagava a cada abertura).
+// depois da resposta positiva do servidor. Aceita qualquer vencimento até 30 dias mais 5 minutos
+// (folga de relógio), então serve ao script novo e aos anteriores, de prazo menor.
 // Vencida, malformada ou longe demais já se sabe inválida, sem consultar o servidor.
-export const TETO_SESSAO_S = 24 * 3600 + 5 * 60
+export const TETO_SESSAO_S = DURACAO_SESSAO_S + 5 * 60
 export function sessaoValidaOffline(acesso, agoraS = Math.floor(Date.now() / 1000)) {
   const expiraEm = vencimentoToken(acesso?.token)
   return expiraEm !== null && expiraEm > agoraS && expiraEm - agoraS <= TETO_SESSAO_S
