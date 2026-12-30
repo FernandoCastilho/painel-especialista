@@ -36,7 +36,7 @@ export default function VolDoDia({ code, vol, dia, ordem, children }) {
       <span className="kpi-help"><Help wide areaRef={cartao} aoMudar={setAberto} label={`${VOL_TITULO[vol.estado]}: entenda quanto ${artigo} balançou`}>
         {quadro}
       <span className="vol-detalhe">
-        <span><strong>O que está acontecendo</strong>{maiuscula(artigo)} balançou <b>{vezes}</b> o que costuma balançar num dia{vol.completo ? '' : ', até agora'}. Isso mostra agitação, não se ele vai subir ou cair.</span>
+        <span><strong>O que está acontecendo</strong>{maiuscula(artigo)} balançou <b>{vezes}</b> o que costuma balançar num dia{vol.completo ? '' : ', até agora'}. Isso mede o balanço do dia e não diz se ele vai subir ou cair.</span>
         <span><strong>Se continuar no ritmo dos últimos {PREGOES} pregões</strong>Pela conta, em cerca de 2 de cada 3 vezes, {artigo} termina 1 mês nesta faixa. No caminho, pode passar dela:
           <span className="vol-faixa"><span className="vol-regua" aria-hidden="true"><i style={{ left: `${(preco - baixo) / (alto - baixo) * 100}%` }} /></span>
             <span className="vol-pontas"><span><b>{nf(baixo, 2)}</b>mais baixo</span><span><b>{nf(preco, 2)}</b>agora</span><span><b>{nf(alto, 2)}</b>mais alto</span></span></span>
