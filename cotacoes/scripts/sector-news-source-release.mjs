@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { createGitHubStore } from './sector-news-safe/git-store.mjs'
-import { APPROVED_SOURCE_RELEASES, planSourceRelease, releasedSourceIds } from './sector-news-safe/source-release.mjs'
+import { APPROVED_SOURCE_RELEASES, planSourceRelease, releasedSourceIds, validSourceRelease } from './sector-news-safe/source-release.mjs'
 import { validateState, digest, STATE_REF } from './sector-news-safe/state.mjs'
 
 export const SOURCE_RELEASE_WORKFLOW = 'Liberar fontes de notícias revisadas'
@@ -11,7 +11,10 @@ export const SOURCE_RELEASE_WORKFLOW = 'Liberar fontes de notícias revisadas'
 export async function runSourceRelease({ mode, service, grants = APPROVED_SOURCE_RELEASES, clock = Date.now }) {
   if (!['plan', 'apply'].includes(mode)) throw Error('explicit_release_mode_required')
   if (grants.length < 1) throw Error('source_release_grant_required')
-  const review = grants.at(-1)
+  // Rascunho ainda sem a hora do Sim (reviewedAt null) não é concessão válida e não
+  // pode esconder a última concessão válida anterior; vale a mais recente válida.
+  const review = grants.findLast(grant => validSourceRelease(grant, grants))
+  if (!review) throw Error('source_release_not_approved')
   if (Date.parse(review.reviewedAt) > clock()) throw Error('source_release_review_in_future')
   const before = await service.store.read()
   if (!before?.confirmed || before.ref !== STATE_REF || !/^[a-f0-9]{40}$/.test(before.token || '')) throw Error('source_release_read_not_confirmed')

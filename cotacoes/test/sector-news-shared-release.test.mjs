@@ -11,7 +11,7 @@ import { makeSectorNewsFile, mergeSectorSourceStates } from '../scripts/sector-n
 import { SECTOR_NEWS_SOURCES, CC_BY_ND_3 } from '../src/sectorNews.js'
 
 const ROBOTS = 'https://www.gov.br/robots.txt', SITE = 'https://www.gov.br'
-const GRANT = APPROVED_SOURCE_RELEASES.at(-1)
+const GRANT = APPROVED_SOURCE_RELEASES.find(g => g.reviewId === 'gov-robots-shared-release-20261230')
 const BLOCK = { code: 'operation_outcome_uncertain', detectedAt: '2026-11-16T03:14:24.242Z' }
 const RESUMES = ['anp', 'anm', 'cvm', 'ans']
 const NOW = Date.parse(GRANT.reviewedAt) + 2 * 3600_000

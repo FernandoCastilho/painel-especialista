@@ -100,26 +100,32 @@ for (const [name, change, code] of [
   assert.equal(x.store.state.sources.mapa.checkedAt, null)
 })
 
-test('liberação CVM: bloqueio exato, inválida até preencher a hora do Sim; preenchida libera só esse bloqueio', () => {
-  const draft = APPROVED_SOURCE_RELEASES.at(-1)
+test('liberação CVM e ANS: bloqueios exatos, inválida até preencher a hora do Sim; preenchida libera só esses bloqueios', () => {
+  const draft = APPROVED_SOURCE_RELEASES.find(g => g.reviewId === 'cvm-parser-zero-topic-release-20261230')
   assert.equal(draft.reviewId, 'cvm-parser-zero-topic-release-20261230')
   assert.equal(draft.reviewedAt, null, 'data a preencher no Sim')
-  assert.deepEqual(structuredClone(draft.sources), [{ id: 'cvm', block: { code: 'parser_requires_review', detectedAt: '2026-12-30T19:29:15.476Z' } }])
+  assert.deepEqual(structuredClone(draft.sources), [
+    { id: 'cvm', block: { code: 'parser_requires_review', detectedAt: '2026-12-30T19:29:15.476Z' } },
+    { id: 'ans', block: { code: 'parser_requires_review', detectedAt: '2026-12-30T20:23:27.647Z' } },
+  ])
   assert.equal(validSourceRelease(draft), false, 'sem a hora do Sim nada libera')
 
-  const before = { ...createSimulationState({ approvedIds: ['cvm', 'mapa'], now: NOW }), environment: 'production' }
-  before.updatedAt = '2026-12-30T19:35:00.000Z'
+  const before = { ...createSimulationState({ approvedIds: ['cvm', 'ans', 'mapa'], now: NOW }), environment: 'production' }
+  before.updatedAt = '2026-12-30T20:25:00.000Z'
   Object.assign(before.sources.cvm, { status: 'suspended', block: { code: 'parser_requires_review', detectedAt: '2026-12-30T19:29:15.476Z' }, reason: 'parser_requires_review' })
+  Object.assign(before.sources.ans, { status: 'suspended', block: { code: 'parser_requires_review', detectedAt: '2026-12-30T20:23:27.647Z' }, reason: 'parser_requires_review' })
   assert.throws(() => planSourceRelease(before, draft, NOW), /not_approved/)
 
   const filled = { ...structuredClone(draft), reviewedAt: '2026-12-30T20:30:00.000Z' }
   assert.equal(validSourceRelease(filled, [filled]), true)
   const after = planSourceRelease(before, filled, Date.parse('2026-12-30T20:31:00Z'), [filled])
-  assert.equal(after.sources.cvm.status, 'ready'); assert.equal(after.sources.cvm.block, null)
+  for (const id of ['cvm', 'ans']) { assert.equal(after.sources[id].status, 'ready', id); assert.equal(after.sources[id].block, null, id) }
   assert.deepEqual(after.sources.mapa, before.sources.mapa)
 
   const otherBlock = structuredClone(before); otherBlock.sources.cvm.block.detectedAt = '2026-12-30T19:30:00.000Z'
   assert.throws(() => planSourceRelease(otherBlock, filled, Date.parse('2026-12-30T20:31:00Z'), [filled]), /block_changed:cvm/)
+  const otherAnsBlock = structuredClone(before); otherAnsBlock.sources.ans.block.detectedAt = '2026-12-30T20:24:00.000Z'
+  assert.throws(() => planSourceRelease(otherAnsBlock, filled, Date.parse('2026-12-30T20:31:00Z'), [filled]), /block_changed:ans/)
   const denial = { ...filled, sources: [{ id: 'cvm', block: { code: 'http_403', detectedAt: '2026-12-30T19:29:15.476Z' } }] }
   assert.equal(validSourceRelease(denial, [denial]), false, 'recusa nunca libera por aqui')
 })

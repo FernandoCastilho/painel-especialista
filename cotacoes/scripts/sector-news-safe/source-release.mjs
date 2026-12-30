@@ -28,13 +28,15 @@ Object.freeze({
   resumes: Object.freeze(['anp', 'anm', 'cvm', 'ans']),
 }),
 // RASCUNHO aguardando o Sim de Fernando: preencher reviewedAt com a hora exata desse Sim.
-// Enquanto for null, a concessão é inválida e nada libera. Bloqueio exato da CVM em 30/12/2026:
-// lista lida, zero manchetes do tema, suspensa como parser_requires_review.
+// Enquanto for null, a concessão é inválida e nada libera. Bloqueios exatos em 30/12/2026:
+// CVM e ANS, lista lida e zero manchetes do tema, suspensas como parser_requires_review
+// (ANS às 17h23 de Brasília, journal revisões 7748-7749; só a lista foi pedida).
 Object.freeze({
   reviewId: 'cvm-parser-zero-topic-release-20261230',
   reviewedAt: null,
   sources: Object.freeze([
     Object.freeze({ id: 'cvm', block: Object.freeze({ code: 'parser_requires_review', detectedAt: '2026-12-30T19:29:15.476Z' }) }),
+    Object.freeze({ id: 'ans', block: Object.freeze({ code: 'parser_requires_review', detectedAt: '2026-12-30T20:23:27.647Z' }) }),
   ]),
 })])
 

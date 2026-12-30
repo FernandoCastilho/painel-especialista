@@ -13,8 +13,11 @@ import { initializeLocalSimulationStore, createLocalStateStore } from '../script
 
 const NOW = Date.parse('2026-11-05T12:00:00Z')
 const mapa = SECTOR_NEWS_SOURCES.find(s => s.id === 'mapa')
+const antt = SECTOR_NEWS_SOURCES.find(s => s.id === 'antt')
 const link = `${mapa.articlePrefix}2026/novembro/agricultura-publica-regra-para-safra`
+const anttLink = `${antt.articlePrefix}antt-publica-regras-para-caminhoes-e-transporte-de-cargas`
 const article = `<h1>Agricultura publica regra para safra</h1><meta property="article:published_time" content="2026-11-04T09:00:00Z">${CC_BY_ND_3}`
+const anttArticle = `<h1>ANTT publica regras para caminhões e transporte de cargas</h1><meta property="article:published_time" content="2026-11-04T09:00:00Z">${CC_BY_ND_3}`
 const fixtures = () => ({
   [mapa.robotsUrl]: { status: 200, body: 'User-agent: *\nDisallow:\nCrawl-delay: 1' },
   [mapa.url]: { status: 200, body: `<a href="${link}">Agricultura publica regra para safra</a>${CC_BY_ND_3}` },
@@ -143,6 +146,27 @@ for (const [name, change, expectedCalls] of [
   const blockingIndex = x.store.history.findIndex(s => s.sources.mapa.block)
   assert.ok(blockingIndex > 0)
   assert.equal(x.store.history[blockingIndex - 1].sources.mapa.request !== null || name.startsWith('robots'), true)
+  const before = x.transport.calls.length
+  const retry = await x.run({ runId: 'next-run', sourceIds: ['mapa'] })
+  assert.equal(retry.status, 'suspended'); assert.equal(x.transport.calls.length, before)
+})
+for (const [name, change, expectedCalls] of [
+  ['no candidates', f => { f[mapa.url].body = CC_BY_ND_3 }, 4],
+  ['invalid date', f => { f[link].body = article.replace('2026-11-04T09:00:00Z', '2027-01-01T09:00:00Z') }, 5],
+]) test(`${name}: parser suspende só a fonte e a rodada segue para a próxima`, async () => {
+  const response = fixtures(); change(response)
+  response[antt.url] = { status: 200, body: `<a href="${anttLink}">ANTT publica regras para caminhões e transporte de cargas</a>${CC_BY_ND_3}` }
+  response[anttLink] = { status: 200, body: anttArticle }
+  const state = createSimulationState({ now: NOW, approvedIds: ['mapa', 'antt'] })
+  const x = setup({ state, response, sourceIds: ['mapa', 'antt'] }), result = await x.run()
+  assert.equal(result.status, 'partial'); assert.equal(x.transport.calls.length, expectedCalls)
+  assert.deepEqual(result.failures, [{ sourceId: 'mapa', code: 'parser_requires_review' }])
+  assert.equal(x.store.state.sources.mapa.status, 'suspended')
+  assert.equal(x.store.state.sources.mapa.block.code, 'parser_requires_review')
+  assert.equal(x.store.state.sources.mapa.lastSuccessAt, null)
+  assert.ok(x.transport.calls.includes(anttLink), 'próxima fonte coletou')
+  assert.equal(x.store.state.sources.antt.status, 'ready')
+  assert.ok(x.store.state.sources.antt.lastSuccessAt)
   const before = x.transport.calls.length
   const retry = await x.run({ runId: 'next-run', sourceIds: ['mapa'] })
   assert.equal(retry.status, 'suspended'); assert.equal(x.transport.calls.length, before)
