@@ -11,7 +11,7 @@ import { makeSectorNewsFile, mergeSectorSourceStates } from '../scripts/sector-n
 import { SECTOR_NEWS_SOURCES, CC_BY_ND_3 } from '../src/sectorNews.js'
 
 const ROBOTS = 'https://www.gov.br/robots.txt', SITE = 'https://www.gov.br'
-const GRANT = APPROVED_SOURCE_RELEASES.at(-1)
+const GRANT = APPROVED_SOURCE_RELEASES.find(g => g.reviewId === 'gov-robots-shared-release-20261230')
 const BLOCK = { code: 'operation_outcome_uncertain', detectedAt: '2026-11-16T03:14:24.242Z' }
 const RESUMES = ['anp', 'anm', 'cvm', 'ans']
 const NOW = Date.parse(GRANT.reviewedAt) + 2 * 3600_000
@@ -81,9 +81,10 @@ test('plano só lê e mostra a trava e as quatro fontes; aplicar grava uma vez',
   let state = locked(), token = 'a'.repeat(40), writes = 0
   const service = { store: { read: async () => ({ state: structuredClone(state), token, confirmed: true, ref: STATE_REF }) },
     applySourceRelease: async (t, review, now) => { writes++; state = planSourceRelease(state, review, now); token = 'b'.repeat(40); return { state, token, confirmed: true, ref: STATE_REF } } }
-  const plan = await runSourceRelease({ mode: 'plan', service, clock: () => NOW })
+  const grants = APPROVED_SOURCE_RELEASES.filter(grant => Date.parse(grant.reviewedAt) <= NOW)
+  const plan = await runSourceRelease({ mode: 'plan', service, grants, clock: () => NOW })
   assert.deepEqual([plan.applied, plan.sharedScope, plan.sources, writes], [false, ROBOTS, RESUMES, 0])
-  assert.equal((await runSourceRelease({ mode: 'apply', service, clock: () => NOW })).applied, true)
+  assert.equal((await runSourceRelease({ mode: 'apply', service, grants, clock: () => NOW })).applied, true)
   assert.equal(writes, 1)
 })
 
