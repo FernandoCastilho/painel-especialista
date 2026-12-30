@@ -66,7 +66,7 @@ export const perdaNasCotas = ({ senior, subordinada, perda }) => ({ subordinada:
 
 // Inflação acumulada: produto dos fatores mensais, não a soma. Taxas mensais em fração.
 // Taxa líquida após IR e taxa bruta equivalente num título com outra alíquota.
-// CRI/CRA novos de pessoa física: IR de 5% (Lei 15.588/2026); CDB do exemplo: IR de 15%.
+// CRI/CRA novos de pessoa física: IR de 5% (Lei 15.588/2026). A alíquota do CDB depende do prazo.
 export const taxaLiquidaAposIr = (taxaBruta, ir) => taxaBruta * (1 - ir)
 export const equivalenteTributado = (taxaBruta, irTitulo, irComparado) => taxaLiquidaAposIr(taxaBruta, irTitulo) / (1 - irComparado)
 export const inflacaoAcumulada = (mensais) => mensais.reduce((f, m) => f * (1 + m), 1) - 1
@@ -87,8 +87,11 @@ const EX_LIQ = { principal: 1_000_000, taxa: 0.15, anosTotal: 2, anosDecorridos:
 const EX_DEB = { principal: 1_000_000, cdi: 0.14, spread: 0.02 }
 const EX_NC = { principal: 5_000_000, cdi: 0.14, spread: 0.03, diasUteis: 126 }
 const EX_FOCUS = { selic: 0.125, ipca: 0.0452, selicAnterior: 0.1275, emprestimo: 2_000_000 }
-const EX_CRI = { principal: 1_000_000, ipca: 0.045, real: 0.07, irTitulo: 0.05, irCdb: 0.15 }
-const EX_CRA = { principal: 1_000_000, cdi: 0.14, spread: 0.005, irTitulo: 0.05, irCdb: 0.15 }
+// Art. 1º, III e IV, da Lei 11.033/2004.
+const IR_CDB_365_DIAS = 0.175
+const IR_CDB_730_DIAS = 0.15
+const EX_CRI = { principal: 1_000_000, ipca: 0.045, real: 0.07, irTitulo: 0.05, irCdb: IR_CDB_365_DIAS }
+const EX_CRA = { principal: 1_000_000, cdi: 0.14, spread: 0.005, irTitulo: 0.05, irCdb: IR_CDB_365_DIAS }
 const EX_FACIL = { receita: 320_000_000, limite: 500_000_000, valor: 50_000_000, cdi: 0.14, spreadMercado: 0.03, spreadBanco: 0.05 }
 const EX_DRAWBACK = { usd: 200_000, cambio: 5.4, carga: 0.25 }
 const EX_INFL = { mensal: 0.004, meses: 12, selic: 0.145 }
@@ -658,6 +661,7 @@ export const CONCEITOS = [
       'O risco é de quem paga o lastro (a incorporadora, a empresa ou os mutuários) e das garantias, não da securitizadora. Não há FGC: se o devedor não pagar e as garantias não cobrirem, o investidor perde.',
       'CRI “corporativo” depende de uma só empresa (risco concentrado); CRI “pulverizado” depende de muitos compradores de imóveis (risco diluído, mas com inadimplência e pré-pagamentos).',
       'Para pessoa física, a Lei 15.588/2026 cobra IR de 5% sobre o rendimento do CRI que não foi emitido e integralizado até 31/12/2026, com efeitos desde 01/01/2027. O título emitido e integralizado até essa data segue isento, inclusive se revendido depois. Empresas seguem regime próprio.',
+      'Ao comparar com CDB, confira o prazo. O IR é de 17,5% em 365 dias e de 15% em 730 dias (Lei 11.033/2004, art. 1º).',
       'Desde 2024, regras do Conselho Monetário Nacional limitam o lastro: dívida de empresa sem ligação real com o setor imobiliário não serve mais de lastro de CRI.',
       'A liquidez antes do vencimento é baixa e o preço oscila com a taxa de mercado: um CRI IPCA + 7% vale menos se o mercado passar a exigir IPCA + 8% para o mesmo risco.',
     ],
@@ -672,21 +676,38 @@ export const CONCEITOS = [
       const eq = equivalenteTributado(taxa, e.irTitulo, e.irCdb)
       const eqAntigo = equivalenteTributado(taxa, 0, e.irCdb)
       return {
-        titulo: `Pessoa física aplica ${money(e.principal, 'R$')} num CRI novo IPCA + ${pct(e.real, 0)}`,
+        titulo: `Pessoa física aplica ${money(e.principal, 'R$')} num CRI novo IPCA + ${pct(e.real, 0)} por 365 dias`,
         passos: [
-          `Com IPCA de ${pct(e.ipca, 1)} no ano: taxa bruta = ${nf(1 + e.ipca, 3)} × ${nf(1 + e.real, 2)} − 1 = ${pct(taxa)} ao ano.`,
-          `IR de ${pct(e.irTitulo, 0)} sobre o rendimento: taxa líquida = ${pct(taxa)} × ${nf(1 - e.irTitulo, 2)} = ${pct(liquida)} ao ano; em 1 ano, R$ ${nf(e.principal * liquida, 0)} líquidos.`,
-          `Um CDB com IR de ${pct(e.irCdb, 0)} precisaria pagar ${pct(liquida)} ÷ ${nf(1 - e.irCdb, 2)} = ${pct(eq)} ao ano para entregar o mesmo líquido.`,
-          `Se o mesmo CRI tivesse sido emitido e integralizado até 31/12/2026, seguiria isento: ${pct(taxa)} líquidos, equivalentes a ${pct(eqAntigo)} num CDB tributado a ${pct(e.irCdb, 0)}.`,
+          `Com IPCA de ${pct(e.ipca, 1)} em 365 dias: taxa bruta = ${nf(1 + e.ipca, 3)} × ${nf(1 + e.real, 2)} − 1 = ${pct(taxa, 3)} ao ano.`,
+          `IR de ${pct(e.irTitulo, 0)} sobre o rendimento: taxa líquida = ${pct(taxa, 3)} × ${nf(1 - e.irTitulo, 2)} = ${pct(liquida)} ao ano; em 365 dias, R$ ${nf(e.principal * liquida, 0)} líquidos.`,
+          `Um CDB com IR de ${pct(e.irCdb, 1)} precisaria pagar ${pct(liquida)} ÷ ${nf(1 - e.irCdb, 3)} = ${pct(eq)} ao ano para entregar o mesmo líquido.`,
+          `Se o mesmo CRI tivesse sido emitido e integralizado até 31/12/2026, seguiria isento: ${pct(taxa)} líquidos, equivalentes a ${pct(eqAntigo)} num CDB tributado a ${pct(e.irCdb, 1)}.`,
         ],
-        resultado: `CRI novo a ${pct(taxa)} brutos entrega ${pct(liquida)} líquidos e equivale a ${pct(eq)} num CDB tributado a ${pct(e.irCdb, 0)}, antes do risco de crédito do lastro.`,
+        resultado: `Em 365 dias, CRI novo a ${pct(taxa, 3)} brutos entrega ${pct(liquida)} líquidos e equivale a ${pct(eq)} num CDB tributado a ${pct(e.irCdb, 1)}, antes do risco de crédito do lastro.`,
       }
     })(),
     noApp: { texto: 'O app não traz emissões nem preços de CRI. O IPCA, que corrige a maioria deles, está em Cenários › Inflação.', tab: 'cenarios', view: 'inflacao' },
-    teste: {
-      pergunta: 'Para pessoa física, um CRI novo paga 11,8% ao ano, com IR de 5%, e um CDB com IR de 15% paga 13,5%. Qual rende mais, líquido de imposto?',
-      resposta: 'O CDB. O CRI novo entrega 11,8% × 0,95 = 11,21% líquidos; o CDB entrega 13,5% × 0,85 = 11,48%. Num CRI emitido e integralizado até 31/12/2026, isento, os 11,8% venceriam. A comparação ainda precisa pesar o risco de crédito, maior no CRI e sem FGC.',
-    },
+    teste: (() => {
+      const principal = 10_000
+      const taxaCri = 0.118
+      const taxaCdb = 0.135
+      const liquidos = (dias, irCdb) => {
+        const brutoCri = jurosNoPrazo({ principal, taxaAnual: taxaCri, fracaoAno: dias / 365 })
+        const brutoCdb = jurosNoPrazo({ principal, taxaAnual: taxaCdb, fracaoAno: dias / 365 })
+        return {
+          antigo: brutoCri,
+          novo: taxaLiquidaAposIr(brutoCri, EX_CRI.irTitulo),
+          cdb: taxaLiquidaAposIr(brutoCdb, irCdb),
+        }
+      }
+      const ano = liquidos(365, IR_CDB_365_DIAS)
+      const doisAnos = liquidos(730, IR_CDB_730_DIAS)
+      const emReais = (valor) => `R$ ${nf(valor, 2)}`
+      return {
+        pergunta: `Uma pessoa física aplica ${emReais(principal)}. O CRI rende ${pct(taxaCri, 1)} ao ano e o CDB rende ${pct(taxaCdb, 1)} ao ano. Quanto rendem, após o IR, o CRI antigo isento, o CRI novo com IR de 5% e o CDB em 365 e em 730 dias?`,
+        resposta: `Em 365 dias: CRI antigo ${emReais(ano.antigo)}, CRI novo ${emReais(ano.novo)} e CDB ${emReais(ano.cdb)} (IR de 17,5%). O CRI novo rende ${emReais(ano.novo - ano.cdb)} a mais. Em 730 dias: CRI antigo ${emReais(doisAnos.antigo)}, CRI novo ${emReais(doisAnos.novo)} e CDB ${emReais(doisAnos.cdb)} (IR de 15%). O CDB rende ${emReais(doisAnos.cdb - doisAnos.novo)} a mais que o CRI novo. O CRI antigo rende mais nos dois prazos. Avalie o risco de crédito do CRI, que não tem FGC.`,
+      }
+    })(),
   },
   {
     id: 'cra',
@@ -702,6 +723,7 @@ export const CONCEITOS = [
       'O risco é do agro que está no lastro: clima, quebra de safra, preço das commodities e câmbio afetam a capacidade de pagar. Não há FGC.',
       'Muitas receitas do agro são em dólar (soja, milho, café cotados lá fora): câmbio e preço internacional pesam no risco, mesmo com o CRA pago em reais.',
       'Para pessoa física, vale a mesma regra do CRI: IR de 5% pela Lei 15.588/2026 se o CRA não foi emitido e integralizado até 31/12/2026, com efeitos desde 01/01/2027; emitido e integralizado até essa data, segue isento, inclusive na revenda. Empresas seguem regime próprio.',
+      'Ao comparar com CDB, use a alíquota do prazo. Em 365 dias, o IR do CDB é de 17,5% (Lei 11.033/2004, art. 1º).',
       'Desde 2024 o lastro precisa ter ligação real com o agronegócio; dívida de empresa de fora do setor não serve mais.',
       'Pode haver séries sênior e subordinada, como num FIDC: a subordinada absorve as primeiras perdas.',
     ],
@@ -716,14 +738,14 @@ export const CONCEITOS = [
       const eq = equivalenteTributado(taxa, e.irTitulo, e.irCdb)
       const eqAntigo = equivalenteTributado(taxa, 0, e.irCdb)
       return {
-        titulo: `Pessoa física aplica ${money(e.principal, 'R$')} num CRA novo CDI + ${pct(e.spread, 1)}`,
+        titulo: `Pessoa física aplica ${money(e.principal, 'R$')} num CRA novo CDI + ${pct(e.spread, 1)} por 365 dias`,
         passos: [
           `CDI de ${pct(e.cdi, 0)}: taxa bruta = ${nf(1 + e.cdi, 2)} × ${nf(1 + e.spread, 3)} − 1 = ${pct(taxa)} ao ano.`,
           `IR de ${pct(e.irTitulo, 0)} sobre o rendimento: taxa líquida = ${pct(taxa)} × ${nf(1 - e.irTitulo, 2)} = ${pct(liquida)} ao ano.`,
-          `Equivalente num CDB tributado a ${pct(e.irCdb, 0)}: ${pct(liquida)} ÷ ${nf(1 - e.irCdb, 2)} = ${pct(eq)} ao ano, cerca de ${nf((eq / e.cdi) * 100, 0)}% do CDI.`,
+          `Equivalente num CDB tributado a ${pct(e.irCdb, 1)}: ${pct(liquida)} ÷ ${nf(1 - e.irCdb, 3)} = ${pct(eq)} ao ano, cerca de ${nf((eq / e.cdi) * 100, 0)}% do CDI.`,
           `Se o mesmo CRA tivesse sido emitido e integralizado até 31/12/2026, seguiria isento: ${pct(taxa)} líquidos, equivalentes a ${pct(eqAntigo)} num CDB, cerca de ${nf((eqAntigo / e.cdi) * 100, 0)}% do CDI.`,
         ],
-        resultado: `CRA novo CDI + ${pct(e.spread, 1)} entrega ${pct(liquida)} líquidos e equivale a um CDB de cerca de ${nf((eq / e.cdi) * 100, 0)}% do CDI tributado a ${pct(e.irCdb, 0)}, antes do risco do agro.`,
+        resultado: `Em 365 dias, CRA novo CDI + ${pct(e.spread, 1)} entrega ${pct(liquida)} líquidos e equivale a um CDB de ${pct(eq)}, cerca de ${nf((eq / e.cdi) * 100, 0)}% do CDI tributado a ${pct(e.irCdb, 1)}, antes do risco do agro.`,
       }
     })(),
     noApp: { texto: 'O app não traz emissões de CRA. Soja, milho e o IC-Br agropecuário, que mexem com quem está no lastro, estão em Cenários › Commodities.', tab: 'cenarios', view: 'commodities' },
@@ -1225,7 +1247,7 @@ export const LIGACOES = [
   ['cri', 'fidc', 'CRI e FIDC transformam recebíveis em investimento: o CRI pela securitizadora, com patrimônio separado; o FIDC por um fundo com cotas sênior e subordinada.'],
   ['cri', 'debenture', 'Mesma lógica de título com termo escrito e agente fiduciário; no CRI corporativo, o lastro costuma ser uma debênture da própria empresa do setor imobiliário.'],
   ['cri', 'inflacao', 'A maioria dos CRIs paga IPCA mais uma taxa: o investidor recebe a inflação de volta e a taxa real por cima.'],
-  ['cri', 'custo-de-funding', 'O IR de 5% no CRI novo reduz, sem acabar, a vantagem contra um CDB tributado a 15%: o investidor pessoa física ainda pode aceitar taxa menor, mas o desconto tende a ser menor que no título isento e o funding imobiliário pode ficar menos barato.'],
+  ['cri', 'custo-de-funding', 'O IR de 5% no CRI novo reduz, sem acabar, a vantagem contra um CDB, cuja alíquota de IR depende do prazo: o investidor pessoa física ainda pode aceitar taxa menor, mas o desconto tende a ser menor que no título isento e o funding imobiliário pode ficar menos barato.'],
   ['cri', 'cra', 'Mesma estrutura de securitização: o CRI tem lastro imobiliário, o CRA tem lastro do agronegócio.'],
   ['cra', 'fidc', 'Os dois podem ter séries sênior e subordinada, e nos dois a subordinada absorve as primeiras perdas.'],
   ['cra', 'commodities-e-cambio', 'Quem está no lastro do CRA vende commodities cotadas em dólar: preço internacional e câmbio decidem se a safra paga a conta.'],

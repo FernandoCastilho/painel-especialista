@@ -222,6 +222,7 @@ export const APRENDER_RESUMOS = [
       "O risco é de quem paga o lastro (a incorporadora, a empresa ou os mutuários) e das garantias, não da securitizadora. Não há FGC: se o devedor não pagar e as garantias não cobrirem, o investidor perde.",
       "CRI “corporativo” depende de uma só empresa (risco concentrado); CRI “pulverizado” depende de muitos compradores de imóveis (risco diluído, mas com inadimplência e pré-pagamentos).",
       "Para pessoa física, a Lei 15.588/2026 cobra IR de 5% sobre o rendimento do CRI que não foi emitido e integralizado até 31/12/2026, com efeitos desde 01/01/2027. O título emitido e integralizado até essa data segue isento, inclusive se revendido depois. Empresas seguem regime próprio.",
+      "Ao comparar com CDB, confira o prazo. O IR é de 17,5% em 365 dias e de 15% em 730 dias (Lei 11.033/2004, art. 1º).",
       "Desde 2024, regras do Conselho Monetário Nacional limitam o lastro: dívida de empresa sem ligação real com o setor imobiliário não serve mais de lastro de CRI.",
       "A liquidez antes do vencimento é baixa e o preço oscila com a taxa de mercado: um CRI IPCA + 7% vale menos se o mercado passar a exigir IPCA + 8% para o mesmo risco."
     ]
@@ -235,6 +236,7 @@ export const APRENDER_RESUMOS = [
       "O risco é do agro que está no lastro: clima, quebra de safra, preço das commodities e câmbio afetam a capacidade de pagar. Não há FGC.",
       "Muitas receitas do agro são em dólar (soja, milho, café cotados lá fora): câmbio e preço internacional pesam no risco, mesmo com o CRA pago em reais.",
       "Para pessoa física, vale a mesma regra do CRI: IR de 5% pela Lei 15.588/2026 se o CRA não foi emitido e integralizado até 31/12/2026, com efeitos desde 01/01/2027; emitido e integralizado até essa data, segue isento, inclusive na revenda. Empresas seguem regime próprio.",
+      "Ao comparar com CDB, use a alíquota do prazo. Em 365 dias, o IR do CDB é de 17,5% (Lei 11.033/2004, art. 1º).",
       "Desde 2024 o lastro precisa ter ligação real com o agronegócio; dívida de empresa de fora do setor não serve mais.",
       "Pode haver séries sênior e subordinada, como num FIDC: a subordinada absorve as primeiras perdas."
     ]
