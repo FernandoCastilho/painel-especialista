@@ -56,7 +56,7 @@ const out = { generatedAt: Date.now(), cdi: [], selic: [], sofr: [], sofrAvg: []
   console.log('SOFR médias:', out.sofrAvg.length, 'pontos')
 }
 
-// Focus: coleta semanal (segunda/terça 08:30, com o vigia de 30 em 30 min em focus.yml) e manual/push; as coletas de hora em hora só buscam o Focus quando o boletim da semana está em atraso no painel (focusDue).
+// Focus: coleta semanal (segunda/terça 09:00, com o vigia de 30 em 30 min em focus.yml) e manual/push; as coletas de hora em hora só buscam o Focus quando o boletim da semana está em atraso no painel (focusDue).
 // Se o macro.json publicado existe mas não pôde ser lido, a coleta para aqui: publicar sem ele apagaria o Focus do painel.
 const previous = await loadPreviousOrFail('macro.json')
 const scheduled = process.env.GITHUB_EVENT_NAME === 'schedule'

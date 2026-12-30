@@ -1,7 +1,7 @@
 {
   "reviewedAt": "2026-12-23",
-  "reviewIntervalDays": 45,
-  "nextReviewAt": "2027-02-06",
+  "reviewIntervalDays": 30,
+  "nextReviewAt": "2027-01-22",
   "institutions": [
     {
       "name": "Instituição A",

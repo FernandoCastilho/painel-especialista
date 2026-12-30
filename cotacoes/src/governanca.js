@@ -7,7 +7,7 @@ import { DATA_POLL_MS } from './visiblePolling.js'
 
 // Horários dos agendamentos (UTC, como nos workflows) e o que significam em Brasília.
 export const CRONS = {
-  pages: ['17 7-22 * * 1-5', '30 11 * * 1,2', '0 11,18 * * 1-5'],
+  pages: ['17 7-22 * * 1-5', '0 12 * * 1,2', '0 11,18 * * 1-5'],
   focus: ['0,30 12-15 * * 1,2', '0 16 * * 1,2'],
   'quotes-watch': ['*/10 12-21 * * 1-5', '5,15,25,35,45,55 12-21 * * 1-5', '13,43 7-11 * * 1-5'],
   quotes: ['5 12 * * 1-5', '20 15 * * 1-5', '50 17 * * 1-5', '7 7-11 * * 1-5', '7 21-22 * * 1-5'],

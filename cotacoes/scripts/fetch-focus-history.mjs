@@ -1,5 +1,5 @@
 // Histórico do Focus (52 semanas) para o gráfico abaixo da tabela de Cenário econômico. Roda na coleta semanal do Focus
-// (segunda/terça 08:30, FOCUS_WEEKLY=true) e nas publicações manuais; nas coletas de hora em hora só preserva o arquivo publicado.
+// (segunda/terça 09:00, FOCUS_WEEKLY=true) e nas publicações manuais; nas coletas de hora em hora só preserva o arquivo publicado.
 import { writeFile, readFile } from 'node:fs/promises'
 import { readPrevious } from './prev-lib.mjs'
 import { INDICADORES, arquivoHistorico, mesclar, semanal, ultimaData } from './focus-history-lib.mjs'

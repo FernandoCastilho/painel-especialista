@@ -26,7 +26,7 @@ export async function refreshScenarios({ load = loadPublishedFile, collect = col
       ...previous,
       focus: keepPublication(await collect({ now }), previous.focus),
       focusCheckedAt: now,
-      focusSchedule: { cadence: 'segunda 08:30 America/Sao_Paulo (repete terça 08:30)', skipped: false, error: null },
+      focusSchedule: { cadence: 'segunda 09:00 America/Sao_Paulo (repete terça 09:00)', skipped: false, error: null },
       stale: { ...previous.stale },
     }
     delete macro.stale.focus
