@@ -25,7 +25,8 @@ async function campo(t, { inicial = '2026-12-29', opcional = false } = {}) {
   const aviso = () => nodes(render.value).find((n) => n.props?.className === 'date-br-erro')
   const digitar = async (texto) => { input().props.onFocus(); await render.settle(); input().props.onChange({ target: { value: texto }, nativeEvent: {} }); await render.settle() }
   const sair = async () => { input().props.onBlur(); await render.settle() }
-  return { render, input, aviso, digitar, sair, emitidos, valor: () => valor }
+  const externo = async (v) => { valor = v; render.render(); await render.settle() }
+  return { render, input, aviso, digitar, sair, externo, emitidos, valor: () => valor }
 }
 
 test('31/02, 31/04 e 29/02 em ano comum: texto fica, aviso aparece e resultado anterior sai', async (t) => {
@@ -73,4 +74,57 @@ test('campo opcional: inválida avisa no campo e não vira sem data em silêncio
   assert.ok(c.aviso())
   assert.equal(c.input().props.value, '31/02/2027')
   assert.equal(c.valor(), '2027-01-15', 'opcional mantém a anterior declarada pelo aviso, sem calcular como sem data')
+})
+
+// Parecer do NexoClaude de 29/12/2026, ajuste 2: o aviso não fica preso quando
+// a data muda por fora do campo.
+test('Limpar depois de data impossível: campo volta ao padrão e o aviso some', async (t) => {
+  const c = await campo(t)
+  await c.digitar('31/02/2027')
+  await c.sair()
+  assert.ok(c.aviso())
+  await c.externo('2026-12-30') // Limpar volta ao padrão (hoje)
+  assert.equal(c.aviso(), undefined)
+  assert.equal(c.input().props.value, '30/12/2026')
+  assert.equal(c.input().props['aria-invalid'], undefined)
+})
+
+test('remover linha depois de data impossível: campo acompanha a linha seguinte', async (t) => {
+  const c = await campo(t)
+  await c.digitar('31/02/2027')
+  await c.sair()
+  assert.ok(c.aviso())
+  await c.externo('2027-03-15') // a linha seguinte ocupa o lugar da removida
+  assert.equal(c.aviso(), undefined)
+  assert.equal(c.input().props.value, '15/03/2027')
+})
+
+test('campo opcional limpo por fora depois de data impossível: aviso some e fica em branco', async (t) => {
+  const c = await campo(t, { inicial: '2027-01-15', opcional: true })
+  await c.digitar('31/02/2027')
+  await c.sair()
+  assert.ok(c.aviso())
+  await c.externo('')
+  assert.equal(c.aviso(), undefined)
+  assert.equal(c.input().props.value, '')
+})
+
+// Parecer de 29/12/2026, ajuste 1: a Data da formalização do BNDES Finame
+// Materiais é opcional; data impossível avisa e mantém a anterior, sem virar
+// "em branco" (que calcularia como formalização = liberação, outro total).
+test('formalização impossível mantém a data anterior e avisa que a conta segue com ela', async (t) => {
+  const c = await campo(t, { inicial: '2026-12-10', opcional: true })
+  await c.digitar('31/02/2027')
+  await c.sair()
+  assert.ok(c.aviso())
+  assert.match(String(c.aviso().props.children), /conta segue com a data anterior/)
+  assert.equal(c.aviso().props.id, 'data-data-erro', 'id próprio, sem repetir o erro do campo pai')
+  assert.equal(c.input().props.value, '31/02/2027')
+  assert.equal(c.valor(), '2026-12-10', 'não vira sem data')
+})
+
+test('Finame Materiais marca a Data da formalização como opcional', async () => {
+  const fonte = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  assert.match(fonte, /input\('data-form', formalizacaoText, setFormalizacaoText, \{ type: 'date', opcional: true,/)
+  assert.match(fonte, /<DateBR id=\{`fm-\$\{key\}`\} opcional=\{extra\.opcional\}/)
 })
