@@ -561,9 +561,15 @@ jobs:
                 ? 'O serviço de publicação retornou falha. O estado no ar precisa ser conferido; não é possível garantir que a versão anterior foi preservada.'
                 : 'A atualização falhou antes da publicação. Esta execução não enviou uma nova versão ao serviço de publicação.'
             const body = `${status}\n\nExecução: ${run}\nGatilho: ${context.eventName}`
-            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 50 })
-            const prev = open.data.find((i) => i.title === title && !i.pull_request)
-            if (prev) await require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body })
+            // Só vale o aviso aberto pelo próprio robô, procurado em todas as páginas.
+            const open = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 100 })
+            const prev = open.find((i) => i.title === title && i.user?.login === 'github-actions[bot]' && !i.pull_request)
+            if (prev) {
+              // Falha antes de baixar o código: o arquivo auxiliar não existe, e o comentário vai direto.
+              let comentar = ({ body }) => github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body })
+              try { comentar = require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou } catch { core.warning('Arquivo auxiliar ausente; comentário enviado direto.') }
+              await comentar({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body })
+            }
             else await github.rest.issues.create({ ...context.repo, title, body })
             await avisarTeams(`${title}: ${run}`)
       - name: Fechar o aviso de falha depois de uma publicação boa
@@ -572,8 +578,8 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 100 })
-            const prev = open.data.find((i) => i.title === 'Deploy da página de cotações falhou' && !i.pull_request)
+            const open = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 100 })
+            const prev = open.find((i) => i.title === 'Deploy da página de cotações falhou' && i.user?.login === 'github-actions[bot]' && !i.pull_request)
             if (!prev) return
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
             await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `Normalizado: a publicação seguinte terminou e foi conferida no ar.\n\nExecução: ${run}` })
