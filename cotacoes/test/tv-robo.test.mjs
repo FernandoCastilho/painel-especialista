@@ -136,12 +136,12 @@ test('robô: teto de tempo da volta para as novas tentativas sem passar do limit
   assert.ok(TV_TETO_VOLTA_MS < 5 * 60 * 1000, 'teto abaixo dos 5 min da conferência')
   let chamadas = 0, relogio = 0
   const dormir = async ms => { relogio += ms }
-  // Cada tentativa consome 100 s de rede: a 2ª já estoura o teto de 240 s e não há 3ª.
-  const r = await comNovaTentativa(async () => { chamadas++; relogio += 100000; return { estado: 'falhou', motivo: 'rede fora' } },
+  // Cada tentativa consome 120 s de rede: depois da 2ª o teto de 240 s já passou e não há 3ª.
+  const r = await comNovaTentativa(async () => { chamadas++; relogio += 120000; return { estado: 'falhou', motivo: 'rede fora' } },
     { dormir, ate: TV_TETO_VOLTA_MS, agora: () => relogio })
   assert.equal(r.estado, 'falhou')
   assert.equal(chamadas, 2)
-  assert.ok(relogio <= TV_TETO_VOLTA_MS + 100000, 'só a tentativa já em curso pode passar do teto')
+  assert.ok(relogio <= TV_TETO_VOLTA_MS + 120000, 'só a tentativa já em curso pode passar do teto')
   // Teto já vencido antes de começar: a primeira tentativa do canal ainda acontece, sem repetir.
   chamadas = 0
   const r2 = await comNovaTentativa(async () => { chamadas++; return { estado: 'falhou' } }, { dormir, ate: 0, agora: () => 0 })
