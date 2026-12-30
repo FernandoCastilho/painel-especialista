@@ -6,6 +6,7 @@
 .acesso-card input { box-sizing: border-box; width: 100%; min-height: 44px; margin-bottom: 14px; padding: 8px 12px; font-size: 1rem; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; }
 .acesso-card input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .acesso-card .btn { width: 100%; min-height: 44px; border-color: var(--accent); }
+.acesso-card .acesso-continuar { height: auto; padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
 .acesso-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .acesso-link { min-height: 44px; padding: 0 4px; font: inherit; font-size: .88rem; color: var(--accent); background: none; border: 0; cursor: pointer; text-decoration: underline; }
 .acesso-link:disabled { color: var(--mut); cursor: default; text-decoration: none; }
