@@ -17,6 +17,7 @@ import "./faixa-do-menu.css";
 import "./cores.css";
 import "./lousa-apresentacao";
 import "./lousa-apresentacao.css";
+import BarraComando from "./barra-comando";
 
 window.EXCALIDRAW_ASSET_PATH = new URL("./", document.baseURI).href; // fontes só da nossa pasta
 
@@ -333,6 +334,7 @@ function App() {
         <TelaCheia />
       </header>
       {erro && <p className="faixa erro" role="alert">{erro}</p>}
+      <BarraComando />
       <div className="area">{aberto ? <Protecao key={aberto.id}><Desenho id={aberto.id} inicial={aberto.cena} biblioteca={aberto.biblioteca} aoErro={setErro} aoArquivo={aoArquivo} /></Protecao> : <p className="abrindo">Abrindo o quadro</p>}</div>
       {painel && <Quadros atual={aberto?.id} aoAbrir={abrir} aoNovo={() => novo()} aoArquivo={aoArquivo} aoFechar={() => setPainel(false)} />}
       <input ref={arq} type="file" hidden accept=".lousa,.json,.png,.svg" onChange={receber} />

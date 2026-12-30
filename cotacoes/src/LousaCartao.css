@@ -1,0 +1,29 @@
+/* Cartão vivo da Lousa: plano, marinho/azul, laranja só no foco e na ação. */
+.lc { --bg:#07111f; --ink:#eef4ff; --mut:#b9c9de; --mute:#b9c9de; --line:#294766; --accent:#f58220; --panel:#0d2038; --card:#0d2038; --soft:#132d4d; --papel:#0d2038; box-sizing: border-box; min-height: 100dvh; padding: 16px; background: #07111f; color: #eef4ff; font: 15px/1.5 Inter, Arial, sans-serif; overflow: auto; }
+.lc * { box-sizing: border-box; }
+.lc header { border-bottom: 1px solid #294766; padding-bottom: 10px; margin-bottom: 12px; }
+.lc-comando { margin: 0; font: 12px ui-monospace, monospace; color: #ffb37a; overflow-wrap: anywhere; }
+.lc h2 { margin: 2px 0; font-size: 20px; line-height: 1.25; }
+.lc-estado { margin: 0; color: #b9c9de; font-size: 13px; }
+.lc-estado span { color: #37c978; }
+.lc footer { display: flex; flex-wrap: wrap; gap: 4px 16px; border-top: 1px solid #294766; margin-top: 14px; padding-top: 10px; color: #b9c9de; font-size: 13px; }
+.lc button, .lc input { min-height: 44px; font: inherit; }
+.lc button:focus-visible, .lc input:focus-visible, .lc a:focus-visible { outline: 2px solid #f58220; outline-offset: 2px; }
+.lc-lista { display: grid; gap: 8px; }
+.lc-lista button { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid #294766; border-radius: 8px; background: #0d2038; color: inherit; cursor: pointer; }
+.lc-lista small, .lc-nota { color: #b9c9de; }
+.lc-voltar { margin-bottom: 10px; border: 1px solid #294766; border-radius: 8px; background: #0d2038; color: inherit; padding: 0 14px; cursor: pointer; }
+.lc-campos { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.lc-campos label, .lc-iof label { display: grid; gap: 4px; font-size: 13px; color: #b9c9de; }
+.lc input { padding: 0 10px; border: 1px solid #355273; border-radius: 8px; background: #10263f; color: inherit; min-width: 130px; }
+.lc-modalidades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.lc-modalidades article { border: 1px solid #294766; border-radius: 10px; padding: 14px; background: #0d2038; min-width: 0; }
+.lc-modalidades h3 { margin: 0 0 6px; font-size: 17px; }
+.lc dl { margin: 10px 0; display: block; }
+.lc .sl, .lc .sl-corpo { background: transparent; color: inherit; }
+.lc dl div { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: 16px; padding: 6px 0; border-top: 1px solid #294766; }
+.lc dt { color: #b9c9de; } .lc dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lc-faltam, .lc-falta { border: 1px solid #8a6d1f; border-radius: 8px; padding: 10px 12px; background: #2a2110; }
+.lc-bloco { min-height: 0; }
+@media (max-width: 480px) { .lc { padding: 14px; } .lc h2 { font-size: 18px; } .lc-campos label { flex: 1 1 130px; } .lc input { width: 100%; min-width: 0; } }
+@media (prefers-reduced-motion: reduce) { .lc * { transition: none !important; animation: none !important; } }

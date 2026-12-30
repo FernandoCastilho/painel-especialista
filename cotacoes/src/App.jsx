@@ -50,6 +50,7 @@ const Ma = lazy(() => import('./Ma.jsx'))
 const Apresentar = lazy(() => import('./Apresentar.jsx'))
 const SiteMap = lazy(() => import('./SiteMap.jsx'))
 const Lousa = lazy(() => import('./Lousa.jsx'))
+const LousaCartao = lazy(() => import('./LousaCartao.jsx'))
 import { useDataFile } from './useDataFile.js'
 import { PREGAO_FIXADO_ARQUIVO, diaCurto, fixadoAtivo } from './pregaoFixado.js'
 import Nav, { TABS } from './Nav.jsx'
@@ -315,6 +316,9 @@ export default function App() {
             </button>
         </p>
   )
+  // Cartão vivo da Lousa (item 56): ?cartao=<comando> mostra só a peça, para o quadro e a apresentação.
+  const comandoCartao = new URLSearchParams(window.location.search).get('cartao')
+  if (comandoCartao) return <Suspense fallback={<Esqueleto />}><LousaCartao comando={comandoCartao} quotes={quotes} macro={macro} curves={curves} hol={hol} colors={COLORS} atualizadoEm={updatedAt} erro={error} /></Suspense>
   return (
     <AvisosProvider general={<>
         <p><strong>Aviso:</strong> Conteúdo meramente informativo e ilustrativo, baseado em fontes públicas. As simulações são hipotéticas e não constituem recomendação, oferta ou garantia de resultado. Os dados podem apresentar defasagens ou imprecisões e devem ser conferidos nas fontes oficiais antes de qualquer decisão. O uso é de responsabilidade do usuário, observadas as responsabilidades previstas na legislação aplicável.</p>
