@@ -3,8 +3,12 @@
 export const NOVIDADES_RECENTES = [
   {
     date: '30/12/2026',
-    destaques: ['Lousa Especialista: vários quadros, mapa mental, post-it e caracteres', 'Lousa Especialista: apresentação com laser, lápis e texto', 'Lousa Especialista: itens do Painel pela barra /', 'Gráficos do Painel com a escala Semana'],
+    destaques: ['Lousa Especialista: vários quadros, mapa mental, post-it e caracteres', 'Lousa Especialista: apresentação com laser, lápis e texto', 'Lousa Especialista: itens do Painel pela barra /', 'Gráficos do Painel com a escala Semana', 'Ajustes de tela em datas, Capital de Giro, Cenários e BNDES'],
     items: [
+      'Data que não existe, como 31/02, agora avisa no próprio campo: o texto digitado fica na tela, o resultado da data anterior sai e a data antiga não volta sozinha ao sair do campo. Na Data da formalização do BNDES, que pode ficar em branco, a data impossível avisa sem virar outra data em silêncio: com data anterior, a conta segue com ela; sem data anterior, segue como se o campo estivesse em branco, e o aviso diz qual dos dois. Corrigir para uma data válida refaz a conta na hora. Nenhuma conta mudou.',
+      'No Capital de Giro, no monitor, as porcentagens de Juros totais, IOF e Demais custos na composição do custo ficam alinhadas pela mesma coluna, inclusive quando uma delas é 100,00%. Com o celular em pé, nada mudou. Nenhuma conta mudou.',
+      'Em Cenários, a logo de cada banco agora abre a página de onde vêm as projeções. A página do Bradesco pode estar mais antiga que a tabela do Painel. Nenhum número mudou.',
+      'No BNDES, o quadro Fluxo de pagamentos saiu da tela; Parcelas e Regras e fontes continuam. A Comparação de cenários abre com o Cenário 1 à esquerda e, no celular, a página não corre mais para o lado com cinco cenários. Nenhuma conta mudou.',
       'A Lousa Especialista agora guarda vários quadros, com nome, busca, favoritos e lixeira, no botão Meus quadros. O desenho que você já tinha está lá, com o nome Meu desenho. Entraram também o mapa mental dentro do quadro, os post-its (Tab cria o próximo ao lado), o quadro de caracteres no botão Ω, o alinhamento pontilhado e a roda de cores. Tudo continua guardado só no seu navegador; para levar a outro computador, use Salvar arquivo.',
       'A Lousa Especialista agora apresenta: cada área com título vira uma tela, com linha laranja ligando uma à outra só durante a apresentação. Dá para apontar com o laser, riscar e escrever, e o que você marcar fica no quadro.',
       'Na Lousa Especialista, a barra / (ou o botão /) busca nos 660 itens do Painel e insere o cartão no quadro e na apresentação: /usdbrl 12 meses mensal traz o gráfico do dólar um ponto por mês, /dado caminhão traz só os caminhões da ANFAVEA, /calculadora traz as calculadoras utilizáveis e /cálculo capitaldegiro;5MM;36meses;0 carência;1,5% ao mês traz a cotação, com compare para pôr outra modalidade ao lado. Se a taxa vier sem dizer ao mês ou ao ano, o cartão pergunta antes de calcular. Cada cartão mostra a fonte; a data aparece no cartão ou dentro do próprio bloco. Item que ainda não tem peça inserível aparece marcado como falta bloco, sem número inventado. Comparação de investimento fica para depois.',
@@ -32,7 +36,7 @@ export const NOVIDADES_RECENTES = [
   },
   {
     date: '28/12/2026',
-    destaques: ['BNDES: e-mail da cotação com a grade inteira da tela', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
+    destaques: ['BNDES: e-mail da cotação com líquido, juros e diferença entre cenários', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
     items: [
       'No BNDES, o e-mail da cotação agora traz também o líquido liberado, os juros e a diferença do total para o cenário 1, como na tela. Nenhuma conta mudou.',
       'O BNDES ganhou o mesmo desenho do Capital de Giro, com as mesmas cores no tema claro e no escuro. Vale para Finame Materiais, Veículos e BK, Brasil Soberano e BNDES Giro. Em tela larga, são três quadros lado a lado: Dados da operação, Encargos e custos e Resultado da simulação. Cada um tem um ícone, abre e fecha e, fechado, mostra o resumo no título. No celular, a 1ª parcela, o total pago e o CET acompanham o preenchimento.',
