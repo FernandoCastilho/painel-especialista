@@ -380,7 +380,24 @@ const abrirArquivo = async (t, arquivo) => {
       assert.ok(await ab.quadro.locator('.barra .meus').evaluate(e => e.scrollWidth <= e.clientWidth + 1), largura + ': Meus quadros aparece inteiro')
       await ab.page.screenshot({ path: path.join(out, `lousa-abas-20-${largura}.png`) })
     }
+    // Rolou a faixa até o começo e voltou ao desenho: a aba aberta volta à vista. F2 com o foco no desenho muda o nome dela.
+    await ab.quadro.locator('.faixa-abas').evaluate(f => { f.scrollLeft = 0 }); assert.equal(await visivel(), false)
+    await ab.quadro.locator('canvas.interactive').click({ position: { x: 150, y: 400 } }); await ab.page.waitForTimeout(100)
+    assert.ok(await visivel(), 'ao voltar ao desenho, a aba aberta fica à vista')
+    await ab.page.setViewportSize({ width: 1280, height: 689 }); await abas.nth(18).click(); await ab.quadro.getByRole('tab', { name: 'Quadro 19', selected: true }).waitFor(); await ab.page.waitForTimeout(300)
+    await ab.page.keyboard.press('F2'); assert.equal(await campo.inputValue(), 'Quadro 19', 'F2 logo depois de abrir a aba'); await ab.page.keyboard.press('Escape')
     await ab.context.close()
+
+    // Celular: tocar em outra aba logo depois do traço abre no primeiro toque, sem virar mudança de nome.
+    const dedo = await abrir(390, 844, 'dark', { isMobile: true, hasTouch: true })
+    await dedo.quadro.locator('.barra').getByRole('button', { name: 'Novo quadro', exact: true }).tap(); await dedo.quadro.getByRole('tab', { name: 'Quadro 2', selected: true }).waitFor(); await dedo.page.waitForTimeout(500)
+    await dedo.frame().evaluate(() => window.lousaAPI.setActiveTool({ type: 'freedraw' }))
+    const cdp = await dedo.context.newCDPSession(dedo.page), toque = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+    const caixaAba = await dedo.quadro.getByRole('tab').first().boundingBox()
+    await toque('touchStart', 120, 350); for (let i = 1; i < 8; i++) await toque('touchMove', 120 + i * 15, 350 + i * 10); await toque('touchEnd')
+    await dedo.page.waitForTimeout(70); await toque('touchStart', caixaAba.x + 30, caixaAba.y + 20); await toque('touchEnd'); await dedo.page.waitForTimeout(700)
+    assert.deepEqual([await dedo.quadro.getByRole('tab', { selected: true }).textContent(), await dedo.quadro.getByLabel('Nome do quadro').count()], ['Quadro 1', 0], 'o primeiro toque depois do traço abre a aba')
+    await dedo.context.close()
 
     // Mapa mental: criar, escrever, sair com a edição aberta, reabrir com dois cliques.
     await q.quadro.locator('[data-testid="toolbar-mapa"]').click(); await q.quadro.getByRole('button', { name: 'Mapa novo' }).click()

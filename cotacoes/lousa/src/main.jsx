@@ -259,7 +259,7 @@ function Quadros({ atual, aoAbrir, aoNovo, aoArquivo, aoFechar }) {
 // Um quadro por aba, na ordem em que foram criados: editar não muda o lugar. Nada troca sozinho, só com o clique.
 // As setas do teclado andam pelas abas sem abrir; Enter ou espaço abre.
 function Abas({ atual, aoAbrir, aoNovo, aoErro }) {
-  const faixa = useRef(null), toque = useRef(false), [nomeando, setNomeando] = useState(null); // { id, tecla }
+  const faixa = useRef(null), toque = useRef({}), [nomeando, setNomeando] = useState(null); // { id, tecla }
   const itens = quadros.lista().filter(cabe.todos).sort((a, b) => a.criadoEm - b.criadoEm || (a.id < b.id ? -1 : 1));
 
   // A aba aberta fica sempre à vista. Sem scrollIntoView, que rolaria também a página do Painel.
@@ -274,8 +274,23 @@ function Abas({ atual, aoAbrir, aoNovo, aoErro }) {
     };
     const olho = new ResizeObserver(mostrar); // chama já na primeira vez e quando a janela muda de largura
     olho.observe(f);
-    return () => olho.disconnect();
+    // Quem rolou a faixa e voltou ao desenho vê de novo a aba aberta.
+    const voltou = (e) => { if (!f.contains(e.target)) mostrar(); };
+    addEventListener("pointerdown", voltou, true); addEventListener("focusin", voltou);
+    return () => { olho.disconnect(); removeEventListener("pointerdown", voltou, true); removeEventListener("focusin", voltou); };
   }, [atual, ordem, nomeando]);
+
+  // F2 com o foco no desenho, como logo depois de abrir uma aba: muda o nome do quadro aberto. Na faixa, quem responde é a aba em foco.
+  useEffect(() => {
+    const f2 = (e) => {
+      if (e.key !== "F2" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || window.lousaApresentacao?.ativa || faixa.current.contains(e.target)
+        || e.target.closest?.("input,textarea,select,[contenteditable=true]") || document.querySelector("dialog[open],.Modal")) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      setNomeando({ id: atual });
+    };
+    addEventListener("keydown", f2, true);
+    return () => removeEventListener("keydown", f2, true);
+  }, [atual]);
 
   const tecla = (e, q) => {
     if (e.key === "F2") { e.preventDefault(); setNomeando({ id: q.id, tecla: true }); return; }
@@ -298,9 +313,15 @@ function Abas({ atual, aoAbrir, aoNovo, aoErro }) {
             onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Escape") e.target.value = q.nome; if (e.key === "Enter" || e.key === "Escape") e.target.blur(); }}
             onBlur={(e) => terminar(e, q)} />
           : <button key={q.id} type="button" role="tab" data-quadro={q.id} className={`aba${q.id === atual ? " atual" : ""}`} aria-selected={q.id === atual} aria-controls="quadro-aberto" tabIndex={q.id === parada ? 0 : -1} title={q.nome}
-            onPointerDown={(e) => { toque.current = e.pointerType !== "mouse"; }}
+            onPointerDown={(e) => { toque.current = { dedo: e.pointerType !== "mouse", x: e.clientX, y: e.clientY }; }}
+            onPointerUp={(e) => { // logo depois de um traço com o dedo, o navegador engole o clique: abre já ao soltar
+              const t = toque.current;
+              if (!t.dedo || q.id === atual || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+              t.abriu = true; aoAbrir(q.id);
+            }}
             onClick={(e) => {
-              if (q.id === atual && toque.current && e.detail) setNomeando({ id: q.id }); // no celular não há dois cliques: tocar na aba aberta muda o nome
+              if (toque.current.abriu && e.detail) return; // o clique do mesmo toque que já abriu a aba
+              if (q.id === atual && toque.current.dedo && e.detail) setNomeando({ id: q.id }); // no celular não há dois cliques: tocar na aba aberta muda o nome
               else aoAbrir(q.id);
             }}
             onDoubleClick={() => setNomeando({ id: q.id })}
