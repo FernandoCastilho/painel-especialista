@@ -48,7 +48,9 @@ export function Tape({ quotes, rates, oil, showFxFlags = false }) {
           </b>
           {i.value}
           {i.text && <em className={i.tone}>{i.text}</em>}
-          {i.note && <em className="flat">{i.note}</em>}
+          {i.note && (/dado antigo/i.test(i.note)
+            ? <em className={`tape-status${/há \d+ min/.test(i.note) ? '' : ' is-relevante'}`} title={i.note}><span className="tape-status-dot" aria-hidden="true" /><span className="sr-only">{i.note}</span></em>
+            : <em className="flat">{i.note}</em>)}
         </span>
       ))}
     </div>
@@ -113,7 +115,8 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const quote = i.code === 'USD' || i.code === 'EUR' ? quotes?.[i.code] : i.direct ? quotes?.EURUSD : null
         const stamp = quoteTimestampShort(quote)
         const age = quote ? quoteAgeLabel(quote) : null
-        const stale = age?.tone === 'alert'
+        const stale = age?.state === 'Dado antigo' && age?.tone !== '' && !String(age?.text || '').startsWith('Referência de')
+        const staleRelevant = stale && age?.level === 'relevante'
         const staleText = stale ? age.text.replace(/^Dado antigo · /, 'antigo · ') : null
         const freshTime = quote && !stale && Number.isFinite(quote.timestamp) ? new Date(quote.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }) : null
         const quoteDay = quote && Number.isFinite(quote.timestamp) ? new Date(quote.timestamp).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }) : null
@@ -138,8 +141,8 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
         const amplitudePct = i.range?.amplitude?.match(/\(([^)]+)\)/)?.[1]
         const chartLabel = linha?.note ? `${linha.note}${paridadeSufixoAria(i)}` : null
         const card = (
-          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${i.rate ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label}${paridadeSufixoAria(i)} ${i.value}${i.text ? `, ${i.text}` : ''}${stale ? `, ${age.text}` : freshTime ? `, atualizado às ${freshLabel}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${meanText ? `, ${meanInfo.label} ${meanText}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
-            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}{paridadeSufixoVisivel(i)}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className="kpi-stale-badge"><span aria-hidden="true">◷</span> {staleLabel}</span> : <>{freshTime && <span className="kpi-clock" aria-hidden="true"><span className="kpi-clock-icon">◷</span><time dateTime={new Date(quote.timestamp).toISOString()}>{freshLabel}</time></span>}{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
+          <button key={i.key} type="button" className={`kpi${i.rate ? ' kpi-taxa' : ''}${stale ? ' kpi-stale' : ''}${staleRelevant ? ' kpi-stale-relevante' : stale ? ' kpi-stale-leve' : ''}${i.rate ? ' kpi-compact' : ''}`} style={{ '--i': ordem, '--series': i.rate || i.key === 'IPCA' || i.key === 'IBOV' ? 'var(--amber)' : colors?.[i.code] || 'var(--amber)' }} onClick={() => (i.rate ? onRate(i.key) : i.key === 'IPCA' ? goto('cenarios', 'inflacao') : i.key === 'IBOV' ? goto('noticias') : onOpen(i.code))} aria-label={`${i.label}${paridadeSufixoAria(i)} ${i.value}${i.text ? `, ${i.text}` : ''}${stale ? `, ${age.text}` : freshTime ? `, atualizado às ${freshLabel}` : ''}${faixa ? `, ${faixa}, ${i.range.amplitude}` : ''}${meanText ? `, ${meanInfo.label} ${meanText}` : ''}${chartLabel ? `, ${chartLabel}` : ''}: ${i.key === 'IBOV' ? 'abrir notícias' : 'abrir gráfico'}`} aria-describedby={id}>
+            <span className="kpi-label"><span className="kpi-name" title={pair ? i.label : undefined}>{pair ? <>{pair.map(code => <Flag key={code} code={code} width={16} height={11} />)}<span>{pair.join('/')}{paridadeSufixoVisivel(i)}</span></> : <><Flag code="BRL" width={16} height={11} />{i.label}</>}</span>{staleText ? <span className={`kpi-stale-badge${staleRelevant ? ' is-relevante' : ' is-leve'}`} title={age.text}><span aria-hidden="true">◷</span> {staleLabel}</span> : <>{freshTime && <span className="kpi-clock" aria-hidden="true"><span className="kpi-clock-icon">◷</span><time dateTime={new Date(quote.timestamp).toISOString()}>{freshLabel}</time></span>}{i.rate && <small>{i.key === 'di1' ? 'B3' : i.key === 'selic' ? 'meta a.a.' : 'a.a.'}</small>}{i.key === 'IPCA' && <small>IBGE{i.note ? ` · ${i.note}` : ''}</small>}{i.key === 'IBOV' && <small>pontos · fech.{i.note ? ` ${i.note}` : ''}{i.stale ? ' · sem atualização' : ''}</small>}</>}</span>
             <RollingNumber className="kpi-value" value={i.value} />
             <span className={`kpi-change ${i.tone}`} title={i.key === 'IPCA' ? 'Variação em pontos percentuais contra o mês anterior' : i.rate ? 'Variação contra o valor anterior da taxa' : 'Variação da última cotação contra o fechamento anterior'}>
               <span>{i.text ? <><span aria-hidden="true">{MARK[i.tone]}</span> {i.text}</> : <span className="muted" title={i.reason || undefined}>var. indisponível</span>}</span>

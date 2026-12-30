@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { quoteAgeLabel } from '../src/quoteFreshness.js'
 import { tapeItems, brentItem } from '../src/terminal.js'
 import { ptaxLabel } from '../src/marketReturns.js'
-const src = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+import { fonteModulo } from './helpers/fonteModulo.mjs'
+const src = f => ['Resumo.jsx','HistoryChart.jsx','FinameMateriais.jsx','KnowledgeMap.jsx'].includes(f) ? fonteModulo(f) : readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
 test('P1 Mercado: selo com idade, ticker e Brent sinalizados', () => {
   const now = Date.parse('2026-12-15T15:00:00Z')
   assert.match(quoteAgeLabel({ timestamp: now - 37 * 60000 }, now).text, /Dado antigo · há 37 min/)

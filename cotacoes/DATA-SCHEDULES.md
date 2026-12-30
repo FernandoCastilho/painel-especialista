@@ -16,6 +16,7 @@ Deduplicação por data/hora America/Sao_Paulo e último checkedAt concluído; f
 Leitura real27/10/2026 00:56:10UTC: GetDate PRE retornou20datas; mais recente26/10. GetList 00:56:56UTC: page1/3,283registros totais, primeirovértice1DU taxa13,65%, último da página294DU taxa14,82%. Apenas leitura diagnóstica; não substitui validação das três páginas nem comprova cadência horária em produção. Endpoint existente referenceRatesProxy/Search. Nenhum acesso/chave adicional foi solicitado.
 
 ## Cenários / Focus
+Regra preparada em 30/12/2026 (item 41, parte B; sem ligar até as rotinas entrarem): Focus segunda e terça às 09:00 America/Sao_Paulo, vigia de 30 em 30 minutos até 13:30, bases a partir das 9h05 na segunda e na terça; projeções dos bancos conferidas nas fontes oficiais a cada 30 dias (recomendação registrada; decisão entre 22 e 23/01/2027 pendente), próxima revisão até 22/01/2027. O texto histórico abaixo registra desenhos anteriores.
 Única agenda nova:30 12 * * 1 = segunda09:30 America/Sao_Paulo. Reutiliza o workflow Pages e seu grupo de concorrência, com cancel-in-progress:false para aguardar a publicação ativa em vez de cancelá-la; esta ramificação pula os oito coletores usuais e executa refresh-scenarios.mjs. A coleta horária macro deixa de consultar Focus; preserva o Focus publicado sem marcar falha apenas por ter sido uma consulta programadamente pulada. Push/manual explícitos mantêm a coleta existente. Sem cron/automação de chat ou nova infraestrutura.
 
 O refresh semanal recupera macro,curves,news,feriados,oil,commodities,freight,policy-rates publicados. Se algum não puder ser preservado, aborta publicação semanal inteira. Isso evita reverter dados correntes para snapshots do Git. Só Focus é alterado. generatedAt geral e datas das outras séries não são avançados; focusCheckedAt é consulta real separada da data da pesquisa Data. Quatro indicadores completos/mesma data/números finitos são exigidos; resposta incompleta/falha preserva todo Focus anterior e registra pendência. Mesmos valores/datas não viram uma nova publicação. Nenhuma data de divulgação é calculada como se comprovada.
@@ -46,6 +47,9 @@ Revisão de 10/11/2026: o limite de 6 h acima continua valendo na validação de
 
 ## Balanço histórico dos bancos (CVM)
 Arquivo `bancos-cvm.json`. Coletado no mesmo fluxo do Pages que `bancos.json`, mas em passo separado e tolerante a falha. A CVM divulga a DFP até 90 dias após o fim do ano e a ITR até 45 dias após cada trimestre; o coletor só lê o ano anterior e o corrente. DFP do ano corrente não é pedida (só existe no ano seguinte). Falha total preserva a base anterior com `stale: true`.
+
+Regras próprias em `src/bancosCvm.js`: a receita do BTG vem da subconta "Resultado líquido com instrumentos financeiros" (a conta 3.01 muda de conteúdo entre balanços) e `CVM_CORRECTIONS` troca os lucros do Santander no 2T2023 e no 2T2026, entregues com erro. Cada correção só vale para o valor exato conferido na fonte. O coletor parte do arquivo do git e lê só dois anos: regrave o arquivo no git depois de cada balanço anual e, ao trocar a conta de um indicador, recolha tudo com `CVM_FULL=1`.
+
 ## Câmbio: só no horário do mercado brasileiro (19/11/2026)
 
 Horário conferido: dólar futuro (DOL/WDO) negocia das 9h às 18h desde 13/04/2026 ([CE 013/2026 B3](https://b3.com.br/data/files/53/E0/08/C0/16F4D9101073F4D9AC094EA8/CE%20013-2026-VNC%20ALTERA%C3%87%C3%83O%20HOR%C3%81RIO%20DE%20NEGOCIA%C3%87%C3%83O%20-%20FUTUROS_PT.pdf)); o à vista interbancário vai até cerca de 17h. A janela da coleta continua 9h05 às 18h de Brasília.

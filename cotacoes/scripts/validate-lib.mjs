@@ -2,6 +2,7 @@
 // Objetivo: pegar dado errado ou ausente (ex.: uma ponta do cruzamento CNH) antes de o usuário ver.
 import { MOEDAS_CATALOG } from './moedas-lib.mjs'
 import { BNDES_SERIES } from './bndes-lib.mjs'
+import { fluxoAtrasado, proximaDivulgacaoFluxo } from './fluxo-cambial-lib.mjs'
 import { isJump } from '../src/jumps.js'
 import { CNH_MAX_LEG_GAP_MS, PAIR_DEFASADO_MS } from '../src/quoteSafety.js'
 import { fxSessionOpen, FX_ABERTURA, b3ClosedDay, saoPauloParts } from './data-schedules.mjs'
@@ -209,14 +210,13 @@ export function validateBndes({ bndes, moedas }, now = Date.now()) {
 }
 
 // Fluxo cambial (BCB, preliminar): fonte oficial única. O aviso automático aponta arquivo ausente,
-// coleta retida (stale/erro) e último dado velho demais — o coletor já marca stale acima de 7 dias.
+// coleta retida (stale/erro) e divulgação semanal que passou da data sem chegar (mesma regra do coletor).
 export function validateFluxoCambial(file, now = Date.now()) {
   const serie = file?.series
   if (!serie?.ate) return [{ area: 'fluxo-cambial', message: 'fluxo-cambial.json ausente ou sem último dado' }]
   const out = []
   if (serie.stale || serie.error) out.push({ area: 'fluxo-cambial', message: `fluxo cambial retido no último dado de ${brDay(serie.ate)}${serie.error ? ` (${serie.error})` : ''}` })
-  const idadeDias = Math.floor((Date.parse(`${todaySP(now)}T12:00:00Z`) - Date.parse(`${serie.ate}T12:00:00Z`)) / 864e5)
-  if (idadeDias > 7) out.push({ area: 'fluxo-cambial', message: `fluxo cambial: último dado de ${brDay(serie.ate)}, há ${idadeDias} dias (limite 7)` })
+  if (fluxoAtrasado(serie.ate, todaySP(now))) out.push({ area: 'fluxo-cambial', message: `fluxo cambial: último dado de ${brDay(serie.ate)}; a divulgação esperada para ${brDay(proximaDivulgacaoFluxo(serie.ate))} não chegou` })
   return out
 }
 

@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 test('tela: grade sem selo "Menor CET" e colunas com nome próprio', () => {
-  const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  const source = fonteModulo('FinameMateriais.jsx')
   assert.doesNotMatch(source, /fm-cen-selo/)
-  assert.match(source, /<b>Cenário \{i \+ 1\}<\/b><small>\{i === escolhidoIndice \? 'Em detalhe' : 'Ver detalhes'\}<\/small><\/button>/)
+  assert.match(source, /\{i === escolhidoIndice && <small>Atual<\/small>\}<b>Cenário \{i \+ 1\}<\/b><\/button>/)
   assert.match(source, /não inclui seguros nem outras tarifas/)
 })
 
 
 test('grade mantém cabeçalho limpo e resultados usam a taxa adotada com origem visível', () => {
-  const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  const source = fonteModulo('FinameMateriais.jsx')
   // Cabeçalho da coluna igual ao Capital de Giro: botão Detalhes neutro, sem escolher/escolhido nem selo.
   assert.match(source, /<button type="button" className="fm-cen-titulo" onClick=\{[^}]*\} aria-pressed=\{i === escolhidoIndice\}/)
   assert.doesNotMatch(source, /fm-cen-selo/)

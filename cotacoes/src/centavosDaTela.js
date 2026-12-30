@@ -4,7 +4,7 @@
 // Os centavos saem do mesmo formatador de números da tela, para o arredondamento ser exatamente o que a pessoa vê
 // (toFixed e Math.round arredondam diferente dele em valores terminados em meio centavo).
 const twoDecimals = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })
-const cents = (value) => Number(twoDecimals.format(value).replace('.', ''))
+export const cents = (value) => Number(twoDecimals.format(value).replace('.', ''))
 
 export function sobraDeCentavos(parts, total) {
   const sum = parts.reduce((acc, value) => acc + cents(value), 0)

@@ -6,36 +6,40 @@
 // em finame-pos-fixado.test.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import React from 'react'
 import { hookRenderer } from './helpers/hooks.mjs'
+import { fonteUnica } from './helpers/fonteModulo.mjs'
 
 const require = createRequire(import.meta.url)
-const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [el, ...nodes(el.props?.children)] : []
-const text = el => Array.isArray(el) ? el.map(text).join(' ') : el && typeof el === 'object' ? text(el.props?.children) : el == null || typeof el === 'boolean' ? '' : String(el)
+const abrir = el => el && typeof el === 'object' && typeof el.type === 'function' && /^FinameMateriais/.test(el.type.name) ? abrir(el.type(el.props)) : el
+const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [abrir(el), ...nodes(abrir(el)?.props?.children)] : []
+const text = el => Array.isArray(el) ? el.map(text).join(' ') : el && typeof el === 'object' ? text(abrir(el)?.props?.children) : el == null || typeof el === 'boolean' ? '' : String(el)
 const norm = s => String(s).replace(/\s+/g, ' ').trim()
-async function setup(t, overrides = {}, props = {}) {
+async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   const series = { C01: { points: [['2026-11-06', 11]] }, C02: { points: [['2026-11-06', 11.5]] }, C03: { points: [['2026-11-06', 10]] }, C04: { points: [['2026-11-06', 10.5]] }, TFB_36_90: { points: [['2026-11-06', 11]] }, TFB_60_90: { points: [['2026-11-06', 12]] }, TFB_84_90: { points: [['2026-11-06', 13]] }, ...overrides }
   const deps = { './CetExemplo.jsx': { cetExplica: () => null }, './ExpandablePanel.jsx': { __esModule: true, default: () => null }, './BndesCompare.jsx': { __esModule: true, default: () => null }, './FinameComparisonLayout.css': {}, './CalculatorIcons.jsx': { FinameIcon: () => null }, react: React, './MoneyInput.jsx': { __esModule: true, default: () => null }, './Estado.jsx': { __esModule: true, default: () => null }, './useHolidays.js': { useHolidays: () => ({ ctx: {} }) }, './glossary.js': await import('../src/glossary.js'), './CalculatorHelp.jsx': { __esModule: true, default: () => null }, './useDataFile.js': { useDataFile: () => ({ status: 'ready', data: { series } }) }, './useMacro.js': { useMacro: () => ({ data: {} }) } }
   deps['./useCurves.js'] = { useCurves: () => ({ data: { br: { sourceDate: '2026-11-06', curves: { '2026-11-06': [[21, 11], [1008, 13], [2520, 15]] } } } }) }
   deps['./bndesHistorico.js'] = await import('../src/bndesHistorico.js')
-  deps['./Roteiro.jsx'] = { ComposicaoDoCusto: () => null }
-  for (const component of ['FluxoPagamentos', 'ReferenciaMercado', 'EmailEnvelope', 'WhatsAppCotacao', 'BndesDetails', 'BndesQuadro', 'PracaContratoBusca']) deps[`./${component}.jsx`] = { __esModule: true, default: () => null }
+  deps['./centavosDaTela.js'] = await import('../src/centavosDaTela.js')
+  for (const component of ['FluxoPagamentos', 'ReferenciaMercado', 'EmailEnvelope', 'WhatsAppCotacao', 'BndesDetails', 'BndesQuadro', 'BndesEnvios', 'PracaContratoBusca']) deps[`./${component}.jsx`] = { __esModule: true, default: () => null }
   deps['./EmailEnvelope.jsx'].EmailEnvelopePdf = () => null
   deps['./BndesPecas.css'] = {}
   deps['./bndesFluxo.js'] = await import('../src/bndesFluxo.js')
   for (const name of ['moneyInput', 'emprestimo', 'bndes', 'finameMateriais', 'finamePosFixado', 'holidays', 'finameFunding', 'format', 'pracaContrato', 'multiSeries', 'numeroBr']) deps[`./${name}.js`] = await import(`../src/${name}.js`)
-  deps['./finameCenarios.js'] = await import('../src/finameCenarios.js')
+  const cenarios = await import('../src/finameCenarios.js')
+  // `trocar` põe na grade totais e CETs de meio centavo, que o motor raramente devolve; o padrão não mexe em nada.
+  deps['./finameCenarios.js'] = { ...cenarios, calcularCenarios: args => cenarios.calcularCenarios(args).map(trocar) }
   deps['./bndesMemoria.js'] = await import('../src/bndesMemoria.js')
   deps['./BndesVisita.jsx'] = { __esModule: true, default: () => null }
   deps['./bndesEml.js'] = await import('../src/bndesEml.js')
   deps['./FinameCenarios.css'] = {}
   deps['./FinameTelaGiro.css'] = {}
+  deps['./BndesGiroTokens.css'] = {}
   deps['./contaGarantida.js'] = await import('../src/contaGarantida.js')
-  const source = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  const source = fonteUnica('FinameMateriais.jsx')
   const { code } = await transform(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   const navigation = []
@@ -58,7 +62,7 @@ async function setup(t, overrides = {}, props = {}) {
       return params
     },
   }
-  runInNewContext(code, { module, exports: module.exports, Date, require: name => deps[name] ?? require(name) })
+  runInNewContext(code, { module, exports: module.exports, Date, require: name => name === './DateBR.jsx' ? { default: ({ id, value, onChange, min, max, ...aria }) => ({ type: 'input', props: { id, type: 'date', value, min, max, ...aria, onChange: e => onChange(e?.target?.value ?? e) } }) } : deps[name] ?? require(name) })
   const render = hookRenderer(() => {
     calculation = { calls: [], conditions: [] }
     return module.exports.default({ onBack() {}, onFundingView: view => navigation.push(view), ...props })
@@ -67,8 +71,8 @@ async function setup(t, overrides = {}, props = {}) {
   await render.settle()
   const field = id => nodes(render.value).find(node => node.props?.id === id)
   const byLabel = label => nodes(render.value).find(node => node.props?.['aria-label'] === label)
-  const hasResult = () => nodes(render.value).some(node => node.props?.titulo === 'Fluxo de pagamentos')
-  const change = async (id, value) => { field(id).props.onChange({ target: { value, checked: value } }); await render.settle() }
+  const hasResult = () => nodes(render.value).some(node => node.props?.titulo === 'Parcelas')
+  const change = async (id, value) => { const node = field(id); node.props.onChange(node.type === 'input' || node.type === 'select' || node.type === 'textarea' ? { target: { value, checked: value } } : value); await render.settle() }
   const changeLabel = async (label, value) => { byLabel(label).props.onChange({ target: { value } }); await render.settle() }
   const click = async pred => { nodes(render.value).find(pred).props.onClick(); await render.settle() }
   const simulation = () => calculation
@@ -125,9 +129,10 @@ test('referências editáveis mudam as colunas da grade e reset recupera a cota�
   await changeLabel('Taxa de referência do cenário 2 em % a.a.', '10,5')
   const manual = [result(0).total, result(1).total]
   for (let i = 0; i < 2; i++) assert.notEqual(manual[i], quoted[i])
-  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-  assert.ok(text(gradeRow('Total')).includes(brl(manual[0])))
-  assert.ok(text(gradeRow('Diferença para o cenário 1')).includes(brl(Math.abs(manual[1] - manual[0]))), 'diferença é só a subtração dos totais')
+  const { nf } = await import('../src/format.js')
+  assert.ok(text(gradeRow('Total pago')).includes(nf(manual[0], 2)))
+  assert.ok(text(gradeRow('Custo total')).includes(nf(result(0).total - result(0).liberado, 2)))
+  assert.ok(text(gradeRow('Diferença para o')).includes(nf(Math.abs(manual[1] - manual[0]), 2)), 'diferença é só a subtração dos totais')
   await resetRate('TFC'); await resetRate('TFB')
   assert.deepEqual([result(0).total, result(1).total], quoted)
   assert.equal(rateValue(0), '10,00')
@@ -196,8 +201,8 @@ test('taxas manuais não liberam comparação entre datas nem faixas incompatív
   assert.match(semFaixa.error, /mesma faixa/)
 })
 
-// Visual do Giro (28/12/2026): prazo, carência e custo também se editam nos quadros 01 e 02, sempre no cenário aberto.
-test('quadros 01 e 02 editam só o cenário aberto e mostram os mesmos números da comparação', async t => {
+// Visual do Giro (28/12/2026): prazo, carência e custo também se editam em Dados e Encargos, sempre no cenário aberto.
+test('Dados e Encargos editam só o cenário aberto e mostram os mesmos números da comparação', async t => {
   const { render, field, byLabel, change, changeLabel, addCenario, result, rateValue, click } = await setup(t)
   await addCenario()
   await changeLabel('Prazo do cenário 2 em meses', '60')
@@ -212,8 +217,11 @@ test('quadros 01 e 02 editam só o cenário aberto e mostram os mesmos números 
   const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
   const quadro = () => text(nodes(render.value).find(node => node.props?.id === 'bq-resultado'))
   assert.ok(quadro().includes(brl(result(1).total)) && quadro().includes(brl(result(1).primeiraParcela)))
-  const composicao = nodes(render.value).find(node => node.props?.title === 'Composição do custo').props
-  assert.ok(Math.abs(composicao.parts.reduce((soma, parte) => soma + parte.value, 0) - composicao.total.value) < 0.005, 'as partes somam o custo total')
+  // Partes do custo: cada uma com valor e porcentagem, e a soma fecha com o custo total.
+  const r = result(1), partes = [r.juros, r.tac, r.iof], custo = r.total - r.liberado
+  assert.ok(Math.abs(partes.reduce((soma, parte) => soma + parte, 0) - custo) < 0.005, 'as partes somam o custo total')
+  for (const valor of [custo, ...partes, r.liberado - r.cet.liquido, r.cet.liquido, r.ultimaParcela]) assert.ok(quadro().includes(brl(valor)), brl(valor))
+  assert.match(quadro(), /30 +parcelas +com amortização/)
   await abrir(1)
   assert.equal(field('fm-prazo').props.value, '48')
   assert.ok(quadro().includes(brl(result(0).total)))
@@ -226,7 +234,7 @@ test('quadros 01 e 02 editam só o cenário aberto e mostram os mesmos números 
 test('Taxa BNDES mostra a taxa que a conta usa em cada custo, e a digitada volta', async t => {
   for (const [produto, taxaDaLinha] of [['materiais', '1,25'], ['veiculos-onibus', '1,25'], ['bk-maquinas', '0,95']]) {
     const { field, change, changeLabel, addCenario, click, result, hasResult } = await setup(t, {}, { produto })
-    const abrir = async n => click(node => node.props?.['aria-label'] === `Cenário ${n}: mostrar fluxo e e-mail`)
+    const abrir = async n => click(node => node.props?.['aria-label'] === `Cenário ${n}: mostrar e-mail`)
     const taxa = () => field('fm-bndes').props
     assert.equal(taxa().value, taxaDaLinha, produto)
     assert.ok(!taxa().readOnly)
@@ -316,17 +324,17 @@ test('taxa do painel com duas casas na tela e taxa cheia na conta, mesmo ao clic
   assert.doesNotMatch(text(render.value), /Taxa manual/)
   // Data igual em todas as colunas aparece uma vez, no rótulo; a taxa manual avisa na própria coluna.
   await addCenario()
-  assert.match(norm(text(gradeRow('Custo financeiro'))), /^Custo financeiro Painel · 06\/11\/2026/)
+  assert.match(norm(text(gradeRow('Taxa de referência'))), /^Taxa de referência a\.a\. Painel · 06\/11\/2026/)
   assert.equal(text(render.value).split('Painel ·').length - 1, 1)
   await changeLabel('Taxa de referência do cenário 2 em % a.a.', '9,5')
-  assert.match(text(gradeRow('Custo financeiro')), /Taxa manual/)
+  assert.match(text(gradeRow('Taxa de referência')), /Taxa manual/)
 })
 
 test('datas diferentes entre as colunas mostram a data em cada uma', async t => {
   const { gradeRow, addCenario, changeLabel } = await setup(t, { TFB_60_90: { points: [['2026-11-05', 12]] } })
   await addCenario()
   await changeLabel('Custo financeiro do cenário 2', 'tfb')
-  const linha = text(gradeRow('Custo financeiro'))
+  const linha = text(gradeRow('Taxa de referência'))
   assert.match(linha, /06\/11\/2026/); assert.match(linha, /05\/11\/2026/)
 })
 
@@ -355,7 +363,7 @@ test('histórico junta o DI e os indexadores escolhidos num gráfico; regras e f
   assert.equal(ids(), 'di,tfc,tfb')
   assert.match(text(render.value).replace(/\s+/g, ' '), /DI no prazo de 48 meses.*TFC\s*:.*TFB\s*:/)
   assert.deepEqual(nodes(render.value).filter(node => node.props?.titulo).map(node => node.props.titulo),
-    ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Fluxo de pagamentos', 'Parcelas', 'Regras e fontes'])
+    ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Parcelas', 'Regras e fontes'])
 })
 
 // Observação 2 do parecer do Auditor (12/12/2026): a taxa digitada numa coluna não vaza para outra;
@@ -393,4 +401,62 @@ test('taxa manual por cenário: não vaza para outra coluna e só as Pré guarda
   await bk.change('fm-porte', '2')
   assert.equal(bk.rateValue(0), '12', 'Pré guarda a taxa ao trocar o porte')
   assert.equal(bk.rateValue(1), '12,00', 'o porte limpa a taxa manual da coluna com cotação')
+})
+
+// 28/12/2026: visto verde como no Capital de Giro, no menor total pago e no menor CET, pelo valor mostrado.
+// O esperado sai do texto da própria célula: o visto nunca pode apontar dois valores que a pessoa lê diferentes.
+const celulasDe = linha => nodes(linha).filter(node => node.type === 'td')
+const marcadosEm = linha => celulasDe(linha).map(td => nodes(td).some(node => node.props?.className === 'fm-cen-visto'))
+const mostradosEm = linha => celulasDe(linha).map(td => norm(text(td)).replace(/^✓ /, ''))
+const menoresEm = linha => {
+  const valores = mostradosEm(linha).map(v => Number(v.replace('%', '').replaceAll('.', '').replace(',', '.')))
+  assert.ok(valores.every(Number.isFinite), 'todas as células têm número')
+  return valores.map(v => v === Math.min(...valores))
+}
+test('visto marca o menor total e o menor CET, todos os iguais no empate, e some com um cenário só', async t => {
+  const { gradeRow, addCenario, changeLabel } = await setup(t)
+  const marcados = linha => marcadosEm(gradeRow(linha))
+  assert.deepEqual(marcados('Total pago'), [false])
+  await addCenario()
+  assert.deepEqual([marcados('Total pago'), marcados('CET estimado a.a.')], [[true, true], [true, true]], 'empate marca todos')
+  await changeLabel('Prazo do cenário 2 em meses', '24')
+  for (const linha of ['Total pago', 'CET estimado a.a.']) {
+    assert.equal(marcados(linha).filter(Boolean).length, 1, linha)
+    assert.deepEqual(marcados(linha), menoresEm(gradeRow(linha)), linha)
+  }
+  await changeLabel('Prazo do cenário 2 em meses', '500')
+  assert.deepEqual(marcados('Total pago'), [false, false], 'sem outro resultado não há o que comparar')
+})
+
+test('visto segue o arredondamento da tela em valores de meio centavo', async t => {
+  const casos = [
+    // [linha, valores do motor, texto na tela, visto]
+    ['Total pago', [10000.005, 10000.004], ['10.000,01', '10.000,00'], [false, true]],
+    ['Total pago', [10000.004, 10000.001], ['10.000,00', '10.000,00'], [true, true]],
+    ['Total pago', [1.005, 1.004], ['1,01', '1,00'], [false, true]],
+    ['CET estimado a.a.', [21.865, 21.866], ['21,86%', '21,87%'], [true, false]], // NBR 5891: meio exato vai ao par
+    ['CET estimado a.a.', [21.875, 21.884], ['21,88%', '21,88%'], [true, true]],
+  ]
+  for (const [linha, valores, tela, visto] of casos) {
+    const total = linha === 'Total pago'
+    const { gradeRow, addCenario } = await setup(t, {}, {}, (item, i) => !item.ok ? item
+      : total ? { ...item, result: { ...item.result, total: valores[i] } } : { ...item, cet: { ...item.cet, anual: valores[i] } })
+    await addCenario()
+    assert.deepEqual(mostradosEm(gradeRow(linha)), tela, `${linha} ${valores}`)
+    assert.deepEqual(marcadosEm(gradeRow(linha)), visto, `${linha} ${valores}`)
+    assert.deepEqual(marcadosEm(gradeRow(linha)), menoresEm(gradeRow(linha)), `${linha} ${valores}`)
+  }
+})
+
+test('BNDES Giro mostra o valor do IOF em Encargos e o que é pago à vista; as linhas Finame dizem que é zero', async t => {
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  const linhaIof = h => norm(text(nodes(h.render.value).find(node => node.props?.className === 'bq-iof')))
+  const materiais = await setup(t)
+  assert.match(linhaIof(materiais), /Zero no Finame$/)
+  assert.match(text(materiais.render.value), /IOF: zero — operações com recursos FINAME são isentas \(Decreto 6\.306\/2007, art\. 8º, IX\)/)
+  const giro = await setup(t, {}, { produto: 'bndes-giro' })
+  const r = giro.result(2)
+  assert.ok(r.iof > 0)
+  assert.ok(linhaIof(giro).endsWith(norm(brl(r.iof))))
+  assert.ok(text(giro.render.value).includes(brl(r.liberado - r.cet.liquido)), 'à vista = liberado menos líquido')
 })

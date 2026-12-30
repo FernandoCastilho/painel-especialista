@@ -29,12 +29,7 @@
 .bw .cx-finame .fm-group-fields .fm-rotulo { min-height: calc(.8125rem * 1.3 * 2); align-items: flex-start; }
 .bw .cx-finame .fm-group-fields :is(input, select) { box-sizing: border-box; height: 44px; min-height: 44px; }
 .bw .cx-finame .fm-group-fields input[type="date"] { padding-right: 30px; font-size: .875rem; }
-.fm-cen-unit { display: flex; align-items: center; gap: 6px; }
-.fm-cen-unit input { flex: 1 1 auto; min-width: 0; }
-.fm-cen-unit span { color: var(--bw-mut); font-size: .8rem; white-space: nowrap; }
 /* Taxa de referência da coluna: campo + selo (Painel / Taxa manual / Regra do programa / Sem cotação). */
-.fm-cen-taxa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-.fm-cen-taxa input { flex: 1 1 90px; min-width: 0; }
 .fm-cen-grade .fm-serie-tfc { margin-top: 6px; text-align: left; }
 .fm-cen-grade .fm-serie-tfc label { display: block; margin-bottom: 2px; color: var(--bw-ink); font-size: .85rem; font-weight: 700; }
 .fm-cen-grade .fm-serie-tfc select { width: 100%; }
@@ -77,14 +72,6 @@
   .bw .cx-finame .fm-cen-grade th[scope="row"] { white-space: normal; overflow-wrap: break-word; }
 }
 :root[data-theme="light"] body .bw .cx-finame :is(.fm-numero, .cx-numero, .fm-secao-numero) { color: #1e1e1e; opacity: 1; }
-
-/* Cabeçalho da coluna em Detalhes legível no claro e no escuro (olhar final 15/12/2026):
-   fundo claro pede texto escuro, como no giro; sem cor de vencedor. A faixa do topo está em FinameTelaGiro.css. */
-:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: var(--p-accent-soft); color: #1E1E1E; }
-:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-titulo { color: var(--p-accent); }
-:root[data-theme="light"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes .fm-cen-remover { color: #505A70; }
-:root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes { background: var(--p-accent-soft); color: #F4F4F4; }
-:root[data-theme="dark"] body .bw .cx-finame .fm-cen-grade thead th.is-detalhes :is(.fm-cen-titulo, .fm-cen-remover) { color: #F4F4F4; }
 
 /* Frente B UX (15/12/2026): coluna ativa por hover/foco sem teto;
    alvo do × sem margem negativa sobre o vizinho. */

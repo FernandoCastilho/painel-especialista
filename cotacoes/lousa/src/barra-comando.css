@@ -1,0 +1,49 @@
+/* Barra / da Lousa: marinho/azul, laranja só no foco e na seleção. Sem gradiente nem brilho. */
+.cartoes-vivos { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.barra-comando button:focus-visible, .barra-comando input:focus-visible { outline: 2px solid #f58220; outline-offset: 2px; }
+.barra-comando-fundo { position: fixed; inset: 0; z-index: 61; /* acima da barra de desenho móvel (60) */ background: rgb(3 8 16 / .55); display: flex; justify-content: center; align-items: flex-start; padding: 72px 12px 12px; }
+.barra-comando { width: min(720px, 100%); max-height: calc(100dvh - 96px); overflow: auto; border: 1px solid #294766; border-radius: 10px;
+  background: #0d2038; color: #eef4ff; padding: 14px; font: 15px/1.45 Inter, Arial, sans-serif; box-sizing: border-box; }
+.barra-comando * { box-sizing: border-box; }
+.barra-comando-campo { display: grid; gap: 6px; font-size: 13px; color: #b9c9de; }
+.barra-comando-campo input { height: 56px; padding: 0 14px; border: 1px solid #355273; border-radius: 8px; background: #10263f; color: inherit; font-size: 18px; width: 100%; }
+.barra-comando-tooltip { margin-top: 10px; border: 1px solid #355273; border-radius: 8px; background: #10263f; padding: 10px 12px; font-size: 13px; }
+.barra-comando-tooltip code { overflow-wrap: anywhere; color: #ffb37a; }
+.barra-comando-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.barra-comando-chips span { border: 1px solid #355273; border-radius: 999px; padding: 3px 10px; color: #b9c9de; }
+.barra-comando-chips .feito { color: #7fe0a8; border-color: #1f6b43; }
+.barra-comando-chips .atual { background: #f58220; color: #1a0e02; font-weight: 700; border-color: #f58220; }
+.barra-comando-tooltip p { margin: 0; color: #b9c9de; }
+.barra-comando-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.barra-comando-lista button { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; text-align: left;
+  border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 8px; background: transparent; color: inherit; padding: 8px 10px; cursor: pointer; font: inherit; }
+.barra-comando-lista button.sel { background: #132d4d; border-left-color: #f58220; }
+.barra-comando-lista code { color: #ffb37a; flex: none; max-width: 42%; overflow-wrap: anywhere; }
+.barra-comando-lista span { min-width: 0; } .barra-comando-lista b, .barra-comando-lista small { display: block; overflow-wrap: anywhere; }
+.barra-comando-lista small { color: #b9c9de; font-size: 13px; }
+.barra-comando-lista em { margin-left: auto; flex: none; font-style: normal; color: #ffd166; border: 1px solid #8a6d1f; border-radius: 999px; padding: 2px 8px; font-size: 12px; }
+.barra-comando-lista .vazio { padding: 12px; color: #b9c9de; }
+.barra-comando-inserir { margin-top: 10px; min-height: 48px; width: 100%; border: 0; border-radius: 8px; background: #f58220; color: #1a0e02; font: 700 16px Inter, Arial, sans-serif; cursor: pointer; }
+.barra-comando footer { margin-top: 10px; color: #b9c9de; font-size: 13px; }
+@media (max-width: 520px) {
+  .barra-comando-fundo { padding: 10px; align-items: flex-end; }
+  .barra-comando { max-height: 82dvh; padding: 12px; }
+  .barra-comando-lista button { min-height: 52px; flex-wrap: wrap; }
+  .barra-comando-lista code { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .barra-comando * { transition: none !important; animation: none !important; } }
+.cartao-vivo { position: absolute; border-radius: 10px; background: #07111f; pointer-events: none; overflow: hidden; isolation: isolate; }
+.cartao-vivo iframe { position: absolute; left: 0; right: 0; top: 34px; width: 100%; height: calc(100% - 34px); border: 0; pointer-events: auto; }
+.cartao-alca { position: absolute; left: 0; right: 0; top: 0; height: 34px; z-index: 2; display: flex; align-items: center; gap: 6px;
+  padding: 0 10px; border: 0; border-bottom: 1px solid #294766; background: #0d2038; color: #eef4ff;
+  font: 600 13px Inter, Arial, sans-serif; text-align: left; cursor: grab; pointer-events: auto; touch-action: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cartao-alca:active { cursor: grabbing; }
+.cartao-alca:focus-visible, .cartao-canto:focus-visible { outline: 2px solid #f58220; outline-offset: -2px; }
+.cartao-canto { position: absolute; right: 0; bottom: 0; width: 30px; height: 30px; z-index: 2; border: 0; background: transparent;
+  cursor: nwse-resize; pointer-events: auto; touch-action: none; }
+.cartao-canto::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 14px; height: 14px;
+  border-right: 3px solid #f58220; border-bottom: 3px solid #f58220; border-bottom-right-radius: 6px; }
+.cartao-invalido { position: absolute; inset: 34px 0 0; padding: 16px; background: #2a2110; color: #ffe1a8;
+  font: 15px/1.5 Inter, Arial, sans-serif; pointer-events: auto; overflow: auto; }
+.pagina.apresentando .cartao-alca, .pagina.apresentando .cartao-canto { display: none; }

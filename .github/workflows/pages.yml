@@ -1,4 +1,6 @@
 name: Deploy do PEME (GitHub Pages)
+# Só a coleta semanal do Focus ganha nome próprio: ela não atualiza as bases, e quotes.yml não a conta como atualização. Vazio mantém o nome padrão.
+run-name: ${{ github.event.schedule == '0 12 * * 1,2' && 'Focus semanal' || '' }}
 
 on:
   push:
@@ -7,7 +9,7 @@ on:
     - cron: '0 11,18 * * 1-5' # Trends: 08h e 15h de Brasília; demais fontes preservadas
     # Só de segunda a sexta no horário de Brasília (UTC-3): segunda 04h a sexta 19h. Sem coleta no sábado e no domingo. Janela de silêncio das 20h às 04h de Brasília (sem coleta agendada; deploys de push não mudam).
     - cron: '17 7-22 * * 1-5' # segunda a sexta, 4h a 19h de Brasília
-    - cron: '30 11 * * 1,2' # Cenários/Focus: segunda 08:30 Brasília e repete terça 08:30 (Focus sai na terça quando segunda é feriado)
+    - cron: '0 12 * * 1,2' # Cenários/Focus: segunda 09:00 Brasília e repete terça 09:00 (Focus sai na terça quando segunda é feriado)
   workflow_dispatch:
     inputs:
       refresh_data:
@@ -96,7 +98,7 @@ jobs:
             core.setFailed(`Agenda bloqueada: o código ${context.sha} ainda não possui publicação aprovada com todos os testes de código e interface. Execute a publicação manual ou corrija a falha do push; nenhum código será publicado por esta agenda.`)
   institutional-news:
     needs: approve-source
-    if: ${{ !cancelled() && needs.approve-source.result == 'success' && needs.approve-source.outputs.pular != 'true' && github.event.schedule != '0 11,18 * * 1-5' && github.event.schedule != '30 11 * * 1,2' && (github.event_name == 'schedule' || inputs.refresh_data == true || inputs.focus_retry == true || inputs.dados_horarios == true) }}
+    if: ${{ !cancelled() && needs.approve-source.result == 'success' && needs.approve-source.outputs.pular != 'true' && github.event.schedule != '0 11,18 * * 1-5' && github.event.schedule != '0 12 * * 1,2' && (github.event_name == 'schedule' || inputs.refresh_data == true || inputs.focus_retry == true || inputs.dados_horarios == true) }}
     uses: ./.github/workflows/institutional-news.yml
     permissions:
       contents: write
@@ -168,7 +170,7 @@ jobs:
       - name: Validar lote documental sem áudio conforme publicação autorizada
         run: node scripts/validate-sector-release.mjs --require-audio --allow-no-audio
       - name: Atualizar Focus semanal preservando os demais dados publicados
-        if: github.event.schedule == '30 11 * * 1,2'
+        if: github.event.schedule == '0 12 * * 1,2'
         run: node scripts/refresh-scenarios.mjs "$RUNNER_TEMP/weekly-data-snapshot.json"
         timeout-minutes: 5
       - name: Histórico do Focus (52 semanas; de hora em hora só preserva o publicado)
@@ -177,9 +179,9 @@ jobs:
         run: node scripts/fetch-focus-history.mjs
         timeout-minutes: 5
         env:
-          FOCUS_WEEKLY: ${{ github.event.schedule == '30 11 * * 1,2' }}
+          FOCUS_WEEKLY: ${{ github.event.schedule == '0 12 * * 1,2' }}
       - name: Registrar o histórico do Focus renovado na conferência semanal
-        if: github.event.schedule == '30 11 * * 1,2'
+        if: github.event.schedule == '0 12 * * 1,2'
         run: node scripts/accept-focus-history.mjs "$RUNNER_TEMP/weekly-data-snapshot.json"
       - name: Atualizar ou preservar o Radar de impactos no Brasil
         timeout-minutes: 2
@@ -190,98 +192,98 @@ jobs:
             node scripts/fetch-radar-impactos.mjs --preservar
           fi
         env:
-          RADAR_REFRESH: ${{ github.event.schedule != '0 11,18 * * 1-5' && github.event.schedule != '30 11 * * 1,2' && env.PAGES_REFRESH_DATA == 'true' }}
+          RADAR_REFRESH: ${{ github.event.schedule != '0 11,18 * * 1-5' && github.event.schedule != '0 12 * * 1,2' && env.PAGES_REFRESH_DATA == 'true' }}
       - name: Coletar notícias
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-news.mjs
         env:
           NEWS_STRICT: ${{ github.event_name == 'schedule' }}
       - name: Coletar manchetes por dia para as bolinhas dos gráficos de câmbio (acumula no arquivo publicado)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         # Sem "continuar em caso de erro": o acumulado só existe no site. Se o arquivo publicado não puder ser lido, a rodada para
         # e o site fica como está; publicar só a base do git apagaria os dias acumulados depois dela.
         run: node scripts/fetch-fx-noticias.mjs
         timeout-minutes: 8
       - name: Preservar as manchetes de câmbio nas rodadas de Trends e Focus (sem nova busca)
-        if: github.event.schedule == '0 11,18 * * 1-5' || github.event.schedule == '30 11 * * 1,2'
+        if: github.event.schedule == '0 11,18 * * 1-5' || github.event.schedule == '0 12 * * 1,2'
         run: node scripts/preserve-fx-noticias.mjs
         timeout-minutes: 2
       - name: Coletar dados do Banco Central (CDI, Selic, Focus, PTAX)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-macro.mjs
         timeout-minutes: 15
         env:
           MACRO_STRICT: ${{ github.event_name == 'schedule' }}
       - name: Coletar curvas de juros (DI x pré e Treasuries)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-curves.mjs
         env:
           CURVES_STRICT: ${{ github.event_name == 'schedule' }}
       - uses: actions/setup-python@v5
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2' || env.POLICY_BOJ_USE == 'noncommercial' || env.POLICY_BOJ_USE == 'permission-confirmed') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2' || env.POLICY_BOJ_USE == 'noncommercial' || env.POLICY_BOJ_USE == 'permission-confirmed') && env.PAGES_REFRESH_DATA == 'true'
         continue-on-error: true
         with:
           python-version: '3.12'
       - name: Preparar leitura dos comunicados oficiais em PDF
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2' || env.POLICY_BOJ_USE == 'noncommercial' || env.POLICY_BOJ_USE == 'permission-confirmed') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2' || env.POLICY_BOJ_USE == 'noncommercial' || env.POLICY_BOJ_USE == 'permission-confirmed') && env.PAGES_REFRESH_DATA == 'true'
         continue-on-error: true
         run: python -m pip install -r scripts/requirements-policy.txt
       - name: Coletar juros de política monetária (Fed, BCE, BoE e BoJ)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-policy-rates.mjs
         timeout-minutes: 5
       - name: Coletar €STR (Banco Central Europeu)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-estr.mjs
         timeout-minutes: 5
       - name: Coletar curva de juros do euro (Banco Central Europeu)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-euro-curve.mjs
         timeout-minutes: 5
       - name: Coletar indexadores TR, TBF e TLP (Banco Central)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-indexadores.mjs
         continue-on-error: true
         timeout-minutes: 5
       - name: Coletar Taxa Fixa do BNDES (TFB, 4 prazos, liberação em 30 e 90 dias)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-bndes.mjs
         continue-on-error: true
         timeout-minutes: 5
       - name: Coletar TFC e moedas contratuais do BNDES
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-moedas.mjs
         continue-on-error: true
         timeout-minutes: 8
       - name: Recuperar somente séries TFC ausentes com snapshot oficial validado
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/recover-tfc.mjs
         timeout-minutes: 2
       - name: Recuperar nove moedas ausentes sem alterar TFC ou LD1
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/recover-nine-moedas.mjs
         timeout-minutes: 2
       - name: Gerar CSV das séries do BNDES (Power Query)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         # Bloqueia publicação se não houver CSV atual nem cópia publicada válida.
         run: node scripts/export-csv.mjs
         timeout-minutes: 2
       - name: Coletar feriados da China (dados oficiais)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-holidays.mjs
         continue-on-error: true
       - name: Curadoria de tributos e escala 6x1 (últimos sete dias)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-curadoria.mjs
         timeout-minutes: 2
         continue-on-error: true
       - name: Coletar matérias da semana sobre a reforma tributária (Google Notícias)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-reforma.mjs
         timeout-minutes: 3
         continue-on-error: true
       - name: Coletar matérias da semana por setor e insumo (Google Notícias)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-temas.mjs
         timeout-minutes: 4
         continue-on-error: true
@@ -292,95 +294,95 @@ jobs:
         run: node scripts/refresh-knowledge-news.mjs
         timeout-minutes: 2
       - name: Consumir snapshot institucional confirmado (preserva anterior em falha)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/sector-news-live.mjs --snapshot
         timeout-minutes: 2
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Coletar acessos ao app (Umami, link de compartilhamento)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-acessos.mjs
         timeout-minutes: 2
         continue-on-error: true
       - name: Coletar preço diário aproximado do cobre (COMEX via Yahoo)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-insumos-precos.mjs
         timeout-minutes: 2
         continue-on-error: true
       - name: Coletar fechamento diário do Ibovespa (Yahoo)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-indices.mjs
         timeout-minutes: 2
         continue-on-error: true
       - name: Coletar referência diária de petróleo Brent (EIA)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-oil.mjs
         timeout-minutes: 2
       - name: Coletar commodities diárias e mensais (EIA e Banco Mundial)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         continue-on-error: true
         run: node scripts/fetch-commodities.mjs
         timeout-minutes: 3
       - name: Coletar commodities em reais (IC-Br e soja em R$/saca)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         continue-on-error: true
         run: node scripts/fetch-commodities-brl.mjs
         timeout-minutes: 3
       - name: Coletar preços de combustíveis ao consumidor (ANP)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-fuels.mjs
         timeout-minutes: 8
       - name: Coletar referência mensal de transporte marítimo (BLS, EUA)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-freight.mjs
       - name: Coletar referência mensal de transporte marítimo do Japão (Banco do Japão)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-freight-jp.mjs
         timeout-minutes: 2
       - name: Coletar IPCA oficial e histórico (IBGE)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-ipca.mjs
         timeout-minutes: 2
       - name: Coletar dívida bruta do governo geral (Banco Central)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-divida.mjs
         timeout-minutes: 4
       - name: Coletar fluxo cambial (Banco Central)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-fluxo-cambial.mjs
         timeout-minutes: 4
       - name: Coletar IPCA por grupos (IBGE)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-ipca-groups.mjs
         timeout-minutes: 2
       - name: Coletar calendário econômico (Forex Factory, BLS, BEA e Fed)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-calendar.mjs
         timeout-minutes: 3
       - name: Coletar veículos pesados (Carta mensal da ANFAVEA)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-heavy-vehicles.mjs
       - name: Coletar inadimplência PF e PJ (Banco Central)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-inadimplencia.mjs
         timeout-minutes: 10
       - name: Coletar balanços e carteiras dos bancos (IF.data)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-bancos.mjs
         timeout-minutes: 8
       - name: Coletar balanço histórico dos bancos (CVM)
         # Só na coleta de dados: na publicação de código a base CVM é preservada e conferida pelo hash (falha de 08 e 09/12/2026).
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-cvm-bancos.mjs
         timeout-minutes: 10
         continue-on-error: true
       - name: Coletar juros bancários por banco e modalidade, PJ e PF, e média do mercado (Banco Central)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-taxas-juros.mjs
         timeout-minutes: 10
       - name: Conferir referências de recuperação judicial (semanal, sem contagens)
-        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '30 11 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-recuperacao.mjs
         timeout-minutes: 2
       - name: Verificar dados desatualizados
@@ -394,7 +396,7 @@ jobs:
         env:
           VITE_DATA_BASE: https://raw.githubusercontent.com/${{ github.repository }}/data
       - name: Conferir todas as bases preservadas no pacote semanal
-        if: github.event.schedule == '30 11 * * 1,2' || github.event.schedule == '0 11,18 * * 1-5'
+        if: github.event.schedule == '0 12 * * 1,2' || github.event.schedule == '0 11,18 * * 1-5'
         run: node scripts/weekly-data.mjs dist "$RUNNER_TEMP/weekly-data-snapshot.json"
       - name: Conferir integridade das bases preservadas no pacote de código
         if: env.PAGES_REFRESH_DATA != 'true'
@@ -550,17 +552,40 @@ jobs:
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
             const title = 'Deploy da página de cotações falhou'
             const outcome = process.env.DEPLOYMENT_OUTCOME
+            // Versão substituída antes de publicar não é falha: a versão nova tem a própria execução. Na dúvida, avisa.
+            if (!['success', 'failure'].includes(outcome)) {
+              const atual = await github.rest.git.getRef({ ...context.repo, ref: 'heads/main' }).then((r) => r.data.object.sha, () => context.sha)
+              if (atual !== context.sha) return core.notice('Versão substituída antes de publicar; sem aviso de falha.')
+            }
             const status = outcome === 'success'
               ? 'A publicação foi concluída, mas uma verificação posterior falhou. A nova versão pode estar no ar; confira o endereço publicado e o relatório antes de decidir restaurar uma versão.'
               : outcome === 'failure'
                 ? 'O serviço de publicação retornou falha. O estado no ar precisa ser conferido; não é possível garantir que a versão anterior foi preservada.'
                 : 'A atualização falhou antes da publicação. Esta execução não enviou uma nova versão ao serviço de publicação.'
             const body = `${status}\n\nExecução: ${run}\nGatilho: ${context.eventName}`
-            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 50 })
-            const prev = open.data.find((i) => i.title === title && !i.pull_request)
-            if (prev) await require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body })
+            // Só vale o aviso aberto pelo próprio robô, procurado em todas as páginas.
+            const open = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 100 })
+            const prev = open.find((i) => i.title === title && i.user?.login === 'github-actions[bot]' && !i.pull_request)
+            if (prev) {
+              // Falha antes de baixar o código: o arquivo auxiliar não existe, e o comentário vai direto.
+              let comentar = ({ body }) => github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body })
+              try { comentar = require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou } catch { core.warning('Arquivo auxiliar ausente; comentário enviado direto.') }
+              await comentar({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body })
+            }
             else await github.rest.issues.create({ ...context.repo, title, body })
             await avisarTeams(`${title}: ${run}`)
+      - name: Fechar o aviso de falha depois de uma publicação boa
+        if: success()
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const open = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 100 })
+            const prev = open.find((i) => i.title === 'Deploy da página de cotações falhou' && i.user?.login === 'github-actions[bot]' && !i.pull_request)
+            if (!prev) return
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `Normalizado: a publicação seguinte terminou e foi conferida no ar.\n\nExecução: ${run}` })
+            await github.rest.issues.update({ ...context.repo, issue_number: prev.number, state: 'closed', state_reason: 'completed' })
       - name: Alertar dados desatualizados há mais de 6 horas (issue + Teams, se configurado)
         if: always()
         uses: actions/github-script@v7

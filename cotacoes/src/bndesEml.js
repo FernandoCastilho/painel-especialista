@@ -15,6 +15,20 @@ const SIGLAS = { pre5: 'Pré 5', pre3: 'Pré 3', cf: 'Custo fixo' }
 const sigla = custo => SIGLAS[custo] ?? String(custo || '').toUpperCase()
 const rotuloCusto = custo => custo === 'cf' ? 'Brasil Soberano' : sigla(custo)
 const cetAnual = item => typeof item.cet === 'number' ? item.cet : item.cet?.anual ?? null
+const liquidoTexto = item => Number.isFinite(item.liquido) ? brl(item.liquido) : '—'
+// Juros da tela: com custo pós-fixado, a linha soma a correção do saldo e muda de nome.
+const jurosRotulo = itens => itens.some(item => item.correcao) ? 'Juros e correção' : 'Juros totais'
+const jurosTexto = item => Number.isFinite(item.juros) ? brl(item.juros + (item.correcao || 0)) : '—'
+// Diferença do total para o cenário 1, igual à linha da tela. Sem o cenário 1 no e-mail, ou com um cenário só, não há linha.
+const diferencaPara = itens => {
+  const base = itens.length > 1 ? itens.find(item => item.numero === 1) : null
+  if (!base) return null
+  return item => {
+    if (item === base) return 'base'
+    const diferenca = Math.round((item.total - base.total) * 100) / 100
+    return diferenca === 0 ? brl(0) : `${diferenca < 0 ? '−' : '+'} ${brl(Math.abs(diferenca))}`
+  }
+}
 const custoTexto = item => `${rotuloCusto(item.custo)} ${taxa(item.custoFinanceiro)}`
 
 // Cores do painel: azul-marinho, laranja e cinzas neutros. Estilos em linha, que é o que o Outlook respeita.
@@ -25,21 +39,26 @@ const celula = (conteudo, { th = false, dir = false, forte = false, fundo = '' }
 const titulo = texto => `<h3 style="${fonte}margin:24px 0 8px;font-size:15px;color:${AZUL};border-left:4px solid ${LARANJA};padding-left:8px;">${html(texto)}</h3>`
 const tabela = (cabecalho, linhas) => `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">${cabecalho ? `<tr>${cabecalho}</tr>` : ''}${linhas.join('')}</table>`
 
+const rotuloEcg = itens => itens.some(item => item.fgi?.tipo === 'peac') ? 'ECG à vista (FGI PEAC)' : 'ECG à vista'
+
 // Grade de cenários em texto (corpo do e-mail em texto simples): cenários em colunas, itens em linhas.
 // itens: [{ numero, prazo, carencia, custo, custoFinanceiro, taxa, primeiraParcela, total, cet, fgi }] só com os
 // cenários calculados; numero é o número do cenário na grade (1, 2, 3...).
 export function finameGradeTexto(itens, escolhido) {
   const col = fn => itens.map(fn).join(' | ')
   const comEcg = itens.some(item => item.fgi?.ecg > 0)
+  const diferenca = diferencaPara(itens)
   const linhas = [
     `Prazo: ${col(item => meses(item.prazo))}`,
     `Carência: ${col(item => meses(item.carencia))}`,
     `Custo financeiro: ${col(item => custoTexto(item))}`,
     `Taxa final a.a.: ${col(item => taxa(item.taxa))}`,
     `1ª parcela: ${col(item => brl(item.primeiraParcela))}`,
-    ...(comEcg ? [`ECG à vista: ${col(item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')}`] : []),
-    `Líquido liberado: ${col(item => Number.isFinite(item.liquido) ? brl(item.liquido) : '—')}`,
+    ...(comEcg ? [`${rotuloEcg(itens)}: ${col(item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')}`] : []),
+    `Líquido liberado: ${col(liquidoTexto)}`,
+    `${jurosRotulo(itens)}: ${col(jurosTexto)}`,
     `Total: ${col(item => brl(item.total))}`,
+    ...(diferenca ? [`Diferença para o cenário 1: ${col(diferenca)}`] : []),
     `CET estimado a.a.: ${col(item => taxa(cetAnual(item)))}`,
   ]
   // Sem marcador "menor CET" (14/12/2026): só o escolhido aparece como recomendado, como no Capital de Giro.
@@ -81,20 +100,25 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
     linhaDe('Liberação', item => item.liberacao || '—'),
     ...(lista.some(item => item.formalizacao) ? [linhaDe('Formalização', item => item.formalizacao || '—')] : []),
   ])
+  const diferenca = diferencaPara(lista)
   const grade = tabela(cab(''), [
     linhaDe('Prazo', item => meses(item.prazo)),
     linhaDe('Carência', item => meses(item.carencia)),
     linhaDe('Custo financeiro', item => custoTexto(item)),
     linhaDe('Taxa final a.a.', item => taxa(item.taxa), { forte: true }),
     linhaDe('1ª parcela', item => brl(item.primeiraParcela)),
-    ...(lista.some(item => item.fgi?.ecg > 0) ? [linhaDe('ECG à vista', item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')] : []),
+    ...(lista.some(item => item.fgi?.ecg > 0) ? [linhaDe(rotuloEcg(lista), item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')] : []),
+    linhaDe('Líquido liberado', liquidoTexto),
+    linhaDe(jurosRotulo(lista), jurosTexto),
     linhaDe('Total', item => brl(item.total), { forte: true }),
+    ...(diferenca ? [linhaDe('Diferença para o cenário 1', diferenca)] : []),
     linhaDe('CET estimado a.a.', item => taxa(cetAnual(item))), // Total manda: CET sem destaque, sem selo nem recomendação
   ])
   const condicoes = [
     'O CET estimado inclui juros, TAC e o ECG do FGI quando houver; nos custos pós-fixados, inclui também o índice projetado.',
     giro ? 'IOF PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias), cobrado na liberação e incluído no total e no CET; sem alíquota zero nesta linha.' : 'IOF zero presume recursos FINAME elegíveis (Decreto 6.306/2007, art. 8º, IX); confirme o enquadramento com a instituição na contratação.',
     `Juros da carência pagos na periodicidade${periodicidade ? ` (${periodicidade})` : ''}.`,
+    ...(lista.some(item => item.fgi?.tipo === 'peac') ? ['A comissão do FGI PEAC (ECG) vale para o ano da liberação informada: desconto de 40% em 2026, 20% em 2027 e nenhum de 2028 em diante. Se o dinheiro sair em outro ano, o valor muda.'] : []),
     'Valores sujeitos a análise de crédito e às regras do BNDES.',
     'A proposta do agente financeiro prevalece.',
   ]

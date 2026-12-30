@@ -87,8 +87,9 @@ async function conferirGiro(giro, esperado) {
     payment: brl(first), costInterest27: brl(interest), costTax27: brl(iof),
     totalPaid27: brl(total), net: brl(net), cost: brl(interest + iof), annualCet27: annual,
   }
+  // Na tela média a composição do custo entra recolhida: o valor é lido mesmo sem estar à vista.
   for (const [id, valor] of Object.entries(valores)) {
-    assert.equal(normalize(await giro.locator('#' + id).innerText()), valor, id)
+    assert.equal(normalize(await giro.locator('#' + id).textContent()), valor, id)
   }
   assert.equal(await giro.locator('#iof').inputValue(), semMoeda(iof))
   assert.match(await giro.locator('#paymentNote27').innerText(), /07\/12\/2026/)
@@ -122,8 +123,8 @@ async function conferirPacoteGiro(b, base, width, out) {
   await campo('rate').blur()
   assert.equal(await campo('amount').inputValue(), '2.500.000,00')
   assert.equal(await campo('rate').inputValue(), '1,50')
-  assert.equal(await campo('results27').isVisible(), false, 'o quadro Resultado saiu da tela em 24/12/2026')
-  const quebrados = () => giro.locator('#gradePrazos tbody td, #faixaResultado b').evaluateAll(els => els.filter(el => el.getClientRects().length && !el.querySelector('input, select')).filter(el => {
+  assert.equal(await campo('results27').isVisible(), width > 760, 'o quadro Resultado só não aparece no celular')
+  const quebrados = () => giro.locator('#gradePrazos tbody td, #faixaResultado b, #results27 .rMetrics b, #results27 .part b, #results27 .amountLine b').evaluateAll(els => els.filter(el => el.getClientRects().length && !el.querySelector('input, select')).filter(el => {
     const range = document.createRange(); range.selectNodeContents(el)
     const r = range.getBoundingClientRect(), caixa = el.getBoundingClientRect()
     // O CET ao mês e o visto têm letra menor na mesma linha: quebra é começar abaixo da primeira.
@@ -176,6 +177,36 @@ async function conferirPacoteGiro(b, base, width, out) {
     console.log('comparação', w, JSON.stringify(grade))
     assert.ok(grade.colunas === 4 && grade.conteudo <= grade.largura + 1, 'os quatro prazos cabem sem rolar em ' + w + ': ' + JSON.stringify(grade))
     if (w === 1366) await foto('abertura')
+  }
+  if (width > 760) {
+    // Item 30: data da 1ª amortização inteira e Resultado sem parte escondida em tela baixa.
+    await abrir('condicoes')
+    await campo('firstDueBR').fill('15/01/2027')
+    await campo('firstDueBR').blur()
+    for (const w of [1200, 1366]) {
+      await p.setViewportSize({ width: w, height: 768 })
+      await p.waitForTimeout(250)
+      const data = await campo('firstDueBR').evaluate(el => ({ valor: el.value, falta: el.scrollWidth - el.clientWidth, visivel: el.getClientRects().length > 0, limpar: document.getElementById('clearFirst').getClientRects().length > 0 }))
+      assert.ok(data.valor === '15/01/2027' && data.visivel && data.limpar && data.falta <= 1, 'data da 1ª amortização inteira no campo visível em ' + w + ': ' + JSON.stringify(data))
+    }
+    await abrir('composicao')
+    for (const id of ['costInterest27', 'costTax27', 'costOther27']) assert.equal(await campo(id).isVisible(), true, id + ' visível com a composição aberta')
+    const porcentagens = await giro.locator('#composicao .part > :nth-child(2)').evaluateAll(els => els.map(el => el.getBoundingClientRect().right))
+    assert.ok(porcentagens.length === 3 && Math.max(...porcentagens) - Math.min(...porcentagens) <= 1, 'porcentagens da composição alinhadas: ' + JSON.stringify(porcentagens))
+    // Item 30, ajuste de 29/12/2026: "100,00%" cabe na coluna, numa linha só e alinhado.
+    const cem = await giro.locator('#composicao .part > :nth-child(2)').evaluateAll(els => els.map(el => {
+      el.textContent = '100,00%'
+      const r = el.getBoundingClientRect()
+      return { direita: r.right, largura: r.width, altura: r.height, falta: el.scrollWidth - el.clientWidth }
+    }))
+    assert.ok(cem.length === 3 && Math.max(...cem.map(x => x.direita)) - Math.min(...cem.map(x => x.direita)) <= 1
+      && cem.every(x => x.largura >= 62 && x.falta <= 1 && x.altura <= 24), '100,00% inteiro e alinhado: ' + JSON.stringify(cem))
+    await p.setViewportSize({ width: 1366, height: 640 })
+    await p.waitForTimeout(250)
+    const resultado = await campo('results27').evaluate(el => ({ escondido: el.scrollHeight - el.clientHeight, rolagem: getComputedStyle(el).overflowY, teto: getComputedStyle(el).maxHeight }))
+    assert.ok(resultado.escondido <= 1 && resultado.rolagem === 'visible' && resultado.teto === 'none', 'Resultado sem parte escondida em 1366 x 640: ' + JSON.stringify(resultado))
+    await campo('clearFirst').click()
+    await p.setViewportSize({ width: 1366, height: 768 })
   }
   // Botões só com ícone: sem texto na tela, com nome para leitor de tela e dica do mouse.
   for (const [id, nome] of [['showOperation', 'Apresentar'], ['resultadoPDF', 'Gerar PDF'], ['resultadoZap', /WhatsApp/], ['newScenario', 'Novo cenário']]) {
@@ -395,7 +426,9 @@ async function testarGiro(p, width, out) {
   assert.equal(await campo('termsBox').evaluate(e => e.open), true, 'prazos abertos ao entrar')
   assert.equal(await campo('iof').evaluate(e => e.readOnly), true)
   assert.equal(await campo('payGrace').isVisible(), false, 'juros na carência só aparecem com carência')
-  for (const id of ['condicoes', 'advCosts', 'simSettings']) assert.equal(await campo(id).evaluate(e => e.open), false, id + ' recolhido ao entrar')
+  for (const id of ['condicoes', 'simSettings']) assert.equal(await campo(id).evaluate(e => e.open), false, id + ' recolhido ao entrar')
+  const lado = await giro.locator('html').evaluate(el => el.ownerDocument.defaultView.innerWidth >= 1152)
+  for (const id of ['advCosts', 'composicao']) assert.equal(await campo(id).evaluate(e => e.open), lado, id + ' aberto ao entrar só com as três colunas')
   assert.equal(await campo('scenarioDialog').evaluate(e => e.open), false)
   assert.equal(await campo('flow').evaluate(e => e.open), false)
   assert.deepEqual(await giro.locator('#advCosts .expense > label').evaluateAll(labels => labels.map(l => l.htmlFor)),
@@ -553,6 +586,7 @@ async function testarGiro(p, width, out) {
   await abrir('scenarioDialog')
   const grade = giro.locator('#scenarioDialog table').first()
   const nomes = () => grade.locator('thead .columnPick28').allInnerTexts()
+  await grade.locator('thead .columnPick28').nth(1).waitFor()
   assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
   const custos = await grade.locator('tbody tr').filter({ hasText: 'Custo total' }).locator('td').allInnerTexts()
   assert.ok(custos[1].includes(semMoeda(price.total - 100000)))
@@ -580,6 +614,7 @@ async function testarGiro(p, width, out) {
   await campo('voltarPainel').waitFor()
   assert.equal(await campo('months').inputValue(), '12')
   await abrir('scenarioDialog')
+  await grade.locator('thead .columnPick28').nth(1).waitFor()
   assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
   await prazosProprios(p, giro, campo, caixa, nomes)
   if (width === 390) {
@@ -642,7 +677,7 @@ if (require.main === module) (async () => {
       // Na grade de cenários (PR #804) o custo do painel aparece como "Painel · data" na coluna.
       await fm.locator('.fm-cen-grade').getByText('Painel · 04/11/2026').waitFor()
       assert.match(await fm.locator('.fm-cen-grade').innerText(), /Taxa final a\.a\.\s+19,07%/)
-      await fm.locator('.bndes-flow-callout').waitFor() // Resultado imediato com premissas fixas.
+      await fm.locator('.fm-cen-grade').waitFor() // Resultado imediato com premissas fixas.
       const linha = rotulo => fm.locator('.fm-cen-grade tbody tr').filter({ has: p.locator('th[scope=row]', { hasText: rotulo }) }).locator('td').first().innerText()
       await help('CET estimado', /Resolução CMN 4\.881\/2020/)
       // O quadro 4 (Resultado) saiu em 24/12/2026: os números do cenário ficam na grade.
@@ -664,8 +699,9 @@ if (require.main === module) (async () => {
       await custoCen.selectOption('tfb')
       await p.waitForFunction(() => document.querySelector('input[aria-label="Taxa de referência do cenário 1 em % a.a."]')?.value === '16,69')
       assert.match(await linha(/^Taxa final/), /^\d{2},\d{2}%$/)
-      // IOF zero como premissa FINAME, dito nos Encargos.
-      assert.match(await fm.locator('.fm-iof-nota').innerText(), /IOF: zero.*art\. 8º, IX/)
+      // IOF zero como premissa FINAME: a linha fica nos Encargos e a base legal, no "?".
+      assert.match(await fm.locator('.bq-iof').innerText(), /IOF[\s\S]*Zero no Finame/)
+      await help('IOF', /IOF: zero.*art\. 8º, IX/)
       assert.equal(await fm.locator('#fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc, #fm-finame-eligible').count(), 0, 'premissas fixas sem controles redundantes')
       assert.equal(await fm.getByLabel('Diária (% ao dia)', { exact: true }).count(), 0, 'não permite inventar alíquota')
       await fm.locator('#bq-regras > summary').click()
@@ -691,11 +727,11 @@ if (require.main === module) (async () => {
       assert.equal(await fm.locator('.fm-tabela tbody tr.fm-carencia').count(), 12)
       assert.deepEqual(await fm.locator('.fm-tabela thead th').allInnerTexts(), ['Nº', 'Vencimento', 'Saldo inicial', 'Juros pagos', 'Amortização', 'Parcela', 'Total pago', 'Saldo final'])
       assert.match(await fm.locator('.fm-tabela tbody tr.fm-liberacao td').first().innerText(), /^\d{2}\/\d{2}\/\d{4}$/, 'data da liberação')
-      assert.match(await fm.locator('.fm-tabela tbody tr.fm-liberacao td').last().innerText(), /^R\$\s*1\.000\.000,00$/, 'saldo após a liberação (valor padrão de 18/11/2026)')
-      assert.match(await fm.locator('.fm-tabela tbody tr.fm-liberacao td').nth(5).innerText(), /^R\$\s*2\.600,00$/, 'só a TAC pré-preenchida na liberação (sem IOF nem FGI)')
-      assert.match(await fm.locator('.fm-tabela tbody tr').last().locator('td').last().innerText(), /^R\$\s*0,00$/, 'saldo zera')
+      assert.match(await fm.locator('.fm-tabela tbody tr.fm-liberacao td').last().innerText(), /^1\.000\.000,00$/, 'saldo após a liberação (valor padrão de 18/11/2026)')
+      assert.match(await fm.locator('.fm-tabela tbody tr.fm-liberacao td').nth(5).innerText(), /^2\.600,00$/, 'só a TAC pré-preenchida na liberação (sem IOF nem FGI)')
+      assert.match(await fm.locator('.fm-tabela tbody tr').last().locator('td').last().innerText(), /^0,00$/, 'saldo zera')
       const totalPago = await fm.locator('.fm-tabela tfoot td').nth(5).innerText()
-      assert.equal(totalPago, await linha(/^Total$/), 'total do fluxo = total da grade')
+      assert.equal(totalPago, await linha(/^Total pago$/), 'total do fluxo = total da grade')
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Finame sem rolagem lateral a ${width}px`)
       await p.screenshot({ path: `${out}/finame-${width}.png`, fullPage: width > 700 })
       assert.deepEqual(await custoCen.locator('option').evaluateAll(options => options.map(option => option.value)), ['tfc', 'tfb', 'tlp', 'lcd', 'tfbd', 'cf'])

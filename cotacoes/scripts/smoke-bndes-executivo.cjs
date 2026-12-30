@@ -22,7 +22,7 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
       await page.route('**/moedas.json*',r=>r.fulfill({json:{schemaVersion:1,generatedAt:Date.now(),series:{C03:{points:[['2026-11-19',14.1453]]},C01:{points:[['2026-11-19',14.1453]]},LD1:{points:[['2026-10-01',-0.11]]},TD1:{points:[['2026-11-19',6]]},'604':{points:[['2026-11-19',5.4]]}},errors:[],stale:{}}}))
       await page.route('**/macro.json*',r=>r.fulfill({json:{schemaVersion:1,generatedAt:Date.now(),cdi:[[Date.UTC(2026,10,19,12),13.65]],selic:[[Date.UTC(2026,10,19,12),13.75]],focus:{date:'2026-11-19'},errors:[],stale:{}}}))
       await page.goto(base+'/#calculadora/finame-materiais')
-      await page.locator('.cx-finame .bndes-flow-callout').waitFor()
+      await page.locator('.cx-finame .fm-cen-grade').waitFor()
       // A gaveta "Detalhes do contrato" saiu (11/12/2026): a data da liberação fica na Demanda, visível.
       await page.locator('#fm-data-lib').fill('2026-11-22')
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme)
@@ -30,10 +30,10 @@ const out = process.env.BNDES_EXECUTIVE_QA_OUTPUT || 'docs/bndes-executivo-qa'
       assert.match(await page.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').getAttribute('title'),/14,1453% a\.a\./)
       const total=page.locator('.fm-cen-total td').first()
       const resultBefore=await total.innerText()
-      assert.match(resultBefore,/R\$/)
+      assert.match(resultBefore,/^[\d.]+,\d{2}$/)
       // Quadro 4, Parcelas da operação, Copiar tabela e Premissas saíram (Fernando, 24/12/2026).
       assert.equal(await page.locator('.be-grid, .fm-result-workspace, #fm-parcelas, .fm-cen-copiar, .fm-premises-callout, .fm-cen-intro').count(),0)
-      // Grade de cenários: sem selo "Menor CET" (14/12/2026); total e CET visíveis sem destaque enganoso.
+      // Grade de cenários: sem selo escrito (14/12/2026); com dois cenários, o visto do Capital de Giro (28/12/2026).
       await page.getByRole('button', { name: 'Novo cenário', exact: true }).click()
       await page.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
       await page.locator('.fm-cen-grade').waitFor()

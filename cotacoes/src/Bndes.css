@@ -1,4 +1,6 @@
 .bn { display:flex; flex-direction:column; gap:14px; }
+.bn-series-search { display:grid; gap:7px; max-width:650px; font-size:13px; }
+.bn-series-search input { width:100%; box-sizing:border-box; min-height:44px; padding:8px 12px; background:var(--card); color:var(--fg); border:1px solid var(--line-strong); border-radius:7px; font:inherit; }
 .bn-scroll { overflow-x:auto; }
 .bn-table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
 .bn-table th, .bn-table td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line, #2a2a2a); vertical-align:top; white-space:nowrap; font-weight:400; }
@@ -75,7 +77,7 @@
 
 /* Comparar séries no mesmo gráfico */
 .bn-cmp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; color: var(--mut); font-size: .76rem; }
-.bn-cmp-bar button { min-height: 32px; padding: 0 10px; background: transparent; color: var(--fg); border: 1px solid var(--line); font: 600 .75rem var(--sans); cursor: pointer; }
+.bn-cmp-bar button { min-height: 32px; padding: 0 10px; background: transparent; color: var(--fg); border: 1px solid var(--line); font: 600 12px var(--sans); cursor: pointer; }
 .bn-cmp-bar button:hover:not(:disabled), .bn-cmp-bar button:focus-visible { border-color: var(--amber); color: var(--amber); }
 .bn-cmp-bar button:disabled { opacity: .45; cursor: default; }
 .bn-cmp { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -8px 2px -8px -8px; cursor: pointer; }
@@ -99,7 +101,7 @@
 /* Celular: a caixa de comparar e o nome da série ficam lado a lado (antes o nome caía para baixo dos números). */
 @media (max-width:639px) {
   .bn-main tbody th .bn-cmp { float: left; margin: -6px 2px -6px -8px; }
-  .bn-main tbody th .bn-pick { display: block; overflow: hidden; min-height: 32px; font-size: 12px; }
+  .bn-main tbody th .bn-pick { display: block; overflow: hidden; min-height: 44px; font-size: 12px; }
   .bn-main thead th:nth-child(1) { width: 37%; }
   .bn-main thead th:nth-child(2) { width: 19%; }
   .bn-main thead th:nth-child(3) { width: 27%; }

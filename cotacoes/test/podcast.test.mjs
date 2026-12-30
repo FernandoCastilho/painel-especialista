@@ -120,7 +120,7 @@ test('contrato dos controles com elemento de áudio simulado: play, pausa, limit
   const { render, all } = await renderPodcast(t, async () => ({ episode, checkedAt: now }))
   let plays = 0, pauses = 0
   const player = { paused: true, currentTime: 0, duration: 100, playbackRate: 1, volume: 1, pause() { this.paused = true; pauses++ }, async play() { this.paused = false; plays++ } }
-  all('audio')[0].ref.current = player
+  all('audio')[0].props.ref.current = player
   all('audio')[0].props.onLoadedMetadata({currentTarget:player}); await render.settle()
   const button = label => all('button').find(n => n.props['aria-label'] === label)
   await button('Reproduzir episódio').props.onClick()

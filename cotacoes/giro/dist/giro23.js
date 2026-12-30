@@ -93,10 +93,13 @@
   $('scenarioTabs').addEventListener('click',e=>{
     if(e.target.closest('.scenarioTab button:first-child'))sim.open=true
   });
+  // Lado a lado, Encargos e a composição do custo começam abertos, como no BNDES (28/12/2026).
+  window.giroTresColunas=()=>!!window.matchMedia?.('(min-width:1152px)').matches;
   window.resetGiroPanels=()=>{
     window.giroClearTerms?.();
     sim.open=results.open=pricing.open=true;
-    costs.open=$('condicoes').open=$('composicao').open=$('simSettings').open=ledger.open=scenes.open=$('operationSummary').open=false;
+    costs.open=$('composicao').open=window.giroTresColunas();
+    $('condicoes').open=$('simSettings').open=ledger.open=scenes.open=$('operationSummary').open=false;
     window.scrollTo({top:0,behavior:'instant'});
   };
   // Modo de prévia usa o mesmo conjunto de simulações da aba.

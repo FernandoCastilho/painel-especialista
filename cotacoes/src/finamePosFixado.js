@@ -13,7 +13,7 @@
 // "⊕" é a composição capitalizada do BNDES: (1 + a)(1 + b)(1 + c) − 1.
 // Dias úteis da contagem (D4): só feriados nacionais; feriado da praça adia o vencimento, mas não sai da contagem.
 // Vencimentos: dia 15 ou próximo dia útil, com feriados nacionais e da praça (calendarioFiname).
-import { regrasFiname, PERIODICIDADES, FGI, calendarioFiname, erroDatasFiname, ecgFgi, erroPercentualFgi, iofCronograma, taxaFinal } from './finameMateriais.js'
+import { regrasFiname, PERIODICIDADES, calendarioFiname, erroDatasFiname, errosFgi, erroCreditoFgi, garantiaFgi, nomeFgi, iofCronograma, taxaFinal } from './finameMateriais.js'
 import { contractCalendars } from './pracaContrato.js'
 import { busDaysIn } from './holidays.js'
 import { creditCet } from './creditComparison.js'
@@ -114,9 +114,9 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
     && (iof.maxDays == null || (Number.isInteger(iof.maxDays) && iof.maxDays >= 0 && iof.maxDays <= 365))
   if (!iofOk) erros.push('Informe as alíquotas do IOF em % (0 e 0 se a instituição confirmar alíquota zero).')
   if (!PERIODICIDADES.some(p => p.id === periodicidade)) erros.push('Escolha periodicidade mensal, trimestral ou semestral.')
-  // FGI Tradicional: o Anexo I veda TLP capitalizada, Selic/TR capitalizadas e TFBD; a TLP exigível é aceita (decisão de 19/11/2026).
-  if (fgi && custo !== 'tlp') erros.push('Retire a garantia do FGI: o FGI Tradicional não aceita Selic/LCD capitalizada nem TFBD (Anexo I do Regulamento, item 1).')
-  if (fgi && custo === 'tlp' && erroPercentualFgi(fgi.percentual)) erros.push(erroPercentualFgi(fgi.percentual))
+  // FGI Tradicional e PEAC: o Anexo I de cada um veda TLP capitalizada, Selic/TR capitalizadas e TFBD; a TLP exigível é aceita (decisão de 19/11/2026).
+  if (fgi && custo !== 'tlp') erros.push(`Retire a garantia do FGI: o ${nomeFgi(fgi.tipo)} não aceita Selic/LCD capitalizada nem TFBD (Anexo I do Regulamento, item 1).`)
+  if (custo === 'tlp') erros.push(...errosFgi(fgi, { prazo, carencia, ano: dataLiberacao?.getFullYear?.() }))
   const cals = contractCalendars(calendarios)
   if (!cals) erros.push('Escolha a praça do contrato entre as praças disponíveis.')
   const calendario = cals && Number.isInteger(prazo) && prazo >= 1 && prazo <= REGRAS.prazoMaxMeses ? calendarioFiname(dataLiberacao, prazo, feriados, calendarios, dataFormalizacao) : null
@@ -124,10 +124,11 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
   if (erros.length) return { ok: false, erros, avisos: [] }
 
   const liberado = valor * participacao / 100
-  if (fgi && liberado > FGI.limiteCredito) return { ok: false, erros: [`Com garantia do FGI, o crédito é limitado a ${FGI.limiteCredito.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} por cliente em cada agente financeiro. Reduza o valor ou retire a garantia.`], avisos: [] }
+  const erroCredito = erroCreditoFgi(fgi, liberado)
+  if (erroCredito) return { ok: false, erros: [erroCredito], avisos: [] }
   // ECG do FGI (só TLP exigível): pago à vista na liberação, sem financiar o encargo, como na TFC e na TFB desta tela.
   // ECG sempre pelas datas do cronograma: P = períodos completos de 30 dias da liberação ao último vencimento.
-  const ecgCalc = fgi ? ecgFgi({ valor: liberado, percentual: fgi.percentual, prazo, periodos: Math.floor(calendario.dias.at(-1) / 30), incorporar: false }) : null
+  const ecgCalc = garantiaFgi(fgi && { ...fgi, incorporar: false }, { valor: liberado, prazo, periodos: Math.floor(calendario.dias.at(-1) / 30), ano: dataLiberacao.getFullYear() })
   const ecg = ecgCalc?.ecg ?? 0
   // Selic + LCD: spreads somados (Anexo IV, item 5), igual à tela própria da projeção LCD; TLP e TFBD compõem.
   const composicaoEfetiva = custo === 'lcd' ? 'somada' : composicao
@@ -228,7 +229,7 @@ export function simularPos({ custo, valor, participacao = 100, prazo, carencia =
   const avisos = []
   if (custo === 'tfbd') avisos.push('TFBD não operado nesta instituição (tabela de premissas da calculadora BNDES).')
   return {
-    ok: true, perfil: custo, financiado: liberado, liberado, tac, cet, cetFixo, fgi: ecgCalc ? { percentual: fgi.percentual, incorporado: false, ecg, k: ecgCalc.k, periodos: ecgCalc.p } : null, taxa, taxaFixa,
+    ok: true, perfil: custo, financiado: liberado, liberado, tac, cet, cetFixo, fgi: ecgCalc, taxa, taxaFixa,
     taxaMensal: monthlyRate(taxa, 'aa') * 100, taxaNominal, composicao: composicaoEfetiva, parcelas: fluxo,
     calendario: 'datas-reais-act-act', baseJuros: custo === 'tfbd' ? 'dias corridos/360' : 'dias úteis/252', liberacao: inicio,
     indice: { ...INDICE_POS[custo], trajetoria, cambioInicial: custo === 'tfbd' ? cambioInicial : null, primeiroAno: indicePrimeiroAno },

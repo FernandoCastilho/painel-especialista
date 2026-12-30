@@ -3,12 +3,33 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { criarScript } from './helpers/scriptAcesso.mjs'
-import { chamar, codigoValido, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, sessaoEncerrada } from '../src/acessoEmail.js'
+import { chamar, codigoValido, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, sessaoEncerrada, confirmarDia, diaConfirmado, DURACAO_SESSAO_S } from '../src/acessoEmail.js'
 
 test('e-mail válido: aceita endereços comuns e recusa os malformados', () => {
-  for (const ok of ['a@b.co', 'nome.sobrenome@empresa.com.br', ' Fulano+x@Empresa.COM.br ']) assert.equal(emailValido(ok), true, ok)
+  for (const ok of ['a@b.co', 'nome.sobrenome@empresa.test', ' Fulano+x@Empresa.TEST ']) assert.equal(emailValido(ok), true, ok)
   for (const ruim of ['', 'semarroba', 'a@b', 'a@@b.com', 'a b@c.com', '@b.com', 'a@.com', 'a@b.c', 'a@b.com,c@d.com', `${'a'.repeat(250)}@b.com`, null, undefined]) assert.equal(emailValido(ruim), false, String(ruim))
   assert.equal(normalizarEmail('  Ana@X.COM '), 'ana@x.com')
+})
+
+test('site e script usam os mesmos 30 dias e a mesma folga', () => {
+  const script = readFileSync(new URL('../../docs/cadastro-email/cadastro.gs', import.meta.url), 'utf8')
+  assert.equal(DURACAO_SESSAO_S, 30 * 24 * 3600)
+  assert.match(script, /var DURACAO_SESSAO_S = 30 \* 24 \* 3600/)
+  assert.match(script, /expiraEm - agora > DURACAO_SESSAO_S \+ 5 \* 60/)
+})
+
+test('confirmação do dia: vale para o mesmo e-mail até a meia-noite de Brasília e sai com a sessão', () => {
+  const mem = new Map()
+  const st = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) }
+  const tarde = Date.parse('2026-06-15T18:00:00Z')
+  assert.equal(diaConfirmado('ana@empresa.test', st, tarde), false)
+  confirmarDia(' Ana@Empresa.test', st, tarde)
+  assert.equal(diaConfirmado('ana@empresa.test', st, Date.parse('2026-06-16T02:59:59Z')), true, '23:59:59 de Brasília')
+  assert.equal(diaConfirmado('ana@empresa.test', st, Date.parse('2026-06-16T03:00:00Z')), false, 'dia seguinte pergunta de novo')
+  assert.equal(diaConfirmado('bia@empresa.test', st, tarde), false, 'outra pessoa não herda a confirmação')
+  limparAcesso(st)
+  assert.equal(diaConfirmado('ana@empresa.test', st, tarde), false)
+  assert.equal(diaConfirmado('ana@empresa.test', { getItem() { throw new Error('bloqueado') } }, tarde), false)
 })
 
 test('código: exatamente 6 números', () => {
@@ -56,7 +77,7 @@ test('chamada ao script: envia dados só no corpo e trata falha de rede', async 
 const codigoDoEmail = (emails) => emails.at(-1).body.match(/é (\d{6})\./)[1]
 
 test('script: GET desligado por padrão e compatibilidade temporária explícita', () => {
-  const dados = { acao: 'pedir', email: 'ana@empresa.com.br' }
+  const dados = { acao: 'pedir', email: 'ana@empresa.test' }
   const script = criarScript()
   assert.equal(script.chamarScript(dados, { get: true }).ok, false)
   assert.equal(script.chamarScript(dados, { queryString: 'acao=pedir' }).ok, false)
@@ -67,125 +88,125 @@ test('script: GET desligado por padrão e compatibilidade temporária explícita
 })
 
 test('script: endereços começados por sinal de fórmula são gravados como texto', () => {
-  const email = '=ana@empresa.com.br'
+  const email = '=ana@empresa.test'
   const script = criarScript()
   assert.equal(script.chamarScript({ acao: 'pedir', email }).ok, true)
   assert.equal(script.chamarScript({ acao: 'confirmar', email, codigo: codigoDoEmail(script.emails) }).ok, true)
-  assert.deepEqual(script.linhas.map(row => row[1]), ["'=ana@empresa.com.br", "'=ana@empresa.com.br"])
-  assert.equal(script.linhasDe('Liberados')[0][0], "'=ana@empresa.com.br")
+  assert.deepEqual(script.linhas.map(row => row[1]), ["'=ana@empresa.test", "'=ana@empresa.test"])
+  assert.equal(script.linhasDe('Liberados')[0][0], "'=ana@empresa.test")
 })
 
 test('script: fluxo completo — pede, erra, confirma, recebe assinatura e registra', () => {
   const s = criarScript()
-  assert.equal(s.chamarScript({ acao: 'pedir', email: 'Ana@Empresa.com.br' }).ok, true)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'Ana@Empresa.TEST' }).ok, true)
   assert.equal(s.emails.length, 1)
-  assert.equal(s.emails[0].to, 'ana@empresa.com.br')
+  assert.equal(s.emails[0].to, 'ana@empresa.test')
   const cod = codigoDoEmail(s.emails)
   const errado = cod === '000000' ? '111111' : '000000'
-  assert.equal(s.chamarScript({ acao: 'confirmar', email: 'ana@empresa.com.br', codigo: errado }).ok, false)
+  assert.equal(s.chamarScript({ acao: 'confirmar', email: 'ana@empresa.test', codigo: errado }).ok, false)
   assert.equal(s.linhas.length, 1, 'código errado não registra além da solicitação')
-  const r = s.chamarScript({ acao: 'confirmar', email: 'ana@empresa.com.br', codigo: cod })
+  const r = s.chamarScript({ acao: 'confirmar', email: 'ana@empresa.test', codigo: cod })
   assert.equal(r.ok, true)
   assert.ok(r.token)
   assert.equal(s.linhas.length, 2)
-  assert.equal(s.linhas[0][1], 'ana@empresa.com.br')
-  assert.equal(s.chamarScript({ acao: 'confirmar', email: 'ana@empresa.com.br', codigo: cod }).ok, false, 'código só vale uma vez')
-  assert.equal(s.chamarScript({ acao: 'visita', email: 'ana@empresa.com.br', token: r.token }).ok, true)
-  assert.equal(s.chamarScript({ acao: 'visita', email: 'ana@empresa.com.br', token: r.token }).ok, true, 'segunda abertura no mesmo dia também registra')
+  assert.equal(s.linhas[0][1], 'ana@empresa.test')
+  assert.equal(s.chamarScript({ acao: 'confirmar', email: 'ana@empresa.test', codigo: cod }).ok, false, 'código só vale uma vez')
+  assert.equal(s.chamarScript({ acao: 'visita', email: 'ana@empresa.test', token: r.token }).ok, true)
+  assert.equal(s.chamarScript({ acao: 'visita', email: 'ana@empresa.test', token: r.token }).ok, true, 'segunda abertura no mesmo dia também registra')
   const lembradas = s.linhas.filter((l) => l[2] === 'sessão lembrada')
   assert.equal(lembradas.length, 2, 'cada acesso com sessão lembrada é uma linha')
-  assert.ok(lembradas.every((l) => l[0] instanceof Date && l[1] === 'ana@empresa.com.br'), 'linha com data/hora e e-mail')
-  assert.equal(s.chamarScript({ acao: 'visita', email: 'outro@empresa.com.br', token: r.token }).ok, false, 'assinatura de outro e-mail não vale')
-  assert.equal(s.chamarScript({ acao: 'visita', email: 'ana@empresa.com.br', token: 'falso' }).ok, false)
+  assert.ok(lembradas.every((l) => l[0] instanceof Date && l[1] === 'ana@empresa.test'), 'linha com data/hora e e-mail')
+  assert.equal(s.chamarScript({ acao: 'visita', email: 'outro@empresa.test', token: r.token }).ok, false, 'assinatura de outro e-mail não vale')
+  assert.equal(s.chamarScript({ acao: 'visita', email: 'ana@empresa.test', token: 'falso' }).ok, false)
 })
 
 test('script: recusa e-mail inválido, trava tentativas e limita pedidos', () => {
   const s = criarScript()
   assert.equal(s.chamarScript({ acao: 'pedir', email: 'invalido' }).ok, false)
   assert.equal(s.emails.length, 0)
-  s.chamarScript({ acao: 'pedir', email: 'b@banco.example' })
+  s.chamarScript({ acao: 'pedir', email: 'b@banco.test' })
   const cod = codigoDoEmail(s.emails)
   const errado = cod === '000000' ? '111111' : '000000'
-  for (let i = 0; i < 5; i++) s.chamarScript({ acao: 'confirmar', email: 'b@banco.example', codigo: errado })
-  assert.equal(s.chamarScript({ acao: 'confirmar', email: 'b@banco.example', codigo: cod }).ok, false, 'após 5 erros o código acerta mas já foi travado')
-  for (let i = 0; i < 4; i++) s.chamarScript({ acao: 'pedir', email: 'b@banco.example' })
-  assert.equal(s.chamarScript({ acao: 'pedir', email: 'b@banco.example' }).ok, false, 'sexto pedido na hora é barrado')
+  for (let i = 0; i < 5; i++) s.chamarScript({ acao: 'confirmar', email: 'b@banco.test', codigo: errado })
+  assert.equal(s.chamarScript({ acao: 'confirmar', email: 'b@banco.test', codigo: cod }).ok, false, 'após 5 erros o código acerta mas já foi travado')
+  for (let i = 0; i < 4; i++) s.chamarScript({ acao: 'pedir', email: 'b@banco.test' })
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'b@banco.test' }).ok, false, 'sexto pedido na hora é barrado')
 })
 
 test('script: sem cota diária de e-mails avisa e não envia', () => {
   const s = criarScript()
   s.setCota(0)
-  const r = s.chamarScript({ acao: 'pedir', email: 'd@banco.example' })
+  const r = s.chamarScript({ acao: 'pedir', email: 'd@banco.test' })
   assert.equal(r.ok, false)
   assert.equal(s.emails.length, 0)
 })
 
 test('script: e-mail autorizado recebe código e, ao confirmar, entra sozinho na aba Liberados (sem repetir)', () => {
   const s = criarScript()
-  assert.equal(s.chamarScript({ acao: 'pedir', email: 'Novo@BANCO.EXAMPLE' }).ok, true)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'Novo@BANCO.TEST' }).ok, true)
   assert.equal(s.emails.length, 1)
   assert.equal(s.linhasDe('Liberados').length, 0, 'só pedir o código não libera')
-  const t = s.chamarScript({ acao: 'confirmar', email: 'novo@banco.example', codigo: codigoDoEmail(s.emails) })
+  const t = s.chamarScript({ acao: 'confirmar', email: 'novo@banco.test', codigo: codigoDoEmail(s.emails) })
   assert.equal(t.ok, true)
   assert.equal(s.linhasDe('Liberados').length, 1)
-  assert.equal(s.linhasDe('Liberados')[0][0], 'novo@banco.example')
+  assert.equal(s.linhasDe('Liberados')[0][0], 'novo@banco.test')
   assert.ok(s.linhasDe('Liberados')[0][1] instanceof Date)
-  s.chamarScript({ acao: 'pedir', email: 'novo@banco.example' })
-  assert.equal(s.chamarScript({ acao: 'confirmar', email: 'novo@banco.example', codigo: codigoDoEmail(s.emails) }).ok, true)
+  s.chamarScript({ acao: 'pedir', email: 'novo@banco.test' })
+  assert.equal(s.chamarScript({ acao: 'confirmar', email: 'novo@banco.test', codigo: codigoDoEmail(s.emails) }).ok, true)
   assert.equal(s.linhasDe('Liberados').length, 1, 'segunda confirmação não duplica')
   assert.equal(s.linhas.filter((l) => l[2] === 'entrada com código').length, 2, 'cada confirmação fica registrada em Acessos')
 })
 
 test('script: e-mail bloqueado não recebe código; quem é bloqueado depois perde o acesso', () => {
-  const s = criarScript({ bloqueados: ['Estranho@banco.example'] })
-  const r = s.chamarScript({ acao: 'pedir', email: 'estranho@banco.example' })
+  const s = criarScript({ bloqueados: ['Estranho@banco.test'] })
+  const r = s.chamarScript({ acao: 'pedir', email: 'estranho@banco.test' })
   assert.equal(r.ok, false)
   assert.match(r.erro, /bloqueado/)
   assert.equal(s.emails.length, 0, 'nenhum código enviado')
-  s.chamarScript({ acao: 'pedir', email: 'ana@empresa.com.br' })
-  const t = s.chamarScript({ acao: 'confirmar', email: 'ana@empresa.com.br', codigo: codigoDoEmail(s.emails) })
+  s.chamarScript({ acao: 'pedir', email: 'ana@empresa.test' })
+  const t = s.chamarScript({ acao: 'confirmar', email: 'ana@empresa.test', codigo: codigoDoEmail(s.emails) })
   assert.equal(t.ok, true)
-  s.bloq.appendRow(['ana@empresa.com.br'])
+  s.bloq.appendRow(['ana@empresa.test'])
   const antes = s.linhas.length
-  assert.equal(s.chamarScript({ acao: 'visita', email: 'ana@empresa.com.br', token: t.token }).ok, false)
+  assert.equal(s.chamarScript({ acao: 'visita', email: 'ana@empresa.test', token: t.token }).ok, false)
   assert.equal(s.linhas.length, antes)
 })
 
 test('script: não há entrada sem código — a antiga aba Entrada direta é ignorada', () => {
   const s = criarScript({ diretos: ['Colega@Instituicao2-Instituição.com.br'] })
-  const r = s.chamarScript({ acao: 'pedir', email: 'colega@empresa.com.br' })
+  const r = s.chamarScript({ acao: 'pedir', email: 'colega@empresa.test' })
   assert.equal(r.ok, true)
   assert.equal(r.token, undefined, 'pedir nunca devolve acesso')
   assert.equal(s.emails.length, 1, 'o código é enviado como para qualquer e-mail')
   assert.equal(s.linhasDe('Liberados').length, 0, 'só pedir não libera')
   assert.equal(s.linhas.filter((l) => l[2] === 'entrada direta').length, 0)
-  const t = s.chamarScript({ acao: 'confirmar', email: 'colega@empresa.com.br', codigo: codigoDoEmail(s.emails) })
+  const t = s.chamarScript({ acao: 'confirmar', email: 'colega@empresa.test', codigo: codigoDoEmail(s.emails) })
   assert.equal(t.ok, true, 'confirmando o código, entra')
   assert.ok(t.token)
-  assert.equal(s.chamarScript({ acao: 'visita', email: 'colega@empresa.com.br', token: t.token }).ok, true)
-  s.bloq.appendRow(['colega@empresa.com.br'])
-  assert.equal(s.chamarScript({ acao: 'pedir', email: 'colega@empresa.com.br' }).ok, false, 'bloqueio continua valendo')
+  assert.equal(s.chamarScript({ acao: 'visita', email: 'colega@empresa.test', token: t.token }).ok, true)
+  s.bloq.appendRow(['colega@empresa.test'])
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'colega@empresa.test' }).ok, false, 'bloqueio continua valendo')
 })
 
-test('script: sessão vale 1 dia para todos; vencida, adulterada ou antiga pede entrada de novo', () => {
+test('script: sessão vale 30 dias para todos; vencida, adulterada ou antiga pede entrada de novo', () => {
   const s = criarScript()
-  const email = 'ana@empresa.com.br'
+  const email = 'ana@empresa.test'
   s.chamarScript({ acao: 'pedir', email })
   const t = s.chamarScript({ acao: 'confirmar', email, codigo: codigoDoEmail(s.emails) })
   assert.equal(t.ok, true)
   const agora = Math.floor(Date.now() / 1000)
-  assert.ok(Math.abs(t.expiraEm - (agora + 1 * 24 * 3600)) <= 5, 'vencimento em 1 dia')
+  assert.ok(Math.abs(t.expiraEm - agora - DURACAO_SESSAO_S) < 5, 'vence em 30 dias corridos')
   assert.equal(Number(t.token.split('.')[0]), t.expiraEm, 'vencimento vai dentro do token')
   assert.equal(s.chamarScript({ acao: 'validar', email, token: t.token }).ok, true)
   const seteDias = s.tokenComVencimento(email, agora + 7 * 24 * 3600)
-  assert.equal(s.chamarScript({ acao: 'validar', email, token: seteDias }).revogado, true, 'sessão antiga de 7 dias cai na troca')
+  assert.equal(s.chamarScript({ acao: 'validar', email, token: seteDias }).ok, true, 'sessão de 7 dias já emitida vale até vencer')
   const vencido = s.tokenComVencimento(email, agora - 60)
   const r = s.chamarScript({ acao: 'validar', email, token: vencido })
   assert.equal(r.ok, false); assert.equal(r.revogado, true); assert.match(r.erro, /sessão venceu/)
   assert.equal(s.chamarScript({ acao: 'visita', email, token: vencido }).ok, false, 'visita com sessão vencida não registra')
   const adulterado = (t.expiraEm + 86400) + '.' + t.token.split('.')[1]
   assert.equal(s.chamarScript({ acao: 'validar', email, token: adulterado }).revogado, true, 'mudar a data quebra a assinatura')
-  const longeDemais = s.tokenComVencimento(email, agora + 30 * 24 * 3600)
+  const longeDemais = s.tokenComVencimento(email, agora + DURACAO_SESSAO_S + 6 * 60)
   assert.equal(s.chamarScript({ acao: 'validar', email, token: longeDemais }).revogado, true, 'teto de validade mesmo assinado')
   assert.equal(s.chamarScript({ acao: 'validar', email, token: 'assinatura-antiga-sem-vencimento' }).revogado, true, 'token antigo não vale')
   // Login por código segue funcionando depois do vencimento.
@@ -198,14 +219,14 @@ test('script: sessão vale 1 dia para todos; vencida, adulterada ou antiga pede 
 
 
 test('script: cada nova solicitação gera uma linha antes do OTP, inclusive cadastrado e ex-direto', () => {
-  const s = criarScript({ diretos: ['direto@banco.example'] })
-  for (const email of ['novo@banco.example', 'direto@banco.example']) {
+  const s = criarScript({ diretos: ['direto@banco.test'] })
+  for (const email of ['novo@banco.test', 'direto@banco.test']) {
     for (let i = 0; i < 3; i++) {
       const pedido = `pedido_valido_${email[0]}_${i}`
       const r = s.chamarScript({ acao: 'pedir', email, pedido })
       assert.equal(r.ok, true)
       assert.deepEqual(s.chamarScript({ acao: 'pedir', email, pedido }), r)
-      if (email === 'novo@banco.example' && i === 0) s.chamarScript({ acao: 'confirmar', email, codigo: codigoDoEmail(s.emails) })
+      if (email === 'novo@banco.test' && i === 0) s.chamarScript({ acao: 'confirmar', email, codigo: codigoDoEmail(s.emails) })
     }
     assert.equal(s.linhas.filter(l => l[1] === email && l[2] === 'solicitacao').length, 3)
   }
@@ -214,53 +235,68 @@ test('script: cada nova solicitação gera uma linha antes do OTP, inclusive cad
 })
 
 test('script: inválido e bloqueado não contam; cota esgotada é tentativa, não sucesso', () => {
-  const s = criarScript({ bloqueados: ['bloqueado@banco.example'] })
-  for (const email of ['invalido', 'bloqueado@banco.example']) s.chamarScript({ acao: 'pedir', email })
+  const s = criarScript({ bloqueados: ['bloqueado@banco.test'] })
+  for (const email of ['invalido', 'bloqueado@banco.test']) s.chamarScript({ acao: 'pedir', email })
   assert.equal(s.linhas.length, 0)
   s.setCota(0)
-  assert.equal(s.chamarScript({ acao: 'pedir', email: 'valido@banco.example' }).ok, false)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'valido@banco.test' }).ok, false)
   assert.equal(s.linhas.length, 1)
   assert.equal(s.linhas[0][2], 'solicitacao')
   assert.equal(s.emails.length, 0)
 })
 
 test('script: validar sessão não grava acesso, e Bloqueados prevalece sem esperar outro dia', () => {
- const s=criarScript({diretos:['direto@banco.example']})
- s.chamarScript({acao:'pedir',email:'direto@banco.example'})
- const acesso=s.chamarScript({acao:'confirmar',email:'direto@banco.example',codigo:codigoDoEmail(s.emails)})
+ const s=criarScript({diretos:['direto@banco.test']})
+ s.chamarScript({acao:'pedir',email:'direto@banco.test'})
+ const acesso=s.chamarScript({acao:'confirmar',email:'direto@banco.test',codigo:codigoDoEmail(s.emails)})
  const antes=s.linhas.length
- for(let i=0;i<3;i++) assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.example',token:acesso.token}).ok,true)
+ for(let i=0;i<3;i++) assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.test',token:acesso.token}).ok,true)
  assert.equal(s.linhas.length,antes)
- s.bloq.appendRow([' DIRETO@BANCO.EXAMPLE '])
- assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.example',token:acesso.token}).ok,false)
- assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.example',token:acesso.token}).revogado,true)
+ s.bloq.appendRow([' DIRETO@BANCO.TEST '])
+ assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.test',token:acesso.token}).ok,false)
+ assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.test',token:acesso.token}).revogado,true)
  assert.equal(s.linhas.length,antes)
- assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.example',token:'invalido'}).ok,false)
- assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.example',token:'invalido'}).revogado,true)
+ assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.test',token:'invalido'}).ok,false)
+ assert.equal(s.chamarScript({acao:'validar',email:'direto@banco.test',token:'invalido'}).revogado,true)
 })
 
-test('script: domínio tem correspondência exata e substitui liberações antigas de fora', () => {
+test('script: só entram o e-mail pessoal e os domínios das propriedades; lista vazia não libera ninguém', () => {
   const s = criarScript({ diretos: ['externo@example.test'] })
-  for (const email of ['externo@example.test', 'a@banco.example.example.test', 'a@sub.banco.example', 'a@empresa-errada.com.br', 'a@empresa.com.br.example.test']) {
-    assert.match(s.chamarScript({ acao: 'pedir', email }).erro, /institucional/)
+  for (const email of [
+    'externo@example.test',
+    'a@fake-empresa.test',
+    'a@empresa.test.br',
+    'a@sub.empresa.test',
+    'a@banco.test.br',
+    'a@banco.test.example.test',
+    'a@sub.banco.test',
+    'outro@exemplo.test',
+    'pessoal+alias@exemplo.test',
+  ]) {
+    const pedido = s.chamarScript({ acao: 'pedir', email })
+    assert.equal(pedido.ok, false, email)
+    assert.equal(pedido.erro, 'Este e-mail não tem acesso ao painel.')
     assert.equal(s.chamarScript({ acao: 'confirmar', email, codigo: '123456' }).ok, false)
     assert.equal(s.chamarScript({ acao: 'validar', email, token: 'antigo' }).revogado, true)
     assert.equal(s.chamarScript({ acao: 'visita', email, token: 'antigo' }).revogado, true)
   }
-  assert.equal(s.emails.length, 0)
-  assert.equal(s.linhas.length, 0)
-  assert.equal(s.linhasDe('Liberados').length, 0)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: '  Ana@Empresa.TEST ' }).ok, true)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'bia@banco.test' }).ok, true)
+  assert.equal(s.emails.length, 2)
+  const vazio = criarScript({ semLista: true })
+  assert.equal(vazio.chamarScript({ acao: 'pedir', email: 'ana@empresa.test' }).ok, false)
+  assert.equal(vazio.chamarScript({ acao: 'pedir', email: 'pessoal@exemplo.test' }).erro, 'Este e-mail não tem acesso ao painel.')
+  assert.equal(vazio.emails.length, 0)
 })
 
 test('script: e-mail pessoal só entra sem código com a chave do aparelho; só e-mail, alias e equipe não', () => {
   const s = criarScript()
-  const email = 'pessoal@example.test'
-  assert.equal(s.chamarScript({ acao: 'pedir', email }).ok, false)
-  s.setEmailPessoal(' PESSOAL@EXAMPLE.TEST ')
-  assert.equal(s.chamarScript({ acao: 'pedir', email: 'pessoal+alias@example.test' }).ok, false)
+  const email = 'pessoal@exemplo.test'
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'outro@exemplo.test' }).ok, false)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'pessoal+alias@exemplo.test' }).ok, false)
   const chave = 'chave-de-teste-com-mais-de-32-caracteres'
   s.setChaveAparelho(chave)
-  const semChave = s.chamarScript({ acao: 'pedir', email })
+  const semChave = s.chamarScript({ acao: 'pedir', email: ' Pessoal@Exemplo.TEST ' })
   assert.equal(semChave.ok, true); assert.equal(semChave.token, undefined, 'só o e-mail não entra: cai no código')
   assert.equal(s.emails.length, 1)
   const errada = s.chamarScript({ acao: 'pedir', email, chaveAparelho: 'chave-errada-com-mais-de-32-caracteres!' })
@@ -270,21 +306,96 @@ test('script: e-mail pessoal só entra sem código com a chave do aparelho; só 
   assert.equal(r.direto, true)
   assert.ok(r.token, 'sessão pronta, sem código')
   assert.equal(s.emails.length, 2, 'entrada direta não envia e-mail novo')
-  const agora = Math.floor(Date.now() / 1000)
-  assert.ok(Math.abs(r.expiraEm - (agora + 1 * 24 * 3600)) <= 5, 'sessão de 1 dia também para ele')
+  assert.ok(Math.abs(r.expiraEm - Date.now() / 1000 - DURACAO_SESSAO_S) < 5, 'sessão do pessoal também vale 30 dias')
   assert.equal(s.chamarScript({ acao: 'validar', email, token: r.token }).ok, true)
   assert.equal(s.linhas.filter((l) => l[2] === 'entrada direta').length, 1)
   // Equipe continua com código: pedir não devolve sessão.
-  const equipe = s.chamarScript({ acao: 'pedir', email: 'ana@empresa.com.br' })
+  const equipe = s.chamarScript({ acao: 'pedir', email: 'ana@empresa.test' })
   assert.equal(equipe.ok, true)
   assert.equal(equipe.token, undefined)
   assert.equal(s.emails.length, 3)
-  // Bloqueado barra até o pessoal, e remover a propriedade revoga a sessão dele.
+  // Bloqueado barra até o pessoal. A lista fixa não depende mais da propriedade antiga.
   s.bloq.appendRow([email])
   assert.equal(s.chamarScript({ acao: 'pedir', email }).ok, false)
   assert.equal(s.chamarScript({ acao: 'validar', email, token: r.token }).revogado, true)
-  s.setEmailPessoal('')
-  assert.equal(s.chamarScript({ acao: 'validar', email, token: r.token }).revogado, true)
+})
+
+test('script: código de 6 dígitos fica só no corpo; o assunto não leva o número', () => {
+  const s = criarScript()
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'ana@empresa.test' }).ok, true)
+  assert.equal(s.emails[0].subject, 'Seu código de acesso ao PEME')
+  assert.doesNotMatch(s.emails[0].subject, /\d{6}/)
+  assert.match(s.emails[0].body, /é \d{6}\./)
+  const fonte = readFileSync(new URL('../../docs/cadastro-email/cadastro.gs', import.meta.url), 'utf8')
+  assert.doesNotMatch(fonte, /Math\.random/)
+  assert.match(fonte, /Utilities\.getUuid\(\)/)
+  assert.match(fonte, /computeDigest\(Utilities\.DigestAlgorithm\.SHA_256/)
+  assert.match(fonte, /n < limite/)
+})
+
+test('pedir e confirmar código usam o mesmo prazo de 15 segundos da validação', async () => {
+  const { pedirCodigo, confirmarCodigo, registrarVisita, PRAZO_ACESSO_MS } = await import('../src/acessoEmail.js')
+  assert.equal(PRAZO_ACESSO_MS, 15000)
+  let signal
+  const pedir = await pedirCodigo('ana@empresa.test', { url: 'https://fixture.invalid', timeoutMs: 10, fetchFn: async (_, opts) => { signal = opts.signal; return new Promise(() => {}) } })
+  assert.equal(pedir.ok, false)
+  assert.equal(pedir.rede, true)
+  assert.match(pedir.erro, /demorou|Tente de novo/)
+  assert.equal(signal.aborted, true)
+  const confirmar = await confirmarCodigo('ana@empresa.test', '123456', { url: 'https://fixture.invalid', timeoutMs: 10, fetchFn: async () => new Promise(() => {}) })
+  assert.equal(confirmar.ok, false)
+  assert.equal(confirmar.rede, true)
+  assert.match(confirmar.erro, /demorou|Tente de novo/)
+  let signalVisita
+  const visita = await registrarVisita({ email: 'ana@empresa.test', token: 'fixture' }, { url: 'https://fixture.invalid', timeoutMs: 10, fetchFn: async (_, opts) => { signalVisita = opts.signal; return new Promise(() => {}) } })
+  assert.equal(visita.ok, false)
+  assert.equal(visita.rede, true)
+  assert.equal(signalVisita.aborted, true)
+  const fonte = readFileSync(new URL('../src/acessoEmail.js', import.meta.url), 'utf8')
+  assert.match(fonte, /timeoutMs: PRAZO_ACESSO_MS/)
+  assert.match(fonte, /registrarVisita = \(acesso, opts\) => chamar\('visita', acesso, \{ timeoutMs: PRAZO_ACESSO_MS/)
+  const tela = readFileSync(new URL('../src/AcessoPorEmail.jsx', import.meta.url), 'utf8')
+  assert.match(tela, /finally \{ envioEmCurso\.current = false; setOcupado\(false\) \}/)
+  assert.match(tela, /finally \{ setOcupado\(false\) \}/)
+  assert.doesNotMatch(tela, /emailPermitido/)
+  assert.match(tela, /Digite um e-mail válido/)
+})
+
+test('script: 30 dias corridos desde o código, sem renovar; bloqueio vale na abertura seguinte', () => {
+  const s = criarScript()
+  const email = 'ana@empresa.test'
+  const inicio = Date.parse('2026-06-15T18:00:00Z')
+  const dia = 24 * 3600 * 1000
+  s.setAgora(inicio)
+  s.chamarScript({ acao: 'pedir', email })
+  const t = s.chamarScript({ acao: 'confirmar', email, codigo: codigoDoEmail(s.emails) })
+  assert.equal(t.expiraEm, (inicio + 30 * dia) / 1000)
+  s.setAgora(inicio + 29 * dia)
+  const visita = s.chamarScript({ acao: 'visita', email, token: t.token })
+  assert.deepEqual(visita, { ok: true }, 'abrir não devolve sessão nova')
+  s.setAgora(inicio + 30 * dia - 1000)
+  assert.equal(s.chamarScript({ acao: 'validar', email, token: t.token }).ok, true)
+  s.setAgora(inicio + 30 * dia)
+  const depois = s.chamarScript({ acao: 'validar', email, token: t.token })
+  assert.equal(depois.revogado, true)
+  assert.match(depois.erro, /sessão venceu/)
+  s.setAgora(inicio + 10 * dia)
+  s.bloq.appendRow([email])
+  assert.equal(s.chamarScript({ acao: 'validar', email, token: t.token }).revogado, true)
+})
+
+test('script: a mesma abertura não repete a linha; aberturas diferentes e site antigo registram', () => {
+  const s = criarScript()
+  const email = 'ana@empresa.test'
+  s.chamarScript({ acao: 'pedir', email })
+  const { token } = s.chamarScript({ acao: 'confirmar', email, codigo: codigoDoEmail(s.emails) })
+  const total = () => s.linhas.filter((l) => l[2] === 'sessão lembrada').length
+  const visita = (abertura) => s.chamarScript({ acao: 'visita', email, token, ...(abertura ? { abertura } : {}) })
+  for (let i = 0; i < 2; i++) assert.equal(visita('abertura-de-teste-1').ok, true)
+  assert.equal(total(), 1)
+  visita('abertura-de-teste-2'); assert.equal(total(), 2)
+  visita(); visita(); assert.equal(total(), 4, 'site antigo, sem identificador')
+  assert.equal(visita('ruim').ok, false); assert.equal(total(), 4)
 })
 
 test('timeout limita validação pendente e permite uma nova chamada', async () => {
@@ -309,6 +420,6 @@ test('sessão vencida sem marca revogado encerra e volta para entrada por códig
   assert.equal(sessaoEncerrada({ ok: false, rede: true, erro: 'Sessão vencida. Entre de novo.' }), false, 'falha de rede não apaga sessão')
   assert.equal(sessaoEncerrada({ ok: true }), false)
   const tela = readFileSync(new URL('../src/AcessoPorEmail.jsx', import.meta.url), 'utf8')
-  assert.match(tela, /sessaoEncerrada\(r\)\) \{[\s\S]*?limparAcesso\(\); setEmail\(acesso\.email\); setEtapa\('email'\); setAcesso\(null\)/)
+  assert.match(tela, /sessaoEncerrada\(r\)\) \{[\s\S]*?if \(registrarVisitaAtiva\) limparAcesso\(\); setEmail\(acesso\.email\); setEtapa\('email'\); setAcesso\(null\)/)
   assert.match(tela, /Entrar com código por e-mail/)
 })

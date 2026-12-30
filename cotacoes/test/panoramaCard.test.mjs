@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as market from '../src/marketPopup.js'
 import { readFileSync } from 'node:fs'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 test('cartão compacto reaproveita as cinco variações e não converte ausência em zero', () => {
   const fx = [
@@ -24,7 +25,7 @@ test('cartão compacto reaproveita as cinco variações e não converte ausênci
 
 test('imagem do Panorama e gráficos sem o texto referência anterior', () => {
   for (const file of ['panoramaCard.js', 'Resumo.jsx', 'HistoryChart.jsx']) {
-    const src = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
+    const src = ['Resumo.jsx','HistoryChart.jsx'].includes(file) ? fonteModulo(file) : readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
     assert.doesNotMatch(src, /referência anterior/, file)
   }
 })

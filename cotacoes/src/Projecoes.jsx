@@ -70,8 +70,9 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
             <tbody>{INSTITUTIONS.map((name) => {
               const ref = name === 'FOCUS'
               const dia = ref ? dataFocus : idadeProjecao(bancoPorNome[name]?.date) && bancoPorNome[name].date
+              const fonte = !ref && !semHistorico && bancoPorNome[name]?.url?.startsWith('https://') ? bancoPorNome[name].url : null
               return <tr key={name} className={ref ? 'sc-ref' : undefined}>
-                <th scope="row"><span className="sc-inst"><Marca name={name} />{ref ? 'Focus' : <span className="sc-sr">{name}</span>}</span></th>
+                <th scope="row"><span className="sc-inst">{fonte ? <a className="sc-logo-link" href={fonte} target="_blank" rel="noopener noreferrer" title="Abrir a fonte"><Marca name={name} /><svg className="sc-logo-seta" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" /></svg><span className="sc-sr">{name}: abrir a fonte das projeções em nova aba</span></a> : <><Marca name={name} />{ref ? 'Focus' : <span className="sc-sr">{name}</span>}</>}</span></th>
                 {YEARS.map((y) => INDICATORS.map((indicator, i) => {
                   const value = scenarioValue(name, indicator, y, focus, banks)
                   const cmp = ref ? null : compareToFocus(value, scenarioValue('FOCUS', indicator, y, focus, banks))
@@ -91,7 +92,7 @@ export default function Projecoes({ macro, searchTarget, semHistorico = false })
             const bank = bancoPorNome[name]
             return <p key={name}><span className="sc-inst"><Marca name={name} /><span className="sc-sr">{name}</span></span>: {bank?.date ? date(bank.date) : bank?.checkedAt ? 'data-base não informada' : 'fonte pendente'}{bank?.checkedAt && ` · conferido em ${date(bank.checkedAt)}`}{bank?.note ? ` · ${bank.note}` : ''}{bank?.url?.startsWith('https://') && <> · <a href={bank.url} target="_blank" rel="noopener noreferrer">Fonte dos números</a></>}{bank?.portalUrl?.startsWith('https://') && <> · <a href={bank.portalUrl} target="_blank" rel="noopener noreferrer">Portal</a></>}.</p>
           })}
-          <p>Projeções dos bancos são conferidas nas fontes oficiais de cada banco a cada 45 dias; datas e metodologias podem diferir.{banks?.reviewedAt ? ` Conferidas em ${date(banks.reviewedAt)}` : ''}{banks?.nextReviewAt ? `; próxima revisão até ${date(banks.nextReviewAt)}.` : '.'} Sujeitas a revisão, não constituem recomendação.</p>
+          <p>Projeções dos bancos são conferidas nas fontes oficiais de cada banco a cada 30 dias; datas e metodologias podem diferir.{banks?.reviewedAt ? ` Conferidas em ${date(banks.reviewedAt)}` : ''}{banks?.nextReviewAt ? `; próxima revisão até ${date(banks.nextReviewAt)}.` : '.'} Sujeitas a revisão, não constituem recomendação.</p>
         </div>
         </Aviso>
           {failed && <p role="status">Não foi possível carregar as projeções dos bancos.</p>}

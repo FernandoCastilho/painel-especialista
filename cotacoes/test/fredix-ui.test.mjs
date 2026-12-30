@@ -23,10 +23,10 @@ async function montar(t, { endpoint = 'https://fredix.exemplo.dev', perguntar = 
   await r.settle()
   const achar = fn => nodes(r.value).find(fn)
   const porId = id => achar(n => n.props?.id === id)
-  achar(n => n.props?.className?.includes('fredix-trigger')).ref.current = { focus() {} }
-  porId('fredix-pergunta').ref.current = { focus() {} }
+  achar(n => n.props?.className?.includes('fredix-trigger')).props.ref.current = { focus() {} }
+  porId('fredix-pergunta').props.ref.current = { focus() {} }
   const dialogo = { open: false, showModal() { this.open = true }, close() { this.open = false } }
-  porId('fredix-dialog').ref.current = dialogo
+  porId('fredix-dialog').props.ref.current = dialogo
   const abrir = async () => { achar(n => n.props?.className?.includes('fredix-trigger')).props.onClick(); await r.settle() }
   const escrever = async texto => { porId('fredix-pergunta').props.onChange({ target: { value: texto } }); await r.settle() }
   const enviar = async () => { await achar(n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await r.settle() }

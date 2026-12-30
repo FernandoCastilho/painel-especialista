@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { BASE_DADOS, ARQUIVOS_COBERTOS, ATRIBUICOES } from '../src/baseDados.js'
 import { FONTES } from '../src/governanca.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
-const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')
+const src = (f) => ['Resumo.jsx','HistoryChart.jsx','FinameMateriais.jsx','KnowledgeMap.jsx'].includes(f) ? fonteModulo(f) : readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')
 
 // Estes caminhos são insumos do empacotamento, não arquivos servidos pelo painel.
 const metadadosInternos = new Set(['$RUNNER_TEMP/pages-release-data.json', 'HEAD:cotacoes/src/ibgeCbsSnapshot.json'])

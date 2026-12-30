@@ -3,6 +3,7 @@ import './CalculatorStandard.css'
 import './CambioFuturo.css'
 import './CambioFuturoCenario.css'
 import CalcBack from './CalcBack.jsx'
+import DateBR from './DateBR.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import Flag from './Flag.jsx'
 import { Plot, useWidth } from './HistoryChart.jsx'
@@ -161,12 +162,14 @@ export function Input({ id, label, value, change, type = 'text', error, compact,
   const displayed = money && !editing ? formatMoneyText(value) : value
   return <div className={`cx-field${compact ? ' cf-c-compact-field' : ''}`}>
     <label htmlFor={id}>{label}</label>
-    <input id={id} type={type} min={min} inputMode={type === 'text' ? 'decimal' : undefined} autoComplete="off"
+    {type === 'date'
+      ? <DateBR id={id} min={min} value={value} onChange={change} aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-erro' : undefined} />
+      : <input id={id} type={type} min={min} inputMode={type === 'text' ? 'decimal' : undefined} autoComplete="off"
       value={displayed} onChange={event => change(event.target.value)}
       // Cotações ficam no padrão brasileiro ao sair do campo, gravadas por fixar (sem os efeitos de change); dinheiro já aparece formatado fora da edição.
       onFocus={money ? () => setEditing(true) : undefined} onBlur={money ? () => setEditing(false) : fixar ? formatarAoSair(parseDecimal, fixar) : undefined}
       aria-invalid={error ? true : undefined}
-      aria-describedby={error ? id + '-erro' : undefined} />
+      aria-describedby={error ? id + '-erro' : undefined} />}
     {error && <small id={id + '-erro'} className="cf-resultado-status">{error}</small>}
   </div>
 }

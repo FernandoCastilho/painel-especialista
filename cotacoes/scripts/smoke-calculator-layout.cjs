@@ -103,8 +103,8 @@ async function verificarTelaGiro(page, label) {
     const prefixo = document.createRange()
     prefixo.selectNodeContents(unidade.firstChild)
     return {
-      largura: raiz.clientWidth, document: raiz.scrollWidth,
-      cartoes: ['#simulationBox', '#advCosts'].map(caixa), resultado: raiz.querySelector('#results27').getClientRects().length,
+      largura: raiz.clientWidth, janela: raiz.ownerDocument.defaultView.innerWidth, document: raiz.scrollWidth,
+      cartoes: ['#simulationBox', '#advCosts', '#results27'].map(caixa),
       blocos: ['#terms', '#termsBox', '#flow', '#scenarioDialog'].map(caixa),
       campos: campos.length, menores: campos.filter(e => e.offsetHeight < (raiz.clientWidth > 1000 ? 36 : 44))
         .map(e => e.id || e.dataset.pay || e.querySelector('input,select')?.id),
@@ -122,10 +122,18 @@ async function verificarTelaGiro(page, label) {
   assert.equal(geometria.prefixo, true, label + ': valor sem sobrepor o prefixo')
   assert.deepEqual(geometria.desalinhados, [], label + ': campos de cada linha alinhados')
   assert.deepEqual(geometria.ativos, ['termMain'])
-  // Sem o quadro Resultado (24/12/2026), os dois cartões ocupam a largura toda, um abaixo do outro.
-  const [dados,encargos] = cartoes
-  assert.equal(geometria.resultado, 0, label + ': sem o quadro Resultado')
-  assert.ok(encargos.y >= dados.base && Math.abs(dados.largura - encargos.largura) < 2, label + ': cartões empilhados sem sobreposição')
+  // Como no BNDES (28/12/2026): três colunas no computador, duas na tela média com o resultado à direita.
+  // No celular o Resultado não aparece, e os dois cartões ficam um abaixo do outro.
+  const [dados,encargos,resultado] = cartoes
+  const mesmaLinha = (a, b) => Math.abs(a.y - b.y) < 2 && b.x >= a.fim
+  if (geometria.janela >= 1152) {
+    assert.ok(mesmaLinha(dados, encargos) && mesmaLinha(encargos, resultado), label + ': três quadros lado a lado')
+    assert.ok(Math.abs(dados.largura - encargos.largura) < 2 && Math.abs(dados.largura - resultado.largura) < 2, label + ': colunas iguais')
+  } else {
+    assert.ok(encargos.y >= dados.base && Math.abs(dados.largura - encargos.largura) < 2, label + ': cartões empilhados sem sobreposição')
+    if (geometria.janela > 760) assert.ok(mesmaLinha(dados, resultado), label + ': resultado à direita dos dados')
+    else assert.equal(resultado.largura, 0, label + ': sem o quadro Resultado no celular')
+  }
   for (let i = 1; i < blocos.length; i++) {
     assert.ok(blocos[i].y >= blocos[i-1].base, label + ': simulação, prazos, parcelas e cenários nessa ordem')
     assert.ok(Math.abs(blocos[i].largura - blocos[0].largura) < 2, label + ': quadros na largura dos cartões')
@@ -180,7 +188,7 @@ async function assertWorkspace(page, section, label) {
   const integrada = await section.locator('iframe.giro-simulador').count() > 0
   if (integrada) await verificarTelaGiro(page, label)
   const conteudo = integrada ? telaGiro(page) : section
-  const controls = integrada ? null : await section.locator('input:not([type=checkbox]):not([type=hidden]), select, textarea, .fi-help > button').evaluateAll(elements => elements.filter(element => element.getClientRects().length).map(element => {
+  const controls = integrada ? null : await section.locator('input:not([type=checkbox]):not([type=hidden]):not(.date-br-native), select, textarea, .fi-help > button').evaluateAll(elements => elements.filter(element => element.getClientRects().length).map(element => {
     const rect = element.getBoundingClientRect()
     // Decisões de 11/11/2026 (Finame) e 18/11/2026 (todas as calculadoras): em tela de computador (acima de 1000px), os campos têm 36px;
     // o "?" e as telas menores seguem com 44px.
@@ -489,17 +497,17 @@ async function fillScenario(page, section, route) {
     assert.match(cet, /CET · parte fixa \(regra do BC\)[\s?]*8,61% a\.a\. LD1 \+ remunerações, sem Selic · líquido R\$\s*98\.992,70/i)
     assert.match(cet, /Custo com Selic projetada[\s?]*23,72% a\.a\./i)
   } else if (route === 'finame-materiais') {
-    await section.locator('.bndes-flow-callout').waitFor()
+    await section.locator('.fm-cen-grade').waitFor()
     assert.equal(await section.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
-    // Premissa do IOF dita uma vez, nos Encargos (Frente B, 15/12/2026): .fm-iof-nota.
-    const eligibilityWarning = section.locator('.fm-iof-nota')
-    assert.equal(await eligibilityWarning.isVisible(), true, 'aviso tributário obrigatório permanece visível')
-    assert.match(await eligibilityWarning.innerText(), /IOF: zero.*FINAME/)
-    for (const label of ['Taxa final a.a.', '1ª parcela', 'Líquido liberado', 'Total', 'CET estimado a.a.']) assert.equal(await section.locator('.fm-cen-grade th[scope=row]').filter({ hasText: label }).first().isVisible(), true, label)
+    // Premissa do IOF dita uma vez, nos Encargos: a linha fica à vista e a base legal, no "?" (desenho de 28/12/2026).
+    const eligibilityWarning = section.locator('.bq-iof')
+    assert.equal(await eligibilityWarning.isVisible(), true, 'isenção do IOF à vista, com a base legal no "?"')
+    assert.match(await eligibilityWarning.innerText(), /IOF[\s\S]*Zero no Finame/)
+    for (const label of ['Taxa final a.a.', '1ª parcela', 'Valor líquido', 'Custo total', 'Total pago', 'CET estimado a.a.']) assert.equal(await section.locator('.fm-cen-grade th[scope=row]').filter({ hasText: label }).first().isVisible(), true, label)
     assert.equal(await section.locator('.fm-hero').count(), 0, 'sem comparação não há faixa vazia')
     await section.locator('#bq-parcelas > summary').click()
     assert.equal(await section.locator('.fm-tabela tbody tr:not(.fm-liberacao)').count(), 48) // prazo padrão de 48 meses (18/11/2026)
-    assert.match(await section.locator('.fm-tabela tbody tr').last().locator('td').last().innerText(), /^R\$\s*0,00$/)
+    assert.match(await section.locator('.fm-tabela tbody tr').last().locator('td').last().innerText(), /^0,00$/)
   }
 }
 
@@ -660,7 +668,7 @@ async function assertComparatorFamily(browser) {
             border:css.borderTopWidth,
             surfaceColor,
             background:css.backgroundColor,
-            telaBndes:!!workspace.querySelector('.cx-finame.bq'),
+            telaBndes:!!workspace.querySelector('.cx-finame.bq')?.getClientRects().length,
             theme:document.documentElement.dataset.theme,
             width:workspace.getBoundingClientRect().width,
             viewport:document.documentElement.clientWidth,
@@ -672,8 +680,8 @@ async function assertComparatorFamily(browser) {
         assert.equal(style.theme, theme, description + ': tema aplicado')
         assert.equal(style.border, '1px', description + ': moldura compartilhada')
         assert.notEqual(style.surfaceColor, 'rgba(0, 0, 0, 0)', description + ': cor da superfície definida')
-        // Desenho aprovado em 28/12/2026: no escuro, as linhas do BNDES usam o fundo preto do Capital de Giro (--p-bg), com os quadros em grafite por cima.
-        const fundo = style.telaBndes && theme === 'dark' ? 'rgb(5, 5, 5)' : style.surfaceColor
+        // Desenho aprovado em 28/12/2026: as linhas do BNDES usam o fundo do Capital de Giro (--p-bg), com os quadros por cima.
+        const fundo = style.telaBndes ? (theme === 'dark' ? 'rgb(5, 5, 5)' : 'rgb(244, 244, 244)') : style.surfaceColor
         assert.equal(style.background, fundo, description + ': fundo renderizado usa a superfície da família')
         assert.ok(style.document <= style.viewport + 1 && style.headingWidth <= style.width, description + ': conteúdo contido na tela')
         if (route === 'comparador-credito') {
@@ -719,7 +727,7 @@ async function assertComparatorFamily(browser) {
           assert.ok(geometry.select >= 160 && geometry.value >= 120, details + ': campos da meta têm largura de leitura')
         }
         if (width === 1440 && route === 'finame-materiais') {
-          // Desenho aprovado em 28/12/2026: 01, 02 e 03 lado a lado e a comparação abaixo, em largura total.
+          // Desenho aprovado em 28/12/2026: Dados, Encargos e Resultado lado a lado e a comparação abaixo, em largura total.
           const geometry = await page.locator('.cx-finame .bq-tela').evaluate(tela => {
             const box = selector => { const { left, right, top, bottom, width } = tela.querySelector(selector).getBoundingClientRect(); return { left, right, top, bottom, width } }
             return { largura: tela.getBoundingClientRect().width, colunas: box('.bq-colunas'), dados: box('.fm-operation'), encargos: box('.fm-costs'), resultado: box('#bq-resultado'), cenarios: box('.fm-cenarios') }
@@ -878,7 +886,7 @@ async function assertCambioFuturoCenario(browser) {
       const section = page.locator('section.cf-cenario')
       await section.getByRole('heading', { name: 'Câmbio futuro', exact: true }).waitFor()
       assert.equal(await page.locator('html').getAttribute('data-theme'), theme)
-      assert.equal(await section.locator('#cf-c-inicio').inputValue(), '2026-11-20')
+      assert.equal(await section.locator('#cf-c-inicio').inputValue(), '20/11/2026')
       assert.equal(await section.locator('#cf-c-p1-cenario').inputValue(), '')
       assert.equal(await section.getByRole('button', { name: 'Copiar resumo', exact: true }).count(), 0, 'sem totais, não oferece texto para cliente')
       assert.equal(await section.locator('#cf-c-moeda').inputValue(), 'USD')
@@ -1095,7 +1103,7 @@ async function assertCambioFuturo(browser) {
       assert.match(await section.innerText(), /Data-base da simulação: 01\/01\/2026/)
       assert.equal(await section.getByRole('heading', { name: 'Fluxo de caixa por vencimento' }).count(), 0)
       const operacao = section.locator('article[aria-labelledby="cf-operacao"]')
-      assert.deepEqual(await operacao.locator('input').evaluateAll(items => items.map(x => x.id)), ['cf-valor', 'cf-vencimento', 'cf-cotacao', 'cf-taxa'])
+      assert.deepEqual(await operacao.locator('input:not(.date-br-native)').evaluateAll(items => items.map(x => x.id)), ['cf-valor', 'cf-vencimento', 'cf-cotacao', 'cf-taxa'])
       const mesa = section.locator('article[aria-labelledby="cf-mesa"]')
       assert.deepEqual(await mesa.locator('fieldset legend').allTextContents(), ['Yuan (CNH)', 'Euro (EUR)'])
       assert.equal(await operacao.locator('label[for="cf-valor"] .flag svg').count(), 1)
@@ -1196,7 +1204,7 @@ async function assertCambioFuturo(browser) {
           await fixtures(page)
           await page.goto(`${base}/#calculadora/${route}`)
           const section = page.locator(route === 'giro' ? '.giro-screen' : 'main.app section.cx').first(); await section.waitFor()
-          if (route === 'finame-materiais') await section.locator('.bndes-flow-callout').waitFor()
+          if (route === 'finame-materiais') await section.locator('.fm-cen-grade').waitFor()
           await settleLayout(page)
           await assertWorkspace(page, section, `${route} ${width}`)
           await page.screenshot({ path: path.join(directory, `${route}-initial.png`), fullPage: true })

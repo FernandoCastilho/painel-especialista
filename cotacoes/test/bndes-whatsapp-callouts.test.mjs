@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 // Pedido do Fernando (24/11/2026): histórico em 12 meses com média, referência de mercado e premissas recolhidas,
 // e o ícone do WhatsApp ao lado do envelope copiando o quadro da cotação como imagem.
-const finame = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+const finame = fonteModulo('FinameMateriais.jsx')
 const compara = readFileSync(new URL('../src/BndesCompare.jsx', import.meta.url), 'utf8')
 const imagem = readFileSync(new URL('../src/cotacaoImagem.js', import.meta.url), 'utf8')
 
@@ -15,17 +16,17 @@ test('histórico dos indexadores fica em 12 meses, sem filtros, com média no ro
   assert.match(compara, /Média dos últimos 12 meses/)
 })
 
-test('referência de mercado e fluxo de pagamentos viram blocos recolhíveis', () => {
+test('referência de mercado vira bloco recolhível e não há quadro Fluxo de pagamentos', () => {
   const history = finame.slice(finame.indexOf('title="Histórico dos indexadores"'))
   assert.match(history, /<ReferenciaMercado tipos=/)
   assert.doesNotMatch(history, /referencia=/)
-  assert.match(finame, /<BndesQuadro id="bq-fluxo" titulo="Fluxo de pagamentos"/)
+  assert.doesNotMatch(finame, /bq-fluxo|titulo="Fluxo de pagamentos"/) // removido por Fernando em 28/12/2026 (item 46)
 })
 
-test('WhatsApp fica ao lado do envelope, sempre no cenário escolhido', () => {
+test('WhatsApp e e-mail têm cada um o seu ícone, sempre no cenário escolhido', () => {
   // A comparação de 2 custos saiu: não há mais "só na cotação única" — a imagem é do cenário escolhido da grade.
   assert.doesNotMatch(finame, /!comparar/)
-  assert.match(finame, /<EmailEnvelope .*\s*<EmailEnvelopePdf .*\s*<WhatsAppPdf .*\s*<WhatsAppCotacao dados=\{imagemDados\} \/>\s*<\/div>/)
+  assert.match(finame, /<EmailEnvelope .*\s*<EmailEnvelopePdf .*\s*<\/BndesEnvios>\s*<BndesEnvios canal="whatsapp".*\s*<WhatsAppPdf .*\s*<WhatsAppCotacao dados=\{imagemDados\} \/>\s*<\/BndesEnvios>/)
 })
 
 test('a imagem só desenha textos prontos, sem conta nova', () => {

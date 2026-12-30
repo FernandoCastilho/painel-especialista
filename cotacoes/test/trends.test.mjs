@@ -7,6 +7,7 @@ import { preserveForTrends } from '../scripts/preserve-for-trends.mjs'
 import { RETAIN_FILES, createWeeklySnapshot } from '../scripts/weekly-data.mjs'
 import { weeklyFixture } from './helpers/weekly-package.mjs'
 import { groupsForTrend, exploreUrl, trendEmbedUrl, TREND_GROUPS, TREND_PERIODS, validTrendData, trendsOld, TREND_MAX_AGE_MS } from '../src/trends.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 const rss = '<rss><channel><item><title><![CDATA[Dólar &amp; Selic]]></title><pubDate>Tue, 03 Nov 2026 12:00:00 GMT</pubDate><ht:approx_traffic>20K+</ht:approx_traffic></item></channel></rss>'
 const previous = { generatedAt: 100, items: [{ title: 'BNDES', publishedAt: 90, groups: ['investimento'] }] }
@@ -104,7 +105,7 @@ test('falha isolada ao preservar outra base aborta antes de escrever em qualquer
   assert.deepEqual(saved, [])
 })
 test('Mercado mantém seis subabas sem Trends', async () => {
-  const resumo = await readFile(new URL('../src/Resumo.jsx', import.meta.url), 'utf8')
+  const resumo = fonteModulo('Resumo.jsx')
   assert.doesNotMatch(resumo, /GoogleTrends|id: 'trends'/)
   for (const id of ['moedas', 'manchetes', 'imposto', 'split-payment', 'reforma', 'escala-6x1']) assert.ok(resumo.includes(`id: '${id}'`))
 

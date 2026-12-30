@@ -1,7 +1,9 @@
 import { FinameIcon } from './CalculatorIcons.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useHolidays } from './useHolidays.js'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import PracaContratoBusca from './PracaContratoBusca.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { parseDecimal } from './emprestimo.js'
@@ -9,25 +11,23 @@ import { formatarAoSair } from './numeroBr.js'
 import { useDataFile } from './useDataFile.js'
 import { useMacro } from './useMacro.js'
 import { keyOf, pointsOf } from './bndes.js'
-import { CUSTOS_FIXOS, FGI, FONTES, PERIODICIDADES, portesDoProduto, erroDatasFiname, erroPercentualFgi, fatorKFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, REGRAS_SOBERANO, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
+import { CUSTOS_FIXOS, FGI, FGI_PEAC, PERIODICIDADES, portesDoProduto, erroDatasFiname, comissaoPeac, errosFgi, fatorKFgi, nomeFgi, vedacoesFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, REGRAS_SOBERANO, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
 import { finameFundingOptionsDo, siglaCusto, finameFundingOption, FINAME_PREMISES, resolveFinameRate, resolvePosRate, isFinamePos, parseSignedDecimal, finameSimulationParams, validFinameQuote, validPosQuote, finameCet } from './finameFunding.js'
-import { adicionarCenario, atualizarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, chaveCenariosDoProduto, custoFixoDoCenario, escolherCenario, estadoInicialBndesGiro, estadoInicialCenarios, isCenarioSoberano, primeiraParcela, produtoDoCenario, removerCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
+import { adicionarCenario, atualizarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, chaveCenariosDoProduto, custoFixoDoCenario, escolherCenario, estadoInicialBndesGiro, estadoInicialCenarios, isCenarioSoberano, produtoDoCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
 import { CUSTOS_POS, INDICE_POS, codigoTfbd, simularPos, trajetoriaFocus, trajetoriaSelicMedia } from './finamePosFixado.js'
 import { nf, nbr5891 } from './format.js'
 import { guardarNaAba, guardarVisita, lerVisita, ondeEsta, retomarDatas } from './bndesMemoria.js'
 import BndesVisita from './BndesVisita.jsx'
 import Estado from './Estado.jsx'
-import { GLOSSARY } from './glossary.js'
 import Help from './CalculatorHelp.jsx'
 import { cetExplica } from './CetExemplo.jsx'
 import BndesDetails from './BndesDetails.jsx'
 import BndesQuadro from './BndesQuadro.jsx'
+import BndesEnvios from './BndesEnvios.jsx'
 import ComparaSeries from './BndesCompare.jsx'
-import { ComposicaoDoCusto } from './Roteiro.jsx'
+import { cents, sobraDeCentavos } from './centavosDaTela.js'
 import { cgToday } from './contaGarantida.js'
 import { PRACAS_CONTRATO, PRACA_AJUDA, PRACA_PADRAO, PRACA_RESSALVA, pracaCalendars } from './pracaContrato.js'
-import { linhasDoFluxoBndes } from './bndesFluxo.js'
-import FluxoPagamentos from './FluxoPagamentos.jsx'
 import EmailEnvelope, { EmailEnvelopePdf } from './EmailEnvelope.jsx'
 import WhatsAppCotacao, { WhatsAppPdf } from './WhatsAppCotacao.jsx'
 import ReferenciaMercado from './ReferenciaMercado.jsx'
@@ -36,58 +36,18 @@ import { bndesDiNoPrazo, bndesSerie, historicoIndexadores, historicoParaPdf, ser
 import { viewRange } from './multiSeries.js'
 import './BndesPecas.css'
 import './FinameCenarios.css'
+import './BndesGiroTokens.css'
 import './FinameTelaGiro.css'
 
-const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const pct = (v, d = 2) => `${nf(nbr5891(v, d), d)}%` // NBR 5891 (Res. CMN 4.881, art. 4º, par. único)
-const notaDoCusto = (valor, resultado) => { const custo = resultado.total - resultado.liberado; return custo > 0 ? `${pct(100 * valor / custo)} do custo` : null }
-const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '—')
-const data = (d) => d.toLocaleDateString('pt-BR')
-
-// Calculadoras › BNDES Finame Materiais: condições do produto (prazo, carência, custo financeiro, taxas), resultado e fluxo
-// parcela a parcela. O custo financeiro vem do painel: TFC ou TFB da faixa de prazo (aba BNDES). TLP exigível tem projeção própria.
-// As explicações ficam no "?" ao lado de cada rótulo; na tela só os valores.
-// Valores que já vêm preenchidos (pedido do Fernando, 18/11/2026): operação de R$ 1.000.000,00, 48 meses de prazo e 3 de carência.
-// Visual do Capital de Giro (Fernando, 28/12/2026): 01 Dados da operação, 02 Encargos e custos, 03 Resultado; depois a comparação de
-// cenários, o fluxo, as parcelas e as regras, em quadros que abrem e fecham. Os quadros 01 a 03 são do cenário aberto; a comparação edita todos.
-// Só ordem, nomes e apresentação: os números são os mesmos que a conta já devolvia. Tela limpa (21/11/2026): explicações no "?".
-// Textos das linhas Finame BK e Brasil Soberano (26/11/2026); Materiais e Veículos mantêm os textos de antes.
-const TEXTO_LINHA = {
-  'bk-maquinas': {
-    valor: 'Valor das máquinas',
-    dicaValor: 'Máquinas, equipamentos, sistemas industriais, componentes e bens de informática e automação nacionais, credenciados no CFI do BNDES.',
-    limites: 'até 100% dos itens. A página do produto (lida em 26/11/2026) não traz teto por operação nem por cliente; confirme com o agente.',
-    prazo: 'até 120 meses, com até 24 de carência (12 com TFB). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.',
-    taxa: 'custo financeiro + taxa do BNDES (0,75% a.a. para investimento no Norte ou Nordeste; 0,95% a.a. nas demais regiões, para qualquer porte) + spread da instituição financeira, negociado. Para máquinas e equipamentos o BNDES aceita TFB, TFBD, TLP, Taxa LCD, Taxa Pré FAT ou Taxa Pré FAT MPME; esta linha oferece TFB, Pré 5, Pré 3 (só MPME), TLP e Taxa LCD, sem a TFBD, que não é operado nesta instituição. A TFC, pedida na sugestão de 23/11/2026, não é aceita pelo BNDES para máquinas. TFB com a taxa do painel; Pré 5 e Pré 3 com a taxa da proposta do agente (o painel ainda não coleta a Pré FAT); TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Página do produto BNDES Finame BK Aquisição e Comercialização, lida em 26/11/2026.',
-    porte: '0,75% a.a. para investimento no Norte ou Nordeste e 0,95% a.a. nas demais regiões, para qualquer porte (página do produto em 26/11/2026). O porte também define se a Pré 3 vale. Editável.',
-  },
-  'brasil-soberano-bk': {
-    valor: 'Valor dos bens',
-    dicaValor: 'Bens de capital novos, nacionais e credenciados no CFI do BNDES, comprados a partir de 24/03/2026.',
-    quemPede: 'empresas de todos os portes enquadradas no Plano Brasil Soberano; operação indireta, por agente financeiro credenciado, que confere o enquadramento.',
-    limites: 'até 100% dos itens e até R$ 50 milhões por cliente final, todos os portes. Acima do teto, a calculadora só avisa.',
-    prazo: 'até 60 meses, com até 12 de carência, sem capitalização de juros: na carência os juros são pagos a cada trimestre ou semestre; depois, SAC mensal com juros junto do principal. Prazo e carência vêm da página da modalidade lida pelo buscador em 26/11/2026 (a página não abriu nesta rede); confirme com o agente.',
-    taxa: 'custo fixo de 8% a.a. (3% a.a. para empresas de minerais críticos, AIT) + taxa do BNDES de 1,5% a.a. + taxa do agente prefixada, com teto de 5% a.a. (Resolução CMN nº 5.336/2026). Taxa final de 9,6% a 15,1% a.a. nos demais setores. Perguntas e Respostas do Plano Brasil Soberano Competitividade, lidas em 26/11/2026.',
-    porte: 'Taxa do BNDES de 1,5% a.a. para todos os portes (Perguntas e Respostas do programa, lidas em 26/11/2026).',
-    agente: '; neste programa ela é prefixada e tem teto de 5% a.a. (Resolução CMN nº 5.336/2026)',
-  },
-  'bndes-giro': {
-    valor: 'Valor do crédito',
-    dicaValor: 'Capital de giro isolado com recursos do BNDES, sem vinculação a projeto de investimento nem a nota fiscal de bem.',
-    quemPede: 'empresas com receita de até R$ 300 milhões por ano, por agente financeiro credenciado, que confere porte, limite e enquadramento vigentes na proposta; operação indireta.',
-    limites: 'até 100% do valor solicitado nesta simulação. Limite por operação e por cliente não é presumido aqui: confirme na proposta do agente antes de cotar.',
-    prazo: 'até 60 meses, com até 24 de carência (12 com TFB). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.',
-    taxa: 'custo financeiro (TFB, TLP exigível ou Selic + LCD) + taxa do BNDES (1,35% a.a., ou 0,95% a.a. no Norte e Nordeste) + spread da instituição financeira, negociado. TFB com a taxa do painel; TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Sem TFC, Pré FAT, TFBD nem custo fixo do Brasil Soberano nesta linha.',
-    porte: '1,35% a.a., ou 0,95% a.a. para MPME no Norte e Nordeste (página do BNDES Crédito Pequenas e Médias Empresas, lida em 26/12/2026). A linha atende empresas com receita de até R$ 300 milhões por ano. Editável: vale a taxa da proposta do agente.',
-  },
-}
-// Pré 5 e Pré 3 não têm cotação no painel: a taxa digitada não se perde ao mudar prazo ou porte.
-const SEM_COTACAO = new Set(['pre5', 'pre3'])
-const CUSTOS_INLINE = ['tfc', 'tfb', 'pre5', 'pre3', 'cf']
+import { brl, num, pct, notaDoCusto, dmy, data, TEXTO_LINHA, SEM_COTACAO, CUSTOS_INLINE } from './finameMateriaisTela.js'
+import FinameMateriaisRegras from './FinameMateriaisRegras.jsx'
+import FinameMateriaisResultado from './FinameMateriaisResultado.jsx'
+import FinameMateriaisParcelas from './FinameMateriaisParcelas.jsx'
+import FinameMateriaisGrade from './FinameMateriaisGrade.jsx'
 
 // `produto`: 'materiais' (padrão) ou 'veiculos-onibus' (Finame Veículos · Ônibus e caminhões, pedido de 26/11/2026): mesma conta,
 // com o prazo, os limites, o texto de regras e os custos de cada produto.
-export default function FinameMateriais({ onBack, onFundingView, profileControl, apresentacao, onNovaVisita, visitaNova = false, produto = 'materiais' }) {
+export default function FinameMateriais({ onBack, onFundingView, profileControl, apresentacao, onNovaVisita, visitaNova = false, envios = null, produto = 'materiais' }) {
   const REGRAS = regrasFiname(produto)
   const veiculos = produto === 'veiculos-onibus'
   const soberano = produto === 'brasil-soberano-bk'
@@ -118,9 +78,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     const guardada = carregarCenarios(chaveGrade)
     return !guardada ? gradeInicial() : guardada.linha && guardada.linha !== produto ? semTaxaDigitada(guardada) : guardada
   }
-  const salvarGrade = (g, linha = produto) => { if (!slide) salvarCenarios({ ...g, linha }, chaveCenariosDoProduto(linha)) }
+  const salvarGrade = useCallback((g, linha = produto) => { if (!slide) salvarCenarios({ ...g, linha }, chaveCenariosDoProduto(linha)) }, [produto, slide])
   const [grade, setGrade] = useState(abrirGrade)
-  const guardaGrade = proxima => { setGrade(proxima); salvarGrade(proxima) }
+  const guardaGrade = useCallback(proxima => { setGrade(proxima); salvarGrade(proxima) }, [salvarGrade])
   const [taxaManualRemovida, setTaxaManualRemovida] = useState(null) // { indice, taxaManual } para Desfazer
   const [cenarioRemovido, setCenarioRemovido] = useState(null) // grade anterior, para Desfazer ao tirar cenário
   const mudaCenario = (indice, patch) => {
@@ -173,6 +133,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   }
   const [tacText, setTacText] = useState(() => salvoTexto('tacText', '2.600,00')) // TAC: tarifa de contratação, paga à vista; pré-preenchida e editável
   const [fgiOn, setFgiOn] = useState(() => formSalvo.fgiOn === true)
+  const [fgiTipo, setFgiTipo] = useState(() => (formSalvo.fgiTipo === 'peac' ? 'peac' : 'tradicional'))
   const [praca, setPraca] = useState(() => salvoTexto('praca', PRACA_PADRAO)) // praça do contrato: feriados locais que adiam vencimentos
   const calendarios = pracaCalendars(praca)
   const [fgiText, setFgiText] = useState(() => salvoTexto('fgiText', String(FGI.padraoPercentual)))
@@ -188,7 +149,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const [formalizacaoText, setFormalizacaoText] = useState(() => salvoTexto('formalizacaoText', ''))
   // Abrir a tela só copia a simulação para a aba. A cópia do aparelho muda quando a pessoa altera algo.
   const dados = JSON.stringify({ produto, definida, form: { regra: REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText,
-    periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText } })
+    periodicidade, tacText, fgiOn, fgiTipo, fgiText, praca, liberacaoText, formalizacaoText } })
   const marca = dados + JSON.stringify(grade)
   const ultima = useRef(null)
   const [onde, setOnde] = useState(() => ondeEsta(salva))
@@ -201,7 +162,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     setOnde(guardarVisita({ ...JSON.parse(dados), dia: cgToday() }))
     // O aviso sai na primeira alteração; o de "Usar hoje" fica até a seguinte.
     setRetomada(atual => atual.nova || atual.lembrado || atual.mudou || atual.usouHoje ? { ...atual, nova: false, lembrado: '', mudou: !!atual.usouHoje, usouHoje: false } : atual)
-  }, [marca, retomada.dia])
+  }, [marca, retomada.dia, dados, grade, salvarGrade, slide])
   const usarHoje = () => { mudaLiberacao(cgToday()); setRetomada(atual => ({ ...atual, usouHoje: true })) }
   const passou = !!liberacaoText && liberacaoText === retomada.guardada && liberacaoText < cgToday()
   const formalizacao = parseDataContrato(formalizacaoText || liberacaoText)
@@ -211,7 +172,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const taxaBndes = parseDecimal(bndesText)
   const taxaAgente = parseDecimal(agenteText)
   const tac = tacText.trim() === '' ? { ok: true, value: 0 } : parseMoneyInput(tacText)
-  const fgiPct = parseDecimal(fgiText)
+  const peac = fgiTipo === 'peac', fgiNome = nomeFgi(fgiTipo)
+  const fgiPct = peac ? FGI_PEAC.percentual : parseDecimal(fgiText)
+  const comissaoFgi = peac && hoje ? comissaoPeac(hoje.getFullYear()) : null // % da comissão cheia, pelo ano da liberação
   // Cenário escolhido: carrega na visão única (fluxo, detalhes e e-mail passam a usar este cenário).
   const escolhidoIndice = grade.escolhido
   const escolhido = grade.cenarios[escolhidoIndice]
@@ -269,7 +232,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     if (grade.cenarios.some(c => !oferece(c.custo))) {
       guardaGrade({ ...grade, cenarios: grade.cenarios.map(c => oferece(c.custo) ? c : { ...c, custo: opcoes[0].id, taxaManual: null }) })
     }
-  }, [produto, grade])
+  }, [produto, grade, guardaGrade])
   const ipca = useDataFile('ipca.json')
   // Projeção do índice (Focus ano a ano, editável): do ano da liberação até o último ano do Focus.
   const anoLib = hoje ? hoje.getFullYear() : new Date().getFullYear()
@@ -297,12 +260,12 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     tac: tac.ok ? null : tac.error || 'Informe a TAC em R$ (zero se não houver).',
     'data-lib': hoje ? null : 'Informe a data da liberação (entre 2000 e 2100).',
     'data-form': hoje ? (formalizacao ? erroDatasFiname(hoje, formalizacao) : 'Informe uma data de formalização válida.') : null,
-    fgi: !fgiOn ? null : emUso.some(id => ['lcd', 'tfbd'].includes(id)) ? 'O FGI Tradicional não aceita Selic/LCD capitalizada nem TFBD (Anexo I do Regulamento, item 1). Desmarque a garantia.' : PORTES.find((p) => p.id === porte)?.mpme === false ? 'O FGI atende micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões no ano anterior). Para grande empresa, desmarque a garantia.' : erroPercentualFgi(fgiPct ?? Number.NaN),
+    fgi: !fgiOn ? null : emUso.some(id => ['lcd', 'tfbd'].includes(id)) ? `O ${fgiNome} não aceita Selic/LCD capitalizada nem TFBD (Anexo I do Regulamento, item 1). Desmarque a garantia.` : PORTES.find((p) => p.id === porte)?.mpme === false ? 'O FGI atende micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões no ano anterior). Para grande empresa, desmarque a garantia.' : errosFgi({ tipo: fgiTipo, percentual: fgiPct ?? Number.NaN }, { ano: hoje?.getFullYear() })[0] ?? null,
     projecao: emUso.filter(isFinamePos).map(id => !projecoes[id].length ? `${INDICE_POS[id].rotulo}: projeção do Focus indisponível.` : projecoes[id].some(item => !Number.isFinite(item.valor) || (id === 'tfbd' ? item.valor <= 0 || item.valor > 100 : item.valor <= -50 || item.valor > 100)) ? `${INDICE_POS[id].rotulo}: revise a projeção de cada ano.` : null).find(Boolean) ?? (emUso.includes('tfbd') && !(cambioInicial > 0 && cambioInicial <= 100) ? 'Informe o dólar do dia da liberação (R$ por US$).' : null),
   }
   // Erro na definição trava todas as colunas; o erro de cada cenário aparece na grade, por coluna.
   const definicaoOk = !Object.values(erros).some(Boolean)
-  const garantiaFgi = cenario => fgiOn && !erros.fgi ? { percentual: fgiPct, incorporar: false } : null // o motor conta o P pelas datas do cronograma
+  const garantiaFgi = cenario => fgiOn && !erros.fgi ? { ...(peac && { tipo: 'peac' }), percentual: fgiPct, incorporar: false } : null // o motor conta o P pelas datas do cronograma
   const custosExtras = cenario => ({ tac: tac.ok ? tac.value : 0, fgi: garantiaFgi(cenario) })
   // Pós-fixados: mesmo cronograma (dia 15, praça do contrato, SAC, periodicidade da carência) com o motor de finamePosFixado.js.
   const simularPara = (cenario, taxa) => {
@@ -320,7 +283,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     cenarios: grade.cenarios,
     contexto: { produto, porte, periodicidade, opcoes: OPCOES_GRADE.map(option => option.id) },
     simularCenario: (cenario, indice) => {
-      if (!definicaoOk) return { ok: false, error: 'Confira os campos marcados nos quadros 01 e 02.' }
+      if (!definicaoOk) return { ok: false, error: 'Confira os campos marcados em Dados da operação e Encargos e custos.' }
       const rate = ratesPorCenario[indice][cenario.custo]
       if (rate.value === null) return { ok: false, error: rate.error || 'Informe a taxa de referência do cenário.' }
       const result = simularPara(cenario, rate.value)
@@ -356,7 +319,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     </div>
   )
   // fixar: grava o texto no padrão brasileiro ao sair do campo (só nos campos de taxa e percentual).
-  const input = (key, value, onChange, { fixar, ...extra } = {}) => <input id={`fm-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
+  const input = (key, value, onChange, { fixar, ...extra } = {}) => extra.type === 'date'
+    ? <DateBR id={`fm-${key}`} opcional={extra.opcional} value={value} onChange={onChange} min={extra.min} max={extra.max} aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} />
+    : <input id={`fm-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
     onBlur={fixar ? formatarAoSair(parseDecimal, fixar) : undefined} {...extra} />
 
   const referenciaTipos = [...new Set(grade.cenarios.map(c => CUSTOS_FIXOS.has(c.custo) ? 'pre' : 'pos'))]
@@ -369,8 +334,13 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
       periodicidade: PERIODICIDADES.find(p => p.id === periodicidade)?.label, amortizacao: sistema,
       formalizacao: dmy(formalizacaoText || liberacaoText), liberacao: dmy(liberacaoText), cet: item.cet?.anual, liquido: item.cet?.liquido }
   })
-  // Sem selo "Menor CET" nem coluna verde (14/12/2026, como no Capital de Giro): o CET menor costuma ser
-  // o prazo maior, que custa mais no total. Total e CET ficam visíveis, sem destaque que induza a escolha.
+  // Visto verde no menor total pago e no menor CET, como no Capital de Giro (desenho aprovado em 28/12/2026; troca a regra
+  // "sem destaque" de 14/12). Compara o valor como aparece na tela, inclusive em meio centavo; em empate, todos os iguais recebem. Com um cenário só não há o que comparar.
+  const menorDe = ler => { const valores = calculados.map(ler).filter(Number.isFinite); return valores.length > 1 ? Math.min(...valores) : null }
+  const totalMostrado = item => item.ok ? cents(item.result.total) : NaN
+  const cetMostrado = item => item.ok && item.cet ? cents(nbr5891(item.cet.anual, 2)) : NaN
+  const menorTotal = menorDe(totalMostrado), menorCet = menorDe(cetMostrado)
+  const visto = (marca, nome) => marca && <span className="fm-cen-visto" role="img" aria-label={nome} title={nome}>✓</span>
   const classeColuna = i => i === escolhidoIndice ? 'is-detalhes' : undefined // marcador neutro: identifica a coluna em Detalhes, sem cor de vencedor
   // Hover/foco de coluna sem teto (Impeccable 15/12): marca a coluna sob o mouse ou com
   // foco de teclado (:focus-within equivalente), para qualquer número de cenários — sem
@@ -381,6 +351,12 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     if (!celula || !tabela || celula.cellIndex === 0) return
     tabela.querySelectorAll('.is-coluna-ativa').forEach(el => el.classList.remove('is-coluna-ativa'))
     tabela.querySelectorAll('tr').forEach(linha => linha.cells[celula.cellIndex]?.classList.add('is-coluna-ativa'))
+    // Teclado em tela estreita: o campo com foco não fica embaixo da coluna fixa dos nomes nem fora da rolagem lateral.
+    if (event.type !== 'focus') return
+    const rolagem = event.currentTarget, campo = celula.getBoundingClientRect()
+    const inicio = rolagem.querySelector('th').getBoundingClientRect().right, fim = rolagem.getBoundingClientRect().right
+    if (campo.left < inicio) rolagem.scrollLeft += campo.left - inicio
+    else if (campo.right > fim) rolagem.scrollLeft += Math.min(campo.right - fim, campo.left - inicio)
   }
   const limparColuna = event => {
     // relatedTarget pode ser window ao sair para a interface do navegador (Chrome novo):
@@ -394,8 +370,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     const item = calculados[i]
     if (!item || item.ok) return {}
     const msg = item.error || ''
-    const doCampo = campo === 'prazo' ? /^Prazo|^A carência precisa ser menor/.test(msg)
-      : campo === 'carencia' ? /^Carência|^A carência precisa ser menor/.test(msg)
+    const doCampo = campo === 'prazo' ? /^Prazo|^A carência precisa ser menor|FGI PEAC aceita prazo/.test(msg)
+      : campo === 'carencia' ? /^Carência|^A carência precisa ser menor|FGI PEAC aceita carência/.test(msg)
       : campo === 'taxa' ? /taxa/i.test(msg) && definicaoOk : false
     return doCampo ? { 'aria-invalid': true, 'aria-describedby': `fm-cen-erro-${i}` } : {}
   }
@@ -410,13 +386,14 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const diferencaTotal = item => {
     if (!item.ok || !calculados[0].ok) return '—'
     const diferenca = Math.round((item.result.total - calculados[0].result.total) * 100) / 100
-    return diferenca === 0 ? brl(0) : `${diferenca < 0 ? '−' : '+'} ${brl(Math.abs(diferenca))}`
+    return diferenca === 0 ? num(0) : `${diferenca < 0 ? '−' : '+'} ${num(Math.abs(diferenca))}`
   }
-  // Custo financeiro em peças: servem à comparação (uma coluna por cenário) e ao quadro 02 (cenário aberto).
+  // Custo financeiro em peças: servem à comparação (uma coluna por cenário) e ao quadro Encargos (cenário aberto).
   // O campo mostra a taxa do painel com duas casas; a conta usa a taxa cheia (no title).
-  const seletorCusto = (cenario, i, props) => <select {...props} value={cenario.custo}
+  // Na coluna da comparação vai a sigla; no quadro Encargos, o nome inteiro.
+  const seletorCusto = (cenario, i, props, sigla = false) => <select {...props} value={cenario.custo}
     onChange={event => mudaCenario(i, { custo: event.target.value })}>
-    {OPCOES_GRADE.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+    {OPCOES_GRADE.map(option => <option key={option.id} value={option.id}>{!sigla ? option.label : option.id === 'cf' ? 'Soberano' : siglaCusto(option.id)}</option>)}
   </select>
   const usaPainel = (cenario, i) => !!quotesPorCenario[i][cenario.custo] && !ratesPorCenario[i][cenario.custo].manual
   const campoTaxa = (cenario, i, props) => {
@@ -436,7 +413,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     return !(dataUnica && usaPainel(cenario, i)) && <span className={`fm-chip ${rateC.manual ? 'fm-chip-manual' : quote ? 'fm-chip-painel' : 'fm-chip-falta'}`}>{rateC.manual ? <>Taxa manual{quote && <button type="button" className="fm-rate-reset" onClick={() => mudaCenario(i, { taxaManual: null })}>Usar cotação<span className="sr-only"> {siglaCusto(cenario.custo)}</span></button>}</> : quote ? (quote.origem === 'programa' ? 'Regra do programa' : `Painel · ${dmy(quote.data)}`) : 'Sem cotação'}</span>
   }
   const complementoCusto = (cenario, i, chave = i, classe = 'fm-serie-tfc') => {
-    // No quadro 02 a ajuda fica junto do rótulo, como nos outros campos; na comparação, depois da lista.
+    // No quadro Encargos a ajuda fica junto do rótulo, como nos outros campos; na comparação, depois da lista.
     const quadro = chave !== i
     const campo = (id, rotulo, texto, lista) => <div className={classe}>{quadro ? <span className="fm-rotulo"><label htmlFor={id}>{rotulo}</label>{ajuda(rotulo, texto)}</span> : <label htmlFor={id}>{rotulo}</label>}{lista}{!quadro && ajuda(rotulo, texto)}</div>
     return <>
@@ -452,13 +429,12 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   </>
   }
   const celulaCusto = (cenario, i) => <>
-    {seletorCusto(cenario, i, { 'aria-label': `Custo financeiro do cenário ${i + 1}` })}
-    <div className="fm-cen-taxa">
-      {campoTaxa(cenario, i, { 'aria-label': `Taxa de referência do cenário ${i + 1} em % a.a.` })}
-      <span className="fm-cen-unidade" aria-hidden="true">% a.a.</span>
-      {seloTaxa(cenario, i)}
-    </div>
+    {seletorCusto(cenario, i, { 'aria-label': `Custo financeiro do cenário ${i + 1}` }, true)}
     {complementoCusto(cenario, i)}
+  </>
+  const celulaTaxa = (cenario, i) => <>
+    <span className="fm-cen-campo">{campoTaxa(cenario, i, { 'aria-label': `Taxa de referência do cenário ${i + 1} em % a.a.` })}<span aria-hidden="true">%</span></span>
+    {seloTaxa(cenario, i)}
   </>
   // Imagem para o WhatsApp: o resumo do cenário em detalhe (só cotação única; o comparativo segue no e-mail).
   const imagemDados = res ? {
@@ -498,41 +474,18 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   // Vencimento de cada linha do fluxo: o que a conta devolve ou, sem ele, o dia 15 do mês (ou o próximo dia útil).
   const venceEm = p => p.vencimento ? dmy(p.vencimento) : data(vencimentoDia15(hoje, p.mes, holidayCtx, calendarios, formalizacao))
 
-  const regrasAjuda = (
-    <>
-        <p>Regras do produto conferidas em {dmy(REGRAS.conferidoEm)}. Base de regras: {dmy(REGRAS.conferidoEm)} · Custos: painel BNDES · Fontes em Configurações &gt; Base de dados.</p>
-        <ul>
-          <li><b>O que financia:</b> {REGRAS.itens}.{REGRAS.foraDoProduto ? ` Fora: ${REGRAS.foraDoProduto}.` : ''} Nacionalização: {REGRAS.nacionalizacao}.</li>
-          <li><b>Quem pede:</b> {texto?.quemPede ?? <>empresas de qualquer porte sediadas no país, empresário individual, MEI, produtor rural pessoa física, administração pública, cooperativas, fundações e associações; operação indireta, por agente financeiro credenciado.</>}</li>
-          {texto ? <li><b>Limites:</b> {texto.limites}</li> : veiculos
-            ? <li><b>Limites:</b> até {REGRAS.participacaoMaxPct}% dos itens. A página do produto (lida em 26/11/2026) não traz teto por operação nem por cliente; confirme com o agente.</li>
-            : <li><b>Limites:</b> até {REGRAS.participacaoMaxPct}% dos itens; {brl(REGRAS.tetoCliente12m)} por cliente a cada 12 meses (da homologação); reembolso de notas emitidas até {REGRAS.reembolsoMeses} meses antes do protocolo. Teto de {brl(REGRAS.tetoOperacao)} por operação, pela Circular BNDES 14/2022 (item 6.2.2, com a redação da Circular 64/2023); a página do produto não repete esse teto. Acima dele, a calculadora só avisa; confirme com o agente.</li>}
-          {REGRAS.notaReembolso && <li><b>Nota fiscal no reembolso:</b> {REGRAS.notaReembolso}.</li>}
-          <li><b>Prazo:</b> {texto?.prazo ?? <>até {REGRAS.prazoMaxMeses} meses, com até {REGRAS.carenciaMaxMeses} de carência ({REGRAS.carenciaMaxTfbMeses} com TFB, TFC ou TFC MPME). Juros exigíveis na carência; depois, SAC mensal com juros junto do principal.</>}</li>
-          {REGRAS.protocolo && <li><b>Protocolo:</b> {REGRAS.protocolo}</li>}
-          {texto ? <li><b>Taxa:</b> {texto.taxa}</li> : veiculos
-            ? <li><b>Taxa:</b> custo financeiro + taxa do BNDES ({pct(REGRAS.taxaBndes['mpme-nne'])} MPME N/NE; {pct(REGRAS.taxaBndes.mpme)} MPME nas demais regiões e grandes) + spread da instituição financeira, negociado. Para ônibus e caminhões o BNDES aceita TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME (Selic suspensa pela {REGRAS.selicSuspensa}); esta linha oferece os custos vinculados na sugestão de 23/11/2026 (TFB, TFC, TFC MPME pelo porte, TLP e Taxa LCD), sem a TFBD, que não é operado nesta instituição. TFC e TFB com a taxa do painel (séries gerais C01 a C04 da TFC); TLP e Taxa LCD com a taxa do painel mais o índice projetado pelo Focus (editável). Página do produto BNDES Finame BK Aquisição e Comercialização, lida em 26/11/2026.</li>
-            : <li><b>Taxa:</b> custo financeiro (TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME; Selic suspensa pela {REGRAS.selicSuspensa}) + taxa do BNDES ({pct(REGRAS.taxaBndes['mpme-nne'])} MPME N/NE; {pct(REGRAS.taxaBndes.mpme)} MPME nas demais regiões e grandes) + spread da instituição financeira (a "taxa do agente financeiro" do BNDES), negociado. Todos usam este cronograma: TFC e TFB com a taxa do painel; TLP, Taxa LCD e TFBD com a taxa do painel mais o índice projetado pelo Focus (editável). As telas próprias de TLP exigível e Selic + LCD continuam disponíveis para cronogramas informados à mão.</li>}
-          <li><b>IOF:</b> {giro ? 'PJ geral (0,38% + 0,0082% ao dia, teto de 365 dias), cobrado na liberação; sem a alíquota zero de recursos FINAME nesta linha. Alíquota zero só com enquadramento próprio confirmado pela instituição, fora desta simulação.' : 'Premissa de recursos FINAME elegíveis e alíquota zero (art. 8º, IX); confirmar o enquadramento na contratação.'}</li>
-          <li><b>Garantias:</b> livre negociação entre o agente e o cliente, observadas as normas do Banco Central; admitida a garantia do FGI (Tradicional ou PEAC) ou do FG BNDES-SEBRAE. Seguro conforme a política do agente.</li>
-          <li><b>Conta:</b> taxa composta das três parcelas (capitalizada, padrão do BNDES: o exemplo oficial da página "Taxa de juros" é 1,07 × 1,015 × 1,03 − 1 = 11,86%); juros de cada período por dias corridos entre vencimentos reais (dia 15 ou próximo dia útil, feriados nacionais), em juros compostos sobre os dias do ano civil (365 ou 366); a taxa mensal exibida é só a equivalente de 1/12 do ano. O contrato do agente prevalece: diferenças de dias podem alterar os juros totais mesmo que a soma anual de dias úteis coincida, pois o saldo muda; juros da carência capitalizados dentro do período e pagos no fim dele; a parte dos juros que remunera cada um é apurada em camadas, no mesmo cronograma: custo financeiro = juros só com o custo; BNDES = juros com custo + BNDES menos juros só com o custo; spread da instituição = juros com a taxa completa menos juros com custo + BNDES; SAC mensal apenas em TFC/TFB nesta tela. TLP exigível tem perfil próprio, sem capitalizar IPCA positivo no principal. {giro ? 'Nesta linha o IOF PJ geral é cobrado na liberação e sai do líquido do CET.' : 'Esta tela presume recursos FINAME elegíveis e IOF zero; confirme o enquadramento na contratação.'}</li>
-          <li>O que ainda depende de conferência com o agente: {giro ? 'limite, porte elegível, taxa do BNDES vigente e periodicidade padrão dos juros na carência' : 'valor mínimo, periodicidade padrão dos juros na carência e a origem elegível dos recursos FINAME para o IOF zero'}. A conta aqui é estimativa; a proposta do agente prevalece.</li>
-        </ul>
-        <p className="fm-fontes-titulo">{GLOSSARY.fgi.t}</p>
-        <ul>
-          <li><b>O que é:</b> {GLOSSARY.fgi.a}</li>
-          <li><b>Exemplo:</b> {GLOSSARY.fgi.b}</li>
-          <li><b>Na prática:</b> {GLOSSARY.fgi.c}</li>
-          <li><b>Para dominar:</b> {GLOSSARY.fgi.d}</li>
-        </ul>
-        <p className="fm-fontes-titulo">Base legal e onde cada regra foi conferida</p>
-        <ul>{FONTES.map((f) => <li key={f.regra}><b>{f.regra}.</b> <a href={f.url} target="_blank" rel="noopener noreferrer">{f.fonte}</a>.</li>)}</ul>
-    </>
-  )
+  const regrasAjuda = <FinameMateriaisRegras REGRAS={REGRAS} texto={texto} veiculos={veiculos} giro={giro} />
 
-  // Quadros 01 a 03: tudo do cenário aberto. Fechado, o título diz o que está valendo ou que há algo a revisar.
+  // Dados, Encargos e Resultado: tudo do cenário aberto. Fechado, o título diz o que está valendo ou que há algo a revisar.
   const variosCenarios = grade.cenarios.length > 1
-  const doCenario = variosCenarios && <small className="bq-do-cenario">Cenário {escolhidoIndice + 1}</small>
+  const doCenarioAberto = variosCenarios && <span className="sr-only"> do cenário {escolhidoIndice + 1}</span>
+  const abrirQuadro = id => {
+    const quadro = document.getElementById(id)
+    quadro.open = true; quadro.scrollIntoView({ block: 'start' }); quadro.querySelector('summary').focus({ preventScroll: true })
+    // Tela estreita: a tabela já abre no cenário atual, logo depois da coluna fixa dos nomes.
+    const rolagem = quadro.querySelector('.fm-cen-scroll'), atual = rolagem?.querySelector('th.is-detalhes')
+    if (atual) rolagem.scrollLeft += atual.getBoundingClientRect().left - rolagem.querySelector('th').getBoundingClientRect().right
+  }
   const erroDoCenario = definicaoOk && escolhidoCalc && !escolhidoCalc.ok ? escolhidoCalc.error : null
   const erroNaTaxa = !!erroCampoGrade(escolhidoIndice, 'taxa')['aria-invalid']
   const mesesOk = prazo >= 1 && prazo <= REGRAS.prazoMaxMeses && carencia !== null && carencia < prazo
@@ -541,7 +494,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const REVISAR = 'Revise os dados'
   const reaisCurto = v => v >= 1e6 ? `R$ ${nf(v / 1e6, 2).replace(/,?0+$/, '')} mi` : v >= 1e4 ? `R$ ${nf(v / 1e3, 0)} mil` : brl(v)
   const campoMeses = (key, label, campo) => <div className={`cx-field fm-field-${key}`}>
-    <span className="fm-rotulo"><label htmlFor={`fm-${key}`}>{label}</label>{doCenario}</span>
+    <span className="fm-rotulo"><label htmlFor={`fm-${key}`}>{label}</label></span>
     <div className="cx-rate"><input id={`fm-${key}`} inputMode="numeric" autoComplete="off" {...erroCampoGrade(escolhidoIndice, campo)} value={escolhido[campo]}
       onChange={event => mudaCenario(escolhidoIndice, { [campo]: event.target.value.replace(/\D/g, '').slice(0, 3) })} onFocus={event => event.target.select()} /><span className="fm-unidade">meses</span></div>
   </div>
@@ -551,9 +504,14 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const temCorrecao = calculados.some(item => item.ok && item.result.correcao)
   const partesDoCusto = res ? [['Juros totais', res.juros], res.correcao !== 0 && Number.isFinite(res.correcao) && ['Correção do saldo', res.correcao],
     ['TAC à vista', res.tac], ['IOF', res.iof], res.fgi && ['ECG à vista', res.fgi.ecg]].filter(Boolean).map(([label, value]) => ({ label, value })) : []
+  const custoTotal = res ? res.total - res.liberado : 0
+  const sobra = res ? sobraDeCentavos(partesDoCusto.map(parte => parte.value), custoTotal) : null
+  const aVista = res ? res.tac + res.iof + (res.fgi?.ecg ?? 0) : 0 // pago na liberação: a diferença entre o liberado e o líquido
+  const primeiraAmortizacao = res?.parcelas.find(p => !p.carencia)
+  const textoIof = giro ? 'IOF: 0,38% + 0,0082% ao dia (teto de 365 dias), cobrado na liberação — regra geral de PJ, sem alíquota zero de FINAME nesta linha.' : 'IOF: zero — operações com recursos FINAME são isentas (Decreto 6.306/2007, art. 8º, IX).'
 
   const condicoes = <>
-    {field('data-form', 'Data da formalização', input('data-form', formalizacaoText, setFormalizacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Use a data da assinatura do contrato. Se deixar em branco, a simulação assume a mesma data da liberação. A data-base é o dia 15 seguinte à formalização; não há pagamento na data-base.')}
+    {field('data-form', 'Data da formalização', input('data-form', formalizacaoText, setFormalizacaoText, { type: 'date', opcional: true, inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Use a data da assinatura do contrato. Se deixar em branco, a simulação assume a mesma data da liberação. A data-base é o dia 15 seguinte à formalização; não há pagamento na data-base.')}
     {field('praca', 'Praça do contrato', <PracaContratoBusca id="fm-praca" value={praca} onChange={setPraca} />, `${PRACA_AJUDA} ${PRACA_RESSALVA}`)}
     <ul className="fm-pills" aria-label="Condições fixas"><li>Amortização <b>SAC</b></li><li>Liberação <b>até 90 dias</b></li>{fgiOn && <li>ECG <b>à vista{res?.fgi ? ` · ${brl(res.fgi.ecg)}` : ''}</b></li>}</ul>
   </>
@@ -562,23 +520,34 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     <section className="cx cx-finame bq" aria-labelledby="calc-h">
       <h2 id="calc-h" className="cx-title"><span className="cx-icon" aria-hidden="true"><FinameIcon /></span>BNDES {REGRAS.nome}</h2>
 
+      {!slide && envios && createPortal(<>
+        <BndesEnvios canal="email" nome="e-mail" disabled={!res}>
+          <EmailEnvelope itens={emailAlternatives} escolhido={escolhidoIndice} base={{ valorMateriais: money.value, participacao, praca: PRACAS_CONTRATO.find(p => p.id === praca)?.label, porte: PORTES.find(p => p.id === porte)?.label }} linha={produto !== 'materiais' ? REGRAS.nome : undefined} />
+          <EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} />
+        </BndesEnvios>
+        <BndesEnvios canal="whatsapp" nome="WhatsApp" disabled={!res}>
+          <WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} />
+          <WhatsAppCotacao dados={imagemDados} />
+        </BndesEnvios>
+      </>, envios)}
       <article className="fm-input-panel bq-tela">
         <header className="bq-cenarios">
           <div className="bq-abas" role="group" aria-label="Cenário aberto">
             {grade.cenarios.map((_, i) => <button key={i} type="button" aria-pressed={i === escolhidoIndice} onClick={() => escolher(i)}>Cenário {i + 1}</button>)}
           </div>
-          <button type="button" className="fm-cen-adicionar" onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span> Novo cenário</button>
+          <button type="button" className="fm-cen-adicionar" aria-label="Novo cenário" title="Novo cenário" onClick={() => guardaGrade(adicionarCenario(grade))}><span aria-hidden="true">+</span></button>
           {!slide && <BndesVisita nova={retomada.nova} lembrado={retomada.lembrado} mudou={retomada.mudou} passou={passou} onde={onde} onUsarHoje={usarHoje} onNovaVisita={onNovaVisita} />}
+          {!slide && variosCenarios && <button type="button" className="bq-comparar" onClick={() => abrirQuadro('bq-comparacao')}>Comparar cenários</button>}
         </header>
         <div className="bq-colunas">
         <div className="bq-dados">
-          {!slide && <button type="button" className="bq-faixa" title="Ir para o resultado" onClick={() => { const quadro = document.getElementById('bq-resultado'); quadro.open = true; quadro.scrollIntoView({ block: 'start' }); quadro.querySelector('summary').focus({ preventScroll: true }) }}>
+          {!slide && <button type="button" className="bq-faixa" title="Ir para o resultado" onClick={() => abrirQuadro('bq-resultado')}>
             <span><small>{carencia > 0 ? '1ª após carência' : '1ª parcela'}</small><b>{res ? brl(res.primeiraParcela) : '—'}</b></span>
             <span><small>Total pago</small><b>{res ? brl(res.total) : '—'}</b></span>
             <span><small>CET a.a.</small><b>{cet ? pct(cet.anual, 2) : '—'}</b></span>
             <span className="sr-only">Ir para o resultado</span>
           </button>}
-          <BndesQuadro id="bq-dados" numero="01" titulo="Dados da operação" aberto slide={slide} className="fm-group fm-operation" erro={erroNosDados}
+          <BndesQuadro id="bq-dados" icone="dados" titulo="Dados da operação" aberto slide={slide} className="fm-group fm-operation" erro={erroNosDados}
             resumo={erroNosDados ? REVISAR : `${reaisCurto(money.value)} · ${prazo} m`}><div className="fm-group-fields">
           {profileControl && <div className="fm-field-linha">{profileControl}</div>}
           {field('valor', texto?.valor ?? (veiculos ? 'Valor dos veículos' : 'Valor dos materiais'), <MoneyInput id="fm-valor" aria-invalid={!!erros.valor} aria-describedby="fm-valor-err" value={valorText} onChange={setValorText} />, texto?.dicaValor ?? (veiculos ? 'Ônibus, caminhões, chassis, carrocerias, reboques e semirreboques nacionais, credenciados no CFI do BNDES.' : 'Bens industrializados nacionais, enquadrados na lista NCM e nos critérios CST/CSOSN do Finame Materiais; não se trata do credenciamento CFI do Finame tradicional. Notas de até 12 meses antes do protocolo.'))}
@@ -599,10 +568,10 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
             </div>
           </details>}
           </div></BndesQuadro>
-          <BndesQuadro id="bq-encargos" numero="02" titulo="Encargos e custos" aberto slide={slide} className="fm-group fm-costs fm-costs-grade" erro={erroNosEncargos}
+          <BndesQuadro id="bq-encargos" icone="encargos" titulo="Encargos e custos" aberto slide={slide} className="fm-group fm-costs fm-costs-grade" erro={erroNosEncargos}
             resumo={erroNaTaxa ? 'Confira a taxa' : erroNosEncargos ? REVISAR : `${siglaCusto(custo)}${custoFinanceiro === null ? '' : ` ${pct(custoFinanceiro)}`}`}><div className="fm-group-fields">
-          <div className="cx-field fm-field-custo"><span className="fm-rotulo"><label htmlFor="fm-custo">Custo financeiro</label>{doCenario}</span>{seletorCusto(escolhido, escolhidoIndice, { id: 'fm-custo' })}</div>
-          <div className="cx-field fm-field-taxa"><span className="fm-rotulo"><label htmlFor="fm-taxa">Taxa de referência</label></span>
+          <div className="cx-field fm-field-custo"><span className="fm-rotulo"><label htmlFor="fm-custo">Custo financeiro{doCenarioAberto}</label></span>{seletorCusto(escolhido, escolhidoIndice, { id: 'fm-custo' })}</div>
+          <div className="cx-field fm-field-taxa"><span className="fm-rotulo"><label htmlFor="fm-taxa">Taxa de referência{doCenarioAberto}</label></span>
             <div className="cx-rate">{campoTaxa(escolhido, escolhidoIndice, { id: 'fm-taxa' })}<span className="fm-unidade">% a.a.</span></div>
             {dataUnica && usaPainel(escolhido, escolhidoIndice) ? <p className="cx-hint">{siglaCusto(custo)} de {dmy(dataUnica)}</p> : seloTaxa(escolhido, escolhidoIndice)}
           </div>
@@ -625,148 +594,37 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
             ? field('bndes', 'Taxa BNDES', <><div className="cx-rate">{input('bndes', nf(taxaBndesDoCenario(escolhido, produto, porte, taxaBndes), 2), () => {}, { 'aria-label': 'Taxa do BNDES (% a.a.)', readOnly: true, 'aria-invalid': false, 'aria-describedby': 'fm-bndes-regra fm-bndes-err' })}<span className="fm-unidade">% a.a.</span></div><span id="fm-bndes-regra" className="fm-chip fm-chip-painel">Regra do programa</span></>, `No Brasil Soberano, a taxa do BNDES é de ${pct(REGRAS_SOBERANO.taxaBndes.mpme, 2)} a.a. para todos os portes, segundo as Perguntas e Respostas do programa, lidas em 26/11/2026. Por isso o campo não é editável neste custo.`)
             : field('bndes', 'Taxa BNDES', <div className="cx-rate">{input('bndes', bndesText, setBndesText, { 'aria-label': 'Taxa do BNDES (% a.a.)', fixar: setBndesText })}<span className="fm-unidade">% a.a.</span></div>, 'Taxa do BNDES conforme porte e região; editável para refletir a proposta da instituição.')}
           {field('agente', 'Spread do agente', <div className="cx-rate">{input('agente', agenteText, setAgenteText, { fixar: setAgenteText })}<span className="fm-unidade">% a.a.</span></div>, `É a "taxa do agente financeiro" na nomenclatura do BNDES: a remuneração do banco, negociada com o cliente conforme risco, garantias e relacionamento${texto?.agente ?? '; não há teto público'}. Compõe a taxa final junto com o custo financeiro e a taxa do BNDES.`)}
-          {field('tac', 'TAC (R$)', <MoneyInput id="fm-tac" aria-invalid={!!erros.tac} aria-describedby="fm-tac-err" value={tacText} onChange={setTacText} />, 'Tarifa de abertura de crédito cobrada pelo agente financeiro na contratação. Pré-preenchida com R$ 2.600,00 e editável; use zero se não houver. É somada ao custo total como despesa à vista, na liberação, e não entra no cronograma de juros. Confirme o valor na proposta do agente.')}
+          {field('tac', 'TAC à vista', <MoneyInput id="fm-tac" aria-invalid={!!erros.tac} aria-describedby="fm-tac-err" value={tacText} onChange={setTacText} />, 'Tarifa de abertura de crédito cobrada pelo agente financeiro na contratação. Pré-preenchida com R$ 2.600,00 e editável; use zero se não houver. É somada ao custo total como despesa à vista, na liberação, e não entra no cronograma de juros. Confirme o valor na proposta do agente.')}
           <div className="fm-fgi">
-            <label htmlFor="fm-fgi"><input id="fm-fgi" type="checkbox" role="switch" checked={fgiOn} onChange={e => setFgiOn(e.target.checked)} />FGI Tradicional</label>
-            {fgiOn && field('fgipct', '% garantido', <select id="fm-fgipct" aria-invalid={!!erros.fgi} aria-describedby="fm-fgipct-err" value={fgiText} onChange={event => setFgiText(event.target.value)}>{Array.from({ length: (FGI.percentualMax - FGI.percentualMin) / FGI.percentualMultiplo + 1 }, (_, k) => String(FGI.percentualMin + k * FGI.percentualMultiplo)).map(v => <option key={v} value={v}>{v}%</option>)}</select>,
-              <><p>{`De ${FGI.percentualMin} a ${FGI.percentualMax}% do financiamento, em múltiplos de ${FGI.percentualMultiplo} (art. 15 do Regulamento do FGI Tradicional). O agente define o percentual dentro do regulamento.`}</p><p>O FGI cobre parte da perda do banco. O agente pode repassar o ECG (Encargo por Concessão de Garantia) ao cliente, e aqui ele entra no custo total e no CET como despesa à vista, sem financiamento.</p>{prazo && hoje ? <p>{`Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${periodosFgi(prazo)} períodos de 30 dias entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao))}); o ECG muda com a data da liberação.${periodosFgi(prazo) === 0 ? ' Com P zero o ECG é zero: o prazo é menor que 30 dias.' : ''}`}</p> : null}<p>O ECG é pago à vista na liberação (item 2.1.3 do Anexo V), sem incorporar ao saldo devedor e sem juros sobre o encargo. Só vale o FGI Tradicional; o FGI PEAC tem regras próprias e não é calculado aqui. A garantia não é seguro de crédito e não isenta o cliente de pagar. Limites: crédito garantido de até {brl(FGI.limiteCredito)} por cliente em cada agente, somadas as outras operações; não há teto para o valor do ECG. {FGI.vedacoes} Por isso a garantia vale aqui para TFC e TFB, com juros pagos na carência.</p></>)}
+            <label htmlFor="fm-fgi"><input id="fm-fgi" type="checkbox" role="switch" checked={fgiOn} onChange={e => setFgiOn(e.target.checked)} />Garantia do FGI</label>
+            {fgiOn && field('fgitipo', 'Tipo de FGI', <select id="fm-fgitipo" value={fgiTipo} onChange={event => setFgiTipo(event.target.value)}><option value="tradicional">FGI Tradicional</option><option value="peac">FGI PEAC</option></select>,
+              <><p><strong>FGI Tradicional:</strong> {`o agente escolhe a cobertura, de ${FGI.percentualMin} a ${FGI.percentualMax}%, e a comissão é cheia, com crédito de até ${brl(FGI.limiteCredito)} por cliente em cada agente.`}</p><p><strong>FGI PEAC:</strong> {`cobertura fixa de ${FGI_PEAC.percentual}%, prazo de ${FGI_PEAC.prazoMin} a ${FGI_PEAC.prazoMax} meses, carência de até ${FGI_PEAC.carenciaMax} meses e crédito de até ${brl(FGI_PEAC.limiteCredito)} por cliente em cada agente. A comissão tem desconto pelo ano da liberação: 40% em 2026, 20% em 2027 e nenhum de 2028 em diante.`}</p><p>Os dois atendem empresas com receita bruta de até R$ 300 milhões no ano anterior. O agente confirma se opera cada um e se há limite disponível.</p></>)}
+            {fgiOn && peac && field('fgipct', '% garantido', <select id="fm-fgipct" disabled value={String(FGI_PEAC.percentual)} aria-describedby="fm-fgipct-err"><option value={String(FGI_PEAC.percentual)}>{FGI_PEAC.percentual}%</option></select>,
+              <><p>{`A cobertura do FGI PEAC é sempre de ${FGI_PEAC.percentual}% do crédito (art. 14 das Diretrizes, Circular SUP/ADIG 136/2026).`}</p>{prazo && hoje && comissaoFgi !== null ? <p>{`Conta: ${FGI_PEAC.percentual}% × fator K × valor × P × ${comissaoFgi}%. Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${periodosFgi(prazo)} períodos entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao))}). Os ${comissaoFgi}% são a parte da comissão cobrada na liberação em ${hoje.getFullYear()}.`}</p> : null}<p>Vale o ano da liberação do dinheiro, não o da assinatura do contrato (itens 2.1.5 e 2.1.8 do Anexo XVI, Circular SUP/ADIG 153/2026). Liberação em mais de uma parcela, em anos diferentes, não é calculada aqui.</p><p>A comissão é devida pelo agente, que pode repassá-la ao cliente. Aqui ela entra no custo total e no CET como despesa à vista. A garantia não é seguro de crédito e não isenta o cliente de pagar. No PEAC, a taxa média do agente tem teto de 1,75% ao mês; a tela não confere esse teto. {vedacoesFgi('peac')}</p></>)}
+            {fgiOn && !peac && field('fgipct', '% garantido', <select id="fm-fgipct" aria-invalid={!!erros.fgi} aria-describedby="fm-fgipct-err" value={fgiText} onChange={event => setFgiText(event.target.value)}>{Array.from({ length: (FGI.percentualMax - FGI.percentualMin) / FGI.percentualMultiplo + 1 }, (_, k) => String(FGI.percentualMin + k * FGI.percentualMultiplo)).map(v => <option key={v} value={v}>{v}%</option>)}</select>,
+              <><p>{`De ${FGI.percentualMin} a ${FGI.percentualMax}% do financiamento, em múltiplos de ${FGI.percentualMultiplo} (art. 15 do Regulamento do FGI Tradicional). O agente define o percentual dentro do regulamento.`}</p><p>O FGI cobre parte da perda do banco. O agente pode repassar o ECG (Encargo por Concessão de Garantia) ao cliente, e aqui ele entra no custo total e no CET como despesa à vista, sem financiamento.</p>{prazo && hoje ? <p>{`Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${periodosFgi(prazo)} períodos de 30 dias entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao))}); o ECG muda com a data da liberação.${periodosFgi(prazo) === 0 ? ' Com P zero o ECG é zero: o prazo é menor que 30 dias.' : ''}`}</p> : null}<p>O ECG é pago à vista na liberação (item 2.1.3 do Anexo V), sem incorporar ao saldo devedor e sem juros sobre o encargo. No FGI Tradicional não há desconto pelo ano da liberação. A garantia não é seguro de crédito e não isenta o cliente de pagar. Limites: crédito garantido de até {brl(FGI.limiteCredito)} por cliente em cada agente, somadas as outras operações; não há teto para o valor do ECG. {FGI.vedacoes} Por isso a garantia vale aqui para TFC e TFB, com juros pagos na carência.</p></>)}
+            {fgiOn && peac && !erros.fgi && comissaoFgi !== null && <p className="cx-hint" id="fm-fgi-desconto">{comissaoFgi < 100 ? `Liberação em ${hoje.getFullYear()}: a comissão sai com ${100 - comissaoFgi}% de desconto. Se o dinheiro só sair em ${hoje.getFullYear() + 1}, ${comissaoPeac(hoje.getFullYear() + 1) < 100 ? `o desconto cai para ${100 - comissaoPeac(hoje.getFullYear() + 1)}%` : 'não há desconto'}.` : `Liberação em ${hoje.getFullYear()}: a comissão é cheia, sem desconto.`}</p>}
             {fgiOn && erros.fgi && <p className="cx-error" role="alert">{erros.fgi}</p>}
           </div>
-          <p className="fm-iof-nota">{giro ? 'IOF: 0,38% + 0,0082% ao dia (teto de 365 dias), cobrado na liberação — regra geral de PJ, sem alíquota zero de FINAME nesta linha.' : 'IOF: zero — operações com recursos FINAME são isentas (Decreto 6.306/2007, art. 8º, IX).'}</p>
-          {res && <dl className="bq-linhas">
-            <div><dt>Taxa final</dt><dd>{pct(res.taxa, 2)} a.a.{res.indice ? ` + ${INDICE_POS[custo].rotulo}` : ''}</dd></div>
+          <dl className="bq-linhas">
+            <div className="bq-iof"><dt>IOF{ajuda('IOF', <p className="fm-iof-nota">{textoIof}</p>)}</dt><dd>{!giro ? 'Zero no Finame' : res ? brl(res.iof) : '—'}</dd></div>
+            {res && <div><dt>Taxa final</dt><dd>{pct(res.taxa, 2)} a.a.{res.indice ? ` + ${INDICE_POS[custo].rotulo}` : ''}</dd></div>}
             {spread != null && <div><dt>Equivalência em CDI<small>CDI de {pct(cdi, 2)} em {new Date(macro.data.cdi.at(-1)[0]).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</small></dt><dd>CDI {spread < 0 ? '−' : '+'} {pct(Math.abs(spread), 2)} a.a.</dd></div>}
-          </dl>}
+          </dl>
           </div></BndesQuadro>
         </div>
-        {!slide && <BndesQuadro id="bq-resultado" numero="03" titulo="Resultado da simulação" aberto className="bq-resultado" erro={!res} resumo={res ? `CET ${cet ? pct(cet.anual, 2) : '—'}` : 'Sem resultado'}>
-          {res ? <>
-            <dl className="bq-numeros">
-              <div className="is-parcela"><dt>{nomeParcela}</dt><dd>{brl(res.primeiraParcela)}</dd></div>
-              <div className="is-total"><dt>Total pago</dt><dd>{brl(res.total)}</dd></div>
-              <div><dt>{res.indice ? 'CET com índice projetado' : 'CET estimado'}{ajuda('CET anual', cetAjuda)}</dt><dd>{cet ? `${pct(cet.anual, 2)} a.a.` : '—'}</dd></div>
-              <div><dt>Última parcela</dt><dd>{brl(res.ultimaParcela)}</dd></div>
-              <div><dt>Líquido liberado</dt><dd>{cet ? brl(cet.liquido) : '—'}</dd></div>
-              <div><dt>Parcelas com amortização</dt><dd>{res.parcelasAmortizacao}</dd></div>
-            </dl>
-            <ComposicaoDoCusto title="Composição do custo" parts={partesDoCusto} total={{ label: 'Custo total', value: res.total - res.liberado }} format={brl} />
-            <div className="bq-enviar"><span id="bq-enviar-l">Preparar para o cliente</span><div className="fm-export-acoes" role="group" aria-labelledby="bq-enviar-l">
-              <EmailEnvelope itens={emailAlternatives} escolhido={escolhidoIndice} base={{ valorMateriais: money.value, participacao, praca: PRACAS_CONTRATO.find(p => p.id === praca)?.label, porte: PORTES.find(p => p.id === porte)?.label }} linha={produto !== 'materiais' ? REGRAS.nome : undefined} />
-              <EmailEnvelopePdf itens={emailAlternatives} historico={historicoPdf} />
-              <WhatsAppPdf itens={emailAlternatives} historico={historicoPdf} />
-              <WhatsAppCotacao dados={imagemDados} />
-            </div></div>
-          </> : <p className="cx-hint">Confira os campos marcados nos quadros 01 e 02 para ver o resultado.</p>}
-        </BndesQuadro>}
+        {!slide && <FinameMateriaisResultado res={res} cet={cet} nomeParcela={nomeParcela} primeiraAmortizacao={primeiraAmortizacao} venceEm={venceEm} aVista={aVista} cetAjuda={cetAjuda} ajuda={ajuda} custoTotal={custoTotal} partesDoCusto={partesDoCusto} sobra={sobra} />}
         </div>
         {/* Aviso de Desfazer não é erro: classe própria (fm-cen-aviso), senão o smoke lê aviso como erro da grade. */}
         {taxaManualRemovida && <p className="cx-hint fm-cen-aviso" role="status">Taxa manual removida: o cenário voltou à taxa de referência. <button type="button" className="fm-rate-reset" onClick={() => { const lista = taxaManualRemovida.lista ?? [taxaManualRemovida]; guardaGrade({ ...grade, cenarios: grade.cenarios.map((c, i) => { const achado = lista.find(item => item.indice === i); return achado ? { ...c, taxaManual: achado.taxaManual } : c }) }); setTaxaManualRemovida(null) }}>Desfazer</button> <button type="button" className="fm-rate-reset" onClick={() => setTaxaManualRemovida(null)}>Fechar aviso</button></p>}
         {cenarioRemovido && <p className="cx-hint fm-cen-aviso" role="status">Cenário removido. <button type="button" className="fm-rate-reset" onClick={() => { guardaGrade(cenarioRemovido); setCenarioRemovido(null) }}>Desfazer</button> <button type="button" className="fm-rate-reset" onClick={() => setCenarioRemovido(null)}>Fechar aviso</button></p>}
         {res?.avisos.map(aviso => <Estado key={aviso} tipo="aviso">{aviso}</Estado>)}
         <p className="fm-cen-sr" role="status">{res ? `Total ${brl(res.total)}. Valor líquido liberado ${cet ? brl(cet.liquido) : '—'}.` : 'Sem resultado: confira os campos indicados.'}</p>
-        <BndesQuadro id="bq-comparacao" titulo="Comparação de cenários" aberto slide={slide} className="fm-cenarios" erro={calculados.some(item => !item.ok)}
-          resumo={calculados.some(item => !item.ok) ? REVISAR : variosCenarios ? `${grade.cenarios.length} cenários` : '1 cenário'}>
-          <div className="fm-cen-scroll" role="region" aria-label="Grade de cenários" tabIndex={0} onMouseOver={destacarColuna} onFocus={destacarColuna} onMouseLeave={limparColuna} onBlur={limparColuna}>
-            <table className="fm-cen-grade">
-              <thead><tr>
-                <th scope="col"><span className="fm-cen-sr">Atributo</span></th>
-                {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={classeColuna(i)}>
-                  <span className="fm-cen-cabecalho">
-                    <button type="button" className="fm-cen-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
-                      aria-label={`Cenário ${i + 1}: mostrar fluxo e e-mail`}
-                      title="Mostrar fluxo e e-mail deste cenário"><b>Cenário {i + 1}</b><small>{i === escolhidoIndice ? 'Em detalhe' : 'Ver detalhes'}</small></button>
-                    <button type="button" className="fm-cen-remover" disabled={grade.cenarios.length <= 1}
-                      onClick={() => { const proxima = removerCenario(grade, i); if (proxima !== grade) { setCenarioRemovido(grade); guardaGrade(proxima) } }}
-                      aria-label={`Tirar cenário ${i + 1}`}>×</button>
-                  </span>
-                </th>)}
-              </tr></thead>
-              <tbody>
-                <tr className="fm-cen-secao">
-                  <th scope="row">Condições</th>
-                  {grade.cenarios.map((_, i) => <td key={i} className={classeColuna(i)} />)}
-                </tr>
-                <tr>
-                  <th scope="row">Prazo</th>
-                  {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
-                    <div className="fm-cen-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Prazo do cenário ${i + 1} em meses`} {...erroCampoGrade(i, 'prazo')}
-                      value={cenario.prazo} onChange={event => mudaCenario(i, { prazo: event.target.value.replace(/\D/g, '').slice(0, 3) })} /><span aria-hidden="true">meses</span></div>
-                  </td>)}
-                </tr>
-                <tr>
-                  <th scope="row">Carência</th>
-                  {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>
-                    <div className="fm-cen-unit"><input inputMode="numeric" autoComplete="off" aria-label={`Carência do cenário ${i + 1} em meses`} {...erroCampoGrade(i, 'carencia')}
-                      value={cenario.carencia} onChange={event => mudaCenario(i, { carencia: event.target.value.replace(/\D/g, '').slice(0, 3) })} /><span aria-hidden="true">meses</span></div>
-                  </td>)}
-                </tr>
-                <tr>
-                  <th scope="row">Custo financeiro{dataUnica && <small className="fm-cen-data">Painel · {dmy(dataUnica)}</small>}</th>
-                  {grade.cenarios.map((cenario, i) => <td key={i} className={classeColuna(i)}>{celulaCusto(cenario, i)}</td>)}
-                </tr>
-                <tr className="fm-cen-secao">
-                  <th scope="row">Resultado</th>
-                  {grade.cenarios.map((_, i) => <td key={i} className={classeColuna(i)} />)}
-                </tr>
-                <tr>
-                  <th scope="row">Taxa final a.a.</th>
-                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? pct(item.result.taxa, 2) : '—'}</td>)}
-                </tr>
-                <tr>
-                  <th scope="row">1ª parcela</th>
-                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(primeiraParcela(item)) : '—'}</td>)}
-                </tr>
-                {fgiOn && <tr>
-                  <th scope="row">ECG à vista</th>
-                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? (item.result.fgi ? brl(item.result.fgi.ecg) : '—') : '—'}</td>)}
-                </tr>}
-                <tr>
-                  <th scope="row">Líquido liberado</th>
-                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok && item.cet ? brl(item.cet.liquido) : '—'}</td>)}
-                </tr>
-                <tr>
-                  <th scope="row">{temCorrecao ? 'Juros e correção' : 'Juros totais'}</th>
-                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.juros + (item.result.correcao || 0)) : '—'}</td>)}
-                </tr>
-                <tr className="fm-cen-total">
-                  <th scope="row">Total</th>
-                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok ? brl(item.result.total) : '—'}</td>)}
-                </tr>
-                {calculados.length > 1 && <tr className="fm-cen-diferenca">
-                  <th scope="row">Diferença para o cenário 1</th>
-                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{i === 0 ? 'base' : diferencaTotal(item)}</td>)}
-                </tr>}
-                <tr className="fm-cen-cet">
-                  <th scope="row">CET estimado a.a.{ajuda('CET estimado', cetAjuda)}</th>
-                  {calculados.map((item, i) => <td key={i} className={classeColuna(i)}>{item.ok && item.cet ? pct(item.cet.anual, 2) : '—'}</td>)}
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          {calculados.map((item, i) => !item.ok && <p key={i} id={`fm-cen-erro-${i}`} className="cx-error fm-cen-erro" role="alert">{`Cenário ${item.numero}: ${item.error}`}</p>)}
-        </BndesQuadro>
+        <FinameMateriaisGrade slide={slide} calculados={calculados} REVISAR={REVISAR} variosCenarios={variosCenarios} grade={grade} destacarColuna={destacarColuna} limparColuna={limparColuna} classeColuna={classeColuna} escolher={escolher} escolhidoIndice={escolhidoIndice} setCenarioRemovido={setCenarioRemovido} guardaGrade={guardaGrade} erroCampoGrade={erroCampoGrade} mudaCenario={mudaCenario} celulaCusto={celulaCusto} dataUnica={dataUnica} celulaTaxa={celulaTaxa} fgiOn={fgiOn} temCorrecao={temCorrecao} visto={visto} totalMostrado={totalMostrado} menorTotal={menorTotal} diferencaTotal={diferencaTotal} ajuda={ajuda} cetAjuda={cetAjuda} cetMostrado={cetMostrado} menorCet={menorCet} />
       </article>
 
-      {res && <BndesQuadro id="bq-fluxo" titulo="Fluxo de pagamentos" className="bndes-flow-callout" resumo={`${res.parcelas.filter(p => p.pago > 0).length} pagamentos`}>
-        <FluxoPagamentos rows={linhasDoFluxoBndes(res?.parcelas)} nota="Nos custos pós-fixados (TLP, LCD, TFBD), o principal de cada parcela inclui a correção do saldo." inicio={liberacaoText} />
-      </BndesQuadro>}
-      {res && <BndesQuadro id="bq-parcelas" titulo="Parcelas" resumo="Mês a mês">
-        <div className="desk-panel cx-panel fm-fluxo-panel">
-          <header><h3 className="cx-heading">Fluxo parcela a parcela{ajuda('Fluxo parcela a parcela', `Formalização em ${data(formalizacao)}; liberação em ${data(hoje)}. Vencimentos todo dia 15; se não for dia útil (fim de semana ou feriado nacional), no próximo dia útil. Os juros de cada linha contam os dias corridos desde o vencimento anterior, sobre os dias do ano civil; não é memória contratual. O indexador é o da cotação em uso. Em TLP e LCD, os juros usam os dias úteis do período sobre 252 (só feriados nacionais na contagem; o feriado da praça só adia o vencimento); em TFBD, os dias corridos sobre 360. "Juros pagos" é o que vence no mês: na carência, os juros acumulam e são pagos na periodicidade escolhida. ${giro ? 'IOF PJ geral cobrado na liberação; na tabela, o IOF diário aparece na linha da parcela só para fechar o total.' : 'IOF zero pela premissa de recursos FINAME elegíveis.'} Na linha de liberação, "Total pago" soma as despesas à vista: IOF adicional, TAC e ECG do FGI quando pago à vista.`)}</h3></header>
-          <p className="cx-hint cx-pad" id="fm-calendario-hipotetico">Calendário estimado. Não use como memória contratual.{ajuda('Calendário do fluxo', 'Vencimentos definidos pela formalização, com ajuste para o próximo dia útil. Juros a partir da liberação.')}</p>
-          <div className="cx-wrap fm-fluxo" role="region" aria-label="Fluxo parcela a parcela" aria-describedby="fm-calendario-hipotetico" tabIndex={0}>
-            <table className="cx-matrix fm-tabela">
-              <thead><tr><th scope="col">Nº</th><th scope="col">Vencimento</th><th scope="col">Saldo inicial</th>{res.correcao !== 0 && <th scope="col">Correção</th>}<th scope="col">Juros pagos</th><th scope="col">Amortização</th><th scope="col">Parcela</th><th scope="col">Total pago</th><th scope="col">Saldo final</th></tr></thead>
-              <tbody>
-                <tr className="fm-liberacao"><th scope="row">0 · liberação</th><td>{data(hoje)}</td><td>—</td>{res.correcao !== 0 && <td>—</td>}<td>—</td><td>—</td><td>—</td><td>{brl(res.iofFixo + res.tac + (res.fgi && !res.fgi.incorporado ? res.fgi.ecg : 0))}</td><td>{brl(res.financiado)}</td></tr>
-                {res.parcelas.map((p) => <tr key={p.mes} className={p.carencia ? 'fm-carencia' : undefined}><th scope="row">{p.mes}{p.carencia ? ' · carência' : ''}</th><td>{venceEm(p)}</td><td>{brl(p.saldoInicial)}</td>{res.correcao !== 0 && <td>{brl(p.correcao)}</td>}<td>{brl(p.juros)}</td><td>{brl(p.amortizacao)}</td><td>{brl(p.parcela)}</td><td>{brl(p.pago)}</td><td>{brl(p.saldo)}</td></tr>)}
-              </tbody>
-              <tfoot><tr><th scope="row">Total</th><td>{res.parcelas.length} meses</td><td>—</td>{res.correcao !== 0 && <td>{brl(res.correcao)}</td>}<td>{brl(res.juros)}</td><td>{brl(res.financiado + res.correcao)}</td><td>{brl(res.juros + res.financiado + res.correcao)}</td><td>{brl(res.total)}</td><td>—</td></tr></tfoot>
-            </table>
-          </div>
-        </div>
-      </BndesQuadro>}
-      <BndesQuadro id="bq-regras" titulo="Regras e fontes" className="fm-regras" resumo="BNDES">
+      {res && <FinameMateriaisParcelas res={res} giro={giro} ajuda={ajuda} hoje={hoje} formalizacao={formalizacao} venceEm={venceEm} />}
+      <BndesQuadro id="bq-regras" icone="regras" titulo="Regras e fontes" className="fm-regras" resumo="BNDES">
         {historyItems.length > 0 && <BndesDetails title="Histórico dos indexadores" className="fm-indexers-callout">
           <p className="cx-hint">DI x pré no prazo da operação e indexador no mesmo gráfico, nos últimos 12 meses, em % a.a.{ajuda('Histórico dos indexadores', 'A linha do DI é a taxa DI x pré da última curva publicada pela B3, no prazo desta operação (21 dias úteis por mês). Ela fica reta porque usa só a curva mais recente: é a referência de mercado de hoje, não o histórico do DI. A outra linha é a referência pública do indexador escolhido, publicada pelo BNDES em cada data. As duas usam a mesma escala; ao passar o mouse, cada uma mostra o último valor até aquela data. Taxas manuais não mudam o histórico. Para TLP, LCD e TFBD, entram também a parte fixa e o indexador observado: IPCA em 12 meses ou meta Selic. O dólar tem gráfico separado porque não é uma taxa. A curva por vencimento aparece logo abaixo.')}</p>
           {referenceRetained && <p className="status stale">Referência retida ou atualização indisponível; confira as datas abaixo.</p>}

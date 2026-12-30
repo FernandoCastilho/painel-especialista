@@ -79,5 +79,5 @@ test('workflow gates recovery after collection and before CSV export with same s
   const step=text.split('- name: Recuperar somente séries TFC')[1].split('- name:')[0]
   assert.doesNotMatch(step,/continue-on-error:\s*true/)
   assert.match(step,/github.event.schedule != '0 11,18 \* \* 1-5'/)
-  assert.match(step,/github.event.schedule != '30 11 \* \* 1,2'/)
+  assert.match(step,/github.event.schedule != '0 12 \* \* 1,2'/)
 })

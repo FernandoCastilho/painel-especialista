@@ -3,19 +3,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { sessaoValidaOffline, vencimentoToken, VALIDADE_SESSAO_S } from '../src/acessoEmail.js'
+import { sessaoValidaOffline, vencimentoToken, TETO_SESSAO_S } from '../src/acessoEmail.js'
 import { AVISO_SIMULACAO, CHAVE_MODO_CLIENTE, definirModoCliente, lerModoCliente } from '../src/modoCliente.js'
 
-const agora = 1_800_000_000
+const agora = Math.floor(Date.parse('2026-06-15T18:00:00Z') / 1000)
 const token = (expiraEm, assinatura = 'a'.repeat(43)) => `${expiraEm}.${assinatura}`
 
-test('offline: só abre com vencimento no futuro e dentro do teto de 1 dia', () => {
-  assert.equal(VALIDADE_SESSAO_S, 1 * 24 * 3600)
-  assert.equal(sessaoValidaOffline({ token: token(agora + 3600) }, agora), true, 'válida abre')
-  assert.equal(sessaoValidaOffline({ token: token(agora + VALIDADE_SESSAO_S) }, agora), true, 'no teto abre')
+test('offline: aceita os prazos de todos os scripts, até 30 dias mais 5 minutos', () => {
+  const dia = 24 * 3600
+  for (const prazo of [3600, dia, 7 * dia, 29 * dia, 30 * dia, TETO_SESSAO_S]) assert.equal(sessaoValidaOffline({ token: token(agora + prazo) }, agora), true, `${prazo} s passa`)
+  for (const prazo of [TETO_SESSAO_S + 1, 30 * dia + 6 * 60, 31 * dia]) assert.equal(sessaoValidaOffline({ token: token(agora + prazo) }, agora), false, `${prazo} s é longe demais`)
   assert.equal(sessaoValidaOffline({ token: token(agora - 1) }, agora), false, 'vencida não abre')
   assert.equal(sessaoValidaOffline({ token: token(agora) }, agora), false, 'vencendo agora não abre')
-  assert.equal(sessaoValidaOffline({ token: token(agora + 30 * 24 * 3600) }, agora), false, 'longe demais é adulteração')
   assert.equal(sessaoValidaOffline({ token: 'assinatura-antiga-sem-vencimento' }, agora), false, 'token antigo não abre')
   assert.equal(sessaoValidaOffline({ token: token(agora + 3600, 'curta') }, agora), false, 'assinatura malformada não abre')
   assert.equal(sessaoValidaOffline(null, agora), false)

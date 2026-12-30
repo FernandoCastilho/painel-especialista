@@ -76,7 +76,8 @@ for (const name of ['NoticiasPorDia', 'News']) {
   test(`${name}: current empty coverage does not claim there are no news`, async t => {
     const ui = await load(t, [])
     assert.match(ui.html(), /Isso não significa ausência de notícias/)
-    assert.doesNotMatch(ui.html(), /Atualização incompleta/)
+    // Manchetes por moeda: todas as listas vazias não é dia sem notícia, é coleta a confirmar. Num tema só, vazio é normal.
+    assert[name === 'News' ? 'match' : 'doesNotMatch'](ui.html(), /Atualização incompleta/)
   })
 }
 test('NoticiasPorDia: expired selected day falls back to all with one active button', async t => {

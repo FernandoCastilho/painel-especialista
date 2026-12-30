@@ -3,6 +3,7 @@ import GlobalSearch, { SearchDestination } from './GlobalSearch.jsx'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { dataTimestamp } from './dataTimestamp.js'
 import ThemeControl from './ThemeControl.jsx'
+import FocusModeToggle from './FocusModeToggle.jsx'
 import FeedbackMascot from './FeedbackMascot.jsx'
 import { connectSystemTheme } from './systemTheme.js'
 import { AvisosButton, AvisosProvider } from './Avisos.jsx'
@@ -49,6 +50,7 @@ const Ma = lazy(() => import('./Ma.jsx'))
 const Apresentar = lazy(() => import('./Apresentar.jsx'))
 const SiteMap = lazy(() => import('./SiteMap.jsx'))
 const Lousa = lazy(() => import('./Lousa.jsx'))
+const LousaCartao = lazy(() => import('./LousaCartao.jsx'))
 import { useDataFile } from './useDataFile.js'
 import { PREGAO_FIXADO_ARQUIVO, diaCurto, fixadoAtivo } from './pregaoFixado.js'
 import Nav, { TABS } from './Nav.jsx'
@@ -177,6 +179,9 @@ function CenNav({ view, onPick }) {
   )
 }
 
+const telaDesktop = () => window.matchMedia('(min-width: 1000px)').matches
+const rpnSolta = () => /^#rpn(\/|$)/.test(window.location.hash) && telaDesktop()
+
 export default function App() {
   const [modoCliente] = useModoCliente()
   useEffect(() => connectSystemTheme(), [])
@@ -223,7 +228,7 @@ export default function App() {
   }
   // Endereço da tela: #aba ou #aba/assunto (ex.: #cenarios/calendario), que dá para favoritar e enviar.
   const readHash = () => {
-    const raw = window.location.hash.replace('#', '')
+    const raw = rpnSolta() ? '' : window.location.hash.replace('#', '')
     const i = raw.indexOf('/')
     const h = i < 0 ? raw : raw.slice(0, i), sub = i < 0 ? '' : raw.slice(i + 1) // o BNDES guarda série e período depois da primeira barra
     return { tab: TABS.some((t) => t.id === h) ? h : 'resumo', sub }
@@ -232,8 +237,19 @@ export default function App() {
   const [searchSelection, setSearchSelection] = useState(null)
   const [tab, setTab] = useState(() => readHash().tab)
   const [sub, setSub] = useState(() => readHash().sub)
+  const endereco = useRef('')
+  useEffect(() => { endereco.current = `#${tab}${sub ? `/${sub}` : ''}` }, [tab, sub])
   useEffect(() => {
+    // No computador, #rpn abre a calculadora solta por cima da tela em que a pessoa está.
+    const soltar = () => {
+      if (!rpnSolta()) return false
+      window.history.replaceState(null, '', endereco.current || '#resumo')
+      window.dispatchEvent(new CustomEvent('painel:rpn'))
+      return true
+    }
+    soltar()
     const onHash = () => {
+      if (soltar()) return
       const h = readHash()
       setTab(h.tab)
       setSub(h.sub)
@@ -253,6 +269,7 @@ export default function App() {
   const cenView = CEN_VIEWS.some((v) => v.id === cenSub.split('/')[0]) ? cenSub.split('/')[0] : 'projecoes'
   const cenAnchor = tab === 'cenarios' ? CEN_SECTIONS[cenSub] : tab === 'resumo' && sub === 'radar' ? 'radar-impactos-title' : undefined
   const goto = (id, to = '', replace = false) => {
+    if (id === 'rpn' && telaDesktop()) { window.dispatchEvent(new CustomEvent('painel:rpn', { detail: { alternar: true } })); return }
     setTab(id)
     setSub(to)
     try {
@@ -314,6 +331,9 @@ export default function App() {
             </button>
         </p>
   )
+  // Cartão vivo da Lousa (item 56): ?cartao=<comando> mostra só a peça, para o quadro e a apresentação.
+  const comandoCartao = new URLSearchParams(window.location.search).get('cartao')
+  if (comandoCartao) return <Suspense fallback={<Esqueleto />}><LousaCartao comando={comandoCartao} quotes={quotes} macro={macro} curves={curves} hol={hol} colors={COLORS} erro={error} /></Suspense>
   return (
     <AvisosProvider general={<>
         <p><strong>Aviso:</strong> Conteúdo meramente informativo e ilustrativo, baseado em fontes públicas. As simulações são hipotéticas e não constituem recomendação, oferta ou garantia de resultado. Os dados podem apresentar defasagens ou imprecisões e devem ser conferidos nas fontes oficiais antes de qualquer decisão. O uso é de responsabilidade do usuário, observadas as responsabilidades previstas na legislação aplicável.</p>
@@ -344,6 +364,7 @@ export default function App() {
             <span className="clocks-tool"><ThemeControl className="theme-mobile" /> Tema</span>
           </div>
         </details>
+        <FocusModeToggle />
         <MascotSlot className="mascot-slot-m" />
       </div>
     )}
@@ -363,7 +384,7 @@ export default function App() {
       {tab !== 'resumo' && tab !== 'calculadora' && (
         <header className={`top${compactHeader ? ' top-min' : ''}`}>
           {!compactHeader && <h1>{tab === 'setores' ? 'Central de setores' : TABS.find((t) => t.id === tab).label}</h1>}
-          <AvisosButton className="clocks-info" /><span className="laser-slot laser-slot-m" /><ThemeControl className="theme-mobile" /><MascotSlot className="mascot-slot-m" />
+          <AvisosButton className="clocks-info" /><span className="laser-slot laser-slot-m" /><ThemeControl className="theme-mobile" /><FocusModeToggle /><MascotSlot className="mascot-slot-m" />
         </header>
       )}
 

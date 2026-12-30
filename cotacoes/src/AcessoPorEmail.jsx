@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './AcessoPorEmail.css'
-import { capturarChaveAparelho, codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
+import { capturarChaveAparelho, codigoValido, confirmarCodigo, confirmarDia, diaConfirmado, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
 
 const ESPERA_REENVIO = 60
 const DURACAO_ONDA = 1250
@@ -17,10 +17,13 @@ function centroDaTela() {
 // Exceção do administrador: endereço pessoal (fora do código público) + chave secreta
 // instalada nos aparelhos dele devolvem a sessão na hora, sem código; só o e-mail não
 // entra (cai no código) e a equipe continua sempre com código.
-// Sessão lembrada dentro da validade de 1 dia abre na hora, mesmo sem internet ou com o script
-// do Google fora do ar, e a conferência roda em segundo plano (pedido de Fernando em 21/12/2026):
-// se o servidor disser que a sessão venceu, foi revogada ou adulterada, ela cai na hora e volta
-// para a tela de entrada. Sessão vencida ou malformada nunca abre sem a conferência passar.
+// Sessão lembrada só abre o painel depois que o servidor confirma o acesso.
+// Enquanto a conferência não volta, a tela mostra que está conferindo. Sem rede, prazo
+// esgotado ou recusa, o painel permanece fechado, com opção de tentar de novo ou pedir código.
+// Uma vez por dia, a sessão lembrada pergunta antes "Continuar como <e-mail>" (decisão de Fernando em
+// 30/12/2026): um toque, sem digitar. Trocar de pessoa apaga a sessão e volta ao código por e-mail.
+// Os cartões da Lousa abrem o painel por dentro (registrarVisitaAtiva = false): não perguntam,
+// não marcam o dia, não registram linha, não apagam a sessão guardada nem deixam entrar por ali.
 // Cada acesso vira uma linha na planilha (data e hora, e-mail, tipo de entrada):
 // entrada com código e entrada direta já registram no servidor ao entrar; abertura
 // com sessão lembrada registra aqui, uma vez por abertura, depois da conferência.
@@ -31,12 +34,18 @@ function centroDaTela() {
 // abertura; acesso negado/expirado ou erro de conferência não tem onda. É só apresentação: a
 // verificação não muda, o deslize não é barreira (teclado completa e há "Entrar direto"), movimento
 // reduzido entra direto e qualquer falha do efeito entra mesmo assim.
-export default function AcessoPorEmail({ children }) {
+export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }) {
   capturarChaveAparelho() // link privado de instalação da chave: guarda no aparelho e limpa o endereço
   const [exigir] = useState(() => exigirAcesso())
-  const [acesso, setAcesso] = useState(() => (exigir ? lerAcesso() : null))
-  // Abertura sem rede: sessão lembrada ainda válida já libera o painel; a conferência vem atrás.
-  const [validado, setValidado] = useState(() => (acesso && sessaoValidaOffline(acesso) ? acesso : null))
+  const [acesso, setAcesso] = useState(() => {
+    if (!exigir) return null
+    const salvo = lerAcesso()
+    if (salvo && !sessaoValidaOffline(salvo)) { if (registrarVisitaAtiva) limparAcesso(); return null }
+    return salvo
+  })
+  const [perguntarDia, setPerguntarDia] = useState(() => registrarVisitaAtiva && !!acesso && !diaConfirmado(acesso.email))
+  // O painel só abre depois da confirmação do servidor. Sessão guardada espera essa resposta.
+  const [validado, setValidado] = useState(null)
   const [conferido, setConferido] = useState(null) // token já confirmado pelo servidor nesta abertura
   const [validacaoErro, setValidacaoErro] = useState('')
   const [tentativa, setTentativa] = useState(0)
@@ -47,42 +56,34 @@ export default function AcessoPorEmail({ children }) {
   const [ocupado, setOcupado] = useState(false)
   const envioEmCurso = useRef(false)
   const [espera, setEspera] = useState(0)
-  const [pendente, setPendente] = useState(() => (validado && !movimentoReduzido() ? validado : null)) // acesso já aceito, aguardando o deslize ou a onda
-  const [onda, setOnda] = useState(() => (pendente ? centroDaTela() : null)) // { x, y } do estouro, em px da tela
+  const [pendente, setPendente] = useState(null) // acesso já aceito, aguardando o deslize ou a onda
+  const [onda, setOnda] = useState(null) // { x, y } do estouro, em px da tela
   const [tremor, setTremor] = useState(0)
   const codigoRef = useRef(null)
   const ondaSessaoRef = useRef(false) // a onda da sessão lembrada dispara uma vez só por abertura
   const acessoRegistradoRef = useRef(null) // token cuja abertura já virou linha na planilha
+  const aberturaRef = useRef(null) // identifica esta abertura: nova tentativa de registro não repete a linha
 
-  // Conferência em segundo plano: roda sempre que há sessão lembrada ainda não confirmada nesta
-  // abertura, tenha o painel já aberto sem rede ou esteja esperando na tela de conferência.
+  // Conferência obrigatória: o painel só abre com resposta positiva do servidor.
   useEffect(() => {
-    if (!exigir || !acesso || conferido === acesso.token) return undefined
+    if (!exigir || !acesso || perguntarDia || conferido === acesso.token) return undefined
     let ativo = true
-    let novaTentativa
     setValidacaoErro('')
     validarAcesso(acesso).then(r => {
       if (!ativo) return
       if (r.ok) {
         setConferido(acesso.token)
-        if (validado === acesso) return // já estava aberto sem rede; a conferência só confirmou
         // Sessão lembrada liberada: mesma onda do deslize, sem deslize, a partir do centro da tela.
         if (movimentoReduzido() || ondaSessaoRef.current) setValidado(acesso)
         else { ondaSessaoRef.current = true; setPendente(acesso); setOnda(centroDaTela()) }
       }
       else if (sessaoEncerrada(r)) {
-        // Venceu, foi revogada ou adulterada: cai na hora, mesmo com o painel já aberto sem rede.
-        limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setValidado(null); setPendente(null); setOnda(null); setErro(r.erro || 'Sessão vencida. Entre de novo.')
+        if (registrarVisitaAtiva) limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setValidado(null); setPendente(null); setOnda(null); setErro(r.erro || 'Sessão vencida. Entre de novo.')
       }
-      else if (validado === acesso) {
-        // Sem rede ou script fora do ar, com o painel já aberto: continua aberto e confere de
-        // novo quando a conexão voltar ou em 1 minuto, o que vier primeiro.
-        novaTentativa = setTimeout(() => setTentativa(t => t + 1), 60000)
-      }
-      else setValidacaoErro(sessaoValidaOffline(acesso) ? (r.erro || 'Não foi possível conferir seu acesso.') : 'Sua sessão venceu e não foi possível conferir agora. Confira a conexão e tente de novo.')
+      else setValidacaoErro(r.erro || 'Não foi possível conferir seu acesso. Confira a conexão e tente de novo.')
     })
-    return () => { ativo = false; clearTimeout(novaTentativa) }
-  }, [exigir, acesso, validado, conferido, tentativa])
+    return () => { ativo = false }
+  }, [registrarVisitaAtiva, exigir, acesso, perguntarDia, conferido, tentativa])
 
   // A conexão voltou: confere a sessão lembrada na hora, sem esperar o minuto da nova tentativa.
   useEffect(() => {
@@ -93,11 +94,12 @@ export default function AcessoPorEmail({ children }) {
   }, [exigir, acesso, conferido])
 
   useEffect(() => {
-    if (!exigir || !acesso || conferido !== acesso.token) return
+    if (!registrarVisitaAtiva || !exigir || !acesso || conferido !== acesso.token) return
     if (acessoRegistradoRef.current === acesso.token) return
     acessoRegistradoRef.current = acesso.token
     let novaTentativa
-    registrarVisita(acesso).then((r) => {
+    aberturaRef.current ||= globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`
+    registrarVisita({ ...acesso, abertura: aberturaRef.current }).then((r) => {
       if (r.ok) return
       if (sessaoEncerrada(r)) { limparAcesso(); setAcesso(null); setValidado(null); return } // o servidor não reconhece mais este acesso
       // Falha de rede/script: libera para registrar de novo em 1 minuto, sem perder a linha.
@@ -105,7 +107,7 @@ export default function AcessoPorEmail({ children }) {
       novaTentativa = setTimeout(() => setTentativa(t => t + 1), 60000)
     })
     return () => clearTimeout(novaTentativa)
-  }, [exigir, acesso, conferido, tentativa])
+  }, [registrarVisitaAtiva, exigir, acesso, conferido, tentativa])
 
   useEffect(() => {
     if (espera <= 0) return undefined
@@ -131,6 +133,7 @@ export default function AcessoPorEmail({ children }) {
     // Entrada com código/direta já virou linha no servidor; não registrar de novo como sessão lembrada.
     acessoRegistradoRef.current = novo.token
     guardarAcesso(novo)
+    confirmarDia(novo.email) // quem acabou de entrar já confirmou o dia
     if (movimentoReduzido()) { concluirEntrada(novo); return }
     setPendente(novo)
   }
@@ -170,22 +173,41 @@ export default function AcessoPorEmail({ children }) {
     )
   }
 
+  if (acesso && perguntarDia) return (
+    <main className="acesso-email">
+      <section className="acesso-card" aria-labelledby="acesso-titulo">
+        <h1 id="acesso-titulo">PME · Painel Especializado no Mercado</h1>
+        <p>Confirme quem está usando o painel hoje.</p>
+        <button type="button" className="btn acesso-continuar" autoFocus onClick={() => { confirmarDia(acesso.email); setPerguntarDia(false) }}>Continuar como <b>{acesso.email}</b></button>
+        <div className="acesso-links">
+          <button type="button" className="acesso-link" onClick={() => { limparAcesso(); setPerguntarDia(false); setAcesso(null) }}>Trocar de pessoa</button>
+        </div>
+      </section>
+    </main>
+  )
+
   if (acesso) return <main className="acesso-email"><section className="acesso-card" aria-label="Conferência de acesso">
     <h1>PME · Painel Especializado no Mercado</h1>
     <p role="status">{validacaoErro || 'Conferindo seu acesso…'}</p>
     {validacaoErro && <button type="button" className="btn" onClick={() => setTentativa(t => t + 1)}>Tentar novamente</button>}
-    {validacaoErro && <div className="acesso-links"><button type="button" className="acesso-link" onClick={() => { limparAcesso(); setEmail(acesso.email); setEtapa('email'); setValidacaoErro(''); setAcesso(null) }}>Entrar com código por e-mail</button></div>}
+    {validacaoErro && registrarVisitaAtiva && <div className="acesso-links"><button type="button" className="acesso-link" onClick={() => { limparAcesso(); setEmail(acesso.email); setEtapa('email'); setValidacaoErro(''); setAcesso(null) }}>Entrar com código por e-mail</button></div>}
+  </section></main>
+
+  if (!registrarVisitaAtiva) return <main className="acesso-email"><section className="acesso-card" aria-label="Entrada necessária">
+    <p role="status">Para ver este cartão, entre de novo pelo Painel e depois reabra o quadro.</p>
+    <div className="acesso-links"><a className="acesso-link acesso-abrir" href="./" target="_blank" rel="noopener">Abrir o Painel</a></div>
   </section></main>
 
   const enviarCodigo = async (e) => {
     e?.preventDefault()
     if (ocupado || envioEmCurso.current) return
-    if (!emailValido(email)) { setErro('Digite um e-mail válido, como nome@empresa.com.br.'); return }
+    if (!emailValido(email)) { setErro('Digite um e-mail válido.'); return }
     setOcupado(true); setErro('')
     envioEmCurso.current = true
-    const r = await pedirCodigo(email)
-    envioEmCurso.current = false
-    setOcupado(false)
+    let r
+    try { r = await pedirCodigo(email) }
+    catch { r = { ok: false, erro: 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true } }
+    finally { envioEmCurso.current = false; setOcupado(false) }
     if (!r.ok) { setErro(r.erro || 'Não foi possível enviar o código.'); return }
     // Só o endereço pessoal do administrador com a chave do aparelho volta com sessão pronta;
     // para a equipe, pedir nunca libera: só confirmar o código enviado ao e-mail entra.
@@ -198,8 +220,10 @@ export default function AcessoPorEmail({ children }) {
     if (ocupado) return
     if (!codigoValido(codigo)) { setErro('O código tem 6 números.'); return }
     setOcupado(true); setErro('')
-    const r = await confirmarCodigo(email, codigo)
-    setOcupado(false)
+    let r
+    try { r = await confirmarCodigo(email, codigo) }
+    catch { r = { ok: false, erro: 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true } }
+    finally { setOcupado(false) }
     if (!r.ok || !r.token) {
       setErro(r.erro || 'Código incorreto.')
       setTremor((t) => t + 1)

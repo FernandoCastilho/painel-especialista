@@ -151,7 +151,8 @@ export const regrasFiname = produto => REGRAS_DO_PRODUTO[produto] ?? REGRAS
 const PRAZO_MAX_MOTOR = Math.max(REGRAS.prazoMaxMeses, ...Object.values(REGRAS_DO_PRODUTO).map(regras => regras.prazoMaxMeses))
 // Base legal e fontes de cada regra (o que foi confirmado e como). "indexada": trecho da página oficial lido pelo buscador; a página em si não abriu nesta rede.
 export const FONTES = [
-  { regra: 'FGI Tradicional: custo da garantia (ECG = %G × K × VL × P, com fator K pelo prazo total); o índice de garantia contratada varia de 10% a 80% e o produto atende micro, pequenas e médias empresas', fonte: 'BNDES, Anexo V ao Regulamento do FGI Tradicional (Circular SUP/ADIG nº 65/2026) e páginas do BNDES FGI (ECG, informações a empresas e a instituições financeiras), lidas em 09/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/garantias/bndes-fgi/informacoes-a-instituicoes-financeiras/encargo-concessao-garantia-ecg' },
+  { regra: 'FGI PEAC: mesma fórmula e mesma tabela do fator K, com cobertura de 80%, e desconto na comissão pelo ano da liberação: 40% em 2026, 20% em 2027 e nenhum de 2028 em diante; prazo de 12 a 84 meses, carência de até 24 meses e até R$ 10 milhões por cliente em cada agente', fonte: 'BNDES, Anexo XVI (Circular SUP/ADIG nº 153/2026, de 07/12/2026) para prazo, carência, fórmula e desconto; Diretrizes do PEAC (Circular nº 136/2026), art. 14, para a cobertura e os limites; Anexo I (Circular nº 143/2026) para as linhas aceitas e as vedações; Lei 14.042/2020, art. 6º, § 5º, para a escala da comissão. Lidas em 30/12/2026', url: 'https://bndes.gov.br/wps/wcm/connect/site/35f188f4-747f-420e-9e57-12355d25622f/26Cir153+FGI+PEAC+Anexo+XVI.pdf?MOD=AJPERES&CVID=q9hSWlk' },
+  { regra: 'FGI Tradicional: custo da garantia (ECG = %G × K × VL × P, com fator K pelo prazo total); o índice de garantia contratada varia de 10% a 80% e o produto atende micro, pequenas e médias empresas', fonte: 'BNDES, Anexo V ao Regulamento do FGI Tradicional (Circular SUP/ADIG nº 148/2026, de 30/11/2026, que substituiu a nº 65/2026 sem mudar a conta), lido em 30/12/2026, e páginas do BNDES FGI (ECG, informações a empresas e a instituições financeiras), lidas em 09/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/garantias/bndes-fgi/informacoes-a-instituicoes-financeiras/encargo-concessao-garantia-ecg' },
   { regra: 'Custo financeiro: TFB, TFBD, TLP, Taxa LCD, Taxa Fixa Composta ou Taxa Fixa Composta MPME; taxa do BNDES de 0,95% a.a. (MPME N/NE) ou 1,25% a.a. (MPME nas demais regiões e grandes); taxa do agente negociada; Selic suspensa (Circular SUP/ADIG nº 09/2026, de 22/01/2026)', fonte: 'Página do produto BNDES Finame Materiais Industrializados, lida em 04/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados' },
   { regra: 'BNDES Giro: taxa do BNDES de 1,35% a.a., ou 0,95% a.a. no Norte e Nordeste; empresas com receita de até R$ 300 milhões', fonte: 'Página do produto BNDES Crédito Pequenas e Médias Empresas, lida em 26/12/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/bndes-credito-pequenas-e-medias-empresas' },
   { regra: 'Prazo total de até 7 anos, com até 2 anos de carência (1 ano com TFB, Taxa Fixa Composta ou Taxa Fixa Composta MPME); participação de até 100% dos itens financiáveis; limite de R$ 150 milhões por cliente a cada 12 meses da homologação; notas emitidas até 12 meses antes do protocolo; garantia livre, FGI admitido', fonte: 'Página do produto, lida em 04/11/2026', url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/finame-materiais-industrializados' },
@@ -324,7 +325,7 @@ export function iofCronograma(financiado, parcelas, iof = IOF_PJ, dias = null) {
 }
 
 // FGI Tradicional: Encargo por Concessão de Garantia (ECG). Fonte: Anexo V ao Regulamento de Operações do FGI Tradicional
-// (Circular SUP/ADIG nº 65/2026, em vigor desde 09/06/2026), itens 2.1.2, 2.1.3 e 2.1.6.
+// (Circular SUP/ADIG nº 148/2026, de 30/11/2026, que substituiu a nº 65/2026 sem mudar números), itens 2.1.2, 2.1.3 e 2.1.6.
 // A tabela de custo mensal do site do BNDES é só ilustrativa e não substitui esta fórmula.
 // Limites: Regulamento de Operações do FGI Tradicional (Circular SUP/ADIG nº 62/2026), art. 15: cobertura de 10% a 80% do crédito,
 // em múltiplos de 10, e até R$ 20 milhões de crédito garantido por tomador em cada agente financeiro.
@@ -333,16 +334,57 @@ export function iofCronograma(financiado, parcelas, iof = IOF_PJ, dias = null) {
 export const FGI = Object.freeze({
   percentualMin: 10, percentualMax: 80, percentualMultiplo: 10, padraoPercentual: 80, limiteCredito: 20_000_000,
   vedacoes: 'O FGI Tradicional não garante operação com recursos do BNDES indexada à TLP capitalizada, à Selic capitalizada, à TR capitalizada ou à TFBD, nem operação com capitalização de juros na carência.',
-  fonte: 'BNDES, Regulamento de Operações do FGI Tradicional (Circular SUP/ADIG nº 62/2026): art. 15 para a cobertura de 10% a 80% em múltiplos de 10 e o limite de R$ 20 milhões por cliente em cada agente; Anexo I (Circular nº 51/2026) para as linhas aceitas e as vedações; Anexo V (Circular SUP/ADIG nº 65/2026) para a fórmula do ECG e o fator K',
+  fonte: 'BNDES, Regulamento de Operações do FGI Tradicional (Circular SUP/ADIG nº 62/2026): art. 15 para a cobertura de 10% a 80% em múltiplos de 10 e o limite de R$ 20 milhões por cliente em cada agente; Anexo I (Circular nº 51/2026) para as linhas aceitas e as vedações; Anexo V (Circular SUP/ADIG nº 148/2026) para a fórmula do ECG e o fator K',
   url: 'https://www.bndes.gov.br/wps/portal/site/home/financiamento/garantias/bndes-fgi/informacoes-a-instituicoes-financeiras/encargo-concessao-garantia-ecg',
 })
+// FGI PEAC: a mesma fórmula e o mesmo fator K do Tradicional, com %G fixo de 80%, e depois o desconto pelo ano da LIBERAÇÃO
+// (não da contratação). Anexo XVI (Circular SUP/ADIG nº 153/2026), itens 2.1.2 a 2.1.9; Diretrizes (Circular nº 136/2026), art. 14;
+// Lei 14.042/2020, art. 6º, § 5º: a comissão é de até 60% da do Tradicional em 2026, 80% em 2027 e 100% de 2028 em diante.
+export const FGI_PEAC = Object.freeze({
+  percentual: 80, prazoMin: 12, prazoMax: 84, carenciaMax: 24, creditoMin: 100, limiteCredito: 10_000_000, anoMin: 2026,
+  comissaoPorAno: Object.freeze({ 2026: 60, 2027: 80 }),
+})
+export const nomeFgi = tipo => (tipo === 'peac' ? 'FGI PEAC' : 'FGI Tradicional')
+// Quanto da comissão cheia se paga na liberação daquele ano, em %. Antes de 2026, null: a tela não calcula.
+export const comissaoPeac = ano => (Number.isInteger(ano) && ano >= FGI_PEAC.anoMin ? FGI_PEAC.comissaoPorAno[ano] ?? 100 : null)
+export const vedacoesFgi = tipo => FGI.vedacoes.replace('FGI Tradicional', nomeFgi(tipo))
+const ERRO_ANO_PEAC = `O FGI PEAC é calculado aqui para liberação a partir de 01/01/${FGI_PEAC.anoMin}. Confira a data da liberação.`
+// Erros da garantia que não dependem do valor. `ano`: ano da liberação (null se a data ainda não foi informada).
+export function errosFgi(fgi, { prazo, carencia, ano }) {
+  if (!fgi) return []
+  if (fgi.tipo !== 'peac') return [erroPercentualFgi(fgi.percentual)].filter(Boolean)
+  return [
+    fgi.percentual !== FGI_PEAC.percentual && `No FGI PEAC a cobertura é de ${FGI_PEAC.percentual}% do crédito.`,
+    fgi.incorporar && 'No FGI PEAC a tela calcula só a comissão paga à vista.',
+    Number.isInteger(prazo) && (prazo < FGI_PEAC.prazoMin || prazo > FGI_PEAC.prazoMax) && `O FGI PEAC aceita prazo total de ${FGI_PEAC.prazoMin} a ${FGI_PEAC.prazoMax} meses. Ajuste o prazo ou troque a garantia.`,
+    Number.isInteger(carencia) && carencia > FGI_PEAC.carenciaMax && `O FGI PEAC aceita carência de até ${FGI_PEAC.carenciaMax} meses.`,
+    Number.isInteger(ano) && comissaoPeac(ano) === null && ERRO_ANO_PEAC,
+  ].filter(Boolean)
+}
+const reais = valor => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+// Erro do valor do crédito garantido, ou null.
+export function erroCreditoFgi(fgi, credito) {
+  if (!fgi) return null
+  const peac = fgi.tipo === 'peac', limite = peac ? FGI_PEAC.limiteCredito : FGI.limiteCredito
+  if (credito > limite) return `Com garantia do ${peac ? 'FGI PEAC' : 'FGI'}, o crédito é limitado a ${reais(limite)} por cliente em cada agente financeiro, somadas as outras operações garantidas. Reduza o valor ou retire a garantia.`
+  return peac && credito < FGI_PEAC.creditoMin ? `O FGI PEAC exige crédito de pelo menos ${reais(FGI_PEAC.creditoMin)}.` : null
+}
+// Encargo da operação e o que a tela mostra dele. No PEAC, a comissão do ano da liberação entra depois da fórmula.
+export function garantiaFgi(fgi, { valor, prazo, periodos, ano }) {
+  if (!fgi) return null
+  const calc = ecgFgi({ valor, percentual: fgi.percentual, prazo, periodos, incorporar: !!fgi.incorporar })
+  const base = { percentual: fgi.percentual, incorporado: !!fgi.incorporar, ecg: calc.ecg, k: calc.k, periodos: calc.p }
+  if (fgi.tipo !== 'peac') return base
+  const comissao = comissaoPeac(ano)
+  return { ...base, tipo: 'peac', ecg: calc.ecg * comissao / 100, ecgCheio: calc.ecg, comissao, anoLiberacao: ano }
+}
 // [prazo total máximo em meses, fator K em % por período de 30 dias]
 const FATOR_K = [[3, 1.42], [6, 0.62], [9, 0.42], [12, 0.31], [15, 0.27], [18, 0.24], [21, 0.22], [24, 0.20], [27, 0.18], [30, 0.17], [33, 0.16], [36, 0.15], [39, 0.14], [45, 0.13], [48, 0.12], [54, 0.11], [60, 0.10], [69, 0.09], [78, 0.08], [90, 0.07], [102, 0.06]]
 // Mensagem de erro do percentual garantido (null quando válido): 10% a 80%, só em múltiplos de 10.
 export const erroPercentualFgi = (percentual) => (Number.isFinite(percentual) && percentual >= FGI.percentualMin && percentual <= FGI.percentualMax && percentual % FGI.percentualMultiplo === 0
   ? null : `Informe o percentual garantido pelo FGI de ${FGI.percentualMin} a ${FGI.percentualMax}%, em múltiplos de ${FGI.percentualMultiplo}.`)
 export const fatorKFgi = (prazoMeses) => (FATOR_K.find(([max]) => prazoMeses <= max)?.[1] ?? 0.05)
-// Igual ou acima de 103 meses (só no Finame Veículos, até 120): fator K de 0,05%, conforme o Anexo V (Circular SUP/ADIG nº 65/2026), conferido em 27/11/2026.
+// Igual ou acima de 103 meses (só no Finame Veículos, até 120): fator K de 0,05%, conforme o item 2.1.6 do Anexo V (Circular SUP/ADIG nº 148/2026), lido em 30/12/2026.
 // Períodos de 30 dias completos entre a liberação e o vencimento ordinário (P). Sem datas, usa meses de 365/12 dias.
 export const periodos30 = (prazoMeses) => Math.floor((prazoMeses * 365) / 12 / 30)
 // P pelas datas: períodos de 30 dias completos entre a liberação e o último vencimento (Date ou número em ms).
@@ -427,8 +469,8 @@ export function simular({ valor, participacao = 100, prazo, carencia = 0, custo,
   const porMesOk = custoPorMes == null || (Array.isArray(custoPorMes) && custoPorMes.length === prazo && custoPorMes.every(v => Number.isFinite(v) && v >= 0 && v <= 100))
   if (!porMesOk) check.erros.push('Informe o indexador de cada parcela em % a.a., de 0 a 100.')
   if (!(Number.isFinite(tac) && tac >= 0 && tac <= 1_000_000_000)) check.erros.push('Informe a TAC em R$, de zero em diante.')
-  if (fgi && erroPercentualFgi(fgi.percentual)) check.erros.push(erroPercentualFgi(fgi.percentual))
-  if (fgi && custo === 'tlp') check.erros.push(`Retire a garantia do FGI: esta linha usa TLP capitalizada. ${FGI.vedacoes}`)
+  check.erros.push(...errosFgi(fgi, { prazo, carencia, ano: dataLiberacao?.getFullYear?.() }))
+  if (fgi && custo === 'tlp') check.erros.push(`Retire a garantia do FGI: esta linha usa TLP capitalizada. ${vedacoesFgi(fgi.tipo)}`)
   if (fgi && dataLiberacao === null) check.erros.push('Informe a data da liberação: o encargo do FGI (ECG) é sempre contado pelas datas do cronograma.')
   if (!taxasOk) check.erros.push('Informe o custo financeiro, a taxa do BNDES e o spread da instituição em % a.a.')
   if (!ipcaOk) check.erros.push('Informe o IPCA esperado de -50 a 100% a.a., limite deste modelo.')
@@ -447,11 +489,12 @@ export function simular({ valor, participacao = 100, prazo, carencia = 0, custo,
   const anos = calendario?.anos ?? null
   const liberado = check.financiado
   // ECG sempre pelas datas do cronograma: P = períodos completos de 30 dias da liberação ao último vencimento.
-  const ecgCalc = fgi ? ecgFgi({ valor: liberado, percentual: fgi.percentual, prazo, periodos: Math.floor(calendario.dias.at(-1) / 30), incorporar: !!fgi.incorporar }) : null
+  const ecgCalc = garantiaFgi(fgi, { valor: liberado, prazo, periodos: Math.floor((calendario?.dias.at(-1) ?? 0) / 30), ano: dataLiberacao?.getFullYear() })
   const ecg = ecgCalc?.ecg ?? 0
   const ecgIncorporado = !!(fgi && fgi.incorporar)
   const financiado = liberado + (ecgIncorporado ? ecg : 0) // principal do cronograma: valor liberado mais o ECG financiado
-  if (fgi && financiado > FGI.limiteCredito) return { ok: false, ...check, erros: [`Com garantia do FGI, o crédito é limitado a ${FGI.limiteCredito.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} por cliente em cada agente financeiro, somadas as outras operações garantidas. Reduza o valor ou retire a garantia.`] }
+  const erroCredito = erroCreditoFgi(fgi, financiado)
+  if (erroCredito) return { ok: false, ...check, erros: [erroCredito] }
   const taxa = taxaFinal(custoFinanceiro, taxaBndes, taxaAgente, composicao)
   const ipcaAnual = custo === 'tlp' ? ipca : 0
   // Indexador editado por parcela: cada mês usa a própria taxa final; sem edição, uma taxa única (resultado idêntico ao anterior).
@@ -501,7 +544,7 @@ export function simular({ valor, participacao = 100, prazo, carencia = 0, custo,
   const cetAnual = calendario ? creditCet(liquido, fluxo.filter(p => p.parcela > 0).map(p => ({ days: p.dias, payment: p.parcela }))) : null
   const cet = cetAnual === null ? null : { anual: cetAnual * 100, mensal: Math.expm1(Math.log1p(cetAnual) / 12) * 100, liquido }
   return {
-    ok: true, financiado, liberado, tac, cet, fgi: fgi ? { percentual: fgi.percentual, incorporado: ecgIncorporado, ecg, k: ecgCalc.k, periodos: ecgCalc.p } : null, taxa, taxaMensal: monthlyRate(taxa, 'aa') * 100, taxaNominal: custo === 'tlp' ? tlpNominal(taxa, ipca) : taxa, composicao, parcelas: fluxo,
+    ok: true, financiado, liberado, tac, cet, fgi: ecgCalc, taxa, taxaMensal: monthlyRate(taxa, 'aa') * 100, taxaNominal: custo === 'tlp' ? tlpNominal(taxa, ipca) : taxa, composicao, parcelas: fluxo,
     perfil: custo === 'tlp' ? 'tlpcap' : custo, calendario: calendario ? 'datas-reais-act-act' : 'meses-iguais-hipoteticos', liberacao: calendario?.inicio ?? null,
     jurosCarencia, juros, correcao, atribuicao, spreadAgentePp, iof: iofCalc.total, iofFixo: iofCalc.fixo, iofDiario: iofCalc.diario,
     primeiraParcela: amort[0]?.parcela ?? 0, ultimaParcela: amort.at(-1)?.parcela ?? 0, parcelasAmortizacao: amort.length,

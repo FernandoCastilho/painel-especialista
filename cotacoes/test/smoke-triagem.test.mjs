@@ -12,7 +12,6 @@ const MANUAIS = {
   // Standalone válidos, ainda fora do CI: ligar exige editar o workflow (passo no Mac).
   'smoke-giro-praca': 'aguardando entrada no workflow do CI',
   'smoke-inadimplencia': 'aguardando entrada no workflow do CI (usa canal msedge fixo; trocar por smoke-launch antes)',
-  'smoke-rpn-dock': 'aguardando entrada no workflow do CI',
 }
 
 test('smokes: nenhum órfão sem destino (CI, ajudante ou manual com motivo)', async () => {

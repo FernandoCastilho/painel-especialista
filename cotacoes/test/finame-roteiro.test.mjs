@@ -3,10 +3,10 @@
 // (datas, carência, parcelas e quitação) bate com o fluxo da própria conta, em centavos.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { simular } from '../src/finameMateriais.js'
 import { simularPos } from '../src/finamePosFixado.js'
 import { finameSimulationParams } from '../src/finameFunding.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 const cents = value => Math.round(value * 100)
 const soma = values => values.reduce((total, value) => total + value, 0)
@@ -68,28 +68,31 @@ test('exemplo de abertura da tela: R$ 1 milhão, 48 meses, 3 de carência, TFC d
 })
 
 test('a tela segue a ordem dos quadros e termina em regras e fontes', async () => {
-  const source = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  const source = fonteModulo('FinameMateriais.jsx')
   // Roteiro com a grade (11/12/2026): 1 Demanda, 2 Encargos, 3 Cenários; o quadro 4 saiu em 24/12/2026.
-  const order = ['titulo="Dados da operação"', 'titulo="Encargos e custos"', 'titulo="Resultado da simulação"', 'titulo="Comparação de cenários"',
-    'titulo="Fluxo de pagamentos"', 'titulo="Parcelas"', 'titulo="Regras e fontes"', 'title="Histórico dos indexadores"'].map(text => source.indexOf(text))
+  // A ordem na tela continua a mesma; as peças extraídas entram na conferência pela ordem do arquivo principal.
+  const tela = await import('node:fs').then(fs => fs.readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8'))
+  const order = ['titulo="Dados da operação"', 'titulo="Encargos e custos"', '<FinameMateriaisResultado', '<FinameMateriaisGrade',
+    '<FinameMateriaisParcelas', 'titulo="Regras e fontes"', 'title="Histórico dos indexadores"'].map(text => tela.indexOf(text))
   assert.ok(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1])), `quadros na ordem: ${order}`)
   // A linha do tempo saiu em 21/11/2026.
   assert.doesNotMatch(source, /LinhaDoTempo/)
+  assert.doesNotMatch(source, /bq-fluxo|titulo="Fluxo de pagamentos"/) // removido por Fernando em 28/12/2026 (item 46)
   // Demanda: a gaveta "Detalhes do contrato" saiu (proposta, item 6) — liberação, formalização e praça ficam na definição.
   assert.doesNotMatch(source, /fm-contrato/)
   assert.doesNotMatch(source, /Detalhes do contrato/)
-  // Formalização e praça moram em Condições, dentro do quadro 01.
+  // Formalização e praça moram em Condições, dentro de Dados da operação.
   assert.match(source, /const condicoes = <>\s*\{field\('data-form'[\s\S]*?\{field\('praca'/)
   for (const campo of ["field('data-lib'", '{condicoes}', "seg('porte'", "seg('per'"]) {
     assert.ok(source.indexOf(campo) > order[0] && source.indexOf(campo) < order[1], campo)
   }
   // Encargos mantêm os nomes do produto; o custo financeiro agora varia por coluna na grade (passo 3).
-  for (const nome of ["field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC (R$)'", '/>FGI Tradicional</label>']) {
+  for (const nome of ["field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC à vista'", '/>Garantia do FGI</label>']) {
     assert.ok(source.indexOf(nome) > order[1] && source.indexOf(nome) < order[2], nome)
   }
   assert.doesNotMatch(source, /Comparar com outro custo/)
-  assert.match(source, /<th scope="row">Custo financeiro\{/)
+  assert.match(source, /<th scope="row">Custo financeiro<\/th>/)
   // A curva de mercado usa o prazo digitado dentro do mesmo callout do histórico.
-  assert.match(source.slice(order.at(-1)), /<ReferenciaMercado .*prazoMeses=\{prazo \?\? undefined\}/)
-  assert.match(source.slice(order.at(-1)), /\{regrasAjuda\}\s*<\/BndesQuadro>\s*<\/section>\s*\)\s*\}\s*$/)
+  assert.match(tela.slice(tela.indexOf('title="Histórico dos indexadores"')), /<ReferenciaMercado .*prazoMeses=\{prazo \?\? undefined\}/)
+  assert.match(tela, /\{regrasAjuda\}\s*<\/BndesQuadro>\s*<\/section>\s*\)\s*\}\s*$/)
 })

@@ -33,7 +33,7 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
    await page.locator('.calc-catalog').waitFor()
    await page.waitForFunction(expected=>document.documentElement.dataset.theme===expected,theme)
    const nav=page.getByRole('navigation',{name:width>=1000?'Navegação principal':'Seções',exact:true})
-   const expected=width>=1000?['','','Mercado','Cenários','Juros','Calculadoras','Setores','M&A','Notícias','Podcast','Mais','TV']
+   const expected=width>=1000?['Mercado','Cenários','Juros','Calculadoras','Setores','M&A','Notícias','Podcast','','','Mais','TV']
     :width<=359?['Merc.','Juros','Calc.','Setores','Mais']:['Mercado','Juros','Calculadoras','Setores','Mais']
    await page.evaluate(()=>document.fonts.ready)
    if(width>=1400){
@@ -100,11 +100,24 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
    await more.press('ArrowUp')
    assert.equal(await menu.getByRole('menuitem').last().evaluate(n=>n===document.activeElement),true)
    await page.keyboard.press('Tab')
-   assert.equal(await more.getAttribute('aria-expanded'),'false','Tab closes menu')
+   assert.equal(await more.getAttribute('aria-expanded'),'true','Tab stays inside the open menu')
+   assert.equal(await menu.evaluate(node => node.contains(document.activeElement)), true, 'Tab keeps focus inside Mais')
+   await page.keyboard.press('Escape')
+   assert.equal(await more.getAttribute('aria-expanded'),'false')
    // Every primary destination is a real clickable route.
    const destinations=[['Mercado','resumo'],['Cenários','cenarios'],['Juros','juros'],['Calculadoras','calculadora'],['Calculadora RPN','rpn'],['Setores','setores']]
    if(width>=1000) destinations.push(['M&A','ma'],['Notícias','noticias'],['Podcast','podcast'])
    for(const [label,id] of destinations){
+    if(width>=1000&&id==='rpn'){ // no computador, abre solta sobre a tela atual; detalhes em smoke-rpn-dock.cjs
+     const antes=page.url(), botao=nav.getByRole('button',{name:label,exact:true}), solta=page.locator('.rpn-solta')
+     await botao.click()
+     await solta.getByRole('group',{name:'Teclado da calculadora',exact:true}).waitFor()
+     assert.equal(page.url(),antes,'a calculadora solta não troca de tela')
+     await page.screenshot({path:path.join(out,'rpn-'+width+'-'+theme+'.png')})
+     await botao.click()
+     await solta.waitFor({state:'hidden'})
+     continue
+    }
     if(width<1000&&['cenarios','rpn'].includes(id)){await nav.getByRole('button',{name:'Mais',exact:true}).click();await nav.getByRole('menuitem',{name:label,exact:true}).click()}else await nav.getByRole('button',{name:label,exact:true}).click()
     await page.waitForURL('**/#'+id)
     if(width<1000&&['cenarios','rpn'].includes(id)) assert.equal(await nav.getByRole('button',{name:'Mais',exact:true}).getAttribute('aria-current'),'page')
@@ -149,7 +162,7 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
      assert.match(await register('Y').innerText(),/^5(?:,0+)?$/)
      assert.match(await register('Z').innerText(),/^0(?:,0+)?$/,'Enter nativo não duplica o empilhamento')
      assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'quadro RPN cabe no viewport')
-     if(width<=390||width===1440){
+     if(width<=390){
       const trigger=button=>width<=390?button.tap():button.click()
       const key=id=>keypad.locator('button[data-key="'+id+'"]')
       const action=id=>trigger(key(id))
@@ -206,7 +219,7 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
       assert.match(await visibleText(),/^12,682503$/,'cálculo não perdeu precisão no envio ao visor')
       assert.equal(await interest.innerText(),rateBefore,'sem gravar taxa convertida em i')
      }
-     if(width<=390||width===1440){
+     if(width<=390){
       const guide=panel.locator('.rpn-guide')
       await guide.locator('summary').click()
       assert.match(await guide.innerText(),/O resultado é 170/)
@@ -368,3 +381,5 @@ const base=(process.env.SMOKE_BASE_URL||'http://127.0.0.1:8768').replace(/\/$/,'
 })().catch(e=>{console.error(e);process.exitCode=1})
 // A Lousa entrou no menu em 24/12/2026. Fica aqui porque a integração não edita o arquivo de workflow.
 require('./smoke-lousa.cjs')
+// Mesmo motivo: a calculadora solta no computador e a janela flutuante no celular.
+require('./smoke-rpn-dock.cjs')
