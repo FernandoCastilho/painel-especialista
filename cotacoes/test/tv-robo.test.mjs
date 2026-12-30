@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { conferirLiberacao, interpretarPaginaAoVivo, juntar, lerRespostaDoPlayer } from '../scripts/fetch-tv.mjs'
-import { TV_CANAIS, TV_VALIDADE_MS, tvDadosUrl, tvFonte } from '../src/tvCanais.js'
+import { comNovaTentativa, conferirLiberacao, interpretarPaginaAoVivo, juntar, lerRespostaDoPlayer } from '../scripts/fetch-tv.mjs'
+import { TV_CANAIS, TV_RELEITURA_MS, TV_RELEITURA_RAPIDA_MS, TV_VALIDADE_MS, tvDadosUrl, tvFonte, tvProximaLeituraMs } from '../src/tvCanais.js'
 
 const pagina = (canonica, player) => `<html><head><link rel="canonical" href="${canonica}"></head><body>
 <script>var ytInitialPlayerResponse = ${JSON.stringify(player)};var meta = {"x":"}"};</script></body></html>`
@@ -104,4 +104,30 @@ test('robô: com o player recusado, lê o vídeo e o selo "assistindo agora" dos
 <script>var ytInitialData = ${JSON.stringify(dados(aoVivo))};</script>`
   assert.deepEqual(interpretarPaginaAoVivo(html(true)), { estado: 'ao-vivo', videoId: 'y104PDJ5KUs', titulo: 'AO VIVO: CNN NEWSROOM - 28/11/2026', liberacao: 'conferir' })
   assert.equal(interpretarPaginaAoVivo(html(false)).estado, 'sem-live')
+})
+
+test('robô: canal que falhou tenta de novo na mesma volta; resultado válido não repete', async () => {
+  const esperas = []
+  const dormir = async ms => { esperas.push(ms) }
+  let chamadas = 0
+  const r = await comNovaTentativa(async () => (++chamadas < 3 ? { estado: 'falhou', motivo: 'HTTP 503' } : { estado: 'ao-vivo', videoId: 'abcDEF12345' }), { dormir })
+  assert.equal(r.estado, 'ao-vivo')
+  assert.equal(chamadas, 3)
+  assert.deepEqual(esperas, [5000, 10000])
+  chamadas = 0
+  assert.equal((await comNovaTentativa(async () => { chamadas++; return { estado: 'sem-live' } }, { dormir })).estado, 'sem-live')
+  assert.equal(chamadas, 1, 'sem-live é resultado válido, não falha')
+  chamadas = 0
+  const sempre = await comNovaTentativa(async () => { chamadas++; throw new Error('rede fora') }, { dormir })
+  assert.deepEqual(sempre, { estado: 'falhou', motivo: 'rede fora' })
+  assert.equal(chamadas, 3, 'para no teto de tentativas e mantém o dado anterior')
+})
+
+test('Painel: dado vencido ou ausente relê em 1 min até o robô voltar; dado recente, em 10 min', () => {
+  // Caso de 30/12/2026: último dado das 19h52 da véspera, TV aberta às 8h26 com "vídeo indisponível".
+  const vencido = { canais: { 'cnn-brasil': { estado: 'ao-vivo', videoId: 'abcDEF12345', conferido: '2026-12-29T22:52:22.461Z' } } }
+  assert.equal(tvProximaLeituraMs(vencido, Date.parse('2026-12-30T11:26:00Z')), TV_RELEITURA_RAPIDA_MS)
+  assert.equal(tvProximaLeituraMs(null, Date.parse('2026-12-30T11:26:00Z')), TV_RELEITURA_RAPIDA_MS)
+  const recente = { canais: { 'cnn-brasil': { estado: 'ao-vivo', videoId: 'abcDEF12345', conferido: '2026-12-30T11:20:00Z' } } }
+  assert.equal(tvProximaLeituraMs(recente, Date.parse('2026-12-30T11:26:00Z')), TV_RELEITURA_MS)
 })
