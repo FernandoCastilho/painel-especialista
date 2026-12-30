@@ -92,7 +92,8 @@ export function validateState(state, { allowProduction = false, parserReleaseGra
 
 // A runtime transition may add blocks but cannot clear or change an existing hold.
 // Recovery is never automatic: only an exact, code-reviewed grant may close an interrupted run
-// (run-recovery.mjs, suspends only) or release an executor-uncertain hold (source-release.mjs).
+// (run-recovery.mjs, suspends only) or release an executor-uncertain hold, of a source or of the
+// shared robots.txt read (source-release.mjs). A host denial or challenge has no release path.
 export function validateTransition(before, after, options) {
   validateState(before, options); validateState(after, options)
   const parserRelease = isExactParserRelease(before, after, options?.parserReleaseGrants)
@@ -101,7 +102,7 @@ export function validateTransition(before, after, options) {
   assert(after.environment === before.environment, 'environment_transition')
   assert(after.revision === before.revision + 1 && after.storeId === before.storeId, 'non_monotonic_revision')
   assert(Date.parse(after.updatedAt) >= Date.parse(before.updatedAt), 'clock_regression')
-  for (const scope of SHARED_ACCESS_SCOPES) if (before.sharedBlocks[scope]) assert(JSON.stringify(before.sharedBlocks[scope]) === JSON.stringify(after.sharedBlocks[scope]), 'shared_block_cannot_be_cleared')
+  for (const scope of SHARED_ACCESS_SCOPES) if (before.sharedBlocks[scope] && !released.includes(scope)) assert(JSON.stringify(before.sharedBlocks[scope]) === JSON.stringify(after.sharedBlocks[scope]), 'shared_block_cannot_be_cleared')
   for (const key of Object.keys(before.sources)) {
     const old = before.sources[key], next = after.sources[key]
     if (old.block && !(parserRelease && ['aneel', 'susep'].includes(key)) && !released.includes(key)) assert(JSON.stringify(next.block) === JSON.stringify(old.block) && next.status === 'suspended', `block_cannot_be_cleared:${key}`)

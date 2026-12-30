@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { createGitHubStore } from './sector-news-safe/git-store.mjs'
-import { APPROVED_SOURCE_RELEASES, planSourceRelease } from './sector-news-safe/source-release.mjs'
+import { APPROVED_SOURCE_RELEASES, planSourceRelease, releasedSourceIds } from './sector-news-safe/source-release.mjs'
 import { validateState, digest, STATE_REF } from './sector-news-safe/state.mjs'
 
 export const SOURCE_RELEASE_WORKFLOW = 'Liberar fontes de notícias revisadas'
@@ -18,7 +18,7 @@ export async function runSourceRelease({ mode, service, grants = APPROVED_SOURCE
   validateState(before.state, { allowProduction: true, sourceReleaseGrants: grants })
   const now = clock()
   const next = planSourceRelease(before.state, review, now, grants)
-  const plan = { mode, reviewId: review.reviewId, sources: review.sources.map(s => s.id), stateToken: before.token,
+  const plan = { mode, reviewId: review.reviewId, sources: [...releasedSourceIds(review)], sharedScope: review.shared?.scope || null, stateToken: before.token,
     previousDigest: digest(before.state), proposedDigest: digest(next), previousRevision: before.state.revision, proposedRevision: next.revision, applied: false }
   if (mode === 'plan') return plan
   const result = await service.applySourceRelease(before.token, review, now)
