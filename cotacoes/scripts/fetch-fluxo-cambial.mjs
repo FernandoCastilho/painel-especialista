@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { loadPrevious } from './prev-lib.mjs'
-import { DOLAR_CODE, FLUXO_CODES, HISTORICO_MESES, aggregateFluxo, fluxoApi, fluxoFile, historicoMensal, parseFluxo } from './fluxo-cambial-lib.mjs'
+import { DOLAR_CODE, FLUXO_CODES, HISTORICO_MESES, aggregateFluxo, fluxoApi, fluxoAtrasado, fluxoFile, historicoMensal, parseFluxo } from './fluxo-cambial-lib.mjs'
 const output = new URL('../public/fluxo-cambial.json', import.meta.url), now = new Date().toISOString(), inicio = Date.now()
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let local
@@ -32,9 +32,8 @@ else try {
   for (const [key, code] of Object.entries(FLUXO_CODES)) series[key] = parseFluxo(await getJson(fluxoApi(code, de, ate)), key)
   const agg = aggregateFluxo(series)
   if (previous && agg.ate < previous.series.ate) throw new Error('SGS retornou cobertura anterior à preservada')
-  // BCB parado com API respondendo também é dado velho: mais de 7 dias corridos vira stale.
-  const idadeDias = (Date.parse(`${hoje.slice(6)}-${hoje.slice(3, 5)}-${hoje.slice(0, 2)}`) - Date.parse(agg.ate)) / 86400e3
-  result = fluxoFile(agg, now, idadeDias > 7 ? { stale: true, error: `último dado de ${agg.ate}` } : {})
+  // BCB parado com API respondendo também é dado velho, mas só depois da data da próxima divulgação.
+  result = fluxoFile(agg, now, fluxoAtrasado(agg.ate, hoje.split('/').reverse().join('-')) ? { stale: true, error: `último dado de ${agg.ate}` } : {})
   consultado = true
 } catch (error) {
   result = previous ? { ...previous, series: { ...previous.series, stale: true, error: error.message } } : fluxoFile({ ate: null, mes: null, mesAnterior: null, total: null, comercial: null, financeiro: null }, now, { stale: true, error: error.message })

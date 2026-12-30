@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { TV_CANAIS, TV_EVENTO, TV_LARGURA_MIN, TV_TAMANHOS, gravarPreferencia, lerPreferencia, tvDadosUrl, tvFonte } from './tvCanais.js'
+import { TV_CANAIS, TV_EVENTO, TV_LARGURA_MIN, TV_TAMANHOS, gravarPreferencia, lerPreferencia, tvDadosUrl, tvFonte, tvProximaLeituraMs } from './tvCanais.js'
 import { DATA_BASE } from './useQuotes.js'
 import './TvDock.css'
 
@@ -22,18 +22,19 @@ export default function TvDock() {
     else setCanalId(null)
   }, [aberta])
 
-  // Vídeo que o robô da TV achou para cada canal (tv.json). Lido ao abrir e de 10 em 10 min com a TV aberta.
+  // Vídeo que o robô da TV achou para cada canal (tv.json). Lido ao abrir e de 10 em 10 min com a TV aberta;
+  // sem dado ou com dado vencido, nova tentativa a cada 1 min até o robô voltar (tvProximaLeituraMs).
   // undefined: lendo (até 4 s); null: sem dado, e a TV usa o endereço do canal.
   const [dados, setDados] = useState(undefined)
   useEffect(() => {
     const url = tvDadosUrl(DATA_BASE)
     if (!aberta || !url) { setDados(aberta ? null : undefined); return undefined }
-    let vivo = true
-    const ler = () => fetch(`${url}?t=${Math.floor(Date.now() / 300000)}`, { signal: AbortSignal.timeout?.(4000) })
-      .then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => { if (vivo) setDados(d) })
+    let vivo = true, timer
+    const ler = () => fetch(`${url}?t=${Date.now()}`, { signal: AbortSignal.timeout?.(4000) })
+      .then(r => (r.ok ? r.json() : null)).catch(() => null)
+      .then(d => { if (vivo) { setDados(d); timer = setTimeout(ler, tvProximaLeituraMs(d)) } })
     ler()
-    const id = setInterval(ler, 10 * 60 * 1000)
-    return () => { vivo = false; clearInterval(id) }
+    return () => { vivo = false; clearTimeout(timer) }
   }, [aberta])
 
   // Abaixo de 1000 px o menu fica fixo na base e muda de altura com a tela: a TV fica logo acima dele.

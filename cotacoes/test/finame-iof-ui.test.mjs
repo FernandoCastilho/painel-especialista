@@ -71,7 +71,7 @@ async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   await render.settle()
   const field = id => nodes(render.value).find(node => node.props?.id === id)
   const byLabel = label => nodes(render.value).find(node => node.props?.['aria-label'] === label)
-  const hasResult = () => nodes(render.value).some(node => node.props?.titulo === 'Fluxo de pagamentos')
+  const hasResult = () => nodes(render.value).some(node => node.props?.titulo === 'Parcelas')
   const change = async (id, value) => { const node = field(id); node.props.onChange(node.type === 'input' || node.type === 'select' || node.type === 'textarea' ? { target: { value, checked: value } } : value); await render.settle() }
   const changeLabel = async (label, value) => { byLabel(label).props.onChange({ target: { value } }); await render.settle() }
   const click = async pred => { nodes(render.value).find(pred).props.onClick(); await render.settle() }
@@ -234,7 +234,7 @@ test('Dados e Encargos editam só o cenário aberto e mostram os mesmos números
 test('Taxa BNDES mostra a taxa que a conta usa em cada custo, e a digitada volta', async t => {
   for (const [produto, taxaDaLinha] of [['materiais', '1,25'], ['veiculos-onibus', '1,25'], ['bk-maquinas', '0,95']]) {
     const { field, change, changeLabel, addCenario, click, result, hasResult } = await setup(t, {}, { produto })
-    const abrir = async n => click(node => node.props?.['aria-label'] === `Cenário ${n}: mostrar fluxo e e-mail`)
+    const abrir = async n => click(node => node.props?.['aria-label'] === `Cenário ${n}: mostrar e-mail`)
     const taxa = () => field('fm-bndes').props
     assert.equal(taxa().value, taxaDaLinha, produto)
     assert.ok(!taxa().readOnly)
@@ -363,7 +363,7 @@ test('histórico junta o DI e os indexadores escolhidos num gráfico; regras e f
   assert.equal(ids(), 'di,tfc,tfb')
   assert.match(text(render.value).replace(/\s+/g, ' '), /DI no prazo de 48 meses.*TFC\s*:.*TFB\s*:/)
   assert.deepEqual(nodes(render.value).filter(node => node.props?.titulo).map(node => node.props.titulo),
-    ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Fluxo de pagamentos', 'Parcelas', 'Regras e fontes'])
+    ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Parcelas', 'Regras e fontes'])
 })
 
 // Observação 2 do parecer do Auditor (12/12/2026): a taxa digitada numa coluna não vaza para outra;

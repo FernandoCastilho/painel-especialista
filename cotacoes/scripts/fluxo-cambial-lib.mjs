@@ -2,6 +2,8 @@
 // Saldo positivo = entrada maior que saída. Comercial: exportação − importação.
 // Financeiro: compras − vendas. Total = comercial + financeiro. Contratos fechados,
 // sem interbancário nem operações do BCB. O mês corrente é parcial e preliminar.
+import { addDays, dow, isBusinessDay, nextBusinessDay } from '../src/holidays.js'
+
 export const FLUXO_CODES = { total: 13961, exportacao: 13962, importacao: 13966, comercial: 13967, compras: 13968, vendas: 13969, financeiro: 13970 }
 export const FLUXO_SOURCE = 'Banco Central do Brasil · Movimento de câmbio contratado (SGS 13961, 13962, 13966, 13967, 13968, 13969 e 13970)'
 export const fluxoApi = (code, a, b) => `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados?formato=json&dataInicial=${a}&dataFinal=${b}`
@@ -18,6 +20,16 @@ export function parseFluxo(rows, label) {
   }
   return map
 }
+
+// Dia em que o BCB deve divulgar a semana seguinte à do último dado (`ate`): quarta-feira, com dados até a sexta anterior.
+// Terça ou quarta sem expediente passa para o próximo dia útil: em 2026 saiu na quinta depois do Carnaval (19/02) e de
+// Tiradentes (23/04), e na quarta mesmo com feriado na segunda (09/09 e 04/11).
+export function proximaDivulgacaoFluxo(ate) {
+  const quarta = addDays(ate, 17 - dow(ate))
+  return nextBusinessDay(isBusinessDay(addDays(quarta, -1), 'BR') ? quarta : addDays(quarta, 1), ['BR'])
+}
+// Atrasado só a partir do dia seguinte à divulgação esperada. `hoje` = AAAA-MM-DD em São Paulo.
+export const fluxoAtrasado = (ate, hoje) => hoje > proximaDivulgacaoFluxo(ate)
 
 const sum = (map, pred) => [...map].reduce((acc, [d, v]) => (pred(d) ? acc + v : acc), 0)
 const near = (a, b, label) => { if (Math.abs(a - b) > 0.01) throw new Error(`Fluxo cambial não fecha (${label}): ${a} × ${b}`) }

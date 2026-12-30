@@ -26,6 +26,20 @@ const CHAVE = 'painel-tv'
 // (29/11/2026: a CNN Brasil Money trocou de vídeo e o Painel ficou com o da véspera). Dado mais velho: endereço do canal.
 export const TV_VALIDADE_MS = 60 * 60 * 1000
 
+// Releitura do tv.json com a TV aberta: de 10 em 10 min com dado recente. Sem dado ou com dado vencido
+// (robô parado à noite e agenda do GitHub atrasada no retorno das 4h, como em 30/12/2026, quando o
+// último dado era das 19h52 da véspera), tenta de novo a cada 1 min até o robô voltar: a tela troca
+// sozinha do endereço do canal (que dá "vídeo indisponível") para o vídeo certo, sem reabrir a TV.
+export const TV_RELEITURA_MS = 10 * 60 * 1000
+export const TV_RELEITURA_RAPIDA_MS = 60 * 1000
+export function tvProximaLeituraMs(dados, agora = Date.now()) {
+  const recente = Object.values(dados?.canais || {}).some(item => {
+    const idade = agora - Date.parse(item?.conferido)
+    return idade >= -5 * 60 * 1000 && idade <= TV_VALIDADE_MS
+  })
+  return recente ? TV_RELEITURA_MS : TV_RELEITURA_RAPIDA_MS
+}
+
 // O que tocar: o vídeo que o robô achou (ao-vivo), um aviso sem vídeo (sem-live, nao-libera) ou, sem dado recente,
 // o endereço do canal (canal). Começa sem som; o som liga no próprio player do YouTube.
 export function tvFonte(canal, dados, agora = Date.now()) {

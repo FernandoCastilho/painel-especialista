@@ -191,6 +191,16 @@ async function conferirPacoteGiro(b, base, width, out) {
     }
     await abrir('composicao')
     for (const id of ['costInterest27', 'costTax27', 'costOther27']) assert.equal(await campo(id).isVisible(), true, id + ' visível com a composição aberta')
+    const porcentagens = await giro.locator('#composicao .part > :nth-child(2)').evaluateAll(els => els.map(el => el.getBoundingClientRect().right))
+    assert.ok(porcentagens.length === 3 && Math.max(...porcentagens) - Math.min(...porcentagens) <= 1, 'porcentagens da composição alinhadas: ' + JSON.stringify(porcentagens))
+    // Item 30, ajuste de 29/12/2026: "100,00%" cabe na coluna, numa linha só e alinhado.
+    const cem = await giro.locator('#composicao .part > :nth-child(2)').evaluateAll(els => els.map(el => {
+      el.textContent = '100,00%'
+      const r = el.getBoundingClientRect()
+      return { direita: r.right, largura: r.width, altura: r.height, falta: el.scrollWidth - el.clientWidth }
+    }))
+    assert.ok(cem.length === 3 && Math.max(...cem.map(x => x.direita)) - Math.min(...cem.map(x => x.direita)) <= 1
+      && cem.every(x => x.largura >= 62 && x.falta <= 1 && x.altura <= 24), '100,00% inteiro e alinhado: ' + JSON.stringify(cem))
     await p.setViewportSize({ width: 1366, height: 640 })
     await p.waitForTimeout(250)
     const resultado = await campo('results27').evaluate(el => ({ escondido: el.scrollHeight - el.clientHeight, rolagem: getComputedStyle(el).overflowY, teto: getComputedStyle(el).maxHeight }))
@@ -667,7 +677,7 @@ if (require.main === module) (async () => {
       // Na grade de cenários (PR #804) o custo do painel aparece como "Painel · data" na coluna.
       await fm.locator('.fm-cen-grade').getByText('Painel · 04/11/2026').waitFor()
       assert.match(await fm.locator('.fm-cen-grade').innerText(), /Taxa final a\.a\.\s+19,07%/)
-      await fm.locator('.bndes-flow-callout').waitFor() // Resultado imediato com premissas fixas.
+      await fm.locator('.fm-cen-grade').waitFor() // Resultado imediato com premissas fixas.
       const linha = rotulo => fm.locator('.fm-cen-grade tbody tr').filter({ has: p.locator('th[scope=row]', { hasText: rotulo }) }).locator('td').first().innerText()
       await help('CET estimado', /Resolução CMN 4\.881\/2020/)
       // O quadro 4 (Resultado) saiu em 24/12/2026: os números do cenário ficam na grade.
