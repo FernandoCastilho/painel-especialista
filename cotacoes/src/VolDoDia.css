@@ -24,3 +24,11 @@
 .vol-pontas { display: flex; justify-content: space-between; margin-top: 8px; text-align: center; }
 .vol-pontas b { display: block; font: 700 1rem/1.3 var(--mono); }
 @media (max-width: 560px) { .pop.wide:has(> .vol-detalhe) { width: auto; max-height: calc(100dvh - 160px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; } }
+/* Linha da tabela do Mercado hoje: o "?" fica no fim da coluna do nome. */
+/* :where não vence a coluna fixa (sticky) do celular. */
+:where(.market-values th) { position: relative; }
+.market-vol { position: absolute; top: 50%; right: 2px; translate: 0 -50%; }
+.vol-junto { display: block; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.vol-junto .vol-titulo { padding-top: 0; border-top: 0; }
+.vol-junto ~ .vol-detalhe > span { padding-bottom: 8px; margin-bottom: 8px; }
+.vol-junto ~ .vol-detalhe .vol-faixa { margin-top: 8px; }
