@@ -16,40 +16,46 @@ const passouDas17 = (t) => new Date(t).getUTCHours() >= FECHADO_UTC
 const amplitude = (p) => (p.high / p.low - 1) * 100
 // Parkinson: variância diária pela máxima e pela mínima.
 const variancia = (p) => Math.log(p.high / p.low) ** 2 / (4 * Math.LN2)
+// Fechamento a fechamento: o yuan é dólar em reais ÷ dólar em yuan, e a máxima e a mínima dele juntam os extremos das duas
+// pontas, que não acontecem na mesma hora. A conta pela máxima e pela mínima sairia alta (14,2% contra 11,4% em 30/12/2026).
+const varianciaFechamento = (dias) => media(dias.slice(1).map((p, i) => Math.log(p.bid / dias[i].bid) ** 2))
 const media = (v) => v.reduce((s, x) => s + x, 0) / v.length
 const aoAno = (varDia) => Math.sqrt(varDia * 252) * 100
 
 // Os 20 últimos pregões completos antes do dia da cotação, ou null se faltar histórico recente.
-export function pregoesAnteriores(pontos, t) {
+export function pregoesAnteriores(pontos, t, n = PREGOES) {
   const hoje = diaDaFonte(t)
   const dias = (pontos ?? [])
     .filter((p) => faixaValida(p) && diaDaFonte(p.t) < hoje && passouDas17(p.t) && !semPregao(diaDaFonte(p.t)))
-    .sort((a, b) => a.t - b.t).slice(-PREGOES)
-  if (dias.length < PREGOES || hoje - diaDaFonte(dias.at(-1).t) > 7 || hoje - diaDaFonte(dias[0].t) > 45) return null
+    .sort((a, b) => a.t - b.t).slice(-n)
+  if (dias.length < n || hoje - diaDaFonte(dias.at(-1).t) > 7 || hoje - diaDaFonte(dias[0].t) > 45) return null
   return dias
 }
 
-// quote: cotação do cartão. Reserva do Yahoo, BCE ou valor retido não entram: a comparação misturaria fontes.
+// quote: cotação do cartão ou da linha. Com cotação de reserva (Yahoo, BCE), retida ou de dia sem pregão, a amplitude de hoje não
+// entra, porque misturaria fontes: em 30/12/2026, o euro da reserva daria "agitado" (1,26) e o da fonte principal, "normal" (1,04).
+// Nesse caso o estado é 'sem-leitura': ficam o dia comum e a faixa de 1 mês, que vêm do histórico da fonte principal.
 export function volDoDia(quote, serie) {
-  if (!quote || quote.fallback || quote.stale || quote.directSource || !(quote.bid > 0)) return null
+  if (!quote || !(quote.bid > 0) || !Number.isFinite(quote.timestamp) || (serie?.source && quote.source && serie.source !== quote.source)) return null
   const hoje = { t: quote.timestamp, high: quote.high, low: quote.low }
-  if (!faixaValida(hoje) || semPregao(diaDaFonte(hoje.t))) return null
+  const motivo = quote.fallback || quote.stale || quote.directSource || quote.pernaReserva || !faixaValida(hoje) ? 'reserva' : semPregao(diaDaFonte(hoje.t)) ? 'sem-pregao' : null
   const dias = pregoesAnteriores(serie?.points, hoje.t)
-  if (!dias) return null
+  const fechamentos = quote.cross ? pregoesAnteriores(serie?.points, hoje.t, PREGOES + 1) : null
+  if (!dias || (quote.cross && !fechamentos)) return null
   const normal = media(dias.map(amplitude))
   if (!(normal > 0)) return null
-  const vezes = amplitude(hoje) / normal
+  const vezes = motivo ? null : amplitude(hoje) / normal
   const completo = passouDas17(hoje.t)
   // A amplitude só cresce ao longo do dia: "agitado" vale a qualquer hora; "calmo" e "normal", só depois das 17h.
-  const estado = vezes >= AGITADO ? 'agitado' : !completo ? 'em-curso' : vezes < CALMO ? 'calmo' : 'normal'
-  const vol20 = aoAno(media(dias.map(variancia)))
+  const estado = motivo ? 'sem-leitura' : vezes >= AGITADO ? 'agitado' : !completo ? 'em-curso' : vezes < CALMO ? 'calmo' : 'normal'
+  const vol20 = aoAno(fechamentos ? varianciaFechamento(fechamentos) : media(dias.map(variancia)))
   const passo = vol20 / 100 * Math.sqrt(1 / 12)
   return {
-    estado, completo, vezes, hoje: amplitude(hoje), normal, vol20,
+    estado, motivo, completo, vezes, hoje: motivo ? null : amplitude(hoje), normal, vol20,
     // Em centavos, com a amplitude média aplicada à mínima de hoje: a mesma régua para os dois, na proporção de `vezes`.
-    centavos: { hoje: (quote.high - quote.low) * 100, normal: normal * quote.low },
+    centavos: { hoje: motivo ? null : (quote.high - quote.low) * 100, normal: normal * (motivo ? quote.bid : quote.low) },
     mes: { preco: quote.bid, baixo: quote.bid * Math.exp(-passo), alto: quote.bid * Math.exp(passo), porMilhao: (Math.exp(passo) - Math.exp(-passo)) / 2 * quote.bid * 1e6 },
   }
 }
 
-export const VOL_TITULO = { agitado: 'Dia agitado', normal: 'Dia normal', calmo: 'Dia calmo', 'em-curso': 'Sem agitação até agora' }
+export const VOL_TITULO = { agitado: 'Dia agitado', normal: 'Dia normal', calmo: 'Dia calmo', 'em-curso': 'Sem agitação até agora', 'sem-leitura': 'Hoje sem comparação' }

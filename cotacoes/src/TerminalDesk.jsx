@@ -162,7 +162,7 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
           </button>
         )
         const vol = i.code === 'USD' || i.code === 'EUR' ? volDoDia(quote, historico?.series?.[i.code]) : null
-        if (vol) return <VolDoDia key={i.key} code={i.code} vol={vol} dia={otherDay} ordem={ordem}>{card}</VolDoDia>
+        if (vol) return <VolDoDia key={i.key} code={i.code} vol={vol} quote={quote} ordem={ordem}>{card}</VolDoDia>
         const fin = i.key === 'EURUSD' ? finimpParidade(i.raw) : null
         if (!fin) return card
         // "?" fora do botão do quadro e fora do canto do reloginho (botão dentro de botão não é válido)
