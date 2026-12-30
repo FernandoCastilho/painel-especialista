@@ -11,7 +11,7 @@ import { formatarAoSair } from './numeroBr.js'
 import { useDataFile } from './useDataFile.js'
 import { useMacro } from './useMacro.js'
 import { keyOf, pointsOf } from './bndes.js'
-import { CUSTOS_FIXOS, FGI, PERIODICIDADES, portesDoProduto, erroDatasFiname, erroPercentualFgi, fatorKFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, REGRAS_SOBERANO, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
+import { CUSTOS_FIXOS, FGI, FGI_PEAC, PERIODICIDADES, portesDoProduto, erroDatasFiname, comissaoPeac, errosFgi, fatorKFgi, nomeFgi, vedacoesFgi, TFC_SERIES_ONIBUS, codigoTfcSerie, nomeTfc, faixaTfb, faixaTfc, periodos30Datas, regrasFiname, REGRAS_SOBERANO, simular, spreadSobreCdi, vencimentoDia15 } from './finameMateriais.js'
 import { finameFundingOptionsDo, siglaCusto, finameFundingOption, FINAME_PREMISES, resolveFinameRate, resolvePosRate, isFinamePos, parseSignedDecimal, finameSimulationParams, validFinameQuote, validPosQuote, finameCet } from './finameFunding.js'
 import { adicionarCenario, atualizarCenario, calcularCenarios, carregarCenarios, cenarioDaDemanda, chaveCenariosDoProduto, custoFixoDoCenario, escolherCenario, estadoInicialBndesGiro, estadoInicialCenarios, isCenarioSoberano, produtoDoCenario, salvarCenarios, taxaBndesDoCenario } from './finameCenarios.js'
 import { CUSTOS_POS, INDICE_POS, codigoTfbd, simularPos, trajetoriaFocus, trajetoriaSelicMedia } from './finamePosFixado.js'
@@ -133,6 +133,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   }
   const [tacText, setTacText] = useState(() => salvoTexto('tacText', '2.600,00')) // TAC: tarifa de contratação, paga à vista; pré-preenchida e editável
   const [fgiOn, setFgiOn] = useState(() => formSalvo.fgiOn === true)
+  const [fgiTipo, setFgiTipo] = useState(() => (formSalvo.fgiTipo === 'peac' ? 'peac' : 'tradicional'))
   const [praca, setPraca] = useState(() => salvoTexto('praca', PRACA_PADRAO)) // praça do contrato: feriados locais que adiam vencimentos
   const calendarios = pracaCalendars(praca)
   const [fgiText, setFgiText] = useState(() => salvoTexto('fgiText', String(FGI.padraoPercentual)))
@@ -148,7 +149,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const [formalizacaoText, setFormalizacaoText] = useState(() => salvoTexto('formalizacaoText', ''))
   // Abrir a tela só copia a simulação para a aba. A cópia do aparelho muda quando a pessoa altera algo.
   const dados = JSON.stringify({ produto, definida, form: { regra: REGRAS.conferidoEm, valorText, partText, porte, bndesText, agenteText,
-    periodicidade, tacText, fgiOn, fgiText, praca, liberacaoText, formalizacaoText } })
+    periodicidade, tacText, fgiOn, fgiTipo, fgiText, praca, liberacaoText, formalizacaoText } })
   const marca = dados + JSON.stringify(grade)
   const ultima = useRef(null)
   const [onde, setOnde] = useState(() => ondeEsta(salva))
@@ -171,7 +172,9 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const taxaBndes = parseDecimal(bndesText)
   const taxaAgente = parseDecimal(agenteText)
   const tac = tacText.trim() === '' ? { ok: true, value: 0 } : parseMoneyInput(tacText)
-  const fgiPct = parseDecimal(fgiText)
+  const peac = fgiTipo === 'peac', fgiNome = nomeFgi(fgiTipo)
+  const fgiPct = peac ? FGI_PEAC.percentual : parseDecimal(fgiText)
+  const comissaoFgi = peac && hoje ? comissaoPeac(hoje.getFullYear()) : null // % da comissão cheia, pelo ano da liberação
   // Cenário escolhido: carrega na visão única (fluxo, detalhes e e-mail passam a usar este cenário).
   const escolhidoIndice = grade.escolhido
   const escolhido = grade.cenarios[escolhidoIndice]
@@ -257,12 +260,12 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     tac: tac.ok ? null : tac.error || 'Informe a TAC em R$ (zero se não houver).',
     'data-lib': hoje ? null : 'Informe a data da liberação (entre 2000 e 2100).',
     'data-form': hoje ? (formalizacao ? erroDatasFiname(hoje, formalizacao) : 'Informe uma data de formalização válida.') : null,
-    fgi: !fgiOn ? null : emUso.some(id => ['lcd', 'tfbd'].includes(id)) ? 'O FGI Tradicional não aceita Selic/LCD capitalizada nem TFBD (Anexo I do Regulamento, item 1). Desmarque a garantia.' : PORTES.find((p) => p.id === porte)?.mpme === false ? 'O FGI atende micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões no ano anterior). Para grande empresa, desmarque a garantia.' : erroPercentualFgi(fgiPct ?? Number.NaN),
+    fgi: !fgiOn ? null : emUso.some(id => ['lcd', 'tfbd'].includes(id)) ? `O ${fgiNome} não aceita Selic/LCD capitalizada nem TFBD (Anexo I do Regulamento, item 1). Desmarque a garantia.` : PORTES.find((p) => p.id === porte)?.mpme === false ? 'O FGI atende micro, pequenas e médias empresas (receita bruta de até R$ 300 milhões no ano anterior). Para grande empresa, desmarque a garantia.' : errosFgi({ tipo: fgiTipo, percentual: fgiPct ?? Number.NaN }, { ano: hoje?.getFullYear() })[0] ?? null,
     projecao: emUso.filter(isFinamePos).map(id => !projecoes[id].length ? `${INDICE_POS[id].rotulo}: projeção do Focus indisponível.` : projecoes[id].some(item => !Number.isFinite(item.valor) || (id === 'tfbd' ? item.valor <= 0 || item.valor > 100 : item.valor <= -50 || item.valor > 100)) ? `${INDICE_POS[id].rotulo}: revise a projeção de cada ano.` : null).find(Boolean) ?? (emUso.includes('tfbd') && !(cambioInicial > 0 && cambioInicial <= 100) ? 'Informe o dólar do dia da liberação (R$ por US$).' : null),
   }
   // Erro na definição trava todas as colunas; o erro de cada cenário aparece na grade, por coluna.
   const definicaoOk = !Object.values(erros).some(Boolean)
-  const garantiaFgi = cenario => fgiOn && !erros.fgi ? { percentual: fgiPct, incorporar: false } : null // o motor conta o P pelas datas do cronograma
+  const garantiaFgi = cenario => fgiOn && !erros.fgi ? { ...(peac && { tipo: 'peac' }), percentual: fgiPct, incorporar: false } : null // o motor conta o P pelas datas do cronograma
   const custosExtras = cenario => ({ tac: tac.ok ? tac.value : 0, fgi: garantiaFgi(cenario) })
   // Pós-fixados: mesmo cronograma (dia 15, praça do contrato, SAC, periodicidade da carência) com o motor de finamePosFixado.js.
   const simularPara = (cenario, taxa) => {
@@ -367,8 +370,8 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
     const item = calculados[i]
     if (!item || item.ok) return {}
     const msg = item.error || ''
-    const doCampo = campo === 'prazo' ? /^Prazo|^A carência precisa ser menor/.test(msg)
-      : campo === 'carencia' ? /^Carência|^A carência precisa ser menor/.test(msg)
+    const doCampo = campo === 'prazo' ? /^Prazo|^A carência precisa ser menor|FGI PEAC aceita prazo/.test(msg)
+      : campo === 'carencia' ? /^Carência|^A carência precisa ser menor|FGI PEAC aceita carência/.test(msg)
       : campo === 'taxa' ? /taxa/i.test(msg) && definicaoOk : false
     return doCampo ? { 'aria-invalid': true, 'aria-describedby': `fm-cen-erro-${i}` } : {}
   }
@@ -593,9 +596,14 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
           {field('agente', 'Spread do agente', <div className="cx-rate">{input('agente', agenteText, setAgenteText, { fixar: setAgenteText })}<span className="fm-unidade">% a.a.</span></div>, `É a "taxa do agente financeiro" na nomenclatura do BNDES: a remuneração do banco, negociada com o cliente conforme risco, garantias e relacionamento${texto?.agente ?? '; não há teto público'}. Compõe a taxa final junto com o custo financeiro e a taxa do BNDES.`)}
           {field('tac', 'TAC à vista', <MoneyInput id="fm-tac" aria-invalid={!!erros.tac} aria-describedby="fm-tac-err" value={tacText} onChange={setTacText} />, 'Tarifa de abertura de crédito cobrada pelo agente financeiro na contratação. Pré-preenchida com R$ 2.600,00 e editável; use zero se não houver. É somada ao custo total como despesa à vista, na liberação, e não entra no cronograma de juros. Confirme o valor na proposta do agente.')}
           <div className="fm-fgi">
-            <label htmlFor="fm-fgi"><input id="fm-fgi" type="checkbox" role="switch" checked={fgiOn} onChange={e => setFgiOn(e.target.checked)} />FGI Tradicional</label>
-            {fgiOn && field('fgipct', '% garantido', <select id="fm-fgipct" aria-invalid={!!erros.fgi} aria-describedby="fm-fgipct-err" value={fgiText} onChange={event => setFgiText(event.target.value)}>{Array.from({ length: (FGI.percentualMax - FGI.percentualMin) / FGI.percentualMultiplo + 1 }, (_, k) => String(FGI.percentualMin + k * FGI.percentualMultiplo)).map(v => <option key={v} value={v}>{v}%</option>)}</select>,
-              <><p>{`De ${FGI.percentualMin} a ${FGI.percentualMax}% do financiamento, em múltiplos de ${FGI.percentualMultiplo} (art. 15 do Regulamento do FGI Tradicional). O agente define o percentual dentro do regulamento.`}</p><p>O FGI cobre parte da perda do banco. O agente pode repassar o ECG (Encargo por Concessão de Garantia) ao cliente, e aqui ele entra no custo total e no CET como despesa à vista, sem financiamento.</p>{prazo && hoje ? <p>{`Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${periodosFgi(prazo)} períodos de 30 dias entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao))}); o ECG muda com a data da liberação.${periodosFgi(prazo) === 0 ? ' Com P zero o ECG é zero: o prazo é menor que 30 dias.' : ''}`}</p> : null}<p>O ECG é pago à vista na liberação (item 2.1.3 do Anexo V), sem incorporar ao saldo devedor e sem juros sobre o encargo. Só vale o FGI Tradicional; o FGI PEAC tem regras próprias e não é calculado aqui. A garantia não é seguro de crédito e não isenta o cliente de pagar. Limites: crédito garantido de até {brl(FGI.limiteCredito)} por cliente em cada agente, somadas as outras operações; não há teto para o valor do ECG. {FGI.vedacoes} Por isso a garantia vale aqui para TFC e TFB, com juros pagos na carência.</p></>)}
+            <label htmlFor="fm-fgi"><input id="fm-fgi" type="checkbox" role="switch" checked={fgiOn} onChange={e => setFgiOn(e.target.checked)} />Garantia do FGI</label>
+            {fgiOn && field('fgitipo', 'Tipo de FGI', <select id="fm-fgitipo" value={fgiTipo} onChange={event => setFgiTipo(event.target.value)}><option value="tradicional">FGI Tradicional</option><option value="peac">FGI PEAC</option></select>,
+              <><p><strong>FGI Tradicional:</strong> {`o agente escolhe a cobertura, de ${FGI.percentualMin} a ${FGI.percentualMax}%, e a comissão é cheia, com crédito de até ${brl(FGI.limiteCredito)} por cliente em cada agente.`}</p><p><strong>FGI PEAC:</strong> {`cobertura fixa de ${FGI_PEAC.percentual}%, prazo de ${FGI_PEAC.prazoMin} a ${FGI_PEAC.prazoMax} meses, carência de até ${FGI_PEAC.carenciaMax} meses e crédito de até ${brl(FGI_PEAC.limiteCredito)} por cliente em cada agente. A comissão tem desconto pelo ano da liberação: 40% em 2026, 20% em 2027 e nenhum de 2028 em diante.`}</p><p>Os dois atendem empresas com receita bruta de até R$ 300 milhões no ano anterior. O agente confirma se opera cada um e se há limite disponível.</p></>)}
+            {fgiOn && peac && field('fgipct', '% garantido', <select id="fm-fgipct" disabled value={String(FGI_PEAC.percentual)} aria-describedby="fm-fgipct-err"><option value={String(FGI_PEAC.percentual)}>{FGI_PEAC.percentual}%</option></select>,
+              <><p>{`A cobertura do FGI PEAC é sempre de ${FGI_PEAC.percentual}% do crédito (art. 14 das Diretrizes, Circular SUP/ADIG 136/2026).`}</p>{prazo && hoje && comissaoFgi !== null ? <p>{`Conta: ${FGI_PEAC.percentual}% × fator K × valor × P × ${comissaoFgi}%. Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${periodosFgi(prazo)} períodos entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao))}). Os ${comissaoFgi}% são a parte da comissão cobrada na liberação em ${hoje.getFullYear()}.`}</p> : null}<p>Vale o ano da liberação do dinheiro, não o da assinatura do contrato (itens 2.1.5 e 2.1.8 do Anexo XVI, Circular SUP/ADIG 153/2026). Liberação em mais de uma parcela, em anos diferentes, não é calculada aqui.</p><p>A comissão é devida pelo agente, que pode repassá-la ao cliente. Aqui ela entra no custo total e no CET como despesa à vista. A garantia não é seguro de crédito e não isenta o cliente de pagar. No PEAC, a taxa média do agente tem teto de 1,75% ao mês; a tela não confere esse teto. {vedacoesFgi('peac')}</p></>)}
+            {fgiOn && !peac && field('fgipct', '% garantido', <select id="fm-fgipct" aria-invalid={!!erros.fgi} aria-describedby="fm-fgipct-err" value={fgiText} onChange={event => setFgiText(event.target.value)}>{Array.from({ length: (FGI.percentualMax - FGI.percentualMin) / FGI.percentualMultiplo + 1 }, (_, k) => String(FGI.percentualMin + k * FGI.percentualMultiplo)).map(v => <option key={v} value={v}>{v}%</option>)}</select>,
+              <><p>{`De ${FGI.percentualMin} a ${FGI.percentualMax}% do financiamento, em múltiplos de ${FGI.percentualMultiplo} (art. 15 do Regulamento do FGI Tradicional). O agente define o percentual dentro do regulamento.`}</p><p>O FGI cobre parte da perda do banco. O agente pode repassar o ECG (Encargo por Concessão de Garantia) ao cliente, e aqui ele entra no custo total e no CET como despesa à vista, sem financiamento.</p>{prazo && hoje ? <p>{`Fator K da faixa de ${prazo} meses: ${nf(fatorKFgi(prazo), 2)}% por período de 30 dias. P = ${periodosFgi(prazo)} períodos de 30 dias entre a liberação (${data(hoje)}) e o último vencimento (${data(vencimentoDia15(hoje, prazo, holidayCtx, calendarios, formalizacao))}); o ECG muda com a data da liberação.${periodosFgi(prazo) === 0 ? ' Com P zero o ECG é zero: o prazo é menor que 30 dias.' : ''}`}</p> : null}<p>O ECG é pago à vista na liberação (item 2.1.3 do Anexo V), sem incorporar ao saldo devedor e sem juros sobre o encargo. No FGI Tradicional não há desconto pelo ano da liberação. A garantia não é seguro de crédito e não isenta o cliente de pagar. Limites: crédito garantido de até {brl(FGI.limiteCredito)} por cliente em cada agente, somadas as outras operações; não há teto para o valor do ECG. {FGI.vedacoes} Por isso a garantia vale aqui para TFC e TFB, com juros pagos na carência.</p></>)}
+            {fgiOn && peac && !erros.fgi && comissaoFgi !== null && <p className="cx-hint" id="fm-fgi-desconto">{comissaoFgi < 100 ? `Liberação em ${hoje.getFullYear()}: a comissão sai com ${100 - comissaoFgi}% de desconto. Se o dinheiro só sair em ${hoje.getFullYear() + 1}, ${comissaoPeac(hoje.getFullYear() + 1) < 100 ? `o desconto cai para ${100 - comissaoPeac(hoje.getFullYear() + 1)}%` : 'não há desconto'}.` : `Liberação em ${hoje.getFullYear()}: a comissão é cheia, sem desconto.`}</p>}
             {fgiOn && erros.fgi && <p className="cx-error" role="alert">{erros.fgi}</p>}
           </div>
           <dl className="bq-linhas">
