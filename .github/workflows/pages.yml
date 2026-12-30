@@ -367,11 +367,17 @@ jobs:
         if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-inadimplencia.mjs
         timeout-minutes: 10
+      - name: Guardar a última base publicada dos bancos (vale se a coleta IF.data falhar)
+        if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
+        run: node scripts/guardar-bancos.mjs
+        timeout-minutes: 2
       - name: Coletar balanços e carteiras dos bancos (IF.data)
         if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-bancos.mjs
         # 12 min: o script desiste sozinho aos 6, e em 30/12/2026 a fonte lenta passou de 8 e derrubou a publicação.
         timeout-minutes: 12
+        # A falha daqui não barra o resto: o passo anterior já deixou a base publicada, com aviso.
+        continue-on-error: true
       - name: Coletar balanço histórico dos bancos (CVM)
         # Só na coleta de dados: na publicação de código a base CVM é preservada e conferida pelo hash (falha de 08 e 09/12/2026).
         if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
