@@ -28,8 +28,6 @@ import ComparaSeries from './BndesCompare.jsx'
 import { cents, sobraDeCentavos } from './centavosDaTela.js'
 import { cgToday } from './contaGarantida.js'
 import { PRACAS_CONTRATO, PRACA_AJUDA, PRACA_PADRAO, PRACA_RESSALVA, pracaCalendars } from './pracaContrato.js'
-import { linhasDoFluxoBndes } from './bndesFluxo.js'
-import FluxoPagamentos from './FluxoPagamentos.jsx'
 import EmailEnvelope, { EmailEnvelopePdf } from './EmailEnvelope.jsx'
 import WhatsAppCotacao, { WhatsAppPdf } from './WhatsAppCotacao.jsx'
 import ReferenciaMercado from './ReferenciaMercado.jsx'
@@ -319,7 +317,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   )
   // fixar: grava o texto no padrão brasileiro ao sair do campo (só nos campos de taxa e percentual).
   const input = (key, value, onChange, { fixar, ...extra } = {}) => extra.type === 'date'
-    ? <DateBR id={`fm-${key}`} value={value} onChange={onChange} min={extra.min} max={extra.max} aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} />
+    ? <DateBR id={`fm-${key}`} opcional={extra.opcional} value={value} onChange={onChange} min={extra.min} max={extra.max} aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} />
     : <input id={`fm-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!erros[key]} aria-describedby={`fm-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
     onBlur={fixar ? formatarAoSair(parseDecimal, fixar) : undefined} {...extra} />
 
@@ -510,7 +508,7 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
   const textoIof = giro ? 'IOF: 0,38% + 0,0082% ao dia (teto de 365 dias), cobrado na liberação — regra geral de PJ, sem alíquota zero de FINAME nesta linha.' : 'IOF: zero — operações com recursos FINAME são isentas (Decreto 6.306/2007, art. 8º, IX).'
 
   const condicoes = <>
-    {field('data-form', 'Data da formalização', input('data-form', formalizacaoText, setFormalizacaoText, { type: 'date', inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Use a data da assinatura do contrato. Se deixar em branco, a simulação assume a mesma data da liberação. A data-base é o dia 15 seguinte à formalização; não há pagamento na data-base.')}
+    {field('data-form', 'Data da formalização', input('data-form', formalizacaoText, setFormalizacaoText, { type: 'date', opcional: true, inputMode: undefined, min: '2000-01-01', max: '2100-12-31' }), 'Use a data da assinatura do contrato. Se deixar em branco, a simulação assume a mesma data da liberação. A data-base é o dia 15 seguinte à formalização; não há pagamento na data-base.')}
     {field('praca', 'Praça do contrato', <PracaContratoBusca id="fm-praca" value={praca} onChange={setPraca} />, `${PRACA_AJUDA} ${PRACA_RESSALVA}`)}
     <ul className="fm-pills" aria-label="Condições fixas"><li>Amortização <b>SAC</b></li><li>Liberação <b>até 90 dias</b></li>{fgiOn && <li>ECG <b>à vista{res?.fgi ? ` · ${brl(res.fgi.ecg)}` : ''}</b></li>}</ul>
   </>
@@ -617,9 +615,6 @@ export default function FinameMateriais({ onBack, onFundingView, profileControl,
         <FinameMateriaisGrade slide={slide} calculados={calculados} REVISAR={REVISAR} variosCenarios={variosCenarios} grade={grade} destacarColuna={destacarColuna} limparColuna={limparColuna} classeColuna={classeColuna} escolher={escolher} escolhidoIndice={escolhidoIndice} setCenarioRemovido={setCenarioRemovido} guardaGrade={guardaGrade} erroCampoGrade={erroCampoGrade} mudaCenario={mudaCenario} celulaCusto={celulaCusto} dataUnica={dataUnica} celulaTaxa={celulaTaxa} fgiOn={fgiOn} temCorrecao={temCorrecao} visto={visto} totalMostrado={totalMostrado} menorTotal={menorTotal} diferencaTotal={diferencaTotal} ajuda={ajuda} cetAjuda={cetAjuda} cetMostrado={cetMostrado} menorCet={menorCet} />
       </article>
 
-      {res && <BndesQuadro id="bq-fluxo" icone="fluxo" titulo="Fluxo de pagamentos" className="bndes-flow-callout" resumo={`${res.parcelas.filter(p => p.pago > 0).length} pagamentos`}>
-        <FluxoPagamentos rows={linhasDoFluxoBndes(res?.parcelas)} nota="Nos custos pós-fixados (TLP, LCD, TFBD), o principal de cada parcela inclui a correção do saldo." inicio={liberacaoText} />
-      </BndesQuadro>}
       {res && <FinameMateriaisParcelas res={res} giro={giro} ajuda={ajuda} hoje={hoje} formalizacao={formalizacao} venceEm={venceEm} />}
       <BndesQuadro id="bq-regras" icone="regras" titulo="Regras e fontes" className="fm-regras" resumo="BNDES">
         {historyItems.length > 0 && <BndesDetails title="Histórico dos indexadores" className="fm-indexers-callout">

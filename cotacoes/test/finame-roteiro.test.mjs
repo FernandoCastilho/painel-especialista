@@ -73,10 +73,11 @@ test('a tela segue a ordem dos quadros e termina em regras e fontes', async () =
   // A ordem na tela continua a mesma; as peças extraídas entram na conferência pela ordem do arquivo principal.
   const tela = await import('node:fs').then(fs => fs.readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8'))
   const order = ['titulo="Dados da operação"', 'titulo="Encargos e custos"', '<FinameMateriaisResultado', '<FinameMateriaisGrade',
-    'titulo="Fluxo de pagamentos"', '<FinameMateriaisParcelas', 'titulo="Regras e fontes"', 'title="Histórico dos indexadores"'].map(text => tela.indexOf(text))
+    '<FinameMateriaisParcelas', 'titulo="Regras e fontes"', 'title="Histórico dos indexadores"'].map(text => tela.indexOf(text))
   assert.ok(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1])), `quadros na ordem: ${order}`)
   // A linha do tempo saiu em 21/11/2026.
   assert.doesNotMatch(source, /LinhaDoTempo/)
+  assert.doesNotMatch(source, /bq-fluxo|titulo="Fluxo de pagamentos"/) // removido por Fernando em 28/12/2026 (item 46)
   // Demanda: a gaveta "Detalhes do contrato" saiu (proposta, item 6) — liberação, formalização e praça ficam na definição.
   assert.doesNotMatch(source, /fm-contrato/)
   assert.doesNotMatch(source, /Detalhes do contrato/)
