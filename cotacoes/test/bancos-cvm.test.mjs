@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { readCvmRows, cvmValue, buildBankCvm, mergeBankCvm, cvmZipUrl } from '../scripts/cvm-lib.mjs'
-import { cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, CVM_MISMATCH_MATERIAL, CVM_BANKS, CVM_METRICS } from '../src/bancosCvm.js'
+import { cvmSeries, cvmYearOverYear, cvmQuarterlyMismatch, applyCvmCorrections, cvmMoney, CVM_BANKS, CVM_METRICS, CVM_CORRECTIONS } from '../src/bancosCvm.js'
 
 const header = 'CNPJ_CIA;DT_REFER;VERSAO;DENOM_CIA;CD_CVM;GRUPO_DFP;MOEDA;ESCALA_MOEDA;ORDEM_EXERC;DT_INI_EXERC;DT_FIM_EXERC;CD_CONTA;DS_CONTA;VL_CONTA;ST_CONTA_FIXA'
 const line = (cvm, version, order, ini, end, code, name, value, scale = 'MIL') => `1;${end};${version};X;${String(cvm).padStart(6, '0')};g;REAL;${scale};${order};${ini};${end};${code};${name};${value};S`
@@ -126,24 +126,50 @@ test('divergência trimestral: só conta ano com 4 trimestres e anual, só fluxo
   assert.deepEqual(cvmQuarterlyMismatch(incomplete, 'profit'), [], 'ano sem os 4 trimestres não entra')
 })
 
-test('base publicada: trimestres que não somam o ano são exatamente os conhecidos da CVM', async () => {
-  const data = JSON.parse(await readFile(new URL('../public/bancos-cvm.json', import.meta.url)))
-  const found = []
-  for (const b of data.banks) for (const metric of ['revenue', 'profit']) {
-    for (const m of cvmQuarterlyMismatch(b, metric)) found.push({ bank: b.id, metric, ...m })
+const btg = CVM_BANKS.find(b => b.id === 'btg'), santander = CVM_BANKS.find(b => b.id === 'santander')
+
+test('receita do BTG vem da conta estável, não da 3.01, que muda de conteúdo entre balanços', () => {
+  // Valores dos documentos da CVM: anual de 2024 (v3) e trimestral do 3T2024 (v2), em milhares.
+  const dfp = readCvmRows(csv([
+    line(22616, 3, 'ÚLTIMO', '2024-01-01', '2024-12-31', '3.01', 'Receitas da Intermediação Financeira', '34660017'),
+    line(22616, 3, 'ÚLTIMO', '2024-01-01', '2024-12-31', '3.01.01', 'Resultado líquido com instrumentos financeiros', '24653305'),
+  ]), [22616])
+  const itr = readCvmRows(csv([
+    line(22616, 2, 'ÚLTIMO', '2024-01-01', '2024-09-30', '3.01', 'Receitas da Intermediação Financeira', '18206692'),
+    line(22616, 2, 'ÚLTIMO', '2024-01-01', '2024-09-30', '3.01.01', 'Resultado líquido com instrumentos financeiros', '18206692'),
+  ]), [22616])
+  const out = buildBankCvm(btg, { dfp: { 2024: dfp }, itr: { 2024: itr } })
+  assert.equal(out.basis.revenue, 'Resultado líquido com instrumentos financeiros')
+  assert.equal(out.annual[0].metrics.revenue, 24_653_305_000)
+  assert.equal(out.quarterly.find(p => p.period === 202412).metrics.revenue, 6_446_613_000)
+  assert.equal(buildBankCvm(bank, { dfp: {}, itr: {} }).basis, undefined, 'os outros bancos seguem na conta geral')
+})
+
+test('mudança de conta: o valor antigo sai em vez de se misturar com o novo', () => {
+  const old = { annual: [{ year: 2023, metrics: { revenue: 1, profit: 2 } }], quarterly: [] }
+  const merged = mergeBankCvm(old, { id: 'btg', basis: { revenue: 'x' }, annual: [{ year: 2024, metrics: { revenue: 3 } }], quarterly: [] })
+  assert.deepEqual(merged.annual.map(p => p.metrics), [{ profit: 2 }, { revenue: 3 }])
+  const again = mergeBankCvm(merged, { id: 'btg', basis: { revenue: 'x' }, annual: [], quarterly: [] })
+  assert.equal(again.annual[1].metrics.revenue, 3)
+})
+
+test('correções: só agem sobre o valor errado conferido e fecham com os nove meses do banco', () => {
+  const point = (period, profit) => ({ period, metrics: { profit } })
+  const fix = list => applyCvmCorrections({ id: 'santander', quarterly: list }).quarterly
+  // 1T, 2T (errado na fonte) e 3T; o total é o lucro de nove meses do próprio trimestral do 3T.
+  for (const [year, q1, wrong, q3, nine] of [[2023, 3047471, 2585057, 2780672, 7433036], [2026, 3281550, 3393953, 2842395, 9086628]]) {
+    const out = fix([point(year * 100 + 3, q1 * 1000), point(year * 100 + 6, wrong * 1000), point(year * 100 + 9, q3 * 1000)])
+    assert.equal(out.reduce((sum, p) => sum + p.metrics.profit, 0), nine * 1000)
+    assert.deepEqual(out.map(p => p.corrected), [undefined, ['profit'], undefined])
+    assert.deepEqual(fix(out), out, 'repetir a coleta não muda nada')
   }
-  // Valores exatos como a CVM publica (conferidos na fonte em 05/12/2026): qualquer
-  // divergência nova — ou ajuste nos números — faz este teste falhar de propósito.
-  assert.deepEqual(found, [
-    { bank: 'santander', metric: 'revenue', year: 2025, quarterlySum: 162494638000, annual: 162494639000, diff: -1000 },
-    { bank: 'santander', metric: 'profit', year: 2023, quarterlySum: 10478976000, annual: 9498812000, diff: 980164000 },
-    { bank: 'santander', metric: 'profit', year: 2025, quarterlySum: 12965122000, annual: 12965123000, diff: -1000 },
-    { bank: 'btg', metric: 'revenue', year: 2023, quarterlySum: 24745956000, annual: 24617325000, diff: 128631000 },
-    { bank: 'btg', metric: 'revenue', year: 2024, quarterlySum: 35072736000, annual: 34660017000, diff: 412719000 },
-    { bank: 'btg', metric: 'revenue', year: 2025, quarterlySum: 29625630000, annual: 28145817000, diff: 1479813000 },
-    { bank: 'btg', metric: 'profit', year: 2024, quarterlySum: 11080446000, annual: 11080445000, diff: 1000 },
-  ])
-  // Só as 4 divergências materiais ganham aviso na tela; as de R$ 1.000 são arredondamento.
-  const material = found.filter(m => Math.abs(m.diff) >= CVM_MISMATCH_MATERIAL)
-  assert.deepEqual(material.map(m => [m.bank, m.metric, m.year]), [['santander', 'profit', 2023], ['btg', 'revenue', 2023], ['btg', 'revenue', 2024], ['btg', 'revenue', 2025]])
+  assert.deepEqual(fix([point(202606, 5)]), [point(202606, 5)], 'banco reenviou outro valor: vale o da fonte')
+  assert.deepEqual(applyCvmCorrections({ id: 'itau', quarterly: [point(202606, 3_393_953_000)] }).quarterly[0].corrected, undefined)
+  // A CVM passa a trazer o valor certo: some a marca, porque a fonte já não está errada.
+  const before = { ...santander, annual: [], quarterly: fix([point(202606, 3_393_953_000)]) }
+  assert.deepEqual(before.quarterly[0].corrected, ['profit'])
+  const after = mergeBankCvm(before, { ...santander, annual: [], quarterly: [point(202606, 2_962_683_000)] })
+  assert.deepEqual(after.quarterly, [point(202606, 2_962_683_000)])
+  assert.deepEqual(mergeBankCvm(before, { ...santander, annual: [], quarterly: [] }).quarterly, before.quarterly, 'período que não veio na coleta mantém a marca')
+  assert.ok(CVM_CORRECTIONS.every(c => CVM_BANKS.some(b => b.id === c.bank) && c.value !== c.published && c.note.includes(cvmMoney(c.value)) && c.note.includes(cvmMoney(c.published))), 'o texto cita os dois valores certos')
 })
