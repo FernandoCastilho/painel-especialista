@@ -45,8 +45,8 @@ export function volDoDia(quote, serie) {
   const vol20 = aoAno(media(dias.map(variancia)))
   const passo = vol20 / 100 * Math.sqrt(1 / 12)
   return {
-    estado, completo, vezes, hoje: amplitude(hoje), normal, vol20, volHoje: aoAno(variancia(hoje)),
-    // Em centavos, sobre a mínima de hoje: a mesma régua para os dois, na proporção de `vezes`.
+    estado, completo, vezes, hoje: amplitude(hoje), normal, vol20,
+    // Em centavos, com a amplitude média aplicada à mínima de hoje: a mesma régua para os dois, na proporção de `vezes`.
     centavos: { hoje: (quote.high - quote.low) * 100, normal: normal * quote.low },
     mes: { preco: quote.bid, baixo: quote.bid * Math.exp(-passo), alto: quote.bid * Math.exp(passo), porMilhao: (Math.exp(passo) - Math.exp(-passo)) / 2 * quote.bid * 1e6 },
   }

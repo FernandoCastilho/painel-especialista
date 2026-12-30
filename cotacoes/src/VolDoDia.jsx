@@ -37,11 +37,11 @@ export default function VolDoDia({ code, vol, dia, ordem, children }) {
         {quadro}
       <span className="vol-detalhe">
         <span><strong>O que está acontecendo</strong>{maiuscula(artigo)} balançou <b>{vezes}</b> o que costuma balançar num dia{vol.completo ? '' : ', até agora'}. Isso mostra agitação, não se ele vai subir ou cair.</span>
-        <span><strong>Se continuar no ritmo dos últimos {PREGOES} pregões</strong>Em 1 mês, pela conta, {artigo} fica nesta faixa em cerca de 2 de cada 3 vezes:
+        <span><strong>Se continuar no ritmo dos últimos {PREGOES} pregões</strong>Pela conta, em cerca de 2 de cada 3 vezes, {artigo} termina 1 mês nesta faixa. No caminho, pode passar dela:
           <span className="vol-faixa"><span className="vol-regua" aria-hidden="true"><i style={{ left: `${(preco - baixo) / (alto - baixo) * 100}%` }} /></span>
             <span className="vol-pontas"><span><b>{nf(baixo, 2)}</b>mais baixo</span><span><b>{nf(preco, 2)}</b>agora</span><span><b>{nf(alto, 2)}</b>mais alto</span></span></span>
         </span>
-        <span><strong>O que isso pesa em {lote}</strong>Cerca de <b>{peso}</b> a mais ou a menos em 1 mês.<br /><b>Vai pagar {em}?</b> O risco é a alta.<br /><b>Vai receber {em}?</b> O risco é a queda.</span>
+        <span><strong>O que isso pesa em {lote}</strong>Cerca de <b>{peso}</b> a mais ou a menos em 1 mês. Não é o limite: pode ser mais.<br /><b>Vai pagar {em}?</b> O risco é a alta.<br /><b>Vai receber {em}?</b> O risco é a queda.</span>
         <span><strong>O que fazer com isso</strong>Compare esses {peso} com a margem do negócio. Se a margem não aguenta, simule a proteção antes do vencimento.</span>
         <small>Na linguagem do mercado: volatilidade de {nf(vol.vol20, 1)}% ao ano ({PREGOES} pregões), estimada pela máxima e pela mínima de cada dia. Estimativa pelo passado, não previsão.</small>
       </span>
