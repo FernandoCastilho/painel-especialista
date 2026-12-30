@@ -1,0 +1,9 @@
+.lousa .listas-lousa .buttonList{display:flex;flex-wrap:wrap;gap:4px}
+.lousa .listas-lousa button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:8px;background:var(--button-bg,var(--color-surface-mid));color:var(--color-on-surface);cursor:pointer;touch-action:manipulation}
+.lousa .listas-lousa button:hover:not(:disabled){border-color:var(--color-border-outline)}
+.lousa .listas-lousa button[aria-pressed="true"]{background:var(--color-surface-primary-container);color:var(--color-on-primary-container);border-color:var(--color-primary)}
+.lousa .listas-lousa button:disabled{opacity:.4;cursor:default}
+.lousa .listas-lousa :focus-visible{outline:3px solid var(--acc);outline-offset:-1px}
+@media (pointer:coarse){.lousa .listas-lousa .buttonList{gap:2px}.lousa .listas-lousa button{width:44px;height:44px}}
+/* No celular, o toque caía no desenho do botão e o editor fechava o texto aberto. No botão em si, ele mantém o texto aberto. */
+.lousa .properties-trigger svg{pointer-events:none}

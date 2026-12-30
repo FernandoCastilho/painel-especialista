@@ -109,6 +109,9 @@ export const AJUSTES = [
   ["excalidraw", /(\{x:(\w+),y:(\w+),strokeColor:)(this\.app\.state\.currentItemStrokeColor)(?=,backgroundColor)/g, "$1window.lousaCores.textoNovo($4,null,$2,$3)", 1],
   ["excalidraw", /(startTextEditing",\(\{sceneX:(\w+),sceneY:(\w+).{0,3500}?strokeColor:(\w+)&&\w+\((\w+)\)\?\5\.strokeColor:)(this\.app\.state\.currentItemStrokeColor)/gs, "$1window.lousaCores.textoNovo($6,$4&&$5,$2,$3)", 1],
 
+  /* ---------- Listas (src/listas.js): botões logo abaixo do alinhamento ---------- */
+  ["excalidraw", /(\w+)\.textAlign&&\w+\("changeTextAlign"\)/g, "$&,$1.text&&window.listasNaLousa?.painel()", 2],
+
   /* ---------- Caixa de texto: puxar o lado quebra a linha ---------- */
   ["element", /(=\(\[\w+(?:,\w+){5}\],\w+,\w+,\w+,\w+=\{\},\w+=4,\w+=\w+)(\)=>\{.{0,1500}?)(Math\.abs\(\w+\)>\w+)(&&\((\w+)\.w\|\|)/gs, "$1,lados=!1$2(lados||$3)$4", 1],
   ["element", /else (\w+)\((\w+)\)&&\((\w+)=\{\.\.\.\3,rotation:!0\}\);(let \w+=\w+\(\2\)\?\w+\+8:.{0,120}?\?0:void 0)\)/gs, 'else $1($2)?$3={...$3,rotation:!0}:$2.type==="text"&&($3={...$3,e:!1,w:!1});$4,$2.type==="text")', 1],
