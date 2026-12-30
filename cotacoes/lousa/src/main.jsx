@@ -71,6 +71,7 @@ addEventListener("keydown", (e) => {
   if (!e.repeat) alternarTela();
 }, true);
 
+const PASTA = "M3 6h6l2 2h10v11H3z";
 const Icone = ({ d }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const TelaCheia = () => {
   const [cheia, setCheia] = useState(emTelaCheia);
@@ -126,7 +127,7 @@ function Desenho({ id, inicial, biblioteca, aoErro, aoArquivo }) {
 
   const mudou = useCallback((elements, appState, files) => {
     // onChange também dispara com o mouse parado: só grava quando algo mudou.
-    const desenho = elements.reduce((s, e) => (s * 31 + e.versionNonce) | 0, elements.length) + ":" + Object.keys(files).length + ":" + [appState.viewBackgroundColor, appState.gridModeEnabled, appState.gridSize, appState.gridStep];
+    const desenho = elements.reduce((s, e) => (s * 31 + e.versionNonce) | 0, elements.length) + ":" + Object.keys(files).length + ":" + [window.lousaApresentacao?.ativa ? window.lousaApresentacao.fundo : appState.viewBackgroundColor, appState.gridModeEnabled, appState.gridSize, appState.gridStep];
     const nova = desenho + JSON.stringify(filtrar(appState)), antes = assinatura.current;
     if (nova === antes) return;
     assinatura.current = nova;
@@ -191,7 +192,8 @@ function Desenho({ id, inicial, biblioteca, aoErro, aoArquivo }) {
       UIOptions={{ canvasActions: { export: { saveFileToDisk: true }, toggleTheme: false, loadScene: false } }}
     >
       <MainMenu>
-        <MainMenu.Item onSelect={aoArquivo} icon={<Icone d="M3 6h6l2 2h10v11H3z" />} shortcut={/Mac|iPhone|iPad/.test(navigator.platform) ? "Cmd+O" : "Ctrl+O"}>Abrir arquivo</MainMenu.Item>
+        <MainMenu.Item onSelect={aoArquivo} icon={<Icone d={PASTA} />} shortcut={/Mac|iPhone|iPad/.test(navigator.platform) ? "Cmd+O" : "Ctrl+O"}>Abrir arquivo</MainMenu.Item>
+        <MainMenu.Item onSelect={() => window.dispatchEvent(new Event("lousa:inserir"))} icon={<Icone d="M12 4v16M4 12h16" />} shortcut="/">Inserir item do Painel</MainMenu.Item>
         <MainMenu.DefaultItems.Export />
         <MainMenu.DefaultItems.SaveAsImage />
         <MainMenu.DefaultItems.SearchMenu />
@@ -342,7 +344,8 @@ function App() {
           onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }}
           onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== f.nome) quadros.renomear(f.id, n).catch(() => setErro(ERRO)); else e.target.value = f.nome; }} />}
         <span className="gap" />
-        <button type="button" onClick={() => atalho("s")} title="Baixar o arquivo do desenho, para reabrir depois" aria-label="Salvar arquivo"><Icone d="M12 4v11m-4-4 4 4 4-4M4 20h16" /><span>Salvar arquivo</span></button>
+        <button type="button" onClick={aoArquivo} title="Abrir arquivo" aria-label="Abrir arquivo"><Icone d={PASTA} /></button>
+        <button type="button" onClick={() => atalho("s")} title="Salvar arquivo" aria-label="Salvar arquivo"><Icone d="M12 4v11m-4-4 4 4 4-4M4 20h16" /></button>
         <TelaCheia />
       </header>
       {erro && <p className="faixa erro" role="alert">{erro}</p>}

@@ -139,6 +139,13 @@ function Calculo({ cartao, quotes, macro }) {
   const [unidade, setUnidade] = useState('')
   // Só uma modalidade com cálculo no cartão tem campo para receber a taxa.
   const perguntaTaxa = principal && c.taxaSemUnidade !== null && !taxaEscrita
+  const anual = c.efetivaAnual ?? (unidade === 'ano' && c.principal === 'giro-pre' ? c.taxaSemUnidade : null)
+  const converterAnual = () => {
+    // A cotação recebe a precisão integral. Arredondar antes muda a parcela.
+    const mensal = Math.expm1(Math.log1p(anual / 100) / 12) * 100
+    const rate = String(mensal).replace('.', ',')
+    setColunas({ ...colunas, 'giro-pre': { ...principal, rate } })
+  }
   const responder = (u) => {
     setUnidade(u)
     if (!avisoUnidade(c.taxaSemUnidade, u, c.principal)) setColunas({ ...colunas, [c.principal]: { ...principal, [CHAVE_TAXA(c.principal)]: textoTaxa(c.taxaSemUnidade) } })
@@ -189,11 +196,14 @@ function Calculo({ cartao, quotes, macro }) {
       {campo('Prazo (meses)', shared.term, (v) => setShared({ ...shared, term: v }), 'numeric')}
       {campo('Carência (meses)', shared.grace, (v) => setShared({ ...shared, grace: v }), 'numeric')}
     </div>
-    {pendentes.length > 0 && <p className="lc-faltam" role="status">{pergunta} {pendentes.map(f => f.charAt(0).toUpperCase() + f.slice(1)).join(' · ')}.</p>}
+    {pendentes.length > 0 && <p className="lc-faltam" role="status">{pergunta} {pendentes.map(f => f.charAt(0).toUpperCase() + f.slice(1)).join(' · ')}{/[?!]$/.test(pendentes.at(-1)) ? '' : '.'}</p>}
     {perguntaTaxa && <div className="lc-unidade" role="group" aria-label={`A taxa de ${textoTaxa(c.taxaSemUnidade)}% é ao mês ou ao ano?`}>
       <p>A taxa de {textoTaxa(c.taxaSemUnidade)}% é:</p>
       {['mês', 'ano'].map((u) => <button key={u} type="button" aria-pressed={unidade === u} onClick={() => responder(u)}>ao {u}</button>)}
-      {unidade && <p role="status">{avisoUnidade(c.taxaSemUnidade, unidade, c.principal).replace(/^confirmar taxa: veio/, 'Ficou')}. Escreva a taxa no campo abaixo para calcular.</p>}
+      {unidade && anual === null && <p role="status">{avisoUnidade(c.taxaSemUnidade, unidade, c.principal).replace(/^confirmar taxa: veio/, 'Ficou')}. Escreva a taxa no campo abaixo para calcular.</p>}
+    </div>}
+    {!taxaEscrita && anual !== null && <div className="lc-unidade">
+      <button type="button" onClick={converterAnual}>Usar como taxa efetiva ao ano</button>
     </div>}
     <p className="lc-nota">Premissas da comparação: mesmo valor, prazo e carência do topo. BNDES/Finame em SAC, como a tela. Desconto e Conta Garantida usam dias derivados do prazo (editáveis em cada coluna). FINIMP vai até 360 dias, mesmo se o prazo digitado for maior. Sem selo de melhor.</p>
     {tfbDuplicada && <p className="lc-nota">TFB é a linha do Finame Materiais acima: não repetida como coluna separada.</p>}

@@ -175,8 +175,34 @@ test('taxa sem unidade pergunta se é ao mês ou ao ano antes de calcular', () =
   assert.deepEqual([com.taxa, com.taxaSemUnidade], [null, 1.5])
   assert.deepEqual([lerCalculo('/cálculo giro;5MM;36 meses;0 carência;1,5% ao mês').taxa, lerCalculo('/cálculo finimp;5MM;6 meses;0 carência;6% a.a.').taxa], [1.5, 6])
   assert.equal(avisoUnidade(1.5, 'mês', 'giro-pre'), '')
-  assert.match(avisoUnidade(12, 'ano', 'giro-pre'), /0,9489% ao mês/)
+  assert.match(avisoUnidade(12, 'ano', 'giro-pre'), /efetiva anual/)
   assert.doesNotMatch(avisoUnidade(1, 'mês', 'finimp'), /equivale/)
   assert.match(estadoTooltip('/cálculo giro;5MM;36 meses;0 carência').fantasma, /ao mês$/)
   assert.match(estadoTooltip('/cálculo finimp;5MM;6 meses;0 carência').fantasma, /ao ano$/)
+})
+
+test('a confirmação da taxa efetiva anual é exclusiva do Giro prefixado', () => {
+  for (const m of ['giro', 'finimp', '4131', 'giro cdi', 'desconto']) {
+    const c = lerCalculo(`${m};5MM;12 meses;0 carência;12% aa`)
+    assert.equal(c.efetivaAnual, m === 'giro' ? 12 : null)
+  }
+  for (const entrada of ['12% aa;15% aa', 'CDI + 3%', 'SOFR + 3%', '0,05% ao dia', '12%']) {
+    const c = lerCalculo('giro;5MM;12 meses;0 carência;' + entrada)
+    assert.equal(c.efetivaAnual, null)
+    assert.equal(c.taxa, null)
+  }
+})
+
+test('Giro explica a unidade ou o indexador incompatível sem assumir taxa fixa', () => {
+  for (const sep of [';', ' ']) {
+    for (const [valor, motivo] of [['CDI + 3%', 'CDI é um indexador'], ['SOFR + 3%', 'SOFR é um indexador'], ['0,05% ao dia', 'taxa ao dia']]) {
+      const c = lerCalculo(['giro', '5MM', '12 meses', '0 carência', valor].join(sep))
+      assert.equal(c.valor, 5000000)
+      assert.equal(c.taxa, null)
+      assert.ok(c.faltam.some(a => a.includes(motivo)), c.faltam.join(' '))
+    }
+  }
+  for (const caso of ['prazo 90 dias;0 carência', '36 meses;carência 90 dias']) {
+    assert.match(lerCalculo(`giro;5MM;${caso};1% am`).faltam.join(' '), /dias.*meses inteiros/)
+  }
 })

@@ -1,19 +1,25 @@
 /* Modo apresentação da Lousa (item 52). Cores medidas no site do Itaú Empresas; sem logotipo. */
-.barra .apresentar { background: #ff6200; color: #000d3c; font-weight: 700; flex: none; overflow: hidden; text-overflow: ellipsis; }
+.barra button[aria-label] { width: 44px; height: 44px; padding: 0; flex: none; display: grid; place-items: center; }
+.barra .apresentar, .barra .apresentar:hover { background: #ff6200; color: #000d3c; }
+.barra .apresentar:focus-visible { outline-color: #000d3c; }
 @media (max-width: 760px) {
   .barra { gap: 2px; padding: 6px 4px 6px 0; }
   .barra button { min-width: 44px; padding: 0 6px; }
   .barra .meus { margin-inline: 0 2px; padding: 0 8px; font-size: 14px; }
   .barra .nome { box-sizing: border-box; flex: 1 1 56px; min-width: 0; padding: 0 4px; }
-  .barra .apresentar { padding: 0 6px; font-size: 13px; }
 }
 @media (max-width: 390px) {
   .barra .meus { width: 76px; white-space: normal; padding: 0 4px; line-height: 1.15; }
   .barra .gap { display: none; }
   .barra .nome { font-size: 14px; }
 }
-.barra .apresentar:hover:not(:disabled) { background: #ff7a26 !important; }
-.barra .apresentar:disabled { opacity: .45; cursor: default; }
+.pagina:not(.apresentando) .aviso-apresentacao { z-index: 61; bottom: 50%; width: max-content; white-space: normal; text-align: center; box-sizing: border-box; }
+.anotacoes-unicas { position: absolute; inset: 0; pointer-events: none; z-index: 5; width: 100%; height: 100%; }
+.texto-unico { position: absolute; z-index: 6; max-width: 90%; font: 20px sans-serif; }
+.pagina.apresentando.unica .cartoes-vivos { z-index: 2; }
+.captura-apresentacao.interativa { pointer-events: none; }
+.barra-apresentacao { width: max-content; }
+
 .rodape-apresentacao { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 10px; background: var(--bg); border-top: 1px solid var(--line); font-size: 14px; }
 .rodape-apresentacao .ordem { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex: 1; min-width: 0; }
 .rodape-apresentacao button, .rodape-apresentacao select { min-height: 44px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0 8px; }
@@ -54,6 +60,8 @@
 .barra-apresentacao[hidden],.progresso-apresentacao[hidden],.aviso-apresentacao[hidden]{display:none!important}
 @media (max-width: 640px) {
   .barra-apresentacao { gap: 0; padding: 2px; bottom: 8px; }
-  .barra-apresentacao button { min-width: 40px; min-height: 44px; padding: 0 6px; font-size: 13px; }
+  .barra-apresentacao button { min-width: 44px; min-height: 44px; padding: 0 6px; font-size: 13px; }
 }
 @media (max-width: 640px) { .barra-apresentacao .sair::before { content: "×"; font-size: 20px; } }
+.pagina.apresentando.unica .area > .lousa { pointer-events: none; }
+.pagina.apresentando.unica .progresso-apresentacao { display: none; }
