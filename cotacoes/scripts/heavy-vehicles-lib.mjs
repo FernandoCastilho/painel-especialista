@@ -15,10 +15,23 @@ export function parseHeavyOverview(text,{sourceUrl,now=Date.now(),sha256,sourceP
  if(period>new Date(now).toISOString().slice(0,7))throw new Error('Referência futura')
  const issueMonth=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'].indexOf(edition[1])+1,issuePeriod=edition[2]+'-'+String(issueMonth).padStart(2,'0');if(!issueMonth||issuePeriod<period||issuePeriod>new Date(now).toISOString().slice(0,7))throw new Error('Edição incompatível com a referência')
  const tokens=text.split(/\r?\n/).map(l=>l.replace(/\s/g,'')).filter(l=>/^-?\d+(?:,\d+)?%$/.test(l)||/^\d+(?:[.,]\d+)?(?:mil)?$/.test(l))
- const groups=[]
- for(let n=0;n<tokens.length;n++)if(tokens[n].endsWith('%')){const p=tokens.slice(n,n+3),v=tokens.slice(n+3,n+8);if(p.length!==3||v.length!==5||!p.every(x=>x.endsWith('%'))||v.some(x=>x.endsWith('%')))throw new Error('Estrutura da tabela mudou');groups.push({p:p.map(x=>Number(x.replace('%','').replace(',','.'))),v:v.map(countToken)});n+=7}
- if(groups.length!==6)throw new Error('Esperados seis indicadores de pesados')
- const indicators=groups.map((g,n)=>{const segment=n<3?'caminhoes':'onibus',metric=['emplacamento','exportacao','producao'][n%3],p=n%3===2?[g.p[2],g.p[0],g.p[1]]:g.p;const [current,previousMonth,previousYear,yearToDate,previousYearToDate]=g.v;coherent(current,previousMonth,p[0]);coherent(current,previousYear,p[1]);coherent(yearToDate,previousYearToDate,p[2]);return {segment,metric,current,previousMonth,previousYear,yearToDate,previousYearToDate,monthPct:p[0],yearPct:p[1],ytdPct:p[2]}})
+ const groups=[];let n=0
+ while(n<tokens.length&&groups.length<6){const p=tokens.slice(n,n+3);if(p.length!==3||!p.every(x=>x.endsWith('%')))throw new Error('Estrutura da tabela mudou');n+=3;const v=[];while(n<tokens.length&&!tokens[n].endsWith('%'))v.push(tokens[n++]);groups.push({p:p.map(x=>Number(x.replace('%','').replace(',','.'))),v})}
+ if(groups.length!==6||n!==tokens.length)throw new Error('Esperados seis indicadores de pesados')
+ // Edições 486/487: as contagens mensais de ônibus (exportação e produção) saem no fim do texto, depois dos acumulados; entram na ordem dos grupos incompletos e a coerência abaixo recusa qualquer troca.
+ const before=groups.slice(0,5),last=groups[5]
+ if(before.some(g=>g.v.length!==5&&g.v.length!==2))throw new Error('Estrutura da tabela mudou')
+ const incompleteBefore=before.filter(g=>g.v.length===2).length
+ // O último trecho pode fechar de dois jeitos (486 e 487 têm 8 contagens); só vale a montagem que passa na coerência, e montagem ambígua recusa.
+ const splits=[]
+ if(last.v.length===5+incompleteBefore*3)splits.push(5)
+ if(last.v.length===2+(incompleteBefore+1)*3)splits.push(2)
+ if(!splits.length)throw new Error('Estrutura da tabela mudou')
+ for(const g of groups)g.v=g.v.map(countToken)
+ const build=keep=>{const gs=groups.map(g=>({p:g.p,v:[...g.v]}));const trailing=gs[5].v.splice(keep);gs.filter(g=>g.v.length===2).forEach((g,i)=>{g.v=[...trailing.slice(i*3,i*3+3),...g.v]});return gs.map((g,n)=>{const segment=n<3?'caminhoes':'onibus',metric=['emplacamento','exportacao','producao'][n%3],p=n%3===2?[g.p[2],g.p[0],g.p[1]]:g.p;const [current,previousMonth,previousYear,yearToDate,previousYearToDate]=g.v;coherent(current,previousMonth,p[0]);coherent(current,previousYear,p[1]);coherent(yearToDate,previousYearToDate,p[2]);return {segment,metric,current,previousMonth,previousYear,yearToDate,previousYearToDate,monthPct:p[0],yearPct:p[1],ytdPct:p[2]}})}
+ const attempts=splits.map(keep=>{try{return build(keep)}catch{return null}}).filter(Boolean)
+ if(attempts.length!==1)throw new Error(attempts.length?'Estrutura da tabela ambígua':'Variação incompatível com as contagens publicadas')
+ const indicators=attempts[0]
  return normalizeHeavy({schemaVersion:1,generatedAt:now,checkedAt:now,period,edition:Number(edition[3]),editionLabel:edition[1]+'/'+edition[2],frequency:'monthly',source:'ANFAVEA — Carta da ANFAVEA',sourceUrl,sourcePage,sha256,indicators})
 }
 export function retainHeavy(previous,error,now){if(!previous)return {schemaVersion:1,generatedAt:null,checkedAt:now,status:'unavailable',error,indicators:[]};return {...previous,checkedAt:now,stale:true,error}}

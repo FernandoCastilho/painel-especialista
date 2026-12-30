@@ -56,8 +56,17 @@ export function extractSearchText(source) {
 }
 export async function buildSearchIndex() {
   const documents=[],glossaryRoutes={}
+  const PECAS = {
+    'FinameMateriais.jsx': ['finameMateriaisTela.js', 'FinameMateriaisGrade.jsx', 'FinameMateriaisRegras.jsx', 'FinameMateriaisParcelas.jsx', 'FinameMateriaisResultado.jsx'],
+    'Resumo.jsx': ['resumoFormat.jsx', 'ResumoCambio.jsx', 'ResumoGrafico.jsx', 'ResumoPainel.jsx'],
+  }
   for(const [file,[route,title]] of Object.entries(SEARCH_PAGES)) {
-    const {text,explain,byRoute,explainRoutes}=extractSearchText(await readFile(new URL('../src/'+file,import.meta.url),'utf8'))
+    const partes = [file, ...(PECAS[file] ?? [])]
+    const extraidos = await Promise.all(partes.map(async nome => extractSearchText(await readFile(new URL('../src/'+nome, import.meta.url), 'utf8'))))
+    const text = extraidos.map(item => item.text).filter(Boolean).join(' · ')
+    const explain = extraidos.flatMap(item => item.explain)
+    const byRoute = Object.assign({}, ...extraidos.map(item => item.byRoute))
+    const explainRoutes = Object.assign({}, ...extraidos.map(item => item.explainRoutes))
     if(['MarketContext.jsx','Outros.jsx'].includes(file)) {
       for(const [target,body] of Object.entries(byRoute))if(target)documents.push({id:'page:'+file+':'+target,title:({'cenarios/atividade':'Atividade e emprego','cenarios/commodities':'Commodities','cenarios/commodities/frete':'Frete marítimo','cenarios/inflacao/fiscal':'Fiscal · dívida pública','cenarios/inflacao':'Inflação'})[target],body,route:target,kind:'Área do painel'})
     } else {

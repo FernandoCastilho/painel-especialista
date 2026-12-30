@@ -8,7 +8,8 @@ import { reconcileCreditoPequenasEmpresas } from '../src/bndesCreditoPequenasEmp
 import { finameFundingOption, finameFundingAnnualRate } from '../src/finameFunding.js'
 import { parseCommand } from '../src/terminal.js'
 import { buildSearchIndex } from '../scripts/build-search-index.mjs'
-const source = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
+import { fonteModulo } from './helpers/fonteModulo.mjs'
+const source = file => ['Resumo.jsx','HistoryChart.jsx','FinameMateriais.jsx','KnowledgeMap.jsx'].includes(file) ? fonteModulo(file) : readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
 
 test('referência integrada preserva o input conciliado e não transforma o CET original em alvo', () => {
   assert.deepEqual(createTfbReference(), fullInput())

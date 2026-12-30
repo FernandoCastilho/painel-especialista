@@ -7,6 +7,7 @@ import { REGRAS, REGRAS_BK, regrasFiname, simular } from '../src/finameMateriais
 import { blankColumn, evaluateColumn, initialShared, newColumn, taxaBndesDaColuna, usoBndes } from '../src/creditModalities.js'
 import { exemploDaLinha } from '../src/cetExemplos.js'
 import { sanear } from '../src/necessidadeStore.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 const perto = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`)
 const linha = extra => ({ ...blankColumn('bndes'), bCost: '11,50', bAgent: '3,00', bPeriod: '3', ...extra })
@@ -69,6 +70,6 @@ test('simulação guardada antes da mudança abre como Finame Materiais', () => 
 test('a escolha da linha fica à vista no cartão e a tela não guarda mais o 1,25% antigo', () => {
   const cartao = readFileSync(new URL('../src/CreditMatrix.jsx', import.meta.url), 'utf8')
   assert.match(cartao, /\['Linha do BNDES', .*'bUso'\]/)
-  const tela = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  const tela = fonteModulo('FinameMateriais.jsx')
   assert.match(tela, /formSalvo\.regra !== REGRAS\.conferidoEm && formSalvo\.bndesText === '1,25'/)
 })

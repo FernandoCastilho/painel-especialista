@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { hasFlag } from '../src/flags.js'
 import { MOEDAS, moedasDaManchete, nomeDaMoeda } from '../src/moedasNoTexto.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 const it = (title, codes = [], extra = {}) => ({ title, codes, ...extra })
 
@@ -28,6 +28,6 @@ test('sem moeda reconhecida, sem bandeira; usa também o título original em ing
   assert.deepEqual(moedasDaManchete(it('Tradução sem pistas', [], { original: 'Yen slides as Bank of Japan holds' })), ['JPY'])
 })
 test('o painel de manchetes mostra as bandeiras de cada matéria', () => {
-  const r = readFileSync(new URL('../src/Resumo.jsx', import.meta.url), 'utf8')
+  const r = fonteModulo('Resumo.jsx')
   assert.ok(r.includes('<MoedasCitadas item={n} />') && r.includes('Moedas citadas:'))
 })
