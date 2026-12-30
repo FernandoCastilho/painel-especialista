@@ -165,8 +165,8 @@ export const GLOSSARY = {
     t: 'FGI e FGI PEAC (garantia para o crédito)',
     a: 'O FGI (Fundo Garantidor para Investimentos), do BNDES, cobre parte da perda do banco se a empresa não paga. O PEAC é a versão criada na pandemia (Lei 14.042/2020), com recursos da União, para micro, pequenas e médias empresas.',
     b: 'A empresa pede R$ 1 milhão e não tem imóvel para dar em garantia. O fundo cobre parte do valor se houver calote, e o banco tende a aprovar.',
-    c: 'No Finame Materiais, o FGI (Tradicional ou PEAC) é garantia admitida. Peça ao agente a disponibilidade, o percentual coberto e a comissão.',
-    d: 'O Tradicional é o fundo de sempre, mantido pelas comissões das operações. O PEAC nasceu em 2020 como medida temporária, foi reaberto em 2022 e tem regras próprias. O fundo garante só uma parte da operação, e a comissão paga pela empresa depende do produto e do porte. Não substitui a análise de crédito do agente. Fonte: bndes.gov.br/peac.'
+    c: 'A calculadora BNDES calcula a comissão do Tradicional ou do PEAC. Confirme no agente, porque nem todo banco opera os dois.',
+    d: 'O Tradicional cobre de 10% a 80%; o PEAC, 80%. A comissão usa a mesma fórmula, mas no PEAC tem desconto pelo ano da liberação: 40% em 2026, 20% em 2027 e nenhum de 2028 em diante. Não substitui a análise de crédito. Fonte: Circulares BNDES 148 e 153/2026.'
   },
   ntnb: {
     t: 'NTN-B (Tesouro IPCA+ com Juros Semestrais)',

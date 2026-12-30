@@ -86,7 +86,7 @@ function blocosResumo(item, y) {
     ['Taxas', [[rotulos[item.custo], taxa(item.custoFinanceiro)], ['Taxa do BNDES', taxa(item.taxaBndes)], ['Spread do agente financeiro', taxa(item.taxaAgente)], ['Taxa final', taxa(item.taxa)]]],
     ['Custo para o cliente', [[item.indice ? 'CET estimado com índice' : 'CET estimado', taxa(item.cet)], ['Total estimado', brl(item.total)],
       ...(item.indice ? [['CET da parte fixa (sem índice)', taxa(item.cetFixo?.anual)]] : []),
-      ['TAC', brl(item.tac)], ['IOF', brl(item.iof)], ['Garantia FGI (ECG)', brl(item.fgi?.ecg ?? 0)]]],
+      ['TAC', brl(item.tac)], ['IOF', brl(item.iof)], [item.fgi?.tipo === 'peac' ? 'Garantia FGI PEAC (ECG)' : 'Garantia FGI (ECG)', brl(item.fgi?.ecg ?? 0)]]],
   ]
   const ops = []
   for (const [titulo, linhas] of grupos) {

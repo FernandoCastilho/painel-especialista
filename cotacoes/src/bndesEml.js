@@ -39,6 +39,8 @@ const celula = (conteudo, { th = false, dir = false, forte = false, fundo = '' }
 const titulo = texto => `<h3 style="${fonte}margin:24px 0 8px;font-size:15px;color:${AZUL};border-left:4px solid ${LARANJA};padding-left:8px;">${html(texto)}</h3>`
 const tabela = (cabecalho, linhas) => `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">${cabecalho ? `<tr>${cabecalho}</tr>` : ''}${linhas.join('')}</table>`
 
+const rotuloEcg = itens => itens.some(item => item.fgi?.tipo === 'peac') ? 'ECG à vista (FGI PEAC)' : 'ECG à vista'
+
 // Grade de cenários em texto (corpo do e-mail em texto simples): cenários em colunas, itens em linhas.
 // itens: [{ numero, prazo, carencia, custo, custoFinanceiro, taxa, primeiraParcela, total, cet, fgi }] só com os
 // cenários calculados; numero é o número do cenário na grade (1, 2, 3...).
@@ -52,7 +54,7 @@ export function finameGradeTexto(itens, escolhido) {
     `Custo financeiro: ${col(item => custoTexto(item))}`,
     `Taxa final a.a.: ${col(item => taxa(item.taxa))}`,
     `1ª parcela: ${col(item => brl(item.primeiraParcela))}`,
-    ...(comEcg ? [`ECG à vista: ${col(item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')}`] : []),
+    ...(comEcg ? [`${rotuloEcg(itens)}: ${col(item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')}`] : []),
     `Líquido liberado: ${col(liquidoTexto)}`,
     `${jurosRotulo(itens)}: ${col(jurosTexto)}`,
     `Total: ${col(item => brl(item.total))}`,
@@ -105,7 +107,7 @@ export function bndesEmlConteudo({ itens, linha = 'Finame Materiais Industrializ
     linhaDe('Custo financeiro', item => custoTexto(item)),
     linhaDe('Taxa final a.a.', item => taxa(item.taxa), { forte: true }),
     linhaDe('1ª parcela', item => brl(item.primeiraParcela)),
-    ...(lista.some(item => item.fgi?.ecg > 0) ? [linhaDe('ECG à vista', item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')] : []),
+    ...(lista.some(item => item.fgi?.ecg > 0) ? [linhaDe(rotuloEcg(lista), item => item.fgi?.ecg > 0 ? brl(item.fgi.ecg) : '—')] : []),
     linhaDe('Líquido liberado', liquidoTexto),
     linhaDe(jurosRotulo(lista), jurosTexto),
     linhaDe('Total', item => brl(item.total), { forte: true }),

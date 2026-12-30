@@ -216,7 +216,7 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq :is(.fm-field-taxa, .fm-field-bndes) .fm-chip { align-self: flex-start; }
 /* Encargos como no Giro: nome à esquerda, campo à direita, um por linha. Data, marca da taxa e erro ficam embaixo do nome. */
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-group-fields { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-custo, .fm-field-taxa, .fm-field-bndes, .fm-field-agente, .fm-field-tac, .fm-field-fgipct) {
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-custo, .fm-field-taxa, .fm-field-bndes, .fm-field-agente, .fm-field-tac, .fm-field-fgitipo, .fm-field-fgipct) {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 178px); gap: 0 10px; align-items: center;
 }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .cx-field > :is(select, .cx-rate, .money-wrap) { grid-column: 2; grid-row: 1; }
@@ -228,7 +228,7 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-field-custo:has(option[value=cf]:checked) > select { grid-column: 1; grid-row: 2; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-group-fields .fm-rotulo { font-size: .875rem; font-weight: 550; }
 @media (max-width: 480px) {
-  :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-custo, .fm-field-taxa, .fm-field-bndes, .fm-field-agente, .fm-field-tac, .fm-field-fgipct) { grid-template-columns: minmax(0, 1fr) minmax(0, 156px); }
+  :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-custo, .fm-field-taxa, .fm-field-bndes, .fm-field-agente, .fm-field-tac, .fm-field-fgitipo, .fm-field-fgipct) { grid-template-columns: minmax(0, 1fr) minmax(0, 156px); }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-group-fields .fm-rotulo :is(label, .cx-label) { overflow: visible; }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-field-custo:has(option[value=cf]:checked) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-field-custo:has(option[value=cf]:checked) > select { grid-column: 1; grid-row: 2; }
@@ -360,5 +360,5 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq #fm-calendario-hipotetico { padding-left: 0; }
 :root[data-theme="light"] body:not(#u) .bw .cx-finame.bq #bq-regras :is(li, p, h3, h4, b) { color: var(--bw-ink); }
 @media (min-width: 1300px) { :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-group-fields :is(input:not([type=checkbox]), select) { font-size: 1rem; } }
-@media (min-width: 1200px) and (max-width: 1299px) { :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-taxa, .fm-field-bndes, .fm-field-agente, .fm-field-tac, .fm-field-fgipct, .fm-fgi > label) { grid-template-columns: minmax(0, 1fr) minmax(0, 164px); } }
+@media (min-width: 1200px) and (max-width: 1299px) { :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-taxa, .fm-field-bndes, .fm-field-agente, .fm-field-tac, .fm-field-fgitipo, .fm-field-fgipct, .fm-fgi > label) { grid-template-columns: minmax(0, 1fr) minmax(0, 164px); } }
 @media print { :root[data-theme] body:not(#u) .bw .cx-finame.bq :is(.bq-comparar, .fm-cen-adicionar) { display: none; } }

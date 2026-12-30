@@ -87,7 +87,7 @@ test('a tela segue a ordem dos quadros e termina em regras e fontes', async () =
     assert.ok(source.indexOf(campo) > order[0] && source.indexOf(campo) < order[1], campo)
   }
   // Encargos mantêm os nomes do produto; o custo financeiro agora varia por coluna na grade (passo 3).
-  for (const nome of ["field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC à vista'", '/>FGI Tradicional</label>']) {
+  for (const nome of ["field('bndes', 'Taxa BNDES'", "field('agente', 'Spread do agente'", "field('tac', 'TAC à vista'", '/>Garantia do FGI</label>']) {
     assert.ok(source.indexOf(nome) > order[1] && source.indexOf(nome) < order[2], nome)
   }
   assert.doesNotMatch(source, /Comparar com outro custo/)
