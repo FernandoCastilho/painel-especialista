@@ -1,6 +1,6 @@
 {
-  "generatedAt": 1795002078416,
-  "lastAttemptAt": 1795002078416,
+  "generatedAt": 1798472402206,
+  "lastAttemptAt": 1798472402206,
   "stale": false,
   "errors": [],
   "source": "CVM · dados abertos · DFP e ITR consolidados",
@@ -720,9 +720,12 @@
             "funding": 851865956000,
             "equity": 113097769000,
             "revenue": 30854182000,
-            "profit": 2585057000
+            "profit": 1604893000
           },
-          "source": "ITR 2023"
+          "source": "ITR 2023",
+          "corrected": [
+            "profit"
+          ]
         },
         {
           "period": 202309,
@@ -864,9 +867,12 @@
             "funding": 1051789698000,
             "equity": 129093065000,
             "revenue": 43039312000,
-            "profit": 3393953000
+            "profit": 2962683000
           },
-          "source": "ITR 2026"
+          "source": "ITR 2026",
+          "corrected": [
+            "profit"
+          ]
         },
         {
           "period": 202609,
@@ -885,6 +891,9 @@
       "id": "btg",
       "name": "BTG Pactual",
       "cvmCode": 22616,
+      "basis": {
+        "revenue": "Resultado líquido com instrumentos financeiros"
+      },
       "annual": [
         {
           "year": 2023,
@@ -892,7 +901,7 @@
             "assets": 495115810000,
             "funding": 341911634000,
             "equity": 56388167000,
-            "revenue": 24617325000,
+            "revenue": 23508085000,
             "profit": 10254760000
           },
           "source": "DFP 2023"
@@ -903,7 +912,7 @@
             "assets": 649216711000,
             "funding": 413050438000,
             "equity": 65871805000,
-            "revenue": 34660017000,
+            "revenue": 24653305000,
             "profit": 11080445000
           },
           "source": "DFP 2024"
@@ -914,7 +923,7 @@
             "assets": 809301519000,
             "funding": 567556952000,
             "equity": 80293552000,
-            "revenue": 28145817000,
+            "revenue": 34546920000,
             "profit": 16663803000
           },
           "source": "DFP 2025"
@@ -927,7 +936,7 @@
             "assets": 473837646000,
             "funding": 302861857000,
             "equity": 51491389000,
-            "revenue": 5764128000,
+            "revenue": 4563755000,
             "profit": 2152555000
           },
           "source": "ITR 2023"
@@ -949,7 +958,7 @@
             "assets": 498410244000,
             "funding": 333587610000,
             "equity": 54493602000,
-            "revenue": 5464264000,
+            "revenue": 5211569000,
             "profit": 2688982000
           },
           "source": "ITR 2023"
@@ -960,7 +969,7 @@
             "assets": 495115810000,
             "funding": 341911634000,
             "equity": 56388167000,
-            "revenue": 7014004000,
+            "revenue": 7229201000,
             "profit": 2962214000
           },
           "derived": [
@@ -975,7 +984,7 @@
             "assets": 569747020000,
             "funding": 381756952000,
             "equity": 58612672000,
-            "revenue": 6206010000,
+            "revenue": 6005703000,
             "profit": 2619138000
           },
           "source": "ITR 2024"
@@ -986,7 +995,7 @@
             "assets": 601934759000,
             "funding": 407421299000,
             "equity": 60513494000,
-            "revenue": 5843419000,
+            "revenue": 5631007000,
             "profit": 2743554000
           },
           "source": "ITR 2024"
@@ -1008,7 +1017,7 @@
             "assets": 649216711000,
             "funding": 413050438000,
             "equity": 65871805000,
-            "revenue": 16453325000,
+            "revenue": 6446613000,
             "profit": 2606460000
           },
           "derived": [
@@ -1023,7 +1032,7 @@
             "assets": 611754584000,
             "funding": 406452547000,
             "equity": 68794384000,
-            "revenue": 5126458000,
+            "revenue": 7245125000,
             "profit": 3261874000
           },
           "source": "ITR 2025"
@@ -1045,7 +1054,7 @@
             "assets": 688463478000,
             "funding": 461603815000,
             "equity": 76052690000,
-            "revenue": 8992610000,
+            "revenue": 10470335000,
             "profit": 4676223000
           },
           "source": "ITR 2025"
@@ -1056,7 +1065,7 @@
             "assets": 809301519000,
             "funding": 567556952000,
             "equity": 80293552000,
-            "revenue": 7220430000,
+            "revenue": 8545328000,
             "profit": 4502928000
           },
           "derived": [
@@ -1071,7 +1080,7 @@
             "assets": 849183853000,
             "funding": 585738590000,
             "equity": 83816334000,
-            "revenue": 8069991000,
+            "revenue": 9881384000,
             "profit": 4935166000
           },
           "source": "ITR 2026"
@@ -1084,6 +1093,17 @@
             "equity": 89941316000,
             "revenue": 8704792000,
             "profit": 5137107000
+          },
+          "source": "ITR 2026"
+        },
+        {
+          "period": 202609,
+          "metrics": {
+            "assets": 948087256000,
+            "funding": 670641555000,
+            "equity": 93273088000,
+            "revenue": 9407213000,
+            "profit": 5287293000
           },
           "source": "ITR 2026"
         }

@@ -65,6 +65,8 @@ Segunda visão dentro de Bancos, em aba própria ("Balanço histórico (CVM)"), 
 - **Reconhecimento por nome da conta, não por código.** O plano de contas varia: "2.03" é Provisões no BB, Bradesco e Santander, e Passivos financeiros no Itaú e BTG. Conta ausente ou ambígua não é publicada.
 - **4º trimestre:** a CVM não publica o trimestre isolado de receita e lucro. Calculado como ano (DFP) menos nove meses (ITR) e marcado como "calculado". Saldos de ativo, passivo e patrimônio são de fim de período.
 - **Reapresentações:** vale a versão mais alta do documento.
+- **Receita do BTG (28/12/2026):** vem da subconta "Resultado líquido com instrumentos financeiros". A conta 3.01 dele somou tarifas e equivalência no anual de 2024 (R$ 34,66 bi, reapresentado como R$ 21,81 bi no de 2025). A receita não serve para comparar bancos: cada um inclui coisas diferentes na conta.
+- **Lucro do Santander (28/12/2026):** 2T2023 e 2T2026 corrigidos por `CVM_CORRECTIONS`, só enquanto a CVM trouxer o valor errado conferido.
 - **Não se mistura com o Banco Central:** perímetro contábil consolidado versus conglomerado prudencial; lucro contábil versus recorrente gerencial dos relatórios. Séries, rótulos e tabelas ficam separados. Inadimplência, Basileia e carteira PF/PJ continuam só no Banco Central e nos relatórios dos bancos.
 - **Atualização:** primeira coleta lê três anos fechados mais o corrente; depois, só o ano anterior e o corrente (`CVM_FULL=1` refaz tudo). `CVM_CACHE_DIR` aponta uma pasta com os ZIPs já baixados (testes e uso local).
 - **Rede:** o ambiente de desenvolvimento precisa liberar `dados.cvm.gov.br`.
