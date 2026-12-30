@@ -1,4 +1,6 @@
 name: Deploy do PEME (GitHub Pages)
+# Só a coleta semanal do Focus ganha nome próprio: ela não atualiza as bases, e quotes.yml não a conta como atualização. Vazio mantém o nome padrão.
+run-name: ${{ github.event.schedule == '0 12 * * 1,2' && 'Focus semanal' || '' }}
 
 on:
   push:

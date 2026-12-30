@@ -65,6 +65,7 @@ test('Focus watch: tries 2 to 10 every 30 min (09:30–13:30 Brasília) on Monda
  assert.deepEqual([at('2026-11-09T12:30:00Z','2026-10-30').run,at('2026-11-09T12:30:00Z','2026-10-30').attempt],[true,2]) // segunda 09:30, boletim de 06/11 ausente
  assert.equal(at('2026-11-09T16:30:00Z','2026-10-30').attempt,10) // 13:30
  assert.equal(at('2026-11-09T16:30:00Z','2026-10-30').run,true)
+ assert.equal(at('2026-11-09T16:59:00Z','2026-10-30').run,true) // 10ª tentativa disparada com atraso
  assert.equal(at('2026-11-09T17:00:00Z','2026-10-30').run,false) // 14:00: passou da 10ª tentativa
  assert.equal(at('2026-11-09T12:40:00Z','2026-10-30').attempt,2) // cron atrasado 10 min continua na mesma tentativa
  assert.equal(at('2026-11-09T12:30:00Z','2026-11-06').run,false) // já publicado
@@ -80,6 +81,8 @@ test('Focus em atraso: atualização automática depois da divulgação busca o 
   assert.equal(focusDue('2026-11-06', at('2026-11-16T11:50:00Z')), false, 'segunda 08h50: antes das 09h00')
   assert.equal(focusDue('2026-11-06', at('2026-11-16T12:00:00Z')), true, 'segunda 09h00: coleta e o painel está na semana anterior')
   assert.equal(focusDue('2026-11-13', at('2026-11-16T12:00:00Z')), false, 'boletim da semana já no painel')
+  assert.equal(focusDue('2026-12-18', at('2026-12-29T11:17:00Z')), false, 'terça 08h17: antes das 09h00')
+  assert.equal(focusDue('2026-12-18', at('2026-12-29T12:00:00Z')), true, 'terça 09h00: busca')
   // Se segunda e terça passarem sem disparo, quarta em diante ainda busca.
   assert.equal(focusDue('2026-11-06', at('2026-11-18T15:00:00Z')), true)
   assert.equal(focusDue('2026-11-13', at('2026-11-20T15:00:00Z')), false)
@@ -130,4 +133,10 @@ test('bases a partir das 9h05 na segunda e na terça (Focus das 09:00); nos outr
  assert.equal(dadosHorariosDecision({ultimaColeta:'2026-11-08T12:00:00Z',now:Date.parse('2026-11-09T12:05:00Z')}).run,true) // segunda 9h05
  assert.equal(dadosHorariosDecision({ultimaColeta:'2026-11-08T12:00:00Z',now:Date.parse('2026-11-11T12:05:00Z')}).run,false) // quarta 9h05
  assert.equal(dadosHorariosDecision({ultimaColeta:'2026-11-08T12:00:00Z',now:Date.parse('2026-11-11T12:30:00Z')}).run,true) // quarta 9h30
+})
+test('a coleta semanal do Focus não conta como atualização das bases',async()=>{
+ const y=await readFile(new URL('../../.github/workflows/pages.yml',import.meta.url),'utf8')
+ const q=await readFile(new URL('../../.github/workflows/quotes.yml',import.meta.url),'utf8')
+ assert.ok(y.includes(`run-name: \${{ github.event.schedule == '${FOCUS_CRON}' && 'Focus semanal' || '' }}`))
+ assert.ok(q.includes(`select(.event != "push") | select(.displayTitle != "Focus semanal")`))
 })
