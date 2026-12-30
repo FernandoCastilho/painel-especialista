@@ -679,9 +679,9 @@ export const CONCEITOS = [
         titulo: `Pessoa física aplica ${money(e.principal, 'R$')} num CRI novo IPCA + ${pct(e.real, 0)} por 365 dias`,
         passos: [
           `Com IPCA de ${pct(e.ipca, 1)} em 365 dias: taxa bruta = ${nf(1 + e.ipca, 3)} × ${nf(1 + e.real, 2)} − 1 = ${pct(taxa, 3)} ao ano.`,
-          `IR de ${pct(e.irTitulo, 0)} sobre o rendimento: taxa líquida = ${pct(taxa, 3)} × ${nf(1 - e.irTitulo, 2)} = ${pct(liquida)} ao ano; em 365 dias, R$ ${nf(e.principal * liquida, 0)} líquidos.`,
-          `Um CDB com IR de ${pct(e.irCdb, 1)} precisaria pagar ${pct(liquida)} ÷ ${nf(1 - e.irCdb, 3)} = ${pct(eq)} ao ano para entregar o mesmo líquido.`,
-          `Se o mesmo CRI tivesse sido emitido e integralizado até 31/12/2026, seguiria isento: ${pct(taxa)} líquidos, equivalentes a ${pct(eqAntigo)} num CDB tributado a ${pct(e.irCdb, 1)}.`,
+          `IR de ${pct(e.irTitulo, 0)} sobre o rendimento: taxa líquida = ${pct(taxa, 3)} × ${nf(1 - e.irTitulo, 2)} = ${pct(liquida)} ao ano; em 365 dias, R$ ${nf(e.principal * liquida, 2)} líquidos.`,
+          `Um CDB com IR de ${pct(e.irCdb, 1)} precisaria pagar ${pct(liquida, 5)} ÷ ${nf(1 - e.irCdb, 3)} = ${pct(eq)} ao ano para entregar o mesmo líquido.`,
+          `Se o mesmo CRI tivesse sido emitido e integralizado até 31/12/2026, seguiria isento: ${pct(taxa, 3)} líquidos, equivalentes a ${pct(eqAntigo)} num CDB tributado a ${pct(e.irCdb, 1)}.`,
         ],
         resultado: `Em 365 dias, CRI novo a ${pct(taxa, 3)} brutos entrega ${pct(liquida)} líquidos e equivale a ${pct(eq)} num CDB tributado a ${pct(e.irCdb, 1)}, antes do risco de crédito do lastro.`,
       }
@@ -742,7 +742,7 @@ export const CONCEITOS = [
         passos: [
           `CDI de ${pct(e.cdi, 0)}: taxa bruta = ${nf(1 + e.cdi, 2)} × ${nf(1 + e.spread, 3)} − 1 = ${pct(taxa)} ao ano.`,
           `IR de ${pct(e.irTitulo, 0)} sobre o rendimento: taxa líquida = ${pct(taxa)} × ${nf(1 - e.irTitulo, 2)} = ${pct(liquida)} ao ano.`,
-          `Equivalente num CDB tributado a ${pct(e.irCdb, 1)}: ${pct(liquida)} ÷ ${nf(1 - e.irCdb, 3)} = ${pct(eq)} ao ano, cerca de ${nf((eq / e.cdi) * 100, 0)}% do CDI.`,
+          `Equivalente num CDB tributado a ${pct(e.irCdb, 1)}: ${pct(liquida, 4)} ÷ ${nf(1 - e.irCdb, 3)} = ${pct(eq)} ao ano, cerca de ${nf((eq / e.cdi) * 100, 0)}% do CDI.`,
           `Se o mesmo CRA tivesse sido emitido e integralizado até 31/12/2026, seguiria isento: ${pct(taxa)} líquidos, equivalentes a ${pct(eqAntigo)} num CDB, cerca de ${nf((eqAntigo / e.cdi) * 100, 0)}% do CDI.`,
         ],
         resultado: `Em 365 dias, CRA novo CDI + ${pct(e.spread, 1)} entrega ${pct(liquida)} líquidos e equivale a um CDB de ${pct(eq)}, cerca de ${nf((eq / e.cdi) * 100, 0)}% do CDI tributado a ${pct(e.irCdb, 1)}, antes do risco do agro.`,
