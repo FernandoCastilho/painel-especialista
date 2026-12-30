@@ -497,7 +497,7 @@ async function fillScenario(page, section, route) {
     assert.match(cet, /CET · parte fixa \(regra do BC\)[\s?]*8,61% a\.a\. LD1 \+ remunerações, sem Selic · líquido R\$\s*98\.992,70/i)
     assert.match(cet, /Custo com Selic projetada[\s?]*23,72% a\.a\./i)
   } else if (route === 'finame-materiais') {
-    await section.locator('.bndes-flow-callout').waitFor()
+    await section.locator('.fm-cen-grade').waitFor()
     assert.equal(await section.locator('#fm-finame-eligible, #fm-sis, #fm-comp, #fm-lib, #fm-fgi-inc').count(), 0)
     // Premissa do IOF dita uma vez, nos Encargos: a linha fica à vista e a base legal, no "?" (desenho de 28/12/2026).
     const eligibilityWarning = section.locator('.bq-iof')
@@ -1204,7 +1204,7 @@ async function assertCambioFuturo(browser) {
           await fixtures(page)
           await page.goto(`${base}/#calculadora/${route}`)
           const section = page.locator(route === 'giro' ? '.giro-screen' : 'main.app section.cx').first(); await section.waitFor()
-          if (route === 'finame-materiais') await section.locator('.bndes-flow-callout').waitFor()
+          if (route === 'finame-materiais') await section.locator('.fm-cen-grade').waitFor()
           await settleLayout(page)
           await assertWorkspace(page, section, `${route} ${width}`)
           await page.screenshot({ path: path.join(directory, `${route}-initial.png`), fullPage: true })

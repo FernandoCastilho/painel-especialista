@@ -268,7 +268,7 @@ export default function CprCotacao({ onBack }) {
             <Campo id="cpr-carencia" texto="Carência (meses)"><input id="cpr-carencia" type="number" min="0" step="1" inputMode="numeric" value={carencia} onChange={e => setCarencia(e.target.value)} /></Campo>
             <Campo id="cpr-data" texto="Data de emissão"><DateBR id="cpr-data" readOnly value={emissaoHoje} /></Campo>
             <Campo id="cpr-praca" texto="Praça do contrato"><PracaContratoBusca id="cpr-praca" value={praca} onChange={value => { setPraca(value); limparResultado() }} /></Campo>
-            <Campo id="cpr-primeira" texto="Primeiro vencimento (opcional)"><DateBR id="cpr-primeira" value={primeira} onChange={setPrimeira} aria-describedby="cpr-vencimento-previsto" /></Campo>
+            <Campo id="cpr-primeira" texto="Primeiro vencimento (opcional)"><DateBR id="cpr-primeira" opcional value={primeira} onChange={setPrimeira} aria-describedby="cpr-vencimento-previsto" /></Campo>
           </div>
           <div id="cpr-vencimento-previsto" aria-live="polite">
             {agenda.ok && primeira && primeira !== agenda.vencimentos[0].data && (
@@ -377,7 +377,7 @@ export default function CprCotacao({ onBack }) {
           <p>Funding é o custo de captação. O spread comercial é separado do spread sobre o DI. A tabela usa o prazo da cotação original, sem ajustes nas parcelas.</p>
           <div className="cpr-fields">
             <Campo id="cpr-funding" texto="Origem do funding"><select id="cpr-funding" value={funding} onChange={e => setFunding(e.target.value)}><option value="manual">Informar manualmente</option><option value="tabela">Colar tabela própria</option></select></Campo>
-            {funding === 'tabela' && <Campo id="cpr-vigencia" texto="Tabela válida até"><DateBR id="cpr-vigencia" /></Campo>}
+            {funding === 'tabela' && <Campo id="cpr-vigencia" texto="Tabela válida até"><DateBR id="cpr-vigencia" opcional /></Campo>}
             {funding === 'manual' ? <>
               {taxasDisponiveis.length > 0 && <Campo id="cpr-funding-referencia" texto="Copiar taxa da tabela para o campo abaixo">
                 <select id="cpr-funding-referencia" value="" onChange={e => {
