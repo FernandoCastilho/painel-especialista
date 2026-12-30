@@ -17,3 +17,17 @@ test('ANFAVEA: TTL, mesmo PDF e nova extração têm relógios separados',async(
 test('Pesados: setor, filtro econômico e busca cobrem o novo assunto',()=>{assert.equal(parseSetor('veiculos-pesados'),'veiculos-pesados');assert.equal(SETORES.find(s=>s.id==='veiculos-pesados').grupo,'Produção e consumo');const tema=TEMAS.find(t=>t.id==='veiculos-pesados');assert.ok(relevanteTema(tema,'Anfavea: produção de caminhões cresce'));assert.ok(!relevanteTema(tema,'Acidente com ônibus em rodovia deixa feridos'));assert.ok(!relevanteTema(tema,'Produção de automóveis cresce'));const docs=indexSearchData('heavy-vehicles.json',parsed(),'setores/veiculos-pesados','Veículos pesados ANFAVEA').docs;assert.ok(searchDocuments(docs,'CAMINHOES').length);assert.ok(docs.every(d=>d.route==='setores/veiculos-pesados'))})
 
 test('ANFAVEA: precisão de milhares e edição são explícitas',()=>{const fine=parseHeavyOverview(text.replace('10,2mil','10,20mil'),{sourceUrl,now});assert.equal(fine.indicators[0].current.rounding,10);assert.throws(()=>parseHeavyOverview(text.replace('OUT 2026','XYZ 2026'),{sourceUrl,now}),/Edição/);assert.throws(()=>parseHeavyOverview(text.replace('354','3.54'),{sourceUrl,now}),/inteira/)})
+
+test('ANFAVEA: edições 486 e 487, contagens mensais de ônibus no fim do texto, iguais ao arquivo oficial',async()=>{
+ const cases=[[486,'2026-10',[9900,2100,11400,1700,321,1400]],[487,'2026-11',[8400,1800,11100,1400,311,1400]]]
+ for(const [edition,period,current] of cases){
+  const fixture=await readFile(new URL(`./fixtures/heavy-overview-${edition}.txt`,import.meta.url),'utf8')
+  const d=parseHeavyOverview(fixture,{sourceUrl:`https://www.anfavea.com.br/cartas/carta${edition}.pdf`,now:Date.parse('2026-12-29T15:00:00-03:00')})
+  assert.equal(d.period,period);assert.equal(d.edition,edition);assert.deepEqual(d.indicators.map(i=>i.current.value),current)
+ }
+ const fixture487=await readFile(new URL('./fixtures/heavy-overview-487.txt',import.meta.url),'utf8')
+ const d487=parseHeavyOverview(fixture487,{sourceUrl:'https://www.anfavea.com.br/cartas/carta487.pdf',now:Date.parse('2026-12-29T15:00:00-03:00')})
+ assert.equal(d487.indicators[4].previousMonth.value,321);assert.equal(d487.indicators[4].yearToDate.value,4200)
+ assert.equal(d487.indicators[5].previousYear.value,1300);assert.equal(d487.indicators[5].monthPct,1.7);assert.equal(d487.indicators[5].yearPct,9);assert.equal(d487.indicators[5].ytdPct,-11.9)
+ assert.throws(()=>parseHeavyOverview(fixture487.replace('\n311\n','\n911\n'),{sourceUrl:'https://www.anfavea.com.br/cartas/carta487.pdf',now:Date.parse('2026-12-29T15:00:00-03:00')}),/incompatível/)
+})

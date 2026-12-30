@@ -100,7 +100,12 @@ const TELAS = [
             const alvo = caixa && await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return el && `${el.tagName}.${el.className} "${el.textContent.slice(0, 40)}"` }, [caixa.x + caixa.width / 2, caixa.y + caixa.height / 2])
             throw new Error(`clique em Capital de Giro não abriu a calculadora: endereço ${await page.evaluate(() => location.hash)}, caixa ${JSON.stringify(caixa)}, no ponto ${alvo}, erros ${JSON.stringify(erros)} (${e.message})`)
           })
+          await page.locator('iframe.giro-simulador').waitFor()
           await page.goto(`${base}/#mapa`)
+          await page.locator('.site-map').waitFor()
+          // O mapa volta recolhido ao reabrir a aba. Antes, o pacote grande do Giro atrasava essa troca e o mapa ainda aparecia aberto.
+          const expandir = page.getByRole('button', { name: 'Expandir tudo' })
+          if (await expandir.isEnabled()) await expandir.click()
           await page.locator('.site-map a', { hasText: 'Cupom cambial' }).first().click()
           await page.waitForFunction(() => location.hash === '#juros')
           await page.waitForFunction(() => { const el = document.getElementById('juros-curva-cc'); return el && el.getBoundingClientRect().top < 200 }, null, { timeout: 8000 })

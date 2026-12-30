@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import CalcBack from './CalcBack.jsx'
+import DateBR from './DateBR.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import { cetExplica } from './CetExemplo.jsx'
 import Flag from './Flag.jsx'
@@ -36,9 +37,11 @@ const bandeira = code => <span className="cf-com-bandeira"><Flag code={code} wid
 function CampoCotacao({ id, label, value, change, aoSair, type = 'text', mode = 'decimal', placeholder, error }) {
   return <div className="cx-field">
     <label htmlFor={id}>{label}</label>
-    <input id={id} type={type} inputMode={type === 'text' ? mode : undefined} autoComplete="off"
+    {type === 'date'
+      ? <DateBR id={id} value={value} onChange={change} aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-erro' : undefined} />
+      : <input id={id} type={type} inputMode={type === 'text' ? mode : undefined} autoComplete="off"
       value={value} onChange={e => change(e.target.value)} onBlur={aoSair} placeholder={placeholder}
-      aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-erro' : undefined} />
+      aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-erro' : undefined} />}
     {error && <small className="cf-j-error" id={id + '-erro'}>{error}</small>}
   </div>
 }

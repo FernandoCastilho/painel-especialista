@@ -3,6 +3,7 @@ import './CalculatorStandard.css'
 import { useEffect, useRef, useState } from 'react'
 import { nbr5891 } from './format.js'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import { parseDecimal } from './emprestimo.js'
 import { IOF_REGRA_GERAL_TEXTO, IOF_SIMPLES_TEXTO, iofSimplesDisponivel } from './iofRules.js'
 import { parseMoneyInput } from './moneyInput.js'
@@ -76,7 +77,9 @@ export default function ContaGarantida({ onBack }) {
   const changeLm = (key, value) => { setLm(key, value); visit(key === 'value' ? 'amount' : key); setPage(0) }
   const control = key => ({ id: `cg-${key}`, 'aria-invalid': !!errors[key], 'aria-describedby': `cg-${key}-hint cg-${key}-error`, onBlur: () => visit(key) })
   const field = (key, label, input, hint = '', status = '') => <div className="cx-field" key={key}><div className="cx-field-label"><label htmlFor={`cg-${key}`}>{label}</label>{hint && <CalculatorHelp title={label}><p>{hint}</p></CalculatorHelp>}</div>{input}<p id={`cg-${key}-hint`} className={status ? 'cx-hint' : 'sr-only'}>{status || hint}</p><p id={`cg-${key}-error`} className="cx-error" role={errors[key] ? 'alert' : undefined}>{errors[key] || ''}</p></div>
-  const input = (key, label, hint, type = 'text', status = '') => field(key, label, <input {...control(key)} type={type} inputMode={type === 'text' ? 'decimal' : undefined} value={form[key]} onChange={e => set(key, e.target.value)}
+  const input = (key, label, hint, type = 'text', status = '') => field(key, label, type === 'date'
+    ? <DateBR {...control(key)} value={form[key]} onChange={v => set(key, v)} />
+    : <input {...control(key)} type={type} inputMode={type === 'text' ? 'decimal' : undefined} value={form[key]} onChange={e => set(key, e.target.value)}
     onBlur={key === 'rate' ? e => { visit(key); formatarAoSair(parseDecimal, v => setForm(old => ({ ...old, [key]: v })))(e) } : () => visit(key)} />, hint, status)
   const select = (key, label, choices, hint) => field(key, label, <select {...control(key)} value={form[key]} onChange={e => set(key, e.target.value)}>{choices.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>, hint)
   const money = (key, label, hint) => field(key, label, <MoneyInput {...control(key)} value={form[key]} onChange={value => set(key, value)} />, hint)
@@ -212,7 +215,7 @@ export default function ContaGarantida({ onBack }) {
           <table className="cx-matrix cg-entry"><caption className="sr-only">Lançamentos da conta garantida; valores em reais</caption><thead><tr><th scope="col">Data</th><th scope="col">Utilização</th><th scope="col">Amortização</th><th scope="col">Ação</th></tr></thead><tbody>{form.rows.map((row, index) => <tr key={row.id}>
             {['date', 'draw', 'payment'].map(key => {
               const id = `row-${row.id}-${key}`, label = { date: 'Data', draw: 'Utilização', payment: 'Amortização' }[key]
-              return <td key={key}>{field(id, `${label}, linha ${index + 1}`, key === 'date' ? <input {...control(id)} type="date" value={row.date} onChange={e => changeRow(row.id, key, e.target.value)} /> : <MoneyInput {...control(id)} value={row[key]} onChange={value => changeRow(row.id, key, value)} />)}</td>
+              return <td key={key}>{field(id, `${label}, linha ${index + 1}`, key === 'date' ? <DateBR {...control(id)} value={row.date} onChange={v => changeRow(row.id, key, v)} /> : <MoneyInput {...control(id)} value={row[key]} onChange={value => changeRow(row.id, key, value)} />)}</td>
             })}
             <td><button type="button" className="cg-button" disabled={form.rows.length === 1} aria-label={`Remover lançamento ${index + 1}`} onClick={() => set('rows', form.rows.filter(item => item.id !== row.id))}>Remover</button></td>
           </tr>)}</tbody></table>

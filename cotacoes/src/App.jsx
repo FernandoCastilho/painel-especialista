@@ -3,6 +3,7 @@ import GlobalSearch, { SearchDestination } from './GlobalSearch.jsx'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { dataTimestamp } from './dataTimestamp.js'
 import ThemeControl from './ThemeControl.jsx'
+import FocusModeToggle from './FocusModeToggle.jsx'
 import FeedbackMascot from './FeedbackMascot.jsx'
 import { connectSystemTheme } from './systemTheme.js'
 import { AvisosButton, AvisosProvider } from './Avisos.jsx'
@@ -49,6 +50,7 @@ const Ma = lazy(() => import('./Ma.jsx'))
 const Apresentar = lazy(() => import('./Apresentar.jsx'))
 const SiteMap = lazy(() => import('./SiteMap.jsx'))
 const Lousa = lazy(() => import('./Lousa.jsx'))
+const LousaCartao = lazy(() => import('./LousaCartao.jsx'))
 import { useDataFile } from './useDataFile.js'
 import { PREGAO_FIXADO_ARQUIVO, diaCurto, fixadoAtivo } from './pregaoFixado.js'
 import Nav, { TABS } from './Nav.jsx'
@@ -314,6 +316,9 @@ export default function App() {
             </button>
         </p>
   )
+  // Cartão vivo da Lousa (item 56): ?cartao=<comando> mostra só a peça, para o quadro e a apresentação.
+  const comandoCartao = new URLSearchParams(window.location.search).get('cartao')
+  if (comandoCartao) return <Suspense fallback={<Esqueleto />}><LousaCartao comando={comandoCartao} quotes={quotes} macro={macro} curves={curves} hol={hol} colors={COLORS} erro={error} /></Suspense>
   return (
     <AvisosProvider general={<>
         <p><strong>Aviso:</strong> Conteúdo meramente informativo e ilustrativo, baseado em fontes públicas. As simulações são hipotéticas e não constituem recomendação, oferta ou garantia de resultado. Os dados podem apresentar defasagens ou imprecisões e devem ser conferidos nas fontes oficiais antes de qualquer decisão. O uso é de responsabilidade do usuário, observadas as responsabilidades previstas na legislação aplicável.</p>
@@ -344,6 +349,7 @@ export default function App() {
             <span className="clocks-tool"><ThemeControl className="theme-mobile" /> Tema</span>
           </div>
         </details>
+        <FocusModeToggle />
         <MascotSlot className="mascot-slot-m" />
       </div>
     )}
@@ -363,7 +369,7 @@ export default function App() {
       {tab !== 'resumo' && tab !== 'calculadora' && (
         <header className={`top${compactHeader ? ' top-min' : ''}`}>
           {!compactHeader && <h1>{tab === 'setores' ? 'Central de setores' : TABS.find((t) => t.id === tab).label}</h1>}
-          <AvisosButton className="clocks-info" /><span className="laser-slot laser-slot-m" /><ThemeControl className="theme-mobile" /><MascotSlot className="mascot-slot-m" />
+          <AvisosButton className="clocks-info" /><span className="laser-slot laser-slot-m" /><ThemeControl className="theme-mobile" /><FocusModeToggle /><MascotSlot className="mascot-slot-m" />
         </header>
       )}
 

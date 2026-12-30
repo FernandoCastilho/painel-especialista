@@ -7,6 +7,7 @@
 // `bloco` (opcional) põe um grupo com título próprio embaixo dos campos principais.
 import { useEffect, useRef, useState } from 'react'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import CalculatorHelp from './CalculatorHelp.jsx'
 import { PRACAS_CONTRATO, PRACA_AJUDA, PRACA_PADRAO, PRACA_RESSALVA } from './pracaContrato.js'
 import { lmClear, lmLoad, lmSave } from './linhaMestra.js'
@@ -32,7 +33,7 @@ export default function LinhaMestra({ prefix, title = 'Linha mestra · necessida
       ? <input id={id('grace')} disabled value="" placeholder="Pagamento único" />
       : months('grace'),
     system: () => <select id={id('system')} value={values.system ?? 'price'} onChange={e => onChange('system', e.target.value)}>{SYSTEMS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>,
-    start: () => <input id={id('start')} type="date" max="9999-12-31" value={values.start ?? ''} {...invalid('start')} onChange={e => onChange('start', e.target.value)} />,
+    start: () => <DateBR id={id('start')} max="9999-12-31" value={values.start ?? ''} aria-invalid={invalid('start')['aria-invalid']} aria-describedby={invalid('start')['aria-describedby']} onChange={v => onChange('start', v)} />,
     praca: () => PracaControl
       ? <PracaControl id={id('praca')} value={values.praca ?? PRACA_PADRAO} onChange={value => onChange('praca', value)} />
       : <select id={id('praca')} value={values.praca ?? PRACA_PADRAO} onChange={e => onChange('praca', e.target.value)}>{PRACAS_CONTRATO.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>,

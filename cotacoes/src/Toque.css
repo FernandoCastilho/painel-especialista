@@ -1,0 +1,25 @@
+/* Alvos de toque no celular e em ponteiro grosso: 44 px, sem invadir o vizinho. */
+@media (pointer: coarse) {
+  button, summary, .btn, a.btn { min-height: 44px; }
+  button.mascot-mini {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  button.mascot-mini .mascot-mini-face {
+    width: 36px;
+    height: 36px;
+    margin: 4px;
+  }
+  .bn-pick, .bn-cmp-bar button, .sm-toggle, .sm-card-head .sm-toggle, .btn-expand {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .sm-toggle, .sm-card-head .sm-toggle { width: 44px; height: 44px; }
+  .bn-cmp { min-width: 44px; min-height: 44px; }
+  .market-news a { padding-block: 12px; }
+}
+@media (min-width: 1000px) {
+  .calc-mobile-tools { display: none; }
+}

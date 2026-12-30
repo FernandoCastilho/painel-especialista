@@ -16,6 +16,7 @@ import { reconcileCreditoPequenasEmpresas } from '../src/bndesCreditoPequenasEmp
 import { calculatePastedCet } from '../src/rpnPastedCet.mjs'
 import { simularCpr } from '../src/cprSimulation.js'
 import { evaluateColumn, initialShared, newColumn } from '../src/creditModalities.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 const numero = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const projecao = { mode: 'projection', principalCents: 10_000_000, releaseFeeCents: 50_000, releaseDate: '2026-10-15', iof: { profile: 'pj' },
@@ -139,7 +140,7 @@ test('cada tela que calcula o CET leva o seu exemplo no "?"', () => {
   const telas = { 'CreditComparison.jsx': ['parcelado'], 'AnaliseDesconto.jsx': ['desconto', 'parcelado'], 'ContaGarantida.jsx': ['garantida'], 'Cdc.jsx': ['cdc'], 'CambioFuturoJornada.jsx': ['cambioFuturo'],
     'Emprestimo4131.jsx': ['emprestimo4131'], 'FinameMateriais.jsx': ['finame'], 'BndesTlpExigivel.jsx': ['tlp'], 'BndesLcdCap.jsx': ['lcd'], 'BndesCreditoTfb.jsx': ['tfb'], 'RpnCetPanel.jsx': ['hp'], 'CprCotacao.jsx': ['cpr'] }
   for (const [tela, ids] of Object.entries(telas)) {
-    const fonte = readFileSync(new URL('../src/' + tela, import.meta.url), 'utf8')
+    const fonte = tela === 'FinameMateriais.jsx' ? fonteModulo(tela) : readFileSync(new URL('../src/' + tela, import.meta.url), 'utf8')
     assert.match(fonte, /cetExplica\(/, tela)
     for (const id of ids) assert.ok(fonte.includes(`'${id}'`), `${tela}: ${id}`)
   }

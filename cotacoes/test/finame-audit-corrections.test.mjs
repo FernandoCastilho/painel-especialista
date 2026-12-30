@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { LIMITE_MONETARIO, cronograma, simular, taxaFinal } from '../src/finameMateriais.js'
 import { simulateTlpExigivel } from '../src/bndesTlpExigivel.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 const base = { valor: 100000, prazo: 12, carencia: 0, custo: 'tfb', custoFinanceiro: 12, taxaBndes: 0, taxaAgente: 0, sistema: 'sac' }
 const near = (a, b, message = '') => assert.ok(Math.abs(a - b) < 0.005, `${message}: ${a} != ${b}`)
@@ -81,7 +81,7 @@ test('F2: TLPCAP com IPCA tem carência retroativa e capitalização verificada 
 })
 
 test('F3: calendário real pela data da liberação, juros por dias corridos e sem memória contratual', () => {
-  const source = readFileSync(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  const source = fonteModulo('FinameMateriais.jsx')
   assert.match(source, /id="fm-calendario-hipotetico">Calendário estimado. Não use como memória contratual/)
   assert.match(source, /Vencimentos definidos pela formalização, com ajuste para o próximo dia útil. Juros a partir da liberação/)
   assert.match(source, /<th scope="col">Vencimento<\/th><th scope="col">Saldo inicial<\/th>/)

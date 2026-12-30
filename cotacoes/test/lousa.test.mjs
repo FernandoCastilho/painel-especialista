@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 const raiz = new URL('../public/lousa/', import.meta.url)
@@ -28,4 +29,16 @@ test('Lousa: marca própria no pacote inteiro; só o arquivo de licenças cita o
   assert.deepEqual(citam, [])
   const estranhos = nomes.filter(n => /\.js$/.test(n)).flatMap(n => ler(n.replaceAll('\\', '/')).match(/[\w./@-]*(lousa[\w-]*\.(?!invalid)(com|app|dev|net|org|io|appspot|firebase\w*|cloudfunctions)\b|\.(com|org|net|io)\/@?lousa)[\w./@-]*/g) ?? [])
   assert.deepEqual(estranhos, [], 'a troca do nome não pode criar endereço de site de terceiros')
+})
+
+test('Lousa: o editor de mapas vem no pacote, com a própria trava de rede', () => {
+  const mapa = ler('mapas/index.html')
+  // Só os scripts da própria página rodam: mudou um deles, troque o código sha256 dele na regra do topo do arquivo.
+  const regra = mapa.match(/Content-Security-Policy" content="default-src 'none'; script-src ([^;]+);/)[1]
+  const codigos = [...mapa.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
+  assert.equal(regra, codigos.join(' '))
+  assert.ok(!/<script[^>]+src=|<link[^>]+href=/.test(mapa), 'uma página só, sem arquivo de fora')
+  assert.ok(!/cockpit|claude/i.test(mapa), 'sem resto do lugar de onde veio')
+  assert.match(ler('index.html'), /connect-src 'self' data: blob:;.*frame-src 'self';/)
+  assert.match(ler('licencas.txt'), /^Inter: Copyright/m)
 })

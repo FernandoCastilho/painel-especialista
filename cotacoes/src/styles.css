@@ -55,7 +55,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px s
 .chart { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; min-width:0; }
 .chart header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:8px; }
 .chart h3 { margin:0; font-size:1rem; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; }
-.chart h3 small, .chart .pct small { color:var(--mut); font-weight:400; font-size:.75rem; }
+.chart h3 small, .chart .pct small { color:var(--mut); font-weight:400; font-size:12px; }
 .chart .pct { text-align:right; display:flex; flex-direction:column; }
 .swatch { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--series); }
 .plot { position:relative; }
@@ -394,12 +394,22 @@ main.app { max-width: 1200px; margin: 0 auto; padding: 16px 16px 96px; }
   /* cabeçalho enxuto */
   .top { align-items:center; margin-bottom:2px; }
   .top h1 { font-size:1.25rem; white-space:nowrap; }
+  /* O título cede espaço aos ícones de 44 px, inclusive o de tela cheia, sem quebrar no meio da palavra. */
+  main.app > .top { flex-wrap: nowrap; align-items: center; }
+  main.app > .top h1 { flex: 1 1 0; min-width: min-content; white-space: normal; }
+  main.app > .top > :not(h1) { flex: none; }
   .top .sub { display:none; }
   .top-right { gap:8px; }
   .brt small { display:none; }
   .brt b { font-size:.8rem; }
   .src-more { display:none; }
   .status.src { margin:2px 0 8px; font-size:.82rem; }
+}
+/* 320 px: cinco ícones de 44 px e o título só cabem com margem menor e letra um pouco menor. */
+@media (max-width: 359px) {
+  main.app { padding-left: 6px; padding-right: 6px; }
+  :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) .top h1,
+  :root main.app[data-tab="setores"] .top h1 { font-size: 1.05rem; }
 }
 .tile-spark small { white-space:nowrap; }
 .tile-history-status { white-space:normal; overflow-wrap:anywhere; }

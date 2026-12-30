@@ -5,6 +5,7 @@ import BndesDetails from './BndesDetails.jsx'
 import './CalculatorStandard.css'
 import { useMemo, useState } from 'react'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import BndesScheduleEditor from './BndesScheduleEditor.jsx'
 import Help from './CalculatorHelp.jsx'
 import { cetExplica } from './CetExemplo.jsx'
@@ -57,8 +58,8 @@ export default function BndesLcdCap({ onBack }) {
   const calculados = calcularCenarios({ cenarios: grade.cenarios, simularCenario })
   const detalhes = grade.detalhes < calculados.length ? grade.detalhes : 0
   const result = calculados[detalhes]?.result ?? simularCenario(grade.cenarios[0])
-  const field = (id, label, value, setValue, type = 'text', hint, fixar) => <div className="cx-field"><div className="cx-field-label"><label htmlFor={`lcd-${id}`}>{label}</label>{hint && <Help title={label}>{hint}</Help>}</div><input id={`lcd-${id}`} type={type} inputMode={type === 'text' && !['source', 'schedule-source'].includes(id) ? 'decimal' : undefined} value={value} onChange={event => setValue(event.target.value)} autoComplete="off"
-    onBlur={type === 'text' && fixar ? formatarAoSair(lerTaxaTexto, fixar) : undefined} /></div>
+  const field = (id, label, value, setValue, type = 'text', hint, fixar) => <div className="cx-field"><div className="cx-field-label"><label htmlFor={`lcd-${id}`}>{label}</label>{hint && <Help title={label}>{hint}</Help>}</div>{type === 'date' ? <DateBR id={`lcd-${id}`} value={value} onChange={setValue} /> : <input id={`lcd-${id}`} type={type} inputMode={type === 'text' && !['source', 'schedule-source'].includes(id) ? 'decimal' : undefined} value={value} onChange={event => setValue(event.target.value)} autoComplete="off"
+    onBlur={type === 'text' && fixar ? formatarAoSair(lerTaxaTexto, fixar) : undefined} />}</div>
   const selicPoints = moedasData?.series?.['143']?.points?.filter(point => point[0] <= today) ?? []
   const lastSelic = selicPoints.at(-1)
   const methodology = <><p>Fator Selic do cenário = (1 + Selic anual / 100) elevado a (DU / 252). Saldo corrigido = saldo inicial × fator Selic. Fator de juros = (1 + (BNDES + intermediação + agente + LD1) / 100) elevado a (DU / 252). Juros exigíveis = saldo corrigido × (fator de juros − 1). A amortização reduz o saldo corrigido.</p><p>O cálculo contratual exige a trajetória diária da Selic com a defasagem D-2. O histórico 143 de seis casas não é convertido em taxa anual nem usado como fator contratual exato. Esta versão calcula apenas o cenário informado, com arredondamentos de projeção, e não certifica elegibilidade nem condições comerciais.</p><p>CET (Res. CMN 4.881/2020, art. 4º): taxa anual que iguala o valor líquido liberado ao valor presente das parcelas, em dias corridos/365 desde a liberação. Pelo art. 5º, a Selic fica fora: as parcelas são recalculadas com Selic zero, só com LD1 e remunerações, fixadas no contrato. Mesmas datas e mesma base de juros (dias úteis/252). Valor líquido = valor liberado menos a tarifa informada e o IOF escolhido, ambos cobrados na liberação. IOF diário sobre o principal de cada amortização, sem a Selic capitalizada, em dias corridos até o vencimento e com teto de 365 dias; adicional de 0,38% sobre o valor.</p><p><a href={LCDCAP_SOURCE} target="_blank" rel="noreferrer">BNDES · Anexo IV, seção 5 (LCDCAP)</a>. Perfil separado do Finame/TFC e da TLP exigível.</p></>

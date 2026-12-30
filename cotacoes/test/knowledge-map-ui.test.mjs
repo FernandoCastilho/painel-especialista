@@ -12,6 +12,7 @@ import * as educacao from '../src/educacao.js'
 import * as sectorKnowledgeGraph from '../src/sectorKnowledgeGraph.js'
 import { getKnowledgeView } from '../src/knowledgeGraph.js'
 import { canonicalNewsUrl } from '../src/sectorNews.js'
+import { loadJsxGraph } from './helpers/loadJsxGraph.mjs'
 
 const require = createRequire(import.meta.url)
 const NOW = Date.parse('2026-11-07T15:00:00Z')
@@ -28,10 +29,8 @@ const edge = { id: 'theme:teste', source: concept.id, target: article.id, label:
 const fixture = (nodes = [concept, article], links = [edge]) => ({ nodes, links, meta: { newsCount: nodes.filter(node => node.type === 'news').length, lastUpdatedAt: NOW, coverageNotes: ['Seleção sintética; não representa uma coleta real.'] } })
 
 async function setupMap(t, { resource = { status: 'ok', data: {} }, graph = fixture(), persisted, reduced = false, sectorContext } = {}) {
-  const source = await readFile(new URL('../src/KnowledgeMap.jsx', import.meta.url), 'utf8')
-  const { code } = await transform(`${source}\nexport { NodeContextMenu }`, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const storageKeys = []
-  const module = { exports: {} }, calls = [], destinations = [], opened = [], portals = [], timers = new Map(), listeners = new Map()
+  const calls = [], destinations = [], opened = [], portals = [], timers = new Map(), listeners = new Map()
   let clock = NOW, timerId = 0, elapsed = 0
   const matchMedia = () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} })
   const dependencies = {
@@ -44,23 +43,25 @@ async function setupMap(t, { resource = { status: 'ok', data: {} }, graph = fixt
     './knowledgeLayout.js': layout,
     './KnowledgeMap.css': {},
     './Help.jsx': { __esModule: true, default: ({ label, children }) => React.createElement('details', {}, React.createElement('summary', {}, label), children) },
+    './sectorKnowledgeGraph.js': sectorKnowledgeGraph,
   }
   const document = { body: { style: {} }, documentElement: { clientWidth: 1280, clientHeight: 900 }, activeElement: null, addEventListener: (type, fn) => listeners.set(type, fn), removeEventListener: type => listeners.delete(type) }
-  runInNewContext(code, {
-    module, exports: module.exports,
-    window: { matchMedia, innerWidth: 1280, innerHeight: 900, open: (...args) => { opened.push(args); return null }, addEventListener: (type, fn) => listeners.set(type, fn), removeEventListener: type => listeners.delete(type) },
-    document,
-    requestAnimationFrame: callback => { callback(); return 1 }, cancelAnimationFrame() {},
-    sessionStorage: { getItem: key => { storageKeys.push(key); return persisted ? JSON.stringify(persisted) : null }, setItem(key) { storageKeys.push(key) } },
-    setTimeout: (callback, delay) => { const id = ++timerId; timers.set(id, { callback, at: elapsed + delay }); return id },
-    clearTimeout: id => timers.delete(id),
-    require: name => name === './sectorKnowledgeGraph.js' ? sectorKnowledgeGraph : dependencies[name] ?? require(name),
+  const loaded = await loadJsxGraph('KnowledgeMap.jsx', {
+    stubs: dependencies,
+    globals: {
+      window: { matchMedia, innerWidth: 1280, innerHeight: 900, open: (...args) => { opened.push(args); return null }, addEventListener: (type, fn) => listeners.set(type, fn), removeEventListener: type => listeners.delete(type) },
+      document,
+      requestAnimationFrame: callback => { callback(); return 1 }, cancelAnimationFrame() {},
+      sessionStorage: { getItem: key => { storageKeys.push(key); return persisted ? JSON.stringify(persisted) : null }, setItem(key) { storageKeys.push(key) } },
+      setTimeout: (callback, delay) => { const id = ++timerId; timers.set(id, { callback, at: elapsed + delay }); return id },
+      clearTimeout: id => timers.delete(id),
+    },
   })
-  const render = hookRenderer(() => module.exports.default({ goto: (...args) => destinations.push(args), sectorContext }))
+  const render = hookRenderer(() => loaded.default({ goto: (...args) => destinations.push(args), sectorContext }))
   t.after(() => render.close())
   await render.settle()
   return {
-    render, calls, destinations, opened, portals, listeners, document, storageKeys,
+    render, loaded, calls, destinations, opened, portals, listeners, document, storageKeys,
     html: () => renderToStaticMarkup(render.value),
     find: predicate => allNodes(render.value).find(predicate),
     button(label) { return this.find(node => node.type === 'button' && (node.props['aria-label'] || textOf(node)) === label) },
@@ -79,10 +80,10 @@ async function setupMap(t, { resource = { status: 'ok', data: {} }, graph = fixt
       return trigger
     },
     async menu() {
-      const component = this.find(node => node.type === module.exports.NodeContextMenu)
+      const component = this.find(node => node.type === this.loaded.NodeContextMenu)
       assert.ok(component, 'menu component is open')
       let props = component.props
-      const menuRender = hookRenderer(() => module.exports.NodeContextMenu(props))
+      const menuRender = hookRenderer(() => this.loaded.NodeContextMenu(props))
       t.after(() => menuRender.close())
       await menuRender.settle()
       const focused = []
@@ -275,16 +276,15 @@ test('context menu focuses its first action, supports arrow/Home/End keys and re
 })
 
 test('context menu positioning uses the document viewport excluding the scrollbar and constrains narrow screens', async () => {
-  const source = await readFile(new URL('../src/KnowledgeMap.jsx', import.meta.url), 'utf8')
-  const { code } = await transform(`${source}\nexport { contextPosition }`, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
-  const module = { exports: {} }, document = { documentElement: { clientWidth: 305, clientHeight: 650 } }
+  const document = { documentElement: { clientWidth: 305, clientHeight: 650 } }
   const dependencies = {
     react: React, 'react-dom': { createPortal: element => element }, './sectorNews.js': { canonicalNewsUrl },
     './useDataFile.js': {}, './useNewsClock.js': {}, './knowledgeGraph.js': {},
     './knowledgeLayout.js': {}, './KnowledgeMap.css': {}, './Help.jsx': {},
+    './sectorKnowledgeGraph.js': sectorKnowledgeGraph,
   }
-  runInNewContext(code, { module, exports: module.exports, document, window: { innerWidth: 320, innerHeight: 700 }, require: name => name === './sectorKnowledgeGraph.js' ? sectorKnowledgeGraph : dependencies[name] ?? require(name) })
-  const position = module.exports.contextPosition
+  const loaded = await loadJsxGraph('KnowledgeMap.jsx', { stubs: dependencies, globals: { document, window: { innerWidth: 320, innerHeight: 700 } } })
+  const position = loaded.contextPosition
   const rightBottom = position({ clientX: 319, clientY: 699 })
   assert.equal(rightBottom.x, 17)
   assert.equal(rightBottom.y, 482)
@@ -375,18 +375,17 @@ test('Aprender starts in map mode and keeps concept routes and the original list
 test('surface handlers support pinch, remaining-finger panning, cancellation and drag without accidental selection', async t => {
   // Expose the same internal component only in this compiled test. Effects and
   // DOM APIs are stubbed: this tests event-state transitions, not device gestures.
-  const source = await readFile(new URL('../src/KnowledgeMap.jsx', import.meta.url), 'utf8')
-  const { code } = await transform(`${source}\nexport { GraphSurface }`, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
-  const module = { exports: {} }, selected = []
+  const selected = []
   const dependencies = {
     react: { ...React, useMemo: memo, useEffect() {} },
     'react-dom': { createPortal: element => element }, './sectorNews.js': { canonicalNewsUrl },
     './useDataFile.js': {}, './useNewsClock.js': {}, './knowledgeGraph.js': {},
     './knowledgeLayout.js': layout, './KnowledgeMap.css': {}, './Help.jsx': {},
+    './sectorKnowledgeGraph.js': sectorKnowledgeGraph,
   }
-  runInNewContext(code, { module, exports: module.exports, setTimeout, clearTimeout, require: name => name === './sectorKnowledgeGraph.js' ? sectorKnowledgeGraph : dependencies[name] ?? require(name) })
+  const loaded = await loadJsxGraph('KnowledgeMap.jsx', { stubs: dependencies, globals: { setTimeout, clearTimeout } })
   const graph = fixture()
-  const render = hookRenderer(() => module.exports.GraphSurface({ graph, selectedId: '', onSelect: id => selected.push(id), paused: true, reduced: false, restart: 0, cameraReset: 0, labels: false }))
+  const render = hookRenderer(() => loaded.GraphSurface({ graph, selectedId: '', onSelect: id => selected.push(id), paused: true, reduced: false, restart: 0, cameraReset: 0, labels: false }))
   t.after(() => render.close())
   await render.settle()
   render.value.ref.current = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 540 }), setPointerCapture() {} }
@@ -431,24 +430,24 @@ test('resuming the simulation preserves the camera while the explicit camera res
 })
 
 test('graph news activation is suppressed after drag, pinch, cancellation and long press; keyboard actions are distinct', async t => {
-  const source = await readFile(new URL('../src/KnowledgeMap.jsx', import.meta.url), 'utf8')
-  const { code } = await transform(`${source}\nexport { GraphSurface }`, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
-  const module = { exports: {} }, activated = [], contexts = [], focused = [], timers = new Map()
+  const activated = [], contexts = [], focused = [], timers = new Map()
   let elapsed = 0, timerId = 0
   const dependencies = {
     react: { ...React, useMemo: memo, useEffect() {} },
     'react-dom': { createPortal: element => element }, './sectorNews.js': { canonicalNewsUrl },
     './useDataFile.js': {}, './useNewsClock.js': {}, './knowledgeGraph.js': {},
     './knowledgeLayout.js': layout, './KnowledgeMap.css': {}, './Help.jsx': {},
+    './sectorKnowledgeGraph.js': sectorKnowledgeGraph,
   }
-  runInNewContext(code, {
-    module, exports: module.exports,
-    setTimeout: (callback, delay) => { const id = ++timerId; timers.set(id, { callback, at: elapsed + delay }); return id },
-    clearTimeout: id => timers.delete(id),
-    require: name => name === './sectorKnowledgeGraph.js' ? sectorKnowledgeGraph : dependencies[name] ?? require(name),
+  const loaded = await loadJsxGraph('KnowledgeMap.jsx', {
+    stubs: dependencies,
+    globals: {
+      setTimeout: (callback, delay) => { const id = ++timerId; timers.set(id, { callback, at: elapsed + delay }); return id },
+      clearTimeout: id => timers.delete(id),
+    },
   })
   const graph = fixture()
-  const render = hookRenderer(() => module.exports.GraphSurface({ graph, selectedId: '', onSelect() {}, onActivate: id => activated.push(id), onContextMenu: (id, point) => contexts.push({ id, point }), paused: true, reduced: false, restart: 0, cameraReset: 0, labels: false }))
+  const render = hookRenderer(() => loaded.GraphSurface({ graph, selectedId: '', onSelect() {}, onActivate: id => activated.push(id), onContextMenu: (id, point) => contexts.push({ id, point }), paused: true, reduced: false, restart: 0, cameraReset: 0, labels: false }))
   t.after(() => render.close())
   await render.settle()
   const targets = new Map(graph.nodes.map(node => [node.id, { getAttribute: () => node.id, getBoundingClientRect: () => ({ left: 10, top: 20, width: 100, height: 44 }), focus: () => focused.push(node.id) }]))
@@ -503,9 +502,7 @@ test('graph news activation is suppressed after drag, pinch, cancellation and lo
 })
 
 async function setupFullscreen(t, mode = 'native') {
-  const source = await readFile(new URL('../src/KnowledgeMap.jsx', import.meta.url), 'utf8')
-  const { code } = await transform(`${source}\nexport { useMapFullscreen }`, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
-  const module = { exports: {} }, listeners = new Map(), calls = { request: 0, exit: 0, focus: 0 }
+  const listeners = new Map(), calls = { request: 0, exit: 0, focus: 0 }
   const emit = async (type, event = {}) => {
     for (const listener of listeners.get(type) || []) listener({ type, preventDefault() {}, stopPropagation() {}, ...event })
     await render.settle()
@@ -528,12 +525,17 @@ async function setupFullscreen(t, mode = 'native') {
     react: { ...React, useMemo: memo }, 'react-dom': { createPortal: element => element },
     './sectorNews.js': { canonicalNewsUrl }, './useDataFile.js': {}, './useNewsClock.js': {},
     './knowledgeGraph.js': {}, './knowledgeLayout.js': layout, './KnowledgeMap.css': {}, './Help.jsx': {},
+    './sectorKnowledgeGraph.js': sectorKnowledgeGraph,
   }
-  runInNewContext(code, { module, exports: module.exports, document, window: {}, setTimeout, clearTimeout,
-    requestAnimationFrame: fn => { queueMicrotask(() => fn(0)); return 1 }, cancelAnimationFrame() {},
-    require: name => name === './sectorKnowledgeGraph.js' ? sectorKnowledgeGraph : dependencies[name] ?? require(name) })
+  const loaded = await loadJsxGraph('KnowledgeMap.jsx', {
+    stubs: dependencies,
+    globals: {
+      document, window: {}, setTimeout, clearTimeout,
+      requestAnimationFrame: fn => { queueMicrotask(() => fn(0)); return 1 }, cancelAnimationFrame() {},
+    },
+  })
   const ref = { current: container }
-  const render = hookRenderer(() => module.exports.useMapFullscreen(ref))
+  const render = hookRenderer(() => loaded.useMapFullscreen(ref))
   t.after(() => render.close())
   await render.settle()
   if (render.value.buttonRef) render.value.buttonRef.current = button
@@ -612,24 +614,25 @@ test('selection preserves an explicitly chosen pause while leaving automatic lay
 })
 
 async function setupSurface(t, { graph = fixture(), selectedId = '', reduced = false } = {}) {
-  const source = await readFile(new URL('../src/KnowledgeMap.jsx', import.meta.url), 'utf8')
-  const { code } = await transform(`${source}\nexport { GraphSurface }`, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
-  const module = { exports: {} }, callbacks = new Map()
+  const callbacks = new Map()
   let size = { width: 900, height: 540 }, resize, refIndex = 0, time = 0, frameId = 0
   const stage = { getBoundingClientRect: () => ({ left: 0, top: 0, ...size }), setPointerCapture() {}, addEventListener() {}, removeEventListener() {} }
   const dependencies = {
     react: { ...React, useMemo: memo, useRef: initial => { const ref = React.useRef(initial); if (refIndex++ === 0) ref.current = stage; return ref } },
     'react-dom': { createPortal: element => element }, './sectorNews.js': { canonicalNewsUrl }, './useDataFile.js': {},
     './useNewsClock.js': {}, './knowledgeGraph.js': {}, './knowledgeLayout.js': layout, './KnowledgeMap.css': {}, './Help.jsx': {},
+    './sectorKnowledgeGraph.js': sectorKnowledgeGraph,
   }
-  runInNewContext(code, {
-    module, exports: module.exports, performance: { now: () => time }, document: { hidden: false }, setTimeout, clearTimeout,
-    requestAnimationFrame: fn => { const id = ++frameId; callbacks.set(id, fn); return id }, cancelAnimationFrame: id => callbacks.delete(id),
-    ResizeObserver: class { constructor(fn) { resize = fn } observe() {} disconnect() {} },
-    require: name => name === './sectorKnowledgeGraph.js' ? sectorKnowledgeGraph : dependencies[name] ?? require(name),
+  const loaded = await loadJsxGraph('KnowledgeMap.jsx', {
+    stubs: dependencies,
+    globals: {
+      performance: { now: () => time }, document: { hidden: false }, setTimeout, clearTimeout,
+      requestAnimationFrame: fn => { const id = ++frameId; callbacks.set(id, fn); return id }, cancelAnimationFrame: id => callbacks.delete(id),
+      ResizeObserver: class { constructor(fn) { resize = fn } observe() {} disconnect() {} },
+    },
   })
   const props = { graph, selectedId, reduced, onSelect() {}, paused: true, restart: 0, cameraReset: 0, labels: false }
-  const render = hookRenderer(() => { refIndex = 0; return module.exports.GraphSurface(props) })
+  const render = hookRenderer(() => { refIndex = 0; return loaded.GraphSurface(props) })
   t.after(() => render.close())
   await render.settle()
   const camera = () => {

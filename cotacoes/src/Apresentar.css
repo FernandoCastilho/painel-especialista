@@ -84,7 +84,7 @@
 .sl-corpo { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .sl-ajuste { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
 .sl-miolo { transform-origin: 0 0; display: flow-root; }
-.sl-rodape { flex: none; display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #d9dde3; color: #58595b; font-size: 11.5px; }
+.sl-rodape { flex: none; display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #d9dde3; color: #58595b; font-size: 12px; }
 .sl-aviso { margin: auto; color: #58595b; font-size: 17px; text-align: center; max-width: 60ch; }
 
 /* Capa */
