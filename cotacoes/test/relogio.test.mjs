@@ -113,6 +113,26 @@ test('relógio reserva: leitura com erro dispara mesmo assim', async () => {
   }
 })
 
+test('relógio: registra motivo de disparar e de não disparar', async () => {
+  const registros = []
+  const original = console.log
+  console.log = (...args) => registros.push(args.join(' '))
+  try {
+    await handleScheduled(principal('2026-12-30'), env, fetchFalso([{ status: 204 }]).fetchImpl)
+    await handleScheduled(principal('2026-12-25'), env, fetchFalso([]).fetchImpl)
+    await handleScheduled(reserva(), env, fetchFalso([
+      { status: 200, json: { workflow_runs: [{ status: 'in_progress', conclusion: null, created_at: '2026-12-30T11:55:00Z' }] } },
+    ]).fetchImpl)
+  } finally {
+    console.log = original
+  }
+  assert.deepEqual(registros, [
+    'Relógio de cotações: disparou — disparo principal das 8h50',
+    'Relógio de cotações: não disparou — dia sem pregão B3',
+    'Relógio de cotações: não disparou — coleta rodando, na fila ou já concluída desde as 8h50',
+  ])
+})
+
 test('relógio: disparo recusado lança erro sem vazar a chave', async () => {
   const { fetchImpl } = fetchFalso([{ status: 403 }])
   await assert.rejects(

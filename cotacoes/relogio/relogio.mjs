@@ -48,27 +48,32 @@ async function reservaNecessaria(env, fetchImpl, scheduledTime) {
   }
 }
 
+function decisao(disparou, motivo) {
+  console.log(`Relógio de cotações: ${disparou ? 'disparou' : 'não disparou'} — ${motivo}`)
+  return { disparou, motivo }
+}
+
 export async function handleScheduled(event, env, fetchImpl = fetch, closedDay = b3ClosedDay) {
   const scheduledTime = event?.scheduledTime ?? Date.now()
   const fechado = closedDay(scheduledTime)
-  if (fechado === true) return { disparou: false, motivo: 'dia sem pregão B3' }
+  if (fechado === true) return decisao(false, 'dia sem pregão B3')
   if (fechado === null) {
     console.error('Relógio de cotações: ano sem calendário B3 conferido; disparo suspenso')
-    return { disparou: false, motivo: 'ano sem calendário B3 conferido' }
+    return decisao(false, 'ano sem calendário B3 conferido')
   }
   if (event?.cron === CRON_PRINCIPAL) {
     await disparar(env, fetchImpl)
-    return { disparou: true, motivo: 'disparo principal das 8h50' }
+    return decisao(true, 'disparo principal das 8h50')
   }
   if (event?.cron === CRON_RESERVA) {
     if (!await reservaNecessaria(env, fetchImpl, scheduledTime)) {
-      return { disparou: false, motivo: 'coleta rodando, na fila ou já concluída desde as 8h50' }
+      return decisao(false, 'coleta rodando, na fila ou já concluída desde as 8h50')
     }
     await disparar(env, fetchImpl)
-    return { disparou: true, motivo: 'disparo reserva das 9h20' }
+    return decisao(true, 'disparo reserva das 9h20')
   }
   console.error(`Relógio de cotações: cron desconhecido ${event?.cron ?? '(ausente)'}`)
-  return { disparou: false, motivo: 'cron desconhecido' }
+  return decisao(false, 'cron desconhecido')
 }
 
 export default {
