@@ -174,7 +174,7 @@ function Palco({ slides, ctx, cliente, setor, opcoes, onOpcoes, onMover, onTirar
           return (
             <li key={s.id} className={`apz-item${visivel ? ' apz-atual' : ''}`} aria-hidden={on && !visivel ? 'true' : undefined}>
               <div className="apz-quadro" style={{ width: PALCO.w * k, height: PALCO.h * k }}>
-                <div className="apz-escala" style={{ width: PALCO.w, height: PALCO.h, transform: `scale(${k})` }} {...(visivel ? {} : { inert: '' })}>
+                <div className="apz-escala" style={{ width: PALCO.w, height: PALCO.h, transform: `scale(${k})` }} {...(visivel ? {} : { inert: true })}>
                   {s.capa
                     ? <Capa cliente={cliente} setor={setor} agora={ctx.agora} />
                     : <Slide bloco={s.bloco} ctx={ctx} numero={i + 1} total={n} cliente={cliente} opcoes={opcoes[s.id]} onOpcoes={(v) => onOpcoes(s.id, v)} ativo={visivel} />}
