@@ -7,8 +7,9 @@ const output = new URL('../public/bancos.json', import.meta.url)
 const releaseFile = new URL('../public/' + 'bancos-ri.json', import.meta.url)
 const previous = await readFile(output, 'utf8').then(JSON.parse).catch(() => null)
 const releases = await readFile(releaseFile, 'utf8').then(JSON.parse)
-// Leave two minutes for snapshot preservation before the workflow's eight-minute cap.
+// Own limit of six minutes; the workflow step caps at twelve.
 const deadline = Date.now() + 6 * 60 * 1000
+const startedAt = Date.now()
 const cache = new Map(), errors = []
 async function report(period, id) {
   const key = `${period}-${id}`
@@ -34,6 +35,7 @@ async function report(period, id) {
       if (!Array.isArray(data.value)) throw new Error(`Paginação inválida: ${key}`)
       rows.push(...data.value); next = data['@odata.nextLink']
     }
+    console.log(`IF.data ${key}: ${rows.length} linhas aos ${Math.round((Date.now() - startedAt) / 1000)} s`)
     return rows
   })()
   cache.set(key, task)
