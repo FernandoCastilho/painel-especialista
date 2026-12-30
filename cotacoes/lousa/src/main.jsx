@@ -23,7 +23,19 @@ window.EXCALIDRAW_ASSET_PATH = new URL("./", document.baseURI).href; // fontes s
 
 // Só o que vale guardar da tela: posição, grade e estilo escolhido. O tema é o do Painel.
 const PREFERENCIAS = /^(currentItem|scroll[XY]$|zoom$|viewBackgroundColor$|grid|objectsSnapMode|zenMode)/;
-const filtrar = (estado) => Object.fromEntries(Object.entries(estado).filter(([k]) => PREFERENCIAS.test(k)));
+const filtrar = (estado) => {
+  const saida = Object.fromEntries(Object.entries(estado).filter(([k]) => PREFERENCIAS.test(k)));
+  // Apresentação aberta: fundo marinho, cor do lápis e câmera são provisórios.
+  // Guardar o valor de antes, para fechar a aba no meio do play não mudar o quadro.
+  const ap = window.lousaApresentacao;
+  if (ap?.ativa) {
+    saida.viewBackgroundColor = ap.fundo;
+    saida.currentItemStrokeColor = ap.corLapis;
+    saida.currentItemStrokeWidth = ap.larguraLapis;
+    saida.scrollX = ap.scrollX; saida.scrollY = ap.scrollY; saida.zoom = { value: ap.zoom };
+  }
+  return saida;
+};
 const restaurar = (elements) => restoreElements(elements, null, { repairBindings: true });
 const comImagem = (files) => Object.values(files ?? {}).filter((f) => typeof f?.dataURL === "string");
 const ERRO = "Não foi possível guardar neste navegador. Salve o arquivo.";

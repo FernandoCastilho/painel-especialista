@@ -1,4 +1,4 @@
-import { Component, Suspense, useMemo, useState } from 'react'
+import { Component, Suspense, useEffect, useMemo, useState } from 'react'
 import './ApresentacaoBase.css'
 import './Apresentar.css'
 import './LousaCartao.css'
@@ -7,7 +7,11 @@ import Calculadora from './Calculadora.jsx'
 import { CALCULATOR_CATALOG } from './calculatorGroups.js'
 import HistoryChart from './HistoryChart.jsx'
 import { CURRENCIES } from './useQuotes.js'
-import { ITEM_POR_ID, MODALIDADES_COMANDO, lerComando } from './lousaComando.js'
+import { ITEM_POR_ID, MODALIDADES_COMANDO, lerComando, numeroPt } from './lousaComando.js'
+import { parseDecimal } from './emprestimo.js'
+import { CdiChart, SelicChart, rangeFor } from './Macro.jsx'
+import HeavyVehicles from './HeavyVehicles.jsx'
+import { useDataFile } from './useDataFile.js'
 import { COTACAO, blankColumn, evaluateAll, faltaNaColuna, initialShared } from './creditModalities.js'
 import { IOF_PJ_GERAL, IOF_REGRA_GERAL_TEXTO, IOF_SOURCE } from './iofRules.js'
 import { dataTimestamp } from './dataTimestamp.js'
@@ -50,7 +54,7 @@ function Calculadoras({ quotes }) {
 function Iof({ cartao }) {
   const [valor, setValor] = useState(cartao.valor ? String(cartao.valor).replace('.', ',') : '1000000')
   const [dias, setDias] = useState(cartao.dias ? String(cartao.dias) : '365')
-  const v = Number(String(valor).replace(/\./g, '').replace(',', '.')), d = Math.min(IOF_PJ_GERAL.maxDays, Math.max(0, Number(dias) || 0))
+  const v = numeroPt(valor) ?? NaN, d = Math.min(IOF_PJ_GERAL.maxDays, Math.max(0, Number(dias) || 0))
   const fixo = v * IOF_PJ_GERAL.additional / 100, diario = v * IOF_PJ_GERAL.daily * d / 100
   return <div className="lc-iof">
     <p>{IOF_REGRA_GERAL_TEXTO}. Finame Materiais: IOF zero. BNDES Giro: regra geral. Câmbio 4131: conferir prazo médio na calculadora própria.</p>
@@ -62,18 +66,24 @@ function Iof({ cartao }) {
   </div>
 }
 
+// Finame/BNDES no cartão usa SAC, como a tela Finame Materiais. Desconto e Conta Garantida
+// derivam os dias do prazo digitado (campo vazio); FINIMP deriva até o teto de 360 dias.
 const COLUNA = {
-  'giro-pre': () => blankColumn('giro-pre'), 'giro-cdi': () => blankColumn('giro-cdi'), desconto: () => blankColumn('desconto'),
-  'conta-garantida': () => blankColumn('conta-garantida'), '4131': () => blankColumn('4131'), finimp: () => blankColumn('finimp'),
+  'giro-pre': () => blankColumn('giro-pre'), 'giro-cdi': () => blankColumn('giro-cdi'),
+  desconto: () => ({ ...blankColumn('desconto'), dDays: '' }),
+  'conta-garantida': () => ({ ...blankColumn('conta-garantida'), cDays: '' }),
+  '4131': () => blankColumn('4131'), finimp: () => blankColumn('finimp'),
   outra: () => blankColumn('outra'),
-  'bndes-finame': () => ({ ...blankColumn('bndes'), bUso: 'finame', bLine: 'tfb' }),
-  'bndes-giro': () => ({ ...blankColumn('bndes'), bUso: 'giro', bLine: 'tfb' }),
-  'bndes-tlp': () => ({ ...blankColumn('bndes'), bUso: 'finame', bLine: 'tlp' }),
-  'bndes-tfb': () => ({ ...blankColumn('bndes'), bUso: 'finame', bLine: 'tfb' }),
+  'bndes-finame': () => ({ ...blankColumn('bndes'), bUso: 'finame', bLine: 'tfb', system: 'sac' }),
+  'bndes-giro': () => ({ ...blankColumn('bndes'), bUso: 'giro', bLine: 'tfb', system: 'sac' }),
+  'bndes-tlp': () => ({ ...blankColumn('bndes'), bUso: 'finame', bLine: 'tlp', system: 'sac' }),
+  'bndes-tfb': () => ({ ...blankColumn('bndes'), bUso: 'finame', bLine: 'tfb', system: 'sac' }),
 }
 function Calculo({ cartao, quotes, macro }) {
   const c = cartao.calculo
-  const ids = [...new Set([c.principal, ...c.comparar].filter(Boolean))]
+  const pedidos = [...new Set([c.principal, ...c.comparar].filter(Boolean))]
+  const tfbDuplicada = pedidos.includes('bndes-finame') && pedidos.includes('bndes-tfb')
+  const ids = tfbDuplicada ? pedidos.filter((id) => id !== 'bndes-tfb') : pedidos
   const [shared, setShared] = useState(() => ({
     ...initialShared(hoje()), value: c.valor ? c.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '',
     term: c.prazo ? String(c.prazo) : '', grace: c.carencia !== null ? String(c.carencia) : '',
@@ -90,16 +100,31 @@ function Calculo({ cartao, quotes, macro }) {
       else col.rate = String(c.taxa).replace('.', ',')
     }
     if (fx > 0) { if (id === 'finimp') col.fFx = fx.toFixed(4).replace('.', ','); if (id === '4131') col.xFx = fx.toFixed(4).replace('.', ',') }
+    if (id === 'finimp') col.fDays = String(Math.min(360, Math.max(30, Math.round((c.prazo || 6) * 30 / 30) * 30)))
     return [id, col]
   })))
   const cdi = macro?.data?.cdi?.at(-1)?.[1]
+  // Câmbio que chega depois da montagem entra nos campos vazios, sem sobrescrever edição manual.
+  useEffect(() => {
+    if (!(fx > 0)) return
+    setColunas((antes) => {
+      let mudou = false
+      const depois = { ...antes }
+      for (const [id, chave] of [['finimp', 'fFx'], ['4131', 'xFx']]) {
+        if (depois[id] && !String(depois[id][chave] ?? '').trim()) {
+          depois[id] = { ...depois[id], [chave]: fx.toFixed(4).replace('.', ',') }; mudou = true
+        }
+      }
+      return mudou ? depois : antes
+    })
+  }, [fx])
   const resultados = useMemo(() => {
     const lista = ids.filter((id) => colunas[id])
     try { return Object.fromEntries(lista.map((id, i) => [id, evaluateAll(lista.map((x) => colunas[x]), shared, { cdi })[i]])) }
     catch { return {} }
   }, [ids.join('|'), colunas, shared, cdi]) // eslint-disable-line react-hooks/exhaustive-deps
   const campo = (rotulo, valor, aoMudar, tipo = 'decimal') =>
-    <label>{rotulo}<input inputMode={tipo} value={valor} onChange={(e) => aoMudar(e.target.value)} onBlur={() => { const n = Number(String(valor).replace(/\./g, '').replace(',', '.')); if (tipo === 'decimal' && Number.isFinite(n) && valor.trim()) aoMudar(n.toLocaleString('pt-BR', { maximumFractionDigits: 4 })) }} /></label>
+    <label>{rotulo}<input inputMode={tipo} value={valor} onChange={(e) => aoMudar(e.target.value)} onBlur={() => { const n = parseDecimal(valor) ?? numeroPt(valor); if (tipo === 'decimal' && Number.isFinite(n) && valor.trim()) aoMudar(n.toLocaleString('pt-BR', { maximumFractionDigits: 4 })) }} /></label>
   return <div className="lc-calculo">
     <div className="lc-campos">
       {campo('Valor (R$)', shared.value, (v) => setShared({ ...shared, value: v }))}
@@ -107,6 +132,8 @@ function Calculo({ cartao, quotes, macro }) {
       {campo('Carência (meses)', shared.grace, (v) => setShared({ ...shared, grace: v }), 'numeric')}
     </div>
     {c.faltam.length > 0 && <p className="lc-faltam" role="status">Falta preencher: {c.faltam.join(', ')}. Nada foi inventado.</p>}
+    <p className="lc-nota">Premissas da comparação: mesmo valor, prazo e carência do topo. BNDES/Finame em SAC, como a tela. Desconto e Conta Garantida usam dias derivados do prazo (editáveis em cada coluna). FINIMP vai até 360 dias, mesmo se o prazo digitado for maior. Sem selo de melhor.</p>
+    {tfbDuplicada && <p className="lc-nota">TFB é a linha do Finame Materiais acima: não repetida como coluna separada.</p>}
     <div className="lc-modalidades">
       {ids.map((id) => {
         const meta = MODALIDADES_COMANDO.find((m) => m.id === id), col = colunas[id], r = resultados[id]
@@ -117,9 +144,13 @@ function Calculo({ cartao, quotes, macro }) {
           <div className="lc-campos">
             {(COTACAO[col.modality] ?? []).map(([chave, nome]) =>
               <span key={chave}>{campo(nome, col[chave], (v) => setColunas({ ...colunas, [id]: { ...col, [chave]: v } }))}</span>)}
+            {id === 'finimp' && <span>{campo('Dias FINIMP (30 a 360)', col.fDays, (v) => setColunas({ ...colunas, [id]: { ...col, fDays: v } }), 'numeric')}</span>}
+            {id === 'desconto' && <span>{campo('Dias do título (vazio = prazo)', col.dDays, (v) => setColunas({ ...colunas, [id]: { ...col, dDays: v } }), 'numeric')}</span>}
+            {id === 'conta-garantida' && <span>{campo('Dias de uso (vazio = prazo)', col.cDays, (v) => setColunas({ ...colunas, [id]: { ...col, cDays: v } }), 'numeric')}</span>}
           </div>
           {faltam.length ? <p role="status">Falta a cotação: {faltam.join(', ')}.</p>
             : r?.ok ? <dl>
+              <div><dt>Sistema e prazo</dt><dd>{r.systemLabel}</dd></div>
               <div><dt>Taxa</dt><dd>{r.rateLabel}</dd></div>
               <div><dt>Líquido</dt><dd>{brl(r.net)}</dd></div>
               <div><dt>Primeira parcela</dt><dd>{brl(r.firstPayment)}</dd></div>
@@ -129,7 +160,7 @@ function Calculo({ cartao, quotes, macro }) {
               <div><dt>{r.cetLabel}</dt><dd>{pct(r.cet)}</dd></div>
               {r.floating && <div><dt>{r.projectedLabel}</dt><dd>{pct(r.projectedCost)}</dd></div>}
             </dl> : <p role="alert">{r?.error || 'Confira os campos desta modalidade.'}</p>}
-          {r?.ok && r.notes?.length > 0 && <details><summary>Premissas</summary>{r.notes.map((n) => <p key={n}>{n}</p>)}</details>}
+          {r?.ok && r.notes?.length > 0 && <details open><summary>Premissas desta modalidade</summary>{r.notes.map((n) => <p key={n}>{n}</p>)}</details>}
         </article>
       })}
     </div>
@@ -140,32 +171,97 @@ function Calculo({ cartao, quotes, macro }) {
 function Bloco({ cartao, ctx }) {
   const bloco = BLOCO_POR_ID[cartao.item?.blocoId]
   const [opcoes, setOpcoes] = useState({})
+  const id = cartao.item?.id
+  if (id === 'dado-caminhao' || id === 'dado-veiculos') {
+    return <div>
+      <p className="lc-nota">{id === 'dado-caminhao' ? 'Só caminhões, sem ônibus. Publicação mensal da ANFAVEA.' : 'Caminhões e ônibus. Publicação mensal da ANFAVEA.'}</p>
+      <HeavyVehicles segmentos={id === 'dado-caminhao' ? ['caminhoes'] : undefined} />
+    </div>
+  }
+  if ((id === 'selic' || id === 'juros-cdi') && ctx.macro?.data) {
+    const dias = cartao.periodo?.meses ? cartao.periodo.meses * 30 : cartao.periodo?.dias ?? 365
+    const range = rangeFor(dias)
+    return <div>
+      <p className="lc-nota">Período: {cartao.periodo?.rotulo ?? '1 ano'}{cartao.frequencia ? ` · frequência ${cartao.frequencia} (um ponto por ${cartao.frequencia === 'mensal' ? 'mês' : cartao.frequencia === 'semanal' ? 'semana' : 'dia'})` : ''}.</p>
+      {id === 'selic'
+        ? <SelicChart macro={ctx.macro.data} range={range} frequencia={cartao.frequencia} />
+        : <CdiChart macro={ctx.macro.data} range={range} frequencia={cartao.frequencia} />}
+    </div>
+  }
   if (!bloco) return <FaltaBloco cartao={cartao} />
   const moeda = cartao.item.blocoId.match(/^mercado-moeda-(\w+)$/)?.[1]
-  if (moeda && cartao.periodo) {
+  if (moeda && (cartao.periodo || cartao.frequencia)) {
     const end = new Date(), start = new Date(end)
-    if (cartao.periodo.meses) start.setMonth(start.getMonth() - cartao.periodo.meses)
-    else start.setDate(start.getDate() - (cartao.periodo.dias ?? 360))
+    if (cartao.periodo?.meses) start.setMonth(start.getMonth() - cartao.periodo.meses)
+    else start.setDate(start.getDate() - (cartao.periodo?.dias ?? 360))
     return <div>
-      <p className="lc-nota">Período pedido: {cartao.periodo.rotulo}{cartao.frequencia ? ` · frequência ${cartao.frequencia} (agrupamento no próprio gráfico)` : ''}.</p>
-      <HistoryChart currency={CURRENCIES.find((x) => x.code === moeda)} color={ctx.colors?.[moeda]} start={start} end={end} />
+      <p className="lc-nota">Período pedido: {cartao.periodo?.rotulo ?? '12 meses'}{cartao.frequencia ? ` · frequência ${cartao.frequencia} (um ponto por ${cartao.frequencia === 'mensal' ? 'mês' : cartao.frequencia === 'semanal' ? 'semana' : 'dia'})` : ''}.</p>
+      <HistoryChart currency={CURRENCIES.find((x) => x.code === moeda)} color={ctx.colors?.[moeda]} start={start} end={end} frequencia={cartao.frequencia} />
     </div>
   }
   const Corpo = bloco.Corpo
-  return <div className={`sl sl-g-${bloco.grupo}${bloco.classe ? ` ${bloco.classe}` : ''} lc-bloco`}>
-    <div className="sl-corpo"><Corpo ctx={ctx} opcoes={opcoes} onOpcoes={setOpcoes} ativo /></div>
+  return <div>
+    {(cartao.periodo || cartao.frequencia) && <p className="lc-nota" role="status">Período/frequência pedidos não se aplicam a este bloco: mostrando o bloco atual, com a data dele.</p>}
+    <div className={`sl sl-g-${bloco.grupo}${bloco.classe ? ` ${bloco.classe}` : ''} lc-bloco`}>
+      <div className="sl-corpo"><Corpo ctx={ctx} opcoes={opcoes} onOpcoes={setOpcoes} ativo /></div>
+    </div>
   </div>
 }
 
-export default function LousaCartao({ comando, quotes, macro, curves, hol, colors, atualizadoEm, erro }) {
+// Estado e hora são do dado deste cartão, nunca da coleta de câmbio para todo mundo.
+function estadoDoCartao(cartao, { quotes, macro, erro, pesados }) {
+  if (cartao.tipo === 'nao-achou') return { selo: 'não encontrado', detalhe: 'Nada foi inserido como dado.' }
+  if (cartao.tipo === 'falta-bloco') return { selo: 'falta bloco', detalhe: 'Sem peça inserível: nenhum número mostrado.' }
+  if (cartao.tipo === 'calculadoras') return { selo: 'calculado na tela', detalhe: 'Cada calculadora usa o motor e a fonte da tela dela.' }
+  if (cartao.tipo === 'iof') return { selo: 'calculado na tela', detalhe: 'Regra geral PJ do Decreto 6.306/2007; Finame zero.' }
+  if (cartao.tipo === 'calculo') {
+    const usd = quotes?.USD
+    return {
+      selo: 'calculado na tela',
+      detalhe: `Motores das calculadoras${usd?.timestamp ? ` · USD/BRL de ${dataTimestamp(usd.timestamp)}${usd.stale || erro ? ' (último valor, coleta falhou ou reteve)' : ''}` : ''}${macro?.data?.generatedAt ? ` · CDI da coleta de ${dataTimestamp(macro.data.generatedAt)}` : ''}.`,
+    }
+  }
+  const id = cartao.item?.id
+  if (id === 'dado-caminhao' || id === 'dado-veiculos') {
+    const d = pesados?.data
+    if (!d) return { selo: pesados?.status === 'error' ? 'fonte indisponível' : 'carregando', detalhe: 'ANFAVEA mensal: aguardando a referência.' }
+    return {
+      selo: pesados.stale || d.stale ? 'última referência validada' : 'referência mensal',
+      detalhe: `Referência ${d.period} · extração ${dataTimestamp(d.generatedAt)} · conferência ${dataTimestamp(d.checkedAt)}${pesados.stale ? ' · atualização falhou, mantida a última válida' : ''}.`,
+    }
+  }
+  if (id === 'selic' || id === 'juros-cdi') {
+    const serie = id === 'selic' ? macro?.data?.selic : macro?.data?.cdi
+    const ultimo = serie?.at(-1)
+    return {
+      selo: macro?.stale ? 'último dado guardado' : 'série do Banco Central',
+      detalhe: `${ultimo ? `Último ponto em ${dataTimestamp(ultimo[0])}` : 'Sem ponto na série'}${macro?.data?.generatedAt ? ` · coleta de ${dataTimestamp(macro.data.generatedAt)}` : ''}${macro?.stale ? ' · atualização falhou' : ''}.`,
+    }
+  }
+  const moeda = cartao.item?.blocoId?.match(/^mercado-moeda-(\w+)$/)?.[1]
+  if (moeda) {
+    const q = quotes?.[moeda]
+    if (!q?.timestamp) return { selo: erro ? 'coleta falhou' : 'carregando', detalhe: erro ? `Sem valor novo: ${erro}` : 'Aguardando a cotação desta moeda.' }
+    return {
+      selo: q.stale || erro ? 'último valor' : 'cotação atual',
+      detalhe: `${moeda}/BRL de ${dataTimestamp(q.timestamp)}${q.stale || erro ? ` · coleta falhou ou reteve${q.error || erro ? `: ${q.error || erro}` : ''}` : ''}.`,
+    }
+  }
+  return { selo: 'bloco do Painel', detalhe: 'A data do dado está no próprio bloco; não é a hora da coleta de câmbio.' }
+}
+
+export default function LousaCartao({ comando, quotes, macro, curves, hol, colors, erro }) {
   const cartao = useMemo(() => lerComando(comando), [comando])
+  const pesados = useDataFile('heavy-vehicles.json')
   const ctx = useMemo(() => ({ quotes, macro, curves, hol, colors, agora: Date.now() }), [quotes, macro, curves, hol, colors])
   const grupo = cartao.item ? GRUPOS.find((g) => g.id === BLOCO_POR_ID[cartao.item.blocoId]?.grupo)?.label : null
-  return <main className="lc" aria-label={`Cartão vivo: ${cartao.titulo}`}>
+  const estado = estadoDoCartao(cartao, { quotes, macro, erro, pesados })
+  const vivo = ['cotação atual', 'série do Banco Central', 'referência mensal'].includes(estado.selo)
+  return <main className="lc" aria-label={`Cartão do Painel: ${cartao.titulo}`}>
     <header>
       <p className="lc-comando">{comando}</p>
       <h2>{cartao.titulo}</h2>
-      <p className="lc-estado"><span aria-hidden="true">●</span> vivo{grupo ? ` · ${grupo}` : ''}{cartao.item?.estado === 'falta bloco' ? ' · falta bloco' : ''}</p>
+      <p className="lc-estado"><span aria-hidden="true" className={vivo ? 'lc-vivo' : 'lc-parado'}>●</span> {estado.selo}{grupo ? ` · ${grupo}` : ''}</p>
     </header>
     <Protecao><Suspense fallback={<p role="status">Carregando item do Painel…</p>}>
       {cartao.tipo === 'bloco' && <Bloco cartao={cartao} ctx={ctx} />}
@@ -177,7 +273,7 @@ export default function LousaCartao({ comando, quotes, macro, curves, hol, color
     </Suspense></Protecao>
     <footer>
       <span>Origem: {cartao.fonte || cartao.item?.fonte || 'PME'}</span>
-      <span>{erro ? `Coleta falhou: ${erro} · último valor marcado pela hora dele` : atualizadoEm ? `Coleta: ${dataTimestamp(atualizadoEm)}` : 'Atualizando pela coleta do Painel'}</span>
+      <span>{estado.detalhe}</span>
     </footer>
   </main>
 }

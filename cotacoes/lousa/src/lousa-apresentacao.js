@@ -2,14 +2,19 @@
 /* global window, document, matchMedia, performance, requestAnimationFrame, cancelAnimationFrame, setTimeout, clearTimeout, setInterval, addEventListener */
 // Reaproveita o motor (lápis, texto, guardar); a linha é só desenho por cima,
 // nunca item do quadro: não entra em arquivo, PNG, SVG, copiar nem desfazer.
+// Estado provisório (opacidade, fundo, cor do lápis) nunca é gravado: opacidade vai por
+// setElementRenderOverrides e o fundo/preferências originais ficam em window.lousaApresentacao,
+// que a gravação da cena lê para guardar o valor de antes, não o da apresentação.
 import { ordenarAreas, trechosLinha, espessuraLinha, corInicial, encaixar } from "./lousa-apresentacao-geometria";
 
-const CORES = [["Laranja", "#ff6200"], ["Branco", "#ffffff"], ["Azul", "#0131ff"], ["Marinho", "#000d3c"]];
+const CORES = [["Laranja", "#ff6200ff"], ["Branco", "#ffffffff"], ["Azul", "#0131ffff"], ["Marinho", "#000d3cff"]];
+const FUNDO = "#000d3cff";
 const api = () => window.lousaAPI;
 const areas = () => ordenarAreas((api()?.getSceneElements() ?? []).filter((e) => e.type === "frame"));
 const dentro = (e, a) => e.frameId === a.id || (e.x >= a.x && e.y >= a.y && e.x + e.width <= a.x + a.width && e.y + e.height <= a.y + a.height);
 const moldura = () => window.frameElement ?? document.documentElement;
 const cheia = () => { const m = moldura(); return m.ownerDocument.fullscreenElement === m || m.classList.contains("cheia"); };
+const NS = "http://www.w3.org/2000/svg";
 
 let montado = false;
 const montar = () => {
@@ -21,12 +26,13 @@ const montar = () => {
   barra.insertBefore(botao, barra.querySelector("button[aria-label='Salvar arquivo']"));
   const rodape = document.createElement("footer"); rodape.className = "rodape-apresentacao";
   pagina.append(rodape);
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const svg = document.createElementNS(NS, "svg");
   svg.classList.add("linha-apresentacao"); svg.setAttribute("aria-hidden", "true"); area.append(svg);
 
   let duracao = 8, menosMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let apresentando = false, atual = 0, tocando = false, ferramenta = null, cor = null, fim = false;
-  let antes = null, opacidades = new Map(), criados = [], conhecidos = new Set(), relogio = 0, inicioTela = 0, decorrido = 0, ocioso = 0, voo = 0;
+  let antes = null, criados = [], conhecidos = new Set(), pendentes = new Set();
+  let relogio = 0, inicioTela = 0, decorrido = 0, ocioso = 0, voo = 0, cancelarVoo = null, geracao = 0;
   const captura = document.createElement("div"); captura.className = "captura-apresentacao"; captura.hidden = true;
   const laserTela = document.createElement("canvas"); laserTela.className = "laser-apresentacao"; laserTela.hidden = true;
   const progresso = document.createElement("div"); progresso.className = "progresso-apresentacao"; progresso.hidden = true;
@@ -35,27 +41,48 @@ const montar = () => {
   area.append(captura, laserTela, progresso, aviso, barraA);
   const dizer = (t, fica = 2600) => { aviso.textContent = t; aviso.hidden = !t; clearTimeout(dizer.t); if (t && fica) dizer.t = setTimeout(() => { aviso.hidden = true; }, fica); };
 
+  // Linha laranja só na apresentação (decisão de Fernando, 29/12/2026 às 22h40).
+  // As faixas marinho cobrem só o contorno e o nome da área: o conteúdo preso continua visível.
   const desenharLinha = (fracao = 1) => {
     if (!api()) return;
-    const lista = areas(), s = api().getAppState(), z = s.zoom.value;
     svg.setAttribute("viewBox", `0 0 ${area.clientWidth} ${area.clientHeight}`);
-    if (lista.length < 2 && !apresentando) { svg.innerHTML = ""; return; }
-    if (!lista.length) { svg.innerHTML = ""; return; }
-    const trechos = trechosLinha(lista);
-    svg.innerHTML = trechos.map((d, i) => {
-      const visivel = !apresentando || fim || i < atual || (i === atual && fracao > 0);
-      if (!visivel) return "";
-      return `<path d="${d}" stroke-width="${espessuraLinha(lista)}" transform="translate(${s.offsetLeft} ${s.offsetTop}) scale(${z}) translate(${s.scrollX} ${s.scrollY})" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${apresentando && i === atual && !fim ? 1 - fracao : 0}"/>`;
-    }).join("");
+    svg.replaceChildren();
+    if (!apresentando) return;
+    const lista = areas(); if (!lista.length) return;
+    const s = api().getAppState(), z = s.zoom.value;
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("transform", `scale(${z}) translate(${s.scrollX} ${s.scrollY})`);
+    for (const a of lista) {
+      const t = Math.max(2, 3 / z), nome = 26 / z;
+      for (const [x, y, w, h] of [
+        [a.x - t, a.y - nome, a.width + 2 * t, nome + t], [a.x - t, a.y + a.height - t, a.width + 2 * t, 2 * t],
+        [a.x - t, a.y, 2 * t, a.height], [a.x + a.width - t, a.y, 2 * t, a.height],
+      ]) {
+        const r = document.createElementNS(NS, "rect");
+        r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
+        r.setAttribute("fill", a.backgroundColor && a.backgroundColor !== "transparent" ? a.backgroundColor : FUNDO);
+        g.append(r);
+      }
+    }
+    trechosLinha(lista).forEach((d, i) => {
+      const visivel = fim || i < atual || (i === atual && fracao > 0);
+      if (!visivel) return;
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", d); p.setAttribute("stroke-width", espessuraLinha(lista));
+      p.setAttribute("pathLength", "1"); p.setAttribute("stroke-dasharray", "1");
+      p.setAttribute("stroke-dashoffset", i === atual && !fim ? 1 - fracao : 0);
+      g.append(p);
+    });
+    svg.append(g);
   };
 
   const refrescarRodape = () => {
     const lista = areas();
     botao.disabled = !lista.length;
     botao.title = lista.length ? "Apresentar as áreas com título" : "Crie uma área com título para apresentar.";
-    rodape.innerHTML = "";
+    rodape.replaceChildren();
     const ordem = document.createElement("span"); ordem.className = "ordem";
-    if (!lista.length) ordem.innerHTML = '<span class="vazio">Crie uma área com título para apresentar.</span>';
+    if (!lista.length) { const v = document.createElement("span"); v.className = "vazio"; v.textContent = "Crie uma área com título para apresentar."; ordem.append(v); }
     lista.forEach((a, i) => {
       if (i) { const t = document.createElement("span"); t.className = "traco"; ordem.append(t); }
       const b = document.createElement("button"); b.type = "button"; b.textContent = a.name || `Tela ${i + 1}`;
@@ -73,55 +100,93 @@ const montar = () => {
     rodape.append(ordem, rotulo, rotuloM);
   };
 
+  // Só desenho: nenhum item do quadro muda de opacidade, então fechar a aba no meio do play
+  // reabre o quadro como estava. A área não recebe opacidade 0 (o motor multiplicaria a dos filhos).
   const visibilidade = (anterior = -1) => {
+    if (!apresentando || !api()) return;
     const lista = areas(), a = lista[atual], ant = lista[anterior];
-    const els = api().getSceneElementsIncludingDeleted().map((e) => {
-      if (e.isDeleted) return e;
+    const mapa = new Map();
+    for (const e of api().getSceneElements()) {
+      if (e.type === "frame") continue;
       let op = 0;
-      if (fim) op = e.type === "frame" ? 0 : (lista.some((f) => dentro(e, f)) ? (opacidades.get(e.id) ?? e.opacity) : 0);
-      else if (e.type !== "frame" && a && dentro(e, a)) op = opacidades.get(e.id) ?? e.opacity;
-      else if (e.type !== "frame" && ant && dentro(e, ant)) op = Math.round((opacidades.get(e.id) ?? e.opacity) * 0.45);
-      return op === e.opacity ? e : { ...e, opacity: op };
-    });
-    api().updateScene({ elements: els, captureUpdate: "NEVER" });
+      if (fim) op = lista.some((f) => dentro(e, f)) || criados.includes(e.id) ? e.opacity : 0;
+      else if (a && (dentro(e, a) || criados.includes(e.id))) op = e.opacity;
+      else if (ant && dentro(e, ant)) op = Math.round(e.opacity * 0.45);
+      if (op !== e.opacity) mapa.set(e.id, { opacity: op });
+    }
+    api().setElementRenderOverrides(mapa);
   };
   const camera = (alvo, ms, recuo = 0) => new Promise((ok) => {
-    cancelAnimationFrame(voo);
+    cancelarVoo?.();
     const s = api().getAppState(), de = { x: s.scrollX, y: s.scrollY, z: s.zoom.value }, t0 = performance.now();
-    if (menosMovimento || !ms) { api().updateScene({ appState: { scrollX: alvo.scrollX, scrollY: alvo.scrollY, zoom: { value: alvo.zoom } }, captureUpdate: "NEVER" }); return ok(); }
+    let viva = true;
+    cancelarVoo = () => { if (!viva) return; viva = false; cancelAnimationFrame(voo); ok(); };
+    if (menosMovimento || !ms) {
+      api().updateScene({ appState: { scrollX: alvo.scrollX, scrollY: alvo.scrollY, zoom: { value: alvo.zoom } }, captureUpdate: "NEVER" });
+      viva = false; return ok();
+    }
     const passo = (t) => {
+      if (!viva) return;
       const f = Math.min(1, (t - t0) / ms), e = f < 0.5 ? 2 * f * f : 1 - ((-2 * f + 2) ** 2) / 2;
       const z = (de.z + (alvo.zoom - de.z) * e) * (1 - recuo * Math.sin(Math.PI * f));
       api().updateScene({ appState: { scrollX: de.x + (alvo.scrollX - de.x) * e, scrollY: de.y + (alvo.scrollY - de.y) * e, zoom: { value: z } }, captureUpdate: "NEVER" });
-      if (f < 1) voo = requestAnimationFrame(passo); else ok();
+      if (f < 1) voo = requestAnimationFrame(passo); else { viva = false; ok(); }
     };
     voo = requestAnimationFrame(passo);
   });
-  const alvoDe = (a) => { const s = api().getAppState(); return encaixar(a, area.clientWidth, area.clientHeight, s.offsetLeft, s.offsetTop); };
+  const alvoDe = (a) => encaixar(a, area.clientWidth, area.clientHeight);
+  const caixaDe = (lista) => {
+    const x = Math.min(...lista.map((a) => a.x)), y = Math.min(...lista.map((a) => a.y));
+    return { x, y, width: Math.max(...lista.map((a) => a.x + a.width)) - x, height: Math.max(...lista.map((a) => a.y + a.height)) - y };
+  };
+  const reenquadrar = () => {
+    if (!apresentando) return;
+    const lista = areas(); if (!lista.length) return;
+    geracao++;
+    camera(alvoDe(fim ? caixaDe(lista) : lista[atual]), 0);
+    desenharLinha(1);
+  };
 
   const montarBarra = () => {
     const lista = areas();
-    progresso.innerHTML = lista.map((a, i) => `<button type="button" aria-label="Ir para ${a.name || `tela ${i + 1}`}"><i><b></b></i></button>`).join("");
-    [...progresso.children].forEach((b, i) => b.addEventListener("click", () => ir(i)));
-    const b = (nome, rotulo, fn, extra = "") => `<button type="button" data-acao="${nome}" aria-label="${rotulo}" title="${rotulo}" ${extra}>${rotulo}</button>`;
-    barraA.innerHTML = [
-      b("voltar", "Voltar", null), b("play", tocando ? "Pausar" : "Tocar", null), b("avancar", "Avançar", null),
-      b("laser", "Laser", null, `aria-pressed="${ferramenta === "laser"}"`), b("lapis", "Lápis", null, `aria-pressed="${ferramenta === "lapis"}"`),
-      b("texto", "Texto", null, `aria-pressed="${ferramenta === "texto"}"`), b("desfazer", "Desfazer", null, criados.length ? "" : "disabled"),
-      `<button type="button" data-acao="sair" class="sair" aria-label="Sair"><span>Sair</span></button>`,
-      ...(ferramenta === "lapis" || ferramenta === "texto" ? CORES.map(([n, c]) => `<button type="button" class="cor" data-cor="${c}" aria-label="Cor ${n}" aria-pressed="${cor === c}"><i style="background:${c}"></i></button>`).join("") : []),
-    ].join("");
-    barraA.querySelector("[data-acao=voltar]").onclick = () => ir(atual - 1);
-    barraA.querySelector("[data-acao=avancar]").onclick = () => ir(atual + 1);
-    barraA.querySelector("[data-acao=play]").onclick = () => (fim ? ir(0, true) : tocando ? pausar() : tocar());
-    for (const t of ["laser", "lapis", "texto"]) barraA.querySelector(`[data-acao=${t}]`).onclick = () => pegar(ferramenta === t ? null : t);
-    barraA.querySelector("[data-acao=desfazer]").onclick = desfazer;
-    barraA.querySelector("[data-acao=sair]").onclick = sair;
-    barraA.querySelectorAll("[data-cor]").forEach((el) => { el.onclick = () => { cor = el.dataset.cor; aplicarFerramenta(); montarBarra(); }; });
+    progresso.replaceChildren(...lista.map((a, i) => {
+      const b = document.createElement("button"); b.type = "button";
+      b.setAttribute("aria-label", `Ir para ${a.name || `tela ${i + 1}`}`);
+      const trilho = document.createElement("i"); trilho.append(document.createElement("b")); b.append(trilho);
+      b.addEventListener("click", () => ir(i));
+      return b;
+    }));
+    const botaoA = (nome, rotulo, fn, pressionado) => {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.acao = nome;
+      b.setAttribute("aria-label", rotulo); b.title = rotulo; b.textContent = rotulo;
+      if (pressionado !== undefined) b.setAttribute("aria-pressed", String(pressionado));
+      b.onclick = fn; return b;
+    };
+    const botoes = [
+      botaoA("voltar", "Voltar", () => ir(atual - 1)),
+      botaoA("play", tocando ? "Pausar" : "Tocar", () => (fim ? ir(0, true) : tocando ? pausar() : tocar())),
+      botaoA("avancar", "Avançar", () => ir(atual + 1)),
+      botaoA("laser", "Laser", () => pegar(ferramenta === "laser" ? null : "laser"), ferramenta === "laser"),
+      botaoA("lapis", "Lápis", () => pegar(ferramenta === "lapis" ? null : "lapis"), ferramenta === "lapis"),
+      botaoA("texto", "Texto", () => pegar(ferramenta === "texto" ? null : "texto"), ferramenta === "texto"),
+      botaoA("desfazer", "Desfazer", desfazer),
+    ];
+    botoes.at(-1).disabled = !criados.length;
+    const sairB = botaoA("sair", "Sair", sair); sairB.className = "sair";
+    const rotuloSair = document.createElement("span"); rotuloSair.textContent = "Sair"; sairB.replaceChildren(rotuloSair);
+    botoes.push(sairB);
+    if (ferramenta === "lapis" || ferramenta === "texto") for (const [nome, c] of CORES) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "cor"; b.dataset.cor = c;
+      b.setAttribute("aria-label", `Cor ${nome}`); b.setAttribute("aria-pressed", String(cor === c));
+      const amostra = document.createElement("i"); amostra.style.background = c.slice(0, 7); b.append(amostra);
+      b.onclick = () => { cor = c; aplicarFerramenta(); montarBarra(); };
+      botoes.push(b);
+    }
+    barraA.replaceChildren(...botoes);
   };
   const aplicarFerramenta = () => {
-    const a = areas()[atual]; if (!a) return;
-    cor ??= corInicial(a.backgroundColor && a.backgroundColor !== "transparent" ? a.backgroundColor : "#000d3c");
+    const a = areas()[atual]; if (!a || !apresentando) return;
+    cor ??= corInicial(a.backgroundColor && a.backgroundColor !== "transparent" ? a.backgroundColor : FUNDO);
     const z = api().getAppState().zoom.value;
     api().updateScene({ appState: { currentItemStrokeColor: cor, currentItemStrokeWidth: Math.max(1, 5 / z) }, captureUpdate: "NEVER" });
     api().setActiveTool({ type: ferramenta === "lapis" ? "freedraw" : ferramenta === "texto" ? "text" : "selection" });
@@ -143,6 +208,7 @@ const montar = () => {
     });
   };
   const tocar = () => {
+    if (!apresentando) return;
     if (fim) return ir(0, true);
     ferramenta = null; aplicarFerramenta(); tocando = true; inicioTela = performance.now();
     clearTimeout(relogio); relogio = setTimeout(() => ir(atual + 1), Math.max(0, duracao * 1000 - decorrido));
@@ -156,13 +222,15 @@ const montar = () => {
   };
 
   async function ir(i, recomecar = false) {
-    const lista = areas(); if (!lista.length) return;
+    const lista = areas(); if (!lista.length || !apresentando) return;
+    const minha = ++geracao;
+    const viva = () => apresentando && minha === geracao;
     clearTimeout(relogio); decorrido = 0;
     if (i >= lista.length) {
       fim = true; tocando = false; ferramenta = null; aplicarFerramenta(); visibilidade();
-      const x = Math.min(...lista.map((a) => a.x)), y = Math.min(...lista.map((a) => a.y));
-      const caixa = { x, y, width: Math.max(...lista.map((a) => a.x + a.width)) - x, height: Math.max(...lista.map((a) => a.y + a.height)) - y };
-      await camera(alvoDe(caixa), 1500, 0.5); desenharLinha(1);
+      await camera(alvoDe(caixaDe(lista)), 1500, 0.5);
+      if (!viva()) return;
+      desenharLinha(1);
       dizer("Fim. Toque numa tela para voltar a ela.", 0); montarBarra(); avancarProgresso(); return;
     }
     const anterior = fim ? -1 : atual;
@@ -171,8 +239,18 @@ const montar = () => {
     visibilidade(anterior);
     dizer(`Tela ${atual + 1} de ${lista.length}: ${a.name || ""}`, 1800);
     const vooMs = menosMovimento ? 170 : longe ? 1500 : 1150;
-    const linha = (async () => { const t0 = performance.now(); while (apresentando && performance.now() - t0 < vooMs + 750) { desenharLinha(menosMovimento ? 1 : Math.min(1, (performance.now() - t0) / (vooMs + 750))); await new Promise(requestAnimationFrame); } desenharLinha(1); })();
-    await camera(alvoDe(a), vooMs, longe ? 0.5 : 0.28); await linha;
+    const linha = (async () => {
+      const t0 = performance.now();
+      while (viva() && performance.now() - t0 < vooMs + 750) {
+        desenharLinha(menosMovimento ? 1 : Math.min(1, (performance.now() - t0) / (vooMs + 750)));
+        await new Promise(requestAnimationFrame);
+      }
+      if (viva()) desenharLinha(1);
+    })();
+    await camera(alvoDe(a), vooMs, longe ? 0.5 : 0.28);
+    if (!viva()) return;
+    await linha;
+    if (!viva()) return;
     visibilidade(); aplicarFerramenta(); montarBarra(); avancarProgresso();
     if (tocando || recomecar) tocar();
   }
@@ -180,24 +258,50 @@ const montar = () => {
   async function comecar(i = 0) {
     const lista = areas(); if (!lista.length || apresentando) return;
     const s = api().getAppState();
-    antes = { scrollX: s.scrollX, scrollY: s.scrollY, zoom: s.zoom.value, fundo: s.viewBackgroundColor, cheia: cheia() };
-    opacidades = new Map(api().getSceneElements().map((e) => [e.id, e.opacity]));
-    conhecidos = new Set(api().getSceneElementsIncludingDeleted().map((e) => e.id)); criados = []; cor = null; ferramenta = null; fim = false;
-    apresentando = true; pagina.classList.add("apresentando");
+    antes = {
+      scrollX: s.scrollX, scrollY: s.scrollY, zoom: s.zoom.value, fundo: s.viewBackgroundColor, cheia: cheia(),
+      corLapis: s.currentItemStrokeColor, larguraLapis: s.currentItemStrokeWidth,
+      ferramenta: s.activeTool?.type ?? "selection",
+    };
+    conhecidos = new Set(api().getSceneElementsIncludingDeleted().map((e) => e.id));
+    criados = []; pendentes = new Set(); cor = null; ferramenta = null; fim = false;
+    apresentando = true; geracao++;
+    window.lousaApresentacao = { ativa: true, fundo: antes.fundo, corLapis: antes.corLapis, larguraLapis: antes.larguraLapis, scrollX: antes.scrollX, scrollY: antes.scrollY, zoom: antes.zoom };
+    pagina.classList.add("apresentando");
     captura.hidden = laserTela.hidden = progresso.hidden = barraA.hidden = false;
-    api().updateScene({ appState: { viewBackgroundColor: "#000d3cff", selectedElementIds: {} }, captureUpdate: "NEVER" });
+    api().updateScene({ appState: { viewBackgroundColor: FUNDO, selectedElementIds: {} }, captureUpdate: "NEVER" });
     if (!antes.cheia) { const m = moldura(); try { await m.requestFullscreen(); } catch { m.classList.add("cheia"); } }
+    if (!apresentando) return;
     tocando = true; atual = i; montarBarra(); acordar(); await ir(i, true);
   }
+
+  const prenderPendentes = () => {
+    if (!pendentes.size) return;
+    const a = areas()[atual];
+    const ids = new Set(pendentes); pendentes = new Set();
+    if (a && !fim) api().updateScene({
+      elements: api().getSceneElementsIncludingDeleted().map((e) => (ids.has(e.id) && !e.containerId ? { ...e, frameId: a.id } : e)),
+      captureUpdate: "NEVER",
+    });
+    visibilidade();
+  };
+
   async function sair() {
     if (!apresentando) return;
-    apresentando = false; tocando = false; ferramenta = null; clearTimeout(relogio); cancelAnimationFrame(voo);
-    const els = api().getSceneElementsIncludingDeleted().map((e) => (opacidades.has(e.id) ? { ...e, opacity: opacidades.get(e.id) } : e));
-    api().updateScene({ elements: els, appState: { viewBackgroundColor: antes.fundo }, captureUpdate: "NEVER" });
-    api().setActiveTool({ type: "selection" });
+    apresentando = false; geracao++; tocando = false; ferramenta = null;
+    clearTimeout(relogio); cancelarVoo?.();
+    prenderPendentes();
+    api().setElementRenderOverrides(new Map());
+    api().updateScene({
+      appState: { viewBackgroundColor: antes.fundo, currentItemStrokeColor: antes.corLapis, currentItemStrokeWidth: antes.larguraLapis },
+      captureUpdate: "NEVER",
+    });
+    api().setActiveTool({ type: antes.ferramenta === "freedraw" || antes.ferramenta === "text" ? antes.ferramenta : "selection" });
     captura.hidden = laserTela.hidden = progresso.hidden = barraA.hidden = aviso.hidden = true;
+    desenharLinha(1);
     await camera(antes, 1100);
     pagina.classList.remove("apresentando");
+    window.lousaApresentacao = { ativa: false };
     const m = moldura();
     if (!antes.cheia && cheia()) { if (m.ownerDocument.fullscreenElement === m) await m.ownerDocument.exitFullscreen().catch(() => {}); m.classList.remove("cheia"); }
     if (criados.length) dizer("O que você riscou ficou nos quadros.");
@@ -205,26 +309,31 @@ const montar = () => {
   }
   botao.addEventListener("click", () => comecar(0));
 
-  // Riscos e textos novos ficam presos à área e entram no desfazer só da apresentação.
   setInterval(() => {
     if (!apresentando) return;
     const novos = api().getSceneElements().filter((e) => !conhecidos.has(e.id) && e.type !== "frame");
-    for (const e of novos) { conhecidos.add(e.id); if (!e.containerId) criados.push(e.id); }
-    if (novos.length) {
-      const a = areas()[atual];
-      if (a && !fim) api().updateScene({ elements: api().getSceneElementsIncludingDeleted().map((e) => (novos.some((n) => n.id === e.id) ? { ...e, frameId: a.id } : e)), captureUpdate: "NEVER" });
-      montarBarra();
+    for (const e of novos) { conhecidos.add(e.id); if (!e.containerId) { criados.push(e.id); pendentes.add(e.id); } }
+    if (novos.length) { visibilidade(); montarBarra(); }
+    if (pendentes.size && !api().getAppState().editingTextElement && ferramenta !== "texto") {
+      const textos = [...pendentes].filter((id) => api().getSceneElements().find((e) => e.id === id)?.type === "text");
+      if (textos.length) prenderPendentes();
     }
     avancarProgresso();
   }, 250);
+  addEventListener("pointerup", () => { if (apresentando) setTimeout(prenderPendentes, 0); }, true);
+  addEventListener("resize", reenquadrar);
+  addEventListener("orientationchange", () => setTimeout(reenquadrar, 60));
 
   let toqueX = null;
   captura.addEventListener("pointerdown", (e) => { toqueX = e.clientX; acordar(); });
   captura.addEventListener("pointerup", (e) => {
     if (ferramenta === "laser" || toqueX === null) return;
     const dx = e.clientX - toqueX; toqueX = null;
-    if (fim) { const s = api().getAppState(), px = (e.offsetX - s.offsetLeft) / s.zoom.value - s.scrollX, py = (e.offsetY - s.offsetTop) / s.zoom.value - s.scrollY;
-      const i = areas().findIndex((a) => px >= a.x && px <= a.x + a.width && py >= a.y && py <= a.y + a.height); if (i >= 0) ir(i); return; }
+    if (fim) {
+      const s = api().getAppState(), px = e.offsetX / s.zoom.value - s.scrollX, py = e.offsetY / s.zoom.value - s.scrollY;
+      const i = areas().findIndex((a) => px >= a.x && px <= a.x + a.width && py >= a.y && py <= a.y + a.height);
+      if (i >= 0) ir(i); return;
+    }
     ir(atual + (dx < -40 ? 1 : dx > 40 ? -1 : 1));
   });
   const rastro = [];
@@ -249,25 +358,37 @@ const montar = () => {
   const tecla = (e) => {
     if (!apresentando) return;
     const s = api().getAppState();
-    if (s.editingTextElement || /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? "")) return;
+    const editando = !!s.editingTextElement || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? "") || document.activeElement?.isContentEditable;
+    if (editando && e.key !== "Escape") return;
     const k = e.key.toLowerCase();
     const mapa = { arrowright: () => ir(atual + 1), pagedown: () => ir(atual + 1), " ": () => ir(atual + 1), arrowleft: () => ir(atual - 1), pageup: () => ir(atual - 1), home: () => ir(0), end: () => ir(areas().length), p: () => (tocando ? pausar() : tocar()), l: () => pegar(ferramenta === "laser" ? null : "laser"), d: () => pegar(ferramenta === "lapis" ? null : "lapis"), t: () => pegar(ferramenta === "texto" ? null : "texto") };
-    if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); e.stopImmediatePropagation(); desfazer(); return; }
-    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); ferramenta ? pegar(null) : sair(); return; }
-    if (mapa[k]) { e.preventDefault(); e.stopImmediatePropagation(); acordar(); mapa[k](); }
+    const emBotao = /BUTTON/.test(document.activeElement?.tagName ?? "");
+    if (e.key === "Tab" || (emBotao && (e.key === "Enter" || e.key === " "))) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey) { desfazer(); return; }
+    if (e.key === "Escape") { ferramenta ? pegar(null) : sair(); return; }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && mapa[k]) { acordar(); mapa[k](); }
   };
   addEventListener("keydown", tecla, true);
   try { moldura().ownerDocument.addEventListener("keydown", tecla, true); } catch { /* fora do Painel */ }
   addEventListener("pointermove", acordar);
-  // Em tela cheia o Esc é do navegador: sair dela fecha a apresentação direto.
-  moldura().ownerDocument.addEventListener("fullscreenchange", () => { if (apresentando && antes && !antes.cheia && !cheia()) sair(); });
+  moldura().ownerDocument.addEventListener("fullscreenchange", () => {
+    if (!apresentando || !antes) return;
+    if (!antes.cheia && !cheia()) sair(); else setTimeout(reenquadrar, 60);
+  });
   document.addEventListener("visibilitychange", () => { if (apresentando && tocando) document.hidden ? pausar() : tocar(); });
 
   let assinatura = "";
   const ciclo = () => {
     const lista = areas(), s = api()?.getAppState();
     const nova = lista.map((a) => [a.id, a.name, a.x, a.y, a.width, a.height].join(":")).join("|") + (s ? `|${s.scrollX}|${s.scrollY}|${s.zoom.value}|${area.clientWidth}x${area.clientHeight}` : "");
-    try { if (nova !== assinatura) { assinatura = nova; if (!apresentando) { refrescarRodape(); desenharLinha(1); } else desenharLinha(1); } } catch { assinatura = ""; }
+    try {
+      if (nova !== assinatura) {
+        assinatura = nova;
+        if (!apresentando) refrescarRodape();
+        desenharLinha(1);
+      }
+    } catch { assinatura = ""; }
     requestAnimationFrame(ciclo);
   };
   refrescarRodape(); ciclo();

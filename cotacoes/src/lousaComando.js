@@ -1,10 +1,24 @@
-// Barra / da Lousa (item 56): busca no índice de 655 itens, leitura do comando e das modalidades.
+// Barra / da Lousa (item 56): busca no índice de itens, leitura do comando e das modalidades.
 // Lógica pura, sem tela: a Lousa usa para montar a lista e o Painel usa para desenhar o cartão vivo.
 import { LOUSA_INDICE, LOUSA_INDICE_META } from './lousaIndice.generated.js'
 
 export { LOUSA_INDICE_META }
+export const LIMITE_CARTOES = 12
 export const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const limpo = (t) => semAcento(t).replace(/[^a-z0-9]+/g, ' ').trim()
+
+// Arquivo de outra pessoa pode trazer comando defeituoso: só texto curto e válido vira cartão.
+// Surrogate solto quebra encodeURIComponent e apagava a Lousa inteira, mesmo recarregando.
+export function comandoValido(v) {
+  if (typeof v !== 'string') return false
+  const t = v.trim()
+  if (!t || t.length > 500 || !t.startsWith('/')) return false
+  if ([...t].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) return false
+  try { encodeURIComponent(t) } catch { return false }
+  return true
+}
+export const tituloValido = (v, reserva = 'Cartão do Painel') =>
+  typeof v === 'string' && v.trim() && v.length <= 160 && comandoValido(`/${v}`) ? v.trim() : reserva
 
 // Tupla do índice gerado -> item nomeado.
 export const ITENS = LOUSA_INDICE.map(([id, comando, nome, busca, grupo, subgrupo, tipo, parametros, fonte, tela, blocoId, estado, descricao]) => ({
@@ -54,71 +68,151 @@ export function lerPeriodo(texto) {
 export const lerFrequencia = (texto) => {
   const t = semAcento(texto)
   if (/\b(mensal|mes a mes)\b/.test(t)) return 'mensal'
-  if (/\b(semanal|semana)\b/.test(t)) return 'semanal'
+  if (/\b(semanal|semana a semana)\b/.test(t)) return 'semanal'
   if (/\b(diario|diaria|dia a dia)\b/.test(t)) return 'diário'
   return null
 }
 
-// Modalidades da comparação: as do comparador (creditModalities) + BNDES em duas linhas.
+// Modalidades da comparação: as do comparador (creditModalities) + BNDES em linhas distintas.
 // CDC e CPR têm calculadora própria e parâmetros próprios: entram declaradas, sem cotação inventada.
 // Comparação de investimento: backlog de Fernando em 29/12/2026 às 20h44, não construir agora.
 export const MODALIDADES_COMANDO = [
-  { id: 'giro-pre', nome: 'Capital de Giro prefixado', apelidos: ['capitaldegiro', 'capital de giro', 'giro', 'giro prefixado', 'giro pre'] },
-  { id: 'giro-cdi', nome: 'Capital de Giro pós-CDI', apelidos: ['giro cdi', 'giro pos', 'giro pós-cdi', 'capital de giro cdi'] },
-  { id: 'desconto', nome: 'Desconto de duplicata', apelidos: ['desconto', 'desconto de duplicata', 'desconto de recebiveis', 'antecipacao'] },
-  { id: 'conta-garantida', nome: 'Conta Garantida', apelidos: ['conta garantida', 'contagarantida', 'cg'] },
-  { id: 'bndes-finame', nome: 'BNDES Finame Materiais', apelidos: ['bndes finame materiais', 'finame materiais', 'finame', 'bndes finame'] },
-  { id: 'bndes-giro', nome: 'BNDES Giro', apelidos: ['bndes giro'] },
-  { id: 'bndes-tlp', nome: 'BNDES TLP', apelidos: ['bndes tlp', 'tlp'] },
-  { id: 'bndes-tfb', nome: 'BNDES TFB', apelidos: ['bndes tfb', 'tfb'] },
-  { id: '4131', nome: '4131 com NDF', apelidos: ['4131', 'emprestimo externo', 'ndf'] },
-  { id: 'finimp', nome: 'FINIMP', apelidos: ['finimp'] },
-  { id: 'cdc', nome: 'CDC', apelidos: ['cdc'], propria: 'cdc' },
-  { id: 'cpr', nome: 'CPR', apelidos: ['cpr'], propria: 'cpr' },
-  { id: 'outra', nome: 'Outra modalidade', apelidos: ['outra modalidade', 'outra'] },
+  { id: 'giro-pre', nome: 'Capital de Giro prefixado', apelidos: ['capitaldegiro', 'capital de giro', 'giro', 'giro prefixado', 'giro pre'], origem: '#calculadora/giro' },
+  { id: 'giro-cdi', nome: 'Capital de Giro pós-CDI', apelidos: ['giro cdi', 'giro pos', 'giro pós-cdi', 'capital de giro cdi'], origem: '#calculadora/giro' },
+  { id: 'desconto', nome: 'Desconto de duplicata', apelidos: ['desconto', 'desconto de duplicata', 'desconto de recebiveis', 'antecipacao'], origem: '#calculadora/analise-desconto' },
+  { id: 'conta-garantida', nome: 'Conta Garantida', apelidos: ['conta garantida', 'contagarantida', 'cg'], origem: '#calculadora/conta-garantida' },
+  { id: 'bndes-finame', nome: 'BNDES Finame Materiais · TFB', apelidos: ['bndes finame materiais', 'finame materiais', 'finame', 'bndes finame'], origem: '#calculadora/finame-materiais' },
+  { id: 'bndes-giro', nome: 'BNDES Giro', apelidos: ['bndes giro'], origem: '#bndes' },
+  { id: 'bndes-tlp', nome: 'BNDES Finame · TLP', apelidos: ['bndes tlp', 'tlp', 'finame tlp'], origem: '#calculadora/finame-materiais' },
+  { id: 'bndes-tfb', nome: 'BNDES TFB (linha do Finame Materiais)', apelidos: ['bndes tfb', 'tfb'], origem: '#calculadora/finame-materiais' },
+  { id: '4131', nome: '4131 com NDF', apelidos: ['4131', 'emprestimo externo', 'ndf'], origem: '#calculadora/emprestimo-4131' },
+  { id: 'finimp', nome: 'FINIMP', apelidos: ['finimp'], origem: '#calculadora/finimp' },
+  { id: 'cdc', nome: 'CDC', apelidos: ['cdc'], propria: 'cdc', origem: '#calculadora/cdc' },
+  { id: 'cpr', nome: 'CPR', apelidos: ['cpr'], propria: 'cpr', origem: '#calculadoras' },
+  { id: 'outra', nome: 'Outra modalidade', apelidos: ['outra modalidade', 'outra'], origem: '#calculadora/comparador-credito' },
 ]
 export function lerModalidades(texto) {
   const t = ` ${limpo(texto)} `
   if (/\b(todas|todos|todas as modalidades|todas elegiveis)\b/.test(t)) return MODALIDADES_COMANDO.map((m) => m.id)
   const achadas = []
-  for (const m of [...MODALIDADES_COMANDO].sort((a, b) => Math.max(...b.apelidos.map((x) => x.length)) - Math.max(...a.apelidos.map((x) => x.length))))
+  for (const m of [...MODALIDADES_COMANDO].sort((a, b) => Math.max(...b.apelidos.map((x) => limpo(x).length)) - Math.max(...a.apelidos.map((x) => limpo(x).length))))
     if (m.apelidos.some((a) => t.includes(` ${limpo(a)} `) || t.includes(` ${limpo(a)};`))) achadas.push(m.id)
   return [...new Set(achadas)]
 }
 
-const numero = (t) => {
-  const m = semAcento(t).match(/([\d.,]+)\s*(mm|milhoes|milhao|mi|mil|k)?\b/)
+// Número em português: 5.000.000 · 5,5 · 1.5 (ponto decimal) · 5MM · 1 milhão · 5 bilhões.
+export function numeroPt(texto) {
+  const m = semAcento(texto).match(/(\d+(?:[.,]\d+)*)\s*(trilhoes|trilhao|tri|bilhoes|bilhao|bi|milhoes|milhao|mm|mi|mil|k)?\b/)
   if (!m) return null
-  let v = Number(m[1].replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'))
+  let bruto = m[1]
+  if (bruto.includes('.') && bruto.includes(',')) bruto = bruto.replace(/\./g, '').replace(',', '.')
+  else if (bruto.includes(',')) bruto = bruto.replace(',', '.')
+  else if (/^\d{1,3}(\.\d{3})+$/.test(bruto)) bruto = bruto.replace(/\./g, '')
+  let v = Number(bruto)
   if (!Number.isFinite(v)) return null
-  if (['mm', 'milhoes', 'milhao', 'mi'].includes(m[2])) v *= 1e6
-  else if (['mil', 'k'].includes(m[2])) v *= 1e3
+  const u = m[2]
+  if (['trilhoes', 'trilhao', 'tri'].includes(u)) v *= 1e12
+  else if (['bilhoes', 'bilhao', 'bi'].includes(u)) v *= 1e9
+  else if (['milhoes', 'milhao', 'mm', 'mi'].includes(u)) v *= 1e6
+  else if (['mil', 'k'].includes(u)) v *= 1e3
   return v
 }
 
 // /cálculo capitaldegiro;5MM;36meses;0 carência;1,5%;compare com BNDES finame materiais
-// Aceita ponto e vírgula ou espaços. Campo que falta volta em `faltam`, sem inventar.
+// Cada campo separado por ponto e vírgula é lido com a sua unidade. Sem ponto e vírgula,
+// os rótulos (carência, %, meses) separam os campos. Ambíguo vira pergunta em `faltam`,
+// nunca número chutado: sinal negativo, taxa ao ano, CDI + x% e unidade desconhecida param aqui.
 export function lerCalculo(texto) {
   const bruto = String(texto ?? '').replace(/^\s*\/?\s*(calculo|cálculo)\b/i, '').trim()
-  const [antes, ...resto] = bruto.split(/\bcompare(?:\s+com)?\b/i)
-  const comparar = resto.length ? lerModalidades(resto.join(' compare ')) : []
-  const partes = antes.split(';').map((p) => p.trim()).filter(Boolean)
-  const junto = partes.length > 1 ? partes.join(';') : antes
-  const modalidades = lerModalidades(partes[0] ?? antes)
-  const principal = modalidades[0] ?? null
-  const valor = numero(junto.match(/(?:valor\s*)?([\d.,]+\s*(?:mm|milhoes|milhao|mi|mil|k)?)\b/i)?.[1] ?? '')
-  const prazo = Number(semAcento(junto).match(/(\d+)\s*(?:meses|mes)\b/)?.[1]) || null
-  const carenciaM = semAcento(junto).match(/(\d+)\s*(?:meses\s*)?(?:de\s*)?carencia|carencia\s*(?:de\s*)?(\d+)/)
-  const carencia = carenciaM ? Number(carenciaM[1] ?? carenciaM[2]) : null
-  const taxaM = junto.match(/([\d.,]+)\s*%/)
-  const taxa = taxaM ? Number(taxaM[1].replace(',', '.')) : null
+  const semAc = semAcento(bruto)
+  const corte = semAc.search(/\bcompare(?:\s+com)?\b/)
+  const antes = corte >= 0 ? bruto.slice(0, corte) : bruto
+  const comparar = corte >= 0 ? lerModalidades(bruto.slice(corte)) : []
   const faltam = []
-  if (!principal) faltam.push('modalidade')
-  if (!(valor > 0)) faltam.push('valor')
-  if (!prazo) faltam.push('prazo em meses')
-  if (carencia === null) faltam.push('carência em meses')
-  if (taxa === null && principal && !['bndes-finame', 'bndes-giro', 'bndes-tlp', 'bndes-tfb'].includes(principal)) faltam.push('taxa')
-  if (resto.length && !comparar.length) faltam.push('modalidade da comparação')
+  let principal = null, valor = null, prazo = null, carencia = null, taxa = null
+  let taxaPedida = false
+
+  const confirmar = (msg) => { if (!faltam.includes(msg)) faltam.push(msg) }
+  const inteiro = (campo, rotulo) => {
+    const m = semAcento(campo).match(/(\d+)(?:[.,](\d+))?/)
+    if (!m) return null
+    if (m[2] && Number(m[2]) !== 0) { confirmar(`confirmar ${rotulo} inteiro (veio ${m[0]})`); return null }
+    return Number(m[1])
+  }
+  const lerTaxa = (campo) => {
+    const t = semAcento(campo)
+    taxaPedida = true
+    if (/\b(cdi|selic|ipca|igpm|tr)\b/.test(t)) { confirmar('confirmar taxa: indexador (CDI/Selic/IPCA) não é taxa fixa mensal; informe a taxa fixa ou use a modalidade pós-CDI'); return }
+    if (/\b(ao ano|a\.a\.?|anual)\b/.test(t)) { confirmar('confirmar taxa: veio ao ano; informe a taxa ao mês'); return }
+    const v = numeroPt(t.replace('%', ''))
+    if (v === null || !(v > 0)) { confirmar('confirmar taxa ao mês'); return }
+    taxa = v
+  }
+  const lerValor = (campo) => {
+    const t = semAcento(campo).replace(/r\$/g, ' ').trim()
+    const m = t.match(/^(\d+(?:[.,]\d+)*)\s*([a-z]+)?$/)
+    if (!m) { confirmar(`confirmar valor (não entendi “${campo.trim()}”)`); return }
+    const unidades = ['trilhoes', 'trilhao', 'tri', 'bilhoes', 'bilhao', 'bi', 'milhoes', 'milhao', 'mm', 'mi', 'mil', 'k', 'reais', 'real']
+    if (m[2] && !unidades.includes(m[2])) { confirmar(`confirmar unidade do valor (“${m[2]}” não é conhecida; use mil, MM, milhões ou bilhões)`); return }
+    const v = numeroPt(t)
+    if (!(v > 0)) { confirmar('confirmar valor maior que zero'); return }
+    valor = v
+  }
+  const classificar = (campoOriginal) => {
+    let campo = campoOriginal.trim()
+    if (!campo) return
+    const t = semAcento(campo)
+    if (/-\s*\d/.test(t)) { confirmar(`confirmar sinal negativo em “${campo}”`); return }
+    // Modalidade pode vir junto do valor no mesmo campo (giro 5MM): tira o nome e segue com o resto.
+    const mods = lerModalidades(campo)
+    if (mods.length && principal === null && !/%|carencia|meses|anos/.test(t)) {
+      principal = mods[0]
+      const apelido = MODALIDADES_COMANDO.find((m) => m.id === principal).apelidos
+        .map((a) => limpo(a)).sort((a, b) => b.length - a.length).find((a) => ` ${limpo(campo)} `.includes(` ${a} `))
+      const resto = limpo(campo).replace(apelido ?? '', '').trim()
+      if (!resto) return
+      campo = resto
+    } else if (mods.length && principal === null && campo.trim() === '4131') { principal = '4131'; return }
+    const tc = semAcento(campo)
+    if (/carencia/.test(tc)) { carencia = inteiro(tc, 'carência'); return }
+    if (tc.includes('%') || /\b(cdi|selic|ipca)\s*\+/.test(tc)) { lerTaxa(campo); return }
+    if (/(meses|mes)\b/.test(tc)) { prazo = inteiro(tc, 'prazo'); return }
+    if (/(anos|ano)\b/.test(tc)) { const n = inteiro(tc, 'prazo'); prazo = n === null ? null : n * 12; return }
+    if (/^(valor|principal)\b/.test(tc)) { lerValor(tc.replace(/^(valor|principal)\s*(de)?\s*/, '')); return }
+    if (/^(prazo)\b/.test(tc)) { prazo = inteiro(tc, 'prazo'); return }
+    if (/^(taxa)\b/.test(tc)) { lerTaxa(tc); return }
+    lerValor(campo)
+  }
+
+  if (antes.includes(';')) {
+    for (const campo of antes.split(';')) classificar(campo)
+  } else {
+    // Sem ponto e vírgula: recorta pelos rótulos, nesta ordem, e o que sobra é modalidade/valor.
+    let resto = ` ${antes.trim()} `
+    const recortar = (re, fn) => { const m = resto.match(re); if (m) { fn(m[0]); resto = resto.replace(m[0], ' ') } }
+    if (/-\s*\d/.test(semAcento(resto))) confirmar('confirmar sinal negativo no comando')
+    recortar(/\d+\s*(?:meses\s*)?(?:de\s*)?carência\b|carência\s*(?:de\s*)?\d+\s*(?:meses)?/i, (c) => { carencia = inteiro(c, 'carência') })
+    recortar(/[\d.,]+\s*%\s*(?:ao ano|a\.a\.?|ao mês|a\.m\.?)?/i, lerTaxa)
+    if (/\b(cdi|selic|ipca)\s*\+/i.test(resto)) { confirmar('confirmar taxa: indexador (CDI/Selic/IPCA) não é taxa fixa mensal'); resto = resto.replace(/\b(cdi|selic|ipca)\s*\+\s*[\d.,]+\s*%?/i, ' ') }
+    recortar(/\d+(?:[.,]\d+)?\s*(?:meses|mês|mes)\b/i, (c) => { prazo = inteiro(c, 'prazo') })
+    recortar(/\d+(?:[.,]\d+)?\s*(?:anos|ano)\b/i, (c) => { const n = inteiro(c, 'prazo'); prazo = n === null ? null : n * 12 })
+    const mods = lerModalidades(resto)
+    if (mods.length) {
+      principal = mods[0]
+      for (const a of MODALIDADES_COMANDO.find((m) => m.id === principal).apelidos)
+        resto = resto.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ')
+    }
+    resto = resto.replace(/\b(valor|principal|prazo|taxa|de)\b/gi, ' ').trim()
+    if (resto) lerValor(resto)
+  }
+
+  if (!principal) faltam.unshift('modalidade')
+  if (!(valor > 0) && !faltam.some((f) => f.includes('valor'))) faltam.push('valor')
+  if (!prazo && !faltam.some((f) => f.includes('prazo'))) faltam.push('prazo em meses')
+  if (carencia === null && !faltam.some((f) => f.includes('carência'))) faltam.push('carência em meses')
+  const bndes = principal && principal.startsWith('bndes')
+  if (taxa === null && principal && !bndes && !taxaPedida) faltam.push('taxa ao mês')
+  if (corte >= 0 && !comparar.length) faltam.push('modalidade da comparação')
   return { principal, comparar, valor, prazo, carencia, taxa, faltam, texto: bruto }
 }
 
@@ -138,25 +232,41 @@ export function estadoTooltip(texto) {
   }
 }
 
+const ORIGEM_TELA = {
+  Mercado: '#resumo', Juros: '#juros', Cenários: '#cenarios', BNDES: '#bndes', Bancos: '#bancos',
+  Setores: '#setores', Notícias: '#noticias', Calculadoras: '#calculadoras', Aprender: '#aprender', Dados: '#setores/veiculos-pesados',
+}
+export const origemDoItem = (item) => {
+  if (!item) return '#resumo'
+  const rota = item.id.startsWith('rota-') ? item.id.slice(5).replace(/-/g, '/') : null
+  if (rota && /^(calculadora|cenarios|setores|bancos|juros|resumo|bndes|noticias|aprender|feriados|config|ma)/.test(rota)) return `#${rota}`
+  return ORIGEM_TELA[item.tela] ?? ORIGEM_TELA[item.grupo] ?? '#resumo'
+}
+
 // Comando inteiro -> cartão para inserir. Nunca inventa: item sem bloco entra declarado.
 export function lerComando(texto) {
   const bruto = String(texto ?? '').trim()
   const semBarra = bruto.replace(/^\//, '')
   if (/^(calculo|cálculo)\b/i.test(semBarra)) {
     const calculo = lerCalculo(bruto)
-    return { tipo: 'calculo', titulo: 'Cálculo comparado', fonte: 'motores das calculadoras do Painel', calculo, comando: bruto }
+    const meta = MODALIDADES_COMANDO.find((m) => m.id === calculo.principal)
+    return { tipo: 'calculo', titulo: 'Cálculo comparado', fonte: 'motores das calculadoras do Painel', calculo, comando: bruto, origem: meta?.origem ?? '#calculadora/comparador-credito' }
   }
-  if (/^calculadora\s*$/i.test(semBarra)) return { tipo: 'calculadoras', titulo: 'Calculadoras utilizáveis', fonte: 'catálogo de calculadoras do Painel', comando: bruto }
+  if (/^calculadora\s*$/i.test(semBarra)) return { tipo: 'calculadoras', titulo: 'Calculadoras utilizáveis', fonte: 'catálogo de calculadoras do Painel', comando: bruto, origem: '#calculadoras' }
   if (/^iof\b/i.test(semBarra)) {
-    const valor = numero(semBarra.replace(/^iof/i, '')), dias = Number(semAcento(semBarra).match(/(\d+)\s*dias?\b/)?.[1]) || null
-    return { tipo: 'iof', titulo: 'IOF', fonte: 'Decreto 6.306/2007, art. 7º e art. 8º, IX (Finame)', valor, dias, comando: bruto }
+    const resto = semBarra.replace(/^iof/i, '')
+    const dias = Number(semAcento(resto).match(/(\d+)\s*dias?\b/)?.[1]) || null
+    const valor = numeroPt(semAcento(resto).replace(/\d+\s*dias?\b/, ''))
+    return { tipo: 'iof', titulo: 'IOF', fonte: 'Decreto 6.306/2007, art. 7º e art. 8º, IX (Finame)', valor, dias, comando: bruto, origem: '#aprender' }
   }
   const periodo = lerPeriodo(semBarra), frequencia = lerFrequencia(semBarra)
-  const busca = semBarra.replace(/\d+\s*(meses|mes|anos|ano|dias|dia)\b/gi, '').replace(/\b(mensal|semanal|diario|diaria)\b/gi, '').trim()
+  const busca = semAcento(semBarra)
+    .replace(/\d+\s*(meses|mes|anos|ano|dias|dia)\b/g, '')
+    .replace(/\b(mensal|semanal|diario|diaria)\b/g, '').trim()
   const item = buscarItens(busca, 1)[0] ?? null
-  if (!item) return { tipo: 'nao-achou', titulo: 'Item não encontrado', fonte: '', comando: bruto, busca }
+  if (!item) return { tipo: 'nao-achou', titulo: 'Item não encontrado', fonte: '', comando: bruto, busca, origem: '#resumo' }
   return {
     tipo: item.estado === 'bloco vivo' ? 'bloco' : 'falta-bloco', item, titulo: item.nome, fonte: item.fonte,
-    periodo, frequencia, comando: bruto,
+    periodo, frequencia, comando: bruto, origem: origemDoItem(item),
   }
 }

@@ -1,30 +1,97 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { restoreElements, CaptureUpdateAction } from "@excalidraw/excalidraw";
-import { buscarItens, estadoTooltip, lerComando } from "../../src/lousaComando.js";
+import { LIMITE_CARTOES, LOUSA_INDICE_META, buscarItens, comandoValido, estadoTooltip, lerComando, tituloValido } from "../../src/lousaComando.js";
 import "./barra-comando.css";
 
-// Barra / da Lousa (item 56): busca nos 655 itens do Painel e insere o cartão vivo no quadro.
+// Barra / da Lousa (item 56): busca nos itens indexados do Painel e insere o cartão vivo no quadro.
 // O cartão é um retângulo do quadro (move, redimensiona, duplica, apaga); por cima dele, uma
 // janela do próprio Painel (?cartao=) desenha a peça ao vivo, também na apresentação.
 const api = () => window.lousaAPI;
 const digitando = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName ?? "") || e.target?.isContentEditable;
 const idNovo = () => Math.random().toString(36).slice(2, 12);
 
+const ehCartao = (e) => !e.isDeleted && e.customData && Object.hasOwn(e.customData, "lousaCartao");
+const contarCartoes = (a) => (a?.getSceneElements() ?? []).filter(ehCartao).length;
+
 function inserir(comando) {
-  const a = api(); if (!a) return false;
+  const a = api(); if (!a) return { ok: false, aviso: "O quadro ainda está abrindo. Tente de novo." };
+  if (!comandoValido(comando)) return { ok: false, aviso: "Comando inválido ou longo demais. Confira e tente de novo." };
+  if (contarCartoes(a) >= LIMITE_CARTOES) return { ok: false, aviso: `Limite de ${LIMITE_CARTOES} cartões vivos neste quadro. Apague um cartão para inserir outro.` };
   const s = a.getAppState(), z = s.zoom.value;
   const largura = Math.min(760, Math.max(340, (s.width - 80) / z)), altura = Math.min(560, Math.max(300, (s.height - 140) / z));
   const x = s.width / 2 / z - s.scrollX - largura / 2, y = s.height / 2 / z - s.scrollY - altura / 2;
   const cartao = lerComando(comando);
   const [el] = restoreElements([{
     id: idNovo(), type: "rectangle", x, y, width: largura, height: altura, angle: 0,
-    strokeColor: "#294766", backgroundColor: "#0d2038", fillStyle: "solid", strokeWidth: 1, strokeStyle: "solid",
+    strokeColor: "#294766ff", backgroundColor: "#0d2038ff", fillStyle: "solid", strokeWidth: 1, strokeStyle: "solid",
     roughness: 0, opacity: 100, groupIds: [], frameId: null, roundness: { type: 3 }, seed: Math.floor(Math.random() * 2 ** 31),
     version: 1, versionNonce: Math.floor(Math.random() * 2 ** 31), isDeleted: false, boundElements: null, updated: Date.now(),
     link: null, locked: false, customData: { lousaCartao: comando, titulo: cartao.titulo },
   }], null, { repairBindings: true });
   a.updateScene({ elements: [...a.getSceneElementsIncludingDeleted(), el], appState: { selectedElementIds: { [el.id]: true } }, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
-  return true;
+  return { ok: true };
+}
+
+class ProtecaoCartao extends Component {
+  state = { falhou: false };
+  static getDerivedStateFromError() { return { falhou: true }; }
+  render() {
+    return this.state.falhou
+      ? <div className="cartao-invalido" style={this.props.estilo} role="alert">Este cartão não pôde ser montado. Os outros cartões e o quadro não foram afetados. Selecione pela alça e apague se quiser.</div>
+      : this.props.children;
+  }
+}
+
+function moverCartao(id, mudanca) {
+  const a = api(); if (!a) return;
+  a.updateScene({
+    elements: a.getSceneElementsIncludingDeleted().map((e) => (e.id === id ? { ...e, ...mudanca(e), version: e.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31) } : e)),
+    appState: { selectedElementIds: { [id]: true } },
+    captureUpdate: CaptureUpdateAction.EVENTUALLY,
+  });
+}
+
+function CartaoVivo({ e, s, vivo }) {
+  const z = s.zoom.value;
+  const estilo = {
+    left: s.offsetLeft + (e.x + s.scrollX) * z, top: s.offsetTop + (e.y + s.scrollY) * z,
+    width: e.width * z, height: e.height * z, opacity: (e.opacity ?? 100) / 100,
+    transform: e.angle ? `rotate(${e.angle}rad)` : undefined, transformOrigin: "center",
+  };
+  const valido = comandoValido(e.customData.lousaCartao);
+  const titulo = tituloValido(e.customData.titulo, valido ? lerComando(e.customData.lousaCartao).titulo : "Cartão inválido");
+  const origem = valido ? lerComando(e.customData.lousaCartao).origem : null;
+  const arrastar = (modo) => (ev) => {
+    ev.preventDefault(); ev.stopPropagation();
+    const x0 = ev.clientX, y0 = ev.clientY, base = { x: e.x, y: e.y, width: e.width, height: e.height };
+    ev.currentTarget.setPointerCapture?.(ev.pointerId);
+    const mover = (m) => {
+      const dx = (m.clientX - x0) / z, dy = (m.clientY - y0) / z;
+      moverCartao(e.id, () => modo === "mover"
+        ? { x: base.x + dx, y: base.y + dy }
+        : { width: Math.max(260, base.width + dx), height: Math.max(200, base.height + dy) });
+    };
+    const soltar = () => { removeEventListener("pointermove", mover); removeEventListener("pointerup", soltar); };
+    addEventListener("pointermove", mover); addEventListener("pointerup", soltar);
+  };
+  const selecionar = () => api()?.updateScene({ appState: { selectedElementIds: { [e.id]: true } }, captureUpdate: CaptureUpdateAction.NEVER });
+  return <ProtecaoCartao estilo={estilo}>
+    <div className="cartao-vivo" style={estilo}>
+      {valido && vivo
+        ? <iframe title={`Cartão vivo: ${titulo}`} src={`../index.html?cartao=${encodeURIComponent(e.customData.lousaCartao)}`} loading="lazy" />
+        : <div className="cartao-invalido" role="alert">{valido
+          ? `Limite de ${LIMITE_CARTOES} cartões vivos: este fica pausado. Apague outro cartão para ele voltar.`
+          : "Cartão com comando inválido (arquivo com defeito). O quadro continua aberto: selecione pela alça e apague este retângulo."}</div>}
+      <button type="button" className="cartao-alca" aria-label={`Pegar cartão ${titulo}. Arraste para mover; duplo clique abre a tela de origem.`}
+        title="Arraste para mover · duplo clique abre a origem"
+        onPointerDown={arrastar("mover")} onClick={selecionar}
+        onDoubleClick={(ev) => { ev.preventDefault(); if (origem) window.open(`../index.html${origem}`, "_blank", "noopener"); }}>
+        <span aria-hidden="true">⠿</span> {titulo}
+      </button>
+      <button type="button" className="cartao-canto" aria-label={`Redimensionar cartão ${titulo}`} title="Arraste para redimensionar"
+        onPointerDown={arrastar("tamanho")} onClick={selecionar} />
+    </div>
+  </ProtecaoCartao>;
 }
 
 function CartoesVivos() {
@@ -36,8 +103,8 @@ function CartoesVivos() {
       if (!vivo) return;
       try {
         const a = api(), s = a?.getAppState();
-        const els = (a?.getSceneElements() ?? []).filter((e) => e.customData?.lousaCartao && !e.isDeleted);
-        const nova = els.map((e) => [e.id, e.x, e.y, e.width, e.height, e.angle, e.opacity].join(":")).join("|")
+        const els = (a?.getSceneElements() ?? []).filter(ehCartao);
+        const nova = els.map((e) => [e.id, e.x, e.y, e.width, e.height, e.angle, e.opacity, comandoValido(e.customData.lousaCartao) ? e.customData.lousaCartao : "invalido"].join(":")).join("|")
           + (s ? `|${s.scrollX}|${s.scrollY}|${s.zoom.value}|${s.offsetLeft}|${s.offsetTop}` : "");
         if (nova !== assinatura.current) { assinatura.current = nova; pintar((n) => n + 1); }
       } catch { /* quadro trocando */ }
@@ -48,17 +115,13 @@ function CartoesVivos() {
   }, []);
   const a = api(), s = a?.getAppState();
   if (!s) return null;
-  const els = (a.getSceneElements() ?? []).filter((e) => e.customData?.lousaCartao && !e.isDeleted);
-  return <div className="cartoes-vivos" aria-hidden="false">
+  const els = (a.getSceneElements() ?? []).filter(ehCartao);
+  let vivos = 0;
+  return <div className="cartoes-vivos">
     {els.map((e) => {
-      const z = s.zoom.value;
-      const estilo = {
-        left: s.offsetLeft + (e.x + s.scrollX) * z, top: s.offsetTop + (e.y + s.scrollY) * z,
-        width: e.width * z, height: e.height * z, opacity: (e.opacity ?? 100) / 100,
-        transform: e.angle ? `rotate(${e.angle}rad)` : undefined, transformOrigin: "center",
-      };
-      const src = `../index.html?cartao=${encodeURIComponent(e.customData.lousaCartao)}`;
-      return <iframe key={e.id} title={`Cartão vivo: ${e.customData.titulo ?? e.customData.lousaCartao}`} src={src} style={estilo} loading="lazy" />;
+      const vivo = comandoValido(e.customData.lousaCartao) && vivos < LIMITE_CARTOES;
+      if (vivo) vivos++;
+      return <CartaoVivo key={e.id} e={e} s={s} vivo={vivo} />;
     })}
   </div>;
 }
@@ -74,8 +137,8 @@ export default function BarraComando() {
   const confirmar = (comando) => {
     const c = comando.trim();
     if (!c || c === "/") return;
-    if (inserir(c.startsWith("/") ? c : `/${c}`)) fechar();
-    else setAviso("O quadro ainda está abrindo. Tente de novo.");
+    const r = inserir(c.startsWith("/") ? c : `/${c}`);
+    if (r.ok) fechar(); else setAviso(r.aviso);
   };
   useEffect(() => {
     const tecla = (e) => {
@@ -128,7 +191,7 @@ export default function BarraComando() {
         </ul>}
         {calculo && <button type="button" className="barra-comando-inserir" onClick={() => confirmar(texto)}>Inserir cálculo</button>}
         {aviso && <p role="alert">{aviso}</p>}
-        <footer>↑↓ navegar · Tab completar · Enter inserir · Esc fechar · 655 itens indexados, cartão ao vivo</footer>
+        <footer>↑↓ navegar · Tab completar · Enter inserir · Esc fechar · {LOUSA_INDICE_META.total} itens indexados · até {LIMITE_CARTOES} cartões vivos por quadro</footer>
       </div>
     </div>}
   </>;
