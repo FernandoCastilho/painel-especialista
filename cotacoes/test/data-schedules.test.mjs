@@ -140,3 +140,14 @@ test('a coleta semanal do Focus não conta como atualização das bases',async()
  assert.ok(y.includes(`run-name: \${{ github.event.schedule == '${FOCUS_CRON}' && 'Focus semanal' || '' }}`))
  assert.ok(q.includes(`select(.event != "push") | select(.displayTitle != "Focus semanal")`))
 })
+test('Focus parcial não passa por boletim novo: indicadores de datas diferentes mantêm o publicado e o vigia segue tentando',async()=>{
+ const {focusCompleto,focusWatchDecision}=await import('../scripts/focus-collector.mjs')
+ assert.equal(focusCompleto(['2026-12-24','2026-12-18','2026-12-18','2026-12-18'],4),null)
+ assert.equal(focusCompleto(['2026-12-24','2026-12-24','2026-12-24'],4),null) // faltou um indicador
+ assert.equal(focusCompleto([],4),null)
+ assert.equal(focusCompleto(Array(4).fill('2026-12-24'),4),'2026-12-24')
+ assert.equal(focusWatchDecision('2026-12-18',Date.parse('2026-12-29T12:30:00Z')).run,true) // terça 9h30, publicado antigo mantido
+ const m=await readFile(new URL('../scripts/fetch-macro.mjs',import.meta.url),'utf8')
+ assert.match(m,/const date = focusCompleto\(datas, Object\.keys\(names\)\.length\)/)
+ assert.match(m,/out\.focus = date \? keepPublication/)
+})

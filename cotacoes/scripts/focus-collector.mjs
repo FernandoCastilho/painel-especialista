@@ -36,6 +36,8 @@ export function preserveFocus(out,previous,{checkedAt,error,skipped=false}={}) {
  if(error && out.focus)out.stale={...out.stale,focus:previous?.stale?.focus ?? previous?.focusCheckedAt ?? previous?.generatedAt ?? null}
  return out
 }
+// Data do boletim quando todos os indicadores vieram e são da mesma coleta; senão, null (o Banco Central às vezes atualiza um antes do outro).
+export const focusCompleto=(datas,total)=>datas.length===total && datas.every(d=>d && d===datas[0]) ? datas[0] : null
 // Data de coleta do boletim desta semana: a sexta-feira anterior à segunda (o Focus sai segunda às 8h25; terça, se segunda for feriado).
 // Sexta de Natal ou Ano-Novo: a coleta fecha na quinta (24/12/2026 e 31/12/2026).
 export function expectedFocusDate(now = Date.now()) {

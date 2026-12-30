@@ -1,4 +1,4 @@
-import { focusDue, focusPublication, keepPublication, preserveFocus } from './focus-collector.mjs'
+import { focusCompleto, focusDue, focusPublication, keepPublication, preserveFocus } from './focus-collector.mjs'
 // Coleta CDI, Selic, PTAX e Boletim Focus (Banco Central) e grava public/macro.json. Rodado a cada hora pelo GitHub Actions.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fillFromPrevious, loadPreviousOrFail } from './prev-lib.mjs'
@@ -68,19 +68,22 @@ if (coletaFocus) {
   const since = new Date(now.getTime() - 21 * 864e5).toISOString().slice(0, 10)
   const names = { Selic: 'Selic', IPCA: 'IPCA', 'PIB Total': 'PIB', Câmbio: 'Câmbio' }
   const rowsOut = []
-  let date = ''
+  const datas = []
   for (const [indicator, label] of Object.entries(names)) {
     const filter = encodeURIComponent(`Indicador eq '${indicator}' and Data ge '${since}' and baseCalculo eq 0`)
     const data = await getJson(`${OLINDA}/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?$top=100&$filter=${filter}&$orderby=Data%20desc&$format=json`, `focus ${indicator}`)
     const f = focusFor(data?.value)
     if (f) {
       rowsOut.push({ label, indicator, values: f.values })
-      if (f.date > date) date = f.date
+      datas.push(f.date)
     } else errors.push(`focus ${indicator}: sem dados`)
   }
+  // Os quatro indicadores precisam ser do mesmo boletim. Faltou um ou a data diverge: fica o publicado, com aviso, e o vigia tenta de novo.
+  const date = focusCompleto(datas, Object.keys(names).length)
+  if (!date) errors.push(`focus incompleto ou de datas diferentes (${datas.join(', ') || 'sem dados'}); mantido o publicado`)
   // Data de publicação e link vêm da página do boletim no Banco Central; sem resposta, vale a já confirmada da mesma semana ou nenhuma.
-  out.focus = rowsOut.length ? keepPublication({ date, ...(await focusPublication(date) ?? {}), rows: rowsOut }, previous?.focus) : null
-  console.log('Focus:', rowsOut.length, 'indicadores; coleta até', date, '; publicação', out.focus?.release ?? 'não confirmada')
+  out.focus = date ? keepPublication({ date, ...(await focusPublication(date) ?? {}), rows: rowsOut }, previous?.focus) : null
+  console.log('Focus:', rowsOut.length, 'indicadores; coleta até', date ?? '—', '; publicação', out.focus?.release ?? 'não confirmada')
 }
 
 // PTAX (USD, EUR, JPY): último dia útil com boletim
