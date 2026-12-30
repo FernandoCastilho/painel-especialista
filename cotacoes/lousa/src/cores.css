@@ -1,0 +1,11 @@
+.lousa .cores-painel { display: flex; flex-direction: column; gap: .6rem; }
+.lousa .cores-roda { display: block; width: 100%; touch-action: manipulation; }
+.lousa .cores-roda [role=button] { cursor: pointer; stroke: transparent; }
+.lousa .cores-roda [role=button]:hover { stroke: var(--color-primary); stroke-width: 1.5; }
+.lousa .cores-marca { fill: none; stroke: #1b1b1f; stroke-width: 2.5; paint-order: stroke; pointer-events: none; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.lousa .cores-fileira { display: flex; gap: .25rem; padding: .35rem .5rem 0; }
+/* O painel nunca passa da tela: o que não cabe rola. */
+.lousa [data-prevent-outside-click] > :has(.cores-painel) { max-height: calc(var(--radix-popover-content-available-height, 80vh) - 1.25rem); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
+.lousa .properties-content:has(.cores-painel) { gap: .6rem; }
+/* No celular a roda cresce, para o dedo acertar as fatias de dentro. */
+@media (max-width: 760px) { .lousa [data-prevent-outside-click] > :has(.cores-painel) { max-width: 19.5rem !important; width: 19.5rem; } .lousa .cores-fileira { gap: .6rem; } }

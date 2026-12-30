@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
-const jsx = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+const jsx = fonteModulo('FinameMateriais.jsx')
 
 // Grade de cenários do Finame (11/12/2026): a comparação de 2 custos virou uma coluna por cenário
 // na grade; 24/12/2026: a tabela de parcelas saiu.

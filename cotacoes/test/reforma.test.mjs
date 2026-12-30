@@ -43,13 +43,14 @@ test('busca por palavras no título e no veículo, sem acento', () => {
   assert.equal(searchItems(items, 'senado').length, 1); assert.equal(searchItems(items, 'folha camara').length, 1); assert.equal(searchItems(items, '').length, 2); assert.equal(searchItems(items, 'xyz').length, 0)
 })
 test('a aba aparece ao lado de Manchetes e a coleta está no deploy', () => {
-  const resumo = readFileSync(new URL('../src/Resumo.jsx', import.meta.url), 'utf8')
+  const resumo = fonteModulo('Resumo.jsx')
   assert.ok(resumo.includes("label: 'Manchetes'") && resumo.includes("label: 'Reforma tributária'") && resumo.includes('<CuradoriaNoticias id={newsTab} />'))
   assert.match(readFileSync(new URL('../../.github/workflows/pages.yml', import.meta.url), 'utf8'), /node scripts\/fetch-reforma\.mjs/)
 })
 
 import { normalizeTemas } from '../src/reforma.js'
 import { parseSetor } from '../src/insumos.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 test('temas: normaliza por assunto, descarta itens inválidos e ordena do mais novo ao mais antigo', () => {
   const out = normalizeTemas({ generatedAt: 1, temas: { cobre: { label: 'Cobre', grupo: 'insumo', items: [{ title: 'A', link: 'https://x/a', t: 1 }, { title: 'B', link: 'https://x/b', t: 2 }, { title: '', link: 'https://x/c', t: 3 }, { title: 'D', link: 'javascript:1', t: 4 }] } } }, 5)
   assert.deepEqual(out.cobre.items.map((i) => i.title), ['B', 'A'])

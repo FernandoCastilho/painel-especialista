@@ -24,6 +24,9 @@ export const SCALES = [
   { id: '30min', label: '30 min', title: 'Um ponto a cada 30 minutos', maxStep: 28 * MIN, intradiario: true, ...minutos(30) },
   { id: 'hora', label: 'Hora', title: 'Um ponto por hora', maxStep: 55 * MIN, intradiario: true, key: (t) => `${marketDate(t)}T${hourOf(t)}`, name: (t) => `${day(t)} ${hourOf(t)}h` },
   { id: 'dia', label: 'Dia', title: 'Um ponto por dia', maxStep: 1.5 * DAY, key: (t) => marketDate(t) },
+  { id: 'semana', label: 'Semana', title: 'Um ponto por semana (último dia com dado)', maxStep: 6 * DAY,
+    key: (t) => { const d = new Date(marketDate(t) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10) },
+    name: (t) => 'semana de ' + new Date(marketDate(t) + 'T12:00:00Z').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', timeZone: 'UTC' }).replace('.', '') },
   { id: 'mes', label: 'Mês', title: 'Um ponto por mês (último dia com dado)', maxStep: 20 * DAY, key: (t) => marketDate(t).slice(0, 7), name: (t) => new Date(t).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric', timeZone: SP }).replace('.', '') },
   { id: 'ano', label: 'Ano', title: 'Um ponto por ano (último dia com dado)', maxStep: 300 * DAY, key: (t) => marketDate(t).slice(0, 4), name: (t) => String(new Date(t).toLocaleDateString('pt-BR', { year: 'numeric', timeZone: SP })) },
 ]

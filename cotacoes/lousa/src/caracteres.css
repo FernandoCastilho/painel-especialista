@@ -1,0 +1,11 @@
+#caracteres{position:fixed;z-index:901;box-sizing:border-box;right:12px;width:344px;max-height:calc(100dvh - 190px);display:flex;flex-direction:column;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px/1.4 Inter,Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+#caracteres header{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 0 16px;font-weight:650}
+#caracteres .grupos{overflow:auto;overscroll-behavior:contain;padding:0 12px 12px}
+#caracteres p{margin:10px 4px 4px;font-size:14px;color:var(--mute)}
+#caracteres .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px}
+#caracteres button{min-width:44px;height:44px;padding:0;border:0;border-radius:8px;background:none;color:inherit;font:22px/1 Inter,"Apple Symbols","Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;cursor:pointer;touch-action:manipulation}
+#caracteres header button{font-size:18px}
+#caracteres button:hover{background:var(--soft)}
+#caracteres button:active{background:#ffb000;color:#000}
+#caracteres :focus-visible{outline:3px solid var(--acc);outline-offset:-2px}
+@media (max-width:760px){#caracteres{left:12px;right:12px;bottom:72px;width:auto;max-height:42dvh}}

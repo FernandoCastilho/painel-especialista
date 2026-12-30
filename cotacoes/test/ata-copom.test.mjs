@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { ATA_COPOM } from '../src/ataCopom.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
 test('ata do Copom: dado conferido, com fonte, data e próxima reunião', () => {
   assert.equal(ATA_COPOM.reuniao, 283)
@@ -15,7 +16,7 @@ test('ata do Copom: dado conferido, com fonte, data e próxima reunião', () => 
 })
 
 test('ata do Copom: card em Juros, acima do CDI, fora do Mercado; linha junto do Focus', () => {
-  const resumo = readFileSync(new URL('../src/Resumo.jsx', import.meta.url), 'utf8')
+  const resumo = fonteModulo('Resumo.jsx')
   assert.ok(!resumo.includes('AtaCopom'), 'a ata saiu da primeira tela')
   assert.ok(resumo.includes('<FluxoCambial />') && resumo.indexOf('<MoedasPanel searchTarget') < resumo.indexOf('<FluxoCambial />'), 'fluxo cambial abaixo do Mercado hoje')
   const juros = readFileSync(new URL('../src/Juros.jsx', import.meta.url), 'utf8')
