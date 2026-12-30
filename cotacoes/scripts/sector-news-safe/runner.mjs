@@ -5,6 +5,7 @@ import { isFixtureTransport, isFixturePublisher } from './fixtures.mjs'
 import { isLiveTransport } from './live-transport.mjs'
 import { isGitHubPublisher } from './git-store.mjs'
 import { parserMaintenanceEnabled } from './maintenance.mjs'
+import { releasedSourceIds } from './source-release.mjs'
 import { ploneDiscoveryUrl, isPloneDiscoveryUrl, parsePloneDiscovery } from './plone-discovery.mjs'
 
 export const DEFAULT_MODE = 'off'
@@ -43,19 +44,24 @@ export async function runSectorNewsProduction({ store, transport, publisher, pre
   return runCollector({ store, transport, publisher, previousFeed, sourceIds, runId, verifiedSince, clock, sleep: ms => new Promise(resolve => setTimeout(resolve, ms)), environment: 'production' })
 }
 
-// Clear only an obsolete public parser flag after the durable, reviewed release
-// and a confirmed newer collection. This never changes journal access controls.
+// Clear only an obsolete public suspension flag after the durable, reviewed release
+// (parser, source or shared robots.txt) and a confirmed newer collection.
+// This never changes journal access controls.
 export function previousFeedAfterParserCollection(previousFeed, state) {
   validateState(state, { allowProduction: true })
   const previous = structuredClone(previousFeed)
-  if (state.environment !== 'production' || !state.parserRelease) return previous
-  for (const key of ['aneel', 'susep']) {
+  if (state.environment !== 'production') return previous
+  const reviewedAt = new Map()
+  const reviewed = (key, at) => reviewedAt.set(key, Math.max(reviewedAt.get(key) ?? 0, Date.parse(at)))
+  if (state.parserRelease) for (const key of ['aneel', 'susep']) reviewed(key, state.parserRelease.reviewedAt)
+  for (const review of state.sourceReleases || []) for (const key of releasedSourceIds(review)) reviewed(key, review.reviewedAt)
+  for (const [key, since] of reviewedAt) {
     const entry = state.sources[key]
     const source = SECTOR_NEWS_SOURCES.find(source => source.id === key)
     const old = previous.sourceStates?.[key]
     if (!old || entry.status !== 'ready' || entry.block || entry.request || entry.activeRun
       || state.sharedBlocks[new URL(source.url).origin] || state.sharedBlocks[source.robotsUrl]
-      || !entry.lastSuccessAt || Date.parse(entry.lastSuccessAt) < Date.parse(state.parserRelease.reviewedAt)
+      || !entry.lastSuccessAt || Date.parse(entry.lastSuccessAt) <= since
       || !entry.checkedAt || (old.checkedAt && Date.parse(entry.checkedAt) < Date.parse(old.checkedAt))) continue
     old.accessSuspended = false
   }
