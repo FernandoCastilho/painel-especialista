@@ -14,7 +14,7 @@ const ROBOTS = 'https://www.gov.br/robots.txt', SITE = 'https://www.gov.br'
 const GRANT = APPROVED_SOURCE_RELEASES.at(-1)
 const BLOCK = { code: 'operation_outcome_uncertain', detectedAt: '2026-11-16T03:14:24.242Z' }
 const RESUMES = ['anp', 'anm', 'cvm', 'ans']
-const NOW = Date.parse('2026-12-28T18:00:00Z')
+const NOW = Date.parse(GRANT.reviewedAt) + 2 * 3600_000
 const prod = { allowProduction: true }
 
 // Retrato dos bloqueios lidos no journal em 28/12/2026 (revisão 7687).
@@ -51,7 +51,7 @@ test('recusa outra trava, recusa do site, lista de fontes diferente, rodada em v
   assert.throws(() => planSourceRelease(fewer, GRANT, NOW), /resumes_changed/)
   const busy = locked(); busy.run = { id: 'r-1', status: 'in_flight', startedAt: BLOCK.detectedAt, requests: 0, sourceIds: ['anp'] }
   assert.throws(() => planSourceRelease(busy, GRANT, NOW), /inflight/)
-  assert.throws(() => planSourceRelease(locked(), GRANT, Date.parse('2026-12-28T15:00:00Z')), /time_regression/)
+  assert.throws(() => planSourceRelease(locked(), GRANT, Date.parse(GRANT.reviewedAt) - 3600_000), /time_regression/)
   const after = planSourceRelease(locked(), GRANT, NOW)
   assert.throws(() => planSourceRelease(after, GRANT, NOW + 1000), /already_applied/)
 })
@@ -70,7 +70,7 @@ test('trava por recusa, por desafio ou do site inteiro nunca entra numa concess�
 
 test('transição comum continua sem poder tirar a trava comum nem aproveitar a liberação para mudar outra coisa', () => {
   const before = locked(), plain = structuredClone(before)
-  plain.revision++; plain.updatedAt = '2026-12-28T18:00:00.000Z'; plain.sharedBlocks[ROBOTS] = null
+  plain.revision++; plain.updatedAt = new Date(NOW).toISOString(); plain.sharedBlocks[ROBOTS] = null
   assert.throws(() => validateTransition(before, plain, prod), /shared_block_cannot_be_cleared/)
   const smuggled = planSourceRelease(before, GRANT, NOW)
   Object.assign(smuggled.sources.mdic, { status: 'ready', block: null })
@@ -119,7 +119,7 @@ test('com o gov.br respondendo, coleta só as quatro fontes', async () => {
   for (const id of RESUMES) {
     const source = SECTOR_NEWS_SOURCES.find(s => s.id === id), link = `${source.articlePrefix}2026/dezembro/orgao-publica-nova-regra-para-o-setor`
     fixtures[source.url] = { status: 200, body: `${CC_BY_ND_3}<a href="${link}">${titles[id]}</a>` }
-    fixtures[link] = { status: 200, body: `<h1>${titles[id]}</h1><meta property="article:published_time" content="2026-12-28T09:00:00Z">${CC_BY_ND_3}` }
+    fixtures[link] = { status: 200, body: `<h1>${titles[id]}</h1><meta property="article:published_time" content="${GRANT.reviewedAt}">${CC_BY_ND_3}` }
   }
   const x = simulate(planSourceRelease(locked('simulation-only'), GRANT, NOW), fixtures), result = await x.run()
   assert.deepEqual(result.failures, []); assert.deepEqual(result.skipped, ['mdic'])

@@ -1,6 +1,6 @@
-# Notícias institucionais: trava comum do gov.br em 16/11/2026 (rascunho de 28/12/2026)
+# Notícias institucionais: trava comum do gov.br em 16/11/2026 (autorizado em 30/12/2026)
 
-Situação: **rascunho, nada aplicado**. Vale só depois da revisão de outra plataforma e de dois passos com o Sim de Fernando: juntar este código e, depois, aplicar a liberação.
+Situação: **Fernando autorizou publicar em 30/12/2026 às 15h04, horário de Brasília (`reviewedAt: 2026-12-30T18:04:35.000Z`), mas nada foi aplicado ainda**. Faltam juntar este código e, depois, aplicar a liberação.
 
 ## O que aconteceu
 - 16/11/2026, 02:07 a 02:09 UTC: a rodada leu o `robots.txt` do gov.br e coletou MDIC, ANP, ANM, CVM e ANS sem problema.

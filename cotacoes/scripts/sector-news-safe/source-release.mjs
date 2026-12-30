@@ -17,12 +17,12 @@ export const APPROVED_SOURCE_RELEASES = Object.freeze([Object.freeze({
     Object.freeze({ id: 'mapa', block: Object.freeze({ code: 'operation_outcome_uncertain', detectedAt: '2026-11-10T18:06:33.856Z' }) }),
   ]),
 }),
-// 28/12/2026 (RASCUNHO: vale só depois da revisão de outra plataforma e do Sim de Fernando; ajustar `reviewedAt` à data do Sim).
+// 30/12/2026 (Fernando autorizou publicar às 15h04, horário de Brasília; `reviewedAt` é a hora desse Sim).
 // Em 16/11 a leitura do robots.txt do gov.br, na vez do MDIC, terminou sem resultado confirmado e travou todas as fontes.
 // Solta só essa trava comum. MDIC e as demais fontes continuam com o próprio bloqueio.
 Object.freeze({
-  reviewId: 'gov-robots-shared-release-20261228',
-  reviewedAt: '2026-12-28T16:00:00.000Z',
+  reviewId: 'gov-robots-shared-release-20261230',
+  reviewedAt: '2026-12-30T18:04:35.000Z',
   shared: Object.freeze({ scope: 'https://www.gov.br/robots.txt', block: Object.freeze({ code: 'operation_outcome_uncertain', detectedAt: '2026-11-16T03:14:24.242Z' }) }),
   resumes: Object.freeze(['anp', 'anm', 'cvm', 'ans']),
 })])
