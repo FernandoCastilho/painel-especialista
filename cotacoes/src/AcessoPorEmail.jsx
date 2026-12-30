@@ -30,7 +30,7 @@ function centroDaTela() {
 // abertura; acesso negado/expirado ou erro de conferência não tem onda. É só apresentação: a
 // verificação não muda, o deslize não é barreira (teclado completa e há "Entrar direto"), movimento
 // reduzido entra direto e qualquer falha do efeito entra mesmo assim.
-export default function AcessoPorEmail({ children }) {
+export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }) {
   capturarChaveAparelho() // link privado de instalação da chave: guarda no aparelho e limpa o endereço
   const [exigir] = useState(() => exigirAcesso())
   const [acesso, setAcesso] = useState(() => {
@@ -88,7 +88,7 @@ export default function AcessoPorEmail({ children }) {
   }, [exigir, acesso, conferido])
 
   useEffect(() => {
-    if (!exigir || !acesso || conferido !== acesso.token) return
+    if (!registrarVisitaAtiva || !exigir || !acesso || conferido !== acesso.token) return
     if (acessoRegistradoRef.current === acesso.token) return
     acessoRegistradoRef.current = acesso.token
     let novaTentativa
@@ -100,7 +100,7 @@ export default function AcessoPorEmail({ children }) {
       novaTentativa = setTimeout(() => setTentativa(t => t + 1), 60000)
     })
     return () => clearTimeout(novaTentativa)
-  }, [exigir, acesso, conferido, tentativa])
+  }, [registrarVisitaAtiva, exigir, acesso, conferido, tentativa])
 
   useEffect(() => {
     if (espera <= 0) return undefined

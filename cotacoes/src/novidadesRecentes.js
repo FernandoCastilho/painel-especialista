@@ -2,8 +2,21 @@
 // destaques: o que aparece aberto na tela Novidades da semana. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '30/12/2026',
+    destaques: ['Aprender: CRI e CRA novos com IR de 5% pela Lei 15.588', 'Lousa Especialista: vários quadros, mapa mental, post-it e caracteres', 'Lousa Especialista: apresentação com laser, lápis e texto', 'Lousa Especialista: itens do Painel pela barra /', 'Gráficos do Painel com a escala Semana'],
+    items: [
+      'No Aprender, CRI e CRA foram ajustados à Lei 15.588/2026: para pessoa física, título que não foi emitido e integralizado até 31/12/2026 paga IR de 5% sobre o rendimento desde 01/01/2027; o emitido e integralizado até essa data segue isento, inclusive na revenda. Os exemplos comparam com CDB de 365 dias, com IR de 17,5%. O exercício do CRI mostra o resultado líquido de R$ 10 mil em 365 e 730 dias.',
+      'A Lousa Especialista agora guarda vários quadros, com nome, busca, favoritos e lixeira, no botão Meus quadros. O desenho que você já tinha está lá, com o nome Meu desenho. Entraram também o mapa mental dentro do quadro, os post-its (Tab cria o próximo ao lado), o quadro de caracteres no botão Ω, o alinhamento pontilhado e a roda de cores. Tudo continua guardado só no seu navegador; para levar a outro computador, use Salvar arquivo.',
+      'No topo da Lousa, os ícones de pasta, salvar e tela com play abrem, salvam e apresentam o quadro. Sem áreas, o quadro inteiro vira uma tela e as anotações são temporárias. Com áreas, cada uma vira uma tela e você passa com um clique.',
+      'Na Lousa Especialista, a tecla / ou a opção Inserir item do Painel no menu do quadro busca nos 660 itens do Painel e insere o cartão no quadro e na apresentação: /usdbrl 12 meses mensal traz o gráfico do dólar um ponto por mês, /dado caminhão traz só os caminhões da ANFAVEA, /calculadora traz as calculadoras utilizáveis e /cálculo capitaldegiro;5MM;36meses;0 carência;1,5% ao mês traz a cotação, com compare para pôr outra modalidade ao lado. Se a taxa vier sem dizer ao mês ou ao ano, o cartão pergunta antes de calcular. No Giro prefixado, você pode confirmar uma taxa efetiva anual e usar a conversão integral. Cada cartão mostra a fonte; a data aparece no cartão ou dentro do próprio bloco. Item que ainda não tem peça inserível aparece marcado como falta bloco, sem número inventado. Comparação de investimento fica para depois.',
+      'Os gráficos do Painel ganharam a escala Semana: um ponto por semana, com o último dia com dado, entre as escalas Dia e Mês.',
+      'A entrada parou de pedir código a cada abertura: a sessão guardada volta a ser conferida no servidor em vez de apagada quando o vencimento não é exatamente a meia-noite de Brasília. Quem pode entrar, o código por e-mail e a confirmação do servidor antes de abrir continuam iguais; sem rede, o painel continua fechado.',
+      'O Capital de Giro parou de misturar versão velha e nova: na primeira abertura depois de uma mudança, a página e os arquivos dela já vêm todos da mesma versão. Sem rede, a calculadora já aberta antes continua abrindo. Nenhuma conta mudou.',
+    ],
+  },
+  {
     date: '29/12/2026',
-    destaques: ['Entrada: o painel só abre depois da confirmação do servidor', 'A sessão do dia vale até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'BNDES: os quadros do alto com a mesma altura', 'Capital de Giro: os três quadros do alto com a mesma altura'],
+    destaques: ['Entrada confirmada pelo servidor, sessão até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'BNDES: os quadros do alto com a mesma altura', 'Capital de Giro: os três quadros do alto com a mesma altura'],
     items: [
       'No BNDES, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro deixa só o título, sem caixa vazia. Os campos não esticam. No celular, os quadros continuam um abaixo do outro. Nenhuma conta mudou.',
       'No Capital de Giro, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro pelo menos deixa só o título, sem caixa vazia. No celular, os quadros continuam um abaixo do outro, cada um no tamanho do próprio conteúdo. Nenhuma conta mudou.',

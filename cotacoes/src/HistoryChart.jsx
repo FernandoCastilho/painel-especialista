@@ -41,7 +41,7 @@ function useSeries(currency, start, end, day, fixado) {
 // valor dos rótulos dentro do gráfico: 4 casas (5 para o iene, que vale centavos de real)
 const quoteFmt = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: v < 0.1 ? 5 : 4, maximumFractionDigits: v < 0.1 ? 5 : 4 })
 
-export default function HistoryChart({ currency, color, start, end, day, onDay, dolarNaPrincipal = false }) {
+export default function HistoryChart({ currency, color, start, end, day, onDay, dolarNaPrincipal = false, frequencia }) {
   const intraday = !!day
   const compacto = dolarNaPrincipal && intraday
   const fixadoArq = useDataFile(PREGAO_FIXADO_ARQUIVO)
@@ -139,7 +139,7 @@ export default function HistoryChart({ currency, color, start, end, day, onDay, 
             <small>{h.error}</small>
           </div>
         )}
-        {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={compacto && !dolarNaPrincipal ? undefined : currency.code} cambio somenteGrafico={compacto} cotacaoNoTopo={dolarNaPrincipal} />}
+        {pts && <Plot points={pts} history={full} width={width} color={color} code={currency.code} intraday={intraday} fmt={intraday ? brl : undefined} vfmt={quoteFmt} labels label={intraday ? 'Cotação' : undefined} eventos={eventos} movimento={movimento} extremos marcos={marcos} simular={compacto && !dolarNaPrincipal ? undefined : currency.code} cambio somenteGrafico={compacto} cotacaoNoTopo={dolarNaPrincipal} escalaInicial={frequencia === 'mensal' ? 'mes' : frequencia === 'semanal' ? 'semana' : frequencia === 'diário' ? 'dia' : undefined} />}
         {usd && intraday && pts?.length > 0 && <p className="fx-news-note fx-coverage-note" role="status">
           {eventos?.length ? 'Bandeiras: publicações com horário no feed, em Brasília. Toque para ler; a coincidência não indica causa.' : fx.status === 'loading' ? 'Consultando manchetes com horário de Brasília.' : 'Sem manchetes com horário confirmado entre as amostras disponíveis. Isso não significa que não houve notícias.'}
           {(fx.stale || fx.status === 'error' || fx.data?.errors?.length > 0 || (agora?.dia === diaSelecionado && agora.errors?.length > 0)) && ' A consulta de notícias está parcial ou indisponível.'}

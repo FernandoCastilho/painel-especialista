@@ -67,6 +67,11 @@ self.addEventListener('fetch', (event) => {
   }
   if (req.mode === 'navigate') {
     event.respondWith(networkFirst(req).then((r) => r ?? caches.match('./')))
+  } else if (url.pathname.startsWith(new URL('giro/', self.registration.scope).pathname)) {
+    // Capital de Giro (item 54): rede primeiro, cópia guardada só sem rede.
+    // Os arquivos já levam a versão no endereço; isto cobre também o endereço
+    // sem versão, para nunca misturar página nova com arquivo velho.
+    event.respondWith(networkFirst(req))
   } else if (/\.json$/.test(url.pathname)) {
     event.respondWith(networkFirst(req))
   } else if (url.pathname.includes('/assets/')) {
