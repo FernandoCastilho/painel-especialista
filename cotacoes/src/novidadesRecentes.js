@@ -11,7 +11,7 @@ export const NOVIDADES_RECENTES = [
       'Os gráficos do Painel ganharam a escala Semana: um ponto por semana, com o último dia com dado, entre as escalas Dia e Mês.',
       'A entrada parou de pedir código a cada abertura: a sessão guardada volta a ser conferida no servidor em vez de apagada quando o vencimento não é exatamente a meia-noite de Brasília. Quem pode entrar, o código por e-mail e a confirmação do servidor antes de abrir continuam iguais; sem rede, o painel continua fechado.',
       'O Capital de Giro parou de misturar versão velha e nova: na primeira abertura depois de uma mudança, a página e os arquivos dela já vêm todos da mesma versão. Sem rede, a calculadora já aberta antes continua abrindo. Nenhuma conta mudou.',
-      'O Fluxo cambial só é marcado como atrasado quando a divulgação semanal do Banco Central passa da data e não chega. Antes, o aviso acendia com o dado ainda em dia. As notícias do yuan agora só trazem manchete que cita o yuan ou o banco central da China.',
+      'O Fluxo cambial só é marcado como atrasado quando a divulgação semanal do Banco Central passa da data e não chega. Antes, o aviso acendia com o dado ainda em dia. As notícias do yuan agora só trazem manchete que cita o yuan, a moeda chinesa ou o banco central da China. E, quando nenhuma lista de notícias traz novidade, a tela avisa que a atualização está incompleta.',
     ],
   },
   {

@@ -56,15 +56,15 @@ export function pick(items, limit) {
 // (balanço de empresa, política), que antes ganhavam a etiqueta da busca. Valor em dinheiro ("US$ 10 bi") não conta como
 // assunto de câmbio. Termos em português e inglês; acentos ignorados.
 // Palavra geral (câmbio, forex, moeda) só vale quando a manchete não cita outra moeda, e nunca para o yuan, que exige o próprio
-// nome ou o banco central da China: "EUR/USD: forex de olho no BCE" entrava como notícia do yuan e fechava o alerta dele.
+// nome, "moeda chinesa" ou o banco central da China: "EUR/USD: forex de olho no BCE" entrava como notícia do yuan e fechava o alerta dele.
 const CURRENCY_TERMS = {
-  USD: /\b(dolar|dolares|dollar|dollars|usd|greenback|dxy)\b/,
-  EUR: /\b(euro|euros|eur|eurozone|bce|ecb)\b/,
-  JPY: /\b(iene|ienes|yen|jpy|boj|banco do japao|bank of japan)\b/,
-  CNH: /\b(yuan|iuane|renminbi|rmb|cnh|cny|pboc|banco do povo da china|banco central (da china|chines)|people'?s bank of china|china'?s central bank)\b/,
+  USD: /\b(dolar|dolares|dollar|dollars|usd|greenback|dxy|moeda (norte-?)?americana|moeda dos eua)\b/,
+  EUR: /\b(euro|euros|eur|eurozone|bce|ecb|moeda (europeia|unica))\b/,
+  JPY: /\b(iene|ienes|yen|jpy|boj|banco do japao|bank of japan|moeda (japonesa|do japao)|japanese currency)\b/,
+  CNH: /\b(yuan|iuane|renminbi|rmb|cnh|cny|pboc|banco do povo da china|banco central (da china|chines)|people'?s bank of china|china'?s central bank|moeda (chinesa|da china)|chinese currency|china'?s currency)\b/,
 }
 const FX_TERMS = /\b(cambio|cambial|cambiais|forex|fx|moeda|moedas|currency|currencies|exchange rate)\b/
-const OUTRAS_MOEDAS = /\b(libra|libras|esterlina|pound|sterling|gbp|franco|chf|peso|pesos|rublo|rublos|rupia|rupias|rupee|lira|aud|cad|nzd)\b/
+const OUTRAS_MOEDAS = /\b(libra|libras|esterlina|pound|sterling|gbp|franco|chf|peso|pesos|rublo|rublos|rupia|rupias|rupee|lira|coroa|coroas|krona|krone|won (sul-)?coreano|korean won|krw|aud|cad|nzd)\b/
 const plain = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export function mentionsCurrency(code, ...texts) {
   const terms = CURRENCY_TERMS[code]
