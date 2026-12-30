@@ -21,7 +21,7 @@ async function setup(t) {
     const source = await readFile(new URL('../src/' + file, import.meta.url), 'utf8')
     const { code } = await transform(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
     const module = { exports: {} }
-    runInNewContext(code, { module, exports: module.exports, require: name => deps[name] ?? require(name) })
+    runInNewContext(code, { module, exports: module.exports, require: name => name === './DateBR.jsx' ? { __esModule: true, default: function DateBR({ id, value, onChange, ...aria }) { return React.createElement('input', { id, type: 'date', value, ...aria, onChange: e => onChange(e?.target?.value ?? e) }) } } : deps[name] ?? require(name) })
     deps['./' + file] = module.exports
   }
   const render = hookRenderer(() => deps['./ComparativoAlongamento.jsx'].default())
@@ -34,7 +34,7 @@ async function setup(t) {
     button: label => nodes(render.value).find(node => node.type === 'button' && (node.props['aria-label'] || textOf(node)) === label),
     async change(key, value, prefix = 'along') {
       const node = this.field(key, prefix); assert.ok(node, `${prefix}-${key}`)
-      node.props.onChange(typeof node.type === 'function' ? value : { target: { value, checked: value } })
+      node.props.onChange(node.type === 'input' || node.type === 'select' || node.type === 'textarea' ? { target: { value, checked: value } } : value)
       await render.settle()
     },
     async click(label) { const node = this.button(label); assert.ok(node, label); assert.notEqual(node.props.disabled, true); node.props.onClick(); await render.settle() },

@@ -56,10 +56,14 @@ export function vencimentoToken(token) {
   return Number(partes[0])
 }
 // Formato e prazo do token, sem conferir a assinatura. Não libera o painel: a tela só abre
-// depois da resposta positiva do servidor. Vencida, malformada ou de outro dia já se sabe inválida.
+// depois da resposta positiva do servidor. Aceita os dois vencimentos em uso: a próxima
+// meia-noite de Brasília (script novo) e até 1 dia mais 5 minutos (script anterior ainda
+// valendo no Google em 29/12/2026, que a regra da meia-noite exata apagava a cada abertura).
+// Vencida, malformada ou longe demais já se sabe inválida, sem consultar o servidor.
+export const TETO_SESSAO_S = 24 * 3600 + 5 * 60
 export function sessaoValidaOffline(acesso, agoraS = Math.floor(Date.now() / 1000)) {
   const expiraEm = vencimentoToken(acesso?.token)
-  return expiraEm !== null && expiraEm > agoraS && expiraEm === vencimentoSessaoS(agoraS * 1000)
+  return expiraEm !== null && expiraEm > agoraS && expiraEm - agoraS <= TETO_SESSAO_S
 }
 
 // Envia os dados de entrada apenas no corpo da requisição.
@@ -99,7 +103,7 @@ export function lerChaveAparelho(storage = typeof localStorage !== 'undefined' ?
 }
 export const pedirCodigo = (email, opts) => chamar('pedir', { email: normalizarEmail(email), pedido: globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`, chaveAparelho: lerChaveAparelho() }, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
 export const confirmarCodigo = (email, codigo, opts) => chamar('confirmar', { email: normalizarEmail(email), codigo: String(codigo).trim() }, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
-export const registrarVisita = (acesso, opts) => chamar('visita', acesso, opts)
+export const registrarVisita = (acesso, opts) => chamar('visita', acesso, { timeoutMs: PRAZO_ACESSO_MS, ...opts })
 
 // Conferência sem registrar visita nem enviar código.
 export const validarAcesso = (acesso, opts) => chamar('validar', acesso, { timeoutMs: PRAZO_ACESSO_MS, ...opts })

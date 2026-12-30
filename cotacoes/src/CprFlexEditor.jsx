@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import { parseMoneyInput } from './moneyInput.js'
 import { entradaValorCpr } from './cprNumeros.js'
 
@@ -31,7 +32,7 @@ export default function CprFlexEditor({ parcela, indice, onAplicar, onCancelar, 
   return <tr className="giro-flex-edit"><td colSpan={colSpan}>
     <div className="giro-flex-form" role="group" aria-label={`Ajuste da parcela ${indice}`}>
       <label>Vencimento da parcela {indice}
-        <input type="date" required value={data} onChange={event => setData(event.target.value)} />
+        <DateBR required value={data} onChange={setData} />
       </label>
       <label>Pagamento total (opcional)
         <MoneyInput aria-invalid={Boolean(pagamentoErro)} aria-describedby={refs('pagamento')}

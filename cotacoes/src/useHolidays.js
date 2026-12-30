@@ -23,7 +23,10 @@ export function useHolidays() {
     fetch(`./feriados.json?t=${Math.floor(Date.now() / 600000)}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(setFile)
-      .catch(() => {})
+      .catch((erro) => {
+        if (erro?.name === 'AbortError') return
+        console.warn('Não foi possível ler os feriados da China; as demais praças seguem no calendário local.', erro)
+      })
     return () => ctrl.abort()
   }, [])
   const setPracas = useCallback((next) => {

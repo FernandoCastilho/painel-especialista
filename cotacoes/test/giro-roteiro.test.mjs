@@ -56,6 +56,9 @@ test('Giro no Painel com os três quadros e as tabelas na ordem da visita (28/12
   // O quadro Resultado voltou no computador, ao lado dos outros dois. No celular a faixa do alto faz o papel dele.
   assert.match(await fonte('pacote2.css'), /@media\(max-width:760px\)\{html:root main #terms>#results27\{display:none!important\}\}/)
   assert.match(await fonte('complementos.css'), /@media screen and \(min-width:1152px\)\{\s*html:root body:not\(\.giro-slide\) main #terms\{grid-template-columns:repeat\(3,/)
+  assert.match(await fonte('complementos.css'), /#terms>:is\(#simulationBox,#advCosts,#results27\)\[open\]\{align-self:stretch/)
+  assert.match(await fonte('complementos.css'), /#terms>:is\(#simulationBox,#advCosts,#results27\):not\(\[open\]\)\{align-self:start/)
+  assert.doesNotMatch(await fonte('cartoes27.css'), /#terms:has\(\.tile details\[open\]\)>\.tile\{align-self:start\}/)
   assert.match(await fonte('giro23.js'), /matchMedia\?\.\('\(min-width:1152px\)'\)/)
   for (const id of ['showOperation', 'resultadoPDF', 'resultadoZap', 'newScenario'])
     assert.match(html, new RegExp('id="' + id + '"[^>]*aria-label="[^"]+"'), id + ' só com ícone tem nome')
@@ -71,7 +74,11 @@ test('os recursos da calculadora são locais e a tela não depende de outro site
   }
   assert.doesNotMatch(html, /<(?:iframe|script|link)\b[^>]*(?:src|href)="(?:https?:)?\/\//i)
   const integrado = await readFile(new URL('../src/CapitalDeGiro.jsx', import.meta.url), 'utf8')
-  assert.ok(integrado.includes('srcDoc={apresentacao ? paginaSlide : pagina}'))
+  assert.match(integrado, /giro\/index\.html/)
+  assert.match(integrado, /src=\{urlGiro\(apresentacao\)\}/)
+  assert.doesNotMatch(integrado, /srcDoc=/)
+  assert.doesNotMatch(integrado, /import\.meta\.glob/)
+  assert.match(html, /classList\.add\('giro-slide'\)/)
   assert.match(integrado, /voltarPainel/)
   assert.match(integrado, /data-theme/)
 })

@@ -23,7 +23,8 @@ main #terms{
 main #terms>.tile{min-width:0;display:flex;flex-direction:column;position:relative;border:1px solid var(--cg-line);border-radius:12px;
  background:var(--cg-panel);margin:0;padding:0;scroll-margin-top:calc(var(--cg-nav-h) + var(--panel-gap))}
 #terms>.tile[open]::details-content{flex:1;display:flex;flex-direction:column}
-#terms>.tile:not([open]),#terms:has(.tile details[open])>.tile{align-self:start}
+/* Recolhido, o cartão fica só com o título. Aberto, acompanha a altura da linha. */
+#terms>.tile:not([open]){align-self:start}
 #terms>.tile>.panelHead{display:flex;cursor:pointer;list-style:none;align-items:center;gap:6px;
  position:relative;padding:6px var(--gutter);margin:0;min-height:var(--panel-h);background:var(--cg-panel);
  color:var(--cg-text);border-radius:11px;border:0}

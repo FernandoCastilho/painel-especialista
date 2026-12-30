@@ -25,6 +25,8 @@ button:disabled{cursor:not-allowed}
 button:focus-visible,summary:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--cg-focus);outline-offset:2px}
 #mast nav,main{max-width:1320px;margin-inline:auto;padding-inline:clamp(20px,3.7vw,52px)}
 html:root #mast{z-index:8;position:sticky;top:0;background:var(--cg-banner);color:white;border:0}
+html:root[data-theme=light] #mast{background:var(--cg-panel);color:var(--cg-text);border-bottom:1px solid var(--cg-line)}
+html:root[data-theme=light] #mast h1,html:root[data-theme=light] #mast .heading #pageTitle{color:var(--cg-text)}
 #mast nav{height:var(--cg-nav-h);gap:0;flex-wrap:nowrap;padding-block:0}
 #mast .brand{font-size:clamp(1.05rem,1.55vw,1.35rem);letter-spacing:-.03em;white-space:nowrap;gap:12px;flex:none}
 #sectionLinks,.viewTools{display:flex;align-items:center}

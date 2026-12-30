@@ -158,3 +158,9 @@ html button.btn-expand:focus-visible { outline:2px solid var(--amber, var(--acce
 @keyframes espera-brilho { to { background-position: -220% 0; } }
 @keyframes tick-up { from { color: var(--up); } }
 @keyframes tick-down { from { color: var(--down); } }
+
+/* 320 px: o título do topo cede espaço aos cinco ícones de 44 px, sem quebrar a palavra. */
+@media (max-width: 359px) {
+  :root main.app:is([data-tab="juros"], [data-tab="cenarios"], [data-tab="bndes"], [data-tab="setores"], [data-tab="bancos"], [data-tab="aprender"], [data-tab="noticias"], [data-tab="feriados"]) .top h1,
+  :root main.app[data-tab="setores"] .top h1 { font-size: 1.05rem; }
+}

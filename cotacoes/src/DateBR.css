@@ -1,0 +1,30 @@
+.date-br { position: relative; display: inline-flex; align-items: center; width: 100%; min-width: 0; }
+.date-br > input[type="text"] { width: 100%; min-width: 0; padding-inline-end: 42px !important; font-variant-numeric: tabular-nums; }
+.date-br-pick {
+  position: absolute; right: 2px; top: 50%; translate: 0 -50%;
+  display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0;
+  border: 0; background: transparent; color: inherit; cursor: pointer;
+}
+/* O calendário nativo fica só para o seletor do aparelho. As folhas das calculadoras
+   tratam todo input como campo visível; estas regras impedem que ele apareça ou estoure a tela. */
+.date-br > input.date-br-native[type="date"] {
+  position: absolute !important;
+  inset: auto 0 0 auto !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 1px !important;
+  max-height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  clip: rect(0 0 0 0);
+}
+@media (pointer: coarse) {
+  .date-br-pick { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .date-br > input[type="text"] { min-height: 44px; padding-inline-end: 48px !important; }
+}

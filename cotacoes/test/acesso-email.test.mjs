@@ -324,7 +324,7 @@ test('script: código de 6 dígitos fica só no corpo; o assunto não leva o nú
 })
 
 test('pedir e confirmar código usam o mesmo prazo de 15 segundos da validação', async () => {
-  const { pedirCodigo, confirmarCodigo, PRAZO_ACESSO_MS } = await import('../src/acessoEmail.js')
+  const { pedirCodigo, confirmarCodigo, registrarVisita, PRAZO_ACESSO_MS } = await import('../src/acessoEmail.js')
   assert.equal(PRAZO_ACESSO_MS, 15000)
   let signal
   const pedir = await pedirCodigo('ana@empresa.test', { url: 'https://fixture.invalid', timeoutMs: 10, fetchFn: async (_, opts) => { signal = opts.signal; return new Promise(() => {}) } })
@@ -336,8 +336,14 @@ test('pedir e confirmar código usam o mesmo prazo de 15 segundos da validação
   assert.equal(confirmar.ok, false)
   assert.equal(confirmar.rede, true)
   assert.match(confirmar.erro, /demorou|Tente de novo/)
+  let signalVisita
+  const visita = await registrarVisita({ email: 'ana@empresa.test', token: 'fixture' }, { url: 'https://fixture.invalid', timeoutMs: 10, fetchFn: async (_, opts) => { signalVisita = opts.signal; return new Promise(() => {}) } })
+  assert.equal(visita.ok, false)
+  assert.equal(visita.rede, true)
+  assert.equal(signalVisita.aborted, true)
   const fonte = readFileSync(new URL('../src/acessoEmail.js', import.meta.url), 'utf8')
   assert.match(fonte, /timeoutMs: PRAZO_ACESSO_MS/)
+  assert.match(fonte, /registrarVisita = \(acesso, opts\) => chamar\('visita', acesso, \{ timeoutMs: PRAZO_ACESSO_MS/)
   const tela = readFileSync(new URL('../src/AcessoPorEmail.jsx', import.meta.url), 'utf8')
   assert.match(tela, /finally \{ envioEmCurso\.current = false; setOcupado\(false\) \}/)
   assert.match(tela, /finally \{ setOcupado\(false\) \}/)

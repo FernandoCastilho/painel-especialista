@@ -92,7 +92,7 @@ async function conferirMemoria(browser, width, theme) {
 
     p = await abrir()
     assert.equal(await p.locator('.bndes-visita > p').innerText(), 'Simulação de 20/11/2026. A data da liberação já passou.')
-    assert.equal(await p.locator('#fm-data-lib').inputValue(), '2026-11-10', 'data escolhida não muda sozinha')
+    assert.equal(await p.locator('#fm-data-lib').inputValue(), '10/11/2026', 'data escolhida não muda sozinha')
     const usar = p.getByRole('button', { name: 'Usar hoje', exact: true })
     const [a, b] = [await p.locator('.bndes-visita > p').boundingBox(), await usar.boundingBox()]
     assert.ok(b.height >= 44, 'Usar hoje com alvo de toque de 44 px')

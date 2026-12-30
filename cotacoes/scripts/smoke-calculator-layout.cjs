@@ -188,7 +188,7 @@ async function assertWorkspace(page, section, label) {
   const integrada = await section.locator('iframe.giro-simulador').count() > 0
   if (integrada) await verificarTelaGiro(page, label)
   const conteudo = integrada ? telaGiro(page) : section
-  const controls = integrada ? null : await section.locator('input:not([type=checkbox]):not([type=hidden]), select, textarea, .fi-help > button').evaluateAll(elements => elements.filter(element => element.getClientRects().length).map(element => {
+  const controls = integrada ? null : await section.locator('input:not([type=checkbox]):not([type=hidden]):not(.date-br-native), select, textarea, .fi-help > button').evaluateAll(elements => elements.filter(element => element.getClientRects().length).map(element => {
     const rect = element.getBoundingClientRect()
     // Decisões de 11/11/2026 (Finame) e 18/11/2026 (todas as calculadoras): em tela de computador (acima de 1000px), os campos têm 36px;
     // o "?" e as telas menores seguem com 44px.
@@ -886,7 +886,7 @@ async function assertCambioFuturoCenario(browser) {
       const section = page.locator('section.cf-cenario')
       await section.getByRole('heading', { name: 'Câmbio futuro', exact: true }).waitFor()
       assert.equal(await page.locator('html').getAttribute('data-theme'), theme)
-      assert.equal(await section.locator('#cf-c-inicio').inputValue(), '2026-11-20')
+      assert.equal(await section.locator('#cf-c-inicio').inputValue(), '20/11/2026')
       assert.equal(await section.locator('#cf-c-p1-cenario').inputValue(), '')
       assert.equal(await section.getByRole('button', { name: 'Copiar resumo', exact: true }).count(), 0, 'sem totais, não oferece texto para cliente')
       assert.equal(await section.locator('#cf-c-moeda').inputValue(), 'USD')
@@ -1103,7 +1103,7 @@ async function assertCambioFuturo(browser) {
       assert.match(await section.innerText(), /Data-base da simulação: 01\/01\/2026/)
       assert.equal(await section.getByRole('heading', { name: 'Fluxo de caixa por vencimento' }).count(), 0)
       const operacao = section.locator('article[aria-labelledby="cf-operacao"]')
-      assert.deepEqual(await operacao.locator('input').evaluateAll(items => items.map(x => x.id)), ['cf-valor', 'cf-vencimento', 'cf-cotacao', 'cf-taxa'])
+      assert.deepEqual(await operacao.locator('input:not(.date-br-native)').evaluateAll(items => items.map(x => x.id)), ['cf-valor', 'cf-vencimento', 'cf-cotacao', 'cf-taxa'])
       const mesa = section.locator('article[aria-labelledby="cf-mesa"]')
       assert.deepEqual(await mesa.locator('fieldset legend').allTextContents(), ['Yuan (CNH)', 'Euro (EUR)'])
       assert.equal(await operacao.locator('label[for="cf-valor"] .flag svg').count(), 1)

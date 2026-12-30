@@ -51,15 +51,18 @@ test('fora da janela de coleta, a referência do fim da janela aparece em tom ne
   assert.equal(lastCollectionEnd(at('2026-11-16T07:00:00-03:00')), at('2026-11-13T18:00:00-03:00')) // segunda cedo olha a sexta
   const fechamento = { timestamp: at('2026-11-12T19:41:00-03:00') }
   assert.equal(quoteAgeState(fechamento, quinta22h), 'Dado antigo') // a regra de idade não muda
-  assert.deepEqual(quoteAgeLabel(fechamento, quinta22h), { text: 'Referência de 12/11\u00a019:41', tone: 'neutral', state: 'Dado antigo' })
+  assert.deepEqual(quoteAgeLabel(fechamento, quinta22h), { text: 'Referência de 12/11\u00a019:41', tone: 'neutral', state: 'Dado antigo', level: 'leve' })
   // parou no meio da tarde: continua sendo atraso, mesmo à noite
   const parada = { timestamp: at('2026-11-12T15:00:00-03:00') }
   assert.equal(offHoursReference(parada, quinta22h), false)
   assert.match(quoteAgeLabel(parada, quinta22h).text, /^Dado antigo · há /); assert.equal(quoteAgeLabel(parada, quinta22h).tone, 'alert')
-  // dentro da janela nunca fica neutro
+  // dentro da janela: até 30 min o atraso é leve (tom neutro); acima disso é relevante
   const meioDia = at('2026-11-12T12:00:00-03:00')
-  assert.equal(quoteAgeLabel({ timestamp: meioDia - 11 * 60000 }, meioDia).tone, 'alert')
-  assert.deepEqual(quoteAgeLabel({ timestamp: meioDia }, meioDia), { text: '', tone: '', state: '' })
+  assert.equal(quoteAgeLabel({ timestamp: meioDia - 11 * 60000 }, meioDia).tone, 'neutral')
+  assert.equal(quoteAgeLabel({ timestamp: meioDia - 11 * 60000 }, meioDia).level, 'leve')
+  assert.equal(quoteAgeLabel({ timestamp: meioDia - 37 * 60000 }, meioDia).tone, 'alert')
+  assert.equal(quoteAgeLabel({ timestamp: meioDia - 37 * 60000 }, meioDia).level, 'relevante')
+  assert.deepEqual(quoteAgeLabel({ timestamp: meioDia }, meioDia), { text: '', tone: '', state: '', level: '' })
 })
 
 test('compact quotes show real time in Brasília, but no simulated time for daily reserve', async () => {

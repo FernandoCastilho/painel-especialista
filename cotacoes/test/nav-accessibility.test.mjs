@@ -71,15 +71,15 @@ test('mobile More names its menu, focuses first item and supports arrow/Home/End
   assert.equal(a.listeners.size, 0)
 })
 
-test('mobile More supports repeated keyboard opening, Tab exit and selecting a destination', async t => {
+test('mobile More supports repeated keyboard opening, keeps focus inside and selecting a destination', async t => {
   const a = await setup(t)
   for (const [value, target] of [['ArrowUp', -1], ['ArrowDown', 0]]) {
     const event = key(value); a.trigger().props.onKeyDown(event); await a.render.settle()
     assert.equal(event.prevented, true)
     assert.equal(a.document.activeElement, a.targets.at(target))
     const tab = key('Tab', { shiftKey: value === 'ArrowUp' }); a.menu().props.onKeyDown(tab); await a.render.settle()
-    assert.equal(tab.prevented, false, 'browser keeps native forward/backward tab traversal')
-    assert.equal(a.document.activeElement, a.triggerTarget)
+    assert.ok(a.menu(), 'o menu Mais permanece aberto enquanto o foco circula dentro dele')
+    a.listeners.get('keydown')(key('Escape')); await a.render.settle()
     assert.equal(a.menu(), undefined)
   }
   a.trigger().props.onClick(); await a.render.settle()

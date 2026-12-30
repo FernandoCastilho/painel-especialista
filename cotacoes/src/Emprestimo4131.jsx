@@ -9,6 +9,7 @@ import './BndesSimulation.css'
 import './Emprestimo4131.css'
 import './CalcPattern-4131.css'
 import MoneyInput from './MoneyInput.jsx'
+import DateBR from './DateBR.jsx'
 import Help from './CalculatorHelp.jsx'
 import { cetExplica } from './CetExemplo.jsx'
 import BndesIcon from './BndesIcon.jsx'
@@ -310,7 +311,9 @@ export default function Emprestimo4131({ onBack, quotes, apresentacao = false })
     </div>
   )
   // fixar: grava só o texto (formato ao sair do campo), sem marcar o campo como digitado.
-  const input = (key, value, onChange, { fixar, ...extra } = {}) => <input id={`e4-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!errors[key]} aria-describedby={`e4-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
+  const input = (key, value, onChange, { fixar, ...extra } = {}) => extra.type === 'date'
+    ? <DateBR id={`e4-${key}`} value={value} onChange={onChange} min={extra.min} max={extra.max} aria-invalid={!!errors[key]} aria-describedby={`e4-${key}-err`} />
+    : <input id={`e4-${key}`} inputMode="decimal" autoComplete="off" aria-invalid={!!errors[key]} aria-describedby={`e4-${key}-err`} value={value} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
     onBlur={fixar ? formatarAoSair(parseDecimal, fixar) : undefined} {...extra} />
   const rateInput = (key, value, onChange, unit = '% a.a.', fixar = onChange, disabled = false) => <div className="cx-rate">{input(key, value, onChange, { fixar, disabled })}<span className="fm-unidade">{unit}</span></div>
   const select = (key, value, onChange, options, disabled = false) => <select id={`e4-${key}`} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
