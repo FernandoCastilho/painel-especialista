@@ -63,13 +63,13 @@ const abrirArquivo = async (t, arquivo) => {
       for (const nomeBotao of ['Abrir arquivo', 'Salvar arquivo', 'Apresentar']) {
         const botao = quadro.locator('.barra').getByRole('button', { name: nomeBotao, exact: true })
         assert.equal(await botao.getAttribute('aria-label'), nomeBotao)
-        assert.equal(await botao.getAttribute('title'), nomeBotao)
+        assert.ok((await botao.getAttribute('title')).startsWith(nomeBotao))
         assert.equal((await botao.textContent()).trim(), '')
         const r = await botao.boundingBox()
         assert.ok(r.width >= 44 && r.height >= 44, nome + ': toque em ' + nomeBotao)
       }
       const dentro = await quadro.locator('body').evaluate(() => {
-        const caixas = [...document.querySelectorAll('.barra button, .barra .nome, .rodape-apresentacao, .zoom-actions, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
+        const caixas = [...document.querySelectorAll('.barra button, .rodape-apresentacao, .zoom-actions, .App-toolbar, .App-menu_top .main-menu-trigger, .help-icon')].map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width)
         const cortados = [...document.querySelectorAll('.meus, .apresentar')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => e.textContent)
         const fora = caixas.filter(([, r]) => r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1).map(([n]) => String(n))
         const bate = []
@@ -324,7 +324,7 @@ const abrirArquivo = async (t, arquivo) => {
       await semente.goto(`${base}/#lousa`); await semente.reload()
       const q = semente.frameLocator('iframe.lousa'); await q.locator('canvas.interactive').waitFor(); await semente.waitForTimeout(900)
       const f = semente.frames().find(x => x.url().endsWith('/lousa/index.html'))
-      assert.equal(await q.getByLabel('Nome do quadro').inputValue(), 'Meu desenho', vez + ' abertura')
+      assert.equal(await q.getByRole('tab', { selected: true }).textContent(), 'Meu desenho', vez + ' abertura')
       assert.deepEqual([(await cena(f)).elements.length, (await ler(f, NOVO, 'geral', 'biblioteca')).length, (await ler(f, NOVO, 'fichas')).length, (await ler(f, 'lousa-especialista', 'dados', 'desenho')).elements.length], [1, 1, 1, 1], vez + ' abertura: nada se perde nem se repete')
     }
     await v.close()
@@ -334,12 +334,72 @@ const abrirArquivo = async (t, arquivo) => {
     const meus = () => q.quadro.getByRole('button', { name: 'Meus quadros' }).click(), janela = q.quadro.locator('dialog.quadros')
     await riscar(q); await q.page.waitForTimeout(2200)
     await meus(); assert.equal(await janela.locator('.mini img').count(), 1, 'miniatura do quadro'); await janela.getByRole('button', { name: 'Novo quadro' }).click(); await q.page.waitForTimeout(600)
-    await q.quadro.getByLabel('Nome do quadro').fill('Garantias'); await q.page.keyboard.press('Enter'); await q.page.waitForTimeout(300)
+    await q.quadro.getByRole('tab', { selected: true }).dblclick(); await q.quadro.getByLabel('Nome do quadro').fill('Garantias'); await q.page.keyboard.press('Enter'); await q.page.waitForTimeout(300)
     await meus(); await janela.getByRole('button', { name: 'Favoritar Garantias' }).click(); await janela.getByRole('button', { name: 'Favoritos', exact: true }).click()
     assert.equal(await janela.locator('li').count(), 1, 'favoritos')
     await q.page.screenshot({ path: path.join(out, 'lousa-meus-quadros.png') })
     await janela.getByRole('button', { name: 'Mover Garantias para a lixeira' }).click(); await q.page.waitForTimeout(700); await janela.getByRole('button', { name: 'Fechar' }).click()
     assert.equal(await naTela(q), 1, 'com o quadro aberto na lixeira, volta ao anterior com o desenho inteiro')
+
+    // Abas: uma por quadro, na ordem de criação. Só o clique troca, e trocar logo depois do traço não perde nada.
+    const ab = await abrir(1280, 689, 'dark')
+    const abas = ab.quadro.getByRole('tab'), nomes = () => abas.allTextContents(), ativa = () => ab.quadro.getByRole('tab', { selected: true }).textContent()
+    const daAba = async nome => {
+      const ficha = (await ler(ab.frame(), NOVO, 'fichas')).find(f => f.nome === nome)
+      return (await ler(ab.frame(), NOVO, 'cenas', ficha.id)).elements.length
+    }
+    const mais = ab.quadro.locator('.barra').getByRole('button', { name: 'Novo quadro', exact: true })
+    await mais.click(); await abas.nth(1).waitFor(); await mais.click(); await abas.nth(2).waitFor(); await ab.page.waitForTimeout(400)
+    assert.deepEqual([await nomes(), await ativa()], [['Quadro 1', 'Quadro 2', 'Quadro 3'], 'Quadro 3'], 'o + cria e abre')
+    for (const [i, nome] of [[0, 'Quadro 1'], [1, 'Quadro 2'], [0, 'Quadro 1']]) {
+      await abas.nth(i).click(); await ab.quadro.getByRole('tab', { name: nome, selected: true }).waitFor(); await ab.page.waitForTimeout(400)
+      await riscar(ab, i * 90 + (await daAba(nome)) * 200)
+    }
+    await abas.nth(1).click(); await abas.nth(0).click(); await abas.nth(2).click() // três trocas seguidas, sem esperar
+    await ab.quadro.getByRole('tab', { name: 'Quadro 3', selected: true }).waitFor(); await ab.page.waitForTimeout(700)
+    assert.deepEqual([await daAba('Quadro 1'), await daAba('Quadro 2'), await daAba('Quadro 3')], [2, 1, 0], 'cada traço fica no seu quadro')
+    assert.deepEqual(await nomes(), ['Quadro 1', 'Quadro 2', 'Quadro 3'], 'editar não muda a ordem')
+    await abas.nth(1).dblclick() // aba fechada: abre e já deixa mudar o nome
+    const campo = ab.quadro.getByLabel('Nome do quadro')
+    await ab.page.waitForTimeout(600); await ab.page.keyboard.type('Giro'); await ab.page.keyboard.press('Escape'); await ab.page.waitForTimeout(200)
+    assert.deepEqual([await nomes(), await ativa()], [['Quadro 1', 'Quadro 2', 'Quadro 3'], 'Quadro 2'], 'Esc cancela o nome')
+    await abas.nth(1).focus(); await ab.page.keyboard.press('F2'); await campo.waitFor(); await ab.page.keyboard.type('Giro'); await ab.page.keyboard.press('Enter'); await ab.page.waitForTimeout(300)
+    assert.deepEqual(await nomes(), ['Quadro 1', 'Giro', 'Quadro 3'], 'F2 e Enter mudam o nome')
+    await ab.page.keyboard.press('ArrowRight'); await ab.page.waitForTimeout(300)
+    assert.equal(await ativa(), 'Giro', 'a seta anda pelas abas sem abrir')
+    await ab.page.keyboard.press('Enter'); await ab.quadro.getByRole('tab', { name: 'Quadro 3', selected: true }).waitFor()
+    await ab.page.reload(); await ab.quadro.locator('canvas.interactive').waitFor(); await ab.page.waitForTimeout(500)
+    assert.equal(await ativa(), 'Quadro 3', 'recarregar volta à mesma aba')
+    for (let n = 4; n <= 20; n++) { await mais.click(); await abas.nth(n - 1).waitFor() }
+    const visivel = () => ab.quadro.locator('.faixa-abas').evaluate(f => { const a = f.querySelector('[aria-selected=true]').getBoundingClientRect(), r = f.getBoundingClientRect(); return a.left >= r.left - 1 && a.right <= r.right + 1 })
+    for (const [largura, altura] of [[1366, 657], [1280, 689], [390, 844]]) {
+      await ab.page.setViewportSize({ width: largura, height: altura }); await ab.page.waitForTimeout(500)
+      assert.ok(await visivel(), largura + ': com 20 quadros, a aba aberta fica à vista')
+      const caixas = await ab.quadro.locator('.barra > button, .abas-quadros > button').evaluateAll(b => b.map(x => x.getBoundingClientRect()).filter(r => r.left < 0 || r.right > innerWidth + 1).length)
+      assert.equal(caixas, 0, largura + ': os ícones não saem da tela')
+      assert.ok(await ab.quadro.locator('.barra .meus').evaluate(e => e.scrollWidth <= e.clientWidth + 1), largura + ': Meus quadros aparece inteiro')
+      await ab.page.screenshot({ path: path.join(out, `lousa-abas-20-${largura}.png`) })
+    }
+    // Rolou a faixa até o começo e voltou ao desenho: a aba aberta volta à vista. F2 com o foco no desenho muda o nome dela.
+    await ab.quadro.locator('.faixa-abas').evaluate(f => { f.scrollLeft = 0 }); assert.equal(await visivel(), false)
+    await ab.quadro.locator('canvas.interactive').click({ position: { x: 150, y: 400 } }); await ab.page.waitForTimeout(100)
+    assert.ok(await visivel(), 'ao voltar ao desenho, a aba aberta fica à vista')
+    await ab.page.setViewportSize({ width: 1280, height: 689 }); await abas.nth(18).click(); await ab.quadro.getByRole('tab', { name: 'Quadro 19', selected: true }).waitFor(); await ab.page.waitForTimeout(300)
+    await ab.page.keyboard.press('F2'); assert.equal(await campo.inputValue(), 'Quadro 19', 'F2 logo depois de abrir a aba')
+    await ab.frame().evaluate(() => document.querySelector('.area > .lousa').focus()); await ab.page.waitForTimeout(100)
+    assert.ok(await campo.evaluate(c => c === document.activeElement), 'o quadro que acabou de abrir não tira o cursor do nome'); await ab.page.keyboard.press('Escape')
+    await ab.context.close()
+
+    // Celular: tocar em outra aba logo depois do traço abre no primeiro toque, sem virar mudança de nome.
+    const dedo = await abrir(390, 844, 'dark', { isMobile: true, hasTouch: true })
+    await dedo.quadro.locator('.barra').getByRole('button', { name: 'Novo quadro', exact: true }).tap(); await dedo.quadro.getByRole('tab', { name: 'Quadro 2', selected: true }).waitFor(); await dedo.page.waitForTimeout(500)
+    await dedo.frame().evaluate(() => window.lousaAPI.setActiveTool({ type: 'freedraw' }))
+    const cdp = await dedo.context.newCDPSession(dedo.page), toque = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+    const caixaAba = await dedo.quadro.getByRole('tab').first().boundingBox()
+    await toque('touchStart', 120, 350); for (let i = 1; i < 8; i++) await toque('touchMove', 120 + i * 15, 350 + i * 10); await toque('touchEnd')
+    await dedo.page.waitForTimeout(70); await toque('touchStart', caixaAba.x + 30, caixaAba.y + 20); await toque('touchEnd'); await dedo.page.waitForTimeout(700)
+    assert.deepEqual([await dedo.quadro.getByRole('tab', { selected: true }).textContent(), await dedo.quadro.getByLabel('Nome do quadro').count()], ['Quadro 1', 0], 'o primeiro toque depois do traço abre a aba')
+    await dedo.context.close()
 
     // Mapa mental: criar, escrever, sair com a edição aberta, reabrir com dois cliques.
     await q.quadro.locator('[data-testid="toolbar-mapa"]').click(); await q.quadro.getByRole('button', { name: 'Mapa novo' }).click()
@@ -367,6 +427,19 @@ const abrirArquivo = async (t, arquivo) => {
     const itens = (await cena(doQuadro())).elements
     assert.deepEqual([itens.filter(e => e.type === 'stickynote').length, itens.filter(e => e.type === 'text').map(e => e.text).sort()], [2, ['Garantia', 'Prazo']], 'Tab cria o próximo post-it')
     await q.page.screenshot({ path: path.join(out, 'lousa-postit.png') })
+    // Listas: botão no post-it, Enter continua, item vazio sai; no texto, "- " vira marcador e Tab muda o nível. No post-it, Tab segue criando o próximo.
+    await novoQuadro()
+    const escrito = () => q.quadro.locator('textarea.lousa-wysiwyg').inputValue(), botaoLista = nome => q.quadro.locator('.listas-lousa').getByRole('button', { name: nome, exact: true })
+    await q.quadro.locator('[data-testid="toolbar-stickynote"]').first().click(); await q.page.mouse.click(cx.x + 420, cx.y + 260); await q.page.waitForTimeout(300)
+    await botaoLista('Lista numerada').click(); await q.page.keyboard.type('Prazo'); await q.page.keyboard.press('Enter'); await q.page.keyboard.type('Taxa')
+    assert.equal(await escrito(), '1. Prazo\n2. Taxa'); assert.equal(await botaoLista('Lista numerada').getAttribute('aria-pressed'), 'true')
+    await botaoLista('Lista com marcadores').click(); await botaoLista('Aumentar o nível').click(); assert.equal(await escrito(), '• Prazo\n    ◦ Taxa')
+    await q.page.keyboard.press('Tab'); await q.page.waitForTimeout(300); await q.page.keyboard.type('Outro'); await q.page.keyboard.press('Escape'); await q.page.keyboard.press('Escape')
+    await q.page.keyboard.press('t'); await q.page.mouse.click(cx.x + 300, cx.y + 480); await q.page.keyboard.type('- um'); await q.page.keyboard.press('Enter'); await q.page.keyboard.press('Tab'); await q.page.keyboard.type('dois')
+    for (let n = 0; n < 3; n++) await q.page.keyboard.press('Enter')
+    await q.page.keyboard.type('fim'); assert.equal(await escrito(), '• um\n    ◦ dois\nfim'); await q.page.keyboard.press('Escape'); await q.page.waitForTimeout(900)
+    assert.deepEqual((await cena(doQuadro())).elements.filter(e => e.type === 'text').map(e => [e.originalText, e.textAlign]), [['• Prazo\n    ◦ Taxa', 'left'], ['Outro', 'center'], ['• um\n    ◦ dois\nfim', 'left']], 'listas guardadas')
+    await q.page.screenshot({ path: path.join(out, 'lousa-listas.png') })
     // Barra: tudo à vista; nos três pontinhos, só o Mermaid. O quadro começa abaixo do menu.
     await novoQuadro()
     for (const nome of ['lasso', 'autoshape', 'frame', 'image', 'mapa', 'caracteres', 'bucketfill', 'laser']) assert.equal(await q.quadro.locator(`.App-toolbar [data-testid="toolbar-${nome}"]`).count(), 1, nome + ' na barra')
@@ -375,7 +448,7 @@ const abrirArquivo = async (t, arquivo) => {
     await q.page.keyboard.press('Escape')
     assert.ok(await doQuadro().evaluate(() => document.querySelector('.area > .lousa').getBoundingClientRect().top >= document.querySelector('.App-toolbar').getBoundingClientRect().bottom), 'o quadro começa abaixo do menu')
     // Janela baixa e estreita: a barra não pode ficar trocando de modo sem parar.
-    for (const altura of [655, 640, 625, 612]) {
+    for (const altura of [790, 760, 730, 700, 655, 625]) {
       await q.page.setViewportSize({ width: 900, height: altura }); await q.page.waitForTimeout(500)
       const trocas = await doQuadro().evaluate(async () => { let n = 0; const o = new MutationObserver(m => { n += m.length }); o.observe(document.querySelector('.lousa'), { attributes: true, attributeFilter: ['class'] }); await new Promise(ok => setTimeout(ok, 500)); o.disconnect(); return n })
       assert.ok(trocas < 2, `altura ${altura}: a barra fica parada (trocou ${trocas} vezes)`)
@@ -562,6 +635,6 @@ const abrirArquivo = async (t, arquivo) => {
       }
       await t.context.close()
     }
-    console.log('smoke-lousa: onze tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, desenho de antes, quadros, mapa, caracteres, post-it, barra, cores, caixa de texto, apresentação, celular e tela cheia ok')
+    console.log('smoke-lousa: onze tamanhos, guardar, trocar de seção, salvar e reabrir, saída rápida, duas janelas, falha de leitura, arquivo hostil, desenho de antes, quadros, abas, mapa, caracteres, post-it, listas, barra, cores, caixa de texto, apresentação, celular e tela cheia ok')
   } finally { await browser.close() }
 })().catch(e => { console.error(e); process.exitCode = 1 })

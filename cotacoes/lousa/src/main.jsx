@@ -11,6 +11,7 @@ import "./copiar-texto";
 import "./guias";
 import "./caracteres";
 import "./post-it";
+import "./listas"; // depois do post-it: o Tab dele vem primeiro
 import "./zoom-na-selecao";
 import "./laser-reto";
 import "./faixa-do-menu.css";
@@ -185,7 +186,7 @@ function Desenho({ id, inicial, biblioteca, aoErro, aoArquivo }) {
       langCode="pt-BR"
       name={quadros.ficha(id)?.nome}
       theme={tema}
-      autoFocus
+      autoFocus={!document.activeElement?.matches(".barra .nome")} // dois cliques numa aba fechada: o quadro abre sem tirar o cursor do nome
       handleKeyboardGlobally
       aiEnabled={false}
       validateEmbeddable={false}
@@ -253,6 +254,85 @@ function Quadros({ atual, aoAbrir, aoNovo, aoArquivo, aoFechar }) {
         {!itens.length && <li className="vazio">{busca ? "Nenhum quadro com esse nome." : VAZIO[aba]}</li>}
       </ul>
     </dialog>
+  );
+}
+
+// Um quadro por aba, na ordem em que foram criados: editar não muda o lugar. Nada troca sozinho, só com o clique.
+// As setas do teclado andam pelas abas sem abrir; Enter ou espaço abre.
+function Abas({ atual, aoAbrir, aoNovo, aoErro }) {
+  const faixa = useRef(null), toque = useRef({}), saiu = useRef(false), [nomeando, setNomeando] = useState(null); // { id, tecla }
+  const itens = quadros.lista().filter(cabe.todos).sort((a, b) => a.criadoEm - b.criadoEm || (a.id < b.id ? -1 : 1));
+
+  // A aba aberta fica sempre à vista. Sem scrollIntoView, que rolaria também a página do Painel.
+  const ordem = itens.map((q) => q.id + q.nome).join();
+  useEffect(() => {
+    const f = faixa.current;
+    const mostrar = () => {
+      const a = f.querySelector(".atual");
+      if (!a) return;
+      const fr = f.getBoundingClientRect(), r = a.getBoundingClientRect();
+      if (r.left < fr.left) f.scrollLeft += r.left - fr.left; else if (r.right > fr.right) f.scrollLeft += r.right - fr.right;
+    };
+    const olho = new ResizeObserver(mostrar); // chama já na primeira vez e quando a janela muda de largura
+    olho.observe(f);
+    // Quem rolou a faixa e voltou ao desenho vê de novo a aba aberta.
+    const voltou = (e) => { if (e.type === "pointerdown") saiu.current = true; if (!f.contains(e.target)) mostrar(); };
+    addEventListener("pointerdown", voltou, true); addEventListener("focusin", voltou);
+    return () => { olho.disconnect(); removeEventListener("pointerdown", voltou, true); removeEventListener("focusin", voltou); };
+  }, [atual, ordem, nomeando]);
+
+  // F2 com o foco no desenho, como logo depois de abrir uma aba: muda o nome do quadro aberto. Na faixa, quem responde é a aba em foco.
+  useEffect(() => {
+    const f2 = (e) => {
+      if (e.key !== "F2" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || window.lousaApresentacao?.ativa || faixa.current.contains(e.target)
+        || e.target.closest?.("input,textarea,select,[contenteditable=true]") || document.querySelector("dialog[open],.Modal")) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      setNomeando({ id: atual });
+    };
+    addEventListener("keydown", f2, true);
+    return () => removeEventListener("keydown", f2, true);
+  }, [atual]);
+
+  const tecla = (e, q) => {
+    if (e.key === "F2") { e.preventDefault(); setNomeando({ id: q.id, tecla: true }); return; }
+    const abas = [...faixa.current.querySelectorAll("[role=tab]")], i = abas.indexOf(e.currentTarget), n = abas.length;
+    const vai = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (vai !== undefined) { e.preventDefault(); abas[vai].focus(); }
+  };
+  const terminar = (e, q) => {
+    // O quadro que acabou de abrir pega o foco sozinho: se a pessoa não clicou nem teclou para sair, o cursor volta ao nome.
+    const campo = e.target;
+    if (!saiu.current && e.relatedTarget?.closest(".area")) { setTimeout(() => campo.focus()); return; }
+    const n = e.target.value.trim(), voltar = nomeando?.tecla;
+    if (n && n !== q.nome) quadros.renomear(q.id, n).catch(() => aoErro(ERRO));
+    setNomeando(null);
+    if (voltar) setTimeout(() => faixa.current?.querySelector(`[data-quadro="${q.id}"]`)?.focus()); // quem renomeou pelo teclado continua na aba
+  };
+  const parada = itens.some((q) => q.id === atual) ? atual : itens[0]?.id;
+  return (
+    <div className="abas-quadros">
+      <div ref={faixa} className="faixa-abas" role="tablist" aria-label="Quadros" onWheel={(e) => { if (!e.deltaX) faixa.current.scrollLeft += e.deltaY; }}>
+        {itens.map((q) => q.id === nomeando?.id
+          ? <input key={q.id} className={`nome${q.id === atual ? " atual" : ""}`} aria-label="Nome do quadro" maxLength={120} defaultValue={q.nome} autoComplete="off" autoFocus onFocus={(e) => { saiu.current = false; if (e.target.value === q.nome) e.target.select(); }}
+            onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Tab") saiu.current = true; if (e.key === "Escape") e.target.value = q.nome; if (e.key === "Enter" || e.key === "Escape") e.target.blur(); }}
+            onBlur={(e) => terminar(e, q)} />
+          : <button key={q.id} type="button" role="tab" data-quadro={q.id} className={`aba${q.id === atual ? " atual" : ""}`} aria-selected={q.id === atual} aria-controls="quadro-aberto" tabIndex={q.id === parada ? 0 : -1} title={q.nome}
+            onPointerDown={(e) => { toque.current = { dedo: e.pointerType !== "mouse", x: e.clientX, y: e.clientY }; }}
+            onPointerUp={(e) => { // logo depois de um traço com o dedo, o navegador engole o clique: abre já ao soltar
+              const t = toque.current;
+              if (!t.dedo || q.id === atual || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+              t.abriu = true; aoAbrir(q.id);
+            }}
+            onClick={(e) => {
+              if (toque.current.abriu && e.detail) return; // o clique do mesmo toque que já abriu a aba
+              if (q.id === atual && toque.current.dedo && e.detail) setNomeando({ id: q.id }); // no celular não há dois cliques: tocar na aba aberta muda o nome
+              else aoAbrir(q.id);
+            }}
+            onDoubleClick={() => setNomeando({ id: q.id })}
+            onKeyDown={(e) => tecla(e, q)}>{q.nome}</button>)}
+      </div>
+      <button type="button" title="Novo quadro" aria-label="Novo quadro" onClick={(e) => { if (e.detail < 2) aoNovo(); }}><Icone d="M12 5v14M5 12h14" /></button>
+    </div>
   );
 }
 
@@ -338,19 +418,18 @@ function App() {
 
   return (
     <div className="pagina">
-      <header className="barra" onKeyDown={(e) => e.stopPropagation()}>
+      {erro && <p className="faixa erro" role="alert">{erro}</p>}
+      <BarraComando />
+      <div className="area" id="quadro-aberto" role="tabpanel" aria-label={f?.nome}>{aberto ? <Protecao key={aberto.id}><Desenho id={aberto.id} inicial={aberto.cena} biblioteca={aberto.biblioteca} aoErro={setErro} aoArquivo={aoArquivo} /></Protecao> : <p className="abrindo">Abrindo o quadro</p>}</div>
+      {/* Embaixo, como as abas de uma planilha: o alto da tela fica para o quadro, também em tela cheia. */}
+      <footer className="barra" onKeyDown={(e) => e.stopPropagation()}>
         <button type="button" className="meus" aria-haspopup="dialog" onClick={() => setPainel(true)}>Meus quadros</button>
-        {f && <input key={f.id + f.nome} className="nome" aria-label="Nome do quadro" maxLength={120} defaultValue={f.nome} autoComplete="off"
-          onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }}
-          onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== f.nome) quadros.renomear(f.id, n).catch(() => setErro(ERRO)); else e.target.value = f.nome; }} />}
+        {aberto && <Abas atual={aberto.id} aoAbrir={abrir} aoNovo={() => novo()} aoErro={setErro} />}
         <span className="gap" />
         <button type="button" onClick={aoArquivo} title="Abrir arquivo" aria-label="Abrir arquivo"><Icone d={PASTA} /></button>
         <button type="button" onClick={() => atalho("s")} title="Salvar arquivo" aria-label="Salvar arquivo"><Icone d="M12 4v11m-4-4 4 4 4-4M4 20h16" /></button>
         <TelaCheia />
-      </header>
-      {erro && <p className="faixa erro" role="alert">{erro}</p>}
-      <BarraComando />
-      <div className="area">{aberto ? <Protecao key={aberto.id}><Desenho id={aberto.id} inicial={aberto.cena} biblioteca={aberto.biblioteca} aoErro={setErro} aoArquivo={aoArquivo} /></Protecao> : <p className="abrindo">Abrindo o quadro</p>}</div>
+      </footer>
       {painel && <Quadros atual={aberto?.id} aoAbrir={abrir} aoNovo={() => novo()} aoArquivo={aoArquivo} aoFechar={() => setPainel(false)} />}
       <input ref={arq} type="file" hidden accept=".lousa,.json,.png,.svg" onChange={receber} />
     </div>
