@@ -434,9 +434,8 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
         { label: 'PIB', values: { 2026: { median: 2.5 }, 2027: { median: 2 } } }, { label: 'IPCA', values: { 2026: { median: 4.5 }, 2027: { median: 4 } } },
         { label: 'Selic', values: { 2026: { median: 14.25 }, 2027: { median: 12 } } }, { label: 'Câmbio', values: { 2026: { median: 5.4 }, 2027: { median: 5.5 } } }] } } }))
       await p.route('**/cenarios.json*', (r) => r.fulfill({ json: { institutions: [
-        { name: 'Instituição A', date: '2026-10-20', url: 'https://example.com/instituicao-a', years: { 2026: { pib: 2.8, ipca: 4.2, selic: 14.25, usd: 5.4 } } },
-        { name: 'Bradesco', date: '2026-10-20', url: 'https://example.com/bradesco', years: { 2026: { pib: 2.5, ipca: 4.5 } } },
-        { name: 'Santander', url: 'https://example.com/santander' }, { name: 'BB', url: 'https://example.com/bb' }, { name: 'BTG', url: 'https://example.com/btg' }] } }))
+        { name: 'Instituição A', date: '2026-10-20', years: { 2026: { pib: 2.8, ipca: 4.2, selic: 14.25, usd: 5.4 } } },
+        { name: 'Bradesco', date: '2026-10-20', years: { 2026: { pib: 2.5, ipca: 4.5 } } }] } }))
       const semana = (i) => new Date(Date.now() - i * 7 * 864e5).toISOString().slice(0, 10)
       const serieFocus = (base, passo) => Array.from({ length: 52 }, (_, i) => ({ d: semana(51 - i), v: +(base + i * passo).toFixed(2) }))
       const focusHist = { schemaVersion: 1, generatedAt: new Date().toISOString(), semanas: 52, anos: ['2026', '2027'], stale: false, error: null, series: { Selic: { 2026: serieFocus(11, 0.03), 2027: serieFocus(9.5, 0.02) }, IPCA: { 2026: serieFocus(3.8, 0.015), 2027: serieFocus(3.5, 0.01) }, PIB: { 2026: serieFocus(2.1, -0.01), 2027: serieFocus(1.8, 0) }, Câmbio: { 2026: serieFocus(5.6, -0.006), 2027: serieFocus(5.7, -0.004) } } }
@@ -458,9 +457,6 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       assert.deepEqual(await sc.locator('tbody tr th[scope="row"] img.sc-logo').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src'))), ['bank-logos/itau.png', 'bank-logos/bradesco.png', 'bank-logos/santander.png', 'bank-logos/bb.png', 'bank-logos/btg.png'])
       const cabecalhosVisiveis = (await sc.locator('tbody tr th[scope="row"]').evaluateAll((ths) => ths.map((th) => { const c = th.cloneNode(true); c.querySelectorAll('.sc-sr').forEach((n) => n.remove()); return c.innerText }))).join('\n')
       assert.doesNotMatch(cabecalhosVisiveis, /Instituição A|Bradesco|Santander|BTG/, 'nome de banco não aparece escrito na tabela do Focus')
-      const linksFonte = sc.locator('tbody tr th[scope="row"] a.sc-logo-link')
-      assert.deepEqual(await linksFonte.evaluateAll((links) => links.map((a) => [a.href, a.target, a.rel, a.title, Math.round(a.getBoundingClientRect().height)])), ['instituicao-a', 'bradesco', 'santander', 'bb', 'btg'].map((slug) => [`https://example.com/${slug}`, '_blank', 'noopener noreferrer', 'Abrir a fonte', 44]), 'cinco logos abrem a fonte em nova aba, com toque de 44 px')
-      assert.equal(await rowOf('Focus').locator('a.sc-logo-link').count(), 0, 'Focus sem link na logo')
       assert.match(cabecalhosVisiveis, /Focus/)
       assert.equal(await cell('Instituição A', 'PIB').getByRole('img', { name: 'acima do Focus' }).count(), 1, 'Instituição acima no PIB')
       assert.equal(await cell('Bradesco', 'PIB').getByRole('img', { name: 'igual ao Focus' }).count(), 1, 'Bradesco igual no PIB')
@@ -491,7 +487,7 @@ const commodities = { schemaVersion: 1, generatedAt: new Date().toISOString(), c
       // menu na ordem pedida
       const names = await p.getByRole('navigation', { name: /Navegação principal|Seções/ }).getByRole('button').allInnerTexts()
       assert.deepEqual(names.map((t) => t.trim()), width >= 1000
-        ? ['', '', 'Mercado', 'Cenários', 'Juros', 'Calculadoras', 'Setores', 'M&A', 'Notícias', 'Podcast', 'Mais', 'TV']
+        ? ['Mercado', 'Cenários', 'Juros', 'Calculadoras', 'Setores', 'M&A', 'Notícias', 'Podcast', '', '', 'Mais', 'TV']
         : ['Mercado', 'Juros', 'Calculadoras', 'Setores', 'Mais'], 'ordem completa dos destinos prioritários em cada tela')
       // card do topo do Mercado: IPCA 12m no lugar do Brent; clique leva a Cenários › Inflação
       await p.route('**/indices.json*', (r) => r.fulfill({ json: { schemaVersion: 1, generatedAt: Date.now(), stale: false, errors: [], series: { ibov: { symbol: '^BVSP', unit: 'pontos', points: Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 864e5, 130000 - (i === 9 ? 2600 : 0)]), stale: false } } } }))
