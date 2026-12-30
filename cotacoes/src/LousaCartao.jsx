@@ -8,6 +8,7 @@ import { CALCULATOR_CATALOG } from './calculatorGroups.js'
 import HistoryChart from './HistoryChart.jsx'
 import { CURRENCIES } from './useQuotes.js'
 import { ITEM_POR_ID, MODALIDADES_COMANDO, avisoUnidade, lerComando, numeroPt, taxaAnual } from './lousaComando.js'
+import { parseDecimal } from './emprestimo.js'
 import { parseMoneyInput } from './moneyInput.js'
 import { CdiChart, SelicChart, rangeFor } from './Macro.jsx'
 import HeavyVehicles from './HeavyVehicles.jsx'
@@ -88,6 +89,17 @@ const decimalValido = (t) => /^\d+(?:[.,]\d+)?\s*%?$/.test(t.trim())
 const CHAVE_TAXA = (id) => (id.startsWith('bndes') ? 'bAgent' : { '4131': 'xRate', finimp: 'fRate', 'conta-garantida': 'cRate', desconto: 'dRate' }[id] ?? 'rate')
 const comUnidade = (id, chave, nome) => (/Fx$/.test(chave) ? nome : `${nome} (% ao ${taxaAnual(id) ? 'ano' : 'mês'})`)
 const textoTaxa = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 8, useGrouping: false })
+// A precisão da taxa informada fica no motor. Só a exibição usa duas casas.
+const percentualAnual = (t) => parseDecimal(t)?.toLocaleString('pt-BR', {
+  minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false,
+}) ?? t
+
+function TaxaEfetivaAnual({ valor, aoMudar }) {
+  const [editando, setEditando] = useState(false)
+  return <label>taxa de juros (% ao ano)<input inputMode="decimal" value={editando ? valor : percentualAnual(valor)}
+    onChange={(e) => { setEditando(true); aoMudar(e.target.value) }} onBlur={() => setEditando(false)} /></label>
+}
+
 function Calculo({ cartao, quotes, macro }) {
   const c = cartao.calculo
   const pedidos = [...new Set([c.principal, ...c.comparar].filter(Boolean))]
@@ -138,7 +150,13 @@ function Calculo({ cartao, quotes, macro }) {
   // Taxa sem unidade: a pessoa toca em "ao mês" ou "ao ano". Só a unidade que a conta usa preenche o campo; a outra vira aviso.
   const [unidade, setUnidade] = useState('')
   // Só uma modalidade com cálculo no cartão tem campo para receber a taxa.
-  const perguntaTaxa = principal && c.taxaSemUnidade !== null && !taxaEscrita
+  const anualConfirmada = c.principal === 'giro-pre' && principal?.unit === 'aa'
+  const perguntaTaxa = principal && !anualConfirmada && c.taxaSemUnidade !== null && !taxaEscrita
+  const anual = c.efetivaAnual ?? (unidade === 'ano' && c.principal === 'giro-pre' ? c.taxaSemUnidade : null)
+  const confirmarAnual = () => {
+    const rate = String(anual).replace('.', ',')
+    setColunas({ ...colunas, 'giro-pre': { ...principal, rate, unit: 'aa' } })
+  }
   const responder = (u) => {
     setUnidade(u)
     if (!avisoUnidade(c.taxaSemUnidade, u, c.principal)) setColunas({ ...colunas, [c.principal]: { ...principal, [CHAVE_TAXA(c.principal)]: textoTaxa(c.taxaSemUnidade) } })
@@ -189,11 +207,14 @@ function Calculo({ cartao, quotes, macro }) {
       {campo('Prazo (meses)', shared.term, (v) => setShared({ ...shared, term: v }), 'numeric')}
       {campo('Carência (meses)', shared.grace, (v) => setShared({ ...shared, grace: v }), 'numeric')}
     </div>
-    {pendentes.length > 0 && <p className="lc-faltam" role="status">{pergunta} {pendentes.map(f => f.charAt(0).toUpperCase() + f.slice(1)).join(' · ')}.</p>}
+    {pendentes.length > 0 && <p className="lc-faltam" role="status">{pergunta} {pendentes.map(f => f.charAt(0).toUpperCase() + f.slice(1)).join(' · ')}{/[?!]$/.test(pendentes.at(-1)) ? '' : '.'}</p>}
     {perguntaTaxa && <div className="lc-unidade" role="group" aria-label={`A taxa de ${textoTaxa(c.taxaSemUnidade)}% é ao mês ou ao ano?`}>
       <p>A taxa de {textoTaxa(c.taxaSemUnidade)}% é:</p>
       {['mês', 'ano'].map((u) => <button key={u} type="button" aria-pressed={unidade === u} onClick={() => responder(u)}>ao {u}</button>)}
-      {unidade && <p role="status">{avisoUnidade(c.taxaSemUnidade, unidade, c.principal).replace(/^confirmar taxa: veio/, 'Ficou')}. Escreva a taxa no campo abaixo para calcular.</p>}
+      {unidade && anual === null && <p role="status">{avisoUnidade(c.taxaSemUnidade, unidade, c.principal).replace(/^confirmar taxa: veio/, 'Ficou')}. Escreva a taxa no campo abaixo para calcular.</p>}
+    </div>}
+    {!anualConfirmada && !taxaEscrita && anual !== null && <div className="lc-unidade">
+      <button type="button" onClick={confirmarAnual}>Usar como taxa efetiva ao ano</button>
     </div>}
     <p className="lc-nota">Premissas da comparação: mesmo valor, prazo e carência do topo. BNDES/Finame em SAC, como a tela. Desconto e Conta Garantida usam dias derivados do prazo (editáveis em cada coluna). FINIMP vai até 360 dias, mesmo se o prazo digitado for maior. Sem selo de melhor.</p>
     {tfbDuplicada && <p className="lc-nota">TFB é a linha do Finame Materiais acima: não repetida como coluna separada.</p>}
@@ -201,12 +222,17 @@ function Calculo({ cartao, quotes, macro }) {
       {ids.map((id) => {
         const meta = MODALIDADES_COMANDO.find((m) => m.id === id), col = colunas[id], r = resultados[id]
         if (!col) return <article key={id}><h3>{meta?.nome}</h3><p>Calculadora própria com parâmetros próprios: abra em Calculadoras para cotar. Sem comparação inventada aqui.</p></article>
+        const giroAnual = id === 'giro-pre' && col.unit === 'aa'
         const faltam = faltaNaColuna(col)
         return <article key={id}>
           <h3>{meta?.nome}</h3>
           <div className="lc-campos">
-            {(COTACAO[col.modality] ?? []).map(([chave, nome]) =>
-              <span key={chave}>{campo(comUnidade(id, chave, nome), col[chave], (v) => setColunas({ ...colunas, [id]: { ...col, [chave]: v } }))}</span>)}
+            {(COTACAO[col.modality] ?? []).map(([chave, nome]) => {
+              const editar = (v) => setColunas({ ...colunas, [id]: { ...col, [chave]: v } })
+              return <span key={chave}>{giroAnual && chave === 'rate'
+                ? <TaxaEfetivaAnual valor={col.rate} aoMudar={editar} />
+                : campo(comUnidade(id, chave, nome), col[chave], editar)}</span>
+            })}
             {id === 'finimp' && <span>{campo('Dias FINIMP (vazio = prazo, até 360)', col.fDays, (v) => setColunas({ ...colunas, [id]: { ...col, fDays: v } }), 'numeric')}</span>}
             {id === 'desconto' && <span>{campo('Dias do título (vazio = prazo)', col.dDays, (v) => setColunas({ ...colunas, [id]: { ...col, dDays: v } }), 'numeric')}</span>}
             {id === 'conta-garantida' && <span>{campo('Dias de uso (vazio = prazo)', col.cDays, (v) => setColunas({ ...colunas, [id]: { ...col, cDays: v } }), 'numeric')}</span>}
@@ -215,7 +241,7 @@ function Calculo({ cartao, quotes, macro }) {
             : faltam.length ? <p role="status">Falta a cotação: {faltam.join(', ')}.</p>
             : r?.ok ? <dl>
               <div><dt>Sistema e prazo</dt><dd>{r.systemLabel}</dd></div>
-              <div><dt>Taxa</dt><dd>{r.rateLabel}</dd></div>
+              <div><dt>Taxa</dt><dd>{giroAnual ? `Prefixada · ${percentualAnual(col.rate)}% a.a. efetiva` : r.rateLabel}</dd></div>
               <div><dt>Líquido</dt><dd>{brl(r.net)}</dd></div>
               <div><dt>Primeira parcela</dt><dd>{brl(r.firstPayment)}</dd></div>
               <div><dt>Total pago</dt><dd>{brl(r.paid)}</dd></div>

@@ -159,7 +159,11 @@ export default function BarraComando() {
       if (e.key === "/") { e.preventDefault(); e.stopImmediatePropagation(); abrir(); }
     };
     addEventListener("keydown", tecla, true);
-    return () => removeEventListener("keydown", tecla, true);
+    addEventListener("lousa:inserir", abrir);
+    return () => {
+      removeEventListener("keydown", tecla, true);
+      removeEventListener("lousa:inserir", abrir);
+    };
   }, [aberta]);
   const aoTeclar = (e) => {
     e.stopPropagation();
@@ -179,7 +183,6 @@ export default function BarraComando() {
   };
   return <>
     <CartoesVivos />
-    <button type="button" className="barra-comando-botao" onClick={abrir} aria-label="Inserir item do Painel (barra /)" title="Inserir item do Painel ( / )">/</button>
     {aberta && <div className="barra-comando-fundo" onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
       <div className="barra-comando" role="dialog" aria-modal="true" aria-label="Inserir item do Painel">
         <label className="barra-comando-campo">
