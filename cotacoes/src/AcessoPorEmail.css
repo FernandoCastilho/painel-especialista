@@ -9,6 +9,7 @@
 .acesso-card .acesso-continuar { display: block; height: auto; text-align: center; padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
 .acesso-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .acesso-link { min-height: 44px; padding: 0 4px; font: inherit; font-size: .88rem; color: var(--accent); background: none; border: 0; cursor: pointer; text-decoration: underline; }
+.acesso-abrir { display: inline-flex; align-items: center; }
 .acesso-link:disabled { color: var(--mut); cursor: default; text-decoration: none; }
 .acesso-card .acesso-erro { min-height: 1.5em; margin: 12px 0 0; font-size: .9rem; color: var(--down); }
 .acesso-card .acesso-aviso { margin: 8px 0 0; font-size: .78rem; color: var(--mut); }

@@ -23,7 +23,7 @@ function centroDaTela() {
 // Uma vez por dia, a sessão lembrada pergunta antes "Continuar como <e-mail>" (decisão de Fernando em
 // 30/12/2026): um toque, sem digitar. Trocar de pessoa apaga a sessão e volta ao código por e-mail.
 // Os cartões da Lousa abrem o painel por dentro (registrarVisitaAtiva = false): não perguntam,
-// não marcam o dia, não registram linha e não apagam a sessão guardada.
+// não marcam o dia, não registram linha, não apagam a sessão guardada nem deixam entrar por ali.
 // Cada acesso vira uma linha na planilha (data e hora, e-mail, tipo de entrada):
 // entrada com código e entrada direta já registram no servidor ao entrar; abertura
 // com sessão lembrada registra aqui, uma vez por abertura, depois da conferência.
@@ -133,7 +133,7 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
     // Entrada com código/direta já virou linha no servidor; não registrar de novo como sessão lembrada.
     acessoRegistradoRef.current = novo.token
     guardarAcesso(novo)
-    if (registrarVisitaAtiva) confirmarDia(novo.email) // quem acabou de entrar já confirmou o dia
+    confirmarDia(novo.email) // quem acabou de entrar já confirmou o dia
     if (movimentoReduzido()) { concluirEntrada(novo); return }
     setPendente(novo)
   }
@@ -190,7 +190,12 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
     <h1>PME · Painel Especializado no Mercado</h1>
     <p role="status">{validacaoErro || 'Conferindo seu acesso…'}</p>
     {validacaoErro && <button type="button" className="btn" onClick={() => setTentativa(t => t + 1)}>Tentar novamente</button>}
-    {validacaoErro && <div className="acesso-links"><button type="button" className="acesso-link" onClick={() => { if (registrarVisitaAtiva) limparAcesso(); setEmail(acesso.email); setEtapa('email'); setValidacaoErro(''); setAcesso(null) }}>Entrar com código por e-mail</button></div>}
+    {validacaoErro && registrarVisitaAtiva && <div className="acesso-links"><button type="button" className="acesso-link" onClick={() => { limparAcesso(); setEmail(acesso.email); setEtapa('email'); setValidacaoErro(''); setAcesso(null) }}>Entrar com código por e-mail</button></div>}
+  </section></main>
+
+  if (!registrarVisitaAtiva) return <main className="acesso-email"><section className="acesso-card" aria-label="Entrada necessária">
+    <p role="status">Para ver este cartão, entre de novo pelo Painel e depois reabra o quadro.</p>
+    <div className="acesso-links"><a className="acesso-link acesso-abrir" href="./" target="_blank" rel="noopener">Abrir o Painel</a></div>
   </section></main>
 
   const enviarCodigo = async (e) => {

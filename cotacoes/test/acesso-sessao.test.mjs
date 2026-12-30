@@ -137,4 +137,5 @@ test('cartão da Lousa não pergunta, não marca o dia, não registra e não apa
  assert.notEqual(r.render.value,r.child);assert.equal(r.clears.length,0)
  const v=await setup(t,{cartao:true,token:`${Math.floor(Date.now()/1000)-60}.${'a'.repeat(43)}`})
  assert.equal(v.clears.length,0)
+ for(const x of [r,v]){assert.match(textoDe(x),/entre de novo pelo Painel/);assert.equal(nodes(x.render.value).some(n=>n.type==='input'||n.type==='form'),false,'cartão não tem formulário de entrada')}
 })
