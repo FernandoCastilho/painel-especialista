@@ -48,7 +48,7 @@ export default function FundingColar({ tabela, validoAte, onTabela, idPrefix = '
         </div>
       </fieldset>
       <label className="cdc-funding-validade">Válido até
-        <DateBR value={validade} min={cgToday()} onChange={setValidade} aria-describedby={idPrefix + '-validade-nota'} />
+        <DateBR opcional value={validade} min={cgToday()} onChange={setValidade} aria-describedby={idPrefix + '-validade-nota'} />
         <small id={idPrefix + '-validade-nota'}>Vale até o fim desse dia. Na tabela colada, em branco usa o fim da última vigência.</small>
       </label>
       {erro && <small className="giro-error" role="alert">{erro}</small>}

@@ -82,6 +82,16 @@
 .scenarios .sc-inst { display:inline-flex; align-items:center; gap:10px; vertical-align:middle; }
 .scenarios .sc-logo { flex:none; width:34px; height:34px; object-fit:contain; }
 .scenarios .sc-flag { display:inline-flex; box-sizing:border-box; width:34px; height:24px; border:1px solid var(--line); border-radius:5px; box-shadow:0 1px 4px rgb(0 0 0 / .14); line-height:0; }
+.scenarios .sc-logo-link { display:inline-flex; align-items:center; gap:5px; min-width:56px; height:44px; margin:-5px 0; padding-right:4px; border-radius:8px; color:var(--mut); text-decoration:none; vertical-align:middle; }
+/* A regra geral de toque em tela estreita (Terminal.css) põe padding de 15px em link solto e
+   desalinharia a logo dos números; na tabela o link já tem os 44px de altura. */
+.scenarios .scenario-table tbody th a.sc-logo-link[target="_blank"] { display:inline-flex; padding-top:0; padding-bottom:0; }
+.scenarios .sc-logo-seta { flex:none; width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.scenarios .sc-logo-link:hover, .scenarios .sc-logo-link:focus-visible { color:var(--accent); }
+.scenarios .sc-logo-link:hover .sc-logo { box-shadow:0 0 0 2px var(--card, transparent), 0 0 0 3.5px var(--accent); border-radius:7px; }
+.scenarios .sc-logo-link:focus-visible { outline:2px solid var(--accent); outline-offset:0; }
+@media (max-width:560px) { .scenarios .sc-logo-link { margin:-8px 0; } .scenarios .sc-logo-seta { width:11px; height:11px; } }
+@media print { .scenarios .sc-logo-link { height:auto; margin:0; pointer-events:none; } .scenarios .sc-logo-seta { display:none; } }
 .scenarios .scenario-sources .sc-logo { width:22px; height:22px; } .scenarios .scenario-sources small { font-size:12px; } @media (max-width:560px) { .scenarios .sc-logo { width:28px; height:28px; } .scenarios .sc-flag { width:28px; height:20px; } }
 
 /* Leitura do Focus no topo de Projeções. Mantém a tabela e os gráficos existentes. */

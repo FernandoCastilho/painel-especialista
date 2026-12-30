@@ -1,7 +1,8 @@
-.date-br { position: relative; display: inline-flex; align-items: center; width: 100%; min-width: 0; }
+.date-br { position: relative; display: inline-flex; flex-wrap: wrap; align-items: flex-start; width: 100%; min-width: 0; }
+.date-br-erro { flex-basis: 100%; margin-top: 4px; color: var(--down, #c0392b); font-size: 13px; font-weight: 600; }
 .date-br > input[type="text"] { width: 100%; min-width: 0; padding-inline-end: 42px !important; font-variant-numeric: tabular-nums; }
 .date-br-pick {
-  position: absolute; right: 2px; top: 50%; translate: 0 -50%;
+  position: absolute; right: 2px; top: 2px;
   display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0;
   border: 0; background: transparent; color: inherit; cursor: pointer;
 }

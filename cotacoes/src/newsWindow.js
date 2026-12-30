@@ -24,9 +24,10 @@ export function newsCollectionStale(data, now = Date.now()) {
 // quando nenhuma lista trouxe novidade. A linha "Sem manchete nova sobre..." continua dizendo qual ficou sem.
 export function manchetesIncompletas(data, now = Date.now()) {
   if (newsCollectionStale({ ...data, stale: typeof data?.stale === 'object' ? null : data?.stale, errors: null }, now)) return true
-  const listas = Object.keys(data.news ?? {}), semNovas = Object.keys(data.stale ?? {})
-  if (semNovas.length && semNovas.length === listas.length) return true
-  return listas.some((k) => (semNovas.includes(k) || !data.news[k]?.length) && data.errors?.some((e) => String(e).startsWith(`${k}/`)))
+  const listas = Object.keys(data.news ?? {})
+  const semNovas = listas.filter((k) => k in (data.stale ?? {}) || !data.news[k]?.length) // reaproveitada ou vazia
+  if (semNovas.length === listas.length) return true
+  return semNovas.some((k) => data.errors?.some((e) => String(e).startsWith(`${k}/`)))
 }
 
 // Temas (temas.json): a falha de uma busca avisa só no tema dela; erro que não diz o tema avisa em todos.
