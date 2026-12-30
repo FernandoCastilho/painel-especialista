@@ -41,7 +41,7 @@ async function conferirMemoria(browser, width, theme) {
   const abrir = async () => {
     const p = await contexto.newPage()
     await p.goto(base + '/#calculadora/finame-materiais')
-    await p.locator('.bndes-flow-callout').waitFor()
+    await p.locator('.fm-cen-grade').waitFor()
     return p
   }
   const prazo = (p, n) => p.getByLabel(`Prazo do cenário ${n} em meses`, { exact: true })
@@ -133,28 +133,32 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await page.locator('.alerta-variacao').count(), 0)
         // Visual do Capital de Giro (28/12/2026): quadros que abrem e fecham, cada um com o seu ícone.
         assert.deepEqual(await page.locator('.cx-finame .bq-quadro > summary > h3').allTextContents(),
-          ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Fluxo de pagamentos', 'Parcelas', 'Regras e fontes'])
-        assert.equal(await page.locator('.cx-finame .bq-quadro > summary > svg.bq-icone').count(), 7)
-        assert.deepEqual(await page.locator('.cx-finame .bq-quadro').evaluateAll(all => all.map(el => el.open)), [true, true, true, true, false, false, false])
+          ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Parcelas', 'Regras e fontes'])
+        assert.equal(await page.locator('.cx-finame .bq-quadro > summary > svg.bq-icone').count(), 6)
+        assert.deepEqual(await page.locator('.cx-finame .bq-quadro').evaluateAll(all => all.map(el => el.open)), [true, true, true, true, false, false])
         assert.equal(await page.locator('.fm-timeline, .rt-timeline').count(), 0, 'sem linha do tempo')
-        const flow = page.locator('.cx-finame > details.bndes-flow-callout')
         await page.locator('.cx-finame > #bq-regras:last-child').waitFor({ state: 'attached' })
-        assert.equal(await flow.evaluate(el => el.open), false)
+        assert.equal(await page.locator('.bndes-flow-callout, #bq-fluxo').count(), 0, 'sem quadro Fluxo de pagamentos (Fernando, 28/12/2026)')
         const history = page.locator('#bq-regras details.fm-indexers-callout')
         assert.equal(await history.evaluate(el => el.open), false)
         // Data da liberação e praça ficam na Demanda (passo 1), sem gaveta: com erro na data o resultado some.
         const releaseDate = await page.locator('#fm-data-lib').inputValue()
         await page.locator('#fm-data-lib').evaluate(input => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ''); input.dispatchEvent(new Event('input', { bubbles: true })) })
         await page.locator('#fm-data-lib-err').getByText('Informe a data da liberação').waitFor()
-        assert.equal(await page.locator('.bndes-flow-callout').count(), 0, 'sem resultado com a data em erro')
+        assert.equal(await page.locator('#bq-resultado .bq-numeros').count(), 0, 'sem resultado com a data em erro')
         await page.locator('#fm-data-lib').fill(releaseDate)
-        await page.locator('.bndes-flow-callout').waitFor()
+        await page.locator('#bq-resultado .bq-numeros').waitFor()
         // Desenho aprovado em 28/12/2026: três quadros lado a lado no computador largo, resultado à direita no médio, um embaixo do outro no celular.
         const caixas = () => page.locator('.bq-colunas').evaluate(area => Object.fromEntries(['.fm-operation', '.fm-costs', '#bq-resultado', '.bq-faixa'].map(sel => { const { left, right, top, bottom, height } = area.querySelector(sel).getBoundingClientRect(); return [sel, { left, right, top, bottom, height }] })))
         const quadros = await caixas(), dados01 = quadros['.fm-operation'], encargos02 = quadros['.fm-costs'], resultado03 = quadros['#bq-resultado']
         if (width >= 1200) assert.ok(encargos02.left >= dados01.right && resultado03.left >= encargos02.right && Math.abs(resultado03.top - dados01.top) <= 1, 'três quadros lado a lado: ' + JSON.stringify(quadros))
         else if (width > 760) assert.ok(encargos02.top >= dados01.bottom && resultado03.left >= dados01.right && Math.abs(resultado03.top - dados01.top) <= 1, 'dados à esquerda e resultado à direita: ' + JSON.stringify(quadros))
         else assert.ok(encargos02.top >= dados01.bottom && resultado03.top >= encargos02.bottom, 'um quadro embaixo do outro: ' + JSON.stringify(quadros))
+        if (width >= 1200) assert.ok(Math.abs(dados01.height - encargos02.height) <= 1 && Math.abs(dados01.height - resultado03.height) <= 1 && Math.abs(dados01.bottom - resultado03.bottom) <= 1, 'três quadros com a mesma altura inicial: ' + JSON.stringify(quadros))
+        // Cenário 1 à esquerda ao abrir e Comparação sem rolagem vertical interna (Fernando, 28/12/2026).
+        const cen1 = await page.locator('.fm-cen-grade').evaluate(grade => { const rotulo = grade.querySelector('thead tr > :first-child').getBoundingClientRect(), titulo = grade.querySelector('thead tr > :nth-child(2) .fm-cen-titulo').getBoundingClientRect(), valor = grade.querySelector('tbody tr > :nth-child(2)').getBoundingClientRect(), rolagem = grade.closest('.fm-cen-scroll'); return { rotuloRight: rotulo.right, tituloLeft: titulo.left, valorLeft: valor.left, overflowY: getComputedStyle(rolagem).overflowY, scrollHeight: rolagem.scrollHeight, clientHeight: rolagem.clientHeight } })
+        assert.ok(cen1.tituloLeft <= cen1.rotuloRight + 24 && cen1.valorLeft <= cen1.rotuloRight + 1, 'Cenário 1 à esquerda: ' + JSON.stringify(cen1))
+        assert.equal(cen1.overflowY, 'hidden', 'Comparação sem barra vertical interna')
         // No celular a resposta fica no alto enquanto a pessoa preenche e leva ao Resultado.
         const faixa = page.locator('.bq-faixa')
         assert.equal(await faixa.isVisible(), width <= 760, 'faixa do resultado só no celular')
@@ -258,7 +262,7 @@ async function conferirMemoria(browser, width, theme) {
         // Grade de cenários: sem selo escrito nem coluna verde (14/12/2026); com dois ou mais, o visto do Capital de Giro (28/12/2026).
         // Dados simulados: TFC 12% (C03) contra TFB 13%; com taxa manual de 10,5% os totais mudam.
         const grade = page.locator('.fm-cen-grade')
-        const tituloCenario = n => grade.getByRole('button', { name: `Cenário ${n}: mostrar fluxo e e-mail`, exact: true })
+        const tituloCenario = n => grade.getByRole('button', { name: `Cenário ${n}: mostrar e-mail`, exact: true })
         // nth(0) é o canto Atributo; o cenário n fica em nth(n).
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 1, 'começa com 1 cenário')
         assert.equal(await grade.locator('.fm-cen-selo').count(), 0, 'sem selo de menor CET na grade')
@@ -277,6 +281,15 @@ async function conferirMemoria(browser, width, theme) {
         await grade.locator('input[aria-label="Taxa de referência do cenário 2 em % a.a."]').fill('10,5')
         assert.notEqual(await grade.locator('tbody tr', { has: page.getByRole('rowheader', { name: 'Total pago', exact: true }) }).innerText(), gradeAntes, 'taxa manual altera os totais da grade')
         assert.match(await grade.locator('tbody tr', { has: page.getByRole('rowheader', { name: 'Taxa final a.a.', exact: true }) }).innerText(), /15,24%/)
+        const distanciaTaxaManual = await grade.locator('.fm-chip-manual').evaluate(chip => { const usar = chip.querySelector('.fm-rate-reset').getBoundingClientRect(), texto = [...chip.childNodes].find(no => no.nodeType === 3); const faixa = document.createRange(); faixa.selectNodeContents(texto); return usar.left - faixa.getBoundingClientRect().right })
+        assert.ok(distanciaTaxaManual >= 5 && distanciaTaxaManual <= 7, 'Taxa manual a 6 px de Usar cotação: ' + distanciaTaxaManual)
+        // Cinco cenários no celular: digitar na última coluna não alarga a página (item 46).
+        if (width <= 390) {
+          for (let n = 3; n <= 5; n++) await page.getByRole('button', { name: 'Novo cenário', exact: true }).click()
+          await grade.locator('input[aria-label="Taxa de referência do cenário 5 em % a.a."]').fill('10,5')
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'página com a largura da tela com 5 cenários')
+          for (let n = 5; n >= 3; n--) await page.getByRole('button', { name: `Tirar cenário ${n}`, exact: true }).click()
+        }
         await grade.locator('.fm-chip-manual .fm-rate-reset').click()
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 2 em % a.a."]').inputValue(), '13,00', 'voltar à cotação do painel restaura a taxa')
         // Clicar num cenário o carrega na visão única (fluxo, detalhes e e-mail passam a usar este cenário).
@@ -297,7 +310,7 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await grade.locator('tbody tr', { has: page.getByRole('rowheader', { name: 'Total pago', exact: true }) }).innerText(), gradeTotalAntes, 'resultado preservado ao consultar taxas')
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'sem rolagem lateral da página')
         // Teclado (28/12/2026): o campo com foco nunca fica embaixo da coluna fixa dos nomes, da faixa do celular nem fora da tela.
-        for (const [n, inicio] of [[1, 9999], [2, 0]]) for (const nome of ['Prazo do cenário N em meses', 'Custo financeiro do cenário N', 'Cenário N: mostrar fluxo e e-mail']) {
+        for (const [n, inicio] of [[1, 9999], [2, 0]]) for (const nome of ['Prazo do cenário N em meses', 'Custo financeiro do cenário N', 'Cenário N: mostrar e-mail']) {
           await page.locator('.fm-cen-scroll').evaluate((el, x) => { document.activeElement.blur(); el.scrollLeft = x }, inicio)
           const campo = grade.getByLabel(nome.replace('N', n), { exact: true })
           await campo.focus()
@@ -321,10 +334,10 @@ async function conferirMemoria(browser, width, theme) {
         assert.deepEqual(await linhaGrade('1ª parcela'), noFgiPayment, 'ECG à vista não altera parcelas')
         await page.screenshot({ path: path.join(out, `${width}-${theme}-fgi.png`), fullPage: true })
         await page.locator('#fm-valor').fill('')
-        assert.equal(await page.locator('.bndes-flow-callout').count(), 0, 'edição inválida remove resultado antigo')
+        assert.equal(await page.locator('#bq-resultado .bq-numeros').count(), 0, 'edição inválida remove resultado antigo')
         assert.match(await gradeTotalRow.innerText(), /—/, 'colunas sem cálculo mostram traço')
         await page.locator('#fm-valor').fill('600.000,00')
-        await page.locator('.bndes-flow-callout').waitFor()
+        await page.locator('#bq-resultado .bq-numeros').waitFor()
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 2, 'grade preservada após corrigir o valor')
         await page.getByRole('button', { name: 'Tirar cenário 2', exact: true }).click()
         assert.equal(await grade.locator('.fm-cen-titulo').count(), 1, 'tirar cenário devolve a grade a 1 coluna')
@@ -358,7 +371,7 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').inputValue(), '', 'Pré 5 sem cotação no painel')
         await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').fill('12,50')
         assert.equal(await page.locator('.fm-cen-erro').count(), 0, 'Pré 5 manual aceita')
-        await page.locator('.bndes-flow-callout').waitFor()
+        await page.locator('#bq-resultado .bq-numeros').waitFor()
         await page.screenshot({ path: path.join(out, `${width}-${theme}-bk-pre5.png`), fullPage: true })
         // Brasil Soberano · Bens de capital (26/11/2026): custo fixo do programa, 8% ou 3% (minerais críticos).
         // Finame BK (23/12/2026): a grande empresa escolhe a região. Trocar de linha com o resultado na tela não pode derrubá-la.
@@ -369,7 +382,7 @@ async function conferirMemoria(browser, width, theme) {
         }
         await grade.locator('select[aria-label="Custo financeiro do cenário 1"]').selectOption('tfb')
         await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').fill('11,87')
-        await page.locator('.bndes-flow-callout').waitFor()
+        await page.locator('#bq-resultado .bq-numeros').waitFor()
         await page.locator('#bw-profile').selectOption('finame-veiculos')
         assert.equal(await businessSize.evaluate(el => el.selectedOptions[0].text), 'Grande empresa')
         assert.equal(await page.locator('#fm-bndes').inputValue(), '1,25')
@@ -385,9 +398,11 @@ async function conferirMemoria(browser, width, theme) {
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').inputValue(), '8,00', 'custo fixo dos demais setores')
         assert.equal(await page.locator('#fm-bndes').inputValue(), '1,50', 'taxa do BNDES no Brasil Soberano')
         assert.equal(await page.locator('#fm-bndes').isEditable(), false, 'taxa do programa não se edita')
+        const soberanoInteiro = await page.locator('#fm-custo').evaluate(select => { const contexto = document.createElement('canvas').getContext('2d'), estilo = getComputedStyle(select); contexto.font = estilo.font; return { texto: select.selectedOptions[0].textContent, larguraTexto: contexto.measureText(select.selectedOptions[0].textContent).width, larguraCampo: select.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight), rotuloAcima: select.getBoundingClientRect().top >= select.closest('.cx-field').querySelector('.fm-rotulo').getBoundingClientRect().bottom - 1 } })
+        assert.ok(soberanoInteiro.rotuloAcima && soberanoInteiro.larguraTexto <= soberanoInteiro.larguraCampo, 'Brasil Soberano · custo fixo inteiro, rótulo em cima: ' + JSON.stringify(soberanoInteiro))
         await page.locator('#fm-setor-cf-0').selectOption('ait')
         assert.equal(await grade.locator('input[aria-label="Taxa de referência do cenário 1 em % a.a."]').inputValue(), '3,00', 'custo fixo de minerais críticos')
-        await page.locator('.bndes-flow-callout').waitFor()
+        await page.locator('#bq-resultado .bq-numeros').waitFor()
         await page.screenshot({ path: path.join(out, `${width}-${theme}-soberano.png`), fullPage: true })
         await grade.locator('input[aria-label="Prazo do cenário 1 em meses"]').fill('48')
         // BNDES Giro (26/12/2026): taxa própria da linha, com o Norte e Nordeste menor.
@@ -399,7 +414,7 @@ async function conferirMemoria(browser, width, theme) {
         await businessSize.selectOption({ label: 'MPME nas demais regiões' })
         // Os dados simulados não trazem a TFB: a taxa entra à mão, como no Finame BK acima.
         for (const taxa of await grade.locator('input[aria-label^="Taxa de referência do cenário"]').all()) await taxa.fill('11,50')
-        await page.locator('.bndes-flow-callout').waitFor()
+        await page.locator('#bq-resultado .bq-numeros').waitFor()
         await page.screenshot({ path: path.join(out, `${width}-${theme}-giro.png`), fullPage: true })
         await page.locator('#bw-profile').selectOption('bndes-selic-lcd')
         await page.locator('#lcd-principal').waitFor()

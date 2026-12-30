@@ -77,8 +77,19 @@ test('fluxo cambial: aviso automático aponta ausente, retido e último dado vel
   assert.deepEqual(validateFluxoCambial({ series: { ate: '2026-12-18', stale: false, error: null } }, agora), [])
   const retido = validateFluxoCambial({ series: { ate: '2026-12-18', stale: true, error: 'HTTP 502' } }, agora)
   assert.match(retido[0].message, /retido no último dado de 18\/12\/2026 \(HTTP 502\)/)
-  const velho = validateFluxoCambial({ series: { ate: '2026-12-10', stale: false, error: null } }, agora)
-  assert.match(velho[0].message, /há 15 dias \(limite 7\)/)
+  // Avisa só no dia seguinte à divulgação esperada, não por idade.
+  const avisa = (ate, dia) => validateFluxoCambial({ series: { ate, stale: false, error: null } }, Date.parse(`${dia}T12:00:00-03:00`))
+  for (const [ate, emDia, atrasado] of [
+    ['2026-12-18', ['2026-12-26', '2026-12-29', '2026-12-30'], '2026-12-31'],
+    ['2026-12-24', ['2027-01-06'], '2027-01-07'],
+    ['2026-02-06', ['2026-02-19'], '2026-02-20'], // Carnaval: saiu na quinta, 19/02
+    ['2026-04-10', ['2026-04-23'], '2026-04-24'], // Tiradentes na terça: saiu na quinta, 23/04
+    ['2026-10-23', ['2026-11-04'], '2026-11-05'], // Finados na segunda: saiu na quarta, 04/11
+  ]) {
+    for (const dia of emDia) assert.deepEqual(avisa(ate, dia), [], `${ate} em ${dia}`)
+    assert.equal(avisa(ate, atrasado).length, 1, `${ate} em ${atrasado}`)
+  }
+  assert.match(avisa('2026-12-18', '2026-12-31')[0].message, /último dado de 18\/12\/2026; a divulgação esperada para 30\/12\/2026 não chegou/)
 })
 
 test('intraday: feriado e fim de semana não abrem alarme; parada de verdade aponta', () => {

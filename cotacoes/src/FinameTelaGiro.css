@@ -18,7 +18,7 @@
   display: block; min-width: 0; margin: 0; padding: 0; overflow: visible; scroll-margin-top: 0;
   border: 1px solid var(--bw-line); border-radius: 12px; background: var(--bw-card); color: var(--bw-ink); box-shadow: none;
 }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq :is(.fm-cenarios, .bndes-flow-callout, #bq-parcelas, #bq-regras) { margin-top: 12px; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq :is(.fm-cenarios, #bq-parcelas, #bq-regras) { margin-top: 12px; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .bq-cabeca {
   position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0; padding: 6px 14px;
   border-radius: 11px; list-style: none;
@@ -223,8 +223,9 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-taxa, .fm-field-bndes) > :is(.cx-hint, .fm-chip) { grid-column: 1; justify-self: start; margin: 0; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-taxa, .fm-field-bndes):has(> :is(.cx-hint, .fm-chip)) > .cx-rate { grid-row: 1 / span 2; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .cx-field > .cx-error { grid-column: 1 / -1; margin: 4px 0 0; }
-/* O nome mais longo (Brasil Soberano · custo fixo) pede um campo maior para caber inteiro. */
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-field-custo:has(option[value=cf]:checked) { grid-template-columns: minmax(96px, 1fr) minmax(0, 250px); }
+/* O nome mais longo (Brasil Soberano · custo fixo) fica inteiro: rótulo em cima e campo embaixo, em toda largura. */
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-field-custo:has(option[value=cf]:checked) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-field-custo:has(option[value=cf]:checked) > select { grid-column: 1; grid-row: 2; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs .fm-group-fields .fm-rotulo { font-size: .875rem; font-weight: 550; }
 @media (max-width: 480px) {
   :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-costs :is(.fm-field-custo, .fm-field-taxa, .fm-field-bndes, .fm-field-agente, .fm-field-tac, .fm-field-fgipct) { grid-template-columns: minmax(0, 1fr) minmax(0, 156px); }
@@ -266,7 +267,7 @@
 
 /* ── Comparação de cenários: a tabela do Giro, de ponta a ponta, dividida por igual entre os cenários ── */
 :root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-comparacao > .bq-corpo { padding: 0; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-scroll { container-type: inline-size; margin: 0; padding: 0; overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 11px 11px; box-shadow: none; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-scroll { position: relative; container-type: inline-size; margin: 0; padding: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; border-radius: 0 0 11px 11px; box-shadow: none; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade {
   --rot: clamp(130px, 17cqi, 210px); --col: 128px; --lin: clamp(36px, 4.7dvh, 42px);
   width: 100%; min-width: calc(var(--rot) + var(--col) * var(--n)); max-width: none; table-layout: fixed; border-collapse: separate; border-spacing: 0;
@@ -291,6 +292,10 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade .fm-cen-diferenca > td { color: var(--bw-ink); font-size: inherit; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-visto { margin-right: 6px; color: var(--bq-visto); font-size: .95em; font-weight: 800; line-height: 1; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-cabecalho { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0; }
+/* Cenário 1 à esquerda ao abrir (Fernando, 28/12/2026): título e valores da primeira coluna encostam no rótulo, não na direita da tela. */
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade tr > :nth-child(2) { text-align: left; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade thead tr > :nth-child(2) .fm-cen-cabecalho { justify-content: flex-start; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade tbody tr > :nth-child(2) > :is(.fm-chip, .cx-hint, .fm-serie-tfc) { margin-left: 0; margin-right: auto; text-align: left; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-titulo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0; color: inherit; font: inherit; font-weight: 680; text-align: right; text-decoration: none; white-space: nowrap; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-titulo b { font-weight: inherit; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-titulo small { color: var(--bw-mut); font-size: .8125rem; font-weight: 600; }
@@ -318,6 +323,8 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade select option { background: var(--bw-card); color: var(--bw-ink); }
 /* Marca da taxa, série da TFC e setor: embaixo do campo, dentro da coluna. */
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade td > :is(.fm-chip, .cx-hint) { display: block; width: fit-content; max-width: 100%; margin: 4px 0 4px auto; font-size: .75rem; text-align: right; white-space: normal; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade td > .fm-chip-manual { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 0 6px; margin-top: 10px; font-size: .72rem; white-space: nowrap; }
+:root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade tbody tr > :nth-child(2) > .fm-chip-manual { justify-content: flex-start; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade td > .fm-serie-tfc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 220px; max-width: 100%; margin: 4px 0 4px auto; text-align: left; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade .fm-serie-tfc > select { order: 1; max-width: none; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-grade .fm-serie-tfc .fi-help > button { margin: -10px -12px -10px 0; }
@@ -342,14 +349,6 @@
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-regras > .bq-corpo { font-size: .875rem; line-height: 1.55; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-regras li { margin-bottom: 6px; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq .fm-cen-aviso { margin: 12px 0 0; }
-/* Fluxo e Parcelas: o quadro já dá moldura e título. */
-:root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-fluxo .rm { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
-/* O "?" do fluxo ao lado da legenda, em vez de uma linha só para ele. */
-:root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-fluxo .fp { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-fluxo .fp > * { flex: 1 0 100%; min-width: 0; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-fluxo .fp > .fp-legenda { flex: none; order: -2; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-fluxo .fp > .rm-titulo-linha { flex: none; order: -1; }
-:root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-fluxo .rm-titulo-linha > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-parcelas .desk-panel > header { min-height: 0; padding: 0 0 8px; border: 0; border-radius: 0; background: none; }
 :root[data-theme] body:not(#u) .bw .cx-finame.bq #bq-parcelas .fm-fluxo { padding-inline: 0; }
 /* Parcelas como a tabela do Giro: todas as células com borda e o título na cor dos quadros abertos. */

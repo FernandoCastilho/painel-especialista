@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdtemp, access } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CVM_BANKS } from '../src/bancosCvm.js'
+import { CVM_BANKS, CVM_MISMATCH_MATERIAL, cvmQuarterlyMismatch } from '../src/bancosCvm.js'
 import { cvmZipUrl, cvmEntry, readCvmRows, buildBankCvm, mergeBankCvm } from './cvm-lib.mjs'
 
 const output = new URL('../public/bancos-cvm.json', import.meta.url)
@@ -56,3 +56,7 @@ if (empty.length === banks.length) throw new Error('Nenhum indicador reconhecido
 for (const b of empty) errors.push(`${b.name}: nenhum indicador reconhecido`)
 await writeFile(output, JSON.stringify({ generatedAt: Date.now(), lastAttemptAt: Date.now(), stale: errors.length > 0, errors, source: 'CVM · dados abertos · DFP e ITR consolidados', banks }, null, 2) + '\n')
 console.log(`Bancos CVM: ${banks.length} bancos; anos ${years.join(', ')}; ${errors.length} falhas`)
+// Diferença entre trimestres e ano vira aviso na coleta, nunca trava: a publicação não pode parar por causa do documento de um banco.
+for (const b of banks) for (const metric of ['revenue', 'profit']) for (const m of cvmQuarterlyMismatch(b, metric)) {
+  if (Math.abs(m.diff) >= CVM_MISMATCH_MATERIAL) console.log(`::warning::Bancos CVM: ${b.name}, ${metric}, ${m.year}: trimestres menos ano = ${m.diff}`)
+}
