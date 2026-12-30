@@ -370,7 +370,8 @@ jobs:
       - name: Coletar balanços e carteiras dos bancos (IF.data)
         if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
         run: node scripts/fetch-bancos.mjs
-        timeout-minutes: 8
+        # 12 min: o script desiste sozinho aos 6, e em 30/12/2026 a fonte lenta passou de 8 e derrubou a publicação.
+        timeout-minutes: 12
       - name: Coletar balanço histórico dos bancos (CVM)
         # Só na coleta de dados: na publicação de código a base CVM é preservada e conferida pelo hash (falha de 08 e 09/12/2026).
         if: github.event.schedule != '0 11,18 * * 1-5' && (github.event.schedule != '0 12 * * 1,2') && env.PAGES_REFRESH_DATA == 'true'
