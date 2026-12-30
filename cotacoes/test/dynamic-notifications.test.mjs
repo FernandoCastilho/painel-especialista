@@ -36,7 +36,7 @@ test('notificação anuncia resultado, expande detalhes, pausa o prazo e fecha c
   await h.render.settle()
   assert.equal(h.card().props.children[2].props.hidden, false)
   assert.equal(h.timers.size, 0)
-  h.card().ref.current = { contains: () => true }
+  h.card().props.ref.current = { contains: () => true }
   h.document.activeElement = {}
   h.card().props.onKeyDown({ key: 'Escape', preventDefault() {} })
   await h.render.settle()

@@ -23,7 +23,7 @@ async function setup(t, reduced = false, supported = true) {
   const module = { exports: {} }
   const Observer = class { constructor(fn) { observe = fn } observe(target) { observed.add(target) } unobserve(target) { observed.delete(target) } disconnect() { observed.clear(); disconnected = true } }
   runInNewContext(code, { module, exports: module.exports, window: { matchMedia: () => media }, document, IntersectionObserver: supported ? Observer : undefined, require: name => deps[name] ?? require(name) })
-  const render = hookRenderer(() => { const value = module.exports.default({ goto() {} }); value.ref.current = { querySelectorAll: () => scenes }; return value })
+  const render = hookRenderer(() => { const value = module.exports.default({ goto() {} }); value.props.ref.current = { querySelectorAll: () => scenes }; return value })
   t.after(() => render.close()); await render.settle()
   return { render, scenes, media, mediaListeners, document, listeners, observed,
     enter(index) { if (observed.has(scenes[index])) observe([{ target: scenes[index], isIntersecting: true }]) },
