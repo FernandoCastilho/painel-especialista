@@ -122,3 +122,5 @@ Roteiro: o mesmo do passo manual acima (guardar `ID_PLANILHA`, não mexer em `SE
 - **Uma linha por abertura:** o site manda um identificador da abertura; se a resposta demorar e ele tentar de novo, este script não repete a linha (memória de até 6 horas do Google, que pode apagar antes).
 
 **Ordem de instalação:** publicar o site primeiro (aceita sessões do script antigo e do novo) e só depois instalar este script, na implantação existente, com `DOMINIOS_AUTORIZADOS` e `EMAIL_PESSOAL_AUTORIZADO` preenchidas; sem elas ninguém entra. Se o script for trocado antes do site, a sessão de 30 dias é apagada a cada abertura.
+
+**Lista de domínios e chave do aparelho (30/12/2026):** `DOMINIOS_FIXOS`, preenchida só dentro do Google, vale no lugar da propriedade `DOMINIOS_AUTORIZADOS`. No repositório ela fica vazia. A entrada do administrador por chave do aparelho fica desligada (`ENTRADA_POR_CHAVE = false`) até um Sim próprio de Fernando.

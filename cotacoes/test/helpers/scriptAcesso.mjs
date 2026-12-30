@@ -17,7 +17,7 @@ function formatDateFuso(date, tz, pattern) {
     .replace('ss', partes.second)
 }
 
-export function criarScript({ bloqueados = [], diretos = [], permitirGet = false, semLista = false } = {}) {
+export function criarScript({ bloqueados = [], diretos = [], permitirGet = false, semLista = false, dominiosFixos = '' } = {}) {
   const cache = new Map()
   const props = new Map()
   if (!semLista) {
@@ -65,6 +65,7 @@ export function criarScript({ bloqueados = [], diretos = [], permitirGet = false
   }
   vm.createContext(ambiente)
   vm.runInContext(readFileSync(new URL('../../../docs/cadastro-email/cadastro.gs', import.meta.url), 'utf8'), ambiente)
+  ambiente.DOMINIOS_FIXOS = dominiosFixos
   const chamarScript = (parameter, options = {}) => {
     if (options.get) return JSON.parse(ambiente.doGet({ parameter }).texto)
     const postData = { type: options.tipo ?? 'application/x-www-form-urlencoded; charset=UTF-8' }
@@ -78,6 +79,7 @@ export function criarScript({ bloqueados = [], diretos = [], permitirGet = false
     setCota: (n) => { cota = n },
     setEmailPessoal: (e) => { if (e) props.set('EMAIL_PESSOAL_AUTORIZADO', e); else props.delete('EMAIL_PESSOAL_AUTORIZADO') },
     setDominios: (d) => { if (d) props.set('DOMINIOS_AUTORIZADOS', d); else props.delete('DOMINIOS_AUTORIZADOS') },
+    ligarEntradaPorChave: () => { ambiente.ENTRADA_POR_CHAVE = true },
     setChaveAparelho: (chave) => props.set('CHAVE_APARELHOS_HASHES', chave ? createHash('sha256').update(chave).digest('hex') : ''),
     setAgora: (ms) => { agoraMs = ms },
   }

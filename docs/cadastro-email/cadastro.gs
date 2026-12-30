@@ -16,6 +16,13 @@
 // Preencha com o código da planilha (o trecho entre /d/ e /edit no endereço dela) se o script for um projeto separado.
 var ID_PLANILHA = ''
 
+// Domínios autorizados, separados por vírgula. Se preenchida, vale no lugar da propriedade DOMINIOS_AUTORIZADOS.
+// Preencher apenas dentro do Google; no repositório fica vazio.
+var DOMINIOS_FIXOS = ''
+
+// Entrada do administrador sem código, pela chave do aparelho. Desligada: ligar só com o Sim de Fernando.
+var ENTRADA_POR_CHAVE = false
+
 var LIMITE_PEDIDOS_POR_HORA = 5   // por e-mail
 var LIMITE_TENTATIVAS = 5         // por código
 var VALIDADE_CODIGO_S = 600       // 10 minutos
@@ -46,7 +53,7 @@ function emailAutorizado_(email) {
   if (!emailValido_(email)) return false
   var props = PropertiesService.getScriptProperties()
   var pessoal = normalizar_(props.getProperty(PROPRIEDADE_EMAIL_PESSOAL))
-  var dominios = String(props.getProperty(PROPRIEDADE_DOMINIOS) || '').split(',').map(normalizar_).filter(Boolean)
+  var dominios = String(DOMINIOS_FIXOS || props.getProperty(PROPRIEDADE_DOMINIOS) || '').split(',').map(normalizar_).filter(Boolean)
   if (!pessoal && !dominios.length) return false
   if (pessoal && email === pessoal) return true
   var dominio = email.slice(email.lastIndexOf('@') + 1)
@@ -115,7 +122,7 @@ function pedir_(emailBruto, pedidoBruto, chaveAparelho) {
     // Salva a deduplicação antes do envio: falha inesperada não duplica o registro.
     if (chave) cache.put(chave, JSON.stringify({ ok: false, erro: 'Pedido já recebido. Aguarde ou faça uma nova solicitação.' }), 600)
     var resposta
-    if (emailPessoal_(email) && chaveAparelhoValida_(chaveAparelho)) {
+    if (ENTRADA_POR_CHAVE && emailPessoal_(email) && chaveAparelhoValida_(chaveAparelho)) {
       resposta = entradaDireta_(email)
     } else {
       registrar_('solicitacao', email)
