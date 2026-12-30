@@ -65,12 +65,12 @@ const montar = () => {
       }
     }
     trechosLinha(lista).forEach((d, i) => {
-      const visivel = fim || i < atual || (i === atual && fracao > 0);
-      if (!visivel) return;
       const p = document.createElementNS(NS, "path");
       p.setAttribute("d", d); p.setAttribute("stroke-width", espessuraLinha(lista));
       p.setAttribute("pathLength", "1"); p.setAttribute("stroke-dasharray", "1");
       p.setAttribute("stroke-dashoffset", i === atual && !fim ? 1 - fracao : 0);
+      // A linha inteira fica à vista durante o play; o trecho que ainda vem fica apagado.
+      if (!fim && i > atual) p.setAttribute("stroke-opacity", "0.25");
       g.append(p);
     });
     svg.append(g);
