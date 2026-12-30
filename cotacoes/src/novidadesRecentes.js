@@ -2,8 +2,37 @@
 // destaques: o que aparece aberto na tela Novidades da semana. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '30/12/2026',
+    destaques: ['Lousa Especialista: vários quadros, mapa mental, post-it e caracteres', 'Lousa Especialista: apresentação com laser, lápis e texto', 'Lousa Especialista: itens do Painel pela barra /', 'Gráficos do Painel com a escala Semana'],
+    items: [
+      'A Lousa Especialista agora guarda vários quadros, com nome, busca, favoritos e lixeira, no botão Meus quadros. O desenho que você já tinha está lá, com o nome Meu desenho. Entraram também o mapa mental dentro do quadro, os post-its (Tab cria o próximo ao lado), o quadro de caracteres no botão Ω, o alinhamento pontilhado e a roda de cores. Tudo continua guardado só no seu navegador; para levar a outro computador, use Salvar arquivo.',
+      'A Lousa Especialista agora apresenta: cada área com título vira uma tela, com linha laranja ligando uma à outra só durante a apresentação. Dá para apontar com o laser, riscar e escrever, e o que você marcar fica no quadro.',
+      'Na Lousa Especialista, a barra / (ou o botão /) busca nos 660 itens do Painel e insere o cartão no quadro e na apresentação: /usdbrl 12 meses mensal traz o gráfico do dólar um ponto por mês, /dado caminhão traz só os caminhões da ANFAVEA, /calculadora traz as calculadoras utilizáveis e /cálculo capitaldegiro;5MM;36meses;0 carência;1,5% ao mês traz a cotação, com compare para pôr outra modalidade ao lado. Se a taxa vier sem dizer ao mês ou ao ano, o cartão pergunta antes de calcular. Cada cartão mostra a fonte; a data aparece no cartão ou dentro do próprio bloco. Item que ainda não tem peça inserível aparece marcado como falta bloco, sem número inventado. Comparação de investimento fica para depois.',
+      'Os gráficos do Painel ganharam a escala Semana: um ponto por semana, com o último dia com dado, entre as escalas Dia e Mês.',
+      'A entrada parou de pedir código a cada abertura: a sessão guardada volta a ser conferida no servidor em vez de apagada quando o vencimento não é exatamente a meia-noite de Brasília. Quem pode entrar, o código por e-mail e a confirmação do servidor antes de abrir continuam iguais; sem rede, o painel continua fechado.',
+    ],
+  },
+  {
+    date: '29/12/2026',
+    destaques: ['Entrada confirmada pelo servidor, sessão até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'BNDES: os quadros do alto com a mesma altura', 'Capital de Giro: os três quadros do alto com a mesma altura'],
+    items: [
+      'No BNDES, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro deixa só o título, sem caixa vazia. Os campos não esticam. No celular, os quadros continuam um abaixo do outro. Nenhuma conta mudou.',
+      'No Capital de Giro, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro pelo menos deixa só o título, sem caixa vazia. No celular, os quadros continuam um abaixo do outro, cada um no tamanho do próprio conteúdo. Nenhuma conta mudou.',
+      'O Ciclo financeiro ganhou contraste no trecho de Fornecedores e o cartão passou a seguir o tema claro e o escuro, centralizado na tela.',
+      'No BNDES, o campo Buscar série ou código ficou com a mesma altura e borda dos demais campos. No Capital de Giro, a barra de cima acompanha o tema claro.',
+      'No celular, a faixa vazia do topo saiu, os rótulos do menu ficaram com pelo menos 12 px e os botões ganharam área de toque de 44 px. O atraso leve das cotações aparece em tom neutro; o atraso maior continua em âmbar.',
+      'Nas calculadoras, as datas passaram a ser digitadas em dia/mês/ano, no mesmo padrão do Capital de Giro. No computador, o menu começa por Mercado; HP 12C e Lousa ficam à direita.',
+      'O painel passa a abrir na hora. A conferência se o Fredix está fora do ar continua, com prazo curto; se o aviso chegar, a tela de manutenção aparece em seguida. A tela inicial segue com os mesmos blocos.',
+      'O Capital de Giro continua igual na tela e nas contas. A calculadora agora abre como página própria dentro do painel, no mesmo jeito da Lousa, e o arquivo inicial ficou bem menor.',
+      'A sessão lembrada só abre o painel depois que o servidor confirma o acesso. Sem rede, prazo esgotado ou recusa, a tela fica fechada e permite tentar de novo ou pedir um código. No computador de desenvolvimento, nas prévias e nos testes automáticos o painel continua abrindo direto.',
+      'O código de entrada vai só no corpo do e-mail, não no assunto. Pedir e confirmar o código agora têm prazo de 15 segundos.',
+      'Depois de entrar com o código, a sessão vale até 23:59:59 do horário de Brasília. Recarregar, fechar o aplicativo ou trocar de aba no mesmo dia não pede código de novo. À meia-noite o acesso vence.',
+      'A lista de quem pode entrar fica só nas propriedades do script, fora deste repositório. A tela confere o formato do e-mail; a permissão é decidida no servidor. Depois de publicar, o script do Google precisa ser republicado à mão.',
+    ],
+  },
+  {
     date: '28/12/2026',
-    destaques: ['BNDES: e-mail da cotação com líquido, juros e diferença entre cenários', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
+    destaques: ['BNDES: e-mail da cotação com a grade inteira da tela', 'BNDES com o desenho do Capital de Giro e comparação de ponta a ponta', 'Capital de Giro em três colunas, com o resultado ao lado dos campos', 'Mercado: a linha das moedas e do Ibovespa começa no fechamento anterior'],
     items: [
       'No BNDES, o e-mail da cotação agora traz também o líquido liberado, os juros e a diferença do total para o cenário 1, como na tela. Nenhuma conta mudou.',
       'O BNDES ganhou o mesmo desenho do Capital de Giro, com as mesmas cores no tema claro e no escuro. Vale para Finame Materiais, Veículos e BK, Brasil Soberano e BNDES Giro. Em tela larga, são três quadros lado a lado: Dados da operação, Encargos e custos e Resultado da simulação. Cada um tem um ícone, abre e fecha e, fechado, mostra o resumo no título. No celular, a 1ª parcela, o total pago e o CET acompanham o preenchimento.',

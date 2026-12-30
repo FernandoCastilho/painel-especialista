@@ -6,16 +6,17 @@
 // em finame-pos-fixado.test.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
 import { transform } from 'esbuild'
 import React from 'react'
 import { hookRenderer } from './helpers/hooks.mjs'
+import { fonteUnica } from './helpers/fonteModulo.mjs'
 
 const require = createRequire(import.meta.url)
-const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [el, ...nodes(el.props?.children)] : []
-const text = el => Array.isArray(el) ? el.map(text).join(' ') : el && typeof el === 'object' ? text(el.props?.children) : el == null || typeof el === 'boolean' ? '' : String(el)
+const abrir = el => el && typeof el === 'object' && typeof el.type === 'function' && /^FinameMateriais/.test(el.type.name) ? abrir(el.type(el.props)) : el
+const nodes = el => Array.isArray(el) ? el.flatMap(nodes) : el && typeof el === 'object' ? [abrir(el), ...nodes(abrir(el)?.props?.children)] : []
+const text = el => Array.isArray(el) ? el.map(text).join(' ') : el && typeof el === 'object' ? text(abrir(el)?.props?.children) : el == null || typeof el === 'boolean' ? '' : String(el)
 const norm = s => String(s).replace(/\s+/g, ' ').trim()
 async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   const series = { C01: { points: [['2026-11-06', 11]] }, C02: { points: [['2026-11-06', 11.5]] }, C03: { points: [['2026-11-06', 10]] }, C04: { points: [['2026-11-06', 10.5]] }, TFB_36_90: { points: [['2026-11-06', 11]] }, TFB_60_90: { points: [['2026-11-06', 12]] }, TFB_84_90: { points: [['2026-11-06', 13]] }, ...overrides }
@@ -36,8 +37,9 @@ async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   deps['./bndesEml.js'] = await import('../src/bndesEml.js')
   deps['./FinameCenarios.css'] = {}
   deps['./FinameTelaGiro.css'] = {}
+  deps['./BndesGiroTokens.css'] = {}
   deps['./contaGarantida.js'] = await import('../src/contaGarantida.js')
-  const source = await readFile(new URL('../src/FinameMateriais.jsx', import.meta.url), 'utf8')
+  const source = fonteUnica('FinameMateriais.jsx')
   const { code } = await transform(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic' })
   const module = { exports: {} }
   const navigation = []
@@ -60,7 +62,7 @@ async function setup(t, overrides = {}, props = {}, trocar = item => item) {
       return params
     },
   }
-  runInNewContext(code, { module, exports: module.exports, Date, require: name => deps[name] ?? require(name) })
+  runInNewContext(code, { module, exports: module.exports, Date, require: name => name === './DateBR.jsx' ? { default: ({ id, value, onChange, min, max, ...aria }) => ({ type: 'input', props: { id, type: 'date', value, min, max, ...aria, onChange: e => onChange(e?.target?.value ?? e) } }) } : deps[name] ?? require(name) })
   const render = hookRenderer(() => {
     calculation = { calls: [], conditions: [] }
     return module.exports.default({ onBack() {}, onFundingView: view => navigation.push(view), ...props })
@@ -69,8 +71,8 @@ async function setup(t, overrides = {}, props = {}, trocar = item => item) {
   await render.settle()
   const field = id => nodes(render.value).find(node => node.props?.id === id)
   const byLabel = label => nodes(render.value).find(node => node.props?.['aria-label'] === label)
-  const hasResult = () => nodes(render.value).some(node => node.props?.titulo === 'Parcelas')
-  const change = async (id, value) => { field(id).props.onChange({ target: { value, checked: value } }); await render.settle() }
+  const hasResult = () => nodes(render.value).some(node => node.props?.titulo === 'Fluxo de pagamentos')
+  const change = async (id, value) => { const node = field(id); node.props.onChange(node.type === 'input' || node.type === 'select' || node.type === 'textarea' ? { target: { value, checked: value } } : value); await render.settle() }
   const changeLabel = async (label, value) => { byLabel(label).props.onChange({ target: { value } }); await render.settle() }
   const click = async pred => { nodes(render.value).find(pred).props.onClick(); await render.settle() }
   const simulation = () => calculation
@@ -232,7 +234,7 @@ test('Dados e Encargos editam só o cenário aberto e mostram os mesmos números
 test('Taxa BNDES mostra a taxa que a conta usa em cada custo, e a digitada volta', async t => {
   for (const [produto, taxaDaLinha] of [['materiais', '1,25'], ['veiculos-onibus', '1,25'], ['bk-maquinas', '0,95']]) {
     const { field, change, changeLabel, addCenario, click, result, hasResult } = await setup(t, {}, { produto })
-    const abrir = async n => click(node => node.props?.['aria-label'] === `Cenário ${n}: mostrar e-mail`)
+    const abrir = async n => click(node => node.props?.['aria-label'] === `Cenário ${n}: mostrar fluxo e e-mail`)
     const taxa = () => field('fm-bndes').props
     assert.equal(taxa().value, taxaDaLinha, produto)
     assert.ok(!taxa().readOnly)
@@ -361,7 +363,7 @@ test('histórico junta o DI e os indexadores escolhidos num gráfico; regras e f
   assert.equal(ids(), 'di,tfc,tfb')
   assert.match(text(render.value).replace(/\s+/g, ' '), /DI no prazo de 48 meses.*TFC\s*:.*TFB\s*:/)
   assert.deepEqual(nodes(render.value).filter(node => node.props?.titulo).map(node => node.props.titulo),
-    ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Parcelas', 'Regras e fontes'])
+    ['Dados da operação', 'Encargos e custos', 'Resultado da simulação', 'Comparação de cenários', 'Fluxo de pagamentos', 'Parcelas', 'Regras e fontes'])
 })
 
 // Observação 2 do parecer do Auditor (12/12/2026): a taxa digitada numa coluna não vaza para outra;

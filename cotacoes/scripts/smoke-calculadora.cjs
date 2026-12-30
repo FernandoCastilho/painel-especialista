@@ -576,6 +576,7 @@ async function testarGiro(p, width, out) {
   await abrir('scenarioDialog')
   const grade = giro.locator('#scenarioDialog table').first()
   const nomes = () => grade.locator('thead .columnPick28').allInnerTexts()
+  await grade.locator('thead .columnPick28').nth(1).waitFor()
   assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
   const custos = await grade.locator('tbody tr').filter({ hasText: 'Custo total' }).locator('td').allInnerTexts()
   assert.ok(custos[1].includes(semMoeda(price.total - 100000)))
@@ -603,6 +604,7 @@ async function testarGiro(p, width, out) {
   await campo('voltarPainel').waitFor()
   assert.equal(await campo('months').inputValue(), '12')
   await abrir('scenarioDialog')
+  await grade.locator('thead .columnPick28').nth(1).waitFor()
   assert.deepEqual(await nomes(), ['Cenário 1', 'Cenário 2'])
   await prazosProprios(p, giro, campo, caixa, nomes)
   if (width === 390) {
@@ -665,7 +667,7 @@ if (require.main === module) (async () => {
       // Na grade de cenários (PR #804) o custo do painel aparece como "Painel · data" na coluna.
       await fm.locator('.fm-cen-grade').getByText('Painel · 04/11/2026').waitFor()
       assert.match(await fm.locator('.fm-cen-grade').innerText(), /Taxa final a\.a\.\s+19,07%/)
-      await fm.locator('.fm-cen-grade').waitFor() // Resultado imediato com premissas fixas.
+      await fm.locator('.bndes-flow-callout').waitFor() // Resultado imediato com premissas fixas.
       const linha = rotulo => fm.locator('.fm-cen-grade tbody tr').filter({ has: p.locator('th[scope=row]', { hasText: rotulo }) }).locator('td').first().innerText()
       await help('CET estimado', /Resolução CMN 4\.881\/2020/)
       // O quadro 4 (Resultado) saiu em 24/12/2026: os números do cenário ficam na grade.
