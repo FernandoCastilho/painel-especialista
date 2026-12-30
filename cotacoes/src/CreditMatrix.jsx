@@ -8,7 +8,7 @@ import { parseDecimal } from './emprestimo.js'
 import { comSinal, formatarAoSair, lerNumeroSimples } from './numeroBr.js'
 import { referenciaDoCampo, referencias } from './creditReferencias.js'
 import { FINIMP_TERMS } from './finimpComparison.js'
-import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, USOS_BNDES, usoBndes, taxaBndesDaColuna, COMPOSICOES, PERIODICIDADES, FGI, FREQS, MOEDAS, AMORTS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
+import { MODALITIES, SYSTEM_OPTIONS, FINIMP_CURRENCY_LIST, PORTES, USOS_BNDES, usoBndes, taxaBndesDaColuna, COMPOSICOES, PERIODICIDADES, FGI, FGI_PEAC, FREQS, MOEDAS, AMORTS, faltaNaColuna, taxasDe, trocarModalidade } from './creditModalities.js'
 
 // Cartões da Necessidade do Cliente (pedido de Fernando, 23/12/2026; antes, uma tabela com 46 campos à vista): um cartão por linha,
 // com o que vem da cotação do banco, o resultado na hora e o resto em Ajustes finos. Só apresentação: as contas são as de creditModalities.js.
@@ -156,8 +156,11 @@ function columnSpec(col, i, r, shared, k, cdi, scenario) {
         ['Composição da taxa', cell(k.choose('bComp', 'Composição da taxa', COMPOSICOES.map(c => [c.id, c.label])))],
         ['Periodicidade', cell(k.choose('bPeriod', 'Periodicidade', PERIODICIDADES.map(p => [String(p.id), p.label])))],
         ...(col.bLine === 'tlp' ? [['IPCA projetado', cell(k.input('bIpca', 'IPCA projetado', { unit: '% a.a.' }))]] : []),
-        ['Garantia FGI', cell(k.input('bFgi', 'Garantia FGI', { unit: '% garantido' }), `${FGI.percentualMin}% a ${FGI.percentualMax}%, múltiplos de ${FGI.percentualMultiplo}; vazio, sem FGI`)],
-        ['Encargo do FGI (ECG)', col.bFgi.trim() ? cell(k.check('bFgiInc', 'Incorporar ao financiamento'), col.bFgiInc ? 'somado ao valor financiado' : 'pago na liberação') : fixed('—', 'só com FGI')],
+        ['Tipo de FGI', cell(k.choose('bFgiTipo', 'Tipo de FGI', [['tradicional', 'FGI Tradicional'], ['peac', 'FGI PEAC']]))],
+        ['Garantia FGI', col.bFgiTipo === 'peac'
+          ? cell(k.choose('bFgi', 'Garantia FGI', [['', 'Sem FGI'], [String(FGI_PEAC.percentual), `${FGI_PEAC.percentual}% garantido`]]), `no PEAC é sempre ${FGI_PEAC.percentual}%; prazo de ${FGI_PEAC.prazoMin} a ${FGI_PEAC.prazoMax} meses`)
+          : cell(k.input('bFgi', 'Garantia FGI', { unit: '% garantido' }), `${FGI.percentualMin}% a ${FGI.percentualMax}%, múltiplos de ${FGI.percentualMultiplo}; vazio, sem FGI`)],
+        ['Encargo do FGI (ECG)', !col.bFgi.trim() ? fixed('—', 'só com FGI') : col.bFgiTipo === 'peac' ? fixed('Pago na liberação', r?.fgiNota || 'desconto pelo ano da liberação') : cell(k.check('bFgiInc', 'Incorporar ao financiamento'), col.bFgiInc ? 'somado ao valor financiado' : 'pago na liberação')],
       ],
     }
   }
@@ -244,7 +247,8 @@ function ResultadoDoCartao({ r, cdi }) {
 }
 
 function Cartao({ col, i, r, shared, set, fixarColuna, cdi, scenario, bndes, quotes, hoje, nome, head }) {
-  const update = (key, value) => set({ ...col, [key]: value })
+  // Escolher o PEAC já liga a garantia em 80%, a única que ele aceita.
+  const update = (key, value) => set({ ...col, [key]: value, ...(key === 'bFgiTipo' && value === 'peac' ? { bFgi: String(FGI_PEAC.percentual) } : {}) })
   // Formato ao sair do campo: grava só o texto, sem desfazer a confirmação do resultado.
   const fixar = (key, value) => fixarColuna({ ...col, [key]: value })
   const spec = columnSpec(col, i, r, shared, fieldKit(col, i, update, fixar, nome), cdi, scenario)

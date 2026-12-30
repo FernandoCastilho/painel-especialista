@@ -277,6 +277,7 @@ const premissasDaProposta = ({ shared, equivalent, usesCdi, cdi, scenario, sourc
   'CET estimado do fluxo informado, não CET certificado do contrato.',
   ...(usesCdi ? [`CDI constante de ${pct(cdi)} a.a. (${source}; cenário ${scenario.toLowerCase()}). Projeção, não taxa futura garantida.`] : []),
   ...columns.filter(c => c.modality === 'bndes' && c.bLine === 'tlp').map(c => `No BNDES com TLP, IPCA projetado de ${c.bIpca}% a.a., que pode mudar.`),
+  ...results.filter(r => r.fgiAviso).map(r => `${r.label}: ${r.fgiAviso}`),
   ...results.filter(r => r.x4131).slice(0, 1).map(() => 'No 4131, os pagamentos em reais são estimados pelo DI e pelo juro da moeda informados, até o NDF ser fechado.'),
 ]
 
