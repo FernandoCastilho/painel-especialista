@@ -41,13 +41,19 @@ html[data-theme="dark"] .erro { color: #ff8a80; }
 .barra { display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .barra button, .quadros button { min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
 .barra button:hover, .quadros button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
-.barra .meus { background: #ffb000; color: #000; font-weight: 650; border-radius: 0; margin: -6px 6px -6px -10px; min-height: 56px; }
+.barra .meus { flex: none; background: #ffb000; color: #000; font-weight: 650; border-radius: 0; margin: -6px 6px -6px -10px; min-height: 56px; }
 .barra .meus:hover, .quadros .principal:hover { background: #ffc240 !important; }
-.barra .nome { flex: 1 1 100px; min-width: 0; max-width: 420px; height: 44px; border: 0; background: none; color: inherit; font: 650 17px/1.2 Inter, Arial, sans-serif; padding: 0 10px; border-radius: 6px; text-overflow: ellipsis; }
-.barra .nome:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+/* Uma aba por quadro. A faixa rola de lado; o + fica fora dela, sempre à vista. */
+.abas-quadros { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
+.faixa-abas { display: flex; gap: 2px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.faixa-abas::-webkit-scrollbar { display: none; }
+.barra .aba, .barra .nome { flex: none; box-sizing: border-box; height: 44px; max-width: 200px; padding: 0 14px; border-radius: 6px 6px 0 0; font: 500 15px/44px Inter, Arial, sans-serif; }
+.barra .aba { display: block; min-width: 64px; overflow: hidden; text-overflow: ellipsis; color: var(--mute); }
+.barra .aba.atual, .barra .nome { background: var(--soft); color: var(--ink); font-weight: 650; box-shadow: inset 0 -3px var(--acc); }
+.barra .nome { width: 200px; border: 0; }
 .barra .gap { flex: 1; }
 .barra :focus-visible, .quadros :focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
-@media (max-width: 760px) { .barra button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .barra .meus { flex: none; } }
+@media (max-width: 760px) { .barra button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 480px) { .barra .meus { padding: 0 10px; font-size: 15px; } }
 
 .quadros { width: min(560px, calc(100vw - 24px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 16px/1.45 Inter, Arial, sans-serif; }
