@@ -3,7 +3,7 @@ import { displayDateBr, maskDateBr, parseDateBr } from './dateBr.js'
 
 // Campo de data dd/mm/aaaa, no mesmo padrão do Capital de Giro. O valor entregue e recebido continua ISO.
 export default function DateBR({
-  id, value = '', onChange, min, max, required, readOnly, disabled, name,
+  id, value = '', onChange, min, max, required, readOnly, disabled, name, opcional,
   'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': invalid,
   className, title,
 }) {
@@ -14,19 +14,51 @@ export default function DateBR({
   const atual = onChange || readOnly ? value : inner
   const [text, setText] = useState(() => displayDateBr(atual))
   const [focused, setFocused] = useState(false)
+  // Item 55: data que não existe (31/02/2027) ou incompleta não some em silêncio.
+  // O texto digitado fica no campo, com aviso, e a data anterior não volta sozinha.
+  const [erro, setErro] = useState(false)
+  // Valor que a tela deve ter enquanto o aviso está de pé: em campo opcional, a
+  // data anterior; nos demais, sem data (o resultado anterior saiu). Se o valor
+  // mudar por fora (Limpar volta ao padrão, linha removida traz a próxima), o
+  // campo acompanha o valor novo e o aviso some — nunca fica preso mostrando
+  // 31/02 enquanto a conta usa outra data (parecer de 29/12/2026, ajuste 2).
+  const esperadoComErro = useRef(null)
   const emitir = (iso) => { if (onChange) onChange(iso); else setInner(iso) }
+  const marcarErro = () => {
+    esperadoComErro.current = opcional ? atual : ''
+    setErro(true)
+    if (!opcional && atual) emitir('')
+  }
+
+  // Mudou por fora enquanto o aviso estava de pé: acompanha já nesta
+  // renderização, sem piscar o texto inválido depois do Limpar.
+  if (erro && atual !== esperadoComErro.current) {
+    esperadoComErro.current = null
+    setErro(false)
+    setText(displayDateBr(atual))
+  }
 
   useEffect(() => {
-    if (!focused) setText(displayDateBr(atual))
-  }, [atual, focused])
+    if (!focused && !erro) setText(displayDateBr(atual))
+  }, [atual, focused, erro])
 
   const commit = (nextText) => {
     const iso = parseDateBr(nextText)
     if (!nextText.trim()) {
+      setErro(false)
       emitir('')
       return
     }
-    if (iso) emitir(iso)
+    if (iso) {
+      setErro(false)
+      emitir(iso)
+      return
+    }
+    // Data completa que não existe: avisa já e tira o resultado da data anterior,
+    // para ele não ficar como se fosse da data digitada. Em campo opcional, a
+    // data anterior fica e o aviso no campo diz que o digitado não valeu —
+    // nunca vira "sem data" calculando em silêncio.
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(nextText.trim())) marcarErro()
   }
 
   const openPicker = () => {
@@ -44,19 +76,20 @@ export default function DateBR({
         autoComplete="off"
         placeholder="dd/mm/aaaa"
         maxLength={10}
-        value={focused ? text : (displayDateBr(atual) || text)}
+        value={focused || erro ? text : (displayDateBr(atual) || text)}
         required={required}
         readOnly={readOnly}
         disabled={disabled}
         title={title}
         aria-label={ariaLabel}
-        aria-describedby={describedBy}
-        aria-invalid={invalid}
-        onFocus={() => { setFocused(true); setText(displayDateBr(atual) || text) }}
+        aria-describedby={[describedBy, erro && `${fieldId}-data-erro`].filter(Boolean).join(' ') || undefined}
+        aria-invalid={erro ? true : invalid}
+        onFocus={() => { setFocused(true); if (!erro) setText(displayDateBr(atual) || text) }}
         onChange={(event) => {
           const raw = event.target.value
           const iso = parseDateBr(raw)
           if (iso && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+            setErro(false)
             setText(displayDateBr(iso))
             emitir(iso)
             return
@@ -69,13 +102,17 @@ export default function DateBR({
           setFocused(false)
           const iso = parseDateBr(text)
           if (iso) {
+            setErro(false)
             setText(displayDateBr(iso))
             if (iso !== atual) emitir(iso)
           } else if (!text.trim()) {
+            setErro(false)
             setText('')
             if (atual) emitir('')
           } else {
-            setText(displayDateBr(atual))
+            // Inválida ou incompleta ao sair (ou Enter): texto fica, aviso aparece
+            // e a data anterior não volta sozinha.
+            marcarErro()
           }
         }}
         onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
@@ -85,6 +122,7 @@ export default function DateBR({
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M7 3v4m10-4v4" /></svg>
         </button>
       )}
+      {erro && <span className="date-br-erro" id={`${fieldId}-data-erro`} role="alert">Data inválida. Confira dia, mês e ano.{opcional ? ' A conta segue com a data anterior.' : ''}</span>}
       <input
         ref={native}
         className="date-br-native"
@@ -97,6 +135,7 @@ export default function DateBR({
         value={/^\d{4}-\d{2}-\d{2}$/.test(atual) ? atual : ''}
         onChange={(event) => {
           const iso = event.target.value
+          setErro(false)
           setText(displayDateBr(iso))
           emitir(iso)
         }}
