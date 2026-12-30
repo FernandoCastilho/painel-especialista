@@ -32,7 +32,7 @@ export const FINAME_FUNDING_OPTIONS = Object.freeze([
   // Pós-fixados no mesmo cronograma (pedido de 19/11/2026): taxa do painel + hipótese do índice (Focus ano a ano, editável).
   Object.freeze({
     id: 'tlp', label: 'TLP', mode: 'pos', calculatorId: 'bndes-tlp-exigivel',
-    hint: 'TLP exigível: J (parte prefixada da TLP, moeda 777 do BNDES, do mês da contratação) mais IPCA, cobrados com os juros nos vencimentos; o IPCA não corrige o saldo. Juros em dias úteis/252. O IPCA futuro é hipótese: vem do Focus ano a ano e pode ser editado. Carência de até 24 meses. Aceita FGI Tradicional (o regulamento veda só a TLP capitalizada).',
+    hint: 'TLP exigível: J (parte prefixada da TLP, moeda 777 do BNDES, do mês da contratação) mais IPCA, cobrados com os juros nos vencimentos; o IPCA não corrige o saldo. Juros em dias úteis/252. O IPCA futuro é hipótese: vem do Focus ano a ano e pode ser editado. Carência de até 24 meses. Aceita FGI Tradicional e FGI PEAC (o regulamento veda só a TLP capitalizada).',
     notice: 'TLP: J do painel e IPCA projetado pelo Focus.',
   }),
   Object.freeze({

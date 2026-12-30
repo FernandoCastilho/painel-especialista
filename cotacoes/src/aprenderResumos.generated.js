@@ -124,8 +124,9 @@ export const APRENDER_RESUMOS = [
     "frase": "É um fundo do BNDES que cobre parte da perda do banco quando uma empresa de menor porte não paga um empréstimo e não tem garantia suficiente.",
     "analogia": "É como um fiador profissional: o banco aceita emprestar porque, se houver calote, parte da perda é coberta pelo fundo. Quem deve continua sendo a empresa.",
     "lacunas": [
-      "O fundo garante só uma parte da operação, não toda. O percentual coberto, o limite por operação e a comissão dependem do produto, do porte da empresa e do prazo; confirme com o agente financeiro.",
-      "O PEAC nasceu como medida temporária e foi reaberto em 2022. Não verifiquei se ele aceita novas operações hoje: pergunte ao agente financeiro antes de contar com ele.",
+      "O fundo garante só uma parte da operação, não toda. No Tradicional, a cobertura vai de 10% a 80%, com até R$ 20 milhões por cliente em cada agente. No PEAC, é sempre de 80%, com até R$ 10 milhões, prazo de 12 a 84 meses e carência de até 24 meses.",
+      "O desconto na comissão do PEAC segue o ano em que o dinheiro é liberado, não o da assinatura: 40% em 2026, 20% em 2027 e nenhum de 2028 em diante. Contrato assinado em dezembro e liberado em janeiro paga a comissão de janeiro.",
+      "O PEAC nasceu em 2020 como medida temporária, voltou em 2022 e segue sem data para acabar. Mesmo assim, cada banco tem um limite próprio e pode não operar o programa: pergunte ao agente financeiro.",
       "A garantia do FGI não substitui a análise de crédito do banco nem garante a aprovação. O banco ainda decide se concede o crédito e em que condições."
     ]
   },

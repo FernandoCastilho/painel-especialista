@@ -471,7 +471,8 @@ As páginas do BNDES foram abertas em 18/11/2026. Nesta frente, **[PAINEL]** sig
 
 **FGI PEAC** [OF]
 - Vigente por prazo indeterminado (Lei 14.554/2023). Receita até R$ 300 milhões.
-- De R$ 1 mil a R$ 10 milhões por tomador, por agente. De 12 a 96 meses.
+- Crédito a partir de R$ 100 por operação e até R$ 10 milhões por tomador, por agente (Circular 136/2026, art. 14). De 12 a 84 meses, carência de até 24 (Circular 153/2026).
+- Cobertura de 80%. Comissão com desconto pelo ano da liberação: 40% em 2026, 20% em 2027, nenhum de 2028 em diante.
 - Não garante rotativo, leasing nem operação já garantida por outro fundo.
 
 **Pronampe** [OF, lei consolidada]
