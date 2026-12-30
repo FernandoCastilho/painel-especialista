@@ -1277,7 +1277,7 @@ export const CONEXAO = {
     { id: 'nota-comercial', texto: 'é um título de dívida escritural; pode financiar giro ou ponte, com prazo definido na emissão.' },
     { id: 'tvm', texto: 'é onde debêntures, notas comerciais, CRI, CRA e títulos públicos ficam no balanço do banco, separados das operações de crédito.' },
     { id: 'fidc', texto: 'é o fundo que compra recebíveis; a subordinação protege quem tem a cota sênior.' },
-    { id: 'cri', texto: 'transforma recebíveis imobiliários em título para o investidor, com patrimônio separado e, para pessoa física, isenção de IR.' },
+    { id: 'cri', texto: 'transforma recebíveis imobiliários em título para o investidor, com patrimônio separado; para pessoa física, CRI novo paga IR de 5% pela Lei 15.588/2026 e o emitido e integralizado até 31/12/2026 segue isento.' },
     { id: 'cra', texto: 'é o CRI do agronegócio: lastro em safra, insumos e contratos do agro, com risco ligado a clima, commodities e câmbio.' },
     { id: 'facil', texto: 'é a porta simplificada da CVM para companhias de menor porte (receita abaixo de R$ 500 milhões) captarem com investidores.' },
     { id: 'acc', texto: 'antecipa em reais a receita de uma exportação; a dívida se quita com os dólares da venda, e o desvio desse caminho custa mais.' },
