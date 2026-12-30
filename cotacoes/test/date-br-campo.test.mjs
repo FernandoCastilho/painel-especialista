@@ -128,3 +128,28 @@ test('Finame Materiais marca a Data da formalização como opcional', async () =
   assert.match(fonte, /input\('data-form', formalizacaoText, setFormalizacaoText, \{ type: 'date', opcional: true,/)
   assert.match(fonte, /<DateBR id=\{`fm-\$\{key\}`\} opcional=\{extra\.opcional\}/)
 })
+
+// Parecer de 30/12/2026: a Data da formalização começa em branco; sem data
+// anterior, o aviso não pode dizer que a conta segue com ela.
+test('campo opcional que começa vazio: aviso diz que a conta segue como em branco', async (t) => {
+  const c = await campo(t, { inicial: '', opcional: true })
+  await c.digitar('31/02/2027')
+  await c.sair()
+  assert.ok(c.aviso())
+  assert.match(String(c.aviso().props.children), /conta segue como se o campo estivesse em branco/)
+  assert.doesNotMatch(String(c.aviso().props.children), /data anterior/)
+  assert.equal(c.valor(), '', 'segue em branco, sem inventar data')
+})
+
+test('Limpar que deixa o campo vazio apaga o texto inválido e o aviso', async (t) => {
+  for (const opcional of [false, true]) {
+    const c = await campo(t, { inicial: opcional ? '' : '2026-12-29', opcional })
+    await c.digitar('31/02/2027')
+    await c.sair()
+    assert.ok(c.aviso(), 'aviso de pé antes do Limpar')
+    await c.externo('') // Limpar da tela: o valor já era '' e continua ''
+    assert.equal(c.aviso(), undefined, 'aviso sai com o Limpar')
+    assert.equal(c.input().props.value, '', 'texto inválido sai com o Limpar')
+    assert.equal(c.input().props['aria-invalid'], undefined)
+  }
+})

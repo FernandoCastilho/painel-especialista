@@ -17,6 +17,15 @@ export default function DateBR({
   // Item 55: data que não existe (31/02/2027) ou incompleta não some em silêncio.
   // O texto digitado fica no campo, com aviso, e a data anterior não volta sozinha.
   const [erro, setErro] = useState(false)
+  // Campo opcional que começa em branco não tem data anterior: o aviso diz que
+  // a conta segue como se o campo estivesse em branco (parecer de 30/12/2026).
+  const [erroSemAnterior, setErroSemAnterior] = useState(false)
+  // Limpar que deixa o campo vazio muda o valor para o mesmo '' que a conta já
+  // usa: sem sinal no valor, o sinal é a tela redesenhar por fora depois que o
+  // aviso assentou ao sair do campo. Aí texto inválido e aviso saem juntos.
+  const [erroAssentado, setErroAssentado] = useState(false)
+  const prontoParaLimpar = useRef(false)
+  useEffect(() => { if (erroAssentado) prontoParaLimpar.current = true }, [erroAssentado])
   // Valor que a tela deve ter enquanto o aviso está de pé: em campo opcional, a
   // data anterior; nos demais, sem data (o resultado anterior saiu). Se o valor
   // mudar por fora (Limpar volta ao padrão, linha removida traz a próxima), o
@@ -26,15 +35,19 @@ export default function DateBR({
   const emitir = (iso) => { if (onChange) onChange(iso); else setInner(iso) }
   const marcarErro = () => {
     esperadoComErro.current = opcional ? atual : ''
+    setErroSemAnterior(Boolean(opcional && !atual))
     setErro(true)
     if (!opcional && atual) emitir('')
   }
 
   // Mudou por fora enquanto o aviso estava de pé: acompanha já nesta
   // renderização, sem piscar o texto inválido depois do Limpar.
-  if (erro && atual !== esperadoComErro.current) {
+  if (erro && (atual !== esperadoComErro.current
+    || (!focused && erroAssentado && prontoParaLimpar.current && atual === esperadoComErro.current))) {
     esperadoComErro.current = null
+    prontoParaLimpar.current = false
     setErro(false)
+    setErroAssentado(false)
     setText(displayDateBr(atual))
   }
 
@@ -46,11 +59,13 @@ export default function DateBR({
     const iso = parseDateBr(nextText)
     if (!nextText.trim()) {
       setErro(false)
+      setErroAssentado(false)
       emitir('')
       return
     }
     if (iso) {
       setErro(false)
+      setErroAssentado(false)
       emitir(iso)
       return
     }
@@ -90,6 +105,7 @@ export default function DateBR({
           const iso = parseDateBr(raw)
           if (iso && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
             setErro(false)
+            setErroAssentado(false)
             setText(displayDateBr(iso))
             emitir(iso)
             return
@@ -103,16 +119,19 @@ export default function DateBR({
           const iso = parseDateBr(text)
           if (iso) {
             setErro(false)
+            setErroAssentado(false)
             setText(displayDateBr(iso))
             if (iso !== atual) emitir(iso)
           } else if (!text.trim()) {
             setErro(false)
+            setErroAssentado(false)
             setText('')
             if (atual) emitir('')
           } else {
             // Inválida ou incompleta ao sair (ou Enter): texto fica, aviso aparece
             // e a data anterior não volta sozinha.
             marcarErro()
+            setErroAssentado(true)
           }
         }}
         onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
@@ -122,7 +141,7 @@ export default function DateBR({
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M7 3v4m10-4v4" /></svg>
         </button>
       )}
-      {erro && <span className="date-br-erro" id={`${fieldId}-data-erro`} role="alert">Data inválida. Confira dia, mês e ano.{opcional ? ' A conta segue com a data anterior.' : ''}</span>}
+      {erro && <span className="date-br-erro" id={`${fieldId}-data-erro`} role="alert">Data inválida. Confira dia, mês e ano.{opcional ? (erroSemAnterior ? ' A conta segue como se o campo estivesse em branco.' : ' A conta segue com a data anterior.') : ''}</span>}
       <input
         ref={native}
         className="date-br-native"
@@ -136,6 +155,7 @@ export default function DateBR({
         onChange={(event) => {
           const iso = event.target.value
           setErro(false)
+          setErroAssentado(false)
           setText(displayDateBr(iso))
           emitir(iso)
         }}
