@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ITENS, LOUSA_INDICE_META, buscarItens, comandoValido, estadoTooltip, lerCalculo, lerComando } from '../src/lousaComando.js'
+import { ITENS, LOUSA_INDICE_META, buscarItens, comandoValido, estadoTooltip, lerCalculo, lerComando, mesesPt, numeroPt, separarPeriodo } from '../src/lousaComando.js'
 
 test('índice da barra / tem 660 itens com os estados declarados', () => {
   assert.equal(ITENS.length, 660)
@@ -67,4 +67,57 @@ test('comando defeituoso de arquivo não vira cartão', () => {
   assert.equal(comandoValido({ toString: 1 }), false)
   assert.equal(comandoValido('/' + 'x'.repeat(600)), false)
   assert.equal(comandoValido('usdbrl'), false)
+})
+
+test('segunda conferência: escrita comum lida certa, ambígua vira pergunta e nunca outro número', () => {
+  const ler = (t) => { const c = lerCalculo(`/cálculo ${t}`); return [[c.principal, c.valor, c.prazo, c.carencia, c.taxa], c.faltam.length] }
+  const certo = (t, esperado) => assert.deepEqual(ler(t), [esperado, 0], t)
+  const pergunta = (t, esperado) => { const [lido, n] = ler(t); assert.deepEqual(lido, esperado, t); assert.ok(n > 0, `${t} devia perguntar`) }
+  const G = 'giro-pre', M = 5000000
+  for (const v of ['5MM', '5 mi', '5 milhões', '5.000.000', 'R$ 5.000.000,00', '5 milhões de reais']) certo(`giro;${v};36 meses;0 carência;1,5%`, [G, M, 36, 0, 1.5])
+  for (const v of ['5M', '5.0000', '5,000,000', '5 000 000', '1,5', '−5MM', '0']) pergunta(`giro;${v};36 meses;0 carência;1,5%`, [G, null, 36, 0, 1.5])
+  for (const x of ['12% aa', '12% no ano', '12% por ano', '12% ano', 'TLP + 3%', 'SOFR + 3%', 'DI + 3%', 'IGP-M + 5%', '4,5% ao trimestre', '1,5% ao dia', '−1,5%', '1,5% + TAC 2%', '1,5% ou 2%'])
+    pergunta(`giro;5MM;36 meses;0 carência;${x}`, [G, M, 36, 0, null])
+  for (const [p, n] of [['1 ano e 6 meses', 18], ['2 anos e meio', 30], ['3 anos', 36], ['prazo de 36', 36]]) certo(`giro;5MM;${p};0 carência;1,5%`, [G, M, n, 0, 1.5])
+  for (const p of ['12 a 36 meses', '180 dias', '0 meses']) pergunta(`giro;5MM;${p};0 carência;1,5%`, [G, M, null, 0, 1.5])
+  for (const [k, n] of [['1 ano de carência', 12], ['carência de 6 meses', 6], ['sem carência', 0]]) certo(`giro;5MM;36 meses;${k};1,5%`, [G, M, 36, n, 1.5])
+  pergunta('giro;5MM;36 meses;180 dias de carência;1,5%', [G, M, 36, null, 1.5])
+  certo('giro 5MM 36 meses 1 ano de carência 1,5%', [G, M, 36, 12, 1.5])
+  certo('giro 5MM 36 meses carência de 6 meses 1,5%', [G, M, 36, 6, 1.5])
+  certo('giro 5MM 6 meses de carência 36 meses 1,5%', [G, M, 36, 6, 1.5])
+  pergunta('giro 5MM 36 meses carência 6 meses 1,5%', [G, M, null, null, 1.5])
+  pergunta('giro 5MM 12% por ano 36 meses 0 carência', [G, M, 36, 0, null])
+  certo('bndes giro;5MM;36 meses;0 carência;1,5%', ['bndes-giro', M, 36, 0, 1.5])
+  certo('finame tlp;5MM;36 meses;0 carência;1,5%', ['bndes-tlp', M, 36, 0, 1.5])
+  certo('4131;5MM;36 meses;0 carência;6% ao ano', ['4131', M, 36, 0, 6])
+  pergunta('4131;5MM;36 meses;0 carência;0,5% ao mês', ['4131', M, 36, 0, null])
+  pergunta('giro;5MM;36 meses;0 carência;1,5%;10MM', [G, null, 36, 0, 1.5])
+  pergunta('giro;5MM;36 meses;0 carência;1,5%;2%', [G, M, 36, 0, null])
+  const comp = (t) => { const c = lerCalculo(`/cálculo giro;5MM;36 meses;0 carência;1,5%;${t}`); return [c.comparar, c.faltam.length] }
+  assert.deepEqual(comp('compare com bndes giro'), [['bndes-giro'], 0])
+  assert.deepEqual(comp('comparar com giro cdi'), [['giro-cdi'], 0])
+  assert.deepEqual(comp('compare com leasing e 4131'), [['4131'], 1])
+})
+
+test('/iof lê meses e anos e não troca valor que não entendeu', () => {
+  const iof = (t) => { const c = lerComando(`/iof ${t}`); return [c.valor, c.dias, c.faltam.length] }
+  assert.deepEqual(iof('5MM 6 meses'), [5000000, 180, 0])
+  assert.deepEqual(iof('5MM 12 meses'), [5000000, 365, 0])
+  assert.deepEqual(iof('5MM 2 anos'), [5000000, 365, 0])
+  assert.deepEqual(iof(''), [null, null, 2])
+  assert.deepEqual(iof('12 meses'), [null, 365, 1])
+  assert.deepEqual(iof('6 meses 5MM'), [5000000, 180, 0])
+  for (const t of ['5MM -30 dias', '5MM 30,5 dias', '5MM 30 dias 60 dias', '5MM']) assert.equal(iof(t)[1], null, t)
+  for (const t of ['5M 30 dias', '5,000,000 30 dias', '5 000 000 90 dias', '-5MM 30 dias']) { const [v, , n] = iof(t); assert.equal(v, null, t); assert.ok(n > 0, t) }
+})
+
+test('período e frequência não mudam o item escolhido', () => {
+  for (const [t, id] of [['usdbrl 1 mês', 'mercado-moeda-USD'], ['usdbrl 1 ano', 'mercado-moeda-USD'], ['usdbrl mensal', 'mercado-moeda-USD'], ['usdbrl 12 meses mensal', 'mercado-moeda-USD'], ['selic 1 ano', 'selic']]) {
+    assert.equal(buscarItens(separarPeriodo(t).busca, 10)[0].id, id, t)
+    assert.equal(lerComando(`/${t}`).item.id, id, t)
+  }
+  assert.deepEqual(separarPeriodo('usdbrl 12 meses mensal'), { busca: 'usdbrl', sufixo: '12 meses mensal' })
+  assert.equal(numeroPt('500.000'), 500000)
+  assert.equal(numeroPt('500.000,00'), 500000)
+  assert.equal(mesesPt('1 ano e 6 meses'), 18)
 })

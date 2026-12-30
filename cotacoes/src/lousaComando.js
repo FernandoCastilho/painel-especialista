@@ -40,7 +40,7 @@ function distancia(a, b) {
 
 // Busca: comando exato primeiro, depois nome/apelido, depois todas as palavras, depois parecido.
 export function buscarItens(texto, limite = 12) {
-  const q = limpo(String(texto ?? '').replace(/^\//, ''))
+  const q = limpo(String(texto ?? '').replace(/^\//, '').slice(0, 120))
   if (!q) return ITENS.filter((i) => ['dado-caminhao', 'calculadora', 'aprender-iof'].includes(i.id) || i.blocoId === 'mercado-moeda-USD' || i.id === 'cen-projecoes')
   const palavras = q.split(' ')
   const nota = (item) => {
@@ -57,6 +57,12 @@ export function buscarItens(texto, limite = 12) {
     .slice(0, limite).map(([, item]) => item)
 }
 
+// Período e frequência fora da busca: "usdbrl 1 mês" procura "usdbrl" e devolve o sufixo para o comando escolhido.
+const SUFIXO = /\b\d+\s*(?:meses|mes|anos|ano|dias|dia)\b|\b(?:mensal|semanal|diario|diaria|mes a mes|semana a semana|dia a dia)\b/g
+export function separarPeriodo(texto) {
+  const t = semAcento(texto)
+  return { busca: t.replace(SUFIXO, ' ').replace(/\s+/g, ' ').trim(), sufixo: (t.match(SUFIXO) ?? []).join(' ') }
+}
 const PERIODOS = [[/(\d+)\s*(mes|meses)\b/, (n) => ({ meses: n, rotulo: `${n} ${n === 1 ? 'mês' : 'meses'}` })],
   [/(\d+)\s*(ano|anos)\b/, (n) => ({ meses: n * 12, rotulo: `${n} ${n === 1 ? 'ano' : 'anos'}` })],
   [/(\d+)\s*(dia|dias)\b/, (n) => ({ dias: n, rotulo: `${n} ${n === 1 ? 'dia' : 'dias'}` })]]
@@ -91,128 +97,158 @@ export const MODALIDADES_COMANDO = [
   { id: 'cpr', nome: 'CPR', apelidos: ['cpr'], propria: 'cpr', origem: '#calculadoras' },
   { id: 'outra', nome: 'Outra modalidade', apelidos: ['outra modalidade', 'outra'], origem: '#calculadora/comparador-credito' },
 ]
-export function lerModalidades(texto) {
-  const t = ` ${limpo(texto)} `
-  if (/\b(todas|todos|todas as modalidades|todas elegiveis)\b/.test(t)) return MODALIDADES_COMANDO.map((m) => m.id)
+// O apelido mais longo ganha e sai do texto: "bndes giro" não vira também "giro", "finame tlp" não vira "finame".
+const APELIDOS = MODALIDADES_COMANDO.flatMap((m) => m.apelidos.map((a) => [limpo(a), m.id])).sort((a, b) => b[0].length - a[0].length)
+export function separarModalidades(texto) {
+  let t = ` ${limpo(texto)} `
   const achadas = []
-  for (const m of [...MODALIDADES_COMANDO].sort((a, b) => Math.max(...b.apelidos.map((x) => limpo(x).length)) - Math.max(...a.apelidos.map((x) => limpo(x).length))))
-    if (m.apelidos.some((a) => t.includes(` ${limpo(a)} `) || t.includes(` ${limpo(a)};`))) achadas.push(m.id)
-  return [...new Set(achadas)]
+  for (const [apelido, id] of APELIDOS) {
+    for (let p = t.indexOf(` ${apelido} `); p >= 0; p = t.indexOf(` ${apelido} `)) {
+      achadas.push([p, id])
+      t = `${t.slice(0, p + 1)}${'_'.repeat(apelido.length)}${t.slice(p + 1 + apelido.length)}`
+    }
+  }
+  return { ids: [...new Set(achadas.sort((a, b) => a[0] - b[0]).map(([, id]) => id))], sobra: t.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim() }
+}
+export function lerModalidades(texto) {
+  if (/\b(todas|todos)\b/.test(limpo(texto))) return MODALIDADES_COMANDO.map((m) => m.id)
+  return separarModalidades(texto).ids
 }
 
-// Número em português: 5.000.000 · 5,5 · 1.5 (ponto decimal) · 5MM · 1 milhão · 5 bilhões.
+// Número em português: 5.000.000 · 5.000.000,00 · 5,5 · 1.5 (ponto decimal) · 5MM · 1 milhão · 5 bilhões.
+// Só aceita o texto inteiro: sobra, sinal, separador fora do lugar ou unidade desconhecida devolvem null.
+const UNIDADES = { trilhoes: 1e12, trilhao: 1e12, tri: 1e12, bilhoes: 1e9, bilhao: 1e9, bi: 1e9, milhoes: 1e6, milhao: 1e6, mm: 1e6, mi: 1e6, mil: 1e3, k: 1e3 }
 export function numeroPt(texto) {
-  const m = semAcento(texto).match(/(\d+(?:[.,]\d+)*)\s*(trilhoes|trilhao|tri|bilhoes|bilhao|bi|milhoes|milhao|mm|mi|mil|k)?\b/)
-  if (!m) return null
-  let bruto = m[1]
-  if (bruto.includes('.') && bruto.includes(',')) bruto = bruto.replace(/\./g, '').replace(',', '.')
-  else if (bruto.includes(',')) bruto = bruto.replace(',', '.')
-  else if (/^\d{1,3}(\.\d{3})+$/.test(bruto)) bruto = bruto.replace(/\./g, '')
-  let v = Number(bruto)
-  if (!Number.isFinite(v)) return null
-  const u = m[2]
-  if (['trilhoes', 'trilhao', 'tri'].includes(u)) v *= 1e12
-  else if (['bilhoes', 'bilhao', 'bi'].includes(u)) v *= 1e9
-  else if (['milhoes', 'milhao', 'mm', 'mi'].includes(u)) v *= 1e6
-  else if (['mil', 'k'].includes(u)) v *= 1e3
-  return v
+  const t = semAcento(texto).replace(/r\$/g, ' ').replace(/\b(de\s+)?(reais|real)\b/g, ' ').replace(/\s+/g, ' ').trim()
+  const m = t.match(/^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?\s?([a-z]+)?$/) ?? t.match(/^(\d+)\.(\d{1,2})\s?([a-z]+)?$/)
+  if (!m || (m[3] && !Object.hasOwn(UNIDADES, m[3]))) return null
+  const v = Number(`${m[1].replace(/\./g, '')}.${m[2] ?? 0}`) * (m[3] ? UNIDADES[m[3]] : 1)
+  return Number.isFinite(v) ? Math.round(v * 1e6) / 1e6 : null
+}
+
+// Texto inteiro -> meses. "1 ano e 6 meses" = 18; "2 anos e meio" = 30. Dias, faixa ou sobra devolvem null.
+export function mesesPt(texto) {
+  const t = semAcento(texto).replace(/\s+/g, ' ').trim()
+  let m = t.match(/^(\d+)\s?(?:mes|meses)?$/)
+  if (m) return Number(m[1])
+  m = t.match(/^(\d+)\s?anos?(?:\s?e\s?(?:(meio)|(\d+)\s?(?:mes|meses)))?$/)
+  return m ? Number(m[1]) * 12 + (m[2] ? 6 : Number(m[3] ?? 0)) : null
 }
 
 // /cálculo capitaldegiro;5MM;36meses;0 carência;1,5%;compare com BNDES finame materiais
 // Cada campo separado por ponto e vírgula é lido com a sua unidade. Sem ponto e vírgula,
 // os rótulos (carência, %, meses) separam os campos. Ambíguo vira pergunta em `faltam`,
 // nunca número chutado: sinal negativo, taxa ao ano, CDI + x% e unidade desconhecida param aqui.
+const INDEXADOR = /\b(cdi|di|selic|ipca|igp-?m|igpm|inpc|tlp|tjlp|sofr|libor|euribor|tr|tac)\b/
+const TEM_PRAZO = /(^|[^a-z])(dias?|mes|meses|anos?|prazo)\b/
+const taxaAnual = (id) => /^(4131|finimp|bndes)/.test(id ?? '')
 export function lerCalculo(texto) {
-  const bruto = String(texto ?? '').replace(/^\s*\/?\s*(calculo|cálculo)\b/i, '').trim()
-  const semAc = semAcento(bruto)
-  const corte = semAc.search(/\bcompare(?:\s+com)?\b/)
-  const antes = corte >= 0 ? bruto.slice(0, corte) : bruto
-  const comparar = corte >= 0 ? lerModalidades(bruto.slice(corte)) : []
-  const faltam = []
-  let principal = null, valor = null, prazo = null, carencia = null, taxa = null
-  let taxaPedida = false
-
+  const bruto = String(texto ?? '').replace(/^\s*\/?\s*(calculo|cálculo)(?=\s|$|;)/i, '').trim()
+  // Mesmo comprimento do original, para cortar no lugar certo; sinal de menos tipográfico vira hífen.
+  const plano = semAcento(bruto.normalize('NFC')).replace(/[−–—]/g, '-').replace(/\s/g, ' ')
+  const corte = plano.search(/\bcompar(?:e|ar|ando)\b/)
+  const antes = corte >= 0 ? plano.slice(0, corte) : plano
+  const depois = corte >= 0 ? plano.slice(corte) : ''
+  const comparar = corte >= 0 ? lerModalidades(depois) : []
+  const faltam = [], lido = {}, vistos = new Set()
   const confirmar = (msg) => { if (!faltam.includes(msg)) faltam.push(msg) }
-  const inteiro = (campo, rotulo) => {
-    const m = semAcento(campo).match(/(\d+)(?:[.,](\d+))?/)
-    if (!m) return null
-    if (m[2] && Number(m[2]) !== 0) { confirmar(`confirmar ${rotulo} inteiro (veio ${m[0]})`); return null }
-    return Number(m[1])
+  // Cada campo entra uma vez. Repetido, ninguém escolhe por ele: fica vazio e vira pergunta.
+  const guardar = (nome, v) => {
+    if (vistos.has(nome)) { lido[nome] = null; confirmar(`confirmar ${nome}: veio mais de uma vez`); return }
+    vistos.add(nome); lido[nome] = v
+  }
+  const lerMeses = (campo, nome, original) => {
+    const v = mesesPt(campo)
+    if (v === null || (nome === 'prazo' && !(v > 0))) { guardar(nome, null); confirmar(`confirmar ${nome} em meses (não entendi “${original.trim()}”)`); return }
+    guardar(nome, v)
   }
   const lerTaxa = (campo) => {
-    const t = semAcento(campo)
-    taxaPedida = true
-    if (/\b(cdi|selic|ipca|igpm|tr)\b/.test(t)) { confirmar('confirmar taxa: indexador (CDI/Selic/IPCA) não é taxa fixa mensal; informe a taxa fixa ou use a modalidade pós-CDI'); return }
-    if (/\b(ao ano|a\.a\.?|anual)\b/.test(t)) { confirmar('confirmar taxa: veio ao ano; informe a taxa ao mês'); return }
-    const v = numeroPt(t.replace('%', ''))
-    if (v === null || !(v > 0)) { confirmar('confirmar taxa ao mês'); return }
-    taxa = v
+    const t = campo.replace(/^\s*taxa\s*(de)?\s*/, '').trim()
+    const m = t.match(/^(\d+(?:[.,]\d+)?)\s*%?\s*(a\.?\s?m\.?|ao mes|por mes|mensal|a\.?\s?a\.?|ao ano|no ano|por ano|anual)?$/)
+    const v = m ? Number(m[1].replace(',', '.')) : null
+    if (!(v > 0)) {
+      guardar('taxa', null)
+      confirmar(INDEXADOR.test(t) ? `confirmar taxa: “${campo.trim()}” tem indexador ou custo junto; informe só a taxa fixa` : `confirmar taxa (não entendi “${campo.trim()}”)`)
+      return
+    }
+    guardar('taxa', { v, unidade: !m[2] ? null : /^(a\.?\s?m|ao mes|por mes|mensal)/.test(m[2]) ? 'mês' : 'ano' })
   }
   const lerValor = (campo) => {
-    const t = semAcento(campo).replace(/r\$/g, ' ').trim()
-    const m = t.match(/^(\d+(?:[.,]\d+)*)\s*([a-z]+)?$/)
-    if (!m) { confirmar(`confirmar valor (não entendi “${campo.trim()}”)`); return }
-    const unidades = ['trilhoes', 'trilhao', 'tri', 'bilhoes', 'bilhao', 'bi', 'milhoes', 'milhao', 'mm', 'mi', 'mil', 'k', 'reais', 'real']
-    if (m[2] && !unidades.includes(m[2])) { confirmar(`confirmar unidade do valor (“${m[2]}” não é conhecida; use mil, MM, milhões ou bilhões)`); return }
-    const v = numeroPt(t)
-    if (!(v > 0)) { confirmar('confirmar valor maior que zero'); return }
-    valor = v
+    const v = numeroPt(campo)
+    if (!(v > 0)) { guardar('valor', null); confirmar(`confirmar valor (não entendi “${campo.trim()}”; use mil, MM, milhões ou bilhões)`); return }
+    if (v < 1000) { guardar('valor', null); confirmar(`confirmar valor (“${campo.trim()}” seria R$ ${v.toLocaleString('pt-BR')}; use mil, MM, milhões ou bilhões)`); return }
+    guardar('valor', v)
   }
-  const classificar = (campoOriginal) => {
-    let campo = campoOriginal.trim()
-    if (!campo) return
-    const t = semAcento(campo)
-    if (/-\s*\d/.test(t)) { confirmar(`confirmar sinal negativo em “${campo}”`); return }
-    // Modalidade pode vir junto do valor no mesmo campo (giro 5MM): tira o nome e segue com o resto.
-    const mods = lerModalidades(campo)
-    if (mods.length && principal === null && !/%|carencia|meses|anos/.test(t)) {
-      principal = mods[0]
-      const apelido = MODALIDADES_COMANDO.find((m) => m.id === principal).apelidos
-        .map((a) => limpo(a)).sort((a, b) => b.length - a.length).find((a) => ` ${limpo(campo)} `.includes(` ${a} `))
-      const resto = limpo(campo).replace(apelido ?? '', '').trim()
-      if (!resto) return
-      campo = resto
-    } else if (mods.length && principal === null && campo.trim() === '4131') { principal = '4131'; return }
-    const tc = semAcento(campo)
-    if (/carencia/.test(tc)) { carencia = inteiro(tc, 'carência'); return }
-    if (tc.includes('%') || /\b(cdi|selic|ipca)\s*\+/.test(tc)) { lerTaxa(campo); return }
-    if (/(meses|mes)\b/.test(tc)) { prazo = inteiro(tc, 'prazo'); return }
-    if (/(anos|ano)\b/.test(tc)) { const n = inteiro(tc, 'prazo'); prazo = n === null ? null : n * 12; return }
-    if (/^(valor|principal)\b/.test(tc)) { lerValor(tc.replace(/^(valor|principal)\s*(de)?\s*/, '')); return }
-    if (/^(prazo)\b/.test(tc)) { prazo = inteiro(tc, 'prazo'); return }
-    if (/^(taxa)\b/.test(tc)) { lerTaxa(tc); return }
-    lerValor(campo)
+  // Tira o nome da modalidade sem perder vírgula, ponto e % do resto do campo.
+  const tirarModalidade = (campo) => {
+    const { ids } = separarModalidades(campo)
+    if (!ids.length) return campo
+    if (!vistos.has('modalidade')) { vistos.add('modalidade'); lido.modalidade = ids[0] }
+    if (ids.length > 1 || lido.modalidade !== ids[0]) confirmar('confirmar modalidade: para pôr outra ao lado, escreva “compare com”')
+    let resto = campo
+    for (const [a] of APELIDOS) resto = resto.replace(new RegExp(`(^|[^a-z0-9])${a.replace(/ /g, '[^a-z0-9]+')}(?![a-z0-9])`, 'g'), '$1 ')
+    return resto.trim()
   }
-
-  if (antes.includes(';')) {
-    for (const campo of antes.split(';')) classificar(campo)
-  } else {
-    // Sem ponto e vírgula: recorta pelos rótulos, nesta ordem, e o que sobra é modalidade/valor.
-    let resto = ` ${antes.trim()} `
-    const recortar = (re, fn) => { const m = resto.match(re); if (m) { fn(m[0]); resto = resto.replace(m[0], ' ') } }
-    if (/-\s*\d/.test(semAcento(resto))) confirmar('confirmar sinal negativo no comando')
-    recortar(/\d+\s*(?:meses\s*)?(?:de\s*)?carência\b|carência\s*(?:de\s*)?\d+\s*(?:meses)?/i, (c) => { carencia = inteiro(c, 'carência') })
-    recortar(/[\d.,]+\s*%\s*(?:ao ano|a\.a\.?|ao mês|a\.m\.?)?/i, lerTaxa)
-    if (/\b(cdi|selic|ipca)\s*\+/i.test(resto)) { confirmar('confirmar taxa: indexador (CDI/Selic/IPCA) não é taxa fixa mensal'); resto = resto.replace(/\b(cdi|selic|ipca)\s*\+\s*[\d.,]+\s*%?/i, ' ') }
-    recortar(/\d+(?:[.,]\d+)?\s*(?:meses|mês|mes)\b/i, (c) => { prazo = inteiro(c, 'prazo') })
-    recortar(/\d+(?:[.,]\d+)?\s*(?:anos|ano)\b/i, (c) => { const n = inteiro(c, 'prazo'); prazo = n === null ? null : n * 12 })
-    const mods = lerModalidades(resto)
-    if (mods.length) {
-      principal = mods[0]
-      for (const a of MODALIDADES_COMANDO.find((m) => m.id === principal).apelidos)
-        resto = resto.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ')
+  const lerCampo = (campoOriginal) => {
+    const inteiro = campoOriginal.trim()
+    if (!inteiro) return
+    if (/(^|[^a-z0-9])-\s*\d/.test(inteiro)) { confirmar(`confirmar sinal negativo em “${inteiro}”`); return }
+    // Depois da modalidade, 4131 sozinho num campo é valor repetido ou engano: quem decide é a pergunta.
+    const t = tirarModalidade(inteiro)
+    if (!t) return
+    if (/\bcarencia\b/.test(t)) {
+      if (/^sem carencia$/.test(t)) { guardar('carência', 0); return }
+      lerMeses(t.replace(/\b(de\s+)?carencia(\s+de)?\b/, ' '), 'carência', inteiro); return
     }
-    resto = resto.replace(/\b(valor|principal|prazo|taxa|de)\b/gi, ' ').trim()
-    if (resto) lerValor(resto)
+    if (t.includes('%') || /^taxa\b/.test(t) || INDEXADOR.test(t)) { lerTaxa(t); return }
+    if (/^\d+\s*x$/.test(t)) { guardar('prazo', null); confirmar(`confirmar prazo: “${inteiro}” são ${parseInt(t, 10)} parcelas mensais?`); return }
+    if (TEM_PRAZO.test(t)) { lerMeses(t.replace(/^prazo\s*(de)?\s*/, ''), 'prazo', inteiro); return }
+    lerValor(t.replace(/^(valor|principal)\s*(de)?\s*/, ''))
   }
 
+  if (antes.includes(';')) for (const campo of antes.split(';')) lerCampo(campo)
+  else {
+    // Sem ponto e vírgula: recorta o que tem rótulo; o que sobrar tem de ser só o valor, senão vira pergunta.
+    const T = String.raw`\d+(?:[.,]\d+)?\s*(?:anos?(?:\s*e\s*(?:meio|\d+\s*mes(?:es)?))?|mes(?:es)?|dias?)`
+    let resto = ` ${tirarModalidade(antes)} `
+    const recortar = (re) => { const m = resto.match(re); if (m) { resto = resto.replace(m[0], ' | '); lerCampo(m[0]) } return !!m }
+    if (/(^|[^a-z0-9])-\s*\d/.test(resto)) confirmar('confirmar sinal negativo no comando')
+    const lados = new RegExp(`${T}\\s*carencia\\s*(?:${T}|\\d+(?![\\d.,]*\\s*%))`)
+    const jaLeu = !/\bde\s+carencia\b/.test(resto) && recortar(new RegExp(`\\bcarencia\\s+de\\s+(?:${T}|\\d+(?![\\d.,]*\\s*%))`))
+    if (jaLeu) { /* "carência de 6 meses": o número é o que vem depois */ }
+    else if (lados.test(resto)) {
+      resto = resto.replace(lados, ' | '); vistos.add('carência'); vistos.add('prazo')
+      confirmar('confirmar prazo e carência: separe por ponto e vírgula')
+    } else {
+      recortar(/\bsem carencia\b/) || recortar(new RegExp(`(?:${T}|\\d+)\\s*(?:de\\s*)?carencia\\b`)) || recortar(new RegExp(`\\bcarencia\\s*(?:de\\s*)?(?:${T}|\\d+(?![\\d.,]*\\s*%))`))
+    }
+    recortar(/[\d.,]+\s*%[^\d|]*/)
+    recortar(new RegExp(`(?:prazo\\s*(?:de\\s*)?)?${T}\\b`))
+    const sobra = resto.split('|').map((x) => x.trim()).filter((x) => x && !/^(de|com|e|em|no|na|por|valor|prazo|taxa)$/.test(x))
+    if (sobra.length) lerCampo(sobra.join(' '))
+  }
+
+  const principal = lido.modalidade ?? null
+  let taxa = lido.taxa?.v ?? null
+  const porAno = taxaAnual(principal)
+  if (lido.taxa?.unidade && principal && lido.taxa.unidade !== (porAno ? 'ano' : 'mês')) {
+    const { v, unidade } = lido.taxa
+    // A equivalência só vale para taxa efetiva; a de FINIMP e 4131 é simples ou tem base própria, então ali só pergunta.
+    const igual = porAno ? '' : `; se for efetiva, equivale a ${(((1 + v / 100) ** (1 / 12) - 1) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 4 })}% ao mês`
+    confirmar(`confirmar taxa: veio ${v.toLocaleString('pt-BR')}% ao ${unidade} e aqui ela é ao ${porAno ? 'ano' : 'mês'}${igual}`)
+    taxa = null
+  }
+  const valor = lido.valor ?? null, prazo = lido.prazo ?? null, carencia = lido['carência'] ?? null
   if (!principal) faltam.unshift('modalidade')
-  if (!(valor > 0) && !faltam.some((f) => f.includes('valor'))) faltam.push('valor')
-  if (!prazo && !faltam.some((f) => f.includes('prazo'))) faltam.push('prazo em meses')
+  if (valor === null && !faltam.some((f) => f.includes('valor'))) faltam.push('valor')
+  if (prazo === null && !faltam.some((f) => f.includes('prazo'))) faltam.push('prazo em meses')
   if (carencia === null && !faltam.some((f) => f.includes('carência'))) faltam.push('carência em meses')
-  const bndes = principal && principal.startsWith('bndes')
-  if (taxa === null && principal && !bndes && !taxaPedida) faltam.push('taxa ao mês')
-  if (corte >= 0 && !comparar.length) faltam.push('modalidade da comparação')
+  if (taxa === null && principal && !principal.startsWith('bndes') && !faltam.some((f) => f.includes('taxa'))) faltam.push(`taxa ao ${porAno ? 'ano' : 'mês'}`)
+  if (corte >= 0) {
+    const sobra = separarModalidades(depois.replace(/\bcompar(?:e|ar|ando)\b/, ' ')).sobra.replace(/\b(com|e|ou|a|o|as|os|todas|todos|modalidades|elegiveis)\b/g, ' ').replace(/\s+/g, ' ').trim()
+    if (sobra) confirmar(`confirmar modalidade da comparação (não entendi “${sobra}”)`)
+    else if (!comparar.length) faltam.push('modalidade da comparação')
+  }
   return { principal, comparar, valor, prazo, carencia, taxa, faltam, texto: bruto }
 }
 
@@ -230,6 +266,26 @@ export function estadoTooltip(texto) {
     sintaxe: '/cálculo capitaldegiro;5MM;36meses;0 carência;1,5%;compare com BNDES finame materiais',
     faltam: c.faltam,
   }
+}
+
+// /iof 5MM 6 meses: mês conta 30 dias e ano 365, com teto de 365, e o cartão escreve essa premissa.
+// Sinal, fração, dois prazos ou valor não entendido deixam o campo vazio e viram pergunta.
+const PRAZO_IOF = /-?\s*\d[\d.,]*\s*(?:dias?|anos?(?:\s*e\s*(?:meio|\d+\s*mes(?:es)?))?|mes(?:es)?)\b/g
+export function lerIof(texto) {
+  const t = ` ${semAcento(texto).replace(/[−–—]/g, '-').replace(/;/g, ' ')} `
+  const prazos = (t.match(PRAZO_IOF) ?? []).map((x) => x.trim()), faltam = []
+  let dias = null, premissa = ''
+  if (prazos.length > 1) faltam.push(`um prazo só (vieram “${prazos.join('” e “')}”)`)
+  else if (prazos.length) {
+    const emDias = prazos[0].match(/^(\d+)\s*dias?$/), meses = mesesPt(prazos[0])
+    if (emDias && Number(emDias[1]) > 0) dias = Math.min(365, Number(emDias[1]))
+    else if (meses > 0) { dias = Math.min(365, Math.floor(meses / 12) * 365 + (meses % 12) * 30); premissa = `${prazos[0]} contados como ${dias} dias. Ajuste se souber os dias exatos.` }
+    else faltam.push(`prazo em dias inteiros (não entendi “${prazos[0]}”)`)
+  } else faltam.push('prazo em dias')
+  const resto = t.replace(PRAZO_IOF, ' ').trim(), lido = resto ? numeroPt(resto) : null
+  const valor = lido >= 1000 ? lido : null
+  if (valor === null) faltam.unshift(resto ? `valor (não entendi “${resto}”)` : 'valor')
+  return { valor, dias, premissa, faltam }
 }
 
 const ORIGEM_TELA = {
@@ -255,14 +311,11 @@ export function lerComando(texto) {
   if (/^calculadora\s*$/i.test(semBarra)) return { tipo: 'calculadoras', titulo: 'Calculadoras utilizáveis', fonte: 'catálogo de calculadoras do Painel', comando: bruto, origem: '#calculadoras' }
   if (/^iof\b/i.test(semBarra)) {
     const resto = semBarra.replace(/^iof/i, '')
-    const dias = Number(semAcento(resto).match(/(\d+)\s*dias?\b/)?.[1]) || null
-    const valor = numeroPt(semAcento(resto).replace(/\d+\s*dias?\b/, ''))
-    return { tipo: 'iof', titulo: 'IOF', fonte: 'Decreto 6.306/2007, art. 7º e art. 8º, IX (Finame)', valor, dias, comando: bruto, origem: '#aprender' }
+    const { valor, dias, premissa, faltam } = lerIof(resto)
+    return { tipo: 'iof', faltam, premissa, titulo: 'IOF', fonte: 'Decreto 6.306/2007, art. 7º e art. 8º, IX (Finame)', valor, dias, comando: bruto, origem: '#aprender' }
   }
   const periodo = lerPeriodo(semBarra), frequencia = lerFrequencia(semBarra)
-  const busca = semAcento(semBarra)
-    .replace(/\d+\s*(meses|mes|anos|ano|dias|dia)\b/g, '')
-    .replace(/\b(mensal|semanal|diario|diaria)\b/g, '').trim()
+  const { busca } = separarPeriodo(semBarra)
   const item = buscarItens(busca, 1)[0] ?? null
   if (!item) return { tipo: 'nao-achou', titulo: 'Item não encontrado', fonte: '', comando: bruto, busca, origem: '#resumo' }
   return {

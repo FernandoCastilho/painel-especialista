@@ -52,16 +52,18 @@ function Calculadoras({ quotes }) {
 }
 
 function Iof({ cartao }) {
-  const [valor, setValor] = useState(cartao.valor ? String(cartao.valor).replace('.', ',') : '1000000')
-  const [dias, setDias] = useState(cartao.dias ? String(cartao.dias) : '365')
-  const v = numeroPt(valor) ?? NaN, d = Math.min(IOF_PJ_GERAL.maxDays, Math.max(0, Number(dias) || 0))
+  const [valor, setValor] = useState(cartao.valor ? cartao.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '')
+  const [dias, setDias] = useState(cartao.dias ? String(cartao.dias) : '')
+  const v = numeroPt(valor) ?? NaN, d = /^\d+$/.test(dias.trim()) ? Math.min(IOF_PJ_GERAL.maxDays, Number(dias)) : NaN
   const fixo = v * IOF_PJ_GERAL.additional / 100, diario = v * IOF_PJ_GERAL.daily * d / 100
   return <div className="lc-iof">
     <p>{IOF_REGRA_GERAL_TEXTO}. Finame Materiais: IOF zero. BNDES Giro: regra geral. Câmbio 4131: conferir prazo médio na calculadora própria.</p>
     <label>Valor (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} onBlur={() => { if (v > 0) setValor(v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })) }} /></label>
     <label>Dias (teto 365)<input inputMode="numeric" value={dias} onChange={(e) => setDias(e.target.value)} /></label>
-    {v > 0 ? <dl><div><dt>Adicional 0,38%</dt><dd>{brl(fixo)}</dd></div><div><dt>Diário 0,0082% × {d} dias</dt><dd>{brl(diario)}</dd></div><div><dt>Total estimado</dt><dd>{brl(fixo + diario)}</dd></div></dl>
-      : <p role="alert">Informe um valor maior que zero.</p>}
+    {cartao.premissa && dias === String(cartao.dias) && <p className="lc-nota">{cartao.premissa}</p>}
+    {cartao.faltam?.length > 0 && !(v > 0 && d > 0) && <p className="lc-faltam" role="status">Falta preencher: {cartao.faltam.join(', ')}. Nada foi inventado.</p>}
+    {v > 0 && d > 0 ? <dl><div><dt>Adicional 0,38%</dt><dd>{brl(fixo)}</dd></div><div><dt>Diário 0,0082% × {d} dias</dt><dd>{brl(diario)}</dd></div><div><dt>Total estimado</dt><dd>{brl(fixo + diario)}</dd></div></dl>
+      : <p role="alert">Informe o valor e os dias.</p>}
     <p className="lc-nota">Estimativa sobre o principal no prazo inteiro; no fluxo real o diário segue cada amortização. <a href={IOF_SOURCE} target="_blank" rel="noreferrer">Fonte oficial</a>.</p>
   </div>
 }
@@ -123,15 +125,25 @@ function Calculo({ cartao, quotes, macro }) {
     try { return Object.fromEntries(lista.map((id, i) => [id, evaluateAll(lista.map((x) => colunas[x]), shared, { cdi })[i]])) }
     catch { return {} }
   }, [ids.join('|'), colunas, shared, cdi]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Dinheiro e taxa têm leitores diferentes: 500.000 é valor, 1.5 é taxa. O que não for entendido fica como foi digitado.
+  const arrumar = {
+    dinheiro: (t) => { const n = numeroPt(t); return n === null ? t : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+    decimal: (t) => { const n = parseDecimal(t); return n === null ? t : n.toLocaleString('pt-BR', { maximumFractionDigits: 4, useGrouping: false }) },
+    numeric: (t) => t,
+  }
   const campo = (rotulo, valor, aoMudar, tipo = 'decimal') =>
-    <label>{rotulo}<input inputMode={tipo} value={valor} onChange={(e) => aoMudar(e.target.value)} onBlur={() => { const n = parseDecimal(valor) ?? numeroPt(valor); if (tipo === 'decimal' && Number.isFinite(n) && valor.trim()) aoMudar(n.toLocaleString('pt-BR', { maximumFractionDigits: 4 })) }} /></label>
+    <label>{rotulo}<input inputMode={tipo === 'numeric' ? 'numeric' : 'decimal'} value={valor} onChange={(e) => aoMudar(e.target.value)} onBlur={() => aoMudar(arrumar[tipo](valor))} /></label>
+  // A pendência some quando o campo dela é preenchido; enquanto houver uma, nenhum resultado aparece.
+  const taxaVazia = colunas[c.principal] ? faltaNaColuna(colunas[c.principal]).length > 0 : false
+  const pendentes = c.faltam.filter((f) => /comparação/.test(f) || (/valor/.test(f) ? !shared.value.trim() : /prazo e carência/.test(f) ? !shared.term.trim() || !shared.grace.trim() : /prazo/.test(f) ? !shared.term.trim() : /carência/.test(f) ? !shared.grace.trim() : /taxa/.test(f) ? taxaVazia : true))
+  const travado = pendentes.some((f) => !/comparação/.test(f))
   return <div className="lc-calculo">
     <div className="lc-campos">
-      {campo('Valor (R$)', shared.value, (v) => setShared({ ...shared, value: v }))}
+      {campo('Valor (R$)', shared.value, (v) => setShared({ ...shared, value: v }), 'dinheiro')}
       {campo('Prazo (meses)', shared.term, (v) => setShared({ ...shared, term: v }), 'numeric')}
       {campo('Carência (meses)', shared.grace, (v) => setShared({ ...shared, grace: v }), 'numeric')}
     </div>
-    {c.faltam.length > 0 && <p className="lc-faltam" role="status">Falta preencher: {c.faltam.join(', ')}. Nada foi inventado.</p>}
+    {pendentes.length > 0 && <p className="lc-faltam" role="status">Falta preencher: {pendentes.join(', ')}. Nada foi inventado.</p>}
     <p className="lc-nota">Premissas da comparação: mesmo valor, prazo e carência do topo. BNDES/Finame em SAC, como a tela. Desconto e Conta Garantida usam dias derivados do prazo (editáveis em cada coluna). FINIMP vai até 360 dias, mesmo se o prazo digitado for maior. Sem selo de melhor.</p>
     {tfbDuplicada && <p className="lc-nota">TFB é a linha do Finame Materiais acima: não repetida como coluna separada.</p>}
     <div className="lc-modalidades">
@@ -148,7 +160,8 @@ function Calculo({ cartao, quotes, macro }) {
             {id === 'desconto' && <span>{campo('Dias do título (vazio = prazo)', col.dDays, (v) => setColunas({ ...colunas, [id]: { ...col, dDays: v } }), 'numeric')}</span>}
             {id === 'conta-garantida' && <span>{campo('Dias de uso (vazio = prazo)', col.cDays, (v) => setColunas({ ...colunas, [id]: { ...col, cDays: v } }), 'numeric')}</span>}
           </div>
-          {faltam.length ? <p role="status">Falta a cotação: {faltam.join(', ')}.</p>
+          {travado ? <p role="status">Responda ao que falta acima para ver a conta.</p>
+            : faltam.length ? <p role="status">Falta a cotação: {faltam.join(', ')}.</p>
             : r?.ok ? <dl>
               <div><dt>Sistema e prazo</dt><dd>{r.systemLabel}</dd></div>
               <div><dt>Taxa</dt><dd>{r.rateLabel}</dd></div>

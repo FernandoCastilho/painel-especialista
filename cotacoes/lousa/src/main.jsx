@@ -299,7 +299,7 @@ function App() {
     const tecla = (e) => {
       if (e.key.toLowerCase() !== "o" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      arq.current.click();
+      if (!window.lousaApresentacao?.ativa) arq.current.click();
     };
     addEventListener("keydown", tecla, true);
     return () => removeEventListener("keydown", tecla, true);

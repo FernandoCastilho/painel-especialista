@@ -11,7 +11,8 @@ const CORES = [["Laranja", "#ff6200ff"], ["Branco", "#ffffffff"], ["Azul", "#013
 const FUNDO = "#000d3cff";
 const api = () => window.lousaAPI;
 const areas = () => ordenarAreas((api()?.getSceneElements() ?? []).filter((e) => e.type === "frame"));
-const dentro = (e, a) => e.frameId === a.id || (e.x >= a.x && e.y >= a.y && e.x + e.width <= a.x + a.width && e.y + e.height <= a.y + a.height);
+// Item do dono que passa um pouco da borda também pertence à tela: basta encostar.
+const toca = (e, a) => (e.frameId ? e.frameId === a.id : e.x < a.x + a.width && e.x + e.width > a.x && e.y < a.y + a.height && e.y + e.height > a.y);
 const moldura = () => window.frameElement ?? document.documentElement;
 const cheia = () => { const m = moldura(); return m.ownerDocument.fullscreenElement === m || m.classList.contains("cheia"); };
 const NS = "http://www.w3.org/2000/svg";
@@ -31,8 +32,8 @@ const montar = () => {
 
   let duracao = 8, menosMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let apresentando = false, atual = 0, tocando = false, ferramenta = null, cor = null, fim = false;
-  let antes = null, criados = [], conhecidos = new Set(), pendentes = new Set();
-  let relogio = 0, inicioTela = 0, decorrido = 0, ocioso = 0, voo = 0, cancelarVoo = null, geracao = 0;
+  let antes = null, criados = [], conhecidos = new Set();
+  let relogio = 0, inicioTela = 0, correndo = false, retomar = false, decorrido = 0, ocioso = 0, voo = 0, voando = false, cancelarVoo = null, geracao = 0;
   const captura = document.createElement("div"); captura.className = "captura-apresentacao"; captura.hidden = true;
   const laserTela = document.createElement("canvas"); laserTela.className = "laser-apresentacao"; laserTela.hidden = true;
   const progresso = document.createElement("div"); progresso.className = "progresso-apresentacao"; progresso.hidden = true;
@@ -60,7 +61,7 @@ const montar = () => {
       ]) {
         const r = document.createElementNS(NS, "rect");
         r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
-        r.setAttribute("fill", a.backgroundColor && a.backgroundColor !== "transparent" ? a.backgroundColor : FUNDO);
+        r.setAttribute("fill", a.backgroundColor && a.backgroundColor !== "transparent" ? a.backgroundColor : palco());
         g.append(r);
       }
     }
@@ -75,6 +76,9 @@ const montar = () => {
     });
     svg.append(g);
   };
+
+  // Palco marinho no tema escuro. No claro, o fundo do próprio quadro: texto escuro sobre marinho não se lê.
+  const palco = () => (api().getAppState().theme === "dark" ? FUNDO : /^#/.test(antes?.fundo ?? "") ? antes.fundo : "#ffffff");
 
   const refrescarRodape = () => {
     const lista = areas();
@@ -109,28 +113,35 @@ const montar = () => {
     for (const e of api().getSceneElements()) {
       if (e.type === "frame") continue;
       let op = 0;
-      if (fim) op = lista.some((f) => dentro(e, f)) || criados.includes(e.id) ? e.opacity : 0;
-      else if (a && (dentro(e, a) || criados.includes(e.id))) op = e.opacity;
-      else if (ant && dentro(e, ant)) op = Math.round(e.opacity * 0.45);
+      if (fim) op = lista.some((f) => toca(e, f)) || criados.includes(e.id) ? e.opacity : 0;
+      else if (a && (toca(e, a) || criados.includes(e.id))) op = e.opacity;
+      else if (ant && toca(e, ant)) op = Math.round(e.opacity * 0.45);
       if (op !== e.opacity) mapa.set(e.id, { opacity: op });
     }
     api().setElementRenderOverrides(mapa);
+    // Os cartões vivos são janelas por cima do desenho: leem daqui a mesma opacidade.
+    if (window.lousaApresentacao?.ativa) window.lousaApresentacao.opacidades = mapa;
   };
-  const camera = (alvo, ms, recuo = 0) => new Promise((ok) => {
+  // O alvo pode ser uma função: tela cheia ou celular girado no meio do voo mudam o destino, sem interromper a passagem.
+  const camera = (destino, ms, recuo = 0) => new Promise((ok) => {
+    const alvoAgora = () => (typeof destino === "function" ? destino() : destino);
     cancelarVoo?.();
     const s = api().getAppState(), de = { x: s.scrollX, y: s.scrollY, z: s.zoom.value }, t0 = performance.now();
     let viva = true;
-    cancelarVoo = () => { if (!viva) return; viva = false; cancelAnimationFrame(voo); ok(); };
+    cancelarVoo = () => { if (!viva) return; viva = voando = false; cancelAnimationFrame(voo); ok(); };
     if (menosMovimento || !ms) {
+      const alvo = alvoAgora();
       api().updateScene({ appState: { scrollX: alvo.scrollX, scrollY: alvo.scrollY, zoom: { value: alvo.zoom } }, captureUpdate: "NEVER" });
       viva = false; return ok();
     }
+    voando = true;
     const passo = (t) => {
       if (!viva) return;
+      const alvo = alvoAgora();
       const f = Math.min(1, (t - t0) / ms), e = f < 0.5 ? 2 * f * f : 1 - ((-2 * f + 2) ** 2) / 2;
       const z = (de.z + (alvo.zoom - de.z) * e) * (1 - recuo * Math.sin(Math.PI * f));
       api().updateScene({ appState: { scrollX: de.x + (alvo.scrollX - de.x) * e, scrollY: de.y + (alvo.scrollY - de.y) * e, zoom: { value: z } }, captureUpdate: "NEVER" });
-      if (f < 1) voo = requestAnimationFrame(passo); else { viva = false; ok(); }
+      if (f < 1) voo = requestAnimationFrame(passo); else { viva = voando = false; ok(); }
     };
     voo = requestAnimationFrame(passo);
   });
@@ -140,9 +151,9 @@ const montar = () => {
     return { x, y, width: Math.max(...lista.map((a) => a.x + a.width)) - x, height: Math.max(...lista.map((a) => a.y + a.height)) - y };
   };
   const reenquadrar = () => {
-    if (!apresentando) return;
+    // Durante o voo a câmera já persegue o alvo novo; parar o voo aqui deixava a apresentação presa na primeira tela.
+    if (!apresentando || voando) return;
     const lista = areas(); if (!lista.length) return;
-    geracao++;
     camera(alvoDe(fim ? caixaDe(lista) : lista[atual]), 0);
     desenharLinha(1);
   };
@@ -164,7 +175,7 @@ const montar = () => {
     };
     const botoes = [
       botaoA("voltar", "Voltar", () => ir(atual - 1)),
-      botaoA("play", tocando ? "Pausar" : "Tocar", () => (fim ? ir(0, true) : tocando ? pausar() : tocar())),
+      botaoA("play", tocando ? "Pausar" : "Tocar", () => (tocando ? pausar() : tocar())),
       botaoA("avancar", "Avançar", () => ir(atual + 1)),
       botaoA("laser", "Laser", () => pegar(ferramenta === "laser" ? null : "laser"), ferramenta === "laser"),
       botaoA("lapis", "Lápis", () => pegar(ferramenta === "lapis" ? null : "lapis"), ferramenta === "lapis"),
@@ -186,10 +197,10 @@ const montar = () => {
   };
   const aplicarFerramenta = () => {
     const a = areas()[atual]; if (!a || !apresentando) return;
-    cor ??= corInicial(a.backgroundColor && a.backgroundColor !== "transparent" ? a.backgroundColor : FUNDO);
+    cor ??= corInicial(a.backgroundColor && a.backgroundColor !== "transparent" ? a.backgroundColor : palco());
     const z = api().getAppState().zoom.value;
     api().updateScene({ appState: { currentItemStrokeColor: cor, currentItemStrokeWidth: Math.max(1, 5 / z) }, captureUpdate: "NEVER" });
-    api().setActiveTool({ type: ferramenta === "lapis" ? "freedraw" : ferramenta === "texto" ? "text" : "selection" });
+    api().setActiveTool({ type: ferramenta === "lapis" ? "freedraw" : ferramenta === "texto" ? "text" : "selection", locked: !!ferramenta });
     captura.className = "captura-apresentacao" + (ferramenta === "laser" ? " laser" : ferramenta ? " com-ferramenta" : "");
   };
   const pegar = (t) => {
@@ -204,31 +215,31 @@ const montar = () => {
   };
   const avancarProgresso = () => {
     [...progresso.querySelectorAll("b")].forEach((el, i) => {
-      el.style.width = fim || i < atual ? "100%" : i > atual ? "0" : `${Math.min(100, (decorrido + (tocando && !document.hidden ? performance.now() - inicioTela : 0)) / (duracao * 10))}%`;
+      el.style.width = fim || i < atual ? "100%" : i > atual ? "0" : `${Math.min(100, (decorrido + (correndo && !document.hidden ? performance.now() - inicioTela : 0)) / (duracao * 10))}%`;
     });
   };
   const tocar = () => {
     if (!apresentando) return;
-    if (fim) return ir(0, true);
-    ferramenta = null; aplicarFerramenta(); tocando = true; inicioTela = performance.now();
+    if (fim) { tocando = true; return ir(0); }
+    ferramenta = null; aplicarFerramenta(); tocando = correndo = true; inicioTela = performance.now();
     clearTimeout(relogio); relogio = setTimeout(() => ir(atual + 1), Math.max(0, duracao * 1000 - decorrido));
     montarBarra(); acordar();
   };
-  const pausar = () => { if (tocando) decorrido += performance.now() - inicioTela; tocando = false; clearTimeout(relogio); montarBarra(); };
+  const pausar = () => { if (correndo) decorrido += performance.now() - inicioTela; tocando = correndo = false; clearTimeout(relogio); montarBarra(); };
   const acordar = () => {
     barraA.classList.remove("oculta"); captura.style.cursor = "";
     clearTimeout(ocioso);
     ocioso = setTimeout(() => { if (apresentando && tocando && !ferramenta) { barraA.classList.add("oculta"); captura.style.cursor = "none"; } }, 3000);
   };
 
-  async function ir(i, recomecar = false) {
+  async function ir(i) {
     const lista = areas(); if (!lista.length || !apresentando) return;
     const minha = ++geracao;
     const viva = () => apresentando && minha === geracao;
-    clearTimeout(relogio); decorrido = 0;
+    clearTimeout(relogio); decorrido = 0; correndo = false;
     if (i >= lista.length) {
       fim = true; tocando = false; ferramenta = null; aplicarFerramenta(); visibilidade();
-      await camera(alvoDe(caixaDe(lista)), 1500, 0.5);
+      await camera(() => alvoDe(caixaDe(lista)), 1500, 0.5);
       if (!viva()) return;
       desenharLinha(1);
       dizer("Fim. Toque numa tela para voltar a ela.", 0); montarBarra(); avancarProgresso(); return;
@@ -247,12 +258,12 @@ const montar = () => {
       }
       if (viva()) desenharLinha(1);
     })();
-    await camera(alvoDe(a), vooMs, longe ? 0.5 : 0.28);
+    await camera(() => alvoDe(a), vooMs, longe ? 0.5 : 0.28);
     if (!viva()) return;
     await linha;
     if (!viva()) return;
     visibilidade(); aplicarFerramenta(); montarBarra(); avancarProgresso();
-    if (tocando || recomecar) tocar();
+    if (tocando) tocar();
   }
 
   async function comecar(i = 0) {
@@ -261,42 +272,39 @@ const montar = () => {
     antes = {
       scrollX: s.scrollX, scrollY: s.scrollY, zoom: s.zoom.value, fundo: s.viewBackgroundColor, cheia: cheia(),
       corLapis: s.currentItemStrokeColor, larguraLapis: s.currentItemStrokeWidth,
-      ferramenta: s.activeTool?.type ?? "selection",
+      ferramenta: s.activeTool?.type ?? "selection", travada: !!s.activeTool?.locked,
     };
     conhecidos = new Set(api().getSceneElementsIncludingDeleted().map((e) => e.id));
-    criados = []; pendentes = new Set(); cor = null; ferramenta = null; fim = false;
+    criados = []; cor = null; ferramenta = null; fim = false;
     apresentando = true; geracao++;
     window.lousaApresentacao = { ativa: true, fundo: antes.fundo, corLapis: antes.corLapis, larguraLapis: antes.larguraLapis, scrollX: antes.scrollX, scrollY: antes.scrollY, zoom: antes.zoom };
     pagina.classList.add("apresentando");
     captura.hidden = laserTela.hidden = progresso.hidden = barraA.hidden = false;
-    api().updateScene({ appState: { viewBackgroundColor: FUNDO, selectedElementIds: {} }, captureUpdate: "NEVER" });
+    api().updateScene({ appState: { viewBackgroundColor: palco(), selectedElementIds: {} }, captureUpdate: "NEVER" });
     if (!antes.cheia) { const m = moldura(); try { await m.requestFullscreen(); } catch { m.classList.add("cheia"); } }
     if (!apresentando) return;
-    tocando = true; atual = i; montarBarra(); acordar(); await ir(i, true);
+    tocando = true; atual = i; montarBarra(); acordar(); await ir(i);
   }
 
-  const prenderPendentes = () => {
-    if (!pendentes.size) return;
-    const a = areas()[atual];
-    const ids = new Set(pendentes); pendentes = new Set();
-    if (a && !fim) api().updateScene({
-      elements: api().getSceneElementsIncludingDeleted().map((e) => (ids.has(e.id) && !e.containerId ? { ...e, frameId: a.id } : e)),
-      captureUpdate: "NEVER",
-    });
-    visibilidade();
+  // O motor já prende à área o que nasce dentro dela. Prender de novo aqui usava a tela atual, não a do risco,
+  // e o que ia para a área errada era recortado e sumia.
+  const verNovos = () => {
+    const novos = api().getSceneElements().filter((e) => !conhecidos.has(e.id) && e.type !== "frame");
+    for (const e of novos) { conhecidos.add(e.id); if (!e.containerId) criados.push(e.id); }
+    return novos.length > 0;
   };
 
   async function sair() {
     if (!apresentando) return;
     apresentando = false; geracao++; tocando = false; ferramenta = null;
     clearTimeout(relogio); cancelarVoo?.();
-    prenderPendentes();
+    verNovos();
     api().setElementRenderOverrides(new Map());
     api().updateScene({
       appState: { viewBackgroundColor: antes.fundo, currentItemStrokeColor: antes.corLapis, currentItemStrokeWidth: antes.larguraLapis },
       captureUpdate: "NEVER",
     });
-    api().setActiveTool({ type: antes.ferramenta === "freedraw" || antes.ferramenta === "text" ? antes.ferramenta : "selection" });
+    api().setActiveTool({ type: antes.ferramenta === "freedraw" || antes.ferramenta === "text" ? antes.ferramenta : "selection", locked: antes.travada });
     captura.hidden = laserTela.hidden = progresso.hidden = barraA.hidden = aviso.hidden = true;
     desenharLinha(1);
     await camera(antes, 1100);
@@ -311,16 +319,10 @@ const montar = () => {
 
   setInterval(() => {
     if (!apresentando) return;
-    const novos = api().getSceneElements().filter((e) => !conhecidos.has(e.id) && e.type !== "frame");
-    for (const e of novos) { conhecidos.add(e.id); if (!e.containerId) { criados.push(e.id); pendentes.add(e.id); } }
-    if (novos.length) { visibilidade(); montarBarra(); }
-    if (pendentes.size && !api().getAppState().editingTextElement && ferramenta !== "texto") {
-      const textos = [...pendentes].filter((id) => api().getSceneElements().find((e) => e.id === id)?.type === "text");
-      if (textos.length) prenderPendentes();
-    }
+    if (verNovos()) { visibilidade(); montarBarra(); }
     avancarProgresso();
   }, 250);
-  addEventListener("pointerup", () => { if (apresentando) setTimeout(prenderPendentes, 0); }, true);
+  area.addEventListener("contextmenu", (e) => { if (apresentando) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   addEventListener("resize", reenquadrar);
   addEventListener("orientationchange", () => setTimeout(reenquadrar, 60));
 
@@ -358,7 +360,8 @@ const montar = () => {
   const tecla = (e) => {
     if (!apresentando) return;
     const s = api().getAppState();
-    const editando = !!s.editingTextElement || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? "") || document.activeElement?.isContentEditable;
+    if (s.editingTextElement) return; // escrevendo: o Esc é do campo de texto, que fecha e guarda o que foi escrito
+    const editando = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? "") || document.activeElement?.isContentEditable;
     if (editando && e.key !== "Escape") return;
     const k = e.key.toLowerCase();
     const mapa = { arrowright: () => ir(atual + 1), pagedown: () => ir(atual + 1), " ": () => ir(atual + 1), arrowleft: () => ir(atual - 1), pageup: () => ir(atual - 1), home: () => ir(0), end: () => ir(areas().length), p: () => (tocando ? pausar() : tocar()), l: () => pegar(ferramenta === "laser" ? null : "laser"), d: () => pegar(ferramenta === "lapis" ? null : "lapis"), t: () => pegar(ferramenta === "texto" ? null : "texto") };
@@ -376,7 +379,10 @@ const montar = () => {
     if (!apresentando || !antes) return;
     if (!antes.cheia && !cheia()) sair(); else setTimeout(reenquadrar, 60);
   });
-  document.addEventListener("visibilitychange", () => { if (apresentando && tocando) document.hidden ? pausar() : tocar(); });
+  document.addEventListener("visibilitychange", () => { 
+    if (!apresentando) return;
+    if (document.hidden) { retomar = tocando; if (tocando) pausar(); } else if (retomar) { retomar = false; if (!voando) tocar(); else tocando = true; }
+  });
 
   let assinatura = "";
   const ciclo = () => {

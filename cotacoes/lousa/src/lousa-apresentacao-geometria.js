@@ -29,7 +29,9 @@ export const trechosLinha = (areas) => areas.map((a, i) => {
       const dist = Math.abs(prox.x - x1), alca = Math.min(600, Math.max(120, dist * 0.4));
       d += ` C ${x1 + alca} ${y}, ${prox.x - alca} ${py}, ${prox.x} ${py}`;
     } else {
-      const meioY = (a.y + a.height + prox.y) / 2, r = Math.min(220, Math.max(40, Math.abs(prox.y - a.y - a.height) / 2));
+      // A volta para a fileira de baixo passa sob a área mais alta da fileira, não só sob a última.
+      const base = Math.max(...areas.filter((b) => mesmaFileira(a, b)).map((b) => b.y + b.height));
+      const meioY = prox.y > base ? (base + prox.y) / 2 : base + 28, r = Math.min(220, Math.max(40, Math.abs(prox.y - base) / 2));
       d += ` C ${x1 + r} ${y}, ${x1 + r} ${meioY}, ${x1} ${meioY} L ${prox.x} ${meioY} C ${prox.x - r} ${meioY}, ${prox.x - r} ${py}, ${prox.x} ${py}`;
     }
   }

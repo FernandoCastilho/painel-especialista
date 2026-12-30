@@ -1,6 +1,6 @@
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { restoreElements, CaptureUpdateAction } from "@excalidraw/excalidraw";
-import { LIMITE_CARTOES, LOUSA_INDICE_META, buscarItens, comandoValido, estadoTooltip, lerComando, tituloValido } from "../../src/lousaComando.js";
+import { LIMITE_CARTOES, LOUSA_INDICE_META, buscarItens, comandoValido, estadoTooltip, lerComando, separarPeriodo, tituloValido } from "../../src/lousaComando.js";
 import "./barra-comando.css";
 
 // Barra / da Lousa (item 56): busca nos itens indexados do Painel e insere o cartão vivo no quadro.
@@ -11,6 +11,14 @@ const digitando = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName ?? "") |
 const idNovo = () => Math.random().toString(36).slice(2, 12);
 
 const ehCartao = (e) => !e.isDeleted && e.customData && Object.hasOwn(e.customData, "lousaCartao");
+// Ler um comando busca nos 660 itens: guarda o resultado para não repetir a cada repintura.
+const lidos = new Map();
+const fichaDo = (comando) => {
+  if (!lidos.has(comando)) { if (lidos.size > 200) lidos.clear(); const { titulo, origem } = lerComando(comando); lidos.set(comando, { titulo, origem }); }
+  return lidos.get(comando);
+};
+// Na apresentação, o cartão segue a mesma opacidade do desenho: some junto com a área dele.
+const opacidadeDo = (e) => window.lousaApresentacao?.opacidades?.get(e.id)?.opacity ?? e.opacity ?? 100;
 const contarCartoes = (a) => (a?.getSceneElements() ?? []).filter(ehCartao).length;
 
 function inserir(comando) {
@@ -55,12 +63,12 @@ function CartaoVivo({ e, s, vivo }) {
   const z = s.zoom.value;
   const estilo = {
     left: s.offsetLeft + (e.x + s.scrollX) * z, top: s.offsetTop + (e.y + s.scrollY) * z,
-    width: e.width * z, height: e.height * z, opacity: (e.opacity ?? 100) / 100,
+    width: e.width * z, height: e.height * z, opacity: opacidadeDo(e) / 100, visibility: opacidadeDo(e) ? undefined : "hidden",
     transform: e.angle ? `rotate(${e.angle}rad)` : undefined, transformOrigin: "center",
   };
   const valido = comandoValido(e.customData.lousaCartao);
-  const titulo = tituloValido(e.customData.titulo, valido ? lerComando(e.customData.lousaCartao).titulo : "Cartão inválido");
-  const origem = valido ? lerComando(e.customData.lousaCartao).origem : null;
+  const titulo = tituloValido(e.customData.titulo, valido ? fichaDo(e.customData.lousaCartao).titulo : "Cartão inválido");
+  const origem = valido ? fichaDo(e.customData.lousaCartao).origem : null;
   const arrastar = (modo) => (ev) => {
     ev.preventDefault(); ev.stopPropagation();
     const x0 = ev.clientX, y0 = ev.clientY, base = { x: e.x, y: e.y, width: e.width, height: e.height };
@@ -71,8 +79,8 @@ function CartaoVivo({ e, s, vivo }) {
         ? { x: base.x + dx, y: base.y + dy }
         : { width: Math.max(260, base.width + dx), height: Math.max(200, base.height + dy) });
     };
-    const soltar = () => { removeEventListener("pointermove", mover); removeEventListener("pointerup", soltar); };
-    addEventListener("pointermove", mover); addEventListener("pointerup", soltar);
+    const soltar = () => { removeEventListener("pointermove", mover); removeEventListener("pointerup", soltar); removeEventListener("pointercancel", soltar); };
+    addEventListener("pointermove", mover); addEventListener("pointerup", soltar); addEventListener("pointercancel", soltar);
   };
   const selecionar = () => api()?.updateScene({ appState: { selectedElementIds: { [e.id]: true } }, captureUpdate: CaptureUpdateAction.NEVER });
   return <ProtecaoCartao estilo={estilo}>
@@ -104,7 +112,7 @@ function CartoesVivos() {
       try {
         const a = api(), s = a?.getAppState();
         const els = (a?.getSceneElements() ?? []).filter(ehCartao);
-        const nova = els.map((e) => [e.id, e.x, e.y, e.width, e.height, e.angle, e.opacity, comandoValido(e.customData.lousaCartao) ? e.customData.lousaCartao : "invalido"].join(":")).join("|")
+        const nova = els.map((e) => [e.id, e.x, e.y, e.width, e.height, e.angle, opacidadeDo(e), comandoValido(e.customData.lousaCartao) ? e.customData.lousaCartao : "invalido"].join(":")).join("|")
           + (s ? `|${s.scrollX}|${s.scrollY}|${s.zoom.value}|${s.offsetLeft}|${s.offsetTop}` : "");
         if (nova !== assinatura.current) { assinatura.current = nova; pintar((n) => n + 1); }
       } catch { /* quadro trocando */ }
@@ -130,7 +138,10 @@ export default function BarraComando() {
   const [aberta, setAberta] = useState(false), [texto, setTexto] = useState("/"), [sel, setSel] = useState(0), [aviso, setAviso] = useState("");
   const campo = useRef(null);
   const calculo = /^\/\s*(calculo|cálculo)\b/i.test(texto);
-  const resultados = useMemo(() => (calculo ? [] : buscarItens(texto.replace(/^\//, ""), 10)), [texto, calculo]);
+  // Período e frequência saem da busca e voltam junto do item escolhido, por Enter, toque ou Tab.
+  const { busca, sufixo } = useMemo(() => separarPeriodo(texto.replace(/^\//, "")), [texto]);
+  const resultados = useMemo(() => (calculo ? [] : buscarItens(busca, 10)), [busca, calculo]);
+  const comPeriodo = (item) => (sufixo ? `${item.comando} ${sufixo}` : item.comando);
   const tooltip = useMemo(() => estadoTooltip(texto), [texto]);
   const abrir = () => { setAberta(true); setTexto("/"); setSel(0); setAviso(""); requestAnimationFrame(() => campo.current?.focus()); };
   const fechar = () => { setAberta(false); api()?.focus?.(); };
@@ -142,7 +153,7 @@ export default function BarraComando() {
   };
   useEffect(() => {
     const tecla = (e) => {
-      if (aberta || digitando(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (window.lousaApresentacao?.ativa || aberta || digitando(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "/") { e.preventDefault(); e.stopImmediatePropagation(); abrir(); }
     };
     addEventListener("keydown", tecla, true);
@@ -156,11 +167,11 @@ export default function BarraComando() {
     else if (e.key === "Tab") {
       e.preventDefault();
       if (tooltip?.fantasma) setTexto(texto + tooltip.fantasma);
-      else if (resultados[sel]) setTexto(resultados[sel].comando + " ");
+      else if (resultados[sel]) setTexto(comPeriodo(resultados[sel]) + " ");
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const direto = calculo || /^\/(calculadora|iof)\b/i.test(texto) || /\d+\s*(meses|anos|dias)\b/i.test(texto);
-      confirmar(direto || !resultados[sel] ? texto : resultados[sel].comando);
+      const direto = calculo || /^\/(calculadora|iof)\b/i.test(texto);
+      confirmar(direto || !resultados[sel] ? texto : comPeriodo(resultados[sel]));
     }
   };
   return <>
@@ -182,7 +193,7 @@ export default function BarraComando() {
         {!calculo && <ul className="barra-comando-lista" role="listbox" aria-label="Itens do Painel">
           {resultados.map((item, i) => <li key={item.id}>
             <button type="button" role="option" aria-selected={i === sel} className={i === sel ? "sel" : ""}
-              onMouseEnter={() => setSel(i)} onClick={() => confirmar(item.comando)}>
+              onMouseEnter={() => setSel(i)} onClick={() => confirmar(comPeriodo(item))}>
               <code>{item.comando}</code>
               <span><b>{item.nome}</b><small>{item.grupo} · {item.subgrupo} · {item.estado}</small></span>
               {item.estado !== "bloco vivo" && <em>falta bloco</em>}

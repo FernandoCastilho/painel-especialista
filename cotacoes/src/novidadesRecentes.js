@@ -2,12 +2,19 @@
 // destaques: o que aparece aberto na tela Novidades da semana. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
-    date: '29/12/2026',
-    destaques: ['Entrada confirmada pelo servidor, sessão até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'BNDES: os quadros do alto com a mesma altura', 'Capital de Giro: os três quadros do alto com a mesma altura', 'Lousa Especialista: vários quadros, mapa mental, post-it e caracteres'],
+    date: '30/12/2026',
+    destaques: ['Lousa Especialista: vários quadros, mapa mental, post-it e caracteres', 'Lousa Especialista: apresentação com laser, lápis e texto', 'Lousa Especialista: itens do Painel pela barra /', 'Gráficos do Painel com a escala Semana'],
     items: [
       'A Lousa Especialista agora guarda vários quadros, com nome, busca, favoritos e lixeira, no botão Meus quadros. O desenho que você já tinha está lá, com o nome Meu desenho. Entraram também o mapa mental dentro do quadro, os post-its (Tab cria o próximo ao lado), o quadro de caracteres no botão Ω, o alinhamento pontilhado e a roda de cores. Tudo continua guardado só no seu navegador; para levar a outro computador, use Salvar arquivo.',
       'A Lousa Especialista agora apresenta: cada área com título vira uma tela, com linha laranja ligando uma à outra só durante a apresentação. Dá para apontar com o laser, riscar e escrever, e o que você marcar fica no quadro.',
-      'Na Lousa Especialista, a barra / (ou o botão /) busca nos 660 itens do Painel e insere o cartão no quadro e na apresentação: /usdbrl 12 meses mensal traz o gráfico do dólar um ponto por mês, /dado caminhão traz só os caminhões da ANFAVEA, /calculadora traz as calculadoras utilizáveis e /cálculo capitaldegiro;5MM;36meses;0 carência;1,5% traz a cotação, com compare para pôr outra modalidade ao lado. Cada cartão mostra a fonte e a data do próprio dado. Item que ainda não tem peça inserível aparece marcado como falta bloco, sem número inventado. Comparação de investimento fica para depois.',
+      'Na Lousa Especialista, a barra / (ou o botão /) busca nos 660 itens do Painel e insere o cartão no quadro e na apresentação: /usdbrl 12 meses mensal traz o gráfico do dólar um ponto por mês, /dado caminhão traz só os caminhões da ANFAVEA, /calculadora traz as calculadoras utilizáveis e /cálculo capitaldegiro;5MM;36meses;0 carência;1,5% traz a cotação, com compare para pôr outra modalidade ao lado. Cada cartão mostra a fonte; a data aparece no cartão ou dentro do próprio bloco. Item que ainda não tem peça inserível aparece marcado como falta bloco, sem número inventado. Comparação de investimento fica para depois.',
+      'Os gráficos do Painel ganharam a escala Semana: um ponto por semana, com o último dia com dado, entre as escalas Dia e Mês.',
+    ],
+  },
+  {
+    date: '29/12/2026',
+    destaques: ['Entrada confirmada pelo servidor, sessão até a meia-noite de Brasília', 'O painel abre sem esperar a conferência da trava', 'BNDES: os quadros do alto com a mesma altura', 'Capital de Giro: os três quadros do alto com a mesma altura'],
+    items: [
       'No BNDES, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro deixa só o título, sem caixa vazia. Os campos não esticam. No celular, os quadros continuam um abaixo do outro. Nenhuma conta mudou.',
       'No Capital de Giro, em tela larga de computador, os quadros Dados da operação, Encargos e custos e Resultado da simulação ficam com a mesma altura, alinhados em cima e embaixo. Recolher um quadro pelo menos deixa só o título, sem caixa vazia. No celular, os quadros continuam um abaixo do outro, cada um no tamanho do próprio conteúdo. Nenhuma conta mudou.',
       'O Ciclo financeiro ganhou contraste no trecho de Fornecedores e o cartão passou a seguir o tema claro e o escuro, centralizado na tela.',

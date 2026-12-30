@@ -1,5 +1,6 @@
 /* Modo apresentação da Lousa (item 52). Cores medidas no site do Itaú Empresas; sem logotipo. */
-.barra .apresentar { background: #ff6200; color: #000d3c; font-weight: 700; }
+.barra .apresentar { background: #ff6200; color: #000d3c; font-weight: 700; flex: none; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) { .barra .apresentar { padding: 0 6px; font-size: 13px; } .barra .nome { flex: 1 1 72px; min-width: 72px; } .barra { gap: 2px; padding: 6px 6px; } .barra button { min-width: 40px; padding: 0 6px; } }
 .barra .apresentar:hover:not(:disabled) { background: #ff7a26 !important; }
 .barra .apresentar:disabled { opacity: .45; cursor: default; }
 .rodape-apresentacao { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 10px; background: var(--bg); border-top: 1px solid var(--line); font-size: 14px; }
@@ -12,6 +13,7 @@
 .linha-apresentacao { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
 .linha-apresentacao path { fill: none; stroke: #ff6200; stroke-linecap: round; stroke-linejoin: round; }
 .pagina.apresentando { background: #000d3c; }
+:root[data-theme="light"] .pagina.apresentando { background: var(--papel); }
 .pagina.apresentando .barra, .pagina.apresentando .rodape-apresentacao, .pagina.apresentando .faixa { display: none; }
 .pagina.apresentando .lousa .App-toolbar, .pagina.apresentando .lousa .App-menu_top, .pagina.apresentando .lousa .help-icon,
 .pagina.apresentando .lousa .welcome-screen, .pagina.apresentando .lousa .layer-ui__wrapper__footer { display: none !important; }
@@ -36,7 +38,7 @@
 .progresso-apresentacao i { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .3); overflow: hidden; }
 .progresso-apresentacao b { display: block; height: 100%; width: 0; background: #ff6200; }
 .aviso-apresentacao { position: absolute; left: 50%; transform: translateX(-50%); bottom: 76px; z-index: 6; margin: 0; padding: 8px 14px; border-radius: 8px; background: #001e50; color: #b9c3e6; font: 600 15px Inter, Arial, sans-serif; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 640px) { .barra-apresentacao .sair span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 640px) { .barra-apresentacao .sair span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .rodape-apresentacao .ordem { flex: 1 1 100%; } .rodape-apresentacao { row-gap: 0; } }
 
 .barra-apresentacao[hidden],.progresso-apresentacao[hidden],.aviso-apresentacao[hidden]{display:none!important}
 @media (max-width: 640px) {
