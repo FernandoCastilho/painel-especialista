@@ -31,8 +31,8 @@ test('appearance control supports repeated choices, Escape, focus return and out
   const choices = () => find(node => node.props?.role === 'group')
   const container = () => render.value
   await render.settle()
-  trigger().ref.current = { focus: () => focus++ }
-  container().ref.current = { contains: node => node === 'inside' }
+  trigger().props.ref.current = { focus: () => focus++ }
+  container().props.ref.current = { contains: node => node === 'inside' }
   assert.equal(trigger().props['aria-expanded'], false)
   assert.match(trigger().props['aria-label'], /Automático/)
   assert.equal(choices(), undefined)

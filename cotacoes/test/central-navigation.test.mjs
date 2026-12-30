@@ -59,7 +59,7 @@ async function setup(t, initial = 'central', state = { unrelatedFeature: { prese
       dom.focus = () => { document.activeElement = dom; calls.push({ focus: k }) }
       dom.scrollIntoView = () => calls.push({ scrollIntoView: k })
       elements.set(k, dom)
-      if (node.ref) node.ref.current = dom
+      if (node.props?.ref) node.props.ref.current = dom
     }
     if (document.activeElement !== body && ![...elements.values()].includes(document.activeElement)) document.activeElement = body
   }

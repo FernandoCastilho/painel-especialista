@@ -50,12 +50,13 @@ export function antesDaAbertura(now=Date.now()) {
  const p=saoPauloParts(now),min=Number(p.hour)*60+Number(p.minute)
  return min>=ESPERA_INICIO&&min<FX_ABERTURA
 }
-// Bases e notícias (pages.yml): a partir das 9h30, no pregão, no máximo uma rodada por hora contando a última que não foi só publicação de código.
+// Bases e notícias (pages.yml): a partir das 9h30 no pregão (segunda e terça a partir das 9h05, para o Focus das 09:00 aparecer sem esperar a rodada das 9h30), no máximo uma rodada por hora contando a última que não foi só publicação de código.
 export const DADOS_INICIO=9*60+30,DADOS_INTERVALO_MIN=55
 export function dadosHorariosDecision({ultimaColeta,now=Date.now()}) {
  if(!fxSessionOpen(now))return {run:false,reason:'fora do pregão'}
  const p=saoPauloParts(now),min=Number(p.hour)*60+Number(p.minute)
- if(min<DADOS_INICIO)return {run:false,reason:'antes das 9h30'}
+ const inicio=['Mon','Tue'].includes(p.weekday)?9*60+5:DADOS_INICIO
+ if(min<inicio)return {run:false,reason:`antes das ${inicio===9*60+5?'9h05':'9h30'}`}
  const t=Date.parse(ultimaColeta??'')
  if(!Number.isFinite(t))return {run:false,reason:'última atualização das bases desconhecida; sem disparo para não repetir'}
  const idade=Math.round((now-t)/60000)
@@ -75,4 +76,4 @@ export function b3CalendarReminder(now=Date.now(),days=B3_CALENDAR_REMINDER_DAYS
  const daysLeft=Math.round((Date.parse(coverageEnd+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5)
  return {due:daysLeft<=days,daysLeft,coverageEnd,nextYear:last+1,today}
 }
-export const FOCUS_CRON='30 11 * * 1,2' // 08:30 America/Sao_Paulo (UTC-3), segunda e terça (segunda feriado → Focus na terça); GitHub best effort.
+export const FOCUS_CRON='0 12 * * 1,2' // 09:00 America/Sao_Paulo (UTC-3), segunda e terça (segunda feriado → Focus na terça); GitHub best effort.

@@ -1,6 +1,6 @@
-name: Cenários — revisão das projeções dos bancos (45 dias)
+name: Cenários — revisão das projeções dos bancos (30 dias)
 
-# Rotina automática: confere todo dia se já passaram 45 dias da última revisão
+# Rotina automática: confere todo dia se já passaram 30 dias da última revisão
 # (reviewedAt em cotacoes/public/cenarios.json). Ao vencer, abre uma issue com o
 # roteiro de conferência nas fontes oficiais de cada banco — sem duplicar se já
 # houver uma aberta. A atualização dos números continua sendo conferida na fonte:
@@ -30,10 +30,10 @@ jobs:
           script: |
             const fs = require('fs')
             const data = JSON.parse(fs.readFileSync('cotacoes/public/cenarios.json', 'utf8'))
-            const intervalDays = Number(data.reviewIntervalDays) || 45
+            const intervalDays = Number(data.reviewIntervalDays) || 30
             const reviewedAt = Date.parse(data.reviewedAt ?? '')
             if (!Number.isFinite(reviewedAt)) {
-              core.setFailed('cenarios.json sem reviewedAt válido; impossível agendar a revisão de 45 dias.')
+              core.setFailed('cenarios.json sem reviewedAt válido; impossível agendar a revisão de 30 dias.')
               return
             }
             const dueAt = reviewedAt + intervalDays * 864e5

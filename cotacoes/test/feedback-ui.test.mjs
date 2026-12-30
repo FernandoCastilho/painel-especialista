@@ -21,10 +21,10 @@ async function setup(t,{enabled=true,send=async()=>true}={}){
   const find=fn=>nodes(renderer.value).find(fn)
   const byId=id=>find(n=>n.props?.id===id)
   const trigger=()=>find(n=>n.props?.className==='feedback-trigger')
-  trigger().ref.current={focus:()=>focus++}
-  byId('feedback-message').ref.current={focus:()=>messageFocus++}
+  trigger().props.ref.current={focus:()=>focus++}
+  byId('feedback-message').props.ref.current={focus:()=>messageFocus++}
   const dialog={open:false,showModal(){this.open=true},close(){this.open=false}}
-  byId('feedback-dialog').ref.current=dialog
+  byId('feedback-dialog').props.ref.current=dialog
   const open=async()=>{trigger().props.onClick();await renderer.settle()}
   const change=async(name,value)=>{find(n=>n.props?.name===name).props.onChange({target:{name,value}});await renderer.settle()}
   const submit=()=>find(n=>n.type==='form').props.onSubmit({preventDefault(){}})

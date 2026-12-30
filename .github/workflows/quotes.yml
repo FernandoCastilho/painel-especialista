@@ -56,11 +56,11 @@ jobs:
           in_session() { node cotacoes/scripts/fx-session.mjs; }
           antes_da_abertura() { node cotacoes/scripts/fx-session.mjs --antes-da-abertura; }
           # Bases e notícias (pages.yml): o GitHub dispara poucas das agendas horárias (02/12/2026: nenhuma das 7h17 às 10h17),
-          # então, no pregão e a partir das 9h30, esta coleta dispara a atualização quando a última tem 55 min ou mais.
-          # Publicação só de código (push) não conta. Falha aqui nunca para as cotações.
+          # então, no pregão e a partir das 9h30 (9h05 na segunda e na terça), esta coleta dispara a atualização quando a última tem 55 min ou mais.
+          # Publicação só de código (push) e a coleta semanal do Focus (não mexe nas bases) não contam. Falha aqui nunca para as cotações.
           atualizar_bases() {
             local ultima
-            ultima=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages.yml --limit 20 --json event,createdAt --jq '[.[] | select(.event != "push")][0].createdAt // ""') || { echo "bases: não foi possível ler as últimas execuções"; return 0; }
+            ultima=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages.yml --limit 20 --json event,createdAt,displayTitle --jq '[.[] | select(.event != "push") | select(.displayTitle != "Focus semanal")][0].createdAt // ""') || { echo "bases: não foi possível ler as últimas execuções"; return 0; }
             if ULTIMA_COLETA="$ultima" node cotacoes/scripts/dados-horarios.mjs; then
               gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f dados_horarios=true || echo "::warning::Não foi possível disparar a atualização das bases e notícias; tenta de novo na próxima rodada."
             fi

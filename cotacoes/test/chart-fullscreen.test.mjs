@@ -17,7 +17,7 @@ test('dialog modal preserva host e restaura por botão, cancel e rota', async t 
   const trigger={focus:()=>focus++},module={exports:{}}
   runInNewContext(code,{module,exports:module.exports,document,window,queueMicrotask,setTimeout,clearTimeout,require:n=>n.endsWith('.css')?{}:n==='./ExpandIcon.jsx'?{default:()=>null}:n==='./ChartFilters.jsx'?{useFiltros:()=>null}:n==='react-dom'?{createPortal:(content,target)=>({content,target})}:require(n)})
   const children={content:'mesma instância'}
-  const h=hookRenderer(()=>{const tree=module.exports.default({children});const [inline,dialog,portal]=tree.props.children;inline.ref.current=origin;dialog.ref.current=modal;portal.content.props.children[0].props.children.ref.current=trigger;return tree})
+  const h=hookRenderer(()=>{const tree=module.exports.default({children});const [inline,dialog,portal]=tree.props.children;inline.props.ref.current=origin;dialog.props.ref.current=modal;portal.content.props.children[0].props.children.props.ref.current=trigger;return tree})
   t.after(()=>h.close());await h.settle()
   const portal=()=>h.value.props.children[2]
   const event=()=>({key:'Escape',preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true}})
@@ -70,7 +70,7 @@ test('ao maximizar, os filtros do escopo (período e escala) sobem para o topo d
   const modal={appendChild:h=>ordem.push(['modal',h.nome]),showModal(){},close(){}}
   const module={exports:{}}
   runInNewContext(code,{module,exports:module.exports,document,window,queueMicrotask,setTimeout,clearTimeout,require:n=>n.endsWith('.css')?{}:n==='./ExpandIcon.jsx'?{default:()=>null}:n==='./ChartFilters.jsx'?{useFiltros:()=>filtros}:n==='react-dom'?{createPortal:(content,target)=>({content,target})}:require(n)})
-  const h=hookRenderer(()=>{const tree=module.exports.default({children:'g'});const [inline,dialog,portal]=tree.props.children;inline.ref.current=origin;dialog.ref.current=modal;portal.content.props.children[0].props.children.ref.current={focus(){}};return tree})
+  const h=hookRenderer(()=>{const tree=module.exports.default({children:'g'});const [inline,dialog,portal]=tree.props.children;inline.props.ref.current=origin;dialog.props.ref.current=modal;portal.content.props.children[0].props.children.props.ref.current={focus(){}};return tree})
   t.after(()=>h.close());await h.settle()
   const click=async()=>{h.value.props.children[2].content.props.children[0].props.children.props.onClick({stopPropagation(){}});await h.settle()}
   ordem.length=0
