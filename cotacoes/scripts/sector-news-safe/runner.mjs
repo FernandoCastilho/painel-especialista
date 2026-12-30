@@ -143,7 +143,7 @@ async function runCollector({ store, transport, publisher, previousFeed, sourceI
   const finishRequest = async source => commit(state => { state.sources[source.id].request = null })
   for (const source of eligible) {
     // If a durable write/read fails, abort outside the collection catch. No more access.
-    let collectionError = null, lastCollectedAt = null
+    let collectionError = null, lastCollectedAt = null, emptyReason = null
     try {
       let robots = robotsByUrl.get(source.robotsUrl)
       if (robots === undefined) {
@@ -163,9 +163,13 @@ async function runCollector({ store, transport, publisher, previousFeed, sourceI
         await finishRequest(source)
         const discovery = await request(source, 'listing', ploneDiscoveryUrl(source.id), robots)
         links = parsePloneDiscovery(discovery, source.id)
-      } else links = extractGovArticleLinks(listing, source)
+        if (!links.length && parsePloneDiscovery(discovery, source.id, { includeOffTopic: true }).length) emptyReason = 'listing_no_topic_candidates'
+      } else {
+        links = extractGovArticleLinks(listing, source)
+        if (!links.length && extractGovArticleLinks(listing, source, { includeOffTopic: true }).length) emptyReason = 'listing_no_topic_candidates'
+      }
       links = links.slice(0, environment === 'production' ? 5 : MAX_ARTICLES_PER_SOURCE)
-      if (!links.length) throw new Error('listing_unparsed_or_no_candidates')
+      if (!links.length && !emptyReason) throw new Error('listing_unparsed_or_no_candidates')
       await finishRequest(source)
       for (const { link } of links) {
         const html = await request(source, 'article', link, robots)
@@ -192,12 +196,14 @@ async function runCollector({ store, transport, publisher, previousFeed, sourceI
         if (/^http_(401|403|429)$/.test(code) || code === 'access_challenge') state.sharedBlocks[new URL(source.url).origin] ||= structuredClone(entry.block)
       })
       failureCodes.push({ sourceId: source.id, code })
-      break // No next source after any denial, crash ambiguity, parse or transport failure.
+      if (code === 'parser_requires_review') continue // Suspends only this source; the round goes on.
+      break // Denial/challenge/robots/redirect/license/uncertain/budget stop the round.
     }
     await commit(state => {
       const entry = state.sources[source.id]
       entry.status = 'ready'; entry.activeRun = null; entry.request = null
-      entry.reason = lastCollectedAt ? 'partial_verified_collection' : 'no_verified_articles'
+      if (emptyReason) entry.lastCollectedAt = entry.lastSuccessAt = iso(time()) // Lista lida e vazia do tema é coleta verificada, sem artigo.
+      entry.reason = lastCollectedAt ? 'partial_verified_collection' : emptyReason ? `no_verified_articles:${emptyReason}` : 'no_verified_articles'
     })
   }
   const projected = Object.fromEntries(Object.entries(saved.state.sources).map(([key, entry]) => {

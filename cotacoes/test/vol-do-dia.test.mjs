@@ -38,11 +38,38 @@ test('antes das 17h só afirma agitação; depois, também calmo e normal', () =
   assert.equal(volDoDia(cotacao('21:00', 5.05), serie()).estado, 'normal')
 })
 
-test('sem leitura quando a fonte é outra, a cotação está retida, falta histórico ou não há pregão', () => {
-  for (const extra of [{ directSource: 'Yahoo Finance' }, { stale: true }, { fallback: true }, { high: NaN }]) assert.equal(volDoDia(cotacao('18:00', 5.1, extra), serie()), null)
+test('cotação de reserva, retida ou sem máxima: não compara o dia, mas mostra o dia comum e a faixa', () => {
+  for (const extra of [{ directSource: 'Yahoo Finance' }, { stale: true }, { fallback: true }, { high: NaN }, { pernaReserva: true }]) {
+    const v = volDoDia(cotacao('18:00', 5.1, extra), serie())
+    assert.equal(v.estado, 'sem-leitura'); assert.equal(v.motivo, 'reserva')
+    assert.equal(v.vezes, null); assert.equal(v.hoje, null); assert.equal(v.centavos.hoje, null)
+    perto(v.centavos.normal, 5.02); perto(v.vol20, 9.4864, 1e-3)
+    perto(v.mes.baixo * v.mes.alto, 5.02 ** 2, 1e-9)
+  }
+})
+
+test('dia sem pregão: mesma tela, com o motivo próprio', () => {
+  const v = volDoDia({ ...cotacao('18:00', 5.1), timestamp: Date.parse('2026-12-31T18:00:00Z') }, serie())
+  assert.equal(v.estado, 'sem-leitura'); assert.equal(v.motivo, 'sem-pregao')
+})
+
+test('sem cotação, sem histórico ou com histórico de outra série, não há quadro', () => {
   assert.equal(volDoDia(null, serie()), null)
   assert.equal(volDoDia(cotacao('18:00', 5.1), undefined), null)
+  assert.equal(volDoDia(cotacao('18:00', 5.1, { source: 'CNY' }), { ...serie(), source: 'CNH' }), null)
   assert.equal(volDoDia(cotacao('18:00', 5.1), { points: serie().points.slice(5) }), null)
-  assert.equal(volDoDia({ ...cotacao('18:00', 5.1), timestamp: Date.parse('2026-12-31T18:00:00Z') }, serie()), null, '31/12 sem pregão')
   assert.equal(volDoDia({ ...cotacao('18:00', 5.1), timestamp: Date.parse('2027-01-20T18:00:00Z') }, serie()), null, 'histórico velho')
+})
+
+test('yuan (cruzamento): a volatilidade vem dos fechamentos, com 21 pregões para 20 variações', () => {
+  const points = []
+  let alta = false
+  for (let t = Date.parse('2026-11-20T22:00:00Z'); t <= Date.parse('2026-12-29T22:00:00Z'); t += 864e5) points.push({ t, bid: 5, high: 5.05, low: 5 })
+  const dias = pregoesAnteriores(points, Date.parse('2026-12-30T18:00:00Z'), PREGOES + 1)
+  assert.equal(dias.length, PREGOES + 1)
+  for (const p of dias) { p.bid = alta ? 5.05 : 5; alta = !alta }
+  const v = volDoDia(cotacao('18:00', 5.1, { cross: true }), { points })
+  perto(v.vol20, Math.log(1.01) * Math.sqrt(252) * 100, 1e-9)
+  assert.equal(v.estado, 'agitado')
+  assert.equal(volDoDia(cotacao('18:00', 5.1, { cross: true }), serie()), null, 'com 20 pregões falta uma variação')
 })

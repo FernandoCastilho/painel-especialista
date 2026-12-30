@@ -158,6 +158,8 @@ async function complete(code, batch, batchError, signal, { cnh, rejected = {} } 
       errors.push(e.message)
     }
   }
+  // Yuan com uma das pontas vinda da reserva: o preço vale, mas não se compara com o histórico da fonte principal.
+  if (code === 'CNH' && quote && (batch?.USDBRL?.directSource || batch?.USDCNH?.directSource)) quote = { ...quote, pernaReserva: true }
   return quote ? { quote } : { error: [...new Set(errors.map(friendlyError))].join(' · ') }
 }
 

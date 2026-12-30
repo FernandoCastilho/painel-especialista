@@ -53,7 +53,8 @@ export function parseGovArticle(html, source, link, collectedAt) {
   return { title, link, sourceId: source.id, source: source.label, publishedAt, collectedAt, datePrecision, type: source.type, licenseUrl: source.licenseUrl, ...(author ? { author } : {}) }
 }
 
-export function extractGovArticleLinks(html, source) {
+// includeOffTopic: só para distinguir lista lida sem manchete do tema de lista não entendida.
+export function extractGovArticleLinks(html, source, { includeOffTopic = false } = {}) {
   const found = new Map()
   for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
     const attr = attributes(m[1]), title = plain(m[2])
@@ -64,7 +65,7 @@ export function extractGovArticleLinks(html, source) {
     // ignorá-lo aqui evita suspender a fonte inteira por um endereço malformado do site.
     if (/[%@\\\s?#]/u.test(link)) continue
     if (new URL(link).pathname.split('/').pop().length < 16 || /\/(?:RSS|@@|search|login)(?:[/?]|$)/i.test(link)) continue
-    if (source.topics.some(id => sectorNewsItemMatchesTopic(id, { title, link }))) found.set(link, title)
+    if (includeOffTopic || source.topics.some(id => sectorNewsItemMatchesTopic(id, { title, link }))) found.set(link, title)
   }
   return [...found].map(([link, title]) => ({ link, title }))
 }
@@ -193,6 +194,10 @@ export async function collectSectorNews({ previous = {}, sourceIds = null, now =
       if (accessChallenge(html)) throw new Error('access_challenge: sem contorno')
       if (!html.includes('creativecommons.org/licenses/by-nd/3.0')) throw new Error('license_not_confirmed')
       const links = extractGovArticleLinks(html, source)
+      if (!links.length && extractGovArticleLinks(html, source, { includeOffTopic: true }).length) {
+        sourceStates[source.id] = { status: 'partial', checkedAt, lastSuccessAt: checkedAt, accessSuspended: false, reason: 'no_verified_articles:listing_no_topic_candidates' }
+        continue
+      }
       if (!links.length) throw new Error('listing_unparsed_or_no_candidates: lista vazia/dinâmica; não confirma ausência de notícias')
       const errors = []
       let readCount = 0
