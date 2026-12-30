@@ -142,3 +142,15 @@ test('a tela deixa de marcar a fonte como suspensa só depois de uma coleta conf
   assert.equal(previousFeedAfterParserCollection(feed, relocked).sourceStates.anp.accessSuspended, true, 'travou de novo')
   assert.equal(digest(feed.sourceStates.anp), digest({ accessSuspended: true, status: 'failed', checkedAt: '2026-11-16T02:07:40.478Z' }), 'entrada intacta')
 })
+
+test('marca de suspensão só sai com sucesso estritamente posterior à revisão', () => {
+  const reviewedAt = Date.parse(GRANT.reviewedAt)
+  const feed = { sourceStates: { anp: { accessSuspended: true, status: 'failed', checkedAt: '2026-11-16T02:07:40.478Z' } }, topics: {} }
+  const released = planSourceRelease(locked(), GRANT, reviewedAt + 1000)
+  for (const [offset, suspended] of [[-1, true], [0, true], [1, false]]) {
+    const state = structuredClone(released), at = new Date(reviewedAt + offset).toISOString()
+    state.updatedAt = new Date(reviewedAt + 1000).toISOString()
+    Object.assign(state.sources.anp, { checkedAt: new Date(reviewedAt + 1000).toISOString(), lastCollectedAt: at, lastSuccessAt: at })
+    assert.equal(previousFeedAfterParserCollection(feed, state).sourceStates.anp.accessSuspended, suspended, `${offset} ms`)
+  }
+})

@@ -61,7 +61,7 @@ export function previousFeedAfterParserCollection(previousFeed, state) {
     const old = previous.sourceStates?.[key]
     if (!old || entry.status !== 'ready' || entry.block || entry.request || entry.activeRun
       || state.sharedBlocks[new URL(source.url).origin] || state.sharedBlocks[source.robotsUrl]
-      || !entry.lastSuccessAt || Date.parse(entry.lastSuccessAt) < since
+      || !entry.lastSuccessAt || Date.parse(entry.lastSuccessAt) <= since
       || !entry.checkedAt || (old.checkedAt && Date.parse(entry.checkedAt) < Date.parse(old.checkedAt))) continue
     old.accessSuspended = false
   }
