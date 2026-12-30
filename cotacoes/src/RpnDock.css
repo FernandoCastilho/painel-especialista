@@ -53,3 +53,36 @@
   .rpn-float { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .rpn-float { max-block-size: min(68dvh, calc(100dvh - 88px - env(safe-area-inset-bottom))); }
 }
+/* Computador: só a calculadora, solta sobre a tela. Arrasta-se pela moldura e pelo visor. */
+html:root .rpn-solta {
+  inset: 50% 24px auto auto; translate: 0 -50%;
+  inline-size: 600px; max-block-size: none; overflow: visible;
+  border: 0; border-radius: 17px; background: none; box-shadow: none;
+}
+html:root .rpn-solta[data-movida] { translate: none; right: auto; }
+.rpn-solta .rpn-workspace { padding: 0; }
+.rpn-solta .rpn-console {
+  padding: 14px; cursor: grab; touch-action: none; user-select: none;
+  box-shadow: 0 5px 0 #0e1115, 0 18px 44px #000a, inset 0 0 0 2px #1117;
+}
+.rpn-solta .rpn-console:active { cursor: grabbing; }
+.rpn-solta .rpn-bezel { grid-template-columns: minmax(0, 1fr) auto; padding: 10px; }
+.rpn-solta .rpn-fechar { background: #303630; color: #fff1d4; font-size: 20px; }
+.rpn-solta .rpn-layout { display: block; }
+.rpn-gaveta {
+  position: absolute; inset-block: 0; inline-size: 360px; overflow: auto; overscroll-behavior: contain;
+  display: grid; align-content: start; padding: 4px 16px; cursor: auto;
+  border: 1px solid var(--rpn-edge); border-radius: 12px; background: var(--rpn-surface); box-shadow: 0 18px 44px #0008;
+}
+[data-gaveta="esquerda"] .rpn-gaveta { right: calc(100% + 8px); }
+[data-gaveta="direita"] .rpn-gaveta { left: calc(100% + 8px); }
+.rpn-gaveta > details:is(.rpn-readouts, .rpn-reference-panel) { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.rpn-gaveta > details + details { border-block-start: 1px solid var(--rpn-edge) !important; }
+.rpn-gaveta > details[open] { padding-block-end: 14px !important; }
+.rpn-gaveta summary { cursor: pointer; }
+.rpn-gaveta :is(.rpn-history, .rpn-rates, .rpn-help) { margin: 0; padding: 0; border: 0; background: none; }
+.rpn-gaveta .rpn-history h2, .rpn-gaveta .rpn-rates > header { display: none; }
+.rpn-gaveta .rpn-history-entries { max-block-size: none; }
+html:root[data-theme] .rpn-solta .rpn-workspace:focus-visible { outline: 0; }
+.rpn-solta .rpn-workspace:focus-visible .rpn-console { border-color: #c5b492; }
+.rpn-solta .rpn-key-primary { font-size: 20px; }
