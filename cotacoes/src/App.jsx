@@ -179,6 +179,9 @@ function CenNav({ view, onPick }) {
   )
 }
 
+const telaDesktop = () => window.matchMedia('(min-width: 1000px)').matches
+const rpnSolta = () => /^#rpn(\/|$)/.test(window.location.hash) && telaDesktop()
+
 export default function App() {
   const [modoCliente] = useModoCliente()
   useEffect(() => connectSystemTheme(), [])
@@ -225,7 +228,7 @@ export default function App() {
   }
   // Endereço da tela: #aba ou #aba/assunto (ex.: #cenarios/calendario), que dá para favoritar e enviar.
   const readHash = () => {
-    const raw = window.location.hash.replace('#', '')
+    const raw = rpnSolta() ? '' : window.location.hash.replace('#', '')
     const i = raw.indexOf('/')
     const h = i < 0 ? raw : raw.slice(0, i), sub = i < 0 ? '' : raw.slice(i + 1) // o BNDES guarda série e período depois da primeira barra
     return { tab: TABS.some((t) => t.id === h) ? h : 'resumo', sub }
@@ -234,8 +237,19 @@ export default function App() {
   const [searchSelection, setSearchSelection] = useState(null)
   const [tab, setTab] = useState(() => readHash().tab)
   const [sub, setSub] = useState(() => readHash().sub)
+  const endereco = useRef('')
+  useEffect(() => { endereco.current = `#${tab}${sub ? `/${sub}` : ''}` }, [tab, sub])
   useEffect(() => {
+    // No computador, #rpn abre a calculadora solta por cima da tela em que a pessoa está.
+    const soltar = () => {
+      if (!rpnSolta()) return false
+      window.history.replaceState(null, '', endereco.current || '#resumo')
+      window.dispatchEvent(new CustomEvent('painel:rpn'))
+      return true
+    }
+    soltar()
     const onHash = () => {
+      if (soltar()) return
       const h = readHash()
       setTab(h.tab)
       setSub(h.sub)
@@ -255,6 +269,7 @@ export default function App() {
   const cenView = CEN_VIEWS.some((v) => v.id === cenSub.split('/')[0]) ? cenSub.split('/')[0] : 'projecoes'
   const cenAnchor = tab === 'cenarios' ? CEN_SECTIONS[cenSub] : tab === 'resumo' && sub === 'radar' ? 'radar-impactos-title' : undefined
   const goto = (id, to = '', replace = false) => {
+    if (id === 'rpn' && telaDesktop()) { window.dispatchEvent(new CustomEvent('painel:rpn', { detail: { alternar: true } })); return }
     setTab(id)
     setSub(to)
     try {

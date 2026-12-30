@@ -2,6 +2,10 @@
 
 Aba principal `#rpn`, separada de Calculadoras. No celular aparece como RPN, fora de Mais, com o nome completo acessível. Os atalhos do Painel não mudam. Digitação, pilha e rascunho de taxas ficam apenas na sessão desta tela; sair da seção encerra o quadro.
 
+## Solta no computador (30/12/2026)
+
+A partir de 1000 px de largura, o ícone do menu, a busca, o mapa e o endereço `#rpn` abrem só a calculadora, à direita, por cima da tela atual, sem trocar de tela. Arrasta-se pela moldura e pelo visor (`RpnDock.jsx`). O ícone também fecha; Esc fecha a interrogação e depois a calculadora. Fechar guarda a conta até a página ser recarregada. Histórico, pilha, registros, fluxo de caixa, CET, conversor de taxas e guia ficam na gaveta da interrogação, que abre do lado em que couber; a legenda de cores saiu. Abaixo de 1000 px, a seção continua como descrita a seguir. Conferência: `scripts/smoke-rpn-dock.cjs`.
+
 ## Interface e contrato
 
 Em telas largas, a matriz segue a HP 12C clássica: quatro linhas, dez posições, ENTER vertical ocupando duas linhas, função direta em branco e prefixos f (dourado) e g (azul). No retrato estreito, o mesmo conjunto de 39 teclas é distribuído em duas partes com alvos de pelo menos 44 pixels. A rota oferece só uma grade por largura, com ordem de foco correspondente à ordem visual. A identidade é do Painel, sem logotipo HP ou afirmação de endosso.

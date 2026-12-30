@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createClassicRpnController } from './rpnClassicController.mjs'
 import { convertEquivalentRate } from './rpnRateConversion.mjs'
 import { classicKeyRows, getClassicKeyState, portraitKeyRows } from './rpnClassicLayout.mjs'
@@ -145,7 +145,7 @@ function RatePanel({ id, open, onClose, onUse, canUse }) {
   </section>
 }
 
-export default function RpnCalculator({ floating = false, onFloat } = {}) {
+export default function RpnCalculator({ floating = false, solta = false, onFloat, onFechar, onGaveta } = {}) {
   const helpId = useId()
   const headingId = useId()
   const ratesId = useId()
@@ -158,6 +158,7 @@ export default function RpnCalculator({ floating = false, onFloat } = {}) {
   }, [floating])
   const [ratesOpen, setRatesOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  useLayoutEffect(() => { onGaveta?.(solta && helpOpen) }, [solta, helpOpen, onGaveta])
   const historyId = useId(), historyTrigger = useRef(null), nextHistoryId = useRef(0)
   const [historyAside, setHistoryAside] = useState(() =>
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(min-width: 1120px) and (min-height: 540px)').matches))
@@ -261,7 +262,9 @@ export default function RpnCalculator({ floating = false, onFloat } = {}) {
     return next
   })
   const onKeyDown = event => {
-    if (event.defaultPrevented || event.target?.closest?.('.rpn-history, .rpn-cet, .rpn-guide')) return
+    if (event.defaultPrevented) return
+    if (solta && helpOpen && event.key === 'Escape' && event.currentTarget.contains(event.target)) { event.preventDefault(); closeHelp(); return }
+    if (event.target?.closest?.('.rpn-history, .rpn-cet, .rpn-guide, .rpn-gaveta')) return
     if (floating && event.key === 'Escape') return
     if (failed) return
     const key = rpnKeyFromEvent(event)
@@ -273,6 +276,72 @@ export default function RpnCalculator({ floating = false, onFloat } = {}) {
   const shift = view.shift === 'f' || view.shift === 'g' ? view.shift : null
   const powered = view.indicators?.on !== false
   const display = powered ? view.display : ''
+
+  const taxas = <RatePanel id={ratesId} open={ratesOpen} onClose={closeRates} canUse={!failed && powered && !view.indicators?.program && !view.indicators?.running}
+        onUse={(value, units) => { act(c => {
+          const old = c.snapshot(), next = c.setDisplay(value) ?? c.snapshot()
+          captureHistory('cancel', old, next)
+          const item = captureReportedRpnResult({ ...next, resultOperation: 'equivalentRate' })
+          const period = { day: 'a.d.', month: 'a.m.', year: 'a.a.' }
+          if (item && units) {
+            item.label = `Taxa equivalente (${period[units.from]} → ${period[units.to]}${units.basis ? `, base ${units.basis}` : ''})`
+            item.text = `${String(item.result).replace('.', ',')}% ${period[units.to]}`
+          }
+          appendHistory(item)
+          return next
+        }); closeRates() }} />
+  const leituras = <details className="rpn-readouts">
+      <summary>Pilha, registros e fluxo de caixa</summary>
+      <div className="rpn-readout-grid">
+        <aside aria-label="Pilha de valores">
+          <h2>Pilha</h2>
+          <dl>{['X', 'Y', 'Z', 'T'].map((name, index) => <div key={name}><dt>{name}</dt><dd>{index === 0 ? display || '—' : show(view.stack?.[index])}</dd></div>)}</dl>
+        </aside>
+        <div role="group" aria-label="Registros financeiros">
+          <h2>Registros financeiros</h2>
+          <dl>{registers.map(([id, name, label]) => <div key={id}><dt title={label}>{name}</dt><dd>{show(view.finance?.[id])}</dd></div>)}</dl>
+        </div>
+        <div role="group" aria-label="Fluxo de caixa">
+          <h2>Fluxo de caixa</h2>
+          <p>{view.cashFlows?.length ?? 0} registros</p>
+          {!!view.cashFlows?.length && <ol start={0}>{view.cashFlows.map((value, index) => <li key={index}>{show(typeof value === 'number' ? value : value?.value)}</li>)}</ol>}
+        </div>
+      </div>
+    </details>
+  const guia = <details className="rpn-reference-panel rpn-guide">
+      <summary>Guia rápido da HP 12C</summary>
+      <ol>
+        <li><strong>Faça uma conta:</strong> digite 200, toque em ENTER, digite 30 e toque em −. O resultado é 170. Não há tecla de igual no modo RPN.</li>
+        <li><strong>Leia a pilha:</strong> X é o visor; Y é o valor logo abaixo na pilha. A tecla x↔y troca os dois. Para subtração e divisão, a ordem é Y − X ou Y ÷ X.</li>
+        <li><strong>Use as funções financeiras:</strong> n é o número de períodos; i, a taxa por período; PV, o valor presente; PMT, a parcela; FV, o saldo futuro. Use a mesma unidade em n, i e PMT. Na visão de quem toma o crédito, recebido é positivo e pago é negativo.</li>
+        <li><strong>Confira a fita:</strong> ela acompanha a digitação e registra as operações. As teclas f e g dão acesso às funções douradas e azuis.</li>
+      </ol>
+      <p>O manual oficial da HP está em Configurações → Base de dados.</p>
+    </details>
+  const comoUsar = <>
+      <p>Digite o primeiro valor, pressione ENTER, digite o segundo e escolha a operação. Exemplo: 2 ENTER 3 +.</p>
+      <p>As teclas f e g selecionam a próxima função dourada ou azul. Teclas indisponíveis são identificadas. A taxa i e os pagamentos devem usar o mesmo período. Entradas são positivas e saídas, negativas.</p>
+      <p>Com foco na calculadora: números, vírgula ou ponto, Enter, +, −, * e /. As teclas do conversor não alteram a pilha até você escolher “Usar no visor”.</p>
+  </>
+  // Na calculadora solta, tudo o que não é tecla nem visor mora na interrogação.
+  const gaveta = solta && <aside hidden={!helpOpen} className="rpn-gaveta" id={helpId} aria-label="Ajuda e ferramentas da calculadora">
+    <details className="rpn-reference-panel" open>
+      <summary>Histórico de contas</summary>
+      <RpnHistoryPanel id={historyId} entries={history.entries} draft={view.tapeInput} hasCleared={Boolean(history.removed?.all)}
+        canUndo={Boolean(history.removed)} onEdit={editHistory} onRemove={removeHistory} onUndo={undoHistory} onClear={clearHistory} />
+    </details>
+    {leituras}
+    <RpnCetPanel />
+    <details className="rpn-reference-panel" open={ratesOpen} onToggle={e => setRatesOpen(e.currentTarget.open)}>
+      <summary>Converter taxas</summary>
+      {taxas}
+    </details>
+    {guia}
+    <details className="rpn-reference-panel">
+      <summary>Como usar</summary>
+      <div className="rpn-help">{comoUsar}</div>
+    </details>
+  </aside>
 
   return <section ref={workspace} className="rpn-workspace" data-rpn-mobile-compact={(!floating && mobileCompact) || undefined} aria-labelledby={headingId} tabIndex={0} onKeyDown={onKeyDown}>
     <header className="rpn-heading">
@@ -305,10 +374,10 @@ export default function RpnCalculator({ floating = false, onFloat } = {}) {
           <div className="rpn-console-brand" aria-hidden="true"><span>Painel do</span><strong>Especialista</strong></div>
           <div className="rpn-bezel-tools">
             <a className="rpn-landscape-back" href="#resumo" aria-label="Voltar ao Mercado">‹</a>
-            <button type="button" className="rpn-rates-trigger" ref={trigger} onClick={() => ratesOpen ? closeRates() : setRatesOpen(true)}
+            {!solta && <button type="button" className="rpn-rates-trigger" ref={trigger} onClick={() => ratesOpen ? closeRates() : setRatesOpen(true)}
               aria-expanded={ratesOpen} aria-controls={ratesId}>
               <span aria-hidden="true">⇄ </span>Taxas
-            </button>
+            </button>}
             <button type="button" className="rpn-history-trigger" hidden={showHistoryAside || floating} ref={historyTrigger} aria-label="Histórico de contas"
               aria-expanded={historyOpen} aria-controls={historyId}
               onClick={() => historyOpen ? closeHistory() : setHistoryOpen(true)}>
@@ -317,68 +386,29 @@ export default function RpnCalculator({ floating = false, onFloat } = {}) {
             </button>
             <button type="button" aria-label="Ajuda da calculadora" className="rpn-help-trigger" ref={helpTrigger} aria-expanded={helpOpen}
               aria-controls={helpId} onClick={() => helpOpen ? closeHelp() : setHelpOpen(true)}>?</button>
+            {solta && <button type="button" className="rpn-fechar" aria-label="Fechar calculadora" onClick={onFechar}>×</button>}
           </div>
         </div>
         <p className="rpn-message" role="status">{view.message || (view.indicators?.paused ? <span className="rpn-sr-only">Programa em pausa.</span> : '')}</p>
         <KeyGrid controller={controller} rows={classicKeyRows} mode="wide" press={press} view={view} failed={failed} />
         <KeyGrid controller={controller} rows={portraitKeyRows} mode="portrait" press={press} view={view} failed={failed} />
-        <p className="rpn-legend"><span>Branco: ação direta</span><span><b>f</b>: dourada</span><span><b>g</b>: azul</span></p>
+        {!solta && <p className="rpn-legend"><span>Branco: ação direta</span><span><b>f</b>: dourada</span><span><b>g</b>: azul</span></p>}
       </div>
-      <RatePanel id={ratesId} open={ratesOpen} onClose={closeRates} canUse={!failed && powered && !view.indicators?.program && !view.indicators?.running}
-        onUse={(value, units) => { act(c => {
-          const old = c.snapshot(), next = c.setDisplay(value) ?? c.snapshot()
-          captureHistory('cancel', old, next)
-          const item = captureReportedRpnResult({ ...next, resultOperation: 'equivalentRate' })
-          const period = { day: 'a.d.', month: 'a.m.', year: 'a.a.' }
-          if (item && units) {
-            item.label = `Taxa equivalente (${period[units.from]} → ${period[units.to]}${units.basis ? `, base ${units.basis}` : ''})`
-            item.text = `${String(item.result).replace('.', ',')}% ${period[units.to]}`
-          }
-          appendHistory(item)
-          return next
-        }); closeRates() }} />
+      {!solta && taxas}
     </div>
-    <div className="rpn-side-tools">{(showHistoryAside || historyOpen || floating) && <RpnHistoryPanel id={historyId} entries={history.entries} draft={view.tapeInput} hasCleared={Boolean(history.removed?.all)}
+    {!solta && <div className="rpn-side-tools">{(showHistoryAside || historyOpen || floating) && <RpnHistoryPanel id={historyId} entries={history.entries} draft={view.tapeInput} hasCleared={Boolean(history.removed?.all)}
       canUndo={Boolean(history.removed)} onEdit={editHistory} onRemove={removeHistory} onUndo={undoHistory}
-      onClear={clearHistory} onClose={showHistoryAside || floating ? undefined : closeHistory} />}<RpnCetPanel /></div>
+      onClear={clearHistory} onClose={showHistoryAside || floating ? undefined : closeHistory} />}<RpnCetPanel /></div>}
     </div>
-    <div hidden={!helpOpen} ref={helpPanel} tabIndex={-1} role="region" className="rpn-help" id={helpId}
+    {!solta && <div hidden={!helpOpen} ref={helpPanel} tabIndex={-1} role="region" className="rpn-help" id={helpId}
       aria-labelledby={helpId + '-heading'} onKeyDown={event => {
         if (event.key === 'Escape') { event.preventDefault(); closeHelp() }
       }}>
       <h2 id={helpId + '-heading'}>Como usar</h2>
       <button type="button" className="rpn-help-close" onClick={closeHelp}>Fechar ajuda</button>
-      <p>Digite o primeiro valor, pressione ENTER, digite o segundo e escolha a operação. Exemplo: 2 ENTER 3 +.</p>
-      <p>As teclas f e g selecionam a próxima função dourada ou azul. Teclas indisponíveis são identificadas. A taxa i e os pagamentos devem usar o mesmo período. Entradas são positivas e saídas, negativas.</p>
-      <p>Com foco na calculadora: números, vírgula ou ponto, Enter, +, −, * e /. As teclas do conversor não alteram a pilha até você escolher “Usar no visor”.</p>
-    </div>
-    <details className="rpn-readouts">
-      <summary>Pilha, registros e fluxo de caixa</summary>
-      <div className="rpn-readout-grid">
-        <aside aria-label="Pilha de valores">
-          <h2>Pilha</h2>
-          <dl>{['X', 'Y', 'Z', 'T'].map((name, index) => <div key={name}><dt>{name}</dt><dd>{index === 0 ? display || '—' : show(view.stack?.[index])}</dd></div>)}</dl>
-        </aside>
-        <div role="group" aria-label="Registros financeiros">
-          <h2>Registros financeiros</h2>
-          <dl>{registers.map(([id, name, label]) => <div key={id}><dt title={label}>{name}</dt><dd>{show(view.finance?.[id])}</dd></div>)}</dl>
-        </div>
-        <div role="group" aria-label="Fluxo de caixa">
-          <h2>Fluxo de caixa</h2>
-          <p>{view.cashFlows?.length ?? 0} registros</p>
-          {!!view.cashFlows?.length && <ol start={0}>{view.cashFlows.map((value, index) => <li key={index}>{show(typeof value === 'number' ? value : value?.value)}</li>)}</ol>}
-        </div>
-      </div>
-    </details>
-    <details className="rpn-reference-panel rpn-guide">
-      <summary>Guia rápido da HP 12C</summary>
-      <ol>
-        <li><strong>Faça uma conta:</strong> digite 200, toque em ENTER, digite 30 e toque em −. O resultado é 170. Não há tecla de igual no modo RPN.</li>
-        <li><strong>Leia a pilha:</strong> X é o visor; Y é o valor logo abaixo na pilha. A tecla x↔y troca os dois. Para subtração e divisão, a ordem é Y − X ou Y ÷ X.</li>
-        <li><strong>Use as funções financeiras:</strong> n é o número de períodos; i, a taxa por período; PV, o valor presente; PMT, a parcela; FV, o saldo futuro. Use a mesma unidade em n, i e PMT. Na visão de quem toma o crédito, recebido é positivo e pago é negativo.</li>
-        <li><strong>Confira a fita:</strong> ela acompanha a digitação e registra as operações. As teclas f e g dão acesso às funções douradas e azuis.</li>
-      </ol>
-      <p>O manual oficial da HP está em Configurações → Base de dados.</p>
-    </details>
+      {comoUsar}
+    </div>}
+    {!solta && <>{leituras}{guia}</>}
+    {gaveta}
   </section>
 }

@@ -43,6 +43,8 @@ async function createSuite(browser, variant) {
     } else {
       // A navegação interna mantém a sessão; um recarregamento isola o próximo vetor.
       await page.reload()
+      // No computador a calculadora abre solta e o endereço volta para a tela de baixo.
+      if (width >= 1000) { await page.locator('main[data-tab]').waitFor(); await page.evaluate(() => { location.hash = 'rpn' }) }
     }
     await keypad.waitFor()
     assert.equal(await keypad.count(),1,'só uma grade acessível')
@@ -50,6 +52,8 @@ async function createSuite(browser, variant) {
   }
 
   async function showReadouts() {
+    const ajuda = panel.getByRole('button', { name: 'Ajuda da calculadora', exact: true })
+    if (width >= 1000 && await ajuda.getAttribute('aria-expanded') === 'false') await ajuda.click()
     if (await readouts.getAttribute('open') === null) await readouts.locator('summary').click()
   }
   async function value(target) {
@@ -169,10 +173,12 @@ async function verifyHistory(browser) {
         assert.equal(await history.isVisible(), false)
         await open.tap()
       } else {
-        assert.equal(await open.isVisible(), false)
+        assert.equal(await open.count(), 0)
+        assert.equal(await history.isVisible(), false, 'no computador, o histórico mora na interrogação')
+        await panel.getByRole('button', { name: 'Ajuda da calculadora', exact: true }).click()
         const calc = await panel.locator('.rpn-console').boundingBox()
-        const log = await history.boundingBox()
-        assert.ok(calc && log && log.x >= calc.x + calc.width + 8 && Math.abs(log.y - calc.y) < 4)
+        const log = await panel.locator('.rpn-gaveta').boundingBox()
+        assert.ok(calc && log && log.x + log.width <= calc.x && log.x >= 0, 'a gaveta abre ao lado, sem cobrir a calculadora')
       }
       await history.getByText('2 + 3 = 5', { exact: true }).waitFor()
       assert.equal(await history.getByRole('listitem').count(), 1)
@@ -219,6 +225,11 @@ async function verifyHistory(browser) {
       }
       await page.reload()
       if (touch) await open.tap()
+      else {
+        await page.locator('main[data-tab]').waitFor()
+        await page.evaluate(() => { location.hash = 'rpn' })
+        await panel.getByRole('button', { name: 'Ajuda da calculadora', exact: true }).click()
+      }
       await history.getByText('Os valores aparecem aqui enquanto você digita.', { exact: true }).waitFor()
       console.log('PASS histórico isolado da RPN · ' + width + ' · ' + theme)
     } finally { await context.close() }
