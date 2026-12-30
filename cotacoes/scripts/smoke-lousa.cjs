@@ -150,7 +150,19 @@ const abrirArquivo = async (t, arquivo) => {
         await semConta()
       }
       await cartao.getByRole('button', { name: 'Usar como taxa efetiva ao ano' }).click()
+      const rotulo = 'taxa de juros (% ao ano)'
+      const anual = cartao.getByLabel(rotulo, { exact: true })
+      const linha = cartao.locator('dl div').filter({ has: cartao.getByText('Taxa', { exact: true }) }).locator('dd')
+      assert.equal(await anual.inputValue(), '12,00')
+      assert.equal(await linha.innerText(), 'Prefixada · 12,00% a.a. efetiva')
       assert.match(await cartao.locator('dl').innerText(), /443\.198,97[\s\S]*16,60/)
+      assert.equal(await editar(rotulo, '13'), '13,00')
+      assert.equal(await linha.innerText(), 'Prefixada · 13,00% a.a. efetiva')
+      assert.match(await cartao.locator('dl').innerText(), /445\.329,57/)
+      await editar(rotulo, '')
+      await semConta()
+      assert.equal(await editar(rotulo, '12,5'), '12,50')
+      assert.equal(await linha.innerText(), 'Prefixada · 12,50% a.a. efetiva')
     }
     // Taxa sem unidade: pergunta, sem conta, até a pessoa tocar na unidade.
     await abrirCartao('/cálculo giro;5MM;12 meses;0 carência;1,5%')
