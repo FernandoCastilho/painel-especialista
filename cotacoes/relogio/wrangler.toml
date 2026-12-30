@@ -1,0 +1,14 @@
+# Relógio externo da coleta de cotações (Cloudflare Workers, plano gratuito).
+# Só agenda: sem fetch e sem endereço público. O segredo GITHUB_TOKEN fica no
+# Worker (cadastrado na Cloudflare), nunca neste arquivo.
+name = "relogio-cotacoes"
+main = "relogio.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+account_id = "a1f9dc6c5780bb307a3d07162df355ea"
+
+[triggers]
+crons = ["50 11 * * MON-FRI", "20 12 * * MON-FRI"]
+
+[observability]
+enabled = true
