@@ -2,6 +2,7 @@ import { focusCompleto, focusDue, focusPublication, keepPublication, preserveFoc
 // Coleta CDI, Selic, PTAX e Boletim Focus (Banco Central) e grava public/macro.json. Rodado a cada hora pelo GitHub Actions.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fillFromPrevious, loadPreviousOrFail } from './prev-lib.mjs'
+import { anosDe } from './focus-history-lib.mjs'
 import { changePoints, focusFor, parseSgs, parseSofr, parseSofrAvg, ptaxFrom, toBr, windows } from './macro-lib.mjs'
 
 const SGS = (code, a, b) => `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados?formato=json&dataInicial=${a}&dataFinal=${b}`
@@ -75,12 +76,12 @@ if (coletaFocus) {
     const f = focusFor(data?.value)
     if (f) {
       rowsOut.push({ label, indicator, values: f.values })
-      datas.push(f.date)
+      datas.push(anosDe(now.getTime()).every((ano) => f.values[ano]?.median != null) ? f.date : null) // os dois anos da tabela
     } else errors.push(`focus ${indicator}: sem dados`)
   }
   // Os quatro indicadores precisam ser do mesmo boletim. Faltou um ou a data diverge: fica o publicado, com aviso, e o vigia tenta de novo.
   const date = focusCompleto(datas, Object.keys(names).length)
-  if (!date) errors.push(`focus incompleto ou de datas diferentes (${datas.join(', ') || 'sem dados'}); mantido o publicado`)
+  if (!date) errors.push(`focus incompleto ou de datas diferentes (${datas.map((d) => d ?? 'sem um dos anos').join(', ') || 'sem dados'}); mantido o publicado`)
   // Data de publicação e link vêm da página do boletim no Banco Central; sem resposta, vale a já confirmada da mesma semana ou nenhuma.
   out.focus = date ? keepPublication({ date, ...(await focusPublication(date) ?? {}), rows: rowsOut }, previous?.focus) : null
   console.log('Focus:', rowsOut.length, 'indicadores; coleta até', date ?? '—', '; publicação', out.focus?.release ?? 'não confirmada')

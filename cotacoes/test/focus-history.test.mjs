@@ -35,13 +35,22 @@ test('mesclagem: semana nova substitui a antiga, pontos velhos saem da janela, a
   assert.deepEqual(mesclar(null, {}, now), {})
 })
 
-test('mediana nula não vira zero e indicadores de datas diferentes são percebidos', async () => {
-  const { datasRecentes } = await import('../scripts/focus-history-lib.mjs')
-  const { focusCompleto } = await import('../scripts/focus-collector.mjs')
-  const linhas = (datas, Mediana = 4) => Object.entries(datas).map(([Indicador, Data]) => ({ Indicador, Data, DataReferencia: '2026', Mediana }))
-  assert.deepEqual(semanal(linhas({ IPCA: '2026-12-24' }, null), ['2026']), {})
-  const parcial = linhas({ Selic: '2026-12-24', IPCA: '2026-12-18', 'PIB Total': '2026-12-18', Câmbio: '2026-12-18' })
-  assert.equal(focusCompleto(datasRecentes(parcial, ['2026']), 4), null)
-  assert.equal(focusCompleto(datasRecentes([...linhas({ Selic: '2026-12-24', IPCA: '2026-12-24', 'PIB Total': '2026-12-24' }), ...linhas({ Câmbio: '2026-12-24' }, null)], ['2026']), 4), null)
-  assert.equal(focusCompleto(datasRecentes(linhas({ Selic: '2026-12-24', IPCA: '2026-12-24', 'PIB Total': '2026-12-24', Câmbio: '2026-12-24' }), ['2026']), 4), '2026-12-24')
+test('boletim só conta como completo com os quatro indicadores, nos dois anos, na mesma data', async () => {
+  const { dataCompleta, datasRecentes } = await import('../scripts/focus-history-lib.mjs')
+  const { focusCompleto, focusDue } = await import('../scripts/focus-collector.mjs')
+  const anos = ['2026', '2027'], nomes = ['Selic', 'IPCA', 'PIB Total', 'Câmbio']
+  const linhas = (data, muda = () => ({})) => nomes.flatMap((i) => anos.map((a) => ({ ...row(i, data, a, 4), ...muda(i, a) })))
+  const data = (rows) => { const d = datasRecentes(semanal(rows, anos), anos); return focusCompleto(d, d.length) }
+  assert.deepEqual(semanal([row('IPCA', '2026-12-24', '2026', null)], anos), {}, 'mediana nula não vira zero')
+  assert.equal(data(linhas('2026-12-24')), '2026-12-24')
+  assert.equal(data(linhas('2026-12-24', (i) => i === 'Selic' ? {} : { Data: '2026-12-18' })), null, 'Selic adiantada')
+  const antigas = linhas('2026-12-18')
+  for (const muda of [{ Mediana: null }, { Data: '2026-12-18' }]) {
+    const rows = [...antigas, ...linhas('2026-12-24', (i, a) => i === 'IPCA' && a === '2026' ? muda : {})]
+    assert.equal(data(rows), null, 'IPCA de 2026 ausente ou nulo, 2027 presente')
+    const completa = dataCompleta(semanal(rows, anos), anos)
+    assert.equal(completa, '2026-12-18')
+    assert.equal(focusDue(completa, Date.parse('2026-12-29T13:17:00Z')), true, 'a rodada das 10h17 busca de novo')
+  }
+  assert.equal(dataCompleta({}, anos), null)
 })

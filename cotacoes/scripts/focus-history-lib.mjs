@@ -50,8 +50,11 @@ export function mesclar(previous, novos, now = Date.now(), semanas = SEMANAS) {
   return out
 }
 
-// Data mais recente, com mediana, de cada indicador recebido: serve para saber se os quatro são do mesmo boletim.
-export const datasRecentes = (rows, anos) => Object.values(semanal(rows, anos)).map((porAno) => ultimaData({ i: porAno }))
+// Data mais recente, com mediana, de cada indicador em cada ano da tabela (null se faltar): serve para saber se tudo é do mesmo boletim.
+export const datasRecentes = (series, anos) => Object.values(INDICADORES).flatMap((label) => anos.map((ano) => series?.[label]?.[ano]?.at(-1)?.d ?? null))
+
+// Data até a qual o histórico está completo: a menor entre as mais recentes; null se faltar algum indicador ou ano.
+export const dataCompleta = (series, anos) => { const datas = datasRecentes(series, anos); return datas.includes(null) ? null : datas.sort()[0] }
 
 // Última data presente no histórico (para pedir ao Olinda só o que falta).
 export function ultimaData(series) {

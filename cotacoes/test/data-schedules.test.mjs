@@ -38,12 +38,15 @@ test('Focus rejects missing rows and non-OK responses rather than replacing veri
 })
 test('Focus complete response is deterministic and uses source dates, not an invented publication date',async()=>{
  const row={Data:'2026-10-23',DataReferencia:'2026',Mediana:10,Minimo:9,Maximo:11,numeroRespondentes:50}
- const fetchImpl=async()=>({ok:true,json:async()=>({value:[row]})})
+ const row27={...row,DataReferencia:'2027'}
+ const fetchImpl=async()=>({ok:true,json:async()=>({value:[row,row27]})})
  const a=await collectFocus({fetchImpl,now:Date.parse('2026-10-26T12:30:00Z')}),b=await collectFocus({fetchImpl,now:Date.parse('2026-10-26T12:31:00Z')})
  assert.deepEqual(a,b);assert.equal(a.rows.length,4);assert.equal(a.date,'2026-10-23');assert.equal(a.release,undefined)
  let count=0
- await assert.rejects(collectFocus({now:Date.parse('2026-10-26T12:30:00Z'),fetchImpl:async()=>({ok:true,json:async()=>({value:[{...row,Data:++count===2?'2026-10-22':row.Data}]})})}),/divergentes/)
- await assert.rejects(collectFocus({now:Date.parse('2026-10-26T12:30:00Z'),fetchImpl:async()=>({ok:true,json:async()=>({value:[{...row,Mediana:NaN}]})})}),/incompleto/)
+ await assert.rejects(collectFocus({now:Date.parse('2026-10-26T12:30:00Z'),fetchImpl:async()=>({ok:true,json:async()=>({value:[row,row27].map((r,_,l)=>({...r,Data:(r===l[0]?++count:count)===2?'2026-10-22':r.Data}))})})}),/divergentes/)
+ await assert.rejects(collectFocus({now:Date.parse('2026-10-26T12:30:00Z'),fetchImpl:async()=>({ok:true,json:async()=>({value:[{...row,Mediana:NaN},row27]})})}),/incompleto/)
+ // falta um dos dois anos da tabela
+ await assert.rejects(collectFocus({now:Date.parse('2026-10-26T12:30:00Z'),fetchImpl:async()=>({ok:true,json:async()=>({value:[row27]})})}),/incompleto/)
 })
 test('hourly triggers cover Brazil weekday hours 04:00-19:00 once each (quiet window 20:00-04:00) and weekly cannot cancel active deployment',async()=>{
  const y=await readFile(new URL('../../.github/workflows/pages.yml',import.meta.url),'utf8');assert.match(y,/cancel-in-progress: false/)
@@ -92,7 +95,7 @@ test('Focus em atraso: atualização automática depois da divulgação busca o 
   assert.match(macro, /const coletaFocus = !scheduled \|\| focusAtrasado/)
   assert.match(macro, /if \(!coletaFocus\) \{ delete out\.stale\.focus; preserveFocus\(out, previous, \{ skipped: true \}\) \}/)
   const history = await readFile(new URL('../scripts/fetch-focus-history.mjs', import.meta.url), 'utf8')
-  assert.match(history, /const atrasado = scheduled && !weekly && focusDue\(ultimaData\(previous\?\.series\), now\)/)
+  assert.match(history, /const atrasado = scheduled && !weekly && focusDue\(dataCompleta\(previous\?\.series, anosDe\(now\)\), now\)/)
   assert.match(history, /if \(scheduled && !weekly && !atrasado\) \{/)
 })
 test('Focus: data de publicação vem da página do boletim no Banco Central, nunca presumida',async()=>{

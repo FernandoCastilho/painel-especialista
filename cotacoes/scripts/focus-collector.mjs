@@ -1,3 +1,4 @@
+import { anosDe } from './focus-history-lib.mjs'
 import { focusFor } from './macro-lib.mjs'
 export async function collectFocus({fetchImpl=fetch,now=Date.now()}={}) {
  const since=new Date(now-21*864e5).toISOString().slice(0,10),rows=[];let date=''
@@ -7,7 +8,7 @@ export async function collectFocus({fetchImpl=fetch,now=Date.now()}={}) {
   const response=await fetchImpl(url,{signal:AbortSignal.timeout(30000)})
   if(!response.ok)throw new Error(`Focus ${indicator}: HTTP ${response.status}`)
   const f=focusFor((await response.json())?.value)
-  if(!f || !/^\d{4}-\d{2}-\d{2}$/.test(f.date) || Date.parse(f.date+'T12:00:00Z')>now || !Object.keys(f.values).length || Object.entries(f.values).some(([year,v])=>!/^\d{4}$/.test(year)||!Number.isFinite(v.median)) || (date && f.date!==date))throw new Error('Focus incompleto ou datas de coleta divergentes')
+  if(!f || !/^\d{4}-\d{2}-\d{2}$/.test(f.date) || Date.parse(f.date+'T12:00:00Z')>now || !Object.keys(f.values).length || Object.entries(f.values).some(([year,v])=>!/^\d{4}$/.test(year)||!Number.isFinite(v.median)) || anosDe(now).some(ano=>f.values[ano]?.median==null) || (date && f.date!==date))throw new Error('Focus incompleto ou datas de coleta divergentes')
   date=f.date;rows.push({label,indicator,values:f.values})
  }
  return {date,rows,...(await focusPublication(date,{fetchImpl}) ?? {})}
