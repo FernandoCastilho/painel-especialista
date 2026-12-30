@@ -14,7 +14,7 @@ on:
 permissions:
   contents: write
   actions: write
-  statuses: write # só para liberar o próprio commit na trava da main (docs/trava-main.json)
+  checks: write # só para liberar o próprio commit na trava da main (docs/trava-main.json)
 
 jobs:
   travar:
@@ -62,8 +62,9 @@ jobs:
           test "$(git show --format= --name-only "$sha")" = cotacoes/public/manutencao.json
           git push origin "$sha:refs/heads/$RAMO"
           trap 'git push -q origin --delete "refs/heads/$RAMO" || true' EXIT
-          gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state=success -f context=pode-juntar \
-            -f description='Só a chave da trava do painel; testes do Pages antes de publicar'
+          # A trava só aceita o selo vindo do GitHub Actions; por isso é um check, não um status.
+          gh api "repos/$GITHUB_REPOSITORY/check-runs" -f name=pode-juntar -f head_sha="$sha" -f conclusion=success \
+            -f 'output[title]=Só a chave da trava do painel' -f 'output[summary]=Os testes do Pages rodam antes de publicar.'
           git push origin "$sha:refs/heads/main"
           echo "mudou=true" >> "$GITHUB_OUTPUT"
       # O push feito pelo Actions com GITHUB_TOKEN não dispara outros workflows

@@ -15,7 +15,7 @@ test('a trava exige um teste que existe na CI, vale para todos e só alcança a 
   const [exigido, ...outros] = regra.rules.find(r => r.type === 'required_status_checks').parameters.required_status_checks
   assert.equal(outros.length, 0)
   assert.match(job(exigido.context), /\n {4}if: always\(\)\n/)
-  assert.match(travar, new RegExp(`-f context=${exigido.context} `))
+  assert.match(travar, new RegExp(`check-runs" -f name=${exigido.context} -f head_sha="\\$sha" -f conclusion=success`))
   assert.deepEqual(regra.conditions.ref_name, { include: ['~DEFAULT_BRANCH'], exclude: [] })
   assert.deepEqual(regra.bypass_actors, [])
   // Sem filtro de arquivo: proposta que não roda os testes ficaria esperando para sempre.
