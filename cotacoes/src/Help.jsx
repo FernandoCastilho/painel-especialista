@@ -68,14 +68,17 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
     if (!floating || !show || !ref.current || !popRef.current) return setPos(null)
     const el = popRef.current, b = (areaRef?.current ?? ref.current).getBoundingClientRect()
     const vw = window.innerWidth, vh = window.innerHeight, room = vh - 16
-    const maxW = Math.max(240, vw - 16)
+    // Com `areaRef`, o balão fica ao lado da área sempre que couber ali: por cima dela, taparia o que o mouse está lendo.
+    const lado = Math.max(vw - 16 - b.right, b.left - 16)
+    const maxW = areaRef && lado >= 420 ? lado : Math.max(240, vw - 16)
     let w = Math.min(el.offsetWidth || 290, maxW), h
     for (const cand of [w, 420, 520, 640, 760, 900, maxW]) {
       w = Math.min(cand, maxW)
       el.style.width = `${w}px`
-      h = el.offsetHeight
+      h = areaRef ? el.scrollHeight + 2 : el.offsetHeight
       if (h <= Math.min(room, areaRef ? room : 440)) break // deitado: alarga até ficar baixo (ou até a largura máxima)
     }
+    if (areaRef) h = Math.min(h, room)
     const right = vw - 8 - (b.right + 8), leftRoom = b.left - 8 - 8
     let left
     if (w <= right) left = b.right + 8
@@ -135,7 +138,7 @@ export default function Help({ label, align = 'left', wide = false, fixed = fals
   const portalRoot = portalTarget || ref.current?.closest('dialog[open]') || (typeof document !== 'undefined' ? document.body : null)
 
   const pop = (
-        <span role="tooltip" id={id} ref={popRef} className={`pop ${align}${wide ? ' wide' : ''}`} style={floating ? { position: 'fixed', zIndex: 70, top: pos?.top ?? -9999, left: pos?.left ?? 0, right: 'auto', maxWidth: 'none', ...(pos?.width ? { width: pos.width } : {}) } : shift ? { transform: `translateX(${shift}px)` } : undefined}
+        <span role="tooltip" id={id} ref={popRef} className={`pop ${align}${wide ? ' wide' : ''}`} style={floating ? { position: 'fixed', zIndex: 70, top: pos?.top ?? -9999, left: pos?.left ?? 0, right: 'auto', maxWidth: 'none', ...(areaRef ? { maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : {}), ...(pos?.width ? { width: pos.width } : {}) } : shift ? { transform: `translateX(${shift}px)` } : undefined}
           onPointerEnter={floating ? enter : undefined} onPointerLeave={floating ? leave : undefined}
           onFocus={() => setFocusIn(true)} onBlur={(e) => { if (!((typeof Node === 'undefined' || e.relatedTarget instanceof Node) && popRef.current?.contains(e.relatedTarget))) setFocusIn(false) }}>
           {children}

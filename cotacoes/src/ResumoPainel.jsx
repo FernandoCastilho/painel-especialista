@@ -85,7 +85,7 @@ export function MoedasPanel({ quotes, ptax, onOpen, colors, searchTarget, panora
         </div>
         <p className="market-scroll-hint">Deslize para ver todas as colunas →</p>
         <div ref={quotesTable} className="market-table-wrap" role="region" aria-label="Tabela de câmbio; role horizontalmente para ver todas as colunas" tabIndex={0}>
-          <CambioTabela quotes={quotes} returns={returns} ptaxes={ptaxes} selection={selection} onOpen={openSelected} colors={colors} cds={cds} variationPeriod={period} compact />
+          <CambioTabela quotes={quotes} returns={returns} ptaxes={ptaxes} selection={selection} onOpen={openSelected} colors={colors} cds={cds} variationPeriod={period} compact historico={daily.data} />
         </div>
         {/* Linha de situação do câmbio logo abaixo da tabela, depois do CDS (pedido de Fernando, 28/11/2026). */}
         {status}

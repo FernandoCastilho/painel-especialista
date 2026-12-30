@@ -1,10 +1,12 @@
 import { accumulatedReturnsForDay, cnhPtaxCross, compatiblePtax, destaquesMes, marketDate, ptaxLabel } from './marketReturns.js'
 import { offHoursReference as offHours, quoteAgeLabel, quoteAgeState, quoteTimestampShort } from './quoteFreshness.js'
 import { dataTimestamp } from './dataTimestamp.js'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { CURRENCIES, seriesName } from './useQuotes.js'
 import { fromInput, useCentralDaily, useIntraday } from './useHistory.js'
 import Flag from './Flag.jsx'
+import { VolDaLinha } from './VolDoDia.jsx'
+import { volDoDia } from './volDoDia.js'
 import { cdsView } from './cds.js'
 import { brl, pct, toneOf } from './resumoFormat.jsx'
 
@@ -27,7 +29,9 @@ function VariationColumns({ period, absolute, day, month }) {
   </>
 }
 
-function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaque, variationPeriod, compact }) {
+function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaque, variationPeriod, compact, historico }) {
+  const linha = useRef(null)
+  const vol = compact ? volDoDia(quote, historico?.series?.[code]) : null
   const cur = CURRENCIES.find(c => c.code === code)
   const hasDay = !!quote && !quote.fallback && Number.isFinite(quote.pct)
   const delta = hasDay && Number.isFinite(quote.delta) ? quote.delta : null
@@ -39,7 +43,7 @@ function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaqu
   // is-empty: sem cotação é ausência, não alerta; fica cinza só no escuro (Paleta.css), o claro não muda.
   const stateClass = 'market-state' + (neutral ? ' is-neutral' : '') + (quote ? '' : ' is-empty')
   const detailId = 'market-quote-detail-' + code
-  return <tbody className={'market-record' + (selected ? ' is-selected' : '')} style={{ '--series': color }}>
+  return <tbody ref={linha} className={'market-record' + (selected ? ' is-selected' : '')} style={{ '--series': color }}>
     <tr className="market-values" onClick={open}>
       <th scope="row"><button type="button" className="market-open" aria-pressed={selected} aria-describedby={compact ? detailId : undefined} onClick={e => { e.stopPropagation(); open() }} aria-label={cur.name + ': abrir gráfico' + (quote?.stale ? '. Última cotação válida de ' + dataTimestamp(quote.timestamp) : '')}>
         {compact ? <>
@@ -52,7 +56,7 @@ function QuoteRow({ code, quote, ptax, returns, selected, onOpen, color, destaqu
         <b><Flag code={series} width={20} height={14} /> {series}/BRL <span aria-hidden="true">›</span>{destaque && <span className="market-destaque" role="img" aria-label={DESTAQUE[destaque].texto} title={DESTAQUE[destaque].texto}> {DESTAQUE[destaque].icone}</span>}</b><small>{seriesName(cur, series)}</small>
         {quoteAgeState(quote) && <small className={stateClass} title={quote?.stale ? quote.error : undefined}>{quote?.stale ? 'Última válida · ' + dataTimestamp(quote.timestamp) : quoteAgeLabel(quote).text}</small>}
         </>}
-      </button></th>
+      </button>{vol && <VolDaLinha code={code} vol={vol} quote={quote} linha={linha} />}</th>
       <td className="market-price">{quote ? brl(quote.bid, code === 'JPY' ? 5 : 4).replace('R$ ', '') : <span className="muted">—</span>}</td>
       <VariationColumns period={variationPeriod}
         absolute={<td className={delta == null ? 'muted' : 'pct ' + toneOf(delta)}>{delta == null ? <span aria-label={quote?.cross ? 'Variação absoluta indisponível para o cruzamento' : 'Variação absoluta indisponível'} title={quote?.cross ? 'A fonte não fornece variação absoluta deste cruzamento' : 'Variação absoluta não fornecida'}>—</span> : (delta > 0 ? '+' : delta < 0 ? '−' : '') + Math.abs(delta).toLocaleString('pt-BR', { minimumFractionDigits: code === 'JPY' ? 5 : 4, maximumFractionDigits: code === 'JPY' ? 5 : 4 })}</td>}
@@ -110,8 +114,9 @@ function CdsRow({ data, onOpen, variationPeriod }) {
   </tbody>
 }
 
+// `historico` (com `compact`): passar o mouse na linha mostra a vol do dia da moeda, como no cartão do dólar.
 // Tabela de câmbio em reais. `onOpen` (opcional) abre o gráfico da moeda ao tocar na linha.
-export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen = () => {}, colors, cds, variationPeriod, compact = false }) {
+export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen = () => {}, colors, cds, variationPeriod, compact = false, historico }) {
   const destaques = destaquesMes(returns)
   const absolute = <th scope="col" aria-label="Variação absoluta do dia na unidade da linha">Δ dia <small>(unidade da linha)</small></th>
   return (<>
@@ -123,7 +128,7 @@ export function CambioTabela({ quotes, returns, ptaxes, selection = [], onOpen =
                 : <>{absolute}<th scope="col" aria-label="Variação percentual do dia">Δ dia %</th><th scope="col" aria-label="Acumulado no mês em percentual">Mês %</th></>}
               <th scope="col" aria-label="Acumulado no ano em percentual">Ano %</th><th scope="col" aria-label="PTAX de venda em reais por unidade">PTAX <small>venda</small></th>
             </tr></thead>
-            {CURRENCIES.map(c => <QuoteRow key={c.code} code={c.code} quote={quotes?.[c.code]} returns={returns[c.code]} selected={selection.includes(c.code)} ptax={ptaxes[c.code]} onOpen={onOpen} color={colors?.[c.code]} destaque={destaques.maior === c.code ? 'maior' : destaques.menor === c.code ? 'menor' : undefined} variationPeriod={variationPeriod} compact={compact} />)}
+            {CURRENCIES.map(c => <QuoteRow key={c.code} code={c.code} quote={quotes?.[c.code]} returns={returns[c.code]} selected={selection.includes(c.code)} ptax={ptaxes[c.code]} onOpen={onOpen} color={colors?.[c.code]} destaque={destaques.maior === c.code ? 'maior' : destaques.menor === c.code ? 'menor' : undefined} variationPeriod={variationPeriod} compact={compact} historico={historico} />)}
             {cds !== undefined && <CdsRow data={cds} onOpen={onOpen} variationPeriod={variationPeriod} />}
           </table>
           <p className="market-legend muted">PTAX: referência oficial do Banco Central (abertura, intermediário ou fechamento do boletim). Referência cruzada: calculada, não oficial. CDS em pontos-base (pb; 100 pb = 1% ao ano), sem PTAX. Selo “dado antigo” indica a idade da última referência.</p>
