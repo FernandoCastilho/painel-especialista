@@ -1,6 +1,6 @@
 const { chromium } = require('playwright')
 const { mkdir, readFile, writeFile } = require('node:fs/promises')
-// Com BNDES_WORKSPACE_QA_OUTPUT, guarda as imagens do gráfico, do fim da página e o PDF da cotação para conferência.
+// Com BNDES_WORKSPACE_QA_OUTPUT, guarda as imagens do fim da página e o PDF da cotação para conferência.
 const qa = process.env.BNDES_WORKSPACE_QA_OUTPUT
 const qaNome = page => `${page.viewportSize().width}`
 const assert = require('node:assert/strict')
@@ -37,12 +37,11 @@ async function check(page) {
     }
   }
   const history = page.locator('#bq-regras details.fm-indexers-callout')
-  const flow = page.locator('.cx-finame > details.bndes-flow-callout')
   // Regras e fontes fecham a página, com o histórico dentro (28/12/2026); as premissas saíram em 24/12/2026.
   await page.locator('.cx-finame > #bq-regras:last-child').waitFor({ state: 'attached' })
   assert.equal(await page.locator('.fm-premises-callout').count(), 0)
   assert.equal(await history.evaluate(el => el.open), false)
-  assert.equal(await flow.evaluate(el => el.open), false)
+  assert.equal(await page.locator('.bndes-flow-callout, #bq-fluxo').count(), 0, 'sem quadro Fluxo de pagamentos (Fernando, 28/12/2026)')
   await page.locator('#bq-regras > summary').click()
   await page.getByRole('heading', { name: 'Regras do produto e fontes', exact: true }).waitFor()
   await history.locator('summary').click()
@@ -67,11 +66,9 @@ async function check(page) {
   await page.getByRole('button', { name: 'Novo cenário', exact: true }).click()
   await page.locator('select[aria-label="Custo financeiro do cenário 2"]').selectOption('tfb')
   assert.match(await history.innerText(), /TFB:[\s\S]*diferença de −0,50 p.p. frente ao DI/)
-  await flow.locator('summary').click()
-  await flow.getByRole('img', { name: /Fluxo de pagamentos/ }).waitFor()
-  // Grade de cenários: o fluxo segue o cenário escolhido; clicar no Cenário 2 carrega o TFB na visão única.
-  await page.getByRole('button', { name: 'Cenário 2: mostrar fluxo e e-mail', exact: true }).click()
-  await flow.getByRole('img', { name: /Fluxo de pagamentos/ }).waitFor()
+  // Grade de cenários: clicar no Cenário 2 carrega o TFB na visão única e no e-mail.
+  await page.getByRole('button', { name: 'Cenário 2: mostrar e-mail', exact: true }).click()
+  assert.equal(await page.locator('.bndes-flow-callout, #bq-fluxo').count(), 0, 'sem quadro Fluxo de pagamentos')
 }
 
 ;(async () => {
@@ -82,7 +79,7 @@ async function check(page) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme, serviceWorkers: 'block', acceptDownloads: true })
       await check(page)
       await page.close()
-      console.log('BNDES: e-mails, curva e fluxo conferidos', width, colorScheme)
+      console.log('BNDES: e-mails e curva conferidos', width, colorScheme)
     }
   } finally { await browser.close() }
 })().catch(error => { console.error(error); process.exitCode = 1 })

@@ -18,8 +18,8 @@ export default function FinameMateriaisGrade({
             {grade.cenarios.map((cenario, i) => <th scope="col" key={i} className={classeColuna(i)}>
               <span className="fm-cen-cabecalho">
                 <button type="button" className="fm-cen-titulo" onClick={() => escolher(i)} aria-pressed={i === escolhidoIndice}
-                  aria-label={`Cenário ${i + 1}: mostrar fluxo e e-mail`}
-                  title="Mostrar fluxo e e-mail deste cenário">{i === escolhidoIndice && <small>Atual</small>}<b>Cenário {i + 1}</b></button>
+                  aria-label={`Cenário ${i + 1}: mostrar e-mail`}
+                  title="Mostrar e-mail deste cenário">{i === escolhidoIndice && <small>Atual</small>}<b>Cenário {i + 1}</b></button>
                 <button type="button" className="fm-cen-remover" disabled={grade.cenarios.length <= 1}
                   onClick={() => { const proxima = removerCenario(grade, i); if (proxima !== grade) { setCenarioRemovido(grade); guardaGrade(proxima) } }}
                   aria-label={`Tirar cenário ${i + 1}`}>×</button>
