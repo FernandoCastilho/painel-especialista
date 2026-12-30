@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { lerValor } from '../src/simulacaoCambio.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
-const chart = readFileSync(new URL('../src/HistoryChart.jsx', import.meta.url), 'utf8')
+const chart = fonteModulo('HistoryChart.jsx')
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 
 test('mantém notícias e maior movimento ao agrupar as cotações', () => {

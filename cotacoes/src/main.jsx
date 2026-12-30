@@ -26,7 +26,7 @@ function renderizarApp() {
   telaAtual = 'app'
   root.render(
     <StrictMode>
-      <ErrorBoundary><AcessoPorEmail><DynamicNotifications><App /></DynamicNotifications></AcessoPorEmail></ErrorBoundary>
+      <ErrorBoundary><AcessoPorEmail registrarVisitaAtiva={!new URLSearchParams(window.location.search).has('cartao')}><DynamicNotifications><App /></DynamicNotifications></AcessoPorEmail></ErrorBoundary>
     </StrictMode>,
   )
 }
@@ -34,7 +34,7 @@ function renderizarApp() {
 function contarAcessoSeAberto() {
   // Contagem anônima de acessos (Umami): só no site publicado, e só quando o
   // painel abre de fato. Na tela de trava não há contagem nem busca de dados.
-  if (telaAtual !== 'app' || contagemIniciada) return
+  if (telaAtual !== 'app' || contagemIniciada || new URLSearchParams(window.location.search).has('cartao')) return
   contagemIniciada = true
   iniciarContagem()
 }

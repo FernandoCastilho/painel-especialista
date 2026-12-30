@@ -79,10 +79,19 @@
   "searching": "Buscando…"
  },
  "toolBar": {
-  "mermaidToExcalidraw": "Mermaid para desenho"
+  "mermaidToExcalidraw": "Mermaid para desenho",
+  "frame": "Área com título",
+  "stickynote": "Post-it"
  },
  "mermaid": {
   "title": "Mermaid para desenho",
   "description": "Fluxogramas, diagramas de sequência, de classes, de estados e de entidade-relacionamento, gráficos de Gantt, gráficos de quadrantes e linhas do tempo são convertidos em elementos do desenho. Outros tipos são inseridos como imagem."
+ },
+ "element": {
+  "frame": "Área",
+  "stickynote": "Post-it"
+ },
+ "hints": {
+  "stickynote": "Clique para colocar um post-it. Tab cria o próximo ao lado"
  }
 }

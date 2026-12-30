@@ -209,7 +209,7 @@ test('glossário: toda explicação tem as quatro partes e todo id usado no app 
   }
   const used = new Set()
   for (const f of ['App', 'Resumo', 'Macro', 'Sofr', 'Curves', 'CdiFuturo', 'HistoryChart', 'ParityChart', 'Projecoes', 'News']) {
-    for (const m of readFileSync(new URL(`../src/${f}.jsx`, import.meta.url), 'utf8').matchAll(/<Explain id="(\w+)"/g)) used.add(m[1])
+    for (const m of (['Resumo','HistoryChart'].includes(f) ? fonteModulo(f + '.jsx') : readFileSync(new URL(`../src/${f}.jsx`, import.meta.url), 'utf8')).matchAll(/<Explain id="(\w+)"/g)) used.add(m[1])
   }
   for (const id of used) assert.ok(GLOSSARY[id], `id sem texto: ${id}`)
   for (const id of ['selic', 'cdi', 'sofr', 'di1', 'ust10']) assert.ok(GLOSSARY[id]) // quadros de juros do Resumo usam r.key
@@ -299,6 +299,7 @@ test('cotações diretas: CNH tem a mesma base estimada para as duas variações
 import { policyRows as _policyRows } from '../src/policyRates.js'
 import { estrRow as _estrRow } from '../src/estr.js'
 import { snapshotRows as _snapshotRows } from '../src/ratesSnapshot.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 test('Juros: toda linha do quadro e todo indexador tem tooltip com texto no glossário', () => {
   const periods = [{ id: 'day', date: '2026-10-29' }]
   const rows = [..._snapshotRows({ macro: {}, periods }), ..._policyRows({ series: {} }, periods), _estrRow(null, periods)]
