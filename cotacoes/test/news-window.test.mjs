@@ -119,6 +119,12 @@ test('manchetes: moeda sem notícia não acende o aviso da lista; busca que falh
   assert.equal(manchetesIncompletas({ ...base, errors: ['CNH/google/pt: HTTP 503'] }, NOW), true)
   assert.equal(manchetesIncompletas({ ...base, news: { ...news, EUR: [] }, errors: ['EUR/valor/pt: HTTP 503'] }, NOW), true)
   assert.equal(manchetesIncompletas({ ...base, stale: { USD: NOW, EUR: NOW, CNH: NOW } }, NOW), true)
+  // Nenhuma lista com notícia nova: umas reaproveitadas e outras vazias, ou todas vazias. Uma só notícia nova já desliga o aviso.
+  const vazias = { USD: [], CNH: [] }, soUsd = fillNewsFromPrevious(vazias, { generatedAt: NOW, news: { USD: [fixtures[0]] } }, NOW)
+  assert.deepEqual(Object.keys(soUsd), ['USD'])
+  assert.equal(manchetesIncompletas({ ...base, news: vazias, stale: soUsd }, NOW), true)
+  assert.equal(manchetesIncompletas({ ...base, news: { USD: [], CNH: [] }, stale: {} }, NOW), true)
+  assert.equal(manchetesIncompletas({ ...base, news: { USD: [], CNH: [fixtures[0]] }, stale: {} }, NOW), false)
   for (const mudou of [{ generatedAt: NOW - 3 * 3600000 - 1 }, { generatedAt: undefined }, { error: 'falha' }, { stale: true }]) assert.equal(manchetesIncompletas({ ...base, ...mudou }, NOW), true)
 })
 

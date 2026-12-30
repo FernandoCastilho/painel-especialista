@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './AcessoPorEmail.css'
-import { capturarChaveAparelho, codigoValido, confirmarCodigo, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
+import { capturarChaveAparelho, codigoValido, confirmarCodigo, confirmarDia, diaConfirmado, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
 
 const ESPERA_REENVIO = 60
 const DURACAO_ONDA = 1250
@@ -20,6 +20,10 @@ function centroDaTela() {
 // Sessão lembrada só abre o painel depois que o servidor confirma o acesso.
 // Enquanto a conferência não volta, a tela mostra que está conferindo. Sem rede, prazo
 // esgotado ou recusa, o painel permanece fechado, com opção de tentar de novo ou pedir código.
+// Uma vez por dia, a sessão lembrada pergunta antes "Continuar como <e-mail>" (decisão de Fernando em
+// 30/12/2026): um toque, sem digitar. Trocar de pessoa apaga a sessão e volta ao código por e-mail.
+// Os cartões da Lousa abrem o painel por dentro (registrarVisitaAtiva = false): não perguntam,
+// não marcam o dia, não registram linha, não apagam a sessão guardada nem deixam entrar por ali.
 // Cada acesso vira uma linha na planilha (data e hora, e-mail, tipo de entrada):
 // entrada com código e entrada direta já registram no servidor ao entrar; abertura
 // com sessão lembrada registra aqui, uma vez por abertura, depois da conferência.
@@ -36,9 +40,10 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
   const [acesso, setAcesso] = useState(() => {
     if (!exigir) return null
     const salvo = lerAcesso()
-    if (salvo && !sessaoValidaOffline(salvo)) { limparAcesso(); return null }
+    if (salvo && !sessaoValidaOffline(salvo)) { if (registrarVisitaAtiva) limparAcesso(); return null }
     return salvo
   })
+  const [perguntarDia, setPerguntarDia] = useState(() => registrarVisitaAtiva && !!acesso && !diaConfirmado(acesso.email))
   // O painel só abre depois da confirmação do servidor. Sessão guardada espera essa resposta.
   const [validado, setValidado] = useState(null)
   const [conferido, setConferido] = useState(null) // token já confirmado pelo servidor nesta abertura
@@ -57,10 +62,11 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
   const codigoRef = useRef(null)
   const ondaSessaoRef = useRef(false) // a onda da sessão lembrada dispara uma vez só por abertura
   const acessoRegistradoRef = useRef(null) // token cuja abertura já virou linha na planilha
+  const aberturaRef = useRef(null) // identifica esta abertura: nova tentativa de registro não repete a linha
 
   // Conferência obrigatória: o painel só abre com resposta positiva do servidor.
   useEffect(() => {
-    if (!exigir || !acesso || conferido === acesso.token) return undefined
+    if (!exigir || !acesso || perguntarDia || conferido === acesso.token) return undefined
     let ativo = true
     setValidacaoErro('')
     validarAcesso(acesso).then(r => {
@@ -72,12 +78,12 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
         else { ondaSessaoRef.current = true; setPendente(acesso); setOnda(centroDaTela()) }
       }
       else if (sessaoEncerrada(r)) {
-        limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setValidado(null); setPendente(null); setOnda(null); setErro(r.erro || 'Sessão vencida. Entre de novo.')
+        if (registrarVisitaAtiva) limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setValidado(null); setPendente(null); setOnda(null); setErro(r.erro || 'Sessão vencida. Entre de novo.')
       }
       else setValidacaoErro(r.erro || 'Não foi possível conferir seu acesso. Confira a conexão e tente de novo.')
     })
     return () => { ativo = false }
-  }, [exigir, acesso, conferido, tentativa])
+  }, [registrarVisitaAtiva, exigir, acesso, perguntarDia, conferido, tentativa])
 
   // A conexão voltou: confere a sessão lembrada na hora, sem esperar o minuto da nova tentativa.
   useEffect(() => {
@@ -92,7 +98,8 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
     if (acessoRegistradoRef.current === acesso.token) return
     acessoRegistradoRef.current = acesso.token
     let novaTentativa
-    registrarVisita(acesso).then((r) => {
+    aberturaRef.current ||= globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`
+    registrarVisita({ ...acesso, abertura: aberturaRef.current }).then((r) => {
       if (r.ok) return
       if (sessaoEncerrada(r)) { limparAcesso(); setAcesso(null); setValidado(null); return } // o servidor não reconhece mais este acesso
       // Falha de rede/script: libera para registrar de novo em 1 minuto, sem perder a linha.
@@ -126,6 +133,7 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
     // Entrada com código/direta já virou linha no servidor; não registrar de novo como sessão lembrada.
     acessoRegistradoRef.current = novo.token
     guardarAcesso(novo)
+    confirmarDia(novo.email) // quem acabou de entrar já confirmou o dia
     if (movimentoReduzido()) { concluirEntrada(novo); return }
     setPendente(novo)
   }
@@ -165,11 +173,29 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
     )
   }
 
+  if (acesso && perguntarDia) return (
+    <main className="acesso-email">
+      <section className="acesso-card" aria-labelledby="acesso-titulo">
+        <h1 id="acesso-titulo">PME · Painel Especializado no Mercado</h1>
+        <p>Confirme quem está usando o painel hoje.</p>
+        <button type="button" className="btn acesso-continuar" autoFocus onClick={() => { confirmarDia(acesso.email); setPerguntarDia(false) }}>Continuar como <b>{acesso.email}</b></button>
+        <div className="acesso-links">
+          <button type="button" className="acesso-link" onClick={() => { limparAcesso(); setPerguntarDia(false); setAcesso(null) }}>Trocar de pessoa</button>
+        </div>
+      </section>
+    </main>
+  )
+
   if (acesso) return <main className="acesso-email"><section className="acesso-card" aria-label="Conferência de acesso">
     <h1>PME · Painel Especializado no Mercado</h1>
     <p role="status">{validacaoErro || 'Conferindo seu acesso…'}</p>
     {validacaoErro && <button type="button" className="btn" onClick={() => setTentativa(t => t + 1)}>Tentar novamente</button>}
-    {validacaoErro && <div className="acesso-links"><button type="button" className="acesso-link" onClick={() => { limparAcesso(); setEmail(acesso.email); setEtapa('email'); setValidacaoErro(''); setAcesso(null) }}>Entrar com código por e-mail</button></div>}
+    {validacaoErro && registrarVisitaAtiva && <div className="acesso-links"><button type="button" className="acesso-link" onClick={() => { limparAcesso(); setEmail(acesso.email); setEtapa('email'); setValidacaoErro(''); setAcesso(null) }}>Entrar com código por e-mail</button></div>}
+  </section></main>
+
+  if (!registrarVisitaAtiva) return <main className="acesso-email"><section className="acesso-card" aria-label="Entrada necessária">
+    <p role="status">Para ver este cartão, entre de novo pelo Painel e depois reabra o quadro.</p>
+    <div className="acesso-links"><a className="acesso-link acesso-abrir" href="./" target="_blank" rel="noopener">Abrir o Painel</a></div>
   </section></main>
 
   const enviarCodigo = async (e) => {

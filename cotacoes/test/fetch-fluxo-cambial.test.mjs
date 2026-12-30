@@ -15,7 +15,7 @@ function coleta({ hoje, ate, previo, falha = '' }) {
   const pasta = mkdtempSync(join(tmpdir(), 'fluxo-'))
   try {
     for (const d of ['scripts', 'src', 'public']) mkdirSync(join(pasta, d))
-    for (const f of ['scripts/fetch-fluxo-cambial.mjs', 'scripts/fluxo-cambial-lib.mjs', 'scripts/prev-lib.mjs', 'src/newsWindow.js', 'package.json']) copyFileSync(join(raiz, f), join(pasta, f))
+    for (const f of ['scripts/fetch-fluxo-cambial.mjs', 'scripts/fluxo-cambial-lib.mjs', 'scripts/prev-lib.mjs', 'src/newsWindow.js', 'src/holidays.js', 'src/b3Calendar2027.mjs', 'package.json']) copyFileSync(join(raiz, f), join(pasta, f))
     if (previo) writeFileSync(join(pasta, 'public/fluxo-cambial.json'), JSON.stringify(previo))
     writeFileSync(join(pasta, 'simula.mjs'), `
       const D = Date, salto = D.parse('${hoje}T15:00:00Z') - D.now()
@@ -42,12 +42,17 @@ test('coleta: sem arquivo anterior grava o card e 60 meses fechados mais o parci
   assert.deepEqual([s.ate, !!s.stale, s.historico.meses.length, s.historico.meses.at(-1).m, chamadas], ['2026-12-24', false, 61, '2026-12', 11])
 })
 
-test('coleta: Banco Central parado há 10 dias mantém o histórico e não consulta de novo', () => {
+test('coleta: divulgação de 30/12 que não chegou mantém o histórico e não consulta de novo', () => {
   const previo = guardado()
-  const { s, chamadas } = coleta({ hoje: '2026-12-28', ate: '2026-12-18', previo })
+  const { s, chamadas } = coleta({ hoje: '2026-12-31', ate: '2026-12-18', previo })
   assert.equal(s.stale, true)
   assert.deepEqual(s.historico, previo.series.historico)
   assert.equal(chamadas, 7)
+})
+
+test('coleta: até o dia da divulgação, o dado de 12 dias não é atraso', () => {
+  const { s } = coleta({ hoje: '2026-12-30', ate: '2026-12-18' })
+  assert.deepEqual([s.ate, s.stale, s.error], ['2026-12-18', false, null])
 })
 
 test('coleta: falha no histórico ou em tudo preserva o último histórico', () => {

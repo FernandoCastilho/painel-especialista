@@ -135,25 +135,45 @@ async function baixar(url) {
   return r.text()
 }
 
+// Nova tentativa automática: canal que falhou (YouTube não respondeu, pediu login ou mudou a página) é
+// conferido de novo na mesma volta, com espera crescente, em vez de ficar com o dado vencido até a
+// próxima volta de 10 min. Resultado válido (ao-vivo, sem-live, nao-libera) não repete.
+// Teto de tempo da volta inteira (parecer de 30/12/2026): sem ele, todos os canais falhando com
+// espera de rede passariam dos 5 min de limite da conferência. Passado o teto, canal que falhou
+// fica com o dado anterior e a próxima volta tenta de novo; a primeira tentativa de cada canal
+// sempre acontece.
+export const TV_TETO_VOLTA_MS = 240000
+export async function comNovaTentativa(tentar, { tentativas = 3, esperaMs = 5000, dormir = ms => new Promise(r => setTimeout(r, ms)), ate = Infinity, agora = Date.now } = {}) {
+  let ultimo
+  for (let n = 1; n <= tentativas; n++) {
+    try { ultimo = await tentar(n) } catch (e) { ultimo = { estado: 'falhou', motivo: e.message } }
+    if (ultimo?.estado !== 'falhou' || n === tentativas) return ultimo
+    if (agora() + esperaMs * n >= ate) return ultimo
+    await dormir(esperaMs * n)
+  }
+  return ultimo
+}
+
 async function main(arquivo) {
   if (!arquivo) throw new Error('uso: node scripts/fetch-tv.mjs <arquivo tv.json>')
   let anterior = null
   try { anterior = JSON.parse(await readFile(arquivo, 'utf8')) } catch { /* primeira vez */ }
   const novos = {}
+  const ate = Date.now() + TV_TETO_VOLTA_MS
   for (const c of TV_CANAIS) {
-    try {
+    novos[c.id] = await comNovaTentativa(async () => {
       const html = await baixar(`https://www.youtube.com/channel/${c.canal}/live`)
       const achado = interpretarPaginaAoVivo(html)
       if (achado.liberacao === 'conferir') {
         delete achado.liberacao
         if (!(await conferirLiberacao(achado.videoId))) achado.estado = 'nao-libera'
       }
-      novos[c.id] = achado
       if (achado.estado === 'falhou') {
         const sinais = { canonica: html.match(/<link rel="canonical" href="([^"]+)"/)?.[1] || '-', pagina: lerDadosDaPagina(html), tamanho: html.length }
         console.log(`  sinais ${c.nome}: ${JSON.stringify(sinais)}`)
       }
-    } catch (e) { novos[c.id] = { estado: 'falhou', motivo: e.message } }
+      return achado
+    }, { ate })
     const n = novos[c.id]
     console.log(`${c.nome}: ${n.estado}${n.videoId ? ` (${n.videoId})` : ''}${n.titulo ? ` · ${n.titulo}` : ''}${n.motivo ? ` · ${n.motivo}` : ''}`)
   }

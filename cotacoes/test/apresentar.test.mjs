@@ -110,7 +110,7 @@ test('apresentar: estrutura da aba e regras dos slides', () => {
   const tela = src('Apresentar.jsx'), css = src('Apresentar.css'), blocos = src('apresentarBlocos.jsx'), calc = src('ApresentarCalculadora.jsx')
   assert.match(tela, /setThemeOverride\('light'\)/) // a apresentação é sempre clara
   assert.match(tela, /return \(\) => \{ setThemeOverride\(null\)/) // e devolve o tema ao sair
-  assert.match(tela, /inert: ''/) // miniaturas não recebem foco nem clique dentro do slide
+  assert.match(tela, /inert: true/) // miniaturas não recebem foco nem clique dentro do slide
   assert.match(tela, /'aria-modal': 'true'/)
   assert.match(css, /\.sl \{[^}]*width: 1120px; height: 630px/) // mesmo tamanho do PALCO
   assert.match(css, /\.sl \{[^}]*background: #fff/)

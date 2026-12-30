@@ -19,7 +19,7 @@ var ID_PLANILHA = ''
 var LIMITE_PEDIDOS_POR_HORA = 5   // por e-mail
 var LIMITE_TENTATIVAS = 5         // por código
 var VALIDADE_CODIGO_S = 600       // 10 minutos
-var FUSO_SESSAO = 'America/Sao_Paulo' // a sessão vale até a virada do dia civil neste fuso
+var DURACAO_SESSAO_S = 30 * 24 * 3600 // a sessão vale 30 dias corridos desde o código
 var MSG_BLOQUEADO = 'Este e-mail está bloqueado. Fale com o administrador.'
 var MSG_DOMINIO = 'Este e-mail não tem acesso ao painel.'
 var PROPRIEDADE_EMAIL_PESSOAL = 'EMAIL_PESSOAL_AUTORIZADO'
@@ -53,23 +53,9 @@ function emailAutorizado_(email) {
   return dominios.indexOf(dominio) >= 0
 }
 
-// Próxima meia-noite em America/Sao_Paulo, em segundos. Às 23:59:59 a sessão ainda vale;
-// às 00:00:00 do dia seguinte ela vence.
-function vencimentoSessao_(agoraMs) {
-  agoraMs = agoraMs || Date.now()
-  var dia = Utilities.formatDate(new Date(agoraMs), FUSO_SESSAO, 'yyyy-MM-dd').split('-')
-  var proximo = new Date(Date.UTC(Number(dia[0]), Number(dia[1]) - 1, Number(dia[2]) + 1))
-  var alvo = proximo.getUTCFullYear() + '-' + ('0' + (proximo.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + proximo.getUTCDate()).slice(-2)
-  return Math.floor(instanteNoFuso_(alvo, '00:00:00', FUSO_SESSAO) / 1000)
-}
-function instanteNoFuso_(dia, hora, fuso) {
-  var p = dia.split('-')
-  var h = hora.split(':')
-  var guess = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]), Number(h[0]), Number(h[1]), Number(h[2] || 0))
-  var visto = Utilities.formatDate(new Date(guess), fuso, 'yyyy-MM-dd HH:mm:ss')
-  var v = visto.split(/[- :]/)
-  var vistoUtc = Date.UTC(Number(v[0]), Number(v[1]) - 1, Number(v[2]), Number(v[3]), Number(v[4]), Number(v[5]))
-  return guess + (guess - vistoUtc)
+// 30 dias corridos desde a entrada, em segundos. Não renova a cada abertura.
+function vencimentoSessao_() {
+  return Math.floor(Date.now() / 1000) + DURACAO_SESSAO_S
 }
 
 function doGet(e) {
@@ -94,7 +80,7 @@ function atender_(p) {
     if (p.acao === 'pedir') return resposta_(pedir_(p.email, p.pedido, p.chaveAparelho))
     if (p.acao === 'confirmar') return resposta_(confirmar_(p.email, p.codigo))
     if (p.acao === 'validar') return resposta_(validar_(p.email, p.token))
-    if (p.acao === 'visita') return resposta_(visita_(p.email, p.token))
+    if (p.acao === 'visita') return resposta_(visita_(p.email, p.token, p.abertura))
     return resposta_({ ok: false, erro: 'Pedido desconhecido.' })
   } catch (err) {
     return resposta_({ ok: false, erro: 'Erro no servidor. Tente de novo em instantes.' })
@@ -232,15 +218,21 @@ function validar_(emailBruto, token) {
 }
 
 // Cada abertura com sessão lembrada vira uma linha própria (sem teto de uma por dia).
-// A trava evita linha duplicada se duas aberturas chegarem ao mesmo tempo.
-function visita_(emailBruto, token) {
+// O identificador da abertura evita repetir a linha quando o site tenta de novo depois de uma demora.
+function visita_(emailBruto, token, aberturaBruta) {
   var email = normalizar_(emailBruto)
   var validacao = validar_(email, token)
   if (!validacao.ok) return validacao
+  var abertura = String(aberturaBruta || '')
+  if (abertura && !/^[a-zA-Z0-9_-]{16,80}$/.test(abertura)) return { ok: false, erro: 'Pedido inválido.' }
   var lock = LockService.getScriptLock()
   lock.waitLock(10000)
   try {
+    var cache = CacheService.getScriptCache()
+    var chave = abertura ? 'abertura:' + assinatura_(email) + ':' + abertura : ''
+    if (chave && cache.get(chave)) return { ok: true }
     registrar_('sessão lembrada', email)
+    if (chave) cache.put(chave, '1', 21600)
     return { ok: true }
   } finally {
     lock.releaseLock()
@@ -291,8 +283,8 @@ function estadoToken_(email, token) {
   var agora = Math.floor(Date.now() / 1000)
   var expiraEm = Number(partes[0])
   if (expiraEm <= agora) return 'vencido'
-  // Só vale o vencimento da virada do dia civil em America/Sao_Paulo.
-  if (expiraEm !== vencimentoSessao_()) return 'invalido'
+  // Teto de 30 dias mais 5 minutos. Sessões anteriores, de prazo menor, valem até vencer.
+  if (expiraEm - agora > DURACAO_SESSAO_S + 5 * 60) return 'invalido'
   return 'valido'
 }
 
