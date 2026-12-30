@@ -1,39 +1,16 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-
-// Trechos do motor trocados na montagem. Se um deles não for achado, a montagem para.
-const AJUSTES = [
-  [/\w+\.push\(new URL\(\w+,\w+\.ASSETS_FALLBACK_URL\)\),/g, ""], // sem endereço externo de reserva das fontes
-  [/children:"Generate"/g, 'children:"Gerar"'],
-  [/\+Arrow Key/g, "+Seta"],
-  [/`Wheel\+/g, "`Roda+"],
-  // A paleta de comandos não é usada: na Ajuda, dá lugar à tela cheia; o aviso do Ctrl+P sai.
-  [/(,\w+\(\w+,\{)label:\w+\("commandPalette\.title"\),shortcuts:\w+\?\[[^\]]*\]:\[[^\]]*\]\}\)/g, '$1label:"Tela cheia",shortcuts:[/Mac/.test(navigator.platform)?"Option+Enter":"Alt+Enter"]})'],
-  [/this\.setToast\(\{message:\w+\("commandPalette\.shortcutHint",\{shortcut:\w+\("commandPalette"\)\}\)\}\),/g, ""],
-  // Ajuda: sai o topo, que só tem links para sites de fora, e entra o botão Fechar. É ele que recebe o teclado e faz o Esc funcionar.
-  [/className:"HelpDialog",children:\[\w+\(\w+,\{\}\),/g, 'className:"HelpDialog",showCloseButton:!0,children:['],
-  [/\.replace\(\/\\b\[a-z\]\\b\/,/g, ".replace(/^[a-z]$/,"], // senão vira "Barra de espaçO"
-  // Nome dos botões para leitor de tela.
-  [/"data-testid":"main-menu-trigger"/g, '"data-testid":"main-menu-trigger","aria-label":"Menu da Lousa"'],
-  [/(\.TabTrigger,\{tab:\w+),(children:\w+\}\),\w+\(\w+)(?=\.TabTrigger)/g, '$1,"aria-label":"Buscar no desenho",$2'],
-  [/(\.TabTrigger,\{tab:\w+),(children:\w+\}\),\w+\(\w+\.Out)/g, '$1,"aria-label":"Biblioteca",$2'],
-];
+import { ajustar, perdidos } from "./ajustes.js"; // trechos do motor trocados na montagem
 
 // Completa em português os textos que o editor ainda não traduziu.
 const traduzir = {
   name: "traduzir",
   enforce: "pre",
   transform(codigo, id) {
-    // Data no rodapé da nota adesiva: os meses vêm fixos em inglês.
-    if (id.includes("@excalidraw/element/dist/")) {
-      const meses = /"Jan",\s*"Feb",\s*"Mar",\s*"Apr",\s*"May",\s*"Jun",\s*"Jul",\s*"Aug",\s*"Sep",\s*"Oct",\s*"Nov",\s*"Dec"/;
-      if (meses.test(codigo)) return { code: codigo.replace(meses, "jan fev mar abr mai jun jul ago set out nov dez".split(" ").map((m) => `"${m}"`).join(",")), map: null };
-      return;
-    }
-    if (id.includes("@excalidraw/excalidraw/dist/prod/") && !id.includes("/locales/")) {
-      const novo = AJUSTES.reduce((c, a) => c.replace(a[0], (...m) => { a.usado = true; return a[1].replace("$1", m[1]).replace("$2", m[2]); }), codigo);
-      if (novo !== codigo) return { code: novo, map: null };
+    if (!id.includes("/locales/")) {
+      const novo = ajustar(codigo, id);
+      return novo === codigo ? undefined : { code: novo, map: null };
     }
     if (!/locales\/pt-BR-[^/]+\.js$/.test(id)) return;
     const extra = readFileSync("src/traducoes.json", "utf8");
@@ -48,8 +25,8 @@ export{__t as default,${nomes.map((n) => `__${n} as ${n}`).join(",")}};`;
     return { code: codigo.replace(/export\s*\{[\s\S]*\};?\s*$/, novo), map: null };
   },
   buildEnd(erro) {
-    const perdidos = AJUSTES.filter((a) => !a.usado).map((a) => a[0]);
-    if (!erro && perdidos.length) this.error(`O motor mudou e estes ajustes não acharam o trecho: ${perdidos.join(" | ")}`);
+    const faltam = perdidos();
+    if (!erro && faltam.length) this.error(`O motor mudou e estes ajustes não acharam o trecho: ${faltam.join(" | ")}`);
   },
 };
 // Marca própria (pedido de Fernando, 24/12/2026): o nome do motor não aparece na tela, nos arquivos

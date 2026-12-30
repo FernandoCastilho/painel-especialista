@@ -43,8 +43,8 @@ const signed = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLoca
 const DRAG_PX = 6
 
 // Escala dos pontos: Auto mantém o dado original; 5 min, 15 min, 30 min, Hora, Dia, Mês e Ano agrupam (só para escalas mais grossas que o dado).
-export function Plot({ points, scales = true, ...props }) {
-  const [scale, setScale] = useState('auto')
+export function Plot({ points, scales = true, escalaInicial, ...props }) {
+  const [scale, setScale] = useState(escalaInicial ?? 'auto')
   const options = useMemo(() => (scales ? scaleOptions(points) : []), [points, scales])
   const slot = useFilterSlot()
   const active = options.find((o) => o.id === scale && o.enabled)
