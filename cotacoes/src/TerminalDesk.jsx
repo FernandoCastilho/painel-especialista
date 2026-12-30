@@ -1,6 +1,8 @@
 import RefreshButton from './RefreshButton.jsx'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { fromInput, useIntraday } from './useHistory.js'
+import { fromInput, useCentralDaily, useIntraday } from './useHistory.js'
+import { volDoDia } from './volDoDia.js'
+import VolDoDia from './VolDoDia.jsx'
 import { marketDate } from './marketReturns.js'
 import { marketPreviews } from './marketPreviews.js'
 import { linhaDoCartao } from './linhaDoDia.js'
@@ -84,6 +86,7 @@ function useDaySeries() {
 // Enquanto as cotações não chegam (`loading`), os quadros aparecem como formas vazias no lugar de um texto de espera.
 export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRate, goto, status, aviso, loading }) {
   const { series, amostras } = useDaySeries()
+  const { data: historico } = useCentralDaily()
   const titulo = useRef(null)
   const referenceId = useId()
   const items = kpiItems(quotes, rates, ipca, ibov)
@@ -158,6 +161,8 @@ export function KpiRow({ quotes, rates, ipca, ibov, macro, colors, onOpen, onRat
             {quote && <span className="sr-only" id={id}>{referenceLabel}{stamp && <> · <time dateTime={new Date(quote.timestamp).toISOString().slice(0, quote.fallback ? 10 : undefined)}>{stamp}</time></>}</span>}
           </button>
         )
+        const vol = i.code === 'USD' || i.code === 'EUR' ? volDoDia(quote, historico?.series?.[i.code]) : null
+        if (vol) return <VolDoDia key={i.key} code={i.code} vol={vol} dia={otherDay} ordem={ordem}>{card}</VolDoDia>
         const fin = i.key === 'EURUSD' ? finimpParidade(i.raw) : null
         if (!fin) return card
         // "?" fora do botão do quadro e fora do canto do reloginho (botão dentro de botão não é válido)
