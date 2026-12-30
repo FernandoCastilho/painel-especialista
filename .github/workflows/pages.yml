@@ -550,6 +550,11 @@ jobs:
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
             const title = 'Deploy da página de cotações falhou'
             const outcome = process.env.DEPLOYMENT_OUTCOME
+            // Versão substituída antes de publicar não é falha: a versão nova tem a própria execução. Na dúvida, avisa.
+            if (!['success', 'failure'].includes(outcome)) {
+              const atual = await github.rest.git.getRef({ ...context.repo, ref: 'heads/main' }).then((r) => r.data.object.sha, () => context.sha)
+              if (atual !== context.sha) return core.notice('Versão substituída antes de publicar; sem aviso de falha.')
+            }
             const status = outcome === 'success'
               ? 'A publicação foi concluída, mas uma verificação posterior falhou. A nova versão pode estar no ar; confira o endereço publicado e o relatório antes de decidir restaurar uma versão.'
               : outcome === 'failure'
@@ -561,6 +566,18 @@ jobs:
             if (prev) await require('./cotacoes/scripts/comentario-unico.cjs').comentarSeMudou({ github, owner: context.repo.owner, repo: context.repo.repo, issueNumber: prev.number, corpoIssue: prev.body, body })
             else await github.rest.issues.create({ ...context.repo, title, body })
             await avisarTeams(`${title}: ${run}`)
+      - name: Fechar o aviso de falha depois de uma publicação boa
+        if: success()
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 100 })
+            const prev = open.data.find((i) => i.title === 'Deploy da página de cotações falhou' && !i.pull_request)
+            if (!prev) return
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `Normalizado: a publicação seguinte terminou e foi conferida no ar.\n\nExecução: ${run}` })
+            await github.rest.issues.update({ ...context.repo, issue_number: prev.number, state: 'closed', state_reason: 'completed' })
       - name: Alertar dados desatualizados há mais de 6 horas (issue + Teams, se configurado)
         if: always()
         uses: actions/github-script@v7

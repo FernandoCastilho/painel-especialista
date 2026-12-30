@@ -44,12 +44,49 @@ test('actual failure notification distinguishes before, uncertain and after depl
   const script = section.split('          script: |\n')[1].split('\n').map(line => line.replace(/^ {12}/, '')).join('\n')
   for (const [outcome, expected] of [['skipped', /antes da publicação/], ['failure', /estado no ar precisa ser conferido/], ['success', /nova versão pode estar no ar/]]) {
     let issue
-    const github = { rest: { issues: { listForRepo: async () => ({ data: [] }), create: async input => { issue = input } } } }
-    const context = { serverUrl: 'https://github.com', repo: { owner: 'fixture', repo: 'fixture' }, runId: 123, eventName: 'push' }
+    const github = { rest: { git: { getRef: async () => ({ data: { object: { sha: 'atual' } } }) }, issues: { listForRepo: async () => ({ data: [] }), create: async input => { issue = input } } } }
+    const context = { serverUrl: 'https://github.com', repo: { owner: 'fixture', repo: 'fixture' }, runId: 123, eventName: 'push', sha: 'atual' }
     await new AsyncFunction('github', 'context', 'process', 'core', script)(github, context, { env: { DEPLOYMENT_OUTCOME: outcome } }, { warning() {} }) // sem segredo do Teams: só registra o aviso
     assert.match(issue.body, expected)
     assert.doesNotMatch(issue.body, /continua com os dados anteriores/)
   }
+})
+
+const passo = nome => pages.split(`name: ${nome}`)[1].split('      - name:')[0]
+const roteiro = secao => secao.split('          script: |\n')[1].split('\n').map(line => line.replace(/^ {12}/, '')).join('\n')
+const contexto = { serverUrl: 'https://github.com', repo: { owner: 'fixture', repo: 'fixture' }, runId: 123, eventName: 'push', sha: 'minha' }
+
+test('aviso de falha: versão substituída antes de publicar não abre aviso; falha real e dúvida abrem', async () => {
+  const secao = passo('Avisar falha do deploy')
+  assert.match(secao, /if: failure\(\)/)
+  const abriu = async (outcome, getRef) => {
+    let criados = 0
+    const github = { rest: { git: { getRef }, issues: { listForRepo: async () => ({ data: [] }), create: async () => { criados++ } } } }
+    await new AsyncFunction('github', 'context', 'process', 'core', roteiro(secao))(github, contexto, { env: { DEPLOYMENT_OUTCOME: outcome } }, { warning() {}, notice() {} })
+    return criados === 1
+  }
+  const main = sha => async () => ({ data: { object: { sha } } })
+  for (const outcome of ['skipped', '']) {
+    assert.equal(await abriu(outcome, main('outra')), false, 'a main andou: sem aviso')
+    assert.equal(await abriu(outcome, main('minha')), true, 'falha da versão atual: avisa')
+    assert.equal(await abriu(outcome, async () => { throw new Error('rede') }), true, 'sem saber a main: avisa')
+  }
+  for (const outcome of ['success', 'failure']) assert.equal(await abriu(outcome, main('outra')), true, 'chegou a publicar: avisa sempre')
+})
+
+test('aviso de falha fecha sozinho só depois de uma publicação boa e só o aviso certo', async () => {
+  const secao = passo('Fechar o aviso de falha depois de uma publicação boa')
+  assert.match(secao, /if: success\(\)/)
+  assert.ok(pages.indexOf('name: Fechar o aviso de falha') > pages.indexOf('name: Conferir a interface no endereço publicado'))
+  const fechou = async data => {
+    const chamadas = []
+    const github = { rest: { issues: { listForRepo: async () => ({ data }), createComment: async i => chamadas.push(['comentário', i.issue_number]), update: async i => chamadas.push([i.state, i.issue_number]) } } }
+    await new AsyncFunction('github', 'context', roteiro(secao))(github, contexto)
+    return chamadas
+  }
+  const title = 'Deploy da página de cotações falhou'
+  assert.deepEqual(await fechou([{ number: 1, title: 'Outro aviso' }, { number: 2, title, pull_request: {} }, { number: 878, title }]), [['comentário', 878], ['closed', 878]])
+  assert.deepEqual(await fechou([{ number: 1, title: 'Outro aviso' }]), [])
 })
 
 test('unsupported B3 year stays blocked and verified year identifies its official source', () => {
