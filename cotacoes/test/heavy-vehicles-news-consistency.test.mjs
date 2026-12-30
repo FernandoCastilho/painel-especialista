@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
-const source = name => readFile(new URL(`../src/${name}`, import.meta.url), 'utf8')
+const source = name => ['Resumo.jsx','HistoryChart.jsx','FinameMateriais.jsx','KnowledgeMap.jsx'].includes(name) ? Promise.resolve(fonteModulo(name)) : readFile(new URL(`../src/${name}`, import.meta.url), 'utf8')
 const resumo = await source('Resumo.jsx')
 const setores = await source('SetoresLegado.jsx')
 

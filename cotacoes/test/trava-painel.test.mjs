@@ -91,7 +91,7 @@ test('main.jsx renderiza o App em paralelo com a trava', () => {
 test('main.jsx troca para a trava e só conta acesso com o painel aberto', () => {
   assert.match(main, /if \(telaAtual !== 'trava'\) renderizarTrava\(estado\.mensagem\)/)
   assert.match(main, /if \(!travado\) contarAcessoSeAberto\(\)/)
-  assert.match(main, /if \(telaAtual !== 'app' \|\| contagemIniciada\) return/)
+  assert.match(main, /if \(telaAtual !== 'app' \|\| contagemIniciada \|\| new URLSearchParams\(window\.location\.search\)\.has\('cartao'\)\) return/)
   assert.ok(main.indexOf('iniciarContagem()') > main.indexOf('function contarAcessoSeAberto()'))
 })
 

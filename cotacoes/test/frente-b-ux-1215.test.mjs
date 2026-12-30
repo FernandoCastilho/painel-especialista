@@ -3,8 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { finameGradeTexto } from '../src/bndesEml.js'
+import { fonteModulo } from './helpers/fonteModulo.mjs'
 
-const read = name => readFile(new URL(`../src/${name}`, import.meta.url), 'utf8')
+const read = name => ['Resumo.jsx','HistoryChart.jsx','FinameMateriais.jsx','KnowledgeMap.jsx'].includes(name) ? Promise.resolve(fonteModulo(name)) : readFile(new URL(`../src/${name}`, import.meta.url), 'utf8')
 const novoGiro = name => read('../giro/dist/' + name)
 const readRoot = name => readFile(new URL(`../../${name}`, import.meta.url), 'utf8')
 

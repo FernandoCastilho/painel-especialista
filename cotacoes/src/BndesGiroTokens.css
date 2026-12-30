@@ -1,0 +1,15 @@
+/* Cores do BNDES no visual do Capital de Giro. Um lugar só para os dois temas.
+   Os valores são os mesmos aprovados em 28/12/2026; o desenho da tela não muda. */
+:root[data-theme="dark"] body:not(#u) .bw .cx-finame.bq {
+  --bw-card: #1C1C1E; --bw-g2: #1C1C1E; --bw-soft: #2C2C2E; --cx-field-bg: #111113; --bw-line: #3A3A3C; --bw-field-line: #6E6E73;
+  --bw-ink: #F5F5F7; --bw-mut: #AEAEB2; --bw-link: #FFC240; --bq-destaque: #FFB000; --p-strong: #2C2C2E; --p-on-strong: #F5F5F7; --bq-visto: #30D158; --bq-passa: #242426;
+}
+:root[data-theme="light"] body:not(#u) .bw .cx-finame.bq {
+  --bw-card: #FFFFFF; --bw-g2: #FFFFFF; --bw-soft: #F4F4F4; --cx-field-bg: #FFFFFF; --bw-line: #D4D3CE; --bw-field-line: #5C5B57;
+  --bw-ink: #1E1E1E; --bw-mut: #5C5B57; --bw-link: #865500; --bq-destaque: #865500; --p-strong: #F8F0DC; --p-on-strong: #1E1E1E; --bq-visto: #15803D; --bq-passa: #F4F4F4;
+}
+/* A caixa de fora fica acima da calculadora: as variáveis dela não sobem sozinhas.
+   Por isso a mesma paleta clara entra aqui, com os valores já aprovados. */
+:root[data-theme="light"] body:not(#u) .bw:has(> .bw-simulation:not([hidden]) > div:not([hidden]) > .cx-finame.bq) {
+  --bw-line: #D4D3CE; --bw-soft: #F4F4F4;
+}
