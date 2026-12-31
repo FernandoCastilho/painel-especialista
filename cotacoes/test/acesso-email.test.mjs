@@ -289,6 +289,18 @@ test('script: só entram o e-mail pessoal e os domínios das propriedades; lista
   assert.equal(vazio.emails.length, 0)
 })
 
+test('script: a lista escrita no Google vale no lugar da propriedade de domínios', () => {
+  const s = criarScript({ semLista: true, dominiosFixos: 'empresa.test, banco.test' })
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'ana@empresa.test' }).ok, true)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'bia@banco.test' }).ok, true)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'a@sub.empresa.test' }).ok, false)
+  s.setDominios('outro.test')
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'outra@empresa.test' }).ok, true)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: 'a@outro.test' }).ok, false)
+  const fonte = readFileSync(new URL('../../docs/cadastro-email/cadastro.gs', import.meta.url), 'utf8')
+  assert.match(fonte, /^var DOMINIOS_FIXOS = ''$/m, 'nenhum domínio no repositório')
+})
+
 test('script: e-mail pessoal só entra sem código com a chave do aparelho; só e-mail, alias e equipe não', () => {
   const s = criarScript()
   const email = 'pessoal@exemplo.test'
@@ -296,16 +308,18 @@ test('script: e-mail pessoal só entra sem código com a chave do aparelho; só 
   assert.equal(s.chamarScript({ acao: 'pedir', email: 'pessoal+alias@exemplo.test' }).ok, false)
   const chave = 'chave-de-teste-com-mais-de-32-caracteres'
   s.setChaveAparelho(chave)
+  assert.equal(s.chamarScript({ acao: 'pedir', email, chaveAparelho: chave }).token, undefined, 'desligada por padrão: chave certa também pede código')
+  s.ligarEntradaPorChave()
   const semChave = s.chamarScript({ acao: 'pedir', email: ' Pessoal@Exemplo.TEST ' })
   assert.equal(semChave.ok, true); assert.equal(semChave.token, undefined, 'só o e-mail não entra: cai no código')
-  assert.equal(s.emails.length, 1)
+  assert.equal(s.emails.length, 2)
   const errada = s.chamarScript({ acao: 'pedir', email, chaveAparelho: 'chave-errada-com-mais-de-32-caracteres!' })
   assert.equal(errada.token, undefined, 'chave errada não entra direto')
   const r = s.chamarScript({ acao: 'pedir', email, chaveAparelho: chave })
   assert.equal(r.ok, true)
   assert.equal(r.direto, true)
   assert.ok(r.token, 'sessão pronta, sem código')
-  assert.equal(s.emails.length, 2, 'entrada direta não envia e-mail novo')
+  assert.equal(s.emails.length, 3, 'entrada direta não envia e-mail novo')
   assert.ok(Math.abs(r.expiraEm - Date.now() / 1000 - DURACAO_SESSAO_S) < 5, 'sessão do pessoal também vale 30 dias')
   assert.equal(s.chamarScript({ acao: 'validar', email, token: r.token }).ok, true)
   assert.equal(s.linhas.filter((l) => l[2] === 'entrada direta').length, 1)
@@ -313,7 +327,7 @@ test('script: e-mail pessoal só entra sem código com a chave do aparelho; só 
   const equipe = s.chamarScript({ acao: 'pedir', email: 'ana@empresa.test' })
   assert.equal(equipe.ok, true)
   assert.equal(equipe.token, undefined)
-  assert.equal(s.emails.length, 3)
+  assert.equal(s.emails.length, 4)
   // Bloqueado barra até o pessoal. A lista fixa não depende mais da propriedade antiga.
   s.bloq.appendRow([email])
   assert.equal(s.chamarScript({ acao: 'pedir', email }).ok, false)
