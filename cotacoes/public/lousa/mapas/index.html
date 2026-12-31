@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mapa mental da Lousa</title>
 <!-- Editor de mapas da Lousa. Não fala com nenhum site: nem busca, nem envia. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+xx2NpJze3oSz80012OeybFCDmIzvZY6o0G7Yh106+Y=' 'sha256-xOBXOe3oljkf1OAALg6yuGuWrTrUUCfDuei3MWHHRG4='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+xx2NpJze3oSz80012OeybFCDmIzvZY6o0G7Yh106+Y=' 'sha256-QKyutYA02PpZKA82uREnZZfWCZPMbrlv8qHq0NL0Hpc='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
 <script>
 // Tema: o mesmo da Lousa, que copia o do Painel.
 {const casa=parent.document.documentElement,vestir=()=>{document.documentElement.dataset.theme=casa.dataset.theme==='light'?'light':'dark'};vestir();new MutationObserver(vestir).observe(casa,{attributes:true,attributeFilter:['data-theme']})}
@@ -262,7 +262,7 @@ const escuro=()=>{const t=document.documentElement.dataset.theme;return t?t==='d
 const BLOCO={},PRE='mapas-especialista:';let guarda=true;
 const ler=k=>{if(BLOCO)return null;try{return localStorage.getItem(PRE+k)}catch{guarda=false;return null}};
 const gravar=(k,v)=>{if(BLOCO){if(k.startsWith('mapa:'))BLOCO.gravou?.();return true}try{localStorage.setItem(PRE+k,v);return true}catch{return false}};
-let mapas={},m,sel=null,sel2=null,selRel=null,vista='mapa',feitos=[],refeitos=[],suja=false,relogio;
+let mapas={},m,sel=null,sel2=null,selRel=null,vista='mapa',feitos=[],refeitos=[],refeitosAntes=[],suja=false,relogio;
 const corOk=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c),num=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b,txt=(x,n)=>String(x??'').slice(0,n);
 /* Só entra no desenho o que tem formato conhecido. O que falta quer dizer "automático". */
 function limpaExtra(o,prof,ids){
@@ -289,10 +289,14 @@ function limpaFolha(f,i){
   if('tema'in o&&!TEMAS[o.tema])delete o.tema;if('linha'in o&&!LINHAS[o.linha])delete o.linha;if('espessura'in o&&![1,2,3,5,8].includes(o.espessura))delete o.espessura;
   return o;
 }
+const LIMITE=20000; // letras por tópico
+/* Texto maior que o limite, vindo de arquivo: o resto vira subtópicos, para nada se perder. */
+const partes=t=>{const r=[];for(let i=0;i<t.length&&r.length<250;){let f=Math.min(t.length,i+LIMITE);if(f<t.length&&/[\ud800-\udbff]/.test(t[f-1]))f--;r.push(t.slice(i,f));i=f}return r.length?r:['']};
 function limpa(n,prof=0,ids=new Set()){
   if(!n||typeof n!=='object'||prof>200)return null;
   let id=typeof n.id==='string'&&/^[\w-]{1,40}$/.test(n.id)&&!ids.has(n.id)?n.id:uid();ids.add(id);
-  return limpaExtra({...n,id,texto:String(n.texto??'').slice(0,5000),recolhido:!!n.recolhido,filhos:(Array.isArray(n.filhos)?n.filhos:[]).map(f=>limpa(f,prof+1,ids)).filter(Boolean)},prof,ids);
+  const [texto,...resto]=partes(String(n.texto??''));
+  return limpaExtra({...n,id,texto,recolhido:!!n.recolhido,filhos:[...resto.map(x=>({texto:x})),...(Array.isArray(n.filhos)?n.filhos:[])].map(f=>limpa(f,prof+1,ids)).filter(Boolean)},prof,ids);
 }
 function valida(o){
   if(!o||!Array.isArray(o.folhas)||!o.folhas.length)return null;
@@ -346,7 +350,7 @@ const clona=(n,topoC=true)=>{const nv=new Map,filhos=n.filhos.map(f=>{const c=cl
 /* Seleção de irmãos vizinhos: do tópico escolhido até o do Shift+clique. */
 function faixaSel(){if(!sel2)return[sel];const a=acha(sel),b=acha(sel2);if(!a?.pai||a.pai!==b?.pai)return[sel];return a.pai.filhos.slice(Math.min(a.i,b.i),Math.max(a.i,b.i)+1).map(f=>f.id)}
 const foto=()=>JSON.stringify({folhas:m.folhas,folha:m.folha,sel});
-function marca(){feitos.push(foto());if(feitos.length>300)feitos.shift();refeitos=[]}
+function marca(){feitos.push(foto());if(feitos.length>300)feitos.shift();refeitosAntes=refeitos;refeitos=[]}
 function muda(fn){marca();fn();mudou();pinta()}
 function volta(de,para){
   if(edicao)fecha(true);if(!de.length)return;
@@ -400,7 +404,7 @@ function deTexto(t){
     const h=l.match(/^(#{1,6})\s+(.*)$/),b=l.match(/^(\s*)(?:[-*+]\s+|\d+[.)]\s+)?(.*)$/);
     const p=h?h[1].length:10+b[1].replace(/\t/g,'    ').length,x=(h?h[2]:b[2]).trim().replace(/<br\s*\/?>/gi,'\n');
     while(pil.at(-1).p>=p)pil.pop();
-    const n=T(x.slice(0,5000));pil.at(-1).n.filhos.push(n);pil.push({p,n});
+    const [x1,...resto]=partes(x),n=T(x1,resto.map(r=>T(r)));pil.at(-1).n.filhos.push(n);pil.push({p,n});
   }
   return top.filhos;
 }
@@ -409,9 +413,14 @@ function deTexto(t){
 const cx=document.createElement('canvas').getContext('2d'),larg=new Map;
 const FONTE=[[24,700,31],[17,650,23],[15,450,21]];
 const mede=(s,f)=>{const k=f[0]+'|'+f[1]+'|'+s;let w=larg.get(k);if(w===undefined){cx.font=`${f[1]} ${f[0]}px ${FF}`;w=cx.measureText(s).width;if(larg.size>9000)larg.clear();larg.set(k,w)}return w};
-function quebra(t,f,max=260){const out=[];for(const par of (t||' ').split('\n')){let l='';for(let p of par.split(' ')){
-  while(mede(p,f)>max){if(l){out.push(l);l=''}let k=p.length;while(k>1&&mede(p.slice(0,k),f)>max)k--;out.push(p.slice(0,k));p=p.slice(k)}
-  const c=l?l+' '+p:p;if(mede(c,f)>max){out.push(l);l=p}else l=c}out.push(l)}return out}
+/* Quantas letras de uma palavra sem espaços cabem na linha. Busca pela metade: texto enorme não trava a página. */
+function cabem(p,f,max,k){const cabe=n=>{cx.font=`${f[1]} ${f[0]}px ${FF}`;return cx.measureText(p.slice(0,n)).width<=max};
+  let a=1,b=Math.max(2,k);while(b<p.length&&cabe(b)){a=b;b*=2}b=Math.min(b,p.length);
+  while(b-a>1){const q=a+b>>1;if(cabe(q))a=q;else b=q}
+  return a>1&&/[\ud800-\udbff]/.test(p[a-1])?a-1:a}
+function quebra(t,f,max=260){const out=[],passa=p=>p.length>300?cabem(p,f,max,64)<p.length:mede(p,f)>max;for(const par of (t||' ').split('\n')){let l='';for(let p of par.split(' ')){
+  if(passa(p)){if(l){out.push(l);l=''}let i=0,k=32;for(let r=p;r.length>1&&(r.length>300||mede(r,f)>max);r=p.slice(i)){k=cabem(r.slice(0,4*LIMITE),f,max,k);if(k>=r.length)break;out.push(r.slice(0,k));i+=k}p=p.slice(i)}
+  const c=l?l+' '+p:p;if(l&&mede(c,f)>max){out.push(l);l=p}else l=c}out.push(l)}return out}
 /* ---------- Cores: tema, fundo e contraste ---------- */
 const TEMAS={
   painel:{nome:'Padrão'},
@@ -458,7 +467,7 @@ function dispoe(F,tudo=false){
   const med=(n,d,ctx,topo=false,res=false)=>{
     const s=n.estilo||{},f=FONTE[Math.min(d,2)],est=F.estFoco&&d===0?F.estFoco:ctx==='espinha'?'costela':topo?(ESTRUTURAS[n.estrutura]?n.estrutura:d===0?'mapa':'logico'):['logico','organograma','arvore'].includes(n.estrutura)?n.estrutura:herda(ctx);
     const forma=FORMAS[s.forma]?s.forma:d<2||res||ctx==='organograma'?'caixa':'sublinhado',cheio=d<2;
-    const ed=digita?.id===n.id?digita:null,ls=quebra(ed?ed.el.value:n.texto,f,d?260:340),mk=(n.marcas||[]).length*21,gl=((n.nota?1:0)+(n.link?1:0))*20,et=(n.etiquetas||[]).map(t=>({t,w:mede(t,[12,550])+14}));
+    const ed=digita?.id===n.id?digita:null,ls=quebra(ed?ed.el.value:n.texto,f,d?260:340).concat(Array(ed?.mais||0).fill('')),mk=(n.marcas||[]).length*21,gl=((n.nota?1:0)+(n.link?1:0))*20,et=(n.etiquetas||[]).map(t=>({t,w:mede(t,[12,550])+14}));
     const tw=Math.max(24,...ls.map(l=>mede(l,f))),ew=et.reduce((a,x)=>a+x.w+5,-5);
     const im=n.imagem,ik=im?Math.min(1,(d<2?200:160)/im.w,140/im.h):0,iw=im?im.w*ik:0,ih=im?im.h*ik:0,al=im?ih+7:0,lt=mk+tw+gl;
     const cw=Math.max(lt,ew,iw),ch=ls.length*f[2]+(et.length?25:0)+al,folgaT=im?(cw-Math.max(lt,ew))/2:0;
@@ -572,7 +581,7 @@ function linhaDe(o,F){
 
 /* ---------- Desenho ---------- */
 const MARCAS={'prioridade-1':['1','#b3261e','Prioridade 1'],'prioridade-2':['2','#a34700','Prioridade 2'],'prioridade-3':['3','#1f5fbf','Prioridade 3'],feito:['✓','#1c7a3d','Feito'],duvida:['?','#6244bd','Dúvida'],alerta:['!','#8a5a00','Atenção'],estrela:['★','#7a5200','Destaque'],bandeira:['⚑','#a82a63','Acompanhar']};
-const marca1=(id,x,y)=>{const k=MARCAS[id]||['•','#5c5b57'];return`<circle cx="${x}" cy="${y}" r="8.5" fill="${k[1]}" stroke="#fff" stroke-width="1.2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${k[0]}</text>`};
+const marca1=(id,x,y)=>{const k=Object.hasOwn(MARCAS,id)&&MARCAS[id]||['•','#5c5b57'];return`<circle cx="${x}" cy="${y}" r="8.5" fill="${k[1]}" stroke="#fff" stroke-width="1.2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${k[0]}</text>`};
 function forma(o,at){const{x,y,w,h}=o;switch(o.forma){
   case'elipse':return`<ellipse cx="${x+w/2}" cy="${y+h/2}" rx="${w/2}" ry="${h/2}" ${at}/>`;
   case'losango':return`<path d="M${x+w/2} ${y}L${x+w} ${y+h/2}L${x+w/2} ${y+h}L${x} ${y+h/2}Z" ${at}/>`;
@@ -652,20 +661,23 @@ function posEdita(){const{id,el}=edicao,o=L.por[id];if(!o)return;const e=escalaE
   const fg=o.solo&&o.tx/o.se<10?6*k:0;x-=fg;w+=2*fg;
   if(o.solo){q.paddingLeft=Math.max(0,o.tx*v.k+fg-2)+'px';q.paddingTop=q.paddingBottom=Math.max(0,o.ty*v.k-2)+'px';q.paddingRight=Math.max(0,w-(fg+o.tx*v.k+(o.tw+4)*k)-2)+'px'}
   else{q.padding=Math.max(0,p-2)+'px';w=(o.tw+4)*k+2*p;a=h*k+2*p;x+=o.tx*v.k-p;y+=o.ty*v.k-p}
-  q.left=x+'px';q.top=y+'px';q.width=w+'px';q.height=a+'px'}
+  q.left=x+'px';q.top=y+'px';q.width=w+'px';q.height=a+'px';
+  /* Tabulação e espaços repetidos ocupam mais no campo do que na conta: o tópico ganha as linhas que faltam. */
+  const falta=Math.round((el.scrollHeight-el.clientHeight)/(o.f[2]*k));if(falta>0&&edicao.voltas<6){edicao.voltas++;edicao.mais+=falta;pintaMapa()}}
+const cheio=el=>{if(el.value.length>=LIMITE)avisa('Este tópico chegou ao limite de 20 mil letras. Continue em outro tópico')};
 function edita(id,{novo=false,texto=null}={}){
   if(edicao)fecha(true);const a=acha(id);if(!a)return;
-  const el=document.createElement('textarea');el.id='edita';el.setAttribute('aria-label','Texto do tópico');el.value=texto??a.n.texto;el.rows=1;edicao={id,el,novo};
+  const el=document.createElement('textarea');el.id='edita';el.setAttribute('aria-label','Texto do tópico');el.value=texto??a.n.texto;el.rows=1;el.maxLength=LIMITE;edicao={id,el,novo,mais:0,voltas:0};
   $('#palco').append(el);pintaMapa();mostra(id);el.focus({preventScroll:true});if(texto===null)el.select();
-  el.oninput=()=>{pintaMapa();mostra(id)};el.onblur=()=>edicao?.el===el&&fecha(true);
-  el.onkeydown=e=>{e.stopPropagation();if(e.isComposing)return;
+  el.oninput=()=>{edicao.mais=edicao.voltas=0;pintaMapa();mostra(id);cheio(el)};el.onblur=()=>edicao?.el===el&&fecha(true);
+  el.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&/^[fso]$/i.test(e.key))return;e.stopPropagation();if(e.isComposing||e.keyCode===229)return; // 229: Safari, letra ainda sendo composta
     if(e.key==='Escape'){e.preventDefault();fecha(false);mapaEl.focus()}
     else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(fecha(true))cria('depois');else mapaEl.focus()}
     else if(e.key==='Tab'){e.preventDefault();if(fecha(true))cria('filho');else mapaEl.focus()}};
 }
 function fecha(ok){
   const e=edicao;if(!e)return true;edicao=null;const t=e.el.value.trim();e.el.remove();const a=acha(e.id);if(!a)return true;
-  if(e.novo&&(!ok||!t)){const s=JSON.parse(feitos.pop());m.folhas=s.folhas;selRel=null;sel=acha(s.sel)?s.sel:raiz().id;mudou();pinta();return false}
+  if(e.novo&&(!ok||!t)){const s=JSON.parse(feitos.pop());refeitos=refeitosAntes;m.folhas=s.folhas;selRel=null;sel=acha(s.sel)?s.sel:raiz().id;mudou();pinta();return false}
   if(ok&&t!==a.n.texto){if(!e.novo)marca();a.n.texto=t;mudou()}
   pinta();return true;
 }
@@ -772,15 +784,15 @@ $('#zoom').onclick=e=>{const z=e.target.dataset.z;if(z==='+')amplia(1.25);if(z==
 /* ---------- Lista ---------- */
 const lista=$('#lista'),folha=$('#lista .folha');let digitando=null,pausa;
 function pintaLista(){let h='';const f=(n,d,bola='•')=>{const k=kids(n).length;
-  h+=`<div class="lin d${Math.min(d,2)}${achados?.has(n.id)?' acha':''}" data-id="${n.id}" style="--d:${d}">${d&&k?`<button data-l="dobra" aria-expanded="${!n.recolhido}" aria-label="${n.recolhido?'Abrir':'Recolher'} subtópicos">${n.recolhido?'▸ '+(conta(n)-1):'▾'}</button>`:`<span class="bola"${bola==='•'?'':' title="Resumo"'}>${d?bola:''}</span>`}<textarea rows="1" aria-label="Tópico, nível ${d+1}" placeholder="Escreva aqui">${esc(n.texto)}</textarea><button data-l="mais" aria-label="Adicionar subtópico" title="Adicionar subtópico">+</button></div>`;
+  h+=`<div class="lin d${Math.min(d,2)}${achados?.has(n.id)?' acha':''}" data-id="${n.id}" style="--d:${d}">${d&&k?`<button data-l="dobra" aria-expanded="${!n.recolhido}" aria-label="${n.recolhido?'Abrir':'Recolher'} subtópicos">${n.recolhido?'▸ '+(conta(n)-1):'▾'}</button>`:`<span class="bola"${bola==='•'?'':' title="Resumo"'}>${d?bola:''}</span>`}<textarea rows="1" maxlength="${LIMITE}" aria-label="Tópico, nível ${d+1}" placeholder="Escreva aqui">${esc(n.texto)}</textarea><button data-l="mais" aria-label="Adicionar subtópico" title="Adicionar subtópico">+</button></div>`;
   if(!n.recolhido){n.filhos.forEach(x=>f(x,d+1));(n.resumos||[]).forEach(x=>f(x.topico,d+1,'}'))}};const fl=combinam();f(acha(topoId()).n,0);const so=foco?[]:m.folhas[m.folha].soltos||[];if(so.length){h+='<h2 class="titSoltos">Tópicos soltos</h2>';so.forEach(x=>f(x,1))}const y=lista.scrollTop;folha.innerHTML=h;if(fl)folha.querySelectorAll('.lin').forEach(l=>l.classList.toggle('fraca',!fl.has(l.dataset.id)));if(!CSS.supports('field-sizing','content'))folha.querySelectorAll('textarea').forEach(alto);lista.scrollTop=y}
 const alto=t=>{if(CSS.supports('field-sizing','content'))return;t.style.height='0';t.style.height=t.scrollHeight+'px'};
 function foca(id,fim=true){const t=folha.querySelector(`[data-id="${id}"] textarea`);if(!t)return;sel=id;t.focus();const p=fim?t.value.length:0;t.setSelectionRange(p,p);t.scrollIntoView({block:'nearest'})}
 lista.addEventListener('focusin',e=>{const r=e.target.closest('.lin');if(r&&e.target.matches('textarea')){sel=r.dataset.id;sel2=selRel=null;digitando=null;$('[data-a=apagar]').disabled=sel===raiz().id}});
-lista.addEventListener('input',e=>{const id=e.target.closest('.lin').dataset.id;if(digitando!==id){marca();digitando=id;$('[data-a=desfazer]').disabled=false;$('[data-a=refazer]').disabled=true}clearTimeout(pausa);pausa=setTimeout(()=>digitando=null,900);acha(id).n.texto=e.target.value;alto(e.target);mudou();$('#titulo').value=m.titulo});
+lista.addEventListener('input',e=>{const id=e.target.closest('.lin').dataset.id;if(digitando!==id){marca();digitando=id;$('[data-a=desfazer]').disabled=false;$('[data-a=refazer]').disabled=true}clearTimeout(pausa);pausa=setTimeout(()=>digitando=null,900);acha(id).n.texto=e.target.value;alto(e.target);cheio(e.target);mudou();$('#titulo').value=m.titulo});
 lista.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;sel=b.closest('.lin').dataset.id;if(b.dataset.l==='mais')cria('filho');else dobra(sel)});
 lista.addEventListener('keydown',e=>{
-  if(!e.target.matches('textarea')||e.isComposing)return;const t=e.target,mod=e.metaKey||e.ctrlKey,k=e.key,vis=$$('#lista .lin').map(x=>x.dataset.id),i=vis.indexOf(sel);
+  if(!e.target.matches('textarea')||e.isComposing||e.keyCode===229)return;const t=e.target,mod=e.metaKey||e.ctrlKey,k=e.key,vis=$$('#lista .lin').map(x=>x.dataset.id),i=vis.indexOf(sel);
   const ir=j=>{if(vis[j]){e.preventDefault();foca(vis[j])}};
   if(mod&&k.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();const s=e.shiftKey;s?volta(refeitos,feitos):volta(feitos,refeitos);foca(sel)}
   else if(mod&&k==='/'){e.preventDefault();e.stopPropagation();dobra(sel);foca(sel)}

@@ -9,3 +9,5 @@
 .lousa .properties-content:has(.cores-painel) { gap: .6rem; }
 /* No celular a roda cresce, para o dedo acertar as fatias de dentro. */
 @media (max-width: 760px) { .lousa [data-prevent-outside-click] > :has(.cores-painel) { max-width: 19.5rem !important; width: 19.5rem; } .lousa .cores-fileira { gap: .6rem; } }
+/* Post-it no celular: só as seis cores. */
+.lousa .color-picker-content:has(.cores-notas)>:not(.cores-notas,.color-picker__title){display:none}

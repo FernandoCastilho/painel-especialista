@@ -1,4 +1,4 @@
-/* global window */
+/* global document, window */
 // Cores da Lousa: roda, fileira do Itaú e neutros no painel de preenchimento, e a cor automática do texto.
 //
 // Cor exata: "#rrggbbff" (ou "#rgbf"). O "ff" no fim é opacidade total, então a cor é a mesma, mas avisa o editor
@@ -14,7 +14,9 @@
     ["Roxo", "#6616a0"], ["Magenta", "#bb2a6f"], ["Vermelho", "#eb3323"], ["Laranja", "#ee7c30"], ["Âmbar", "#f3ab3e"], ["Dourado", "#f7d348"],
   ];
   const CLAREIA = [0, 0.2, 0.4, 0.6, 0.8]; // da borda para o centro
-  const ITAU = [["Laranja", "#ff6200ff"], ["Amarelo", "#ffd400ff"], ["Azul", "#0131ffff"], ["Verde", "#00a868ff"], ["Rosa", "#ff5a9dff"]]; // laranja e azul: medidos no site do Itaú Empresas; os outros são aproximados, sem código oficial
+  // Laranja e azul: medidos no site do banco. Azul-escuro: código do próprio site. Amarelo e verdes: medidos na paleta divulgada pelo banco em dezembro de 2023, que não tem rosa.
+  const ITAU = [["Laranja", "#ff6200ff"], ["Amarelo", "#fed101ff"], ["Verde-claro", "#add331ff"], ["Verde", "#009318ff"], ["Azul", "#0131ffff"], ["Azul-escuro", "#000d3cff"]];
+  const NOTAS = [["Amarelo", "#ffec99"], ["Rosa", "#fcc2d7"], ["Verde", "#b2f2bb"], ["Azul", "#a5d8ff"], ["Laranja", "#ffd8a8"], ["Roxo", "#d0bfff"]];
   const NEUTROS = [["Sem preenchimento", "transparent"], ["Branco", BRANCO], ["Cinza-claro", "#d4d4d4ff"], ["Cinza", "#8c8c8cff"], ["Cinza-escuro", "#4a4a4aff"], ["Preto", PRETO]];
 
   const tom = (hex, t) => "#" + [1, 3, 5].map((i) => { const n = parseInt(hex.slice(i, i + 2), 16); return Math.round(n + (255 - n) * t).toString(16).padStart(2, "0"); }).join("") + "ff";
@@ -38,6 +40,8 @@
         style: { "--swatch-color": c }, ...pega(c), children: f.jsx("div", { className: "color-picker__button-outline" }),
       }, c)) }),
     ] });
+    // Post-it no celular: só as seis cores dele. A lista "fora" só vem preenchida quando o alvo é post-it.
+    if (fora && document.querySelector(".lousa--mobile")) return f.jsx("div", { className: "cores-painel cores-notas", children: fileira("Post-it", NOTAS) });
     return f.jsxs("div", { className: "cores-painel", children: [
       f.jsxs("svg", { className: "cores-roda", viewBox: "-100 -100 200 200", role: "group", "aria-label": "Roda de cores", children: [
         ...FATIAS.map(fatia),

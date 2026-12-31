@@ -2,6 +2,15 @@
 // destaques: o que aparece aberto na tela Novidades da semana. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '31/12/2026',
+    destaques: ['Lousa Especialista: desenho de processo com apresentação passo a passo'],
+    items: [
+      'Na Lousa, escolha Processo para desenhar fases e responsáveis. Edite o título, o detalhe e o selo de cada etapa e arraste de uma etapa à outra para ligar. Em Apresentar fluxo, use as setas ou os botões Anterior e Próximo para mostrar cada passo no seu ritmo.',
+      'A barra da Lousa ficou estável em janelas estreitas. O mapa guarda o texto na troca de aba e o post-it acompanha a área ao ser movido.',
+      'A Lousa atualizou a paleta de cores e reuniu as seis cores dos post-its no celular.',
+    ],
+  },
+  {
     date: '30/12/2026',
     destaques: ['Aprender: CRI e CRA novos com IR de 5% pela Lei 15.588', 'Lousa Especialista: vários quadros, mapa mental, post-it, listas e caracteres', 'Lousa Especialista: apresentação com laser, lápis e texto', 'Lousa Especialista: itens do Painel pela barra /', 'Gráficos do Painel com a escala Semana'],
     items: [

@@ -100,8 +100,12 @@ const abrirArquivo = async (t, arquivo) => {
       await context.close()
     }
 
+    await require('./smoke-processo.cjs')(browser, base, out)
+
     // Edição dos cartões no Painel, incluindo o que acontece ao sair do campo.
     const cartao = await browser.newPage({ locale: 'pt-BR' })
+    // A data da simulação determina os valores esperados de parcela e CET.
+    await cartao.clock.setFixedTime(new Date('2026-12-30T15:00:00Z'))
     const abrirCartao = async comando => {
       await cartao.goto(base + '/?cartao=' + encodeURIComponent(comando))
       await cartao.locator('.lc-iof, .lc-calculo').waitFor()

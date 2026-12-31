@@ -1,0 +1,42 @@
+#processoBarra{position:fixed;z-index:4;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;padding:6px 8px;border-radius:12px;border:1px solid #3a3a42;background:#1f1f25;color:#f1f1f4;font:500 13px/1.2 Inter,sans-serif;box-shadow:0 4px 14px rgb(0 0 0/.25);width:max-content;box-sizing:border-box}
+#processoBarra[hidden],#processoAlcas[hidden],#processoAlvo[hidden]{display:none}
+#processoBarra div{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+#processoBarra button{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none}
+#processoBarra .selos button{cursor:grab;touch-action:none;padding:0 8px 0 4px}
+#processoBarra button:hover{background:rgb(255 255 255/.1)}
+#processoBarra button:focus-visible{outline:2px solid #ffb000;outline-offset:1px}
+#processoBarra [data-acao=organizar]{background:#ffb000;color:#1b1b1f;font-weight:600}
+#processoBarra [data-acao=organizar]:hover{background:#ffc53d}
+html[data-theme=light] #processoBarra{background:#fff;color:#1b1b1f;border-color:#d5d5dc}
+html[data-theme=light] #processoBarra button:not([data-acao=organizar]):hover{background:#efeff3}
+#processoAlcas{position:fixed;left:0;top:0;z-index:3}
+#processoAlcas button{position:absolute;left:-8px;top:-8px;width:16px;height:16px;padding:0;border:2px solid #fff;border-radius:50%;background:#0131ff;box-shadow:0 0 0 1px rgb(0 0 0/.35);cursor:crosshair;touch-action:none}
+#processoAlcas button::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+#processoAlcas button:hover{background:#ff6200}
+#processoFio{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:none}
+#processoFio.puxando{display:block}
+#processoFio path{fill:none;stroke:#ff6200;stroke-width:2.5;stroke-dasharray:7 5}
+#processoAlvo{position:fixed;z-index:3;border:3px solid #ff6200;border-radius:14px;pointer-events:none;box-sizing:border-box}
+.processo-fantasma{position:fixed;left:0;top:0;z-index:30;pointer-events:none;filter:drop-shadow(0 3px 6px rgb(0 0 0/.4))}
+@media (max-width:1000px){#processoBarra .selos span{display:none}#processoBarra .selos button{padding:0 5px}}
+@media (max-width:760px){#processoBarra button{min-height:40px;min-width:40px;justify-content:center;padding:0 8px}#processoBarra .selos button{padding:0 6px}}
+html.comProcesso .lousa .floating-status-stack.floating-status-stack.floating-status-stack{bottom:calc(var(--processo-topo) - 16px)}
+#processoBarra [data-acao=apresentar]{background:#1743bf;color:white}
+#processoBarra [data-acao=apresentar]:hover{background:#133699!important}
+#processoBarra button:focus-visible{outline:2px solid #ff9e43}
+#processoEditar{width:min(360px,calc(100vw - 28px));padding:22px;border:1px solid var(--line);border-radius:18px;color:var(--ink);background:var(--bg);box-sizing:border-box;font:500 15px/1.4 system-ui,sans-serif}
+#processoEditar::backdrop{background:#07153488}
+#processoEditar h2{margin:0 0 20px;font-size:21px}
+#processoEditar label{display:block;margin:14px 0}
+#processoEditar input{box-sizing:border-box;display:block;width:100%;font:400 16px system-ui;padding:11px;border:1px solid var(--line);color:inherit;background:var(--papel);margin-top:4px;border-radius:8px}
+#processoEditar footer{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+#processoEditar button{cursor:pointer;min-height:44px;padding:0 16px;font:inherit;background:var(--soft);border:none;border-radius:9px;color:inherit}
+#processoEditar button[type=submit]{color:white;background:#1743bf}
+#processoEditar :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-height:510px){#processoBarra{max-height:98px;overflow:auto}}
+@media(max-width:1490px){#processoBarra .selos span{display:none}#processoBarra .selos button{padding:0 4px}}
+@media(max-width:760px){
+ #processoBarra{padding:4px;gap:3px}
+ #processoBarra button{padding:0 6px}
+ #processoBarra .acoes{gap:1px}
+}

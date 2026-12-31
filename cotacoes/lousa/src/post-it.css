@@ -1,2 +1,6 @@
 /* Com seis cores, a fileira passa da largura do painel: os quadradinhos ficam mais juntos. */
 .lousa .color-picker__top-picks:has(> :nth-child(6)){gap:1px}
+/* Botão do toque, junto do post-it que está sendo escrito. */
+.post-it-proximo{position:fixed;z-index:20;min-height:44px;padding:0 16px;border:1px solid rgb(255 255 255/.35);border-radius:8px;background:#1e1e1e;color:#fff;font:600 15px Inter,system-ui,sans-serif;touch-action:manipulation}
+.post-it-proximo[hidden]{display:none}
+.post-it-ponte{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none;font-size:16px}
