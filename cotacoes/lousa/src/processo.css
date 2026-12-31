@@ -24,14 +24,15 @@ html.comProcesso .lousa .floating-status-stack.floating-status-stack.floating-st
 #processoBarra [data-acao=apresentar]{background:#1743bf;color:white}
 #processoBarra [data-acao=apresentar]:hover{background:#133699!important}
 #processoBarra button:focus-visible{outline:2px solid #ff9e43}
-#processoEditar{width:min(360px,calc(100vw - 28px));padding:22px;border:none;border-radius:18px;color:#122343;background:white;box-sizing:border-box;font:500 15px/1.4 system-ui,sans-serif}
+#processoEditar{width:min(360px,calc(100vw - 28px));padding:22px;border:1px solid var(--line);border-radius:18px;color:var(--ink);background:var(--bg);box-sizing:border-box;font:500 15px/1.4 system-ui,sans-serif}
 #processoEditar::backdrop{background:#07153488}
 #processoEditar h2{margin:0 0 20px;font-size:21px}
 #processoEditar label{display:block;margin:14px 0}
-#processoEditar input{box-sizing:border-box;display:block;width:100%;font:400 16px system-ui;padding:11px;border:1px solid #9daac2;color:#122343;background:white;margin-top:4px;border-radius:8px}
+#processoEditar input{box-sizing:border-box;display:block;width:100%;font:400 16px system-ui;padding:11px;border:1px solid var(--line);color:inherit;background:var(--papel);margin-top:4px;border-radius:8px}
 #processoEditar footer{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
-#processoEditar button{cursor:pointer;min-height:44px;padding:0 16px;font:inherit;background:#edf2fc;border:none;border-radius:9px;color:#1743bf}
+#processoEditar button{cursor:pointer;min-height:44px;padding:0 16px;font:inherit;background:var(--soft);border:none;border-radius:9px;color:inherit}
 #processoEditar button[type=submit]{color:white;background:#1743bf}
+#processoEditar :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(max-height:510px){#processoBarra{max-height:98px;overflow:auto}}
 @media(max-width:1490px){#processoBarra .selos span{display:none}#processoBarra .selos button{padding:0 4px}}
 @media(max-width:760px){

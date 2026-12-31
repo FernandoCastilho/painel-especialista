@@ -103,6 +103,17 @@ async function conferir(browser, origem, out, {width,height,tema,toque}) {
     await page.waitForFunction(id=>window.lousaAPI.getAppState().selectedElementIds[id],primeira.id)
     await clicar(acao('editar'))
     const form = page.locator('#processoEditar')
+    const coresDoEditor = await form.evaluate(dialogo => {
+      const referencia = document.createElement('span')
+      referencia.style.backgroundColor = 'var(--bg)'
+      referencia.style.color = 'var(--ink)'
+      dialogo.append(referencia)
+      const esperado = getComputedStyle(referencia)
+      const estilo = getComputedStyle(dialogo)
+      const cores = [estilo.backgroundColor === esperado.backgroundColor, estilo.color === esperado.color]
+      referencia.remove()
+      return cores
+    })
     const campos = {titulo:'Analisar pedido',detalhe:'Verificar o valor',seloLivre:'Revisão PJ'}
     for (const [k,v] of Object.entries(campos)) await form.locator('[name="'+k+'"]').fill(v)
     await foto('editar')
@@ -209,6 +220,53 @@ async function conferir(browser, origem, out, {width,height,tema,toque}) {
       await page.waitForTimeout(250)
       console.log(nome,'Faixa estável em três alturas')
     }
+    const selecionar = id => page.evaluate(id =>
+      window.lousaAPI.updateScene({appState:{selectedElementIds:id ? {[id]:true} : {}}}),id)
+    const botaoSelo = selo => page.locator('#processoBarra [data-selo="'+selo+'"]')
+    for (const [i,selo] of ['digital','assistida','onerosa'].entries()) {
+      await selecionar(etapas[i].id)
+      await clicar(botaoSelo(selo))
+    }
+    await selecionar(primeira.id)
+    await clicar(botaoSelo('cliente'))
+    await clicar(botaoSelo('gargalo'))
+    await selecionar(null)
+    await clicar(acao('etapa'))
+    await clicar(form.getByRole('button',{name:'Salvar'}))
+    await form.waitFor({state:'hidden'})
+    await page.evaluate(([primeira,ultima]) => {
+      const api = window.lousaAPI
+      const itens = api.getSceneElementsIncludingDeleted()
+      const a = itens.find(e=>e.id===primeira), b = itens.find(e=>e.id===ultima)
+      const modelo = itens.find(e=>e.customData?.processo?.tipo==='seta')
+      const retorno = {
+        ...modelo, id:'seta-retorno-teste', index:null, x:b.x, y:b.y, boundElements:null,
+        width:Math.abs(a.x-b.x), height:Math.abs(a.y-b.y), points:[[0,0],[a.x-b.x,a.y-b.y]],
+        startBinding:{...modelo.startBinding,elementId:b.id}, endBinding:{...modelo.endBinding,elementId:a.id},
+      }
+      api.updateScene({elements:[...itens,retorno]})
+    },[primeira.id,etapas[2].id])
+    const comRetorno = await cena(page)
+    assert.equal(comRetorno.filter(e=>e.tipo==='seta').length,3,'retorno da última à primeira')
+    assert.equal(comRetorno.filter(e=>e.tipo==='etapa').length,4,'etapa nova sem ligações')
+    await clicar(acao('apresentar'))
+    await clicar(avancar)
+    assert.equal(await ap.locator('.ap-legenda strong').innerText(),campos.titulo,'cadeia mais à esquerda começa mesmo com retorno')
+    assert.deepEqual(await ap.locator('.ap-etapa .ap-selo-fixo').allTextContents(),['1','Cliente participa'])
+    assert.ok(await ap.locator('.ap-cartao').getByText('Descreva o ponto de atenção').isVisible())
+    await clicar(voltar)
+    assert.equal(await ap.locator('.ap-cartao').count(),0,'ao voltar um passo, o cartão sai junto da etapa')
+    await clicar(avancar)
+    while (!await avancar.isDisabled()) await clicar(avancar)
+    assert.equal(await ap.locator('.ap-etapa').count(),4)
+    assert.equal(await ap.locator('polyline').count(),3,'retorno é apresentado uma vez')
+    assert.match(await ap.locator('.ap-legenda strong').innerText(),/Nova etapa/)
+    assert.deepEqual(await ap.locator('.ap-etapa .ap-selo-fixo').allTextContents(),['1','Cliente participa','2','3'])
+    await foto('apresentar-retorno')
+    await clicar(ap.getByRole('button',{name:'Sair'}))
+    await ap.waitFor({state:'hidden'})
+    assert.deepEqual(await cena(page),comRetorno,'apresentação com retorno e cartões preserva a cena')
+    assert.deepEqual(coresDoEditor,[true,true],'editor acompanha as cores do tema')
     assert.deepEqual(erros,[])
     assert.deepEqual(externos,[])
     console.log(nome,'OK: inserir, editar, alinhar, oito passos manuais, setas animadas, reabrir sem perder os campos')

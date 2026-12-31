@@ -3,23 +3,17 @@ import "./processo.css";
 import { editarCampos } from "./editar-processo.js";
 import { apresentarProcesso } from "./apresentacao-processo.js";
 import { atualizarEscala, ajustarEscala } from "./escala-processo.js";
+import { papel as P, SELOS, etapaDoCartao as par } from "./itens-processo.js";
 // Processo na Lousa: fases no alto, raias ao lado, etapas ligadas por setas, selos e pontos de atenção.
 // Tudo é item comum do editor (retângulo, texto, seta, área); o papel de cada um fica em customData.processo.
 // Selos, número do ponto e marca-texto das setas não são itens: são pintados junto com o dono, e por isso nunca se soltam dele.
 {
   const api = () => window.lousaAPI;
   const sorte = () => Math.floor(Math.random() * 2 ** 31), novoId = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
-  const P = (e) => e?.customData?.processo, tipo = (e) => P(e)?.tipo;
+  const tipo = (e) => P(e)?.tipo;
   const vivos = () => api().getSceneElements(), achar = (id) => vivos().find((e) => e.id === id);
 
   /* ---------- Aparência ---------- */
-  const SELOS = {
-    digital: { nome: "Digital", dica: "robô ou sistema executa", n: 1, cor: "#1f8a4c", letra: "#ffffff", fundo: "#e4f5eaff", borda: "#1f8a4cff" },
-    assistida: { nome: "Assistida", dica: "manual, com apoio do sistema", n: 2, cor: "#f2b705", letra: "#1b2540", fundo: "#fff5d1ff", borda: "#b98900ff" },
-    onerosa: { nome: "Onerosa", dica: "manual, com digitação ou conferência", n: 3, cor: "#d9480f", letra: "#ffffff", fundo: "#fde6dbff", borda: "#d9480fff" },
-    cliente: { nome: "Cliente participa", cor: "#0131ff" },
-    gargalo: { nome: "Gargalo manual", cor: "#12151f" },
-  };
   const LIMPA = { fundo: "#ffffffff", borda: "#46557aff" }, LETRA = "#1b2540ff", BRANCA = "#ffffffff";
   const FASES = ["#0131ffff", "#2a3fb0ff", "#101c6bff"], RAIAS = [["#1d3b8bff", "#e3eafc"], ["#0f766eff", "#d9f1ee"], ["#6d3fa0ff", "#efe6f8"], ["#475569ff", "#e8ecf1"], ["#9a4a14ff", "#fbeadd"]];
   const cicla = (lista, i) => lista[i % lista.length];
@@ -89,9 +83,7 @@ import { atualizarEscala, ajustarEscala } from "./escala-processo.js";
   const noProcesso = (e) => ehPasso(e) && ehQuadro(achar(e.frameId));
   const textoDe = (e, lista = vivos()) => { const id = e.boundElements?.find((b) => b.type === "text")?.id; return id ? lista.find((t) => t.id === id && !t.isDeleted) : undefined; };
   const numeroDe = (e, lista) => /^\s*(\d{1,3})\b/.exec(textoDe(e, lista)?.originalText ?? "")?.[1];
-  // Na cópia de um processo inteiro os ids mudam e a chave não: o cartão acha a etapa da própria área.
   const ehDona = (e) => tipo(e) === "etapa" || tipo(e) === "marco";
-  const par = (cartao, etapas) => etapas.find((e) => e.id === P(cartao).etapa && e.frameId === cartao.frameId) ?? etapas.find((e) => e.frameId === cartao.frameId && P(e)?.chave === P(cartao).chave);
   const cartaoDe = (etapa, lista) => {
     const { chave } = P(etapa) ?? {};
     if (!chave) return undefined;
