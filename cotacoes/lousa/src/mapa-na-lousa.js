@@ -113,6 +113,7 @@ import { comCenas } from "./quadros";
   const caixa = (d, o, s) => ({ x: o.x + d.x * s, y: o.y + d.y * s, width: d.w * s, height: d.h * s });
   const passar = (captureUpdate, mapa = { v: 1, ...aberto.m.atual() }, mais = {}) => {
     if (!achar(aberto.id)) return false;
+    aberto.ultimo = JSON.stringify({ ...mapa, v: undefined });
     trocar(aberto.id, { ...caixa(medidas(mapa), aberto.o, aberto.s), angle: 0, scale: [1, 1], crop: null, customData: { ...achar(aberto.id).customData, mapa }, ...mais }, captureUpdate);
     return true;
   };
@@ -149,7 +150,9 @@ import { comCenas } from "./quadros";
   };
   const fechar = async () => {
     if (!aberto) return;
-    const { id, a, m, antes } = aberto, final = m.fecha(), mapa = { v: 1, ...final }, mudou = JSON.stringify(final) !== antes, fileId = `mapa-${novoId()}`;
+    const { id, a, m, antes, ultimo = antes } = aberto, final = m.fecha(), mapa = { v: 1, ...final }, texto = JSON.stringify(final), fileId = `mapa-${novoId()}`;
+    // Também conta o que a gravação automática já pôs no quadro: um tópico novo e cancelado não pode ficar lá, vazio.
+    const mudou = texto !== antes || texto !== ultimo;
     const existe = mudou ? passar("IMMEDIATELY", mapa, { fileId }) : !!achar(id);
     aberto = null;
     if (existe && mudou) guardarFoto(a, fileId, mapa);
@@ -176,7 +179,12 @@ import { comCenas } from "./quadros";
   // Tocar na barra da Lousa encerra a edição antes de a barra agir.
   document.addEventListener("pointerdown", () => { if (aberto) fechar(); }, true);
   // Saindo da página no meio da edição: a Lousa chama isto antes de guardar o quadro.
-  const garantir = () => !!aberto && passar("EVENTUALLY", { v: 1, ...aberto.m.garante() });
+  const garantir = () => {
+    if (!aberto) return false;
+    const final = aberto.m.garante();
+    if (JSON.stringify(final) === (aberto.ultimo ?? aberto.antes)) return aberto.ultimo !== undefined; // aberto e não mexido: nada a guardar
+    return passar("EVENTUALLY", { v: 1, ...final });
+  };
   addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter" || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.isComposing || aberto || !api() || menu || ev.target.closest?.("input,textarea,button,select,dialog,[contenteditable=true],[role=dialog]")) return;
     const s = api().getAppState(), ids = Object.keys(s.selectedElementIds), e = ids.length === 1 && achar(ids[0]);
@@ -238,6 +246,7 @@ import { comCenas } from "./quadros";
   // Chamado quando um quadro abre: refaz as fotos que não vieram e deixa o editor pronto para o primeiro uso.
   let relogio;
   const quadroAberto = () => { fecharMenu(); clearTimeout(relogio); relogio = setTimeout(() => { conferir(); ligar().catch((e) => console.warn("mapa", e)); }, 1200); };
+  // Quem troca de quadro chama garantir() antes. Aqui o quadro já saiu da tela.
   const quadroFechou = () => { if (aberto) { aberto.m.fecha(); aberto = null; raiz.classList.remove("comMapa"); } fecharMenu(); };
 
   window.mapaNaLousa = { imagem, abrir, menu: abrirMenu, ehMapa, quadroAberto, quadroFechou, garantir };

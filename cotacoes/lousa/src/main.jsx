@@ -12,6 +12,7 @@ import "./guias";
 import "./caracteres";
 import "./post-it";
 import "./listas"; // depois do post-it: o Tab dele vem primeiro
+import "./processo";
 import "./zoom-na-selecao";
 import "./laser-reto";
 import "./faixa-do-menu.css";
@@ -155,6 +156,7 @@ function Desenho({ id, inicial, biblioteca, aoErro, aoArquivo }) {
       if (window.mapaNaLousa.garantir()) mudou(api.current.getSceneElementsIncludingDeleted(), api.current.getAppState(), api.current.getFiles());
       salvar(true);
     };
+    window.guardarQuadro = sair;
     const visivel = () => { if (document.hidden) sair(); };
     document.addEventListener("visibilitychange", visivel);
     addEventListener("pagehide", sair); // trocar de seção no Painel também passa por aqui
@@ -167,7 +169,7 @@ function Desenho({ id, inicial, biblioteca, aoErro, aoArquivo }) {
       api.current.addFiles(comImagem(cena.files));
       api.current.updateScene({ elements: restaurar(junta.elements), captureUpdate: CaptureUpdateAction.NEVER });
     });
-    return () => { window.mapaNaLousa.quadroFechou(); sair(); api.current = null; clearTimeout(relogioMini.current); document.removeEventListener("visibilitychange", visivel); removeEventListener("pagehide", sair); parar(); };
+    return () => { if (window.guardarQuadro === sair) window.guardarQuadro = null; window.mapaNaLousa.quadroFechou(); sair(); api.current = null; clearTimeout(relogioMini.current); document.removeEventListener("visibilitychange", visivel); removeEventListener("pagehide", sair); parar(); };
   }, [salvar, montar, mudou, id]);
 
   const temPosicao = "scrollX" in (inicial.appState ?? {});
@@ -358,6 +360,7 @@ function App() {
     try {
       const quadro = await carregar(id);
       if (pedido.current !== id) return; // a pessoa já pediu outro
+      window.guardarQuadro?.();
       setAberto(quadro); setPainel(false); setErro("");
       quadros.gravarGeral("atual", id).catch(console.warn);
     } catch (e) { console.warn(e); setErro(ERRO_LER); }
@@ -392,8 +395,9 @@ function App() {
   useEffect(() => {
     if (!sumiu) return;
     const q = quadros.lista().find((x) => !x.lixeira);
-    if (q) carregar(q.id).then(setAberto, console.warn);
-    else quadros.criar().then(carregar).then(setAberto).catch(() => setErro(ERRO));
+    const mostrar = (x) => { window.guardarQuadro?.(); setAberto(x); };
+    if (q) carregar(q.id).then(mostrar, console.warn);
+    else quadros.criar().then(carregar).then(mostrar).catch(() => setErro(ERRO));
   }, [sumiu, carregar]);
 
   const receber = async (e) => {

@@ -100,6 +100,8 @@ const abrirArquivo = async (t, arquivo) => {
       await context.close()
     }
 
+    await require('./smoke-processo.cjs')(browser, base, out)
+
     // Edição dos cartões no Painel, incluindo o que acontece ao sair do campo.
     const cartao = await browser.newPage({ locale: 'pt-BR' })
     const abrirCartao = async comando => {

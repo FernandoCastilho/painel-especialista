@@ -5,6 +5,7 @@
 // Estado provisório (opacidade, fundo, cor do lápis) nunca é gravado: opacidade vai por
 // setElementRenderOverrides e o fundo/preferências originais ficam em window.lousaApresentacao,
 // que a gravação da cena lê para guardar o valor de antes, não o da apresentação.
+import { apresentarProcesso } from "./apresentacao-processo";
 import { getCommonBounds } from "@excalidraw/excalidraw";
 import { ordenarAreas, trechosLinha, espessuraLinha, corInicial, encaixar } from "./lousa-apresentacao-geometria";
 
@@ -96,13 +97,13 @@ const montar = () => {
   const refrescarRodape = () => {
     const lista = areas();
     rodape.replaceChildren();
-    rodape.hidden = !lista.length; // sem áreas, a linha inteira fica para o quadro
-    if (!lista.length) return;
+    rodape.hidden = !lista.length || lista.every(e => e.customData?.processo?.tipo === "quadro"); // sem áreas, a linha inteira fica para o quadro
+    if (rodape.hidden) return;
     const ordem = document.createElement("span"); ordem.className = "ordem";
     lista.forEach((a, i) => {
       if (i) { const t = document.createElement("span"); t.className = "traco"; ordem.append(t); }
       const b = document.createElement("button"); b.type = "button"; b.textContent = a.name || `Tela ${i + 1}`;
-      b.addEventListener("click", () => comecar(i)); ordem.append(b);
+      b.addEventListener("click", () => a.customData?.processo?.tipo === "quadro" ? apresentarProcesso(a.id) : comecar(i)); ordem.append(b);
     });
     const rotuloM = document.createElement("label");
     const caixa = document.createElement("input"); caixa.type = "checkbox"; caixa.checked = menosMovimento;
@@ -344,7 +345,13 @@ const montar = () => {
     if (criados.length) dizer("O que você riscou ficou nos quadros.");
     botao.focus(); refrescarRodape(); desenharLinha(1);
   }
-  botao.addEventListener("click", () => comecar(0));
+  botao.addEventListener("click", () => {
+    const telas = areasDoQuadro(), ids = api().getAppState().selectedElementIds;
+    const processo = telas.find(t => t.customData?.processo?.tipo === "quadro" &&
+      (telas.length === 1 || ids[t.id] || api().getSceneElements().some(e => e.frameId === t.id && ids[e.id])));
+    if (processo) apresentarProcesso(processo.id);
+    else comecar(0);
+  });
 
   setInterval(() => {
     if (!apresentando) return;

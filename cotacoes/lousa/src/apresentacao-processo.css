@@ -1,0 +1,52 @@
+dialog.ap-processo[open] {
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  padding:0; border:0; box-sizing:border-box; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto;
+  background:var(--bg); color:var(--ink); font:500 16px/1.35 Inter,Arial,sans-serif; overflow:hidden;
+}
+.ap-processo * { box-sizing:border-box }
+.ap-cab,.ap-nav { display:flex; align-items:center; gap:16px; padding:10px clamp(10px,3vw,40px) }
+.ap-cab { justify-content:space-between; padding-top:max(10px,env(safe-area-inset-top)); border-bottom:1px solid var(--line) }
+.ap-cab strong { font-size:clamp(17px,2.2vw,26px); letter-spacing:-.03em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.ap-processo button { background:var(--soft); border:1px solid var(--line); color:inherit; border-radius:8px; min-height:44px; padding:0 18px; font:600 15px Inter,Arial,sans-serif; cursor:pointer }
+.ap-processo button:focus-visible { outline:2px solid var(--acc); outline-offset:3px }
+.ap-processo .ap-avancar { background:#ffb000; color:#17191d; border-color:transparent }
+.ap-processo button:disabled { opacity:.45; cursor:default }
+.ap-nav:not([hidden]) { justify-content:center; padding-bottom:max(12px,env(safe-area-inset-bottom)); border-top:1px solid var(--line) }
+.ap-nav span { min-width:6ch; text-align:center; font-variant-numeric:tabular-nums; white-space:nowrap }
+.ap-palco { display:flex; align-items:center; justify-content:center; overflow:hidden; background:var(--papel) }
+.ap-desenho { position:relative; flex:none; color:#152640 }
+.ap-desenho > div { position:absolute; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:4px 8px; border-radius:10px; overflow:hidden; text-align:center; overflow-wrap:anywhere }
+.ap-desenho b,.ap-etapa small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.15; max-width:100% }
+.ap-fase,.ap-ator { color:white; background:#172d64; font-size:16px }
+.ap-raia { opacity:.86 }
+.ap-etapa { z-index:2; background:#fff; font-size:15px; border:1.5px solid #94a6bf; gap:3px; box-shadow:0 2px 4px #00134312 }
+.ap-etapa small { font-size:12px; color:#405575 }
+.ap-etapa span { color:#00457b; background:#e3f1ff; font-size:11px; font-weight:700; border-radius:4px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:1px 6px }
+.ap-desenho .ap-atual:not(svg,.ap-raia,.ap-nota) { outline:3px solid #ff8c00; outline-offset:2px }
+.ap-desenho svg { position:absolute; inset:0; width:100%; height:100%; color:#314c7b; z-index:1; overflow:visible }
+.ap-desenho svg.ap-atual { color:#b84800 }
+.ap-desenho path { fill:currentColor }
+.ap-desenho polyline { fill:none; stroke:currentColor; stroke-width:3.5; stroke-linejoin:round; stroke-linecap:round; stroke-dasharray:1 9 }
+@media (prefers-reduced-motion:no-preference) {
+  .ap-desenho polyline { animation:ap-fluxo .65s linear infinite }
+  @keyframes ap-fluxo { to { stroke-dashoffset:-10 } }
+}
+.ap-nota { position:absolute; z-index:3; transform:translate(-50%,-50%); background:#ffe67f; border-radius:4px; padding:1px 4px; font-size:13px }
+.ap-legenda { display:grid; text-align:center; gap:3px; padding:12px 18px; max-height:25dvh; overflow:auto; overflow-wrap:anywhere }
+.ap-legenda span { color:var(--acc); text-transform:uppercase; font:700 12px/1.4 Inter,Arial,sans-serif; letter-spacing:.08em }
+.ap-legenda strong { font-size:clamp(18px,2vw,26px); line-height:1.2; letter-spacing:-.02em }
+.ap-legenda small { font-size:15px; color:var(--mute) }
+@media(max-width:500px) {
+  .ap-nav { gap:10px; font-size:14px }
+  .ap-processo button { padding:0 12px }
+  .ap-nav button { flex:1 }
+}
+@media(max-height:500px) {
+  .ap-cab,.ap-nav { padding-block:4px }
+  .ap-legenda { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:4px 12px; padding-block:6px }
+}
+/* O tamanho do desenho fica estável quando a legenda alterna entre ator e etapa. */
+@media(min-height:501px) {
+  .ap-legenda { min-height:105px; align-content:center }
+}
+html[data-theme=dark] .ap-desenho svg { filter:drop-shadow(0 0 1.5px #fff) }
