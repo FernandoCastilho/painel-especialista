@@ -1,0 +1,56 @@
+name: Fredix — testar modelos de IA
+# Faz as mesmas perguntas ao modelo atual e ao Muse e compara. GASTA nas duas contas de IA: teto de US$ 0,60 em cada uma, por execução.
+# Só roda quando alguém com acesso envia o código para o ramo teste/fredix-muse. Não publica nada, não troca o modelo e não conta no limite diário do chat.
+# Cada chave entra só na etapa do modelo dela. O repositório é público: o registro mostra perguntas inventadas e respostas sobre dados públicos.
+on:
+  push:
+    branches: [teste/fredix-muse]
+permissions:
+  contents: read
+concurrency:
+  group: fredix-teste-modelos
+  cancel-in-progress: false
+jobs:
+  testar:
+    # "Rodar de novo" gastaria outra vez: para repetir, é preciso novo envio, com novo sim.
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cotacoes
+    env:
+      PASTA: ${{ github.workspace }}/../fredix-teste
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cotacoes/package-lock.json
+      - run: npm ci
+      - name: Conferir o teste antes de gastar
+        run: node --test test/fredix.test.mjs test/fredix-teste-modelos.test.mjs
+      - name: Conferir se as duas chaves existem
+        env:
+          TEM_ATUAL: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          TEM_MUSE: ${{ secrets.META_MODEL_API_KEY != '' }}
+        run: |
+          echo "Chave da Anthropic: $TEM_ATUAL. Chave da Meta: $TEM_MUSE."
+          [ "$TEM_ATUAL" = true ] && [ "$TEM_MUSE" = true ]
+      - name: Guardar os dados do painel e estimar o gasto
+        run: |
+          node scripts/testar-fredix-modelos.mjs dados "$PASTA"
+          node scripts/testar-fredix-modelos.mjs estimar "$PASTA"
+      # O Muse vai primeiro: se a ligação nova falhar, a rotina para antes de gastar no modelo atual.
+      - name: Perguntar ao Muse
+        env:
+          META_MODEL_API_KEY: ${{ secrets.META_MODEL_API_KEY }}
+        run: node scripts/testar-fredix-modelos.mjs rodar "$PASTA" muse
+      - name: Perguntar ao modelo atual
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/testar-fredix-modelos.mjs rodar "$PASTA" atual
+      - name: Comparar
+        if: always()
+        run: node scripts/testar-fredix-modelos.mjs comparar "$PASTA"
