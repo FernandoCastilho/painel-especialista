@@ -2,12 +2,18 @@
 // destaques: o que aparece aberto na tela Novidades da semana. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
-    date: '30/12/2026',
-    destaques: ['Aprender: CRI e CRA novos com IR de 5% pela Lei 15.588', 'Lousa Especialista: vários quadros, mapa mental, post-it, listas e caracteres', 'Lousa Especialista: apresentação com laser, lápis e texto', 'Lousa Especialista: itens do Painel pela barra /', 'Gráficos do Painel com a escala Semana'],
+    date: '31/12/2026',
+    destaques: ['Lousa Especialista: desenho de processo com apresentação passo a passo'],
     items: [
       'Na Lousa, escolha Processo para desenhar fases e responsáveis. Edite o título, o detalhe e o selo de cada etapa e arraste de uma etapa à outra para ligar. Em Apresentar fluxo, use as setas ou os botões Anterior e Próximo para mostrar cada passo no seu ritmo.',
       'A barra da Lousa ficou estável em janelas estreitas. O mapa guarda o texto na troca de aba e o post-it acompanha a área ao ser movido.',
-      'A Lousa atualizou a paleta do Itaú e reuniu as seis cores dos post-its no celular.',
+      'A Lousa atualizou a paleta de cores e reuniu as seis cores dos post-its no celular.',
+    ],
+  },
+  {
+    date: '30/12/2026',
+    destaques: ['Aprender: CRI e CRA novos com IR de 5% pela Lei 15.588', 'Lousa Especialista: vários quadros, mapa mental, post-it, listas e caracteres', 'Lousa Especialista: apresentação com laser, lápis e texto', 'Lousa Especialista: itens do Painel pela barra /', 'Gráficos do Painel com a escala Semana'],
+    items: [
       'Em Moedas · hoje, passar o mouse no cartão do dólar mostra se o dia está agitado, normal ou calmo: quantos centavos ele andou hoje e quantos anda num dia comum, pela média dos últimos 20 pregões. Ao lado, a explicação traz a faixa em que ele costuma terminar 1 mês nesse ritmo e o peso disso em US$ 1 milhão. É estimativa pelo passado, não previsão. No celular e no teclado, abre pelo "?" do cartão. Clicar no cartão continua abrindo o gráfico. No Mercado hoje, o mesmo abre ao passar o mouse na linha do dólar, do euro, do iene e do yuan. Quando a cotação vem da fonte de reserva ou não há pregão, a tela avisa que não compara o dia e mostra o dia comum e a faixa de 1 mês.',
       'No Comparador de Crédito, a linha BNDES também passa a ter o FGI PEAC: escolha em Tipo de FGI. A conta é a mesma da calculadora BNDES, com cobertura de 80% e comissão pelo ano da liberação. O FGI Tradicional continua sendo o que abre marcado, sem mudança.',
       'Na calculadora BNDES, a garantia do FGI agora tem dois tipos: Tradicional e PEAC. No PEAC, a cobertura é de 80% e a comissão segue o ano da liberação: 40% de desconto em 2026, 20% em 2027 e nenhum de 2028 em diante. Em R$ 1 milhão por 60 meses, com 60 períodos, a comissão passa de R$ 28.800 em 2026 para R$ 38.400 em 2027. A tela avisa se o prazo sair de 12 a 84 meses, se a carência passar de 24 ou se o crédito passar de R$ 10 milhões. A conta do FGI Tradicional não mudou, e ele continua sendo o tipo que abre marcado. O Aprender e o glossário trazem as regras novas, e as fontes citam as circulares em vigor.',
