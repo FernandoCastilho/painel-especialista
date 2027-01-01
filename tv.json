@@ -1,0 +1,27 @@
+{
+  "atualizado": "2027-01-01T22:53:10.786Z",
+  "canais": {
+    "cnn-brasil": {
+      "estado": "ao-vivo",
+      "videoId": "ymlBu7EmYuM",
+      "titulo": "AO VIVO: CNN PRIME TIME - 01/01/2027",
+      "conferido": "2027-01-01T22:53:10.786Z"
+    },
+    "bloomberg": {
+      "estado": "ao-vivo",
+      "videoId": "QB5BNdBFujE",
+      "titulo": "Bloomberg Business News Live",
+      "conferido": "2027-01-01T22:53:10.786Z"
+    },
+    "cnn-money": {
+      "estado": "ao-vivo",
+      "videoId": "SHAhZaeX1Dc",
+      "titulo": "CAFÉ COM INVESTIDOR - 01/01/2027 | CNN MONEY",
+      "conferido": "2027-01-01T22:53:10.786Z"
+    },
+    "bmc-news": {
+      "estado": "sem-live",
+      "conferido": "2027-01-01T22:53:10.786Z"
+    }
+  }
+}
