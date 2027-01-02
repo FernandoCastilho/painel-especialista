@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './AcessoPorEmail.css'
-import { capturarChaveAparelho, codigoValido, confirmarCodigo, confirmarDia, diaConfirmado, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
+import { capturarChaveAparelho, codigoValido, confirmarCodigo, confirmarDia, diaConfirmado, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, mensagemErroAcesso, normalizarEmail, pedirCodigo, registrarVisita, sessaoEncerrada, sessaoValidaOffline, validarAcesso } from './acessoEmail.js'
 
 const ESPERA_REENVIO = 60
 const DURACAO_ONDA = 1250
@@ -80,7 +80,7 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
       else if (sessaoEncerrada(r)) {
         if (registrarVisitaAtiva) limparAcesso(); setEmail(acesso.email); setEtapa('email'); setAcesso(null); setValidado(null); setPendente(null); setOnda(null); setErro(r.erro || 'Sessão vencida. Entre de novo.')
       }
-      else setValidacaoErro(r.erro || 'Não foi possível conferir seu acesso. Confira a conexão e tente de novo.')
+      else setValidacaoErro(mensagemErroAcesso(r) || 'Não foi possível conferir seu acesso. Confira a conexão e tente de novo.')
     })
     return () => { ativo = false }
   }, [registrarVisitaAtiva, exigir, acesso, perguntarDia, conferido, tentativa])
@@ -101,6 +101,7 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
     aberturaRef.current ||= globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`
     registrarVisita({ ...acesso, abertura: aberturaRef.current }).then((r) => {
       if (r.ok) return
+      if (r.erro === 'fim_de_semana') { setConferido(null); setValidado(null); setValidacaoErro(mensagemErroAcesso(r)); return } // virou o fim de semana: fecha sem apagar a sessão
       if (sessaoEncerrada(r)) { limparAcesso(); setAcesso(null); setValidado(null); return } // o servidor não reconhece mais este acesso
       // Falha de rede/script: libera para registrar de novo em 1 minuto, sem perder a linha.
       acessoRegistradoRef.current = null
@@ -208,7 +209,7 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
     try { r = await pedirCodigo(email) }
     catch { r = { ok: false, erro: 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true } }
     finally { envioEmCurso.current = false; setOcupado(false) }
-    if (!r.ok) { setErro(r.erro || 'Não foi possível enviar o código.'); return }
+    if (!r.ok) { setErro(mensagemErroAcesso(r) || 'Não foi possível enviar o código.'); return }
     // Só o endereço pessoal do administrador com a chave do aparelho volta com sessão pronta;
     // para a equipe, pedir nunca libera: só confirmar o código enviado ao e-mail entra.
     if (r.token) { entrar({ email: normalizarEmail(email), token: r.token }); return }
@@ -225,7 +226,7 @@ export default function AcessoPorEmail({ children, registrarVisitaAtiva = true }
     catch { r = { ok: false, erro: 'Não foi possível falar com o servidor agora. Tente de novo.', rede: true } }
     finally { setOcupado(false) }
     if (!r.ok || !r.token) {
-      setErro(r.erro || 'Código incorreto.')
+      setErro(mensagemErroAcesso(r) || 'Código incorreto.')
       setTremor((t) => t + 1)
       codigoRef.current?.focus()
       codigoRef.current?.select()

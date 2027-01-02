@@ -122,3 +122,12 @@ Roteiro: o mesmo do passo manual acima (guardar `ID_PLANILHA`, não mexer em `SE
 - **Uma linha por abertura:** o site manda um identificador da abertura; se a resposta demorar e ele tentar de novo, este script não repete a linha (memória de até 6 horas do Google, que pode apagar antes).
 
 **Ordem de instalação:** publicar o site primeiro (aceita sessões do script antigo e do novo) e só depois instalar este script, na implantação existente, com `DOMINIOS_AUTORIZADOS` e `EMAIL_PESSOAL_AUTORIZADO` preenchidas; sem elas ninguém entra. Se o script for trocado antes do site, a sessão de 30 dias é apagada a cada abertura.
+
+## Fim de semana só do administrador (01/01/2027)
+
+- **Janela:** sábado 00h00 a domingo 23h59, horário de Brasília, pelo relógio do servidor. Feriado em dia útil não entra na trava.
+- **Quem entra:** só o endereço pessoal exato (`EMAIL_PESSOAL_AUTORIZADO`), com código ou com a chave do aparelho, como nos dias úteis.
+- **Equipe:** pedir código, confirmar código e abrir com sessão lembrada são recusados com o aviso de volta na segunda-feira. Nenhum código é enviado e nenhuma linha de acesso é registrada.
+- **Sessão preservada:** a sessão de 30 dias da equipe não é apagada nem renovada; na segunda-feira ela volta a valer pelo prazo que restava. Quem estiver com o painel aberto na virada de sexta para sábado sai na conferência seguinte (reabertura ou registro da abertura).
+- **Limite:** a trava vale na entrada oficial. Cópia do site fora do endereço oficial continua o desvio já conhecido e registrado; o painel segue sem guardar dado de cliente.
+- **Ordem de instalação:** publicar o site e republicar este script na implantação existente, mantendo endereço, propriedades e permissões. Publicar só o site não liga a trava: quem barra é o script. Sem `EMAIL_PESSOAL_AUTORIZADO` preenchida, ninguém entra no fim de semana.
