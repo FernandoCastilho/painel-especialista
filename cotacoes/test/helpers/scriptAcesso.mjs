@@ -27,7 +27,9 @@ export function criarScript({ bloqueados = [], diretos = [], permitirGet = false
   if (permitirGet) props.set('PERMITIR_GET_LEGADO', 'true')
   const emails = []
   let cota = 100
-  let agoraMs = null
+  // Relógio fixo num dia útil (quarta 30/12/2026, meio-dia de Brasília): a trava de fim de
+  // semana do script não pode quebrar a suíte quando ela roda no sábado ou no domingo.
+  let agoraMs = Date.parse('2026-12-30T15:00:00Z')
   function Relogio(...args) {
     if (!(this instanceof Relogio)) return new Date(...(args.length ? args : agoraMs != null ? [agoraMs] : [])).toString()
     if (args.length) return new Date(...args)
@@ -80,5 +82,6 @@ export function criarScript({ bloqueados = [], diretos = [], permitirGet = false
     setDominios: (d) => { if (d) props.set('DOMINIOS_AUTORIZADOS', d); else props.delete('DOMINIOS_AUTORIZADOS') },
     setChaveAparelho: (chave) => props.set('CHAVE_APARELHOS_HASHES', chave ? createHash('sha256').update(chave).digest('hex') : ''),
     setAgora: (ms) => { agoraMs = ms },
+    agoraMs: () => agoraMs,
   }
 }

@@ -139,3 +139,12 @@ test('cartão da Lousa não pergunta, não marca o dia, não registra e não apa
  assert.equal(v.clears.length,0)
  for(const x of [r,v]){assert.match(textoDe(x),/entre de novo pelo Painel/);assert.equal(nodes(x.render.value).some(n=>n.type==='input'||n.type==='form'),false,'cartão não tem formulário de entrada')}
 })
+
+test('fim de semana fecha a sessão lembrada sem apagar, com aviso de segunda-feira',async t=>{
+ const h=await setup(t,{reduzido:true})
+ h.requests[0].resolve({ok:false,erro:'fim_de_semana',mensagem:'No fim de semana o painel fica fechado para a equipe. Volte na segunda-feira.'});await h.render.settle()
+ assert.notEqual(h.render.value,h.child,'painel fechado no fim de semana')
+ assert.equal(h.clears.length,0,'sessão guardada fica para a segunda')
+ assert.equal(h.visits.length,0)
+ assert.match(textoDe(h),/segunda-feira/)
+})

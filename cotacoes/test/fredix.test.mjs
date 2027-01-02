@@ -280,7 +280,7 @@ test('entrada: quem não entrou é recusado sem gastar; vale para página aberta
 })
 
 test('entrada: vencida, adulterada, de outra pessoa ou bloqueada é recusada', async () => {
-  const c = cenarioEntrada(), agoraS = Math.floor(Date.now() / 1000)
+  const c = cenarioEntrada(), agoraS = Math.floor(c.script.agoraMs() / 1000)
   const vencida = c.script.tokenComVencimento(c.email, agoraS - 60)
   assert.equal(c.script.chamarScript({ acao: 'validar', email: c.email, token: vencida }).erro, 'Sua sessão venceu. Entre de novo.')
   const adulterada = `${agoraS + 7200}.${c.token.split('.')[1]}`

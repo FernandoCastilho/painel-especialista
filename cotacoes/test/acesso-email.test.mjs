@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { criarScript } from './helpers/scriptAcesso.mjs'
-import { chamar, codigoValido, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, normalizarEmail, sessaoEncerrada, confirmarDia, diaConfirmado, DURACAO_SESSAO_S } from '../src/acessoEmail.js'
+import { chamar, codigoValido, emailValido, exigirAcesso, guardarAcesso, lerAcesso, limparAcesso, mensagemErroAcesso, MSG_FIM_SEMANA, normalizarEmail, sessaoEncerrada, confirmarDia, diaConfirmado, DURACAO_SESSAO_S } from '../src/acessoEmail.js'
 
 test('e-mail válido: aceita endereços comuns e recusa os malformados', () => {
   for (const ok of ['a@b.co', 'nome.sobrenome@empresa.test', ' Fulano+x@Empresa.TEST ']) assert.equal(emailValido(ok), true, ok)
@@ -194,7 +194,7 @@ test('script: sessão vale 30 dias para todos; vencida, adulterada ou antiga ped
   s.chamarScript({ acao: 'pedir', email })
   const t = s.chamarScript({ acao: 'confirmar', email, codigo: codigoDoEmail(s.emails) })
   assert.equal(t.ok, true)
-  const agora = Math.floor(Date.now() / 1000)
+  const agora = Math.floor(s.agoraMs() / 1000)
   assert.ok(Math.abs(t.expiraEm - agora - DURACAO_SESSAO_S) < 5, 'vence em 30 dias corridos')
   assert.equal(Number(t.token.split('.')[0]), t.expiraEm, 'vencimento vai dentro do token')
   assert.equal(s.chamarScript({ acao: 'validar', email, token: t.token }).ok, true)
@@ -306,7 +306,7 @@ test('script: e-mail pessoal só entra sem código com a chave do aparelho; só 
   assert.equal(r.direto, true)
   assert.ok(r.token, 'sessão pronta, sem código')
   assert.equal(s.emails.length, 2, 'entrada direta não envia e-mail novo')
-  assert.ok(Math.abs(r.expiraEm - Date.now() / 1000 - DURACAO_SESSAO_S) < 5, 'sessão do pessoal também vale 30 dias')
+  assert.ok(Math.abs(r.expiraEm - s.agoraMs() / 1000 - DURACAO_SESSAO_S) < 5, 'sessão do pessoal também vale 30 dias')
   assert.equal(s.chamarScript({ acao: 'validar', email, token: r.token }).ok, true)
   assert.equal(s.linhas.filter((l) => l[2] === 'entrada direta').length, 1)
   // Equipe continua com código: pedir não devolve sessão.
@@ -422,4 +422,58 @@ test('sessão vencida sem marca revogado encerra e volta para entrada por códig
   const tela = readFileSync(new URL('../src/AcessoPorEmail.jsx', import.meta.url), 'utf8')
   assert.match(tela, /sessaoEncerrada\(r\)\) \{[\s\S]*?if \(registrarVisitaAtiva\) limparAcesso\(\); setEmail\(acesso\.email\); setEtapa\('email'\); setAcesso\(null\)/)
   assert.match(tela, /Entrar com código por e-mail/)
+})
+
+test('script: fim de semana só o pessoal entra; equipe sem código, sem sessão e sem perder a sessão', () => {
+  const s = criarScript()
+  const equipe = 'ana@empresa.test'
+  const pessoal = 'pessoal@exemplo.test'
+  const chave = 'chave-de-teste-com-mais-de-32-caracteres'
+  s.setChaveAparelho(chave)
+  // Sexta 01/01/2027, 23h59 de Brasília (já sábado em UTC): a equipe ainda entra.
+  s.setAgora(Date.parse('2027-01-02T02:59:00Z'))
+  assert.equal(s.chamarScript({ acao: 'pedir', email: equipe }).ok, true)
+  const entrada = s.chamarScript({ acao: 'confirmar', email: equipe, codigo: codigoDoEmail(s.emails) })
+  assert.equal(entrada.ok, true)
+  // Sábado 00h00 de Brasília: pedir, confirmar, validar e visita da equipe são recusados.
+  s.setAgora(Date.parse('2027-01-02T03:00:00Z'))
+  const emailsAntes = s.emails.length
+  const linhasAntes = s.linhas.length
+  for (const dados of [
+    { acao: 'pedir', email: equipe },
+    { acao: 'confirmar', email: equipe, codigo: '123456' },
+    { acao: 'validar', email: equipe, token: entrada.token },
+    { acao: 'visita', email: equipe, token: entrada.token },
+  ]) {
+    const r = s.chamarScript(dados)
+    assert.equal(r.ok, false, dados.acao)
+    assert.equal(r.erro, 'fim_de_semana', dados.acao)
+    assert.match(r.mensagem, /segunda-feira/, dados.acao)
+    assert.equal(r.revogado, undefined, 'fim de semana não revoga a sessão')
+  }
+  assert.equal(s.emails.length, emailsAntes, 'nenhum código enviado no fim de semana')
+  assert.equal(s.linhas.length, linhasAntes, 'nenhuma linha registrada no fim de semana')
+  // O pessoal entra no sábado: com código e direto com a chave do aparelho.
+  assert.equal(s.chamarScript({ acao: 'pedir', email: pessoal }).ok, true)
+  const pessoalCodigo = s.chamarScript({ acao: 'confirmar', email: pessoal, codigo: codigoDoEmail(s.emails) })
+  assert.equal(pessoalCodigo.ok, true)
+  const pessoalDireto = s.chamarScript({ acao: 'pedir', email: pessoal, chaveAparelho: chave })
+  assert.equal(pessoalDireto.ok, true)
+  assert.equal(pessoalDireto.direto, true)
+  assert.equal(s.chamarScript({ acao: 'validar', email: pessoal, token: pessoalDireto.token }).ok, true)
+  // Domingo 23h59 de Brasília ainda barra; segunda 00h00 libera e a sessão antiga volta a valer.
+  s.setAgora(Date.parse('2027-01-04T02:59:00Z'))
+  assert.equal(s.chamarScript({ acao: 'validar', email: equipe, token: entrada.token }).erro, 'fim_de_semana')
+  s.setAgora(Date.parse('2027-01-04T03:00:00Z'))
+  assert.equal(s.chamarScript({ acao: 'validar', email: equipe, token: entrada.token }).ok, true, 'sessão guardada volta na segunda')
+  assert.equal(s.chamarScript({ acao: 'visita', email: equipe, token: entrada.token }).ok, true)
+  assert.equal(s.chamarScript({ acao: 'pedir', email: equipe }).ok, true, 'segunda volta a enviar código')
+})
+
+test('fim de semana na tela: mensagem de segunda-feira e sessão preservada', () => {
+  const r = { ok: false, erro: 'fim_de_semana', mensagem: MSG_FIM_SEMANA }
+  assert.equal(sessaoEncerrada(r), false, 'não apaga a sessão guardada')
+  assert.equal(mensagemErroAcesso(r), MSG_FIM_SEMANA)
+  assert.match(mensagemErroAcesso({ ok: false, erro: 'fim_de_semana' }), /segunda-feira/)
+  assert.equal(mensagemErroAcesso({ ok: false, erro: 'Código incorreto.' }), 'Código incorreto.')
 })

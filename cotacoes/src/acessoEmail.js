@@ -109,3 +109,9 @@ export const validarAcesso = (acesso, opts) => chamar('validar', acesso, { timeo
 // ficava presa no "Tentar novamente" sem campo de código (erro de 21/12/2026). Falha de rede
 // não apaga a sessão guardada, mas o painel continua fechado até o servidor confirmar.
 export const sessaoEncerrada = (r) => !!r && !r.ok && !r.rede && (r.revogado === true || /sess[aã]o vencida|acesso n[aã]o reconhecido|entre de novo/i.test(String(r.erro ?? '')))
+
+// Fim de semana (sábado e domingo de Brasília) só o administrador entra; o servidor recusa
+// os demais com erro 'fim_de_semana' e a mensagem de volta na segunda-feira. Não é sessão
+// encerrada: a sessão guardada fica e volta a valer na segunda, dentro dos 30 dias.
+export const MSG_FIM_SEMANA = 'No fim de semana o painel fica fechado para a equipe. Volte na segunda-feira.'
+export const mensagemErroAcesso = (r) => (r?.erro === 'fim_de_semana' ? (r.mensagem || MSG_FIM_SEMANA) : r?.erro)

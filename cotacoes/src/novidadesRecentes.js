@@ -2,6 +2,13 @@
 // destaques: o que aparece aberto na tela Novidades da semana. items: o detalhe, que fica recolhido em "Ver detalhes".
 export const NOVIDADES_RECENTES = [
   {
+    date: '01/01/2027',
+    destaques: ['Fim de semana: só o administrador entra no Painel'],
+    items: [
+      'No sábado e no domingo, pelo horário de Brasília, o Painel fica fechado para a equipe: o código não é enviado e a sessão lembrada não abre, com aviso de volta na segunda-feira. A sessão de 30 dias não é apagada: na segunda ela volta a valer pelo prazo que restava, sem pedir código de novo. Feriado em dia útil não entra na trava.',
+    ],
+  },
+  {
     date: '31/12/2026',
     destaques: ['Lousa Especialista: desenho de processo com apresentação passo a passo'],
     items: [

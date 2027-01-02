@@ -10,6 +10,10 @@
 // fora do repositório (EMAIL_PESSOAL_AUTORIZADO) entra sem código SOMENTE com a chave secreta
 // instalada nos aparelhos dele (hash SHA-256 em CHAVE_APARELHOS_HASHES, fora do código público).
 // Só o e-mail não entra: sem chave válida, cai no código por e-mail como a equipe.
+// Fim de semana (sábado 00h00 a domingo 23h59 de Brasília, pedido de Fernando em 01/01/2027):
+// só o endereço pessoal entra. Pedido de código, confirmação e sessão lembrada dos demais são
+// recusados com erro 'fim_de_semana', sem enviar código e sem apagar a sessão: na segunda ela
+// volta a valer dentro dos 30 dias. Feriado em dia útil não entra na trava.
 // A antiga aba "Entrada direta" não é lida; pode ser apagada.
 
 // Deixe vazio se o script foi colado dentro da planilha (Extensões > Apps Script).
@@ -22,6 +26,7 @@ var VALIDADE_CODIGO_S = 600       // 10 minutos
 var DURACAO_SESSAO_S = 30 * 24 * 3600 // a sessão vale 30 dias corridos desde o código
 var MSG_BLOQUEADO = 'Este e-mail está bloqueado. Fale com o administrador.'
 var MSG_DOMINIO = 'Este e-mail não tem acesso ao painel.'
+var MSG_FIM_SEMANA = 'No fim de semana o painel fica fechado para a equipe. Volte na segunda-feira.'
 var PROPRIEDADE_EMAIL_PESSOAL = 'EMAIL_PESSOAL_AUTORIZADO'
 var PROPRIEDADE_DOMINIOS = 'DOMINIOS_AUTORIZADOS'
 var PROPRIEDADE_CHAVE_HASHES = 'CHAVE_APARELHOS_HASHES' // hashes SHA-256 (hex, separados por vírgula) das chaves dos aparelhos do administrador
@@ -40,6 +45,18 @@ function chaveAparelhoValida_(chaveBruta) {
   var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, chave, Utilities.Charset.UTF_8)
   var hex = digest.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2) }).join('')
   return hashes.indexOf(hex) >= 0
+}
+// Dia da semana pelo relógio do servidor, no fuso de Brasília (o aparelho de quem entra não manda).
+function fimDeSemana_() {
+  var partes = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd').split('-')
+  var dia = new Date(Date.UTC(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]))).getUTCDay()
+  return dia === 0 || dia === 6
+}
+function barradoFimSemana_(email) {
+  return fimDeSemana_() && !emailPessoal_(email)
+}
+function respostaFimSemana_() {
+  return { ok: false, erro: 'fim_de_semana', mensagem: MSG_FIM_SEMANA }
 }
 function emailAutorizado_(email) {
   email = normalizar_(email)
@@ -103,6 +120,7 @@ function pedir_(emailBruto, pedidoBruto, chaveAparelho) {
   if (!emailValido_(email)) return { ok: false, erro: 'E-mail inválido.' }
   if (!emailAutorizado_(email)) return { ok: false, erro: MSG_DOMINIO }
   if (bloqueado_(email)) return { ok: false, erro: MSG_BLOQUEADO }
+  if (barradoFimSemana_(email)) return respostaFimSemana_()
   var pedido = String(pedidoBruto || '')
   if (pedido && !/^[a-zA-Z0-9_-]{16,80}$/.test(pedido)) return { ok: false, erro: 'Pedido inválido.' }
   var lock = LockService.getScriptLock()
@@ -184,6 +202,7 @@ function confirmar_(emailBruto, codigoBruto) {
   if (!emailValido_(email) || !/^\d{6}$/.test(codigo)) return { ok: false, erro: 'Código incorreto.' }
   if (!emailAutorizado_(email)) return { ok: false, erro: MSG_DOMINIO }
   if (bloqueado_(email)) return { ok: false, erro: MSG_BLOQUEADO }
+  if (barradoFimSemana_(email)) return respostaFimSemana_()
   var lock = LockService.getScriptLock()
   lock.waitLock(10000)
   try {
@@ -210,6 +229,8 @@ function confirmar_(emailBruto, codigoBruto) {
 function validar_(emailBruto, token) {
   var email = normalizar_(emailBruto)
   if (!emailAutorizado_(email)) return { ok: false, revogado: true, erro: MSG_DOMINIO }
+  // Fim de semana não revoga: a sessão fica guardada e volta a valer na segunda.
+  if (barradoFimSemana_(email)) return respostaFimSemana_()
   var estado = estadoToken_(email, token)
   if (estado === 'vencido') return { ok: false, revogado: true, erro: 'Sua sessão venceu. Entre de novo.' }
   if (!emailValido_(email) || estado !== 'valido') return { ok: false, revogado: true, erro: 'Acesso não reconhecido.' }
